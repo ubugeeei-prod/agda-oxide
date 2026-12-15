@@ -14,13 +14,10 @@ type compiler =
   ?before_index:bool -> Session.state -> Session.problem -> Term.tree
 
 let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
+  let module Cases = Literal_cases in
   (* Agda does not track the literals that a dot pattern excludes, so its
      exactness and reachability differ from this case tree there. *)
-  if
-    List.exists
-      (fun (row : Session.row) -> row.Session.dots <> [])
-      p.Session.rows
-  then (
+  if List.exists (fun (row : Session.row) -> row.dots <> []) p.rows then (
     Session.undecided e token CoverageNoExactSplit;
     Session.undecided e token UnreachableClauses);
   if variable < p.flexible then
@@ -47,16 +44,16 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
         Term.tick e.core;
         key rest
   in
-  let cases = ref (Literal_cases.of_list []) and fallback = ref [] in
+  let cases = ref (Cases.of_list []) and fallback = ref [] in
   List.iteri
-    (fun index row ->
+    (fun index (row : Session.row) ->
       Term.tick e.core;
       let entry = (index, row) in
-      match key row.Session.active with
+      match key row.active with
       | None -> fallback := entry :: !fallback
       | Some literal ->
           cases :=
-            Literal_cases.update literal
+            Cases.update literal
               (function
                 | None -> Some [ entry ] | Some rows -> Some (entry :: rows))
               !cases)
@@ -76,16 +73,14 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
     let target = refresh_target e ctx p.target in
     (literal, compile e { p with Session.ctx; Session.rows; Session.target })
   in
-  let cases =
-    Iarray.of_list (List.map branch (Literal_cases.bindings !cases))
-  in
+  let cases = Iarray.of_list (List.map branch (Cases.bindings !cases)) in
   let fallback = compile e { p with Session.rows = List.map snd fallback } in
   Term.Split_literal { slot = variable; cases; fallback }
 
 let rec introduce ~(compile : compiler) ?(before_index = false) e
     (p : Session.problem) (first : Session.row) =
   let target =
-    match Eval.force e.Session.core p.Session.target with
+    match Eval.force e.Session.core p.target with
     | Term.VFlex _ as target when first.Session.trailing = Session.Let_binding
       -> (
         (* Let arguments are lambda binders. As for a checked lambda,
@@ -192,7 +187,7 @@ and path_slot ~(compile : compiler) e p token family x y =
   let rows =
     List.map
       (fun (row : Session.row) ->
-        match row.Session.rest with
+        match row.rest with
         | pattern :: rest
           when pattern.Session.visibility = Term.Explicit
                && pattern.argument = None ->
@@ -233,13 +228,9 @@ let row_variables (row : Session.row) =
     | Session.P_wild | Session.P_literal _ | Session.P_dot _
     | Session.P_absurd _ ->
         names
-  and argument names (arg : Session.arg_pattern) =
-    pattern names arg.Session.pattern
-  in
+  and argument names (arg : Session.arg_pattern) = pattern names arg.pattern in
   let names =
-    List.map
-      (fun (binding : Session.binding) -> binding.Session.name)
-      row.Session.bindings
+    List.map (fun (binding : Session.binding) -> binding.name) row.bindings
   in
   let names =
     List.fold_left (fun names (p, _) -> pattern names p) names row.active
@@ -249,7 +240,7 @@ let row_variables (row : Session.row) =
 (* Agda scope checks the right-hand side of an absurd clause, warns that it
    should be omitted, and ignores it. *)
 let absurd_clause e (p : Session.problem) (row : Session.row) token =
-  let node = row.Session.rhs.node in
+  let node = row.rhs.node in
   if
     node.Session.where_ <> None
     || node.rewrites <> [] || node.using_ <> [] || node.withs <> []
@@ -258,7 +249,7 @@ let absurd_clause e (p : Session.problem) (row : Session.row) token =
   match node.body with
   | None -> ()
   | Some body ->
-      if Heads.scope_only e p.Session.ctx (row_variables row) body then
+      if Heads.scope_only e p.ctx (row_variables row) body then
         Session.warn e body.first AbsurdPatternRequiresAbsentRHS
           "The right-hand side must be omitted if there is an absurd pattern, \
            () or {}, in the left-hand side."
@@ -274,7 +265,7 @@ let rec absurd_field ~(compile : compiler) e (p : Session.problem)
       (Undecided_split
          ( token,
            "this pattern is not absurd: the type "
-           ^ Session.show e p.Session.ctx (Context.slot_type p.ctx slot)
+           ^ Session.show e p.ctx (Context.slot_type p.ctx slot)
            ^ " is not known to be empty" ));
   other_absurd_patterns ~compile e p row token;
   Term.Unreachable
@@ -296,10 +287,10 @@ and other_absurd_patterns ~(compile : compiler) e p (row : Session.row) token =
     (match e.Session.clause_mode with
     | Session.Absurd_rest _ -> true
     | _ -> false)
-    && (List.exists (fun (pattern, _) -> constrains pattern) row.Session.active
+    && (List.exists (fun (pattern, _) -> constrains pattern) row.active
        || List.exists
             (fun (argument : Session.arg_pattern) ->
-              constrains argument.Session.pattern)
+              constrains argument.pattern)
             row.rest)
   then (
     let active =
@@ -374,13 +365,13 @@ let projection_source e (p : Session.problem) variable =
       | _ -> variable)
   | _ -> variable
 
-let split ~(compile : compiler) ?source e (p : Session.problem)
-    (row : Session.row) variable absurd token =
+let split ~(compile : compiler) ?source (e : Session.state)
+    (p : Session.problem) (row : Session.row) variable absurd token =
   if absurd then absurd_clause e p row token;
   (* An index equation can identify a fresh field with a captured
      variable. The pattern belongs to that field. Keep the captured
      slot as the discriminant and refresh its dependents below. *)
-  (if variable < p.Session.flexible then
+  (if variable < p.flexible then
      let local_field =
        match source with
        | Some slot when slot >= p.flexible && aliases e p variable slot ->
@@ -391,7 +382,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
      if not local_field then
        Session.fail e token
          "cannot match on a variable that is bound outside this definition");
-  if e.Session.instance_obligations <> [] then
+  if e.instance_obligations <> [] then
     Split.resolve_split_domain e (Context.slot_type p.ctx variable);
   (* Under an irrelevant field nothing is used relevantly, so an irrelevant
      argument may be matched there as any other. A proof follows the rule
@@ -497,7 +488,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
       let index_shapes = ref None in
       let remember ordinal (ctx : Session.ctx) =
         match
-          Split.index_refinements e p.ctx (ctx.Context.level - 1 - variable) ctx
+          Split.index_refinements e p.ctx (ctx.level - 1 - variable) ctx
         with
         | [] -> ()
         | facts ->
@@ -569,8 +560,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
                                 (Term.Internal
                                    "path split without a fresh interval"))
                         p.boundaries
-                        (List.rev
-                           (Eval.observed_fields e.Session.core coordinates))
+                        (List.rev (Eval.observed_fields e.core coordinates))
                   | Some
                       ( _,
                         _,

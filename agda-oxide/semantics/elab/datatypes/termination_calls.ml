@@ -1,37 +1,39 @@
-let create e (group : Termination_group.t) matrix shapes reduction =
-  let core = e.Session.core in
-  let group_member = Termination_terms.group_member in
+module Group = Termination_group
+module Terms = Termination_terms
+
+let create (e : Session.state) (group : Group.t)
+    (matrix : Termination_compare.matrix) (shapes : Termination_shape.t)
+    (reduction : Termination_reduction.t) =
+  let core = e.core in
+  let group_member = Terms.group_member in
   let functions, copatterns, leaves, guarded_group, corner =
-    Termination_group.
-      ( group.functions,
-        group.copatterns,
-        group.leaves,
-        group.guarded_group,
-        group.corner )
+    ( group.functions,
+      group.copatterns,
+      group.leaves,
+      group.guarded_group,
+      group.corner )
   in
-  let record = matrix.Termination_compare.record in
+  let record = matrix.record in
   let ( identity,
         expand_meta,
         expansion_size,
         canonical_projection,
         shape,
         inlined ) =
-    Termination_shape.
-      ( shapes.identity,
-        shapes.expand_meta,
-        shapes.expansion_size,
-        shapes.canonical_projection,
-        shapes.shape,
-        shapes.inlined )
+    ( shapes.identity,
+      shapes.expand_meta,
+      shapes.expansion_size,
+      shapes.canonical_projection,
+      shapes.shape,
+      shapes.inlined )
   in
   let guarding, view, path_call, field_call, reduce_away, forward =
-    Termination_reduction.
-      ( reduction.guarding,
-        reduction.view,
-        reduction.path_call,
-        reduction.field_call,
-        reduction.reduce_away,
-        reduction.forward )
+    ( reduction.guarding,
+      reduction.view,
+      reduction.path_call,
+      reduction.field_call,
+      reduction.reduce_away,
+      reduction.forward )
   in
   (* [parameters] are the caller's parameter patterns as values. [guarded]
      is false in an argument of a function or a variable. One expansion
@@ -42,13 +44,13 @@ let create e (group : Termination_group.t) matrix shapes reduction =
     match (!expansion, term) with
     | Some (scope, positive, negative), Term.App _ when env == scope ->
         let seen = if guarded then positive else negative in
-        Termination_terms.Visited.visit core seen term ~hit:() (fun () ->
+        Terms.Visited.visit core seen term ~hit:() (fun () ->
             inspect ~guarded caller parameters env size term)
         [@nontail]
     | _ -> inspect ~guarded caller parameters env size term
   and inspect ~guarded caller parameters env size term =
     match field_call term with
-    | Termination_group.Field (callee, arguments, extra, rest) ->
+    | Group.Field (callee, arguments, extra, rest) ->
         let visit = calls ~guarded:false caller parameters env size in
         let endpoint = boundary_calls caller parameters env size in
         List.iter
@@ -76,12 +78,11 @@ let create e (group : Termination_group.t) matrix shapes reduction =
         List.iter (calls ~guarded:false caller parameters env size) arguments;
         List.iter
           (function
-            | Termination_group.Apply argument ->
+            | Group.Apply argument ->
                 calls ~guarded:false caller parameters env size argument
-            | Termination_group.Project _ -> ())
+            | Group.Project _ -> ())
           rest
-    | Termination_group.Ordinary ->
-        ordinary_calls ~guarded caller parameters env size term
+    | Group.Ordinary -> ordinary_calls ~guarded caller parameters env size term
   and boundary_calls caller parameters env size term =
     Term.tick core;
     let visit = calls ~guarded:false caller parameters env size in
@@ -188,8 +189,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
         let arguments =
           List.filter_map
             (function
-              | Termination_group.Apply argument -> Some argument
-              | Termination_group.Project _ -> None)
+              | Group.Apply argument -> Some argument | Group.Project _ -> None)
             eliminations
         in
         match head with
@@ -197,8 +197,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
           when group_member callee functions
                && List.for_all
                     (function
-                      | Termination_group.Apply _ -> true
-                      | Termination_group.Project _ -> false)
+                      | Group.Apply _ -> true | Group.Project _ -> false)
                     eliminations
                && reduced callee arguments ->
             List.iter
@@ -209,8 +208,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
             let projections =
               List.fold_left
                 (fun count -> function
-                  | Termination_group.Project (record, field)
-                    when guarding record field ->
+                  | Group.Project (record, field) when guarding record field ->
                       count + 1
                   | _ -> count)
                 0 eliminations
@@ -293,10 +291,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
                   let env = identity size in
                   let old = !expansion in
                   expansion :=
-                    Some
-                      ( env,
-                        Termination_terms.Visited.create (),
-                        Termination_terms.Visited.create () );
+                    Some (env, Terms.Visited.create (), Terms.Visited.create ());
                   Fun.protect
                     ~finally:(fun () -> expansion := old)
                     (fun () ->

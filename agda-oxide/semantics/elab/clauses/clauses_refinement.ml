@@ -21,7 +21,7 @@ let select_literal e (p : Session.problem) slot literal =
         | [] -> Some { row with Session.active = List.rev remaining }
         | (Session.P_literal (expected, token), other) :: rest when slot = other
           ->
-            require_literal_type e p.Session.ctx slot expected token;
+            require_literal_type e p.ctx slot expected token;
             if Term.equal_literals literal expected then retain remaining rest
             else None
         | pattern :: rest -> retain (pattern :: remaining) rest
@@ -65,9 +65,9 @@ let erased_match_cases e (p : Session.problem) variable token data cases =
         | Indices.Excluded | Indices.Undecided _ -> count)
       0 cases
   in
-  erased_match e p.Session.ctx variable token data ~possible
+  erased_match e p.ctx variable token data ~possible
 
-let rec normalize e (p : Session.problem) bounds =
+let rec normalize (e : Session.state) (p : Session.problem) bounds =
   let found =
     List.find_map
       (fun row ->
@@ -78,7 +78,7 @@ let rec normalize e (p : Session.problem) bounds =
                 Option.map
                   (fun (constructor, fields) ->
                     (slot, constructor, fields, token))
-                  (Patterns.canonical e p.Session.ctx slot)
+                  (Patterns.canonical e p.ctx slot)
             | _ -> None)
           row.Session.active)
       p.rows
@@ -89,8 +89,7 @@ let rec normalize e (p : Session.problem) bounds =
       let info = Session.constructor_of e constructor in
       (* A match on an erased argument has one case here. *)
       let erased_slot =
-        (Context.slot_binder p.ctx slot).Term.erased
-        && e.Session.compile_time = 0
+        (Context.slot_binder p.ctx slot).Term.erased && e.compile_time = 0
       in
       if erased_slot then
         erased_match e p.ctx slot token info.Term.datatype ~possible:1;
@@ -111,7 +110,7 @@ let rec normalize e (p : Session.problem) bounds =
       let slots =
         List.map
           (fun field ->
-            let field = Eval.force_operand e.Session.core field in
+            let field = Eval.force_operand e.core field in
             match Eval.force e.core !type_ with
             | Term.VPi (binder, domain, closure) ->
                 (* A function-valued line has one ordinary field after
@@ -322,14 +321,14 @@ let fields_take_names core ctx ~flexible (written : string or_null array) last =
    written in the clause take precedence over those inherited from earlier
    clauses, regardless of how the auxiliary telescope orders their slots.
    Names inherited from an earlier abstraction yield to pattern variables. *)
-let name_slots e (p : Session.problem) (row : Session.row) =
-  let ctx = p.Session.ctx in
-  match row.Session.bindings with
+let name_slots (e : Session.state) (p : Session.problem) (row : Session.row) =
+  let ctx = p.ctx in
+  match row.bindings with
   | [] -> ctx
   | bindings ->
       let written : string or_null array = Array.make ctx.Context.level Null in
       let clause = row.rhs.node.token in
-      let env = Eval.observed_fields e.Session.core ctx.env in
+      let env = Eval.observed_fields e.core ctx.env in
       let[@zero_alloc strict] same_forced_variable left right =
         left <> right
         &&
@@ -344,12 +343,12 @@ let name_slots e (p : Session.problem) (row : Session.row) =
         | (binding : Session.binding) :: rest -> (
             match candidates with
             | [] ->
-                let index = ctx.level - 1 - binding.Session.slot in
+                let index = ctx.level - 1 - binding.slot in
                 written.(index) <- This binding.name;
                 record (max last index) rest bindings
             | other :: tail
               when other != binding
-                   && String.equal binding.Session.name other.Session.name ->
+                   && String.equal binding.name other.Session.name ->
                 let inherited = List.memq binding p.inherited in
                 let other_inherited = List.memq other p.inherited in
                 if inherited <> other_inherited then
@@ -375,7 +374,7 @@ let name_slots e (p : Session.problem) (row : Session.row) =
             if same_refinement e ctx binding.slot other.slot then
               resume last pending tail
             else
-              Session.fail e binding.Session.token
+              Session.fail e binding.token
                 ("repeated pattern variable: " ^ binding.name)
         | #(_, [], _ :: _) -> assert false
       in
@@ -409,18 +408,18 @@ let name_slots e (p : Session.problem) (row : Session.row) =
       in
       let ctx = Context.with_names ctx (names 0 ctx.names) in
       let ctx = { ctx with Context.binders = binders 0 ctx.Context.binders } in
-      fields_take_names e.Session.core ctx ~flexible:p.flexible written last
+      fields_take_names e.core ctx ~flexible:p.flexible written last
 
 (* Agda's check in [bindLHSVars]: a variable written in the clause whose type
    is a datatype, or a record that allows matching, with a constructor of the
    same name. The constructor is out of scope, or the variable would be a
    constructor pattern. An as-pattern name is not such a variable. *)
 let shadowed_constructors e ctx (row : Session.row) =
-  let clause = row.Session.rhs.node.token in
+  let clause = row.rhs.node.token in
   List.iter
     (fun (binding : Session.binding) ->
       if
-        binding.Session.token >= clause
+        binding.token >= clause
         && Lex.kind e.Session.tokens (binding.token + 1) <> Lex.At
       then
         let head =
@@ -464,17 +463,15 @@ let absurd_shadowing e ctx (row : Session.row) token =
     | Session.P_as (_, _, inner) -> binds inner
     | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
         List.exists
-          (fun (argument : Session.arg_pattern) ->
-            binds argument.Session.pattern)
+          (fun (argument : Session.arg_pattern) -> binds argument.pattern)
           arguments
     | Session.P_wild | Session.P_literal _ | Session.P_dot _
     | Session.P_absurd _ ->
         false
   in
   if
-    List.exists (fun (pattern, _) -> binds pattern) row.Session.active
+    List.exists (fun (pattern, _) -> binds pattern) row.active
     || List.exists
-         (fun (argument : Session.arg_pattern) ->
-           binds argument.Session.pattern)
+         (fun (argument : Session.arg_pattern) -> binds argument.pattern)
          row.rest
   then Session.undecided e token PatternShadowsConstructor

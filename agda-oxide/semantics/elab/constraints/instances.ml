@@ -10,9 +10,9 @@ exception Depth_exhausted of string
    some fields are open. Comparing a candidate may determine those fields,
    including through an instance argument of its own. Levels and frozen
    generalizable variables do not block the search. *)
-let non_rigid_argument e goal =
+let non_rigid_argument (e : Session.state) goal =
   let rec within value =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     match Eval.force e.core value with
     | Term.VFlex (meta, spine) ->
         (not (Term.meta_frozen e.core meta)) || elims spine
@@ -25,14 +25,14 @@ let non_rigid_argument e goal =
     List.exists
       (function
         | Term.EApp value ->
-            let value = Eval.force_operand e.Session.core value in
+            let value = Eval.force_operand e.core value in
             within value
         | Term.EProj _ -> false)
       spine
   and arguments type_ spine =
     match (spine, Eval.force e.core type_) with
     | Term.EApp value :: rest, Term.VPi (_, domain, closure) ->
-        let value = Eval.force_operand e.Session.core value in
+        let value = Eval.force_operand e.core value in
         let level =
           match Eval.force e.core domain with
           | Term.VDef (id, []) -> id = Term.level_type
@@ -111,7 +111,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
     List.iter
       (fun ((binder : Term.binder), domain, argument) ->
         match
-          Session.erased_position e binder.Term.erased (fun () ->
+          Session.erased_position e binder.erased (fun () ->
               search ~bound e ctx token ~depth:(depth + 1)
                 ~relevant:(relevant && not binder.irrelevant)
                 domain)
@@ -237,8 +237,7 @@ and commit e ctx token ~bound ~depth candidate goal =
   List.iter
     (fun ((binder : Term.binder), domain, argument) ->
       let meta =
-        if binder.Term.irrelevant then Context.fresh_meta e.core ctx
-        else argument
+        if binder.irrelevant then Context.fresh_meta e.core ctx else argument
       in
       Session.erased_position e binder.erased (fun () ->
           require ~bound e ctx token ~depth:(depth + 1)
@@ -304,7 +303,7 @@ and awaits_generalization e obligation =
 (* [term] over the variables a metavariable made in [ctx] is applied to,
    the bound slots, with how many there are. A defined slot stands for its
    value, which mentions only earlier slots. *)
-and over_bound e ctx term =
+and over_bound (e : Session.state) ctx term =
   let bound = Array.of_list (List.rev ctx.Context.bound) in
   let position = Array.make (ctx.level + 1) 0 in
   Array.iteri
@@ -314,7 +313,7 @@ and over_bound e ctx term =
   let count = position.(ctx.level) in
   (* [outer] binders stand between the place of [term] and the context. *)
   let rec go outer depth term =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     match term with
     | Term.Var index when index < depth -> term
     | Term.Var index ->
@@ -324,8 +323,7 @@ and over_bound e ctx term =
         else
           go (outer + depth) 0
             (Eval.quote e.core ctx.level
-               (Eval.force_operand e.Session.core
-                  (List.nth ctx.env (index - depth))))
+               (Eval.force_operand e.core (List.nth ctx.env (index - depth))))
     | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
     | Term.Sort
         ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
@@ -481,13 +479,13 @@ let resolve ?meta e ctx token ~irrelevant domain =
 (* Capture the binder's quantity when creating the obligation. A deferred
    search restores this mode even after the application has been checked. *)
 let resolve_binder ?meta e ctx token (binder : Term.binder) domain =
-  Session.erased_position e binder.Term.erased (fun () ->
+  Session.erased_position e binder.erased (fun () ->
       resolve ?meta e ctx token ~irrelevant:binder.irrelevant domain)
 
 (* Check an application with instance search postponed, then search for the
    instances it asked for, as Agda's [postponeInstanceConstraints] does. *)
-let postponing e run =
-  e.Session.instance_postponing <- e.Session.instance_postponing + 1;
+let postponing (e : Session.state) run =
+  e.instance_postponing <- e.instance_postponing + 1;
   let result =
     Fun.protect run ~finally:(fun () ->
         e.instance_postponing <- e.instance_postponing - 1)

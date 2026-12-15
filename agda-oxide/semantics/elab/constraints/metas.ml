@@ -54,7 +54,7 @@ let settle_instances e =
       !progressed
 
 let instance_meta (obligation : Session.instance_obligation) =
-  match obligation.Session.instance_meta with
+  match obligation.instance_meta with
   | Term.VFlex (meta, _) -> meta
   | _ -> raise (Term.Internal "instance obligation without a metavariable")
 
@@ -189,13 +189,11 @@ let default_levels e first due =
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
    signature; the caller must check them then. *)
-let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
+let finish_declaration ?wait_for ?(defer = false) ?(also = [])
+    (e : Session.state) mark =
   let settle_and_retry () = settle_pending ~defer e in
   settle_and_retry ();
-  (if
-     Options.cumulativity e.Session.options
-     && Option.is_none e.cumulative_mutual
-   then
+  (if Options.cumulativity e.options && Option.is_none e.cumulative_mutual then
      let first =
        List.fold_left (fun first (other, _) -> min first other) mark also
      in
@@ -214,7 +212,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
   if not defer then (
     (* Size metavariables are solved once the declaration is checked;
        outside a local block, those left unconstrained become ∞. *)
-    if !(e.Session.size_constraints) <> [] || Sizes.active e then (
+    if !(e.size_constraints) <> [] || Sizes.active e then (
       Sizes.solve
         ~due:(fun meta -> meta >= mark)
         e
@@ -313,8 +311,9 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
    Agda postpones an application whose function type is a metavariable
    until something else determines that type, and refines the type of a
    lambda at once. *)
-let refine_to_function ?(guard = false) e ctx token binder type_ =
-  let core = e.Session.core in
+let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
+    type_ =
+  let core = e.core in
   match Eval.force core type_ with
   | Term.VFlex (_, spine)
     when List.for_all
@@ -324,7 +323,7 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
         List.rev_map
           (function
             | Term.EApp value ->
-                let value = Eval.force_operand e.Session.core value in
+                let value = Eval.force_operand e.core value in
                 Eval.quote core level value
             | Term.EProj _ ->
                 raise (Term.Internal "projection in a metavariable spine"))
@@ -342,7 +341,7 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
         let rec distinct seen = function
           | [] -> true
           | Term.EApp value :: rest -> (
-              let value = Eval.force_operand e.Session.core value in
+              let value = Eval.force_operand e.core value in
               match Eval.force core value with
               | Term.VRigid (level, []) when not (List.mem level seen) ->
                   distinct (level :: seen) rest

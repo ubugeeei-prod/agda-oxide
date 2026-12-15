@@ -1,11 +1,9 @@
 (* Whether a pattern of a row at [slot] stands at the split [variable],
    directly or through a variable it was unified with. *)
-let at_split e ctx variable slot =
+let at_split (e : Session.state) ctx variable slot =
   slot = variable
   ||
-  match
-    Eval.force e.Session.core (Context.slot_value e.Session.core ctx slot)
-  with
+  match Eval.force e.core (Context.slot_value e.core ctx slot) with
   | Term.VRigid (other, []) -> other = variable
   | _ -> false
 
@@ -17,7 +15,7 @@ let mark_inexact e ctx variable (rows : Session.row list) =
   List.map
     (fun (row : Session.row) ->
       if
-        row.Session.inexact
+        row.inexact
         || List.exists (fun (_, slot) -> at slot) row.active
         || List.exists (fun (_, slot) -> at slot) row.dots
       then row
@@ -29,17 +27,17 @@ let mark_inexact e ctx variable (rows : Session.row list) =
 let erased_split e (p : Session.problem) variable =
   List.for_all
     (fun (row : Session.row) ->
-      row.Session.erased_pattern
+      row.erased_pattern
       || not
            (List.exists
-              (fun (_, slot) -> at_split e p.Session.ctx variable slot)
+              (fun (_, slot) -> at_split e p.ctx variable slot)
               row.active))
     p.rows
 
 (* Agda's [CoverageNoExactSplit], for a clause used at a leaf where it is not
    exact. *)
 let inexact_clause e (p : Session.problem) (row : Session.row) =
-  let node = row.Session.rhs.node in
+  let node = row.rhs.node in
   match node.Session.catchall with
   | _ when not row.inexact -> ()
   | Session.Needed _ -> ()
@@ -57,7 +55,7 @@ let inexact_clause e (p : Session.problem) (row : Session.row) =
         "Exact splitting is enabled, but the following clauses could not be \
          preserved as definitional equalities in the translation to a case tree\n\
          when checking the definition of "
-        ^ Term.short_name (Term.global e.core p.Session.owner).Term.name
+        ^ Term.short_name (Term.global e.core p.owner).Term.name
       in
       if
         not
@@ -196,17 +194,18 @@ let proposition_datatype e data =
 (* Agda builds an indexed transport clause when a split can solve its index
    by substitution. This recognizes one bare-variable equation in Set with
    a nullary constructor and a Set context after the solved variable. *)
-let has_variable_index_transport e (p : Session.problem) variable data cases =
+let has_variable_index_transport (e : Session.state) (p : Session.problem)
+    variable data cases =
   match
     ( Session.datatype_of e data,
-      Eval.force e.Session.core (Context.slot_type p.Session.ctx variable) )
+      Eval.force e.core (Context.slot_type p.ctx variable) )
   with
   | ( Some { Term.record = false; Term.indices = 1; _ },
       Term.VDef (_, Term.EApp index :: _) )
     when Indices.datatype_sort_is e data (function
            | Term.VUniverse _ -> true
            | _ -> false) -> (
-      let index = Eval.force_operand e.Session.core index in
+      let index = Eval.force_operand e.core index in
       match Eval.force e.core index with
       | Term.VRigid (index, [])
         when index < variable && Context.slot_bound p.ctx index ->
@@ -270,7 +269,7 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
       | _ -> None
     in
     let suffix =
-      List.rev (Context.take (p.Session.ctx.level - variable - 1) p.ctx.types)
+      List.rev (Context.take (p.ctx.level - variable - 1) p.ctx.types)
     in
     let proof =
       match List.find_map (prop_domain p.ctx) suffix with
@@ -283,7 +282,7 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
         let function_name =
           Term.short_name (Term.global e.core p.owner).Term.name
         in
-        Session.fail e row.Session.rhs.node.token
+        Session.fail e row.rhs.node.token
           ("cannot generate a transport clause for " ^ function_name
          ^ ": a later argument has type " ^ Session.show e ctx domain ^ " in "
           ^ Session.show e ctx (Term.VSort sort))
@@ -294,14 +293,14 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
 let aliases e (p : Session.problem) variable slot =
   slot = variable
   ||
-  match Context.slot_value e.Session.core p.Session.ctx slot with
+  match Context.slot_value e.Session.core p.ctx slot with
   | Term.VRigid (other, []) -> other = variable
   | _ -> false
 
 (* A decomposed irrelevant field can carry evidence for unification, but
    its erased alias is never a variable to split. *)
 let erased_field e (p : Session.problem) slot =
-  (not (Context.slot_bound p.Session.ctx slot))
+  (not (Context.slot_bound p.ctx slot))
   && (Context.slot_binder p.ctx slot).Term.irrelevant
   &&
   match Context.slot_value e.Session.core p.ctx slot with
@@ -310,7 +309,7 @@ let erased_field e (p : Session.problem) slot =
 
 let empty_argument e (p : Session.problem) =
   let rec find slot =
-    if slot >= p.Session.ctx.level then None
+    if slot >= p.ctx.level then None
     else if Context.slot_bound p.ctx slot && Indices.uninhabited e p slot then
       match Eval.force e.Session.core (Context.slot_type p.ctx slot) with
       | Term.VDef (data, _) ->
@@ -337,13 +336,14 @@ let empty_argument e (p : Session.problem) =
 (* Keep data shapes and variables determined by index equations on variables
    that were already in scope. Newly introduced fields have their own branch
    slots. *)
-let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
+let index_refinements (e : Session.state) (before : Session.ctx) split
+    (after : Session.ctx) =
   let fields = after.Context.level - before.Context.level in
   (* Under --sized-types the successor of sizes is a constructor here, as
      in Agda's termination checker ([termToPattern]). *)
   let successor =
     match Session.builtin e "SIZESUC" with
-    | Some id when Options.sized_types e.Session.options -> id
+    | Some id when Options.sized_types e.options -> id
     | _ -> -1
   in
   let rec structural value =
@@ -351,14 +351,14 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     match Eval.force e.core value with
     | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
     | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
-        let inner = Eval.force_operand e.Session.core inner in
+        let inner = Eval.force_operand e.core inner in
         structural inner
     | Term.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
         match Session.datatype_of e constructor.Term.datatype with
         | Some { Term.record = false; _ } ->
             List.length args = constructor.fields
-            && Eval.for_all_values e.Session.core structural args
+            && Eval.for_all_values e.core structural args
         | _ -> false)
     | _ -> false
   in
@@ -366,7 +366,7 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     match (before_bound, after_bound, values) with
     | [], [], [] -> List.rev found
     | was_bound :: before, bound :: after_bound, value :: values ->
-        let value = Eval.force_operand e.Session.core value in
+        let value = Eval.force_operand e.core value in
         Term.tick e.core;
         let found =
           if was_bound && (not bound) && index <> split then
@@ -392,27 +392,27 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
 (* The branch environment also contains fields from earlier splits.
    Keep their refined constructors in the owner's argument slots, but
    do not pass the fields themselves as additional arguments. *)
-let owner_arguments e (p : Session.problem) env =
+let owner_arguments (e : Session.state) (p : Session.problem) env =
   let rec collect slot exposed args = function
     | [] -> (
         match exposed with
         | [] -> args
         | _ -> raise (Term.Internal "missing path owner argument"))
     | (value as cell) :: rest -> (
-        let value = Eval.force_operand e.Session.core value in
-        Term.tick e.Session.core;
+        let value = Eval.force_operand e.core value in
+        Term.tick e.core;
         match exposed with
         | arg :: tail when arg.Session.exposed_slot = slot ->
             collect (slot - 1) tail (value :: args) rest
-        | _ when slot < p.Session.flexible ->
-            Eval.rev_values e.Session.core (cell :: rest) args
+        | _ when slot < p.flexible -> Eval.rev_values e.core (cell :: rest) args
         | _ -> collect (slot - 1) exposed args rest)
   in
   collect (p.ctx.level - 1) p.exposed [] env
 
 (* The owner is still under construction. A direct face can already
    run a checked point or line branch, even at a generic position. *)
-let boundary_call e (p : Session.problem) token data points variable env =
+let boundary_call (e : Session.state) (p : Session.problem) token data points
+    variable env =
   let args = owner_arguments e p env in
   let earlier id fields =
     let info = Session.constructor_of e id in
@@ -420,14 +420,13 @@ let boundary_call e (p : Session.problem) token data points variable env =
       Session.unsupported e token "a foreign path endpoint";
     match points.(info.ordinal) with
     | Some (count, tree) when List.compare_length_with fields count = 0 ->
-        Eval.run e.Session.core p.Session.owner tree
+        Eval.run e.core p.owner tree
           (Eval.push_fields fields env)
           (p.ctx.level + count) [] args
     | _ -> Session.unsupported e token "a forward path endpoint"
   in
   match
-    Eval.force_operand e.Session.core
-      (List.nth env (p.ctx.level - 1 - variable))
+    Eval.force_operand e.core (List.nth env (p.ctx.level - 1 - variable))
   with
   | Term.VCon (id, fields) -> earlier id fields
   | value -> (
@@ -443,7 +442,7 @@ let path_boundary slot at_zero at_one =
     Session.at_one;
   }
 
-let apply_endpoint e p ctx boundary endpoint =
+let apply_endpoint (e : Session.state) p ctx boundary endpoint =
   let first =
     Option.value boundary.Session.abstracted_at
       ~default:(boundary.interval_slot + 1)
@@ -451,11 +450,10 @@ let apply_endpoint e p ctx boundary endpoint =
   let rec later reversed = function
     | [] -> reversed
     | arg :: rest ->
-        Term.tick e.Session.core;
+        Term.tick e.core;
         let slot = arg.Session.exposed_slot in
         later
-          (if slot >= first then
-             Context.slot_value e.Session.core ctx slot :: reversed
+          (if slot >= first then Context.slot_value e.core ctx slot :: reversed
            else reversed)
           rest
   in
@@ -472,7 +470,7 @@ let recursive_boundary e (p : Session.problem) ctx fields slot call =
       | Some id -> Term.VDef (id, [])
       | None -> raise (Term.Internal "a path split without its endpoints")
     in
-    let at = Session.refine e ctx ~flexible:p.Session.flexible slot point in
+    let at = Session.refine e ctx ~flexible:p.flexible slot point in
     call (Context.drop fields at.Context.env)
   in
   path_boundary slot (face "IZERO") (face "IONE")
@@ -487,7 +485,7 @@ let public_owner e owner =
    declaration itself. Refining an earlier constructor can expose a
    path in just this branch, where no clause ever bound its interval. *)
 let declared_path_argument e (p : Session.problem) =
-  let arity = p.Session.flexible + List.length p.exposed in
+  let arity = p.flexible + List.length p.exposed in
   let rec reach slot type_ =
     Term.tick e.Session.core;
     if slot = arity then Option.is_some (Session.path_type e type_)
@@ -560,9 +558,9 @@ let check_indexed_motive e (row : Session.row) token before target after result
    constructor inferred by index unification in one row makes that
    column lazy across rows. Recognize a direct index followed by a
    constructor column before splitting the index from the first row. *)
-let lazy_index e (p : Session.problem) slot =
+let lazy_index (e : Session.state) (p : Session.problem) slot =
   let forced (_, _, outcome) =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     match outcome with
     | Indices.Refined (ctx, _) -> Option.is_some (Patterns.canonical e ctx slot)
     | Indices.Undecided _ | Indices.Excluded -> false
@@ -570,7 +568,7 @@ let lazy_index e (p : Session.problem) slot =
   let rec candidates inferred = function
     | [] -> inferred
     | (row : Session.row) :: rows -> (
-        Term.tick e.Session.core;
+        Term.tick e.core;
         match row.rest with
         | {
             Session.pattern = Session.P_con _;

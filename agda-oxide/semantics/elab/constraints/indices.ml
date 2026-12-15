@@ -1,7 +1,7 @@
 include Index_equations
 
 let direct_argument (p : Session.problem) variable =
-  match p.Session.exposed with
+  match p.exposed with
   | latest :: _ ->
       variable = latest.Session.exposed_slot && variable = p.ctx.level - 1
   | [] -> false
@@ -9,12 +9,12 @@ let direct_argument (p : Session.problem) variable =
 (* Restrict every earlier coordinate independently. A function path
    exposes its interval directly. A constructor coordinate stays inside
    an exposed argument, including a field of a pair or of a line. *)
-let compatible_boundaries e (p : Session.problem) variable =
+let compatible_boundaries (e : Session.state) (p : Session.problem) variable =
   let exposed slot arg =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     arg.Session.exposed_slot = slot
-    || Session.mentions e p.Session.ctx slot
-         (Context.slot_value e.Session.core p.ctx arg.exposed_slot)
+    || Session.mentions e p.ctx slot
+         (Context.slot_value e.core p.ctx arg.exposed_slot)
   in
   match p.boundaries with
   | [] -> true
@@ -42,7 +42,7 @@ let field_access ~corner = function
 (* Check the same rigid boundary at declaration time and on a
    direct split. Coordinates start at [limit] and are never fields.
    A corner can map its argument through an earlier parameter. *)
-let applied_field e ~corner ~first ~limit slot arg =
+let applied_field (e : Session.state) ~corner ~first ~limit slot arg =
   let field = function
     | Term.VRigid (k, []) -> first <= k && k < limit
     | _ -> false
@@ -54,8 +54,8 @@ let applied_field e ~corner ~first ~limit slot arg =
       List.for_all
         (function
           | Term.EApp v ->
-              let v = Eval.force_operand e.Session.core v in
-              Term.tick e.Session.core;
+              let v = Eval.force_operand e.core v in
+              Term.tick e.core;
               field v
           | Term.EProj _ -> false)
         args
@@ -63,10 +63,10 @@ let applied_field e ~corner ~first ~limit slot arg =
 
 (* A corner inside a square family may only use the fields of the
    square itself, never applications, parameters or coordinates. *)
-let square_fields e ~first ~limit args =
-  Eval.for_all_values e.Session.core
+let square_fields (e : Session.state) ~first ~limit args =
+  Eval.for_all_values e.core
     (fun arg ->
-      Term.tick e.Session.core;
+      Term.tick e.core;
       match Eval.force e.core arg with
       | Term.VRigid (slot, []) -> first <= slot && slot < limit
       | _ -> false)
@@ -74,15 +74,15 @@ let square_fields e ~first ~limit args =
 
 (* A moving side uses an earlier line at the fresh coordinate of
    the square, in either direction. *)
-let line_side e data ~first ~limit value =
-  match Eval.path_constructor e.Session.core (Eval.force e.core value) with
+let line_side (e : Session.state) data ~first ~limit value =
+  match Eval.path_constructor e.core (Eval.force e.core value) with
   | Some (id, point :: args, Eval.Line_faces _) -> (
       let line = Session.constructor_of e id in
       line.Term.datatype = data
       && List.compare_length_with args line.fields = 0
       && square_fields e ~first ~limit args
       &&
-      match Eval.force e.core (Eval.force_operand e.Session.core point) with
+      match Eval.force e.core (Eval.force_operand e.core point) with
       | Term.VRigid (i, []) -> i = limit
       | point -> (
           match Eval.interval_view e.core point with
@@ -92,8 +92,9 @@ let line_side e data ~first ~limit value =
 
 (* Use the same point and path arguments to build a split and to
    replay its branches at the boundary of a function-valued field. *)
-let path_cases e (outer : Session.ctx) token ~direct data spine =
-  let info = Term.datatype_info e.Session.core data in
+let path_cases (e : Session.state) (outer : Session.ctx) token ~direct data
+    spine =
+  let info = Term.datatype_info e.core data in
   let arguments = Session.arguments_of_spine e spine in
   let parameters, indices =
     if info.Term.indices = 0 then (arguments, [])
@@ -118,8 +119,8 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
               match equations with
               | [] -> Session.Unified inner
               | _ ->
-                  unify_telescope ~fresh:outer.Context.level ~strict:false e
-                    inner ~flexible:0 data parameters equations
+                  unify_telescope ~fresh:outer.level ~strict:false e inner
+                    ~flexible:0 data parameters equations
             with
             | Session.Impossible -> Excluded
             | Session.Stuck reason | Session.Needs_generalization reason ->
@@ -127,7 +128,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
             | Session.Unified ctx -> Refined (ctx, Session.refresh e ctx value))
         | _ -> raise (Term.Internal "indexed path target")
     in
-    (constructor, inner.Context.level - outer.level, outcome)
+    (constructor, inner.level - outer.level, outcome)
   in
   let case constructor =
     let fields = (Session.constructor_of e constructor).Term.fields in
@@ -146,7 +147,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
         let closed = direct && fields = 0 && parameters = [] in
         let face value = closed || fresh value in
         let endpoint ~corner value =
-          match Eval.observed e.Session.core value with
+          match Eval.observed e.core value with
           | Term.VCon (id, values) ->
               (direct || (not corner)
               || (fields = 0 && parameters = [] && values = []))
@@ -159,7 +160,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
               outer.level <= slot && slot < ctx.level
           | Term.VRigid (slot, Term.EApp arg :: projections)
             when direct && field_access ~corner projections ->
-              let arg = Eval.force_operand e.Session.core arg in
+              let arg = Eval.force_operand e.core arg in
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg
           | value ->
@@ -177,7 +178,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
           | None -> raise (Term.Internal "missing path application")
         in
         let open_path (ctx : Session.ctx) value level family x y =
-          let point = Term.VRigid (ctx.Context.level, []) in
+          let point = Term.VRigid (ctx.level, []) in
           let ctx =
             Session.bind e ctx "" (Term.explicit "")
               (Session.interval_type e token)
@@ -195,7 +196,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
         in
         match target with
         | Term.VPi (binder, domain, body) when direct ->
-            let arg = Term.VRigid (inner.Context.level, []) in
+            let arg = Term.VRigid (inner.level, []) in
             let ctx = Session.bind e inner binder.Term.name binder domain in
             finish ctx
               (Eval.apply e.core value arg)
@@ -266,10 +267,9 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
 (* Split the newest argument or a field of its refined constructor.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
-let recursive_path_cases e (p : Session.problem) variable token =
-  match
-    Eval.force e.Session.core (Context.slot_type p.Session.ctx variable)
-  with
+let recursive_path_cases (e : Session.state) (p : Session.problem) variable
+    token =
+  match Eval.force e.core (Context.slot_type p.ctx variable) with
   | Term.VDef (data, spine)
     when Session.Ids.mem e.session.higher_inductive data
          && Options.cubical e.options = `Full
@@ -278,9 +278,7 @@ let recursive_path_cases e (p : Session.problem) variable token =
             ||
             match p.exposed with
             | latest :: _ when variable > latest.Session.exposed_slot -> (
-                match
-                  Context.slot_value e.Session.core p.ctx latest.exposed_slot
-                with
+                match Context.slot_value e.core p.ctx latest.exposed_slot with
                 | Term.VCon _ as point ->
                     Session.mentions e p.ctx variable point
                 | value -> (
@@ -313,7 +311,7 @@ let rec excluded ?(depth = 0) e (p : Session.problem) data (_, fields, outcome)
           if depth >= 32 && fields > 0 then
             raise (Term.Resource_exhausted Term.Depth);
           let rec any slot =
-            slot < p.Session.ctx.level + fields
+            slot < p.ctx.level + fields
             && (uninhabited ~depth:(depth + 1) e { p with Session.ctx } slot
                || any (slot + 1))
           in
@@ -322,5 +320,5 @@ let rec excluded ?(depth = 0) e (p : Session.problem) data (_, fields, outcome)
 
 and uninhabited ?(depth = 0) e (p : Session.problem) variable =
   match constructor_cases e p variable with
-  | None -> is_one_empty e (Context.slot_type p.Session.ctx variable)
+  | None -> is_one_empty e (Context.slot_type p.ctx variable)
   | Some (data, cases) -> Array.for_all (excluded ~depth e p data) cases

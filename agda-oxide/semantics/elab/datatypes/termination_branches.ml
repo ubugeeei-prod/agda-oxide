@@ -1,24 +1,24 @@
-let create e captures (group : Termination_group.t) matrix shapes reduction
-    calls =
-  let core = e.Session.core in
+let create (e : Session.state) captures (group : Termination_group.t)
+    (matrix : Termination_compare.matrix) (shapes : Termination_shape.t)
+    (reduction : Termination_reduction.t) calls =
+  let core = e.core in
   let may_call, environment_slots, refresh_environment =
     Termination_terms.(may_call, environment_slots, refresh_environment)
   in
   let shift = Termination_inline.shift in
-  let functions, parents = Termination_group.(group.functions, group.parents) in
+  let functions, parents = (group.functions, group.parents) in
   let structural_column, no_leaf, current, sized, sizes =
-    Termination_compare.
-      ( matrix.structural_column,
-        matrix.no_leaf,
-        matrix.current,
-        matrix.sized,
-        matrix.sizes )
+    ( matrix.structural_column,
+      matrix.no_leaf,
+      matrix.current,
+      matrix.sized,
+      matrix.sizes )
   in
   let shape, forced_shape, inlined =
-    Termination_shape.(shapes.shape, shapes.forced_shape, shapes.inlined)
+    (shapes.shape, shapes.forced_shape, shapes.inlined)
   in
   let found_instances, bind_count =
-    Termination_reduction.(reduction.found_instances, reduction.bind_count)
+    (reduction.found_instances, reduction.bind_count)
   in
   (* Compare the original branch's parameters when a recursive call is found.
      Analysis beneath a lambda may already have extended its own context. *)
@@ -101,8 +101,7 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
     match Eval.force core (Eval.eval core env (Eval.quote core size type_)) with
     | Term.VDef (id, spine) when id = data ->
         let arguments = Session.arguments_of_spine e spine in
-        let parameters =
-          List.filteri (fun i _ -> i < info.Term.parameters) arguments
+        let parameters = List.filteri (fun i _ -> i < info.parameters) arguments
         and indices =
           List.filteri (fun i _ -> i >= info.parameters) arguments
         in
@@ -369,7 +368,7 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
             match branch with
             | None -> ()
             | Some (count, subtree) -> (
-                let constructor = info.Term.constructors.(ordinal) in
+                let constructor = info.constructors.(ordinal) in
                 match
                   Eval.force core
                     (Eval.force_operand core (List.nth env (size - 1 - slot)))

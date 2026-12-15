@@ -4,8 +4,9 @@ let mentioned_members = Termination_terms.mentioned_members
 
 (* Check each strongly connected component with its shared size-change
    budget, restoring the original definitions even on a failed check. *)
-let check ?(captures = []) e members =
-  let core = e.Session.core in
+let check ?(captures = []) (e : Session.state) members =
+  let module SizeChange = Size_change in
+  let core = e.core in
   let group_member = Termination_terms.group_member in
   let group = Termination_group.create e members in
   let matrix = Termination_compare.build e captures group in
@@ -24,30 +25,29 @@ let check ?(captures = []) e members =
         parents,
         cutoff,
         cyclic ) =
-    Termination_group.
-      ( group.functions,
-        group.component,
-        group.restore,
-        group.roots,
-        group.confirmed,
-        group.has_calls,
-        group.parents,
-        group.cutoff,
-        group.cyclic )
+    ( group.functions,
+      group.component,
+      group.restore,
+      group.roots,
+      group.confirmed,
+      group.has_calls,
+      group.parents,
+      group.cutoff,
+      group.cyclic )
   in
-  let graph = matrix.Termination_compare.graph in
+  let graph = matrix.graph in
   let failing = ref None in
   (try
      List.iter
        (fun root ->
          if Hashtbl.mem cyclic root then (
-           graph := Size_change.create ~cutoff ();
+           graph := SizeChange.create ~cutoff ();
            List.iter
              (fun (id, _, _, tree) ->
                if Hashtbl.find_opt component id = Some root && has_calls tree
                then start id tree)
              functions;
-           match Size_change.check !graph with
+           match SizeChange.check !graph with
            | None -> Hashtbl.replace confirmed root ()
            | Some caller -> (
                match !failing with
@@ -59,7 +59,7 @@ let check ?(captures = []) e members =
      restore ();
      raise
        (match error with
-       | Size_change.Resource_exhausted -> Term.Resource_exhausted Term.Steps
+       | SizeChange.Resource_exhausted -> Term.Resource_exhausted Term.Steps
        | error -> error));
   restore ();
   match !failing with

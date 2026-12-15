@@ -1,13 +1,14 @@
 include Index_fields
 
 (* First-order unification of datatype indices over the flexible slots. *)
-let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
+let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
+    equations =
   match equations with
   | [] -> Session.Unified ctx
   | (left, right) :: rest -> (
       let read value =
         eta_index_variable e ctx
-          (Eval.force e.Session.core (Session.refresh e ctx value))
+          (Eval.force e.core (Session.refresh e ctx value))
       in
       let left = read left in
       let right = read right in
@@ -22,7 +23,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                && Term.eta_record e.core data
                && info.fields > 0
                && List.length fields = info.fields
-               && Eval.for_all_values e.Session.core
+               && Eval.for_all_values e.core
                     (function
                       | Term.VRigid (slot, []) -> slot >= flexible | _ -> false)
                     fields ->
@@ -127,7 +128,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                    && projections.(field) = projection
                    && (not irrelevant.(field))
                    && compatible type_ ->
-                let value = Context.slot_value e.Session.core ctx slot in
+                let value = Context.slot_value e.core ctx slot in
                 let rec fields index reversed =
                   if index = Array.length projections then reversed
                   else (
@@ -200,7 +201,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
         | Some { Term.record = false; Term.indices = 0; _ } -> (
             match
               Session.spine_type e type_
-                (Context.slot_value e.Session.core ctx slot)
+                (Context.slot_value e.core ctx slot)
                 [ Term.EProj (0, projection) ]
             with
             | Some field_type -> (
@@ -225,7 +226,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
         &&
         match
           Session.spine_type e type_
-            (Context.slot_value e.Session.core ctx slot)
+            (Context.slot_value e.core ctx slot)
             [ Term.EProj (field, projection) ]
         with
         | None -> false
@@ -248,7 +249,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                    && agrees
                         (List.fold_left (Session.instantiate_pi e)
                            (Term.global e.core id).Term.type_value
-                           (arguments @ Eval.rev_values e.Session.core fields []))
+                           (arguments @ Eval.rev_values e.core fields []))
                | _ ->
                    Option.fold ~none:false ~some:agrees
                      (Session.type_of e ctx replacement))
@@ -431,7 +432,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
           else if strict || not (Options.without_k e.options) then
             unify_indices ~strict e ctx ~flexible
               (List.rev_append
-                 (Eval.combine_values e.Session.core left_fields right_fields)
+                 (Eval.combine_values e.core left_fields right_fields)
                  rest)
           else
             let info = Session.constructor_of e left in
@@ -453,8 +454,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
                     (Session.arguments_of_spine e spine)
                 in
                 let fields =
-                  List.rev
-                    (Eval.combine_values e.Session.core left_fields right_fields)
+                  List.rev (Eval.combine_values e.core left_fields right_fields)
                 in
                 match
                   unify_telescope ?index_fields:info.index_fields ~strict e ctx
@@ -513,7 +513,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
               else
                 unify_indices ~strict e ctx ~flexible
                   (( Term.VLit (Term.natural_pred number),
-                     Eval.force_operand e.Session.core field )
+                     Eval.force_operand e.core field )
                   :: rest)
           | _ -> Session.Impossible)
       | _ -> (
@@ -526,7 +526,7 @@ let rec unify_indices ?domain ?fresh ~strict e ctx ~flexible equations =
           let successor value =
             match (Session.builtin e "SIZESUC", value) with
             | Some suc, Term.VDef (id, [ Term.EApp argument ]) when id = suc ->
-                let argument = Eval.force_operand e.Session.core argument in
+                let argument = Eval.force_operand e.core argument in
                 Some argument
             | _ -> None
           in
@@ -569,7 +569,7 @@ and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
             in
             let value =
               if index < solved then Session.refresh e ctx left
-              else Term.VRigid (ctx.Context.level + index - solved, [])
+              else Term.VRigid (ctx.level + index - solved, [])
             in
             comparable ctx (index + 1) solved
               (Eval.instantiate e.core body value)
@@ -602,7 +602,7 @@ and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
             when match index_fields with
                  | Some fields ->
                      fields.(Array.length fields - 1 - solved)
-                     && Unify.convertible e.core ctx.Context.level
+                     && Unify.convertible e.core ctx.level
                           (Session.refresh e ctx l) (Session.refresh e ctx r)
                  | None -> false ->
               Session.Unified ctx

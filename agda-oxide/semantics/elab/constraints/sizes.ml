@@ -170,7 +170,7 @@ and leq_at e ctx token type_ left right =
 (* [coerceSize]: a size [v] of a size type has type [Size< u] when
    [↑ v ≤ u], whatever its own bound. Only a size the solver understands is
    compared so; another one is judged by its type. *)
-let coerce_size e ctx token value inferred expected =
+let coerce_size (e : Session.state) ctx token value inferred expected =
   let fallback () = leq_type e ctx token inferred expected in
   match size_type e expected with
   | None -> fallback ()
@@ -180,7 +180,7 @@ let coerce_size e ctx token value inferred expected =
         List.exists (function Other _ -> true | _ -> false) (max_view e value)
       then fallback ()
       else
-        let constraints = !(e.Session.size_constraints) in
+        let constraints = !(e.size_constraints) in
         let outright =
           match
             Unify.trial ~commit:true e.core (fun () ->
@@ -203,7 +203,7 @@ let coerce_size e ctx token value inferred expected =
               | Term.VDef (id, []) when is_builtin e "SIZEINF" id -> done_ ()
               | Term.VDef (id, [ Term.EApp below ])
                 when is_builtin e "SIZESUC" id ->
-                  let below = Eval.force_operand e.Session.core below in
+                  let below = Eval.force_operand e.core below in
                   compare_sizes e ctx token ~assign:true Leq value below;
                   done_ ()
               | _ ->
@@ -214,12 +214,12 @@ let coerce_size e ctx token value inferred expected =
 (* Check that a term of type [inferred] can be used at type [expected]
    ([coerce]). [value], when given, is the term. The ordinary configuration
    uses equality. *)
-let subtype ?value e ctx token inferred expected =
+let subtype ?value (e : Session.state) ctx token inferred expected =
   let sized = active e in
-  if not (sized || Options.cumulativity e.Session.options) then
+  if not (sized || Options.cumulativity e.options) then
     Session.unify e ctx token inferred expected
   else (
-    Term.set_origin e.Session.core token;
+    Term.set_origin e.core token;
     try
       match value with
       | Some value when sized -> coerce_size e ctx token value inferred expected
@@ -248,19 +248,20 @@ let bounded_meta e ctx token meta type_ =
 
 (* [sizeExpr]: a size the solver understands, and for a metavariable the
    variables it is applied to. *)
-let rec solver_expression e value =
-  match Eval.force e.Session.core value with
+let rec solver_expression (e : Session.state) value =
+  let module Solver = Size_solver in
+  match Eval.force e.core value with
   | Term.VDef (id, []) when is_builtin e "SIZEINF" id ->
-      Some (Size_solver.Infinity, None)
+      Some (Solver.Infinity, None)
   | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id -> (
-      let inner = Eval.force_operand e.Session.core inner in
+      let inner = Eval.force_operand e.core inner in
       match solver_expression e inner with
-      | Some (Size_solver.Infinity, _) -> Some (Size_solver.Infinity, None)
-      | Some (Size_solver.Rigid (r, n), meta) -> Some (Rigid (r, n + 1), meta)
-      | Some (Size_solver.Flex (x, n), meta) -> Some (Flex (x, n + 1), meta)
-      | Some (Size_solver.Const n, meta) -> Some (Const (n + 1), meta)
+      | Some (Solver.Infinity, _) -> Some (Solver.Infinity, None)
+      | Some (Solver.Rigid (r, n), meta) -> Some (Rigid (r, n + 1), meta)
+      | Some (Solver.Flex (x, n), meta) -> Some (Flex (x, n + 1), meta)
+      | Some (Solver.Const n, meta) -> Some (Const (n + 1), meta)
       | None -> None)
-  | Term.VRigid (level, []) -> Some (Size_solver.Rigid (level, 0), None)
+  | Term.VRigid (level, []) -> Some (Solver.Rigid (level, 0), None)
   | Term.VFlex (meta, spine)
     when List.for_all
            (function Term.EApp _ -> true | Term.EProj _ -> false)
@@ -268,7 +269,7 @@ let rec solver_expression e value =
       (* Upstream's metavariables are applied to variables only. agx's can
          also be applied to the values of definitions in scope; the
          solution is assigned by unification all the same. *)
-      Some (Size_solver.Flex (meta, 0), Some (meta, spine))
+      Some (Solver.Flex (meta, 0), Some (meta, spine))
   | _ -> None
 
 (* A size inferred in the type of a generalizable variable can be an
@@ -294,10 +295,10 @@ let is_waiting e = function
   | _ -> false
 
 (* A context entry's upper bound may be blocked even under successors. *)
-let rec bound_waits e value =
-  match Eval.force e.Session.core value with
+let rec bound_waits (e : Session.state) value =
+  match Eval.force e.core value with
   | Term.VDef (id, [ Term.EApp value ]) when is_builtin e "SIZESUC" id ->
-      let value = Eval.force_operand e.Session.core value in
+      let value = Eval.force_operand e.core value in
       bound_waits e value
   | value -> is_waiting e value
 
@@ -305,13 +306,13 @@ let rec bound_waits e value =
    [i ≥ j + 1 - n]. Every variable starts at zero. Scan from the newest
    variable to [target], so all bounds on a variable have been accumulated
    before using it to refine the minimum of an older one. *)
-let positive_variable e ctx target =
+let positive_variable (e : Session.state) ctx target =
   let minimum = Array.make (ctx.Context.level - target) 0 in
   let rec inspect level waiting types values =
     if minimum.(0) > 0 then Inhabited
     else if level = target then if waiting then Waiting else Possibly_empty
     else (
-      Term.tick e.Session.core;
+      Term.tick e.core;
       match (types, values) with
       | ( type_ :: types,
           { Term.operand_raw = Term.VRigid (variable, []) } :: values )
@@ -321,7 +322,7 @@ let positive_variable e ctx target =
             match forced with
             | Term.VDef (id, [ Term.EApp upper ]) when is_builtin e "SIZELT" id
               -> (
-                let upper = Eval.force_operand e.Session.core upper in
+                let upper = Eval.force_operand e.core upper in
                 match solver_expression e upper with
                 | Some (Rigid (lower, offset), _)
                   when lower >= target && lower < level ->
@@ -336,16 +337,15 @@ let positive_variable e ctx target =
       | _ :: types, _ :: values -> inspect (level - 1) waiting types values
       | _ -> raise (Term.Internal "size context length"))
   in
-  inspect (ctx.level - 1) false ctx.types
-    (Eval.observed_fields e.Session.core ctx.env)
+  inspect (ctx.level - 1) false ctx.types (Eval.observed_fields e.core ctx.env)
 
 (* [checkSizeLtSat]: constructing a lambda must not introduce an
    assumption that its bound is strictly positive. This check uses the
    context before the lambda binder is introduced. *)
-let domain_inhabitation e ctx domain =
-  match Eval.force e.Session.core domain with
+let domain_inhabitation (e : Session.state) ctx domain =
+  match Eval.force e.core domain with
   | Term.VDef (id, [ Term.EApp upper ]) when is_builtin e "SIZELT" id -> (
-      let upper = Eval.force_operand e.Session.core upper in
+      let upper = Eval.force_operand e.core upper in
       match Eval.force e.core upper with
       | Term.VDef (id, []) when is_builtin e "SIZEINF" id -> Inhabited
       | Term.VDef (id, [ Term.EApp _ ]) when is_builtin e "SIZESUC" id ->
@@ -406,7 +406,10 @@ let hypotheses e ctx =
          | Some above -> (
              match solver_expression e above with
              | Some (right, None) ->
-                 [ { Size_solver.left = Rigid (level, 0); cmp = Lt; right } ]
+                 [
+                   ({ left = Rigid (level, 0); cmp = Lt; right }
+                     : Size_solver.constraint_);
+                 ]
              | _ -> [])
          | None -> []))
 
@@ -415,14 +418,14 @@ let rec drop count list =
   else match list with [] -> [] | _ :: rest -> drop (count - 1) rest
 
 let cannot_solve e (c : Session.size_constraint) reason =
-  Session.fail e c.Session.size_token
+  Session.fail e c.size_token
     (Printf.sprintf "Cannot solve size constraints: %s =< %s%s"
        (Session.show e c.size_ctx c.size_left)
        (Session.show e c.size_ctx c.size_right)
        (if reason = "" then "" else " (" ^ reason ^ ")"))
 
 let size_meta e (obligation : Session.obligation) =
-  match Eval.force e.Session.core obligation.Session.obligation_meta with
+  match Eval.force e.Session.core obligation.obligation_meta with
   | Term.VFlex (meta, spine)
     when Option.is_some (size_type e obligation.obligation_type) ->
       Some (meta, spine)
@@ -432,30 +435,29 @@ let size_meta e (obligation : Session.obligation) =
    again. *)
 let retry e (c : Session.size_constraint) =
   try
-    compare_sizes e c.Session.size_ctx c.size_token ~assign:true Leq c.size_left
+    compare_sizes e c.size_ctx c.size_token ~assign:true Leq c.size_left
       c.size_right
   with Term.Mismatch -> cannot_solve e c ""
 
 let check_solved e (c : Session.size_constraint) =
   try
-    compare_sizes e c.Session.size_ctx c.size_token ~assign:false Leq
-      c.size_left c.size_right
+    compare_sizes e c.size_ctx c.size_token ~assign:false Leq c.size_left
+      c.size_right
   with Term.Mismatch -> cannot_solve e c ""
 
 (* Give a size metavariable a solution of the solver: ∞, or a variable
    among its arguments plus successors ([assignMeta]). A variable it is not
    applied to makes the solution ∞, as upstream. The solution is installed
    directly: the arguments need not be distinct variables. *)
-let assign e (meta, spine) expression =
-  if not (Term.meta_solved e.Session.core meta || Term.meta_frozen e.core meta)
-  then
+let assign (e : Session.state) (meta, spine) (expression : Size_solver.expr) =
+  if not (Term.meta_solved e.core meta || Term.meta_frozen e.core meta) then
     let arguments = List.rev spine in
     let count = List.length arguments in
     let position level =
       let rec find index = function
         | [] -> None
         | Term.EApp value :: rest -> (
-            let value = Eval.force_operand e.Session.core value in
+            let value = Eval.force_operand e.core value in
             match Eval.force e.core value with
             | Term.VRigid (found, []) when found = level -> Some index
             | _ -> find (index + 1) rest)
@@ -477,7 +479,7 @@ let assign e (meta, spine) expression =
     in
     let body =
       match expression with
-      | Size_solver.Rigid (level, n) -> (
+      | Rigid (level, n) -> (
           match position level with
           | Some index -> successors n (Term.Var (count - 1 - index))
           | None -> infinite)
@@ -504,7 +506,7 @@ let default_signature e mark =
                     (function Term.EApp _ -> true | Term.EProj _ -> false)
                     spine
                && not (constrained e meta) ->
-            assign e (meta, spine) Size_solver.Infinity
+            assign e (meta, spine) Infinity
         | _ -> ())
       e.obligations
 
@@ -517,6 +519,7 @@ let default_signature e mark =
    the constraint clusters. The ordinary signature pass handles the
    remaining unconstrained sizes. *)
 let solve ?signature ?(due = fun _ -> false) e ~default =
+  let module Solver = Size_solver in
   if active e then (
     let constraints = List.rev !(e.Session.size_constraints) in
     e.size_constraints := [];
@@ -528,8 +531,8 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
               solver_expression e c.size_right )
           with
           | Some (left, l), Some (right, r) ->
-              let solver = { Size_solver.left; cmp = Le; right } in
-              if not (Size_solver.consistent solver) then
+              let solver = { Solver.left; cmp = Le; right } in
+              if not (Solver.consistent solver) then
                 cannot_solve e c "the constraint is contradictory";
               (c, Some (solver, List.filter_map Fun.id [ l; r ]))
           | _ -> (c, None))
@@ -584,9 +587,9 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
         let spines = List.concat_map (fun (_, _, metas) -> metas) members in
         match
           try
-            Size_solver.solve ~hypotheses:(hypotheses e longest)
+            Solver.solve ~hypotheses:(hypotheses e longest)
               (List.map (fun (_, solver, _) -> solver) members)
-          with Size_solver.Resource_exhausted ->
+          with Solver.Resource_exhausted ->
             raise (Term.Resource_exhausted Term.Steps)
         with
         | Error reason ->
@@ -596,7 +599,7 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
             List.iter
               (fun (meta, expression) ->
                 match expression with
-                | Size_solver.Infinity | Rigid _ ->
+                | Solver.Infinity | Rigid _ ->
                     assign e (meta, List.assoc meta spines) expression
                 | Const _ | Flex _ ->
                     let c, _, _ = List.hd members in
@@ -613,7 +616,7 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
                   || Option.fold ~none:false
                        ~some:(fun mark -> id >= mark)
                        signature
-                then assign e meta Size_solver.Infinity
+                then assign e meta Solver.Infinity
               in
               List.iter default_meta spines;
               List.iter
@@ -633,6 +636,6 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
           when (default || due meta)
                && (not (List.mem meta !constrained))
                && not (Term.meta_frozen e.core meta) ->
-            assign e (meta, spine) Size_solver.Infinity
+            assign e (meta, spine) Solver.Infinity
         | _ -> ())
       e.obligations)

@@ -31,9 +31,7 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
             Term.Unreachable
         | _ ->
             let patterns =
-              match p.Session.rows with
-              | row :: _ -> row.Session.rest
-              | [] -> []
+              match p.rows with row :: _ -> row.Session.rest | [] -> []
             in
             cover_missing e normalized patterns)
     | row :: _ -> compile_normal ~before_index e normalized row
@@ -42,12 +40,11 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
 
 (* Upstream reports a missing case unless a type in its telescope, the
    trailing arguments included, has no constructor (decision 0615). *)
-and cover_missing e p (patterns : Session.arg_pattern list) =
+and cover_missing (e : Session.state) p (patterns : Session.arg_pattern list) =
   (* Coverage.coverageCheck gates only the final checkEmptyTel pass.
      The split heuristic in precomputed_cover still checks emptiness. *)
   match
-    if Options.infer_absurd_clauses e.Session.options then empty_argument e p
-    else None
+    if Options.infer_absurd_clauses e.options then empty_argument e p else None
   with
   | Some tree -> tree
   | None -> (
@@ -76,8 +73,7 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
           List.rev_map
             (fun exposed ->
               Session.show e p.ctx
-                (Context.slot_value e.Session.core p.ctx
-                   exposed.Session.exposed_slot))
+                (Context.slot_value e.core p.ctx exposed.Session.exposed_slot))
             p.exposed
         in
         Session.fail e p.owner_token
@@ -123,7 +119,7 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
               | _ -> missing ())
           | _ -> missing ()))
 
-and compile_normal ~before_index e p row =
+and compile_normal ~before_index (e : Session.state) p row =
   match row.Session.active with
   | [] ->
       if row.rest <> [] then introduce ~compile e p row
@@ -134,7 +130,7 @@ and compile_normal ~before_index e p row =
              its body cannot bind them again with a hidden lambda. *)
           row.trailing = Session.As_written
           &&
-          match Eval.force e.Session.core p.Session.target with
+          match Eval.force e.core p.Session.target with
           | Term.VPi (binder, _, _) -> binder.Term.visibility <> Term.Explicit
           | _ -> false
         in
@@ -162,7 +158,7 @@ and compile_normal ~before_index e p row =
               pending ()
               && List.exists
                    (fun (argument : Session.arg_pattern) ->
-                     match argument.Session.pattern with
+                     match argument.pattern with
                      | Session.P_con _ | Session.P_literal _ | Session.P_as _ ->
                          true
                      | _ -> false)
@@ -185,9 +181,7 @@ and compile_normal ~before_index e p row =
               | _ -> (row.rhs.node.token, false)
             in
             if absurd then absurd_shadowing e p.ctx row token;
-            match
-              Eval.force e.core (Context.slot_value e.Session.core p.ctx slot)
-            with
+            match Eval.force e.core (Context.slot_value e.core p.ctx slot) with
             | Term.VRigid (variable, [])
               when checked
                    && (match pattern with
@@ -251,7 +245,7 @@ and compile_normal ~before_index e p row =
    report, so the choice of split cannot change coverage. *)
 and own_context e (p : Session.problem) =
   match e.Session.clause_mode with
-  | Session.Own_context (owner, _) -> owner = p.Session.owner
+  | Session.Own_context (owner, _) -> owner = p.owner
   | _ -> false
 
 (* Whether the first clause has another blocking position after these
@@ -273,9 +267,8 @@ and blocks_later e (row : Session.row) rest =
       constrains pattern)
     rest
   || List.exists
-       (fun (argument : Session.arg_pattern) ->
-         constrains argument.Session.pattern)
-       row.Session.rest
+       (fun (argument : Session.arg_pattern) -> constrains argument.pattern)
+       row.rest
 
 (* Upstream's [cover] tries the blocking variables of the first clause in
    order. Unless partial covering is allowed, [split'] refuses a variable
@@ -300,7 +293,7 @@ and precomputed_cover e p variable =
             (fun (pattern, slot) ->
               Term.tick e.Session.core;
               if owns slot then constructors pattern else None)
-            row.Session.active
+            row.active
         with
         | Some ids -> gather (ids @ used) rows
         | None -> None)
@@ -336,7 +329,7 @@ and precomputed_cover e p variable =
 and empty_telescope e (p : Session.problem) =
   Option.is_some (empty_argument e p)
   ||
-  match Eval.force e.Session.core p.Session.target with
+  match Eval.force e.Session.core p.target with
   | Term.VPi (binder, domain, closure) ->
       let slot = p.ctx.level in
       let ctx = Session.bind e p.ctx "" binder domain in
@@ -431,7 +424,7 @@ let own_contexts e (p : Session.problem) =
     | Session.Absurd_rest owner
     | Session.Check_forced owner
     | Session.Own_context (owner, _)
-      when owner = p.Session.owner ->
+      when owner = p.owner ->
         true
     | Session.Uses_clause_functions { owner; helpers; _ } when owner = p.owner
       ->
@@ -439,10 +432,10 @@ let own_contexts e (p : Session.problem) =
     | _ -> false
   in
   let check (row : Session.row) =
-    let node = row.Session.rhs.node in
+    let node = row.rhs.node in
     if
       skipped node
-      || node.Session.body = None && node.withs = [] && node.rewrites = []
+      || node.body = None && node.withs = [] && node.rewrites = []
          && row.rhs.rewrites = []
     then None
     else
@@ -542,7 +535,7 @@ let own_contexts e (p : Session.problem) =
         in
         last_refined (index + 1) found (row :: earlier) rest
   in
-  match p.Session.rows with
+  match p.rows with
   | [] | [ _ ] -> []
   | rows ->
       let last = last_refined 0 (-1) [] rows in
@@ -574,8 +567,7 @@ let check_absurd_clauses ?postpone e (p : Session.problem) =
     | Session.P_absurd _ -> true
     | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
         List.exists
-          (fun (argument : Session.arg_pattern) ->
-            absurd argument.Session.pattern)
+          (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
           arguments
     | Session.P_as (_, _, pattern) -> absurd pattern
     | Session.P_var _ | Session.P_wild | Session.P_literal _ | Session.P_dot _
@@ -584,17 +576,16 @@ let check_absurd_clauses ?postpone e (p : Session.problem) =
   in
   List.iter
     (fun (row : Session.row) ->
-      let node = row.Session.rhs.node in
+      let node = row.rhs.node in
       if
         node.Session.body = None && node.children = []
         && List.exists
-             (fun (argument : Session.arg_pattern) ->
-               absurd argument.Session.pattern)
+             (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
              row.rest
       then (
         let used = node.used and outer = e.Session.clause_mode in
         node.used <- false;
-        e.clause_mode <- Session.Absurd_rest p.Session.owner;
+        e.clause_mode <- Session.Absurd_rest p.owner;
         Fun.protect
           ~finally:(fun () -> e.clause_mode <- outer)
           (fun () ->

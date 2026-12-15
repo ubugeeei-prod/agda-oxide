@@ -5,25 +5,24 @@ let apply_endpoint, inexact_clause, public_owner =
   Clauses_proof_elimination.(apply_endpoint, inexact_clause, public_owner)
 
 (* A dot pattern's term must equal the value its position is forced to. *)
-let check_dots e ctx (row : Session.row) =
+let check_dots (e : Session.state) ctx (row : Session.row) =
   List.iter
     (fun ((expr : Parse.expr), slot) ->
       match expr.form with
       | Parse.Underscore -> ()
       | _ -> (
           let term = Expression.check e ctx expr (Context.slot_type ctx slot) in
-          Term.set_origin e.Session.core expr.first;
+          Term.set_origin e.core expr.first;
           try
             Unify.equate e.core ctx.Context.level (Session.eval e ctx term)
-              (Context.slot_value e.Session.core ctx slot)
+              (Context.slot_value e.core ctx slot)
           with Term.Mismatch ->
             Session.fail e expr.first
               (Printf.sprintf
                  "this dot pattern is %s, but the position is forced to be %s"
                  (Session.show_term e ctx term)
-                 (Session.show e ctx
-                    (Context.slot_value e.Session.core ctx slot)))))
-    (List.rev row.Session.dots)
+                 (Session.show e ctx (Context.slot_value e.core ctx slot)))))
+    (List.rev row.dots)
 
 (* A leaf that cannot reuse a clause's checked body. It checks the body
    again under its own refinement, as before decision 1351. *)
@@ -122,19 +121,17 @@ let substitute_slots ?(depth = 0) count (image : int -> Term.term) term =
    leaf's determines each pattern variable. Every argument and the target
    are compared after the substitution, which guards dotted and forced
    positions. Raises [Unmatched] when the leaf does not determine one. *)
-let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
-    ~row_bindings (checked : Session.checked_clause) =
-  let core = e.Session.core in
+let instantiate_checked (e : Session.state) (p : Session.problem)
+    (leaf : Session.ctx) ~expected ~row_bindings
+    (checked : Session.checked_clause) =
+  let core = e.core in
   let own = checked.Session.checked_ctx in
   let own_level = own.Context.level and level = leaf.Context.level in
   let base = checked.checked_base in
   if level < base || own_level < base then raise Unmatched;
-  let own_values =
-    Array.of_list (Eval.rev_values e.Session.core own.Context.env [])
+  let own_values = Array.of_list (Eval.rev_values e.core own.Context.env [])
   and own_bound = Array.of_list (List.rev own.Context.bound)
-  and values =
-    Array.of_list (Eval.rev_values e.Session.core leaf.Context.env [])
-  in
+  and values = Array.of_list (Eval.rev_values e.core leaf.Context.env []) in
   let bound_image = Array.make own_level Null in
   let var slot = Term.Var (level - 1 - slot) in
   (* The arguments of the clause correspond in telescope order. *)
@@ -150,9 +147,7 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
   in
   let own_arguments =
     arguments checked.checked_exposed checked.checked_base_exposed
-  and leaf_arguments =
-    arguments p.Session.exposed checked.checked_base_exposed
-  in
+  and leaf_arguments = arguments p.exposed checked.checked_base_exposed in
   let rec zip pairs own_arguments leaf_arguments =
     match (own_arguments, leaf_arguments) with
     | [], rest -> (List.rev pairs, List.length rest)
@@ -180,8 +175,8 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
           ->
             List.iter2
               (fun own value ->
-                let own = Eval.force_operand e.Session.core own in
-                let value = Eval.force_operand e.Session.core value in
+                let own = Eval.force_operand e.core own in
+                let value = Eval.force_operand e.core value in
                 match_value own value)
               own_fields fields
         | _ -> ())
@@ -209,7 +204,7 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
         List.find_map
           (fun (binding : Session.binding) ->
             if
-              binding.Session.token = own.Session.token
+              binding.token = own.Session.token
               && String.equal binding.name own.name
               && own.slot >= 0 && own.slot < own_level && binding.slot >= 0
               && binding.slot < level
@@ -270,13 +265,13 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
 
 (* The body of a clause that binds interval variables for a path is each
    endpoint of that path where the variable is the endpoint. *)
-let check_boundaries e (p : Session.problem) ctx token term =
+let check_boundaries (e : Session.state) (p : Session.problem) ctx token term =
   (* Only completed unary points can peel a constructor after
      [boundary_call]. Charge each step, then rebuild a single blocked
      call at a bare variable. Keep the original call if any branch
      is unavailable. Termination still sees the entire source term. *)
   let reduce_point value =
-    match (e.Session.point_split, Eval.observed e.Session.core value) with
+    match (e.point_split, Eval.observed e.core value) with
     | ( Some { Session.owner_id; data_id; arity = 1; points },
         Term.VBlocked
           ( id,
@@ -285,12 +280,12 @@ let check_boundaries e (p : Session.problem) ctx token term =
                 { Term.operand_raw = Term.VCon (constructor, [ field ]) };
             ],
             blocker ) )
-      when id = owner_id && id = p.Session.owner
+      when id = owner_id && id = p.owner
            && blocker = Term.undefined id
            && e.core.operand_capture = None
            && (not (Eval.rewriting_active e.core))
            && not (Session.Ids.mem e.session.seals id) ->
-        let field = Eval.force_operand e.Session.core field in
+        let field = Eval.force_operand e.core field in
         let rec descend constructor field =
           Term.tick e.core;
           let info = Session.constructor_of e constructor in
@@ -306,7 +301,7 @@ let check_boundaries e (p : Session.problem) ctx token term =
                 match field with
                 | Term.VRigid (_, []) -> Eval.apply_global e.core id [ field ]
                 | Term.VCon (next, [ arg ]) ->
-                    let arg = Eval.force_operand e.Session.core arg in
+                    let arg = Eval.force_operand e.core arg in
                     descend next arg
                 | _ -> value)
             | _ -> value
@@ -325,7 +320,7 @@ let check_boundaries e (p : Session.problem) ctx token term =
             | None -> raise (Term.Internal "a path type without its endpoints")
           in
           let at = Session.refine e ctx ~flexible:slot slot endpoint in
-          let actual = Eval.eval e.Session.core at.Context.env term in
+          let actual = Eval.eval e.core at.Context.env term in
           (* The endpoint is a function of the arguments that later
              patterns bind. *)
           let expected = apply_endpoint e p at boundary expected in
@@ -340,15 +335,15 @@ let check_boundaries e (p : Session.problem) ctx token term =
                  (Session.show e at expected)
                  (if name = "IZERO" then "i0" else "i1")))
         [ ("IZERO", boundary.at_zero); ("IONE", boundary.at_one) ])
-    p.Session.boundaries
+    p.boundaries
 
 let rec finish e (p : Session.problem) (row : Session.row) =
   match e.Session.clause_mode with
-  | Session.Check_forced owner when owner = p.Session.owner ->
+  | Session.Check_forced owner when owner = p.owner ->
       row.rhs.node.used <- true;
       Term.Unreachable
   | _ ->
-      if row.Session.erased_pattern then
+      if row.erased_pattern then
         Session.erased_position e true (fun () -> finish_in_scope e p row)
       else finish_in_scope e p row
 
@@ -359,7 +354,7 @@ and finish_in_scope e p (row : Session.row) =
       let scope = e.scope in
       List.iter
         (fun (token, name, contents, _) ->
-          if token < row.Session.rhs.node.token then
+          if token < row.rhs.node.token then
             Imports.install_where e token name contents ~public:false)
         (List.rev modules);
       let tree = finish_clause e p row in
@@ -426,7 +421,7 @@ and finish_leaf e p (row : Session.row) =
             "a clause function for a clause that binds an interval variable"
       | Some helper ->
           let rec used (node : Session.node) =
-            node.Session.used <- true;
+            node.used <- true;
             List.iter used node.children
           in
           used row.rhs.node;
@@ -456,7 +451,7 @@ and finish_leaf e p (row : Session.row) =
    only other clauses bind are forwarded to it, as in [finish_rhs]. *)
 and checked_leaf e p ctx (row : Session.row) checked =
   let expected, first_slot =
-    match row.Session.trailing with
+    match row.trailing with
     | Session.As_written | Session.Let_binding -> (p.Session.target, None)
     | Session.Forward { first_slot; expected } ->
         (Session.refresh e ctx expected, Some first_slot)
@@ -465,8 +460,7 @@ and checked_leaf e p ctx (row : Session.row) checked =
      compiled so far. It checks the body again there. *)
   if p.boundaries <> [] then raise Unmatched;
   let tree, forwarded =
-    instantiate_checked e p ctx ~expected ~row_bindings:row.Session.bindings
-      checked
+    instantiate_checked e p ctx ~expected ~row_bindings:row.bindings checked
   in
   let tree =
     match (first_slot, forwarded) with
@@ -496,7 +490,7 @@ and checked_leaf e p ctx (row : Session.row) checked =
   tree
 
 and finish_rhs e p ctx (row : Session.row) =
-  match row.Session.trailing with
+  match row.trailing with
   | Session.As_written | Session.Let_binding -> body e p ctx row.rhs
   | Session.Forward { first_slot; expected } ->
       (* The clause returns a function. Give its body the original result

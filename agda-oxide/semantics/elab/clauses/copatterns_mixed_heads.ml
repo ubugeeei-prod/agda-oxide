@@ -15,7 +15,7 @@ let same_atom e (a : Parse.expr) (b : Parse.expr) =
    would hide the first projection until its other branches are known.
    Split first only for complete runs in declaration order. Each run
    must bind the same names and start with a fresh constructor. *)
-let branch_fields e ctx data clauses =
+let branch_fields (e : Session.state) ctx data clauses =
   let plain (clause : Parse.clause) =
     clause.where_ = None && clause.withs = [] && clause.rewrites = []
     && clause.using_ = [] && clause.with_patterns = []
@@ -45,7 +45,7 @@ let branch_fields e ctx data clauses =
         { Parse.rhs = Some { form = Raw_app (head :: _ :: _); _ }; _ },
         Patterns.Lhs_field (_, [ field ], _, []) )
       when field <> first -> (
-        Term.tick e.Session.core;
+        Term.tick e.core;
         match
           Option.map Session.alias_target (Session.named_entity e ctx head)
         with
@@ -73,7 +73,7 @@ let branch_fields e ctx data clauses =
               [] ) )
         :: rest
         when field = fields.(index) && plain clause ->
-          Term.tick e.Session.core;
+          Term.tick e.core;
           (match Session.field_of e ctx atom with
           | Some (id, _) -> field = id
           | None -> false)
@@ -330,7 +330,7 @@ let mixed_branches e ctx clauses =
           names nested
       | Session.P_con (_, children, _) | Session.P_forced (_, children, _) ->
           List.iter
-            (fun (child : Session.arg_pattern) -> names child.Session.pattern)
+            (fun (child : Session.arg_pattern) -> names child.pattern)
             children
       | Session.P_dot _ | Session.P_literal _ | Session.P_wild
       | Session.P_absurd _ ->

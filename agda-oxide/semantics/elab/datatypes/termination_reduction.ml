@@ -1,16 +1,19 @@
+module Group = Termination_group
+module Terms = Termination_terms
+
 type t = {
   guarding : int -> int -> bool;
-  view : Term.term -> Term.term * Termination_group.elimination list;
+  view : Term.term -> Term.term * Group.elimination list;
   found_instances : Term.term -> Term.term;
   bind_count : int -> int;
   path_call :
     Term.term ->
-    Termination_group.elimination list ->
+    Group.elimination list ->
     (Term.term * Term.term * Term.term * Term.term) list ->
     Term.term
-    * Termination_group.elimination list
+    * Group.elimination list
     * (Term.term * Term.term * Term.term * Term.term) list;
-  field_call : Term.term -> Termination_group.field_call;
+  field_call : Term.term -> Group.field_call;
   reduce_away :
     ?field:(int * int) * Term.value list Lazy.t * int ->
     int ->
@@ -27,10 +30,11 @@ type t = {
     Term.term list option;
 }
 
-let create e (group : Termination_group.t) matrix shapes =
-  let core = e.Session.core in
-  let group_member = Termination_terms.group_member in
-  let coinductive_projection = Termination_group.coinductive_projection in
+let create (e : Session.state) (group : Group.t)
+    (matrix : Termination_compare.matrix) (shapes : Termination_shape.t) =
+  let core = e.core in
+  let group_member = Terms.group_member in
+  let coinductive_projection = Group.coinductive_projection in
   let substitute = Termination_inline.substitute in
   let ( functions,
         component,
@@ -40,18 +44,17 @@ let create e (group : Termination_group.t) matrix shapes =
         copatterns,
         guarded_group,
         corner ) =
-    Termination_group.
-      ( group.functions,
-        group.component,
-        group.confirmed,
-        group.recursive,
-        group.with_confirmed,
-        group.copatterns,
-        group.guarded_group,
-        group.corner )
+    ( group.functions,
+      group.component,
+      group.confirmed,
+      group.recursive,
+      group.with_confirmed,
+      group.copatterns,
+      group.guarded_group,
+      group.corner )
   in
-  let opaque, record = Termination_compare.(matrix.opaque, matrix.record) in
-  let shape = shapes.Termination_shape.shape in
+  let opaque, record = (matrix.opaque, matrix.record) in
+  let shape = shapes.shape in
   let guarding = Hashtbl.create 4 in
   let guarding record field =
     match Hashtbl.find_opt guarding (record, field) with
@@ -66,9 +69,7 @@ let create e (group : Termination_group.t) matrix shapes =
      the application of the projection function. *)
   let rec view term =
     let head, arguments = Term.spine_view [] term in
-    let applied =
-      List.map (fun argument -> Termination_group.Apply argument) arguments
-    in
+    let applied = List.map (fun argument -> Group.Apply argument) arguments in
     match head with
     | Term.Proj (record, field, projection) ->
         let owner =
@@ -77,9 +78,7 @@ let create e (group : Termination_group.t) matrix shapes =
           | None -> -1
         in
         let head, eliminations = view record in
-        ( head,
-          eliminations @ (Termination_group.Project (owner, field) :: applied)
-        )
+        (head, eliminations @ (Group.Project (owner, field) :: applied))
     | Term.Def projection -> (
         (* What opening a record module makes of a field projects too, as
            [_==_ {{r}}] after [open Eq {{...}}] is Agda's [r .==]. A copy
@@ -97,10 +96,8 @@ let create e (group : Termination_group.t) matrix shapes =
                 let head, eliminations = view receiver in
                 ( head,
                   eliminations
-                  @ Termination_group.Project (owner, field)
-                    :: List.map
-                         (fun argument -> Termination_group.Apply argument)
-                         rest )
+                  @ Group.Project (owner, field)
+                    :: List.map (fun argument -> Group.Apply argument) rest )
             | None -> (head, applied))
         | _ -> (head, applied))
     | _ -> (head, applied)
@@ -170,9 +167,9 @@ let create e (group : Termination_group.t) matrix shapes =
      field's function with [xs] and [ys]. Guarded groups keep counting the
      projections that guard a call. *)
   let rec through_fields callee arguments = function
-    | Termination_group.Apply argument :: rest ->
+    | Group.Apply argument :: rest ->
         through_fields callee (argument :: arguments) rest
-    | Termination_group.Project (_, field) :: rest as eliminations -> (
+    | Group.Project (_, field) :: rest as eliminations -> (
         match Hashtbl.find_opt copatterns callee with
         | Some (_, fields)
           when field < Iarray.length fields
@@ -183,20 +180,18 @@ let create e (group : Termination_group.t) matrix shapes =
   in
   let projected eliminations =
     List.exists
-      (function
-        | Termination_group.Project _ -> true
-        | Termination_group.Apply _ -> false)
+      (function Group.Project _ -> true | Group.Apply _ -> false)
       eliminations
   in
   let rec path_call head eliminations extra =
     match (head, eliminations) with
     | ( Term.Def id,
-        Termination_group.Apply level
-        :: Termination_group.Apply family
-        :: Termination_group.Apply left
-        :: Termination_group.Apply right
-        :: Termination_group.Apply path
-        :: Termination_group.Apply point
+        Group.Apply level
+        :: Group.Apply family
+        :: Group.Apply left
+        :: Group.Apply right
+        :: Group.Apply path
+        :: Group.Apply point
         :: rest )
       when (Term.global core id).Term.definition
            = Term.Primitive Term.Path_apply ->
@@ -206,7 +201,7 @@ let create e (group : Termination_group.t) matrix shapes =
         Term.tick core;
         let head, prefix = view path in
         path_call head
-          (prefix @ (Termination_group.Apply point :: rest))
+          (prefix @ (Group.Apply point :: rest))
           ((level, family, left, right) :: extra)
     | _ -> (head, eliminations, extra)
   in
@@ -217,9 +212,9 @@ let create e (group : Termination_group.t) matrix shapes =
         if
           (target <> callee || (extra <> [] && rest = []))
           && group_member target functions
-        then Termination_group.Field (target, arguments, List.rev extra, rest)
-        else Termination_group.Ordinary
-    | _ -> Termination_group.Ordinary
+        then Group.Field (target, arguments, List.rev extra, rest)
+        else Group.Ordinary
+    | _ -> Group.Ordinary
   in
   let rec applies_path = function
     | Term.App (fn, _) -> applies_path fn
@@ -237,8 +232,8 @@ let create e (group : Termination_group.t) matrix shapes =
       when (not guarded_group) && Hashtbl.length copatterns > 0 ->
         let head, eliminations = view term in
         if projected eliminations then projected_call head eliminations
-        else Termination_group.Ordinary
-    | _ -> Termination_group.Ordinary
+        else Group.Ordinary
+    | _ -> Group.Ordinary
   in
   let bind_count id =
     let rec binds = function Term.Bind rest -> 1 + binds rest | _ -> 0 in
@@ -409,7 +404,7 @@ let create e (group : Termination_group.t) matrix shapes =
                 | Some (fields_count, subtree)
                   when List.length fields = fields_count ->
                     select subtree
-                      (Termination_terms.lazy_fields core fields @ values)
+                      (Terms.lazy_fields core fields @ values)
                       (count + fields_count)
                       (List.map (fun _ -> source) fields @ sources)
                       bound arguments

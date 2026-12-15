@@ -1,8 +1,8 @@
 (* Termination sees through abstract and opaque blocks. Definitions
    from a NON_TERMINATING signature stay sealed. Reject mixed groups
    before disclosing any tree, including generated local helpers. *)
-let end_group e =
-  if e.Session.pending = [] && e.nesting = 0 && e.group <> [] then (
+let end_group (e : Session.state) =
+  if e.pending = [] && e.nesting = 0 && e.group <> [] then (
     (* All pending splits are now available. Discharge the saved body ranges
        before termination analysis inspects the instantiated clauses. *)
     (match e.deferred with
@@ -141,7 +141,7 @@ let rec compare_active core earlier later =
 
 let rec copy_clause (node : Session.node) =
   let catchall =
-    match node.Session.catchall with
+    match node.catchall with
     | Session.Needed token -> Session.Marked token
     | other -> other
   in
@@ -214,16 +214,16 @@ let auto_inline core owner tree =
       in
       linear 0 body && Bytes.contains seen '\000'
 
-let remember_captures e id (ctx : Session.ctx) =
-  if e.Session.where_prefix > 0 && e.where_prefix <= ctx.level then
+let remember_captures (e : Session.state) id (ctx : Session.ctx) =
+  if e.where_prefix > 0 && e.where_prefix <= ctx.level then
     let ctx = Context.truncate ctx e.where_prefix in
     if List.exists not ctx.bound then (
-      Term.charge e.Session.core ctx.level;
+      Term.charge e.core ctx.level;
       let level = ref ctx.level in
       let values =
         List.rev_map2
           (fun bound value ->
-            let value = Eval.force_operand e.Session.core value in
+            let value = Eval.force_operand e.core value in
             decr level;
             match value with
             | Term.VRigid (slot, []) when slot = !level -> None
@@ -318,7 +318,7 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
       let checked =
         List.filter_map
           (fun (row : Session.row) ->
-            let node = row.Session.rhs.node in
+            let node = row.rhs.node in
             if
               node.Session.used || node.body = None || node.children <> []
               || node.where_ <> None || node.withs <> [] || node.rewrites <> []
@@ -333,7 +333,7 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
                 }
               in
               ignore
-                (compile_with_mode ~postpone e (Session.Partial p.Session.owner)
+                (compile_with_mode ~postpone e (Session.Partial p.owner)
                    { p with Session.rows = [ isolated_row ] });
               if isolated.Session.used then
                 let token =
@@ -355,18 +355,18 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
 (* An earlier decision-tree split can specialize variables captured by a
    rewrite, a local where block, or an inferred pattern lambda. Check the
    source clause under its own patterns and call it from selected branches. *)
-let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
-    (p : Session.problem) =
-  let global = Term.global e.Session.core p.owner in
+let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = [])
+    (e : Session.state) (p : Session.problem) =
+  let global = Term.global e.core p.owner in
   (* Only a later clause can need its own helper after specialization. *)
   match p.rows with
   | [] | [ _ ] -> Clauses.compile ~postpone e p
   | _ :: later as rows -> (
       let rec rewrites (node : Session.node) =
-        node.Session.rewrites <> [] || List.exists rewrites node.children
+        node.rewrites <> [] || List.exists rewrites node.children
       in
       let rec has_pattern_lambda (expr : Parse.expr) =
-        Term.tick e.Session.core;
+        Term.tick e.core;
         match expr.form with
         | Parse.Ext_lambda _ -> true
         | Parse.Raw_app atoms -> List.exists has_pattern_lambda atoms
@@ -400,7 +400,7 @@ let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
         | [] -> helpers
         | row :: rest -> (
             let node = row.Session.rhs.node in
-            match node.Session.where_ with
+            match node.where_ with
             | Some (Parse.Named_where _) -> helpers
             | _ ->
                 let helpers =
@@ -444,7 +444,7 @@ let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
                     in
                     (match Patterns.unused_node [ cloned ] with
                     | Some node ->
-                        Session.fail e node.Session.token
+                        Session.fail e node.token
                           "this clause is unreachable and was not checked"
                     | None -> ());
                     Session.install e helper

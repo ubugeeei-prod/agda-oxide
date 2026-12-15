@@ -16,7 +16,7 @@ type part = {
 let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
     nodes =
   let variable (arg : Session.arg_pattern) =
-    match arg.Session.pattern with
+    match arg.pattern with
     | Session.P_var _ | Session.P_wild -> true
     | _ -> false
   in
@@ -24,29 +24,27 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
     | [] -> false
     | arg :: rest when remaining > 0 ->
         variable arg
-        && arg.Session.visibility = Term.Explicit
+        && arg.visibility = Term.Explicit
         && split (remaining - 1) rest
     | args ->
         List.exists
           (fun (arg : Session.arg_pattern) ->
-            match arg.Session.pattern with
-            | Session.P_con _ -> true
-            | _ -> false)
+            match arg.pattern with Session.P_con _ -> true | _ -> false)
           args
   in
   let by_clause =
     match nodes with
-    | [ (node : Session.node) ] when node.Session.withs <> [] ->
+    | [ (node : Session.node) ] when node.withs <> [] ->
         List.for_all variable node.patterns
     | _ :: _ :: _
       when not (Session.Ids.mem e.Session.session.coinductive face.record) ->
         let prefix = face.outer.level - outer in
         List.for_all
-          (fun (binder : Term.binder) -> binder.Term.visibility = Term.Explicit)
+          (fun (binder : Term.binder) -> binder.visibility = Term.Explicit)
           (Context.take prefix face.outer.binders)
         && List.for_all
              (fun (node : Session.node) ->
-               node.Session.withs = [] && node.rewrites = []
+               node.withs = [] && node.rewrites = []
                && split (prefix + 1) node.patterns)
              nodes
     | _ -> false
@@ -197,7 +195,7 @@ let refine_natural e (ctx : Session.ctx) slot (check @ local) =
   let successor =
     Term.VCon
       ( e.Session.core.nat_suc,
-        [ { Term.operand_raw = Term.VRigid (ctx.Context.level, []) } ] )
+        [ { Term.operand_raw = Term.VRigid (ctx.level, []) } ] )
   in
   check (Session.refine e scope ~flexible:slot slot successor)
 
@@ -205,18 +203,19 @@ let refine_natural e (ctx : Session.ctx) slot (check @ local) =
    would return the declared value without consulting any clause. Check
    fields in telescope order, using path eta at a path-valued field. *)
 let check_boundary e head
-    {
-      Session.Record_boundary.outer = ctx;
-      later;
-      family;
-      body;
-      left;
-      right;
-      record;
-      info;
-      auxiliaries;
-      by_clause;
-    } =
+    ({
+       outer = ctx;
+       later;
+       family;
+       body;
+       left;
+       right;
+       record;
+       info;
+       auxiliaries;
+       by_clause;
+     } :
+      Session.Record_boundary.t) =
   (* Descend only through fields themselves defined by copatterns.
      A whole no-eta value at the same type still needs conversion. *)
   let nested auxiliary record =
@@ -244,7 +243,7 @@ let check_boundary e head
     let rec face (ctx : Session.ctx) env result expected remaining =
       if remaining = 0 then (ctx, env, result, expected)
       else
-        let fresh = Term.VRigid (ctx.Context.level, []) in
+        let fresh = Term.VRigid (ctx.level, []) in
         Term.tick e.core;
         let advance binder domain target =
           face
@@ -269,7 +268,7 @@ let check_boundary e head
     in
     let ctx, env, result, expected =
       face ctx
-        ({ Term.operand_raw = point } :: ctx.Context.env)
+        ({ Term.operand_raw = point } :: ctx.env)
         (Eval.apply e.core family point)
         expected later
     in
@@ -286,7 +285,7 @@ let check_boundary e head
       let telescope =
         ref
           (List.fold_left (Session.instantiate_pi e)
-             (Term.global e.core info.Term.constructors.(0)).Term.type_value
+             (Term.global e.core info.constructors.(0)).Term.type_value
              parameters)
       in
       Array.iteri
@@ -311,7 +310,7 @@ let check_boundary e head
             let typed () =
               Unify.equate_argument e.core
                 ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-                ctx.Context.level domain field target [@nontail]
+                ctx.level domain field target [@nontail]
             in
             try
               match Session.path_type e domain with
@@ -412,8 +411,8 @@ let check_boundary e head
                               let check_at (inner : Session.ctx) =
                                 let input = Session.refresh e inner input in
                                 match
-                                  refutation e (inner.Context.level + 1)
-                                    inner.level input
+                                  refutation e (inner.level + 1) inner.level
+                                    input
                                 with
                                 | Some _ -> ()
                                 | None ->

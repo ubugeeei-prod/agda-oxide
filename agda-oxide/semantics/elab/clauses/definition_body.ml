@@ -123,13 +123,13 @@ let pending_record_split e ctx domain (nodes : Session.node list) =
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let rec define_function ?(trailing = Session.As_written) ?written_in
-    ?field_modules ?(defer_metas = false) ?(boundaries = []) e ctx id token
-    nodes =
+    ?field_modules ?(defer_metas = false) ?(boundaries = []) (e : Session.state)
+    ctx id token nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
     signature_open_count e id > 0
     &&
-    match e.Session.postponed_definitions with
+    match e.postponed_definitions with
     | None -> false
     | Some waiting ->
         e.nesting = 0
@@ -146,8 +146,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
   let target = ref global.Term.type_value in
   for slot = 0 to ctx.Context.level - 1 do
     target :=
-      Session.instantiate_pi e !target
-        (Context.slot_value e.Session.core ctx slot)
+      Session.instantiate_pi e !target (Context.slot_value e.core ctx slot)
   done;
   (* A local function with signature [_] can acquire its telescope
      from a later use. A constructor split on the unknown domain of
@@ -382,7 +381,7 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
            mention an earlier field through the owner's applied name.
            Keep the same final conversion check after termination. *)
         let mixed (node : Session.node) =
-          match node.Session.body with
+          match node.body with
           | Some { form = Parse.Ext_lambda (_, { patterns; _ } :: _); _ } ->
               (* Mixed branches move trailing arguments of the receiver
                  before the projection in the field clause. *)

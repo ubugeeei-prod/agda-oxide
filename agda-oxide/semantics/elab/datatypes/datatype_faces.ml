@@ -22,12 +22,12 @@ let rec constant_face e data slot type_ value =
 
 (* A successor prefix preserves the dependency of its tail. Require
    the tail itself to be a field bound before the first interval. *)
-let rec fixed_natural e ~first ~limit value =
-  Term.tick e.Session.core;
+let rec fixed_natural (e : Session.state) ~first ~limit value =
+  Term.tick e.core;
   match Eval.force e.core value with
   | Term.VRigid (i, []) -> first <= i && i < limit
   | Term.VCon (c, [ n ]) when c = e.core.nat_suc ->
-      let n = Eval.force_operand e.Session.core n in
+      let n = Eval.force_operand e.core n in
       fixed_natural e ~first ~limit n
   | _ -> false
 
@@ -154,13 +154,14 @@ let point_loop_square e data slot family left right x y =
 (* Positivity inspects the two outer boundaries. Inside the family
    only a point or an earlier line applied to rigid fields may occur.
    The signature checker has already compared the four corners. *)
-let constructor_square e data ~first slot family left right x y =
+let constructor_square (e : Session.state) data ~first slot family left right x
+    y =
   let earlier constructor args =
     let info = Session.constructor_of e constructor in
     info.Term.datatype = data && List.compare_length_with args info.fields = 0
   in
   let boundary name value =
-    match Eval.force e.Session.core value with
+    match Eval.force e.core value with
     | Term.VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
     | Term.VLam (_, body) when first > 0 ->
         parameter_line e data ~first ~limit:slot ~moving:true
@@ -193,12 +194,11 @@ let constructor_square e data ~first slot family left right x y =
     let rec fields moving = function
       | [] -> Some moving
       | arg :: rest -> (
-          let arg = Eval.force_operand e.Session.core arg in
+          let arg = Eval.force_operand e.core arg in
           Term.tick e.core;
           match Eval.force e.core arg with
           | Term.VCon (id, args) when earlier id args ->
-              if Eval.for_all_values e.Session.core fixed args then
-                fields moving rest
+              if Eval.for_all_values e.core fixed args then fields moving rest
               else None
           | arg when fixed arg -> fields moving rest
           | arg
@@ -232,9 +232,9 @@ let constructor_square e data ~first slot family left right x y =
    At a fresh coordinate, its middle edges are earlier constructors
    or earlier squares applied at that coordinate. Only fixed parameters
    may occur in the faces hidden inside the path family. *)
-let constructor_cube e data slot left right edge x y =
+let constructor_cube (e : Session.state) data slot left right edge x y =
   let fixed value =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     match Eval.force e.core value with
     | Term.VRigid (i, ([] | [ Term.EProj _ ])) -> i < slot
     | _ -> false
@@ -243,7 +243,7 @@ let constructor_cube e data slot left right edge x y =
     let info = Session.constructor_of e id in
     info.Term.datatype = data
     && List.compare_length_with args info.fields = 0
-    && Eval.for_all_values e.Session.core fixed args
+    && Eval.for_all_values e.core fixed args
   in
   let face value =
     match Eval.force e.core value with

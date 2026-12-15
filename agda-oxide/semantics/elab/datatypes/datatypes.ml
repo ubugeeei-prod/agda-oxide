@@ -30,13 +30,13 @@ let solve_constructor_levels e ~first (inner : Session.ctx) type_
     && not (Unify.sort_leq core inner.level constructor_sort sort)
   then visit inner type_
 
-let data e ctx token name params signature constructors =
+let data (e : Session.state) ctx token name params signature constructors =
   let id, inner =
     match (signature, existing_datatype e name) with
     | Some signature, None ->
         let id = data_header e ctx token name params signature in
         (id, reopen_parameters e ctx id params token)
-    | Some _, Some id when List.mem id e.Session.headers ->
+    | Some _, Some id when List.mem id e.headers ->
         (* A mutual block declared this header ahead of the declaration. *)
         e.headers <- List.filter (fun other -> other <> id) e.headers;
         (id, reopen_parameters e ctx id params token)
@@ -149,7 +149,7 @@ let data e ctx token name params signature constructors =
                           (fun slot argument ->
                             if slot < info.parameters then
                               let parameter =
-                                Context.slot_value e.Session.core inner slot
+                                Context.slot_value e.core inner slot
                               in
                               let fixes_parameter () =
                                 if cumulative then
@@ -204,7 +204,7 @@ let data e ctx token name params signature constructors =
                                    match fields with
                                    | [ child ] ->
                                        let child =
-                                         Eval.force_operand e.Session.core child
+                                         Eval.force_operand e.core child
                                        in
                                        visit pending child
                                    | _ -> next (List.rev_append fields pending)
@@ -216,9 +216,7 @@ let data e ctx token name params signature constructors =
                                 next pending
                             | Term.VRigid (slot, Term.EApp arg :: projections)
                               when Indices.field_access ~corner projections ->
-                                let arg =
-                                  Eval.force_operand e.Session.core arg
-                                in
+                                let arg = Eval.force_operand e.core arg in
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
                                 && next pending
@@ -231,8 +229,7 @@ let data e ctx token name params signature constructors =
                           and next = function
                             | [] -> true
                             | child :: rest ->
-                                visit rest
-                                  (Eval.force_operand e.Session.core child)
+                                visit rest (Eval.force_operand e.core child)
                           in
                           visit [] value
                         in
@@ -368,8 +365,7 @@ let data e ctx token name params signature constructors =
                                          | Term.EProj _ -> true
                                          | Term.EApp field ->
                                              let field =
-                                               Eval.force_operand e.Session.core
-                                                 field
+                                               Eval.force_operand e.core field
                                              in
                                              field_endpoint
                                                (Eval.force e.core field))

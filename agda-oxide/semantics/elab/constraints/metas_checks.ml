@@ -68,8 +68,8 @@ let weaken = function Strong -> Weak | position -> position
 exception Erased_head
 exception Erased_variable
 
-let solution_erasure ~index e ctx position expected solution =
-  let core = e.Session.core in
+let solution_erasure ~index (e : Session.state) ctx position expected solution =
+  let core = e.core in
   let status = ref Usable in
   let wait () = if !status = Usable then status := Waiting in
   let depth = Term.depth core in
@@ -188,7 +188,7 @@ let solution_erasure ~index e ctx position expected solution =
   and check_spine ctx ~position head type_ = function
     | [] -> ()
     | Term.EApp argument :: rest -> (
-        let argument = Eval.force_operand e.Session.core argument in
+        let argument = Eval.force_operand e.core argument in
         Term.tick core;
         match Option.map (Eval.force core) type_ with
         | Some (Term.VPi (binder, domain, codomain)) ->
@@ -283,7 +283,7 @@ let hidden_tactic e visibility tactic =
 
 (* agx runs tactics on relevant arguments only. *)
 let refuse_tactic_binder e token (binder : Term.binder) =
-  if Option.is_some binder.Term.tactic && binder.irrelevant then
+  if Option.is_some binder.tactic && binder.irrelevant then
     Session.unsupported e token "a tactic on an irrelevant argument"
 
 (* An omitted hidden argument: a metavariable of its type. When the binder
@@ -292,7 +292,7 @@ let refuse_tactic_binder e token (binder : Term.binder) =
    a tactic. *)
 let omitted_meta e ctx token (binder : Term.binder) (closure : Term.closure)
     type_ =
-  Session.erased_position e binder.Term.erased (fun () ->
+  Session.erased_position e binder.erased (fun () ->
       let meta = typed_meta e ctx token type_ in
       (match binder.tactic with
       | None -> ()

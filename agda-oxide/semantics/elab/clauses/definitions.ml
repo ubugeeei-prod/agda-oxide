@@ -130,7 +130,7 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
   let rec bound count tree =
     if count = 0 then tree else bound (count - 1) (Term.Bind tree)
   in
-  Session.install e value (bound ctx.Context.level (Term.Body term));
+  Session.install e value (bound ctx.level (Term.Body term));
   Session.capture_let_value e value;
   let before = e.defined in
   Binders.bind_pattern e ctx
@@ -152,7 +152,8 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
 (* Define a function from its clauses. Clauses that project the result
    define it field by field, each field as a function of its own. *)
 let rec define_group ?(allow_named = true) ?(defer_metas = false)
-    ?(path_field = false) ?field_modules e ctx id name head mine =
+    ?(path_field = false) ?field_modules (e : Session.state) ctx id name head
+    mine =
   let projected = List.exists Copatterns.projected mine in
   (* A result family stuck on a neutral argument can expose its record
      only after a constructor split. Require a written split so checking
@@ -160,7 +161,7 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
   let split_before_projection () =
     let rec splits = function
       | Session.P_con ([ id ], children, _) ->
-          Term.tick e.Session.core;
+          Term.tick e.core;
           (not
              (Term.eta_record e.core (Session.constructor_of e id).Term.datatype))
           || List.exists
@@ -176,11 +177,11 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
     match mine with
     | (_, _, Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, _)) :: _
       when List.exists possible_split args -> (
-        let target = ref (Term.global e.Session.core id).Term.type_value in
+        let target = ref (Term.global e.core id).Term.type_value in
         for slot = 0 to ctx.Context.level - 1 do
           target :=
             Session.instantiate_pi e !target
-              (Context.slot_value e.Session.core ctx slot)
+              (Context.slot_value e.core ctx slot)
         done;
         match Copatterns.open_result e ctx !target with
         | _, Term.VDef (data, _) -> Copatterns.branch_fields e ctx data mine
@@ -208,10 +209,10 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
     let mine =
       if projected then Copatterns.mixed_branches e ctx mine else mine
     in
-    if not e.Session.shadowing then remember_captures e id ctx;
+    if not e.shadowing then remember_captures e id ctx;
     define_function ?field_modules ~defer_metas
       ~trailing:
-        (if e.Session.shadowing then Session.Let_binding else Session.As_written)
+        (if e.shadowing then Session.Let_binding else Session.As_written)
       e ctx id head
       (Patterns.build_nodes ~allow_named e ctx name mine None))
   else
@@ -354,8 +355,7 @@ let let_function e ctx head (clauses : (int * Parse.clause * Patterns.lhs) list)
           Session.fail e token
             "a let-bound function can match only on a record constructor";
         List.iter
-          (fun (argument : Session.arg_pattern) ->
-            binder argument.Session.pattern)
+          (fun (argument : Session.arg_pattern) -> binder argument.pattern)
           arguments
     | Session.P_literal (_, token) | Session.P_absurd token ->
         Session.fail e token "not a valid let binding"
@@ -631,7 +631,7 @@ let declare_variable e (ctx : Session.ctx) ~visibility ~irrelevant ~erased name
       Session.variable_tokens = e.tokens;
       Session.variable_path = e.path;
       Session.variable_scope = e.scope;
-      Session.variable_level = ctx.Context.level;
+      Session.variable_level = ctx.level;
       Session.variable_names = ctx.names;
       Session.variable_telescope = ctx.telescope;
       Session.variable_type = type_;

@@ -124,7 +124,7 @@ let expand_eta e meta obligation =
   (* The record's constructor applied to a fresh metavariable per field. *)
   let record_value inner (info : Term.datatype) spine =
     Term.tick e.core;
-    let constructor = info.Term.constructors.(0) in
+    let constructor = info.constructors.(0) in
     let type_ =
       ref
         (List.fold_left (Session.instantiate_pi e)
@@ -180,7 +180,7 @@ let expand_eta e meta obligation =
                    spine
           | _ -> false
         in
-        projects equation.Term.left || projects equation.right)
+        projects equation.left || projects equation.right)
       (Term.postponed e.core)
   in
   let rec function_value inner binders type_ =
@@ -227,11 +227,11 @@ let expand_eta e meta obligation =
    as Agda expands the metavariables it creates. Fields that are themselves
    such constructors are followed, and the type of any other field is
    compared with the field's type. [true] when one was added. *)
-let adopt_record_fields e ~covered obligation solution =
+let adopt_record_fields (e : Session.state) ~covered obligation solution =
   let added = ref false in
   let known meta = Hashtbl.mem covered meta in
   let rec adopt value expected =
-    Term.tick e.Session.core;
+    Term.tick e.core;
     match (Eval.force e.core value, Eval.force e.core expected) with
     | Term.VFlex (meta, _), _ when not (known meta) ->
         let adopted =
@@ -265,7 +265,7 @@ let adopt_record_fields e ~covered obligation solution =
                     adopt field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))
-              (Eval.rev_values e.Session.core fields [])
+              (Eval.rev_values e.core fields [])
         | _ -> ())
     | Term.VFlex (meta, _), _ -> (
         (* A metavariable with an obligation already has a type, such as
@@ -386,8 +386,7 @@ let settle e =
             else
               let waiting_for_erasure =
                 needs_erasure_check obligation
-                && check_solution_erasure e obligation solution
-                   <> Metas_checks.Usable
+                && check_solution_erasure e obligation solution <> Usable
               in
               if
                 (not

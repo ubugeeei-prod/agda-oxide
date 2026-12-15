@@ -189,12 +189,11 @@ let untyped_parameters e (params : Parse.binding list) =
       | _ -> ())
     params
 
-let instantiate_parameters e (ctx : Session.ctx) id =
-  let type_ = ref (Term.global e.Session.core id).Term.type_value in
-  for slot = 0 to ctx.Context.level - 1 do
+let instantiate_parameters (e : Session.state) (ctx : Session.ctx) id =
+  let type_ = ref (Term.global e.core id).Term.type_value in
+  for slot = 0 to ctx.level - 1 do
     type_ :=
-      Session.instantiate_pi e !type_
-        (Context.slot_value e.Session.core ctx slot)
+      Session.instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
   done;
   !type_
 
@@ -277,7 +276,7 @@ let data_sort e (inner : Session.ctx) id =
   (* The datatype's sort, as a value over its parameters. *)
   let info = Option.get (Session.datatype_of e id) in
   let type_ = ref (instantiate_parameters e inner id) in
-  let level = ref inner.Context.level in
+  let level = ref inner.level in
   for _ = 1 to info.Term.indices do
     type_ := Session.instantiate_pi e !type_ (Term.VRigid (!level, []));
     incr level
@@ -330,7 +329,7 @@ let invertible_record_index e id data (info : Term.datatype) count =
    by its other arguments and are skipped. Repeated fields, parameters
    and arbitrary applications require more than this first-order criterion. *)
 let linear_index_fields e data (info : Term.datatype) fields type_ =
-  if info.Term.indices = 0 then None
+  if info.indices = 0 then None
   else
     let seen = Array.make fields false in
     let rec target = function

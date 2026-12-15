@@ -108,7 +108,7 @@ let in_source e (variable : Session.generalizable) run =
 (* The shared tail identifies the declaration's actual slots. Reuse their
    current values, but look up names as they were at the declaration. *)
 let captured_context ?(dependencies = []) e variable (ctx : Session.ctx) =
-  let added = ctx.Context.level - variable.Session.variable_level in
+  let added = ctx.level - variable.Session.variable_level in
   if
     added < 0 || Context.drop added ctx.telescope != variable.variable_telescope
   then
@@ -136,7 +136,7 @@ let open_level e (outer : Session.ctx) mark obligation =
   with
   | Term.VFlex (meta, spine), Term.VDef (id, [])
     when meta >= mark && id = Term.level_type -> (
-      if List.length spine = outer.Context.level then Some meta
+      if List.length spine = outer.level then Some meta
       else
         let restricted = Session.eval e outer (Session.fresh_meta e outer) in
         let depth = Term.depth e.core in
@@ -253,7 +253,7 @@ let zonk ?(quote = Eval.quote) e (ctx : Session.ctx) term =
         | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
   in
-  go ctx.Context.level ctx.env term
+  go ctx.level ctx.env term
 
 (* The first application of an unsolved metavariable that [wanted] accepts,
    and how many binders it stands under. *)
@@ -296,9 +296,7 @@ let find_meta e wanted term =
    must retain its own telescope, including when it has been pruned. *)
 let rescope e (ctx : Session.ctx) ~mark generalized term =
   let core = e.Session.core in
-  let outer meta =
-    Eval.eval core ctx.Context.env (Context.meta_term ctx meta)
-  in
+  let outer meta = Eval.eval core ctx.env (Context.meta_term ctx meta) in
   let arguments =
     List.rev_map
       (fun meta -> Term.EApp { Term.operand_raw = outer meta })
@@ -474,7 +472,7 @@ let open_metas e term =
 let bound_arity (ctx : Session.ctx) =
   List.fold_left
     (fun count bound -> if bound then count + 1 else count)
-    0 ctx.Context.bound
+    0 ctx.bound
 
 (* A variable solved to a term with open metavariables passes them on, as
    in Agda: in [Any P ⊆ Any Q] with [Q : Pred V q], [V] becomes [Key × V′]
@@ -484,7 +482,7 @@ let bound_arity (ctx : Session.ctx) =
 let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
     parent metas =
   let known meta =
-    List.exists (fun (other, _, _) -> Int.equal other meta) g.Session.created
+    List.exists (fun (other, _, _) -> Int.equal other meta) g.created
   in
   (* A metavariable made under binders of the signature is pruned to one
      over the context when a variable is solved; its type then must not
@@ -544,7 +542,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
         let level = obligation.Session.obligation_ctx.level in
         match Eval.force e.core obligation.obligation_meta with
         | Term.VFlex (found, spine)
-          when Int.equal found meta && level >= ctx.Context.level
+          when Int.equal found meta && level >= ctx.level
                && same_scope obligation.obligation_ctx spine ->
             if level > ctx.level then restrict_sort obligation.obligation_type;
             if
@@ -585,7 +583,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
   | _ -> take parent 0 (List.sort Int.compare metas)
 
 let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
-  let created = g.Session.created in
+  let created = g.created in
   List.iter
     (fun (meta, name, _) ->
       if Term.meta_solved e.Session.core meta then

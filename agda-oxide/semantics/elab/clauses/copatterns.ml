@@ -123,7 +123,7 @@ let rec peel = function
 let rec open_result e (ctx : Session.ctx) type_ =
   match Eval.force e.Session.core type_ with
   | Term.VPi (binder, domain, closure) ->
-      let variable = Term.VRigid (ctx.Context.level, []) in
+      let variable = Term.VRigid (ctx.level, []) in
       open_result e
         (Session.bind e ctx "" binder domain)
         (Eval.instantiate e.core closure variable)
@@ -132,13 +132,12 @@ let rec open_result e (ctx : Session.ctx) type_ =
 (* Split the clauses of [id] by the field they define, declare a function for
    each field, and make [id] the constructor applied to those functions. The
    parts come back in the order their fields are first given. *)
-let plan ~path_field e (ctx : Session.ctx) id name head
+let plan ~path_field (e : Session.state) (ctx : Session.ctx) id name head
     (clauses : (int * Parse.clause * Patterns.lhs) list) =
-  let target = ref (Term.global e.Session.core id).Term.type_value in
-  for slot = 0 to ctx.Context.level - 1 do
+  let target = ref (Term.global e.core id).Term.type_value in
+  for slot = 0 to ctx.level - 1 do
     target :=
-      Session.instantiate_pi e !target
-        (Context.slot_value e.Session.core ctx slot)
+      Session.instantiate_pi e !target (Context.slot_value e.core ctx slot)
   done;
   (* Each interval pattern opens a path before the projection selects a
      field. Retain both faces of each dimension for the completed body. *)
@@ -151,7 +150,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         let interval = Session.interval_type e head in
         open_paths
           (Session.bind e inner "" (Term.explicit "") interval)
-          (Eval.apply e.core family (Term.VRigid (inner.Context.level, [])))
+          (Eval.apply e.core family (Term.VRigid (inner.level, [])))
           ((inner, family, x, y) :: boundaries)
   in
   let inner, result, boundaries = open_paths ctx !target [] in
@@ -181,16 +180,16 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     Session.fail e head
       (Printf.sprintf "Copattern matching is disabled for record %s"
          (Term.short_name (Term.global e.core data).Term.name));
-  let arity = inner.Context.level - ctx.level in
+  let arity = inner.level - ctx.level in
   let explicit =
     List.length
       (List.filter
-         (fun (binder : Term.binder) -> binder.Term.visibility = Term.Explicit)
+         (fun (binder : Term.binder) -> binder.visibility = Term.Explicit)
          (Context.take arity inner.binders))
   in
   let ends_hidden =
     match inner.binders with
-    | binder :: _ when arity > 0 -> binder.Term.visibility <> Term.Explicit
+    | binder :: _ when arity > 0 -> binder.visibility <> Term.Explicit
     | _ -> false
   in
   let count = Array.length info.projections in
@@ -281,7 +280,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
       let rec fields index type_ =
         match Eval.force e.core type_ with
         | Term.VPi (binder, _, closure) when index < count ->
-            instance_fields.(index) <- binder.Term.visibility = Term.Instance;
+            instance_fields.(index) <- binder.visibility = Term.Instance;
             tactic_fields.(index) <- Option.is_some binder.tactic;
             fields (index + 1)
               (Eval.instantiate e.core closure (Term.VRigid (index, [])))
@@ -306,8 +305,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
       if slot = inner.level then value
       else
         go
-          (Eval.apply e.core value
-             (Context.slot_value e.Session.core inner slot))
+          (Eval.apply e.core value (Context.slot_value e.core inner slot))
           (slot + 1)
     in
     go (Eval.eval e.core [] (Term.Def id)) 0
@@ -325,7 +323,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         let auxiliary =
           Session.add_function e ctx (auxiliary_name index)
             (Context.close_above ctx.level inner
-               (Eval.quote_signature e.core inner.Context.level type_))
+               (Eval.quote_signature e.core inner.level type_))
         in
         if Session.Ids.mem e.session.irrelevant projection then
           Session.Ids.replace e.session.irrelevant auxiliary ();
@@ -416,8 +414,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         if slot = inner.level then value
         else
           go
-            (Eval.apply e.core value
-               (Context.slot_value e.Session.core inner slot))
+            (Eval.apply e.core value (Context.slot_value e.core inner slot))
             (slot + 1)
       in
       go (Eval.eval e.core [] (Term.Def id)) 0
@@ -458,9 +455,9 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     | _ ->
         let body = over (Term.Def id) in
         List.map
-          (fun (outer, family, left, right) ->
+          (fun (outer, family, left, right) : Session.Record_boundary.t ->
             {
-              Session.Record_boundary.outer;
+              outer;
               later = inner.level - outer.Context.level - 1;
               family;
               body;
@@ -522,7 +519,7 @@ let define e id (parts : part list) check =
           e.active_copatterns <- enclosing;
           if part.irrelevant then e.erasing <- e.erasing - 1;
           List.iter
-            (fun ((fn : Term.function_), tree) -> fn.Term.tree <- tree)
+            (fun ((fn : Term.function_), tree) -> fn.tree <- tree)
             hidden)
         (fun () -> check part);
       defined := part :: !defined)

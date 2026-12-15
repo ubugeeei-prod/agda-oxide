@@ -33,7 +33,7 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
   (* Implicit levels in the checked argument may still be aliases of a
      variable's level. Resolve those before replacing metas by binders. *)
   Metas.settle e;
-  inherit_open_metas e g.Session.outer g;
+  inherit_open_metas e g.outer g;
   let variables = order_variables e g.outer g.token (open_variables e g) in
   let metas = List.map (fun (meta, _, _) -> meta) variables in
   let close_type type_ =
@@ -44,7 +44,7 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
   in
   let arity = bound_arity g.outer in
   let abstract inner term =
-    let level = ctx.Context.level + inner in
+    let level = ctx.level + inner in
     let env =
       if inner = 0 then ctx.env
       else (
@@ -74,8 +74,8 @@ let capture_signature e ctx g body =
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable
    after the variables its type mentions. *)
-let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
-    =
+let generalize_variables (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) term =
   let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
      made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
@@ -91,7 +91,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
             List.find_opt
               (fun (other, written, _) ->
                 (not (dependency written))
-                && Term.meta_solved e.Session.core other
+                && Term.meta_solved e.core other
                 &&
                 match
                   Eval.force e.core
@@ -99,7 +99,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
                 with
                 | Term.VFlex (found, _) -> Int.equal found meta
                 | _ -> false)
-              g.Session.created
+              g.created
           with
           | Some (_, written, _) -> (meta, written, type_)
           | None -> variable)
@@ -118,7 +118,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
           (fun (equation : Term.postponed) ->
             Term.tick e.core;
             let side value =
-              open_metas e (Eval.quote e.core equation.Term.level value)
+              open_metas e (Eval.quote e.core equation.level value)
             in
             side equation.left @ side equation.right)
           (Term.postponed e.core)
@@ -157,7 +157,7 @@ let generalize_variables e (ctx : Session.ctx) (g : Session.generalization) term
           when st.metas.(h).kept
                && Rename.full_context ctx.level (Eval.observed_spine st args)
           -> (
-            let index = Eval.force_operand e.Session.core index in
+            let index = Eval.force_operand e.core index in
             match Eval.force st index with
             | Term.VFlex (n, spine) ->
                 st.metas.(n).kept
@@ -243,7 +243,7 @@ let variable_parameters e (g : Session.generalization) mark name term =
      generalized with the variable. *)
   List.iter
     (fun obligation ->
-      match open_level e g.Session.outer mark obligation with
+      match open_level e g.outer mark obligation with
       | Some meta
         when not
                (List.exists
@@ -350,21 +350,21 @@ let written_variable e (g : Session.generalization) meta =
       match Eval.force e.core value with
       | Term.VFlex (written, _) -> meta = written
       | _ -> false)
-    g.Session.instances
+    g.instances
 
 (* A constructor result can determine a dependency of a variable's type.
    In [c : D A] with [A : Set ℓ], the omitted parameter of [D] fixes
    [A.ℓ] before it becomes a separate field. A variable written in the
    signature stays rigid here, including when solved to a dependency.
    The complete result check still runs after generalization. *)
-let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
-    term =
+let constrain_constructor (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) id term =
   let dependency meta =
     List.exists
       (fun (other, _, _) ->
-        Term.tick e.Session.core;
+        Term.tick e.core;
         other = meta)
-      g.Session.created
+      g.created
     && not (written_variable e g meta)
   in
   (* A record parameter may have expanded to a constructor before
@@ -421,7 +421,7 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
     | Term.VDef (target, spine) when target = id ->
         List.iteri
           (fun slot argument ->
-            if slot < ctx.Context.level then
+            if slot < ctx.level then
               let inferred =
                 match Eval.force e.core argument with
                 | Term.VFlex (meta, spine) ->
@@ -433,7 +433,7 @@ let constrain_constructor e (ctx : Session.ctx) (g : Session.generalization) id
               if inferred then
                 ignore
                   (Unify.try_equate e.core level argument
-                     (Context.slot_value e.Session.core ctx slot)))
+                     (Context.slot_value e.core ctx slot)))
           (Session.arguments_of_spine e spine)
     | _ -> ()
   in
@@ -464,8 +464,7 @@ let constrain_path_carrier e (ctx : Session.ctx) g first id term =
             | Term.VFlex (meta, _) as carrier
               when meta >= first && not (written_variable e g meta) ->
                 let target =
-                  Term.VDef
-                    (id, List.map (fun cell -> Term.EApp cell) ctx.Context.env)
+                  Term.VDef (id, List.map (fun cell -> Term.EApp cell) ctx.env)
                 in
                 ignore (Unify.try_equate e.core (level + 1) carrier target)
             | nested when Option.is_some (Session.path_type e nested) ->
@@ -484,9 +483,9 @@ let constrain_path_carrier e (ctx : Session.ctx) g first id term =
    it is elaborated; those that are left become hidden arguments. *)
 (* A type signature is checked in compile-time mode, except, without K, the
    type of a constructor or a field ([compile_time] false). *)
-let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
-    (ctx : Session.ctx) (type_ : Parse.expr) =
-  let enclosing = e.Session.generalizing in
+let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
+    (e : Session.state) (ctx : Session.ctx) (type_ : Parse.expr) =
+  let enclosing = e.generalizing in
   let g = new_scope ~mark:(Term.meta_count e.core) ctx type_.first in
   e.generalizing <- Some g;
   (* [sorts]: the sort of the type is wanted, as for a record's field. *)
@@ -567,7 +566,7 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
                  when h = m
                       && Rename.full_context ctx.level
                            (Eval.observed_spine st rest) ->
-                   let arg = Eval.force_operand e.Session.core arg in
+                   let arg = Eval.force_operand e.core arg in
                    outer arg = Some endpoint
                | _ -> false)
            | _ -> false)
@@ -615,8 +614,8 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor e
               && (not (Unify.contains st m st.preserved_meta_scopes))
               && Rename.full_context ctx.level (Eval.observed_spine st xs)
               && Rename.full_context ctx.level (Eval.observed_spine st ys) ->
-           let x = Eval.force_operand e.Session.core x in
-           let y = Eval.force_operand e.Session.core y in
+           let x = Eval.force_operand e.core x in
+           let y = Eval.force_operand e.core y in
            restrict m x y || restrict m y x
        | _ -> false
      in

@@ -42,14 +42,12 @@ let open_constructor e (outer : Session.ctx) constructor parameters =
 
 (* Conversion here is a check on the proposed substitution. It cannot
    solve any metavariables in the declaration being split. *)
-let rec checks_symbolic e (ctx : Session.ctx) value expected =
-  match (value, Eval.force e.Session.core expected) with
+let rec checks_symbolic (e : Session.state) (ctx : Session.ctx) value expected =
+  match (value, Eval.force e.core expected) with
   | Term.VLit (Term.Nat _ | Term.Wide_nat _), Term.VDef (data, []) ->
       Session.builtin e "NATURAL" = Some data
   | Term.VRigid (slot, []), expected ->
-      Unify.convertible e.core ctx.Context.level
-        (Context.slot_type ctx slot)
-        expected
+      Unify.convertible e.core ctx.level (Context.slot_type ctx slot) expected
   | Term.VCon (constructor, fields), (Term.VDef (data, spine) as expected) ->
       let info = Session.constructor_of e constructor in
       if info.Term.datatype <> data || List.length fields <> info.fields then
@@ -72,16 +70,16 @@ let rec checks_symbolic e (ctx : Session.ctx) value expected =
                   && check_fields (Eval.instantiate e.core closure field) rest
               | _ -> false)
         in
-        check_fields type_ (Eval.rev_values e.Session.core fields [])
+        check_fields type_ (Eval.rev_values e.core fields [])
   | _ -> false
 
 (* A symbolic index can be solved by substituting another index or by
    inverting an ordinary constructor, as in first-order unification.
    Same-index equations remain stuck. *)
-let rec solve_symbolic e (ctx : Session.ctx) base = function
+let rec solve_symbolic (e : Session.state) (ctx : Session.ctx) base = function
   | [] -> Some ctx
   | (left, right) :: rest -> (
-      Term.tick e.Session.core;
+      Term.tick e.core;
       let read value = Eval.force e.core (Session.refresh e ctx value) in
       let solve slot value =
         if
@@ -124,9 +122,7 @@ let rec solve_symbolic e (ctx : Session.ctx) base = function
             when List.length lhs = info.fields && List.length rhs = info.fields
             ->
               solve_symbolic e ctx base
-                (List.rev_append
-                   (Eval.combine_values e.Session.core lhs rhs)
-                   rest)
+                (List.rev_append (Eval.combine_values e.core lhs rhs) rest)
           | _ -> None)
       | _ -> None)
 
@@ -136,12 +132,13 @@ type indexed_equation = { slot : int; left : Term.value; right : Term.value }
    For example, equality of two [top refl] indices relates the symbolic list
    head to the symbolic element via [refl]. Substitution records this relation
    before the actual endpoints make it look like a reflexive equation. *)
-let dependent_equations e (original : Session.ctx) data parameters equations =
+let dependent_equations (e : Session.state) (original : Session.ctx) data
+    parameters equations =
   let base = original.Context.level in
   let limit = base + 64 in
   let data_type =
     List.fold_left (Session.instantiate_pi e)
-      (Term.global e.Session.core data).Term.type_value parameters
+      (Term.global e.core data).Term.type_value parameters
   in
   let rec open_indices ctx type_ indexed = function
     | [] -> Some (ctx, indexed)
@@ -160,9 +157,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
   let expand ctx { slot; left; right } =
     let ( let* ) = Option.bind in
     let read value = Eval.force e.core (Session.refresh e original value) in
-    match
-      (Context.slot_value e.Session.core ctx slot, read left, read right)
-    with
+    match (Context.slot_value e.core ctx slot, read left, read right) with
     | Term.VRigid (same, []), Term.VCon (id, lhs), Term.VCon (other, rhs)
       when same = slot && id = other ->
         let info = Session.constructor_of e id in
@@ -204,7 +199,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
                 ( id,
                   List.map
                     (fun value ->
-                      let value = Eval.force_operand e.Session.core value in
+                      let value = Eval.force_operand e.core value in
                       { Term.operand_raw = Session.refresh e ctx value })
                     field_values )
             in
@@ -217,7 +212,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
                 List.mapi
                   (fun i (left, right) ->
                     { slot = ctx.Context.level - 1 - i; left; right })
-                  (Eval.combine_values e.Session.core lhs rhs)
+                  (Eval.combine_values e.core lhs rhs)
               in
               Some (Session.refine e ctx ~flexible:base slot value, fields)
     | _ -> Some (ctx, [])
@@ -258,7 +253,7 @@ let dependent_equations e (original : Session.ctx) data parameters equations =
           let reconstructs { slot; left; right } =
             Term.tick e.core;
             let term =
-              Session.quote e ctx (Context.slot_value e.Session.core ctx slot)
+              Session.quote e ctx (Context.slot_value e.core ctx slot)
             in
             Unify.convertible e.core original.level
               (Eval.eval e.core lhs term)
@@ -298,8 +293,8 @@ let datatype_sort_is e data matches =
 (* What a split of [variable] would give for each constructor of its
    datatype: [None] when its type is not a defined datatype. This only
    unifies indices; it has no effect on the state. *)
-let cases_of_type e (outer : Session.ctx) ~flexible type_ =
-  match Eval.force e.Session.core type_ with
+let cases_of_type (e : Session.state) (outer : Session.ctx) ~flexible type_ =
+  match Eval.force e.core type_ with
   | Term.VDef (data, _) when Session.Ids.mem e.session.higher_inductive data ->
       None
   | Term.VDef (data, spine) -> (
@@ -335,7 +330,7 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
                     match equations with
                     | [] -> Session.Unified ctx
                     | _ ->
-                        unify_telescope ~fresh:outer.Context.level ~strict e ctx
+                        unify_telescope ~fresh:outer.level ~strict e ctx
                           ~flexible data parameters equations
                   in
                   let outcome =
@@ -367,7 +362,7 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
                       let value =
                         List.fold_left (Eval.apply e.core)
                           (Eval.eval e.core [] (Term.Con constructor))
-                          (Eval.rev_values e.Session.core values [])
+                          (Eval.rev_values e.core values [])
                       in
                       Refined (ctx, Session.refresh e ctx value))
               | _ -> raise (Term.Internal "constructor target")
@@ -380,15 +375,15 @@ let cases_of_type e (outer : Session.ctx) ~flexible type_ =
 
 (* [IsOne i0] is empty: [i0] is never [i1]. Only that literal endpoint
    counts, since the algebra of the interval is not Boolean. *)
-let is_one_empty e type_ =
-  match Eval.force e.Session.core type_ with
+let is_one_empty (e : Session.state) type_ =
+  match Eval.force e.core type_ with
   | Term.VDef (id, [ Term.EApp face ]) when Session.builtin e "ISONE" = Some id
     -> (
-      let face = Eval.force_operand e.Session.core face in
+      let face = Eval.force_operand e.core face in
       match Eval.force e.core face with
       | Term.VDef (endpoint, []) -> Session.builtin e "IZERO" = Some endpoint
       | _ -> false)
   | _ -> false
 
 let constructor_cases e (p : Session.problem) variable =
-  cases_of_type e p.Session.ctx ~flexible:0 (Context.slot_type p.ctx variable)
+  cases_of_type e p.ctx ~flexible:0 (Context.slot_type p.ctx variable)

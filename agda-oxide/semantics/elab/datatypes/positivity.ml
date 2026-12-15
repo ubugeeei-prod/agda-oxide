@@ -118,7 +118,7 @@ let first_index e id (info : Term.datatype) =
   let is name head = Session.builtin e name = Some head in
   let rec first level value =
     match Eval.force core value with
-    | Term.VPi (_, domain, _) when level = info.Term.parameters -> (
+    | Term.VPi (_, domain, _) when level = info.parameters -> (
         match Eval.force core domain with
         | Term.VDef (head, []) when is "SIZE" head -> `Size
         | Term.VDef (head, [ _ ]) when is "SIZELT" head -> `Bounded
@@ -150,7 +150,7 @@ let scan_datatype e g id (info : Term.datatype) written =
       site = -1;
     }
   in
-  let parameters = info.Term.parameters in
+  let parameters = info.parameters in
   let sized = size_index e id info in
   let count = parameters + sized in
   for i = parameters to count - 1 do
@@ -327,7 +327,7 @@ let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
    becomes [JustPos] for later groups and those of the later indices are
    forgotten. *)
 let sized_occurrences e id (info : Term.datatype) occurrences =
-  let parameters = info.Term.parameters in
+  let parameters = info.parameters in
   if Sizes.active e && first_index e id info = `Size then
     let polarities = Sizes.polarities e id in
     if
@@ -437,12 +437,12 @@ let check_group e start group =
      graph so that an alias cannot hide a function of the group. *)
   List.iter
     (fun (id, (fn : Term.function_), _) ->
-      if not (inline_let e id) then fn.Term.tree <- None)
+      if not (inline_let e id) then fn.tree <- None)
     functions;
   Fun.protect
     ~finally:(fun () ->
       List.iter
-        (fun (_, (fn : Term.function_), tree) -> fn.Term.tree <- Some tree)
+        (fun (_, (fn : Term.function_), tree) -> fn.tree <- Some tree)
         functions)
     (fun () ->
       List.iter
@@ -477,7 +477,7 @@ let check_group e start group =
       Session.Ids.replace e.session.occurrences id occurrences;
       Option.iter
         (fun (info : Term.datatype) ->
-          info.Term.positive <-
+          info.positive <-
             Array.init info.parameters (fun p ->
                 not (not_strictly_positive occurrences.(p)));
           sized_occurrences e id info occurrences)

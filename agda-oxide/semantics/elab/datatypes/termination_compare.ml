@@ -1,4 +1,6 @@
-type order = Size_change.order
+module SizeChange = Size_change
+
+type order = SizeChange.order
 
 (* Whether two variables of the comparison are the same: the same level
    under the same eliminations, such as the projections that an eta-record
@@ -68,11 +70,11 @@ let shape context value =
       Successor inner
   | _ -> Other
 
-let le = Size_change.le
-let unknown = Size_change.unknown
+let le = SizeChange.le
+let unknown = SizeChange.unknown
 
 (* Agda's [supremum]: a right fold of [maxO] from unknown. *)
-let supremum orders = List.fold_right Size_change.best orders unknown
+let supremum orders = List.fold_right SizeChange.best orders unknown
 
 (* Agda's [isSubTerm]: whether [term] is [pattern] or a part of it. Agda
    computes [subTerm] as an order, but only asks whether it is not an
@@ -110,10 +112,10 @@ let rec compare_term context size argument pattern =
   | Successor argument, Successor pattern ->
       compare_term context size argument pattern
   | Successor argument, _ ->
-      Size_change.increase 1 (compare_term context size argument pattern)
+      SizeChange.increase 1 (compare_term context size argument pattern)
   | Constructor _, Constructor (constructor, fields)
     when List.exists (sub_term context size argument) fields ->
-      Size_change.decr ~cutoff:context.cutoff ~usable:true
+      SizeChange.decr ~cutoff:context.cutoff ~usable:true
         (context.offset constructor)
   | Constructor (constructor, arguments), Constructor (other, fields)
     when constructor = other ->
@@ -122,18 +124,17 @@ let rec compare_term context size argument pattern =
       else
         List.fold_left2
           (fun order argument field ->
-            Size_change.compose_order ~cutoff:context.cutoff order
+            SizeChange.compose_order ~cutoff:context.cutoff order
               (compare_term context size argument field))
           le arguments fields
   | Constructor (_, []), _ -> le
   | Constructor (constructor, first :: rest), _ ->
       (* Agda's [infimum], a left fold of [minO]. *)
-      Size_change.increase
+      SizeChange.increase
         (context.offset constructor)
         (List.fold_left
            (fun order argument ->
-             Size_change.worst order
-               (compare_term context size argument pattern))
+             SizeChange.worst order (compare_term context size argument pattern))
            (compare_term context size first pattern)
            rest)
   | Other, _ ->
@@ -150,16 +151,16 @@ and compare_variable context size level pattern =
         (* A bound of sizes is compared with a bare pattern variable. *)
         match (context.sizes.bound level, value) with
         | Some above, Term.VRigid (_, []) ->
-            Size_change.set_usable true
-              (Size_change.increase (-1)
+            SizeChange.set_usable true
+              (SizeChange.increase (-1)
                  (compare_term context size above pattern))
         | _ -> unknown)
   | Successor inner ->
-      Size_change.set_usable true
-        (Size_change.increase (-1) (compare_variable context size level inner))
+      SizeChange.set_usable true
+        (SizeChange.increase (-1) (compare_variable context size level inner))
   | Constructor (constructor, fields) ->
-      Size_change.set_usable true
-        (Size_change.increase
+      SizeChange.set_usable true
+        (SizeChange.increase
            (-context.offset constructor)
            (supremum (List.map (compare_variable context size level) fields)))
   | Other -> unknown
@@ -167,7 +168,7 @@ and compare_variable context size level pattern =
 type leaf = Term.operand list * int * (int * Term.value) list * int list Lazy.t
 
 type matrix = {
-  graph : Size_change.t ref;
+  graph : SizeChange.t ref;
   current : leaf ref;
   no_leaf : leaf;
   sized : bool;
@@ -175,7 +176,7 @@ type matrix = {
   opaque : Term.value;
   structural_column : int -> int -> bool;
   record :
-    corner:Size_change.order ->
+    corner:SizeChange.order ->
     int ->
     Term.value list ->
     int ->
@@ -184,11 +185,10 @@ type matrix = {
     unit;
 }
 
-let build e captures (group : Termination_group.t) =
-  let core = e.Session.core in
+let build (e : Session.state) captures (group : Termination_group.t) =
+  let core = e.core in
   let functions, with_confirmed, cutoff, component =
-    Termination_group.
-      (group.functions, group.with_confirmed, group.cutoff, group.component)
+    (group.functions, group.with_confirmed, group.cutoff, group.component)
   in
   (* A dependent field type may mention a sibling whose termination
      is still being checked. Only unfold confirmed components when
@@ -234,7 +234,7 @@ let build e captures (group : Termination_group.t) =
       | None -> true
   in
   let opaque = Eval.eval core [] (Term.Def Term.erased) in
-  let graph = ref (Size_change.create ~cutoff ()) in
+  let graph = ref (SizeChange.create ~cutoff ()) in
   (* The environment, its size, the types of the variables, and the
      variables usable for size decrease at the leaf whose calls are being
      compared. *)
@@ -305,17 +305,17 @@ let build e captures (group : Termination_group.t) =
     let rows = Array.length arguments + 1
     and columns = Array.length parameters + 1 in
     let base row column =
-      if not (counts column) then Size_change.unknown
+      if not (counts column) then SizeChange.unknown
       else compare_term context size arguments.(row) parameters.(column)
     in
     let relation row column =
       if row = 0 || column = 0 then
-        if row = 0 && column = 0 then corner else Size_change.unknown
+        if row = 0 && column = 0 then corner else SizeChange.unknown
       else base (row - 1) (column - 1)
     in
     let matrix =
-      if Size_change.uses_dense_rows ~rows ~columns then
-        Size_change.matrix ~rows ~columns relation
+      if SizeChange.uses_dense_rows ~rows ~columns then
+        SizeChange.matrix ~rows ~columns relation
       else
         (* Only a variable with the same rigid head relates to a bare
            parameter. Every other argument keeps the complete comparison. *)
@@ -332,9 +332,8 @@ let build e captures (group : Termination_group.t) =
               Hashtbl.replace variables level (column :: previous)
           | _ -> other := column :: !other
         done;
-        Size_change.matrix_rows ~rows ~columns (fun row emit ->
-            if row = 0 then (
-              if corner <> Size_change.unknown then emit 0 corner)
+        SizeChange.matrix_rows ~rows ~columns (fun row emit ->
+            if row = 0 then (if corner <> SizeChange.unknown then emit 0 corner)
             else
               let row = row - 1 in
               let emit column order = emit (column + 1) order in
@@ -343,14 +342,14 @@ let build e captures (group : Termination_group.t) =
                   let rec merge left right =
                     match (left, right) with
                     | col :: next, [] ->
-                        emit col Size_change.le;
+                        emit col SizeChange.le;
                         merge next []
                     | col :: next, head :: _ when col < head ->
-                        emit col Size_change.le;
+                        emit col SizeChange.le;
                         merge next right
                     | _, col :: next ->
                         let order = base row col in
-                        if order <> Size_change.unknown then emit col order;
+                        if order <> SizeChange.unknown then emit col order;
                         merge left next
                     | [], [] -> ()
                   in
@@ -363,11 +362,11 @@ let build e captures (group : Termination_group.t) =
                     | [] -> ()
                     | col :: rest ->
                         let order = base row col in
-                        if order <> Size_change.unknown then emit col order;
+                        if order <> SizeChange.unknown then emit col order;
                         each rest
                   in
                   each !every [@nontail])
     in
-    Size_change.add !graph ~caller ~callee matrix
+    SizeChange.add !graph ~caller ~callee matrix
   in
   { graph; current; no_leaf; sized; sizes; opaque; structural_column; record }

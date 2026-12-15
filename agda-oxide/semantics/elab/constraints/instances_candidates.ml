@@ -22,10 +22,10 @@ let target e type_ =
 
 (* An erased local is an instance candidate only in compile-time mode. *)
 let usable_erasure e (binder : Term.binder) =
-  e.Session.compile_time > 0 || not binder.Term.erased
+  e.Session.compile_time > 0 || not binder.erased
 
 let scoped_parameter (binder : Term.binder) =
-  (binder.Term.visibility = Term.Implicit && not binder.irrelevant)
+  (binder.visibility = Term.Implicit && not binder.irrelevant)
   || binder.visibility = Term.Instance
 
 let register_scoped ?(irrelevant = false) e ctx token name id prefix =
@@ -170,7 +170,7 @@ type instance_candidate = {
   candidate_overlap : Session.overlap option;
 }
 
-let hidden (binder : Term.binder) = binder.Term.visibility <> Term.Explicit
+let hidden (binder : Term.binder) = binder.visibility <> Term.Explicit
 
 (* Apply [term] to an argument for each hidden binder of its type. Instance
    binders are returned with their arguments, in order, to be searched for. *)
@@ -309,14 +309,14 @@ let register_copy e token ~prefix ~member ~copy =
 let relevant_candidate e ~relevant irrelevant =
   (not irrelevant) || (not relevant) || e.Session.erasing > 0
 
-let collect e ctx ~relevant head =
+let collect (e : Session.state) ctx ~relevant head =
   let found = ref [] in
   let add c = found := c :: !found in
   let waiting = ref false in
   (* A generalizable variable being bound is frozen and stands for a bound
      variable, whose type is known. *)
   let bound meta =
-    e.Session.session.bound_generalized <> [] && Term.meta_frozen e.core meta
+    e.session.bound_generalized <> [] && Term.meta_frozen e.core meta
   in
   let matches type_ =
     match class_of e ctx.Context.level type_ with
@@ -394,7 +394,7 @@ let collect e ctx ~relevant head =
         type_ :: types,
         value :: env,
         b :: bound ) ->
-        let value = Eval.force_operand e.Session.core value in
+        let value = Eval.force_operand e.core value in
         Term.tick e.core;
         (* The domain of a non-dependent function type is no variable of
            the codomain's context in Agda: its slot is inaccessible. *)
@@ -407,7 +407,7 @@ let collect e ctx ~relevant head =
         in
         if
           (not arrow)
-          && binder.Term.visibility = Term.Instance
+          && binder.visibility = Term.Instance
           && relevant_candidate e ~relevant binder.irrelevant
           && usable_erasure e binder && matches type_
         then add (local (Term.Var index) type_);
@@ -434,7 +434,7 @@ let collect e ctx ~relevant head =
         (* While generalizing the signature, only instance fields are
            candidates. Instance hiding takes effect in the bound context
            of the definition. *)
-        fields 0 (applied 0 (Term.Meta meta)) type_ binder.Term.irrelevant)
+        fields 0 (applied 0 (Term.Meta meta)) type_ binder.irrelevant)
     e.session.bound_generalized;
   List.iter
     (fun scoped ->

@@ -11,13 +11,13 @@ let is_builtin e name id =
   match Session.builtin e name with Some found -> found = id | None -> false
 
 (* [isSizeType]: [Some None] for [Size], [Some (Some u)] for [Size< u]. *)
-let size_type e value =
+let size_type (e : Session.state) value =
   if not (active e) then None
   else
-    match Eval.force e.Session.core value with
+    match Eval.force e.core value with
     | Term.VDef (id, []) when is_builtin e "SIZE" id -> Some None
     | Term.VDef (id, [ Term.EApp bound ]) when is_builtin e "SIZELT" id ->
-        let bound = Eval.force_operand e.Session.core bound in
+        let bound = Eval.force_operand e.core bound in
         Some (Some bound)
     | _ -> None
 
@@ -99,17 +99,17 @@ let max_max left right =
   | _ -> List.fold_right max_cons left right
 
 (* [sizeMaxView]. *)
-let rec max_view e value =
-  Term.tick e.Session.core;
+let rec max_view (e : Session.state) value =
+  Term.tick e.core;
   match Eval.force e.core value with
   | Term.VDef (id, []) when is_builtin e "SIZEINF" id -> [ Infinite ]
   | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id ->
-      let inner = Eval.force_operand e.Session.core inner in
+      let inner = Eval.force_operand e.core inner in
       List.map (view_successor e) (max_view e inner)
   | Term.VDef (id, [ Term.EApp second; Term.EApp first ])
     when is_builtin e "SIZEMAX" id ->
-      let second = Eval.force_operand e.Session.core second in
-      let first = Eval.force_operand e.Session.core first in
+      let second = Eval.force_operand e.core second in
+      let first = Eval.force_operand e.core first in
       max_max (max_view e first) (max_view e second)
   | Term.VRigid (level, []) -> [ Variable (level, 0) ]
   | Term.VFlex (meta, spine) -> [ Meta_size (meta, spine, 0) ]
@@ -162,10 +162,10 @@ let bound e ctx level =
 
 (* [oldSizeExpr], for [trivial]: a variable or a metavariable applied to
    variables, plus an offset. *)
-let rec old_size_expression e value =
-  match Eval.force e.Session.core value with
+let rec old_size_expression (e : Session.state) value =
+  match Eval.force e.core value with
   | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id ->
-      let inner = Eval.force_operand e.Session.core inner in
+      let inner = Eval.force_operand e.core inner in
       Option.map (fun (head, n) -> (head, n + 1)) (old_size_expression e inner)
   | Term.VRigid (level, []) -> Some (`Rigid level, 0)
   | Term.VFlex (meta, spine) ->
@@ -173,7 +173,7 @@ let rec old_size_expression e value =
         List.map
           (function
             | Term.EApp value -> (
-                let value = Eval.force_operand e.Session.core value in
+                let value = Eval.force_operand e.core value in
                 match Eval.force e.core value with
                 | Term.VRigid (level, []) -> Some level
                 | _ -> None)
@@ -395,7 +395,7 @@ and compute e id (info : Term.datatype) =
   in
   let arguments, target = full_telescope type_ in
   let count = List.length arguments in
-  let parameters = info.Term.parameters in
+  let parameters = info.parameters in
   (* Assume the most permissive polarities for the type itself and refine
      until nothing changes, as the occurrence analysis reaches a fixed
      point. *)
@@ -515,7 +515,7 @@ and field_polarities e head =
    that its target's size index is [j] plus successors, [j] occurs nowhere
    else in the target, and only covariantly in the later fields. *)
 and size_constructor e id (info : Term.datatype) candidate constructor =
-  let parameters = info.Term.parameters in
+  let parameters = info.parameters in
   let rest =
     snd
       (telescope parameters (Term.global e.Session.core constructor).Term.type_)

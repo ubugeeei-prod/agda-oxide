@@ -72,9 +72,9 @@ let equality_type e token =
    variables, and move the rest of the clause into an auxiliary function
    [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
    parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(inline_count = 0) ?(captures = []) ?capture e
+let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
     (p : Session.problem) ctx token (items : item list) rows =
-  let core = e.Session.core in
+  let core = e.core in
   let size = ctx.Context.level in
   (* An irrelevant projection makes the parent's variables available
      here. The generated with-function can use that evidence, but its
@@ -93,7 +93,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
       { ctx with Context.binders = List.map inherit_binder ctx.binders })
     else ctx
   in
-  let prefix = p.Session.flexible in
+  let prefix = p.flexible in
   let count = List.length items in
   let items = Array.of_list items in
   let quote_here value = Eval.quote core size value in
@@ -344,7 +344,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   let parameter level =
     let binder = binder_of level in
     let binder =
-      if binder.Term.visibility = Term.Instance then binder
+      if binder.visibility = Term.Instance then binder
       else { binder with Term.visibility = Term.Explicit }
     in
     (of_parent.(level), binder, types.(level))
@@ -414,8 +414,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   let type_ = ref (Term.global core auxiliary).Term.type_value in
   for slot = 0 to prefix - 1 do
     type_ :=
-      Session.instantiate_pi e !type_
-        (Context.slot_value e.Session.core outer slot)
+      Session.instantiate_pi e !type_ (Context.slot_value e.core outer slot)
   done;
   for slot = prefix to total - 1 do
     match Eval.force core !type_ with
@@ -450,7 +449,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   List.iter
     (fun level ->
       if not (is_bound level) then (
-        let value = transport (Context.slot_value e.Session.core ctx level) in
+        let value = transport (Context.slot_value e.core ctx level) in
         let position = transport (Context.slot_type ctx level) in
         (* A constructor field that is a pattern variable stands for that
            variable at its abstracted type. Any other position keeps the
@@ -458,9 +457,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
            do. If the parent named it while its variable's abstracted type
            differs, the name is ill-typed after the abstraction. *)
         let type_ =
-          match
-            Eval.force core (Context.slot_value e.Session.core ctx level)
-          with
+          match Eval.force core (Context.slot_value e.core ctx level) with
           | Term.VRigid (variable, [])
             when variable >= prefix && is_bound variable ->
               let own = Context.slot_type !inner of_parent.(variable) in
@@ -559,7 +556,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
          (Array.to_list items))
     @ List.map
         (fun (binding : Session.binding) ->
-          { binding with Session.slot = of_parent.(binding.Session.slot) })
+          { binding with Session.slot = of_parent.(binding.slot) })
         (captures @ p.inherited)
   in
   let rows =
@@ -570,7 +567,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
       (fun row ->
         List.iter
           (fun (binding : Session.binding) ->
-            if List.mem binding.Session.slot !ill_typed then
+            if List.mem binding.slot !ill_typed then
               Session.fail e binding.token
                 ("ill-typed pattern after with abstraction: " ^ binding.name))
           row.Session.bindings;

@@ -1,3 +1,6 @@
+module Terms = Termination_terms
+module SizeChange = Size_change
+
 type member = int * int * Term.function_ * Term.tree
 
 type t = {
@@ -15,7 +18,7 @@ type t = {
   leaves : int -> int list;
   guarded_group : bool;
   cutoff : int;
-  corner : guarded:bool -> int -> int -> Size_change.order;
+  corner : guarded:bool -> int -> int -> SizeChange.order;
 }
 
 (* Guardedness, as Agda checks it. A clause that defines a value by
@@ -125,13 +128,13 @@ let create e group =
       (fun (id, _, (fn : Term.function_), _) ->
         match Session.Ids.find_opt e.session.let_values id with
         | Some Session.Inline_let -> ()
-        | Some Session.Pattern_let | None -> fn.Term.tree <- None)
+        | Some Session.Pattern_let | None -> fn.tree <- None)
       functions
   in
   remove ();
   let restore () =
     List.iter
-      (fun (_, _, (fn : Term.function_), tree) -> fn.Term.tree <- Some tree)
+      (fun (_, _, (fn : Term.function_), tree) -> fn.tree <- Some tree)
       functions
   in
   (* Agda checks each strongly connected component of the group by itself,
@@ -143,7 +146,7 @@ let create e group =
      which has already unfolded it. *)
   let rec clause_mentions fuel count found term =
     let found =
-      Termination_terms.mentioned_members core functions found
+      Terms.mentioned_members core functions found
         (Unify.instantiate_solved core count term)
     in
     let rec metas found = function
@@ -185,7 +188,7 @@ let create e group =
           (fun (id, _, _, tree) ->
             let found =
               ref
-                (Termination_terms.mentioned_members core functions []
+                (Terms.mentioned_members core functions []
                    (Term.global core id).Term.type_)
             in
             let rec visit count = function
@@ -211,7 +214,7 @@ let create e group =
             visit 0 tree;
             Hashtbl.replace successors id
               (List.filter
-                 (fun other -> Termination_terms.group_member other functions)
+                 (fun other -> Terms.group_member other functions)
                  !found))
           functions;
         (* Tarjan's algorithm over the group, which is bounded by its size. *)
@@ -275,8 +278,7 @@ let create e group =
     Term.tick core;
     match tree with
     | Term.Bind rest -> has_calls rest
-    | Term.Bound (term, rest) ->
-        Termination_terms.may_call functions term || has_calls rest
+    | Term.Bound (term, rest) -> Terms.may_call functions term || has_calls rest
     | Term.Split { branches; _ } ->
         Iarray.exists
           (function Some (_, subtree) -> has_calls subtree | None -> false)
@@ -284,7 +286,7 @@ let create e group =
     | Term.Split_literal { cases; fallback; _ } ->
         Iarray.exists (fun (_, subtree) -> has_calls subtree) cases
         || has_calls fallback
-    | Term.Body term -> Termination_terms.may_call functions term
+    | Term.Body term -> Terms.may_call functions term
     | Term.Unreachable | Term.Copattern _ -> false
   in
   (* While Agda checks a component, it unfolds only the functions whose
@@ -294,7 +296,7 @@ let create e group =
     List.iter
       (fun (id, _, (fn : Term.function_), tree) ->
         match Hashtbl.find_opt component id with
-        | Some root when Hashtbl.mem confirmed root -> fn.Term.tree <- Some tree
+        | Some root when Hashtbl.mem confirmed root -> fn.tree <- Some tree
         | _ -> ())
       functions;
     Fun.protect ~finally:remove evaluate
@@ -327,7 +329,7 @@ let create e group =
     copatterns;
   let rec leaves id =
     match Hashtbl.find_opt copatterns id with
-    | None -> if Termination_terms.group_member id functions then [ id ] else []
+    | None -> if Terms.group_member id functions then [ id ] else []
     | Some (_, fields) ->
         Iarray.fold_right
           (fun auxiliary found ->
@@ -357,8 +359,8 @@ let create e group =
      [projections] that eliminate the call. agx counts them in guarded groups
      only, where the corner can be evidence of termination. *)
   let corner ~guarded caller projections =
-    if not guarded then Size_change.unknown
-    else if not guarded_group then Size_change.decrease ~usable:true 0
+    if not guarded then SizeChange.unknown
+    else if not guarded_group then SizeChange.decrease ~usable:true 0
     else
       let count, root = depth caller in
       if
@@ -367,8 +369,8 @@ let create e group =
            interval patterns. Its declared type can still end in PathP. *)
         && (not (Hashtbl.mem copatterns root))
         && not (ends_in_data e (Term.global core root).Term.type_value)
-      then Size_change.unknown
-      else Size_change.decr ~cutoff ~usable:true (count - projections)
+      then SizeChange.unknown
+      else SizeChange.decr ~cutoff ~usable:true (count - projections)
   in
   {
     functions;

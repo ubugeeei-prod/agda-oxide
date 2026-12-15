@@ -2,11 +2,11 @@ let before_field = Records_fields.before_field
 
 (* Reuse the checked syntax for a first field indexed by a record value.
    Expanding that value can duplicate an entire hierarchy of projections. *)
-let compact_record e term value =
-  e.Session.core.operand_capture = None
+let compact_record (e : Session.state) term value =
+  e.core.operand_capture = None
   && (not (Eval.rewriting_active e.core))
   &&
-  match Eval.observed e.Session.core value with
+  match Eval.observed e.core value with
   | Term.VDef (id, spine)
     when List.exists
            (function
@@ -42,7 +42,8 @@ let rec mentions_global id = function
    record's module, in a context and with the fields put in scope by
    [prepare], and answers what that body exports. [between] elaborates
    declarations that stand before a field, for the fields after them. *)
-let record ~body:elaborate ~between e ctx token name params signature body =
+let record ~body:elaborate ~between (e : Session.state) ctx token name params
+    signature body =
   let id, inner =
     match (signature, Datatypes.existing_datatype e name) with
     | Some signature, None ->
@@ -51,7 +52,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
             ~is_record:true
         in
         (id, Datatypes.reopen_parameters e ctx id params token)
-    | Some _, Some id when List.mem id e.Session.headers ->
+    | Some _, Some id when List.mem id e.headers ->
         e.headers <- List.filter (fun other -> other <> id) e.headers;
         (id, Datatypes.reopen_parameters e ctx id params token)
     | Some _, Some _ ->
@@ -384,8 +385,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           if slot = inner.level then value
           else
             apply
-              (Eval.apply e.core value
-                 (Context.slot_value e.Session.core inner slot))
+              (Eval.apply e.core value (Context.slot_value e.core inner slot))
               (slot + 1)
         in
         apply (Eval.eval e.core [] (Term.Def id)) 0
@@ -495,7 +495,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           projections.(index) <- projection;
           (* Proper projections retain their status even when projection-like
              optimisation is disabled. Irrelevant projections keep parameters. *)
-          if not binder.Term.irrelevant then
+          if not binder.irrelevant then
             (Term.global e.core projection).Term.projection_status <-
               Term.Projection_at inner.level;
           if List.mem spelling !instances then
@@ -538,7 +538,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       info.irrelevant <-
         Array.of_list
           (List.map
-             (fun (_, (binder : Term.binder), _) -> binder.Term.irrelevant)
+             (fun (_, (binder : Term.binder), _) -> binder.irrelevant)
              fields);
       (* A coinductive record is declared recursive as well. *)
       Positivity.complete

@@ -108,15 +108,15 @@ let awaited e name =
       pending_notation e notation
   | _ -> false
 
-let rec needs_constructor_reading e = function
+let rec needs_constructor_reading (e : Session.state) = function
   | Mixfix.Operator (name, origin, arguments) -> (
-      Term.tick e.Session.core;
+      Term.tick e.core;
       match pattern_operator e origin name with
       | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
           List.exists (needs_constructor_reading e) arguments
       | _ -> true)
   | Mixfix.Apply (head, arguments) ->
-      Term.tick e.Session.core;
+      Term.tick e.core;
       needs_constructor_reading e head
       || List.exists (needs_constructor_reading e) arguments
   | _ -> false
@@ -414,7 +414,7 @@ let field_binders e constructor =
 
 (* A record pattern names each of its explicit patterns by its field. *)
 let by_field (pattern : Session.arg_pattern) =
-  pattern.Session.visibility = Term.Explicit && Option.is_some pattern.argument
+  pattern.visibility = Term.Explicit && Option.is_some pattern.argument
 
 let align_fields e (binders : Term.binder list)
     (patterns : Session.arg_pattern list) =
@@ -424,11 +424,10 @@ let align_fields e (binders : Term.binder list)
         match
           List.find_opt
             (fun (pattern : Session.arg_pattern) ->
-              Option.equal String.equal pattern.Session.argument
-                (Some binder.Term.name))
+              Option.equal String.equal pattern.argument (Some binder.name))
             patterns
         with
-        | Some pattern -> pattern.Session.pattern
+        | Some pattern -> pattern.pattern
         | None -> Session.P_wild)
       binders
   in
@@ -438,8 +437,7 @@ let align_fields e (binders : Term.binder list)
         not
           (List.exists
              (fun (binder : Term.binder) ->
-               Option.equal String.equal pattern.Session.argument
-                 (Some binder.Term.name))
+               Option.equal String.equal pattern.argument (Some binder.name))
              binders)
       then
         Session.fail e pattern.origin
@@ -504,10 +502,8 @@ let absorb row (pattern, slot) =
   in
   go row pattern
 
-let canonical e ctx slot =
-  match
-    Eval.force e.Session.core (Context.slot_value e.Session.core ctx slot)
-  with
+let canonical (e : Session.state) ctx slot =
+  match Eval.force e.core (Context.slot_value e.core ctx slot) with
   | Term.VCon (constructor, fields) -> Some (constructor, List.rev fields)
   | Term.VDef _ as value -> (
       match Eval.path_constructor e.core value with

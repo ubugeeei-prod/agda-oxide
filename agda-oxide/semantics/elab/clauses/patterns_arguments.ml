@@ -16,7 +16,7 @@ let constructor_pattern e token uses =
   Session.constructor_ids uses
 
 let matches_argument (binder : Term.binder) visibility argument =
-  binder.Term.visibility = visibility
+  binder.visibility = visibility
   &&
   match argument with
   | None -> true
@@ -121,7 +121,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
    pattern is checked against chooses among them, as for an overloaded
    constructor. The patterns are explicit and named by their fields: [align]
    places them by name, and every field that is not written is a wildcard. *)
-and record_pattern e ctx (expr : Parse.expr) fields =
+and record_pattern (e : Session.state) ctx (expr : Parse.expr) fields =
   let constructors =
     List.fold_left
       (fun constructors (id, _) ->
@@ -149,12 +149,11 @@ and record_pattern e ctx (expr : Parse.expr) fields =
           Array.iter
             (fun projection ->
               let name =
-                Term.short_name
-                  (Term.global e.Session.core projection).Term.name
+                Term.short_name (Term.global e.core projection).Term.name
               in
               List.iter
                 (fun (token, _) ->
-                  if Lex.matches e.Session.tokens token name then
+                  if Lex.matches e.tokens token name then
                     Session.note_global e token projection)
                 fields)
             info.Term.projections
@@ -164,9 +163,7 @@ and record_pattern e ctx (expr : Parse.expr) fields =
     (fun index (name, _) ->
       List.iteri
         (fun other (later, _) ->
-          if
-            other > index
-            && Lex.matches e.Session.tokens later (Session.text e name)
+          if other > index && Lex.matches e.tokens later (Session.text e name)
           then
             Session.fail e later
               ("duplicate record field: " ^ Session.text e later))

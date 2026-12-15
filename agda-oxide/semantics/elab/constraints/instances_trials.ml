@@ -4,7 +4,7 @@ let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 (* An instance argument is solved by search, never by eta expansion, so it is
    no obligation of the ordinary kind. *)
 let argument_meta e ctx token (binder : Term.binder) domain =
-  if binder.Term.visibility = Term.Instance then
+  if binder.visibility = Term.Instance then
     Context.fresh_meta e.Session.core ctx
   else Metas.typed_meta e ctx token domain
 
@@ -37,7 +37,7 @@ let blockers e =
         false
       in
       let side value =
-        ignore (exists_meta note (Eval.quote e.core equation.Term.level value))
+        ignore (exists_meta note (Eval.quote e.core equation.level value))
       in
       side equation.left;
       side equation.right;
@@ -152,7 +152,8 @@ let fits e ctx candidate goal = fst (check e ctx candidate goal)
 
 (* [specific] is strictly more specific than [general] when, with the hidden
    variables of [specific] fixed, [general] can be instantiated to it. *)
-let specialises e ctx specific general =
+let specialises e ctx (specific : Instances_candidates.instance_candidate)
+    general =
   let rec peel ctx type_ =
     Term.tick e.Session.core;
     match Eval.force e.core type_ with
@@ -163,21 +164,21 @@ let specialises e ctx specific general =
              (Term.VRigid (ctx.Context.level, [])))
     | type_ -> (ctx, type_)
   in
-  let inner, target = peel ctx specific.Instances_candidates.candidate_type in
+  let inner, target = peel ctx specific.candidate_type in
   fits e inner general target <> Unify.Different
 
-let overlapping c =
-  match c.Instances_candidates.candidate_overlap with
+let overlapping (c : Instances_candidates.instance_candidate) =
+  match c.candidate_overlap with
   | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent) -> true
   | _ -> false
 
-let overlappable c =
-  match c.Instances_candidates.candidate_overlap with
+let overlappable (c : Instances_candidates.instance_candidate) =
+  match c.candidate_overlap with
   | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent) -> true
   | _ -> false
 
-let incoherent c =
-  c.Instances_candidates.candidate_overlap = Some Session.Incoherent
+let incoherent (c : Instances_candidates.instance_candidate) =
+  c.candidate_overlap = Some Session.Incoherent
 
 let overlaps e ctx newer older =
   (overlapping newer || overlappable older)
@@ -218,18 +219,19 @@ let insert_overlapping ~overlaps ~overlapping ~tick candidates =
 (* Agda's [resolveInstanceOverlap]. Incoherent candidates sink below the
    coherent survivors. *)
 let resolve_overlap e ctx ~settled candidates =
+  let module Candidates = Instances_candidates in
   match candidates with
   | first :: _ when List.for_all incoherent candidates -> [ first ]
   | first :: _
     when List.for_all
-           (fun c ->
-             c.Instances_candidates.candidate_overlap
-             = Some Session.Field_overlap)
+           (fun (c : Candidates.instance_candidate) ->
+             c.candidate_overlap = Some Session.Field_overlap)
            candidates ->
       [ first ]
   | _
     when List.for_all
-           (fun c -> c.Instances_candidates.candidate_overlap = None)
+           (fun (c : Candidates.instance_candidate) ->
+             c.candidate_overlap = None)
            candidates
          || not settled ->
       candidates
@@ -239,7 +241,9 @@ let resolve_overlap e ctx ~settled candidates =
           ~tick:(fun () -> Term.tick e.Session.core)
           candidates
       in
-      let global c = c.Instances_candidates.candidate_global <> None in
+      let global (c : Candidates.instance_candidate) =
+        c.candidate_global <> None
+      in
       let sunk, coherent = List.partition incoherent survivors in
       if List.for_all global sunk then
         match coherent with [ c ] -> [ c ] | _ -> coherent @ sunk

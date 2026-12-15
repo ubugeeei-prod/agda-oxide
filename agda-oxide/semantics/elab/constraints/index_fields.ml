@@ -1,4 +1,4 @@
-let constructor_equations e ctx id left right rest =
+let constructor_equations (e : Session.state) ctx id left right rest =
   let index_fields =
     Option.value ~default:[||] (Session.constructor_of e id).Term.index_fields
   in
@@ -16,12 +16,12 @@ let constructor_equations e ctx id left right rest =
            relevant fields even when they are definitionally equal. *)
         equations (index + 1) pending ls rs
     | l :: ls, r :: rs ->
-        let l = Eval.force_operand e.Session.core l in
-        let r = Eval.force_operand e.Session.core r in
+        let l = Eval.force_operand e.core l in
+        let r = Eval.force_operand e.core r in
         let pending =
           if
             certified && index_fields.(index)
-            && Unify.convertible e.Session.core ctx.Context.level
+            && Unify.convertible e.core ctx.Context.level
                  (Session.refresh e ctx l) (Session.refresh e ctx r)
           then pending
           else (l, r) :: pending
@@ -30,18 +30,18 @@ let constructor_equations e ctx id left right rest =
     | _ -> raise (Term.Internal "constructor equation arity")
   in
   equations 0 rest
-    (Eval.observed_fields e.Session.core left)
-    (Eval.observed_fields e.Session.core right)
+    (Eval.observed_fields e.core left)
+    (Eval.observed_fields e.core right)
 
 (* [λ x → F x] is the same index as [F]. Contract only a variable whose
    entire spine applies it to the fresh binders in their original order. *)
-let eta_index_variable e ctx value =
+let eta_index_variable (e : Session.state) ctx value =
   match value with
   | Term.VLam _ ->
       let rec binders level = function
         | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } :: rest
           when level > ctx.Context.level && slot = level - 1 ->
-            Term.tick e.Session.core;
+            Term.tick e.core;
             binders (level - 1) rest
         | [] -> level = ctx.level
         | _ -> false
@@ -57,7 +57,7 @@ let eta_index_variable e ctx value =
             open_lambdas (level + 1) (Eval.force e.core body)
         | Term.VRigid (slot, spine)
           when slot < ctx.level
-               && binders level (Eval.observed_spine e.Session.core spine) ->
+               && binders level (Eval.observed_spine e.core spine) ->
             Term.VRigid (slot, [])
         | _ -> value
       in
@@ -75,9 +75,9 @@ let eta_index_variable e ctx value =
    [force] puts each value in weak-head normal form first, like Agda's
    [forceNotFree] before its cycle rule. This is [rigid?] of [Occurs] in
    indices.agda, whose [true] answers [decided-cycle] proves sound. *)
-let occurs_strongly_rigid e slot value =
+let occurs_strongly_rigid (e : Session.state) slot value =
   let under_constructor value =
-    match Eval.force e.Session.core value with
+    match Eval.force e.core value with
     | Term.VCon (id, fields) -> (
         let info = Session.constructor_of e id in
         match Session.datatype_of e info.Term.datatype with
@@ -93,11 +93,11 @@ let occurs_strongly_rigid e slot value =
     | Term.VRigid (x, []) -> x = slot
     | value -> (
         match under_constructor value with
-        | Some fields -> Eval.exists_value e.Session.core rigid fields
+        | Some fields -> Eval.exists_value e.core rigid fields
         | None -> false)
   in
   match under_constructor value with
-  | Some fields -> Eval.exists_value e.Session.core rigid fields
+  | Some fields -> Eval.exists_value e.core rigid fields
   | None -> false
 
 (* A different projection can supply a field of a simple product. Check the
@@ -145,7 +145,7 @@ let depends_through_types ?(before_field = 0) e (ctx : Session.ctx) slot term =
   match term with
   | Term.Con _ | Term.Def _ | Term.Lit _ | Term.Meta _ -> false
   | _ ->
-      let seen = Array.make ctx.Context.level false in
+      let seen = Array.make ctx.level false in
       let pending = Stack.create () in
       let enqueue level =
         if not seen.(level) then (
@@ -168,18 +168,19 @@ let depends_through_types ?(before_field = 0) e (ctx : Session.ctx) slot term =
 (* Two instances of an eta record can have the same first field type
    and different families for the remaining fields. Project each type
    at its own parameters. No earlier field is needed for this domain. *)
-let same_first_field e ctx ~domain slot other projection left right =
+let same_first_field (e : Session.state) ctx ~domain slot other projection left
+    right =
   let relevant slot =
     let binder = Context.slot_binder ctx slot in
     not (binder.Term.irrelevant || binder.erased)
   in
-  match (left, Eval.force e.Session.core right) with
+  match (left, Eval.force e.core right) with
   | Term.VDef (data, _), Term.VDef (other_data, _)
     when data = other_data && relevant slot && relevant other
          && not (Session.Ids.mem e.session.erased projection) -> (
       let field_type slot type_ =
         Session.spine_type e type_
-          (Context.slot_value e.Session.core ctx slot)
+          (Context.slot_value e.core ctx slot)
           [ Term.EProj (0, projection) ]
       in
       match (field_type slot left, field_type other right) with
@@ -198,7 +199,8 @@ let same_first_field e ctx ~domain slot other projection left right =
    index instead of its erased declaration. For both data and record
    constructors, only a full application exposes its run-time fields.
    Record eta does not affect a field supplied by a constructor. *)
-let bind_forced_fields e (ctx : Session.ctx) fresh slot solution =
+let bind_forced_fields (e : Session.state) (ctx : Session.ctx) fresh slot
+    solution =
   let rec erased_field count (binders : Term.binder list) =
     match binders with
     | binder :: rest when count > 0 ->
@@ -207,9 +209,9 @@ let bind_forced_fields e (ctx : Session.ctx) fresh slot solution =
   in
   if
     slot >= fresh
-    || (not (Options.erasure e.Session.options))
+    || (not (Options.erasure e.options))
     || e.compile_time > 0 || (Context.slot_binder ctx slot).Term.erased
-    || not (erased_field (ctx.Context.level - fresh) ctx.binders)
+    || not (erased_field (ctx.level - fresh) ctx.binders)
   then ctx
   else
     let forced = Array.make (ctx.level - fresh) false in
@@ -236,7 +238,7 @@ let bind_forced_fields e (ctx : Session.ctx) fresh slot solution =
       | Term.Pi (_, _, body), _ when skip > 0 -> fields (skip - 1) body values
       | Term.Pi (binder, _, body), value :: rest ->
           if not (binder.Term.erased || binder.irrelevant) then
-            visit (Eval.force_operand e.Session.core value);
+            visit (Eval.force_operand e.core value);
           fields 0 body rest
       | _ -> ()
     in

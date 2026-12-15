@@ -21,9 +21,7 @@ let create e functions (matrix : Termination_compare.matrix) =
   let eta_contract, unfold_inline =
     Termination_inline.(eta_contract, unfold_inline)
   in
-  let opaque, current, sizes =
-    Termination_compare.(matrix.opaque, matrix.current, matrix.sizes)
-  in
+  let opaque, current, sizes = (matrix.opaque, matrix.current, matrix.sizes) in
   let rec identity size =
     if size = 0 then []
     else { Term.operand_raw = Term.VRigid (size - 1, []) } :: identity (size - 1)
