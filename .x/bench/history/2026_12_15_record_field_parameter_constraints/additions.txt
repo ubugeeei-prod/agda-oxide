@@ -1,0 +1,3 @@
+.x/fixtures/git/standard_library_classes/Class/CommutativeMonoid.agda
+.x/fixtures/git/standard_library_classes/Class/CommutativeMonoid/Core.agda
+.x/fixtures/git/standard_library_classes/Class/CommutativeMonoid/Instances.agda

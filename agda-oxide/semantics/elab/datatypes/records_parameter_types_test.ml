@@ -58,6 +58,35 @@ module M (outer : ℕ) where
     answer = outer
 |}
         "[VariableIsErased] Variable outer is declared erased");
+  it "should infer an untyped carrier's universe from a later field" (fun () ->
+      let prefix =
+        {|
+open import Agda.Primitive using (lzero; lsuc; _⊔_)
+
+data AtLevel {ℓ} (A : Set ℓ) : Set ℓ where
+  witness : A → AtLevel A
+|}
+      in
+      let header sort =
+        prefix ^ "\nrecord Relation a b Carrier : Set " ^ sort
+        ^ " where\n  field\n    relates : Carrier → Carrier → Set b\n"
+      in
+      let level = "    checkLevel : AtLevel {a} Carrier\n" in
+      accepts
+        (header "(lsuc (a ⊔ b))" ^ level
+       ^ {|
+example : Relation lzero lzero ℕ
+example = record { relates = λ x y → x ≡ y ; checkLevel = witness 0 }
+|}
+        );
+      rejects (header "(lsuc (a ⊔ b))") "unsolved metavariable";
+      rejects
+        (header "(lsuc (lsuc (a ⊔ b)))"
+        ^ level ^ "    conflict : AtLevel {lsuc a} Carrier\n")
+        "!=<";
+      rejects
+        (header "(lsuc (a ⊔ b))" ^ "    missing : _\n" ^ level)
+        "unsolved metavariable");
   it "should ensure that a variable of the record's sort is a parameter"
     (fun () ->
       (* A record has no indices, so a generalizable variable that only its
