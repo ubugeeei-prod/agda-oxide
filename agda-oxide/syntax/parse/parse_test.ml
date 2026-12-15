@@ -274,7 +274,23 @@ two = Set
       ] ->
           ()
       | _ -> fail "the overlap block or the unfolding was not kept");
-      rejects "opaque\n  unfolding\n" "expected a name to unfold");
+      match declarations "opaque\n  unfolding\n  X : Set₁\n  X = Set\n" with
+      | [
+       {
+         decl =
+           Parse.Block
+             ( Parse.Opaque,
+               [
+                 { decl = Parse.Unfolding []; _ };
+                 { decl = Parse.Signature _; _ };
+                 { decl = Parse.Clause _; _ };
+               ] );
+         _;
+       };
+      ] ->
+          ()
+      | _ ->
+          fail "an empty unfolding list must leave the next declaration intact");
   it "should read consecutive rewrite keywords as one sequence" (fun () ->
       match declarations "f x\n  rewrite p x\n  rewrite q x | r x\n  = s\n" with
       | [ declaration ] ->

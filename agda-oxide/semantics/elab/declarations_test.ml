@@ -1215,6 +1215,12 @@ b = refl
         "Missing type signature for abstract definition x.";
       rejects "opaque\n  x = 0\n"
         "Missing type signature for opaque definition x.");
+  it "should keep earlier blocks sealed after an empty unfolding list"
+    (fun () ->
+      let block = "opaque\n  x : ℕ\n  x = 3\nopaque\n  unfolding\n" in
+      accepts (block ^ "  p : x ≡ x\n  p = refl\n");
+      rejects (block ^ "  p : x ≡ 3\n  p = refl\n") "!=<";
+      rejects "unfolding\n" "Unfolding declarations can only appear");
   it "should unfold opaque definitions in the blocks that unfold them"
     (fun () ->
       let block = "opaque\n  x : ℕ\n  x = 3\n  y : ℕ\n  y = 4\n" in

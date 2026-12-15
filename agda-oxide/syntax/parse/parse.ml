@@ -154,14 +154,13 @@ let opened_module cursor first =
   let directive = Directives.directive cursor in
   { token = first; decl = Open { name; arguments; directive } }
 
-(* [unfolding x y] at the start of an [opaque] block. *)
+(* An explicit empty unfolding list names no additional opaque blocks. *)
 let unfolding cursor first =
   ignore (Cursor.take cursor);
   let names = ref [] in
   while Cursor.kind cursor = Lex.Name do
     names := Grammar.qualified_name cursor :: !names
   done;
-  if !names = [] then Cursor.fail cursor "expected a name to unfold";
   { token = first; decl = Unfolding (List.rev !names) }
 
 (* [unquoteDecl x y = e], [unquoteDef x = e], or
