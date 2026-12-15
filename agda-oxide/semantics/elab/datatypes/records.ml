@@ -38,6 +38,10 @@ let rec mentions_global id = function
       | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       false
 
+(* Register each projection according to the block containing its signature.
+   Constructor search independently follows the binder's visibility. *)
+type registration = Ordinary | Overlap | Instance of int
+
 (* [body] elaborates the declarations that follow the fields: the body of the
    record's module, in a context and with the fields put in scope by
    [prepare], and answers what that body exports. [between] elaborates
@@ -98,8 +102,6 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       let inductive = ref false in
       let coinductive = ref false in
       let fields = ref [] in
-      let overlapping = ref [] in
-      let instances = ref (Session.Names.of_list []) in
       let fielded = ref inner in
       let sorts = ref [] in
       let rest = ref [] in
@@ -143,160 +145,129 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                   Session.unsupported e directive ("record directive " ^ other))
           | Parse.Block (Parse.Field, signatures) ->
               elaborate_pending ();
-              (* [overlap {{x}} : A]: instance fields whose candidates may
-                 overlap. *)
-              let signatures =
-                List.concat_map
-                  (fun (field : Parse.declaration) ->
-                    match field.decl with
-                    (* The block makes the projection an instance. The
-                       signature independently chooses whether constructor
-                       application searches for the field as well. *)
-                    | Parse.Block (Parse.Instance_block, inner) ->
-                        List.map
-                          (fun (inner : Parse.declaration) ->
-                            (match inner.decl with
-                            | Parse.Signature
-                                {
-                                  names;
-                                  visibility = Parse.Explicit | Parse.Instance;
-                                  _;
-                                } ->
-                                List.iter
-                                  (fun name ->
-                                    instances :=
-                                      Session.Names.add (Session.text e name)
-                                        name !instances)
-                                  names
-                            | _ ->
-                                Session.fail e inner.token
-                                  "expected an explicit or instance field \
-                                   signature");
-                            inner)
-                          inner
-                    | Parse.Block (Parse.Overlap, inner) ->
-                        List.map
-                          (fun (inner : Parse.declaration) ->
-                            (match inner.decl with
-                            | Parse.Signature
-                                { names; visibility = Parse.Instance; _ } ->
-                                List.iter
-                                  (fun name ->
-                                    overlapping :=
-                                      Session.text e name :: !overlapping)
-                                  names
-                            | _ ->
-                                Session.fail e inner.token
-                                  "only instance fields can overlap");
-                            inner)
-                          inner
-                    | _ -> [ field ])
-                  signatures
+              let signature role (field : Parse.declaration) =
+                match field.decl with
+                | Parse.Signature
+                    { names; type_; irrelevant; visibility; erasure; tactic } ->
+                    let registration =
+                      match (role, visibility) with
+                      | `Field, _ -> fun _ -> Ordinary
+                      | `Instance, (Parse.Explicit | Parse.Instance) ->
+                          fun name -> Instance name
+                      | `Instance, _ ->
+                          Session.fail e field.token
+                            "expected an explicit or instance field signature"
+                      | `Overlap, Parse.Instance -> fun _ -> Overlap
+                      | `Overlap, _ ->
+                          Session.fail e field.token
+                            "only instance fields can overlap"
+                    in
+                    List.iter
+                      (fun field_name ->
+                        let spelling = Session.text e field_name in
+                        if Context.lookup !fielded spelling >= 0 then
+                          Session.fail e field_name
+                            ("duplicate definition of " ^ spelling
+                           ^ ": it is a variable bound here");
+                        Session.fresh e field_name spelling Session.Field;
+                        let mark = Term.meta_count e.core in
+                        (* The field's tactic solves the argument of the
+                             constructor when it is omitted. *)
+                        let tactic =
+                          Option.map
+                            (fun (tactic : Parse.expr) ->
+                              Expression.check e !fielded tactic
+                                (Session.eval e !fielded
+                                   (Quotation.tactic_type e tactic.first)))
+                            (Metas.hidden_tactic e
+                               (Operators.visibility_of visibility)
+                               tactic)
+                        in
+                        (* A generalizable variable in a field's type is a
+                             hidden argument of that field. *)
+                        let term, field_sort =
+                          match
+                            Generalization.signature ~sorts:true
+                              ~compile_time:
+                                (Option.is_some erasure
+                                || not (Options.without_k e.options))
+                              e !fielded type_
+                          with
+                          | term, sort, 0 -> (term, sort)
+                          | term, _, _ -> (
+                              try (term, Kernel.core_sort e !fielded term)
+                              with Kernel.Ill_typed reason ->
+                                Session.fail e field_name
+                                  ("the type of this field is not well-formed \
+                                    after generalization: " ^ reason))
+                        in
+                        (* Upstream checks the universe while it checks
+                             the field's type, so the check may solve
+                             levels. *)
+                        Unify.solve_sort_leq
+                          ~open_sort:(fun meta ->
+                            (not fixes_open_sort)
+                            && Sizes.open_sort_level e ~first:mark meta)
+                          e.core !fielded.Context.level field_sort sort;
+                        Metas.finish_declaration ~defer:defer_fields e mark;
+                        let spelling = Session.text e field_name in
+                        (* A field in Prop is irrelevant: all its values are
+                             equal, so its projection is the erased value. *)
+                        let irrelevant =
+                          irrelevant
+                          ||
+                          match field_sort with
+                          | Term.VProposition _ | Term.VProposition_omega _ ->
+                              true
+                          | _ -> false
+                        in
+                        let binder =
+                          {
+                            Term.name = spelling;
+                            Term.visibility = Operators.visibility_of visibility;
+                            Term.irrelevant;
+                            Term.erased = Option.is_some erasure;
+                            Term.tactic;
+                            Term.transport_levels = Term.Unknown_levels;
+                          }
+                        in
+                        Metas.refuse_tactic_binder e field_name binder;
+                        fields :=
+                          (registration field_name, binder, term) :: !fields;
+                        sorts :=
+                          ( field_sort,
+                            !fielded.Context.level,
+                            !fielded.Context.env )
+                          :: !sorts;
+                        (fielded :=
+                           let value = Session.eval e !fielded term in
+                           let written =
+                             if
+                               !fielded.level = inner.level
+                               && compact_record e term value
+                             then Some term
+                             else None
+                           in
+                           Context.bind ?written e.core !fielded spelling binder
+                             value);
+                        if String.contains spelling '_' then
+                          Option.iter
+                            (fun notation ->
+                              e.field_notations <-
+                                (!fielded.Context.telescope, notation)
+                                :: e.field_notations)
+                            (Mixfix.notation spelling (field_fixity spelling)))
+                      names
+                | _ -> Session.fail e field.token "expected a field signature"
               in
               List.iter
                 (fun (field : Parse.declaration) ->
                   match field.decl with
-                  | Parse.Signature
-                      { names; type_; irrelevant; visibility; erasure; tactic }
-                    ->
-                      List.iter
-                        (fun field_name ->
-                          let spelling = Session.text e field_name in
-                          if Context.lookup !fielded spelling >= 0 then
-                            Session.fail e field_name
-                              ("duplicate definition of " ^ spelling
-                             ^ ": it is a variable bound here");
-                          Session.fresh e field_name spelling Session.Field;
-                          let mark = Term.meta_count e.core in
-                          (* The field's tactic solves the argument of the
-                             constructor when it is omitted. *)
-                          let tactic =
-                            Option.map
-                              (fun (tactic : Parse.expr) ->
-                                Expression.check e !fielded tactic
-                                  (Session.eval e !fielded
-                                     (Quotation.tactic_type e tactic.first)))
-                              (Metas.hidden_tactic e
-                                 (Operators.visibility_of visibility)
-                                 tactic)
-                          in
-                          (* A generalizable variable in a field's type is a
-                             hidden argument of that field. *)
-                          let term, field_sort =
-                            match
-                              Generalization.signature ~sorts:true
-                                ~compile_time:
-                                  (Option.is_some erasure
-                                  || not (Options.without_k e.options))
-                                e !fielded type_
-                            with
-                            | term, sort, 0 -> (term, sort)
-                            | term, _, _ -> (
-                                try (term, Kernel.core_sort e !fielded term)
-                                with Kernel.Ill_typed reason ->
-                                  Session.fail e field_name
-                                    ("the type of this field is not \
-                                      well-formed after generalization: "
-                                   ^ reason))
-                          in
-                          (* Upstream checks the universe while it checks
-                             the field's type, so the check may solve
-                             levels. *)
-                          Unify.solve_sort_leq
-                            ~open_sort:(fun meta ->
-                              (not fixes_open_sort)
-                              && Sizes.open_sort_level e ~first:mark meta)
-                            e.core !fielded.Context.level field_sort sort;
-                          Metas.finish_declaration ~defer:defer_fields e mark;
-                          let spelling = Session.text e field_name in
-                          (* A field in Prop is irrelevant: all its values are
-                             equal, so its projection is the erased value. *)
-                          let irrelevant =
-                            irrelevant
-                            ||
-                            match field_sort with
-                            | Term.VProposition _ | Term.VProposition_omega _ ->
-                                true
-                            | _ -> false
-                          in
-                          let binder =
-                            {
-                              Term.name = spelling;
-                              Term.visibility =
-                                Operators.visibility_of visibility;
-                              Term.irrelevant;
-                              Term.erased = Option.is_some erasure;
-                              Term.tactic;
-                              Term.transport_levels = Term.Unknown_levels;
-                            }
-                          in
-                          Metas.refuse_tactic_binder e field_name binder;
-                          fields := (spelling, binder, term) :: !fields;
-                          sorts :=
-                            ( field_sort,
-                              !fielded.Context.level,
-                              !fielded.Context.env )
-                            :: !sorts;
-                          (fielded :=
-                             let value = Session.eval e !fielded term in
-                             let written =
-                               if
-                                 !fielded.level = inner.level
-                                 && compact_record e term value
-                               then Some term
-                               else None
-                             in
-                             Context.bind ?written e.core !fielded spelling
-                               binder value);
-                          if String.contains spelling '_' then
-                            Option.iter
-                              (fun notation ->
-                                e.field_notations <-
-                                  (!fielded.Context.telescope, notation)
-                                  :: e.field_notations)
-                              (Mixfix.notation spelling (field_fixity spelling)))
-                        names
-                  | _ -> Session.fail e field.token "expected a field signature")
+                  | Parse.Block (Parse.Instance_block, inner) ->
+                      List.iter (signature `Instance) inner
+                  | Parse.Block (Parse.Overlap, inner) ->
+                      List.iter (signature `Overlap) inner
+                  | _ -> signature `Field field)
                 signatures
           | Parse.Fixity _ | Parse.Pragma -> ()
           | _ ->
@@ -428,7 +399,8 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       let projection_env = ref inner.env in
       let space = ref (Scope.empty ()) in
       List.iteri
-        (fun index (spelling, (binder : Term.binder), term) ->
+        (fun index (registration, (binder : Term.binder), term) ->
+          let spelling = binder.name in
           let field_type = Eval.eval e.core !projection_env term in
           let field_term =
             if
@@ -509,14 +481,14 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
           if not binder.irrelevant then
             (Term.global e.core projection).Term.projection_status <-
               Term.Projection_at inner.level;
-          (match Session.Names.find_opt spelling !instances with
-          | Some token ->
+          (match registration with
+          | Ordinary -> ()
+          | Instance token ->
               Instances.register_projection e token projection with_record.level
                 field_type
-          | None -> ());
-          if List.mem spelling !overlapping then
-            Session.Ids.replace e.session.overlap projection
-              Session.Field_overlap;
+          | Overlap ->
+              Session.Ids.replace e.session.overlap projection
+                Session.Field_overlap);
           Session.Ids.replace e.session.fields projection (id, index);
           Session.Ids.replace e.session.field_names projection ();
           (* The projection of a field in Prop is a proof, so it can be used
@@ -614,7 +586,8 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
         | declarations ->
             let prepare () =
               List.iteri
-                (fun index (spelling, _, _) ->
+                (fun index (_, (binder : Term.binder), _) ->
+                  let spelling = binder.name in
                   e.scope <-
                     Scope.add e.scope spelling
                       (Scope.entry

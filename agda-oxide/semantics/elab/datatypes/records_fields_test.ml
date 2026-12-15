@@ -11,6 +11,32 @@ open Pair
 |}
 
 let register it =
+  it "should register each instance field without affecting adjacent fields"
+    (fun () ->
+      let source projection =
+        {|
+{-# OPTIONS -Werror #-}
+data B : Set where
+  yes no : B
+
+record R : Set where
+  field
+    ordinary : B
+    instance
+      fst snd : B
+    other : B
+
+get : {{x : B}} → B
+get {{x}} = x
+
+use : R → B
+use r = get where open R r using (|}
+        ^ projection ^ ")\n"
+      in
+      accepts ~bare:true (source "fst");
+      accepts ~bare:true (source "snd");
+      rejects ~bare:true (source "ordinary") "No instance of type B";
+      rejects ~bare:true (source "other") "No instance of type B");
   it "should ensure that fields become projections" (fun () ->
       accepts
         (pair
