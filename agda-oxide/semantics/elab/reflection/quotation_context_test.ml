@@ -80,6 +80,33 @@ r8 = refl
 |})
 
 let register it =
+  it "should use a hidden record parameter to quote the applied field's binders"
+    (fun () ->
+      let source binder =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; var; def; Arg; modality; relevant; quantity-ω; arg; arg-info;
+   hidden; visible; unknown)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box (A : Set) : Set where
+  field pick : A
+h v : Term → Arg Term
+h = arg (arg-info hidden (modality relevant quantity-ω))
+v = arg (arg-info visible (modality relevant quantity-ω))
+
+p : (b : Box ({n : Nat} → Nat → Nat)) (x : Nat) →
+  quoteTerm (Box.pick b {x} x) ≡
+  def (quote Box.pick) (h unknown ∷ v (var 1 []) ∷ %s (var 0 []) ∷ v (var 0 []) ∷ [])
+p b x = refl
+|}
+          binder
+      in
+      accepts ~bare:true (source "h");
+      rejects ~bare:true (source "v") "!=<");
   it
     "should retain hidden arguments of a projected function after normalisation"
     (fun () ->

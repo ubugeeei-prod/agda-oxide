@@ -229,45 +229,36 @@ and pattern_lambda e kit id arguments patterns =
    [unknown], and the first [free] of those dropped. *)
 and defined e kit level env types id parameters free arguments =
   let type_ = (Term.global e.Session.core id).Term.type_value in
-  let arguments =
-    List.mapi
-      (fun index argument -> if index < parameters then None else Some argument)
-      arguments
-  in
   construct kit.def
     [
       Term.Lit (Term.Name (Term.Defined_name id));
       list kit
         (List.filteri
            (fun index _ -> index >= free)
-           (spine_of e kit level env types (Some type_) arguments));
+           (spine_of e kit level env types (Some type_) parameters arguments));
     ]
 
 and spine e kit level env types type_ arguments =
-  spine_of e kit level env types type_ (List.map Option.some arguments)
+  spine_of e kit level env types type_ 0 arguments
 
-(* Each argument with the binder of the head's type that it fills. [None]
-   is an argument that Agda leaves out. *)
-and spine_of e kit level env types type_ = function
+(* A written projection supplies its record parameters. Their syntax
+   stays hidden, but their values determine the binders after the receiver. *)
+and spine_of e kit level env types type_ omitted = function
   | [] -> []
   | argument :: rest ->
       let binder, domain, next =
         match Option.map (Eval.force e.Session.core) type_ with
         | Some (Term.VPi (binder, domain, closure)) ->
-            let value =
-              match argument with
-              | Some argument -> Eval.eval e.core env argument
-              | None -> left_out
-            in
+            let value = Eval.eval e.core env argument in
             (binder, Some domain, Some (Eval.instantiate e.core closure value))
         | _ -> (Term.explicit "_", None, None)
       in
       let reflected =
-        match argument with
-        | Some argument -> reflect e kit level env types argument domain
-        | None -> Term.Con kit.unknown
+        if omitted > 0 then Term.Con kit.unknown
+        else reflect e kit level env types argument domain
       in
-      arg kit binder reflected :: spine_of e kit level env types next rest
+      arg kit binder reflected
+      :: spine_of e kit level env types next (omitted - 1) rest
 
 (* A closed level is a number; any other is reflected as a term. Agda has no
    reflection of the strict and interval sorts. *)
