@@ -167,7 +167,7 @@
 (library
  (name imports)
  (public_name agx-semantics.imports)
- (modules imports)
+ (modules imports imports_scope)
  (libraries
   agx-mixfix
   agx-syntax.lex

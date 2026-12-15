@@ -347,7 +347,7 @@
 
 (test
  (name imports_test)
- (modules imports_test)
+ (modules imports_test imports_scope_test)
  (libraries agx-source-cases agx-semantics.check agx-text-source agx-test))
 
 (test
