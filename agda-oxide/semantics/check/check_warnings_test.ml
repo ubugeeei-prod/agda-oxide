@@ -98,6 +98,16 @@ let patterns_and_imports () =
         (Result.is_error
            (check "data E : Set where\nbad : E → Set\nbad () = E\n"))
         "an absurd pattern had a right-hand side";
+      let nested =
+        "data E : Set where\n\
+         data R : Set where wrap : E → R\n\
+         f : R → Set\n\
+         f (wrap ())"
+      in
+      Test.assert_eq ~expected:(Ok []) (check (nested ^ "\n"));
+      require
+        (Result.is_error (check (nested ^ " = E\n")))
+        "a nested absurd pattern had a right-hand side";
       require
         (Result.is_error (check "record R : Set where\n  pattern\n  pattern\n"))
         "duplicate record pattern directives were ignored");

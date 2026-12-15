@@ -329,10 +329,16 @@ let checked_positions tokens declarations relevance_attributes =
           rewrites = [];
           _;
         } ->
-        List.iter
-          (fun (atom : Parse.expr) ->
-            match atom.form with Absurd -> mark atom.first | _ -> ())
-          atoms
+        (* The clause has no right-hand side. A constructor may enclose
+           the absurd pattern. The pattern checker still proves emptiness. *)
+        let rec pattern (atom : Parse.expr) =
+          match atom.form with
+          | Absurd -> mark atom.first
+          | Raw_app parts -> List.iter pattern parts
+          | Paren inner -> pattern inner
+          | _ -> ()
+        in
+        List.iter pattern atoms
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body
