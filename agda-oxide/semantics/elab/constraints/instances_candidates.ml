@@ -394,25 +394,28 @@ let collect (e : Session.state) ctx ~relevant head =
         | _ -> ())
     | _ -> ()
   in
-  let rec locals index binders types env bound =
-    match (binders, types, env, bound) with
+  let rec locals index binders types env bound names =
+    match (binders, types, env, bound, names) with
     | ( (binder : Term.binder) :: binders,
         type_ :: types,
         value :: env,
-        b :: bound ) ->
+        b :: bound,
+        name :: names ) ->
         let value = Eval.force_operand e.core value in
         Term.tick e.core;
-        (* The domain of a non-dependent function type is no variable of
-           the codomain's context in Agda: its slot is inaccessible. *)
-        let arrow =
+        (* Neither an inaccessible arrow domain nor an unnamed scrutinee
+           consumed by a constructor pattern is a local instance. An
+           explicit as-pattern keeps the whole value available. *)
+        let inaccessible =
           (not b)
           &&
           match value with
           | Term.VRigid (level, []) -> level = ctx.level - 1 - index
+          | Term.VCon _ -> name = ""
           | _ -> false
         in
         if
-          (not arrow)
+          (not inaccessible)
           && binder.visibility = Term.Instance
           && relevant_candidate e ~relevant binder.irrelevant
           && usable_erasure e binder && matches type_
@@ -421,13 +424,13 @@ let collect (e : Session.state) ctx ~relevant head =
         (match value with
         | Term.VRigid (level, [])
           when level = ctx.level - 1 - index
-               && usable_erasure e binder && not arrow ->
+               && usable_erasure e binder && not inaccessible ->
             fields 0 (Term.Var index) type_ binder.irrelevant
         | _ -> ());
-        locals (index + 1) binders types env bound
+        locals (index + 1) binders types env bound names
     | _ -> ()
   in
-  locals 0 ctx.binders ctx.types ctx.env ctx.bound;
+  locals 0 ctx.binders ctx.types ctx.env ctx.bound ctx.names;
   List.iter
     (fun (meta, level, type_, binder) ->
       if level <= ctx.level && usable_erasure e binder then

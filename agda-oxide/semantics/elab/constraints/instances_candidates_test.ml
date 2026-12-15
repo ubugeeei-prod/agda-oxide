@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should remove the unnamed instance consumed by a constructor pattern"
+    (fun () ->
+      let source =
+        {|module test where
+data Fuel : Set where
+  end : Fuel
+  more : {{Fuel}} → Fuel
+get : {{fl : Fuel}} → Fuel
+get {{fl}} = fl
+step : {{fl : Fuel}} → Fuel
+|}
+      in
+      let step ending =
+        source ^ "step {{end}} = end\nstep {{" ^ ending ^ "}} = get\n"
+      in
+      accepts ~bare:true (step "more");
+      accepts ~bare:true (source ^ "step {{f}} = get\n");
+      rejects ~bare:true
+        (source ^ "step {{end}} = get\nstep {{more}} = end\n")
+        "No instance of type Fuel";
+      rejects ~bare:true (step "cue@more") "Resolve instance argument");
   it
     "should exclude instance candidates that cannot build an overloaded \
      argument" (fun () ->
