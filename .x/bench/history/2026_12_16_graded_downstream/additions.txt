@@ -1,0 +1,6 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Sigma/Zero-one.agda
+.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Definable/J.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Bad/No-nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/No-nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Substitution/Properties/Zero-one.agda
+.x/fixtures/git/graded_type_theory/Graded/Usage/QuantityTranslation.agda

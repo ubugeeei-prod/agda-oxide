@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Six Graded Type Theory modules](history/2026_12_16_graded_downstream/README.md) reach 294/472, including QuantityTranslation with 7,851 definitions.
+
 [Six TypeTopology checks and one Graded Type Theory check](history/2026_12_16_lifting_identity/README.md) bring the additional projects to 3,525 paths.
 
 [Reflection across sections](history/2026_12_16_reflection_sections/README.md) checks three agda-unimath roots and measures the cost of recovering field binders.
