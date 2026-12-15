@@ -341,33 +341,34 @@ let ends_declaration cursor =
       true
   | _ -> Cursor.matches cursor cursor.position "in"
 
-(* The telescope of a module can interleave openings and let blocks
-   with its parameters. *)
-let rec module_telescope cursor =
-  let params = ref (Grammar.parameters cursor) in
-  let continue_after local =
-    params := !params @ [ local_entry local ] @ Grammar.parameters cursor
+(* A module telescope may interleave ordinary parameters with parenthesized
+   openings and let blocks. Reuse the final parameter list as the tail. *)
+let[@tail_mod_cons] rec module_telescope cursor =
+  let params = Grammar.parameters cursor in
+  let opening =
+    Cursor.kind cursor = Lex.Left_paren
+    && Cursor.matches cursor (cursor.Cursor.position + 1) "open"
   in
-  let running = ref true in
-  while !running do
-    if
-      Cursor.kind cursor = Lex.Left_paren
-      && Cursor.matches cursor (cursor.Cursor.position + 1) "open"
-    then (
-      ignore (Cursor.take cursor);
-      let opened = opened_module cursor (Cursor.take cursor) in
-      Cursor.expect cursor Lex.Right_paren;
-      continue_after (Local_open opened))
-    else if Grammar.starts_parenthesized cursor "let" then (
-      ignore (Cursor.take cursor);
-      let token = Cursor.take cursor in
-      let declarations = Cursor.block cursor declaration in
-      if declarations = [] then Cursor.fail cursor "expected a let declaration";
-      Cursor.expect cursor Lex.Right_paren;
-      continue_after (Local_let (token, declarations)))
-    else running := false
-  done;
-  !params
+  if opening || Grammar.starts_parenthesized cursor "let" then (
+    ignore (Cursor.take cursor);
+    let token = Cursor.take cursor in
+    let local =
+      if opening then Local_open (opened_module cursor token)
+      else
+        let declarations = Cursor.block cursor declaration in
+        if declarations = [] then
+          Cursor.fail cursor "expected a let declaration";
+        Local_let (token, declarations)
+    in
+    Cursor.expect cursor Lex.Right_paren;
+    parameters_before_local cursor params (local_entry local))
+  else params
+
+(* Copy only this group, leaving the earlier parameters in place. *)
+and[@tail_mod_cons] parameters_before_local cursor params entry =
+  match params with
+  | [] -> entry :: module_telescope cursor
+  | param :: rest -> param :: parameters_before_local cursor rest entry
 
 (* [data D ps : A where cs] or [record R ps : A where fs] after its keyword:
    the name, parameters, signature, and members. A declaration needs a

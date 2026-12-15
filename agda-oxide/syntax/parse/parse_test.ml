@@ -24,6 +24,13 @@ let () =
         require (search 0) (Printf.sprintf "unexpected message: %s" message)
   in
 
+  let rejects_at text token message =
+    match parse text with
+    | exception Parse.Error error ->
+        assert_eq ~expected:{ Parse.token; message } error
+    | _ -> failf "accepted %S" text
+  in
+
   let clause (declaration : Parse.declaration) =
     match declaration.decl with
     | Parse.Clause clause -> clause
@@ -262,17 +269,11 @@ two = Set
       | _ -> fail "the reflection declarations were not kept");
   it "should report the exact token and diagnostic for missing or extra names"
     (fun () ->
-      let check text token message =
-        match parse text with
-        | exception Parse.Error error ->
-            assert_eq ~expected:{ Parse.token; message } error
-        | _ -> failf "accepted %S" text
-      in
-      check "unquoteDecl = m\n" 2 "expected a name to define";
-      check "unquoteDef data D = m\n" 2 "expected a name to define";
-      check "unquoteDecl data = m\n" 4 "expected a datatype name";
-      check "unquoteDecl data D c = m\n" 6 "expected equals";
-      check "infixl 5\nf = x\n" 4 "expected an operator name");
+      rejects_at "unquoteDecl = m\n" 2 "expected a name to define";
+      rejects_at "unquoteDef data D = m\n" 2 "expected a name to define";
+      rejects_at "unquoteDecl data = m\n" 4 "expected a datatype name";
+      rejects_at "unquoteDecl data D c = m\n" 6 "expected equals";
+      rejects_at "infixl 5\nf = x\n" 4 "expected an operator name");
   it "should keep overlapping fields and the names an opaque block unfolds"
     (fun () ->
       (match
@@ -833,6 +834,29 @@ two = Set
       | _ -> fail "the telescope split the let signature from its definition");
       rejects "module T where\nmodule M (let) where\n"
         "expected a let declaration");
+  it "should keep interleaved module parameters and local keyword tokens"
+    (fun () ->
+      let file =
+        parse
+          "module M (A : Set) (open N.X) (let x = y) (b : T) (open R) (c : U) \
+           where"
+      in
+      let token (binding : Parse.binding) =
+        match binding.local with
+        | Some (Local_open opened) -> opened.token
+        | Some (Local_let (keyword, _)) -> keyword
+        | None -> List.hd binding.names
+      in
+      match Parse.header file with
+      | Some (_, params) ->
+          assert_eq ~expected:[ 5; 13; 21; 31; 39; 45 ] (List.map token params)
+      | None -> fail "missing module header");
+  it "should distinguish empty local entries from missing closing parentheses"
+    (fun () ->
+      rejects_at "module M (open) where" 6 "expected a module name";
+      rejects_at "module M (open A) (let) where" 12 "expected a let declaration";
+      rejects_at "module M (open A } where" 9 "expected right_paren";
+      rejects_at "module M (open A) (let x = y" 18 "expected right_paren");
   it "should keep the parameters of pattern synonyms" (fun () ->
       (match declarations "pattern yes a = true because ofʸ a" with
       | [
