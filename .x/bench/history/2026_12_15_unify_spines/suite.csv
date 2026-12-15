@@ -1,0 +1,9 @@
+experiment,variant,repeat,user_seconds,instructions,peak_bytes
+reads,reference,1,0.27,3534399796,37405104
+reads,candidate,1,0.27,3536524096,37159368
+reads,candidate,2,0.27,3531118627,37405080
+reads,reference,2,0.28,3533248570,37355928
+callbacks,reference,1,0.30,3545624695,38437296
+callbacks,candidate,1,0.29,3647718827,37470640
+callbacks,candidate,2,0.30,3644154478,37110192
+callbacks,reference,2,0.29,3542608182,37519792

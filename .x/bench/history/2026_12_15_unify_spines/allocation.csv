@@ -1,0 +1,261 @@
+variant,repeat,group,case,allocated_bytes,cpu_seconds
+reference,1,spines,should keep the common positions of two linear variable spines,4320,0.000130
+reference,1,spines,should leave repeated and preserved spines alone,5328,0.000004
+reference,1,spines,should choose the explicit field for a postponed result family,10528,0.000011
+reference,1,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000045
+reference,1,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000012
+reference,1,spines,should infer an independent parameter before a pair and a final variable,38736,0.000013
+reference,1,spines,should invert both levels of a nested eta pair,12424,0.000015
+reference,1,spines,should invert an eta record constructor of variables in a family,22088,0.000010
+reference,1,spines,should project the fields of an inverted record argument,341720,0.000091
+reference,1,spines,should read a field determined by an earlier argument there,12008,0.000005
+reference,1,spines,should keep a family over a data constructor postponed,3960,0.000008
+reference,1,lambda_reads,should check both images in a lossy comparison without solving,21040,0.009227
+reference,1,lambda_reads,should recognize only the original four arguments of a constant path,6592,0.000005
+reference,1,lambda_reads,should roll back a solved argument if a path image changes its endpoint,48368,0.000049
+reference,1,lambda_reads,should accept already equal spines without reading the images,10008,0.000003
+reference,1,lambda_reads,should expire a costly read after bounded protection and normal rotation,19392,0.000010
+reference,1,lambda_reads,should let a tied or costlier read replace the protected front,5184,0.000001
+reference,1,lambda_reads,should inspect repeated lambda pairs once at a stable depth,87472,0.035599
+reference,1,lambda_reads,should reuse shorter inspections and still check a changed capture,70176,0.001638
+reference,1,lambda_reads,should distinguish changed captures and preserve the depth limit,29760,0.012839
+reference,1,lambda_reads,should charge a fresh read under another binder at the same depth,9640,0.004433
+reference,1,lambda_reads,should keep the solving replay requested inside a reused lambda,11064,0.009000
+reference,1,lambda_reads,should retain replay during operand capture and active rewriting,2904,0.000037
+reference,1,lambda_reads,should compare the results by eta when partial arguments disagree,3672,0.000009
+reference,1,lambda_reads,should still solve erased arguments of equal partial applications,3192,0.000006
+reference,1,evidence,should replay nested evidence only after every argument agrees,26160,0.000016
+reference,1,evidence,should fail a trial whose assignment makes a postponed equation false,9040,0.000019
+reference,1,evidence,should reuse scoped erased evidence in either orientation,5312,0.000003
+reference,1,evidence,should reuse evidence only in the retained scope of a narrowed goal,4568,0.000005
+reference,1,evidence,should accept erased evidence whose reuse fails the occurs check,3856,0.000005
+reference,1,evidence,should keep an erased goal open when its witness cannot be reused,2936,0.000005
+reference,1,evidence,should preserve arguments when another argument can be matched,4224,0.000008
+reference,1,evidence,should wait on a projected hole without reading an unusable result,55344,0.000020
+reference,1,evidence,should prune a finally stuck argument with an unused rigid head,6232,0.000040
+reference,1,evidence,should prune a neutral argument by any definitely rigid variable,6696,0.000006
+reference,1,evidence,should not count the variables of an irrelevant argument as rigid,3792,0.000003
+reference,1,evidence,should stop inverting at the inversion depth and resume there,15400,0.000018
+reference,1,evidence,should ignore an irrelevant argument when inverting a spine,7528,0.000004
+reference,1,variance,should find the arguments that upstream polarity makes nonvariant,18200,0.000011
+reference,1,variance,should expose only visible aliases when computing argument polarity,6288,0.000004
+reference,1,variance,should track domain and result dependencies through applied aliases,12728,0.000006
+reference,1,variance,should compare stuck calls on a frozen metavariable by their arguments,6040,0.000010
+reference,1,variance,should keep a stuck primitive argument because it can be matched,10536,0.000011
+reference,1,variance,should preserve finally stuck arguments whose heads all occur in the result,4792,0.000008
+reference,1,variance,should preserve dependencies when a neighbour may still reduce,5480,0.000002
+reference,1,variance,should prune a projection of a finally stuck call,6496,0.000007
+reference,1,variance,should infer a datatype and keep its parameter in scope,4440,0.000009
+reference,1,variance,should restrict a successor under addition stuck on a variable,8336,0.000013
+reference,1,variance,should restrict the scope of an argument under a rigid variable,5072,0.000007
+reference,1,variance,should not restrict arguments under an unavailable or projected head,5200,0.000003
+reference,1,conversion,should prune a sort's level metavariable of a variable out of scope,12696,0.000008
+reference,1,conversion,should restrict a raised level to the context of an outer universe,21856,0.000018
+reference,1,conversion,should retain a lambda binder when restricting a datatype argument,11928,0.000011
+reference,1,conversion,should restore a pruned datatype argument after a failed trial,3440,0.000002
+reference,1,conversion,should preserve a datatype argument when its spine can be matched,4488,0.000003
+reference,1,conversion,should ensure that two metavariables are solved from either side,5040,0.000003
+reference,1,conversion,should ensure that conversion does not solve metavariables,2408,0.000004
+reference,1,conversion,should solve a kept metavariable when only its scope admits the equation,7912,0.000005
+reference,1,conversion,should ensure that functions are equal up to eta,3680,0.000003
+reference,1,conversion,should distinguish which variable a nested function returns,3328,0.000004
+reference,1,conversion,should ensure that records are equal up to eta and irrelevance,7408,0.000006
+reference,1,conversion,should require a known argument type for unit eta,4832,0.000012
+reference,1,conversion,should use the telescope of an in-scope local type family,4192,0.000004
+reference,1,conversion,should compare applications of one head at its domains,9008,0.000009
+reference,1,conversion,should retry an equation of one global head at the head's type,6176,0.000010
+candidate,1,spines,should keep the common positions of two linear variable spines,4320,0.000164
+candidate,1,spines,should leave repeated and preserved spines alone,5328,0.000005
+candidate,1,spines,should choose the explicit field for a postponed result family,10528,0.000012
+candidate,1,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000036
+candidate,1,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000012
+candidate,1,spines,should infer an independent parameter before a pair and a final variable,38736,0.000014
+candidate,1,spines,should invert both levels of a nested eta pair,12424,0.000010
+candidate,1,spines,should invert an eta record constructor of variables in a family,22088,0.000010
+candidate,1,spines,should project the fields of an inverted record argument,341720,0.000087
+candidate,1,spines,should read a field determined by an earlier argument there,12008,0.000005
+candidate,1,spines,should keep a family over a data constructor postponed,3960,0.000003
+candidate,1,lambda_reads,should check both images in a lossy comparison without solving,21040,0.009644
+candidate,1,lambda_reads,should recognize only the original four arguments of a constant path,6592,0.000006
+candidate,1,lambda_reads,should roll back a solved argument if a path image changes its endpoint,48368,0.000060
+candidate,1,lambda_reads,should accept already equal spines without reading the images,10008,0.000004
+candidate,1,lambda_reads,should expire a costly read after bounded protection and normal rotation,19392,0.000010
+candidate,1,lambda_reads,should let a tied or costlier read replace the protected front,5184,0.000003
+candidate,1,lambda_reads,should inspect repeated lambda pairs once at a stable depth,87472,0.035318
+candidate,1,lambda_reads,should reuse shorter inspections and still check a changed capture,70176,0.001744
+candidate,1,lambda_reads,should distinguish changed captures and preserve the depth limit,29760,0.013548
+candidate,1,lambda_reads,should charge a fresh read under another binder at the same depth,9640,0.004464
+candidate,1,lambda_reads,should keep the solving replay requested inside a reused lambda,11064,0.008962
+candidate,1,lambda_reads,should retain replay during operand capture and active rewriting,2904,0.000039
+candidate,1,lambda_reads,should compare the results by eta when partial arguments disagree,3672,0.000008
+candidate,1,lambda_reads,should still solve erased arguments of equal partial applications,3192,0.000006
+candidate,1,evidence,should replay nested evidence only after every argument agrees,26160,0.000019
+candidate,1,evidence,should fail a trial whose assignment makes a postponed equation false,9040,0.000021
+candidate,1,evidence,should reuse scoped erased evidence in either orientation,5312,0.000003
+candidate,1,evidence,should reuse evidence only in the retained scope of a narrowed goal,4568,0.000003
+candidate,1,evidence,should accept erased evidence whose reuse fails the occurs check,3856,0.000004
+candidate,1,evidence,should keep an erased goal open when its witness cannot be reused,2936,0.000003
+candidate,1,evidence,should preserve arguments when another argument can be matched,4224,0.000006
+candidate,1,evidence,should wait on a projected hole without reading an unusable result,55344,0.000026
+candidate,1,evidence,should prune a finally stuck argument with an unused rigid head,6232,0.000039
+candidate,1,evidence,should prune a neutral argument by any definitely rigid variable,6696,0.000006
+candidate,1,evidence,should not count the variables of an irrelevant argument as rigid,3792,0.000003
+candidate,1,evidence,should stop inverting at the inversion depth and resume there,15400,0.000014
+candidate,1,evidence,should ignore an irrelevant argument when inverting a spine,7528,0.000003
+candidate,1,variance,should find the arguments that upstream polarity makes nonvariant,18200,0.000010
+candidate,1,variance,should expose only visible aliases when computing argument polarity,6288,0.000004
+candidate,1,variance,should track domain and result dependencies through applied aliases,12728,0.000005
+candidate,1,variance,should compare stuck calls on a frozen metavariable by their arguments,6040,0.000008
+candidate,1,variance,should keep a stuck primitive argument because it can be matched,10536,0.000006
+candidate,1,variance,should preserve finally stuck arguments whose heads all occur in the result,4792,0.000005
+candidate,1,variance,should preserve dependencies when a neighbour may still reduce,5480,0.000003
+candidate,1,variance,should prune a projection of a finally stuck call,6496,0.000005
+candidate,1,variance,should infer a datatype and keep its parameter in scope,4440,0.000008
+candidate,1,variance,should restrict a successor under addition stuck on a variable,8336,0.000010
+candidate,1,variance,should restrict the scope of an argument under a rigid variable,5072,0.000005
+candidate,1,variance,should not restrict arguments under an unavailable or projected head,5200,0.000002
+candidate,1,conversion,should prune a sort's level metavariable of a variable out of scope,12696,0.000029
+candidate,1,conversion,should restrict a raised level to the context of an outer universe,21856,0.000015
+candidate,1,conversion,should retain a lambda binder when restricting a datatype argument,11928,0.000009
+candidate,1,conversion,should restore a pruned datatype argument after a failed trial,3440,0.000002
+candidate,1,conversion,should preserve a datatype argument when its spine can be matched,4488,0.000002
+candidate,1,conversion,should ensure that two metavariables are solved from either side,5040,0.000002
+candidate,1,conversion,should ensure that conversion does not solve metavariables,2408,0.000004
+candidate,1,conversion,should solve a kept metavariable when only its scope admits the equation,7912,0.000005
+candidate,1,conversion,should ensure that functions are equal up to eta,3680,0.000004
+candidate,1,conversion,should distinguish which variable a nested function returns,3328,0.000002
+candidate,1,conversion,should ensure that records are equal up to eta and irrelevance,7408,0.000006
+candidate,1,conversion,should require a known argument type for unit eta,4832,0.000010
+candidate,1,conversion,should use the telescope of an in-scope local type family,4192,0.000004
+candidate,1,conversion,should compare applications of one head at its domains,9008,0.000009
+candidate,1,conversion,should retry an equation of one global head at the head's type,6176,0.000006
+candidate,2,spines,should keep the common positions of two linear variable spines,4320,0.000033
+candidate,2,spines,should leave repeated and preserved spines alone,5328,0.000005
+candidate,2,spines,should choose the explicit field for a postponed result family,10528,0.000012
+candidate,2,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000015
+candidate,2,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000011
+candidate,2,spines,should infer an independent parameter before a pair and a final variable,38736,0.000014
+candidate,2,spines,should invert both levels of a nested eta pair,12424,0.000010
+candidate,2,spines,should invert an eta record constructor of variables in a family,22088,0.000009
+candidate,2,spines,should project the fields of an inverted record argument,341720,0.000069
+candidate,2,spines,should read a field determined by an earlier argument there,12008,0.000003
+candidate,2,spines,should keep a family over a data constructor postponed,3960,0.000003
+candidate,2,lambda_reads,should check both images in a lossy comparison without solving,21040,0.009244
+candidate,2,lambda_reads,should recognize only the original four arguments of a constant path,6592,0.000010
+candidate,2,lambda_reads,should roll back a solved argument if a path image changes its endpoint,48368,0.000034
+candidate,2,lambda_reads,should accept already equal spines without reading the images,10008,0.000005
+candidate,2,lambda_reads,should expire a costly read after bounded protection and normal rotation,19392,0.000010
+candidate,2,lambda_reads,should let a tied or costlier read replace the protected front,5184,0.000001
+candidate,2,lambda_reads,should inspect repeated lambda pairs once at a stable depth,87472,0.035108
+candidate,2,lambda_reads,should reuse shorter inspections and still check a changed capture,70176,0.001636
+candidate,2,lambda_reads,should distinguish changed captures and preserve the depth limit,29760,0.012918
+candidate,2,lambda_reads,should charge a fresh read under another binder at the same depth,9640,0.004644
+candidate,2,lambda_reads,should keep the solving replay requested inside a reused lambda,11064,0.009156
+candidate,2,lambda_reads,should retain replay during operand capture and active rewriting,2904,0.000013
+candidate,2,lambda_reads,should compare the results by eta when partial arguments disagree,3672,0.000006
+candidate,2,lambda_reads,should still solve erased arguments of equal partial applications,3192,0.000005
+candidate,2,evidence,should replay nested evidence only after every argument agrees,26160,0.000017
+candidate,2,evidence,should fail a trial whose assignment makes a postponed equation false,9040,0.000023
+candidate,2,evidence,should reuse scoped erased evidence in either orientation,5312,0.000005
+candidate,2,evidence,should reuse evidence only in the retained scope of a narrowed goal,4568,0.000005
+candidate,2,evidence,should accept erased evidence whose reuse fails the occurs check,3856,0.000003
+candidate,2,evidence,should keep an erased goal open when its witness cannot be reused,2936,0.000001
+candidate,2,evidence,should preserve arguments when another argument can be matched,4224,0.000006
+candidate,2,evidence,should wait on a projected hole without reading an unusable result,55344,0.000017
+candidate,2,evidence,should prune a finally stuck argument with an unused rigid head,6232,0.000013
+candidate,2,evidence,should prune a neutral argument by any definitely rigid variable,6696,0.000005
+candidate,2,evidence,should not count the variables of an irrelevant argument as rigid,3792,0.000014
+candidate,2,evidence,should stop inverting at the inversion depth and resume there,15400,0.000019
+candidate,2,evidence,should ignore an irrelevant argument when inverting a spine,7528,0.000004
+candidate,2,variance,should find the arguments that upstream polarity makes nonvariant,18200,0.000008
+candidate,2,variance,should expose only visible aliases when computing argument polarity,6288,0.000004
+candidate,2,variance,should track domain and result dependencies through applied aliases,12728,0.000005
+candidate,2,variance,should compare stuck calls on a frozen metavariable by their arguments,6040,0.000007
+candidate,2,variance,should keep a stuck primitive argument because it can be matched,10536,0.000007
+candidate,2,variance,should preserve finally stuck arguments whose heads all occur in the result,4792,0.000004
+candidate,2,variance,should preserve dependencies when a neighbour may still reduce,5480,0.000004
+candidate,2,variance,should prune a projection of a finally stuck call,6496,0.000005
+candidate,2,variance,should infer a datatype and keep its parameter in scope,4440,0.000008
+candidate,2,variance,should restrict a successor under addition stuck on a variable,8336,0.000013
+candidate,2,variance,should restrict the scope of an argument under a rigid variable,5072,0.000005
+candidate,2,variance,should not restrict arguments under an unavailable or projected head,5200,0.000003
+candidate,2,conversion,should prune a sort's level metavariable of a variable out of scope,12696,0.000016
+candidate,2,conversion,should restrict a raised level to the context of an outer universe,21856,0.000017
+candidate,2,conversion,should retain a lambda binder when restricting a datatype argument,11928,0.000011
+candidate,2,conversion,should restore a pruned datatype argument after a failed trial,3440,0.000002
+candidate,2,conversion,should preserve a datatype argument when its spine can be matched,4488,0.000002
+candidate,2,conversion,should ensure that two metavariables are solved from either side,5040,0.000006
+candidate,2,conversion,should ensure that conversion does not solve metavariables,2408,0.000003
+candidate,2,conversion,should solve a kept metavariable when only its scope admits the equation,7912,0.000004
+candidate,2,conversion,should ensure that functions are equal up to eta,3680,0.000004
+candidate,2,conversion,should distinguish which variable a nested function returns,3328,0.000003
+candidate,2,conversion,should ensure that records are equal up to eta and irrelevance,7408,0.000005
+candidate,2,conversion,should require a known argument type for unit eta,4832,0.000008
+candidate,2,conversion,should use the telescope of an in-scope local type family,4192,0.000004
+candidate,2,conversion,should compare applications of one head at its domains,9008,0.000009
+candidate,2,conversion,should retry an equation of one global head at the head's type,6176,0.000009
+reference,2,spines,should keep the common positions of two linear variable spines,4320,0.000028
+reference,2,spines,should leave repeated and preserved spines alone,5328,0.000004
+reference,2,spines,should choose the explicit field for a postponed result family,10528,0.000013
+reference,2,spines,should exclude duplicated record fields from a postponed family solution,10416,0.000015
+reference,2,spines,should infer an independent family parameter beside a repeated eta pair,25336,0.000012
+reference,2,spines,should infer an independent parameter before a pair and a final variable,38736,0.000013
+reference,2,spines,should invert both levels of a nested eta pair,12424,0.000010
+reference,2,spines,should invert an eta record constructor of variables in a family,22088,0.000008
+reference,2,spines,should project the fields of an inverted record argument,341720,0.000101
+reference,2,spines,should read a field determined by an earlier argument there,12008,0.000006
+reference,2,spines,should keep a family over a data constructor postponed,3960,0.000007
+reference,2,lambda_reads,should check both images in a lossy comparison without solving,21040,0.008982
+reference,2,lambda_reads,should recognize only the original four arguments of a constant path,6592,0.000007
+reference,2,lambda_reads,should roll back a solved argument if a path image changes its endpoint,48368,0.000026
+reference,2,lambda_reads,should accept already equal spines without reading the images,10008,0.000004
+reference,2,lambda_reads,should expire a costly read after bounded protection and normal rotation,19392,0.000012
+reference,2,lambda_reads,should let a tied or costlier read replace the protected front,5184,0.000002
+reference,2,lambda_reads,should inspect repeated lambda pairs once at a stable depth,87472,0.035762
+reference,2,lambda_reads,should reuse shorter inspections and still check a changed capture,70176,0.001622
+reference,2,lambda_reads,should distinguish changed captures and preserve the depth limit,29760,0.012661
+reference,2,lambda_reads,should charge a fresh read under another binder at the same depth,9640,0.004432
+reference,2,lambda_reads,should keep the solving replay requested inside a reused lambda,11064,0.008869
+reference,2,lambda_reads,should retain replay during operand capture and active rewriting,2904,0.000012
+reference,2,lambda_reads,should compare the results by eta when partial arguments disagree,3672,0.000005
+reference,2,lambda_reads,should still solve erased arguments of equal partial applications,3192,0.000004
+reference,2,evidence,should replay nested evidence only after every argument agrees,26160,0.000028
+reference,2,evidence,should fail a trial whose assignment makes a postponed equation false,9040,0.000013
+reference,2,evidence,should reuse scoped erased evidence in either orientation,5312,0.000003
+reference,2,evidence,should reuse evidence only in the retained scope of a narrowed goal,4568,0.000005
+reference,2,evidence,should accept erased evidence whose reuse fails the occurs check,3856,0.000004
+reference,2,evidence,should keep an erased goal open when its witness cannot be reused,2936,0.000003
+reference,2,evidence,should preserve arguments when another argument can be matched,4224,0.000011
+reference,2,evidence,should wait on a projected hole without reading an unusable result,55344,0.000015
+reference,2,evidence,should prune a finally stuck argument with an unused rigid head,6232,0.000015
+reference,2,evidence,should prune a neutral argument by any definitely rigid variable,6696,0.000004
+reference,2,evidence,should not count the variables of an irrelevant argument as rigid,3792,0.000009
+reference,2,evidence,should stop inverting at the inversion depth and resume there,15400,0.000019
+reference,2,evidence,should ignore an irrelevant argument when inverting a spine,7528,0.000005
+reference,2,variance,should find the arguments that upstream polarity makes nonvariant,18200,0.000009
+reference,2,variance,should expose only visible aliases when computing argument polarity,6288,0.000005
+reference,2,variance,should track domain and result dependencies through applied aliases,12728,0.000006
+reference,2,variance,should compare stuck calls on a frozen metavariable by their arguments,6040,0.000016
+reference,2,variance,should keep a stuck primitive argument because it can be matched,10536,0.000008
+reference,2,variance,should preserve finally stuck arguments whose heads all occur in the result,4792,0.000004
+reference,2,variance,should preserve dependencies when a neighbour may still reduce,5480,0.000003
+reference,2,variance,should prune a projection of a finally stuck call,6496,0.000005
+reference,2,variance,should infer a datatype and keep its parameter in scope,4440,0.000008
+reference,2,variance,should restrict a successor under addition stuck on a variable,8336,0.000009
+reference,2,variance,should restrict the scope of an argument under a rigid variable,5072,0.000005
+reference,2,variance,should not restrict arguments under an unavailable or projected head,5200,0.000003
+reference,2,conversion,should prune a sort's level metavariable of a variable out of scope,12696,0.000008
+reference,2,conversion,should restrict a raised level to the context of an outer universe,21856,0.000014
+reference,2,conversion,should retain a lambda binder when restricting a datatype argument,11928,0.000018
+reference,2,conversion,should restore a pruned datatype argument after a failed trial,3440,0.000002
+reference,2,conversion,should preserve a datatype argument when its spine can be matched,4488,0.000004
+reference,2,conversion,should ensure that two metavariables are solved from either side,5040,0.000003
+reference,2,conversion,should ensure that conversion does not solve metavariables,2408,0.000009
+reference,2,conversion,should solve a kept metavariable when only its scope admits the equation,7912,0.000007
+reference,2,conversion,should ensure that functions are equal up to eta,3680,0.000004
+reference,2,conversion,should distinguish which variable a nested function returns,3328,0.000003
+reference,2,conversion,should ensure that records are equal up to eta and irrelevance,7408,0.000006
+reference,2,conversion,should require a known argument type for unit eta,4832,0.000015
+reference,2,conversion,should use the telescope of an in-scope local type family,4192,0.000004
+reference,2,conversion,should compare applications of one head at its domains,9008,0.000008
+reference,2,conversion,should retry an equation of one global head at the head's type,6176,0.000007

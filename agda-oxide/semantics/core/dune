@@ -64,6 +64,7 @@
   unify_inference
   unify_interval
   unify_metavariables
+  unify_spines
   unify_variance)
  (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
  (ocamlopt_flags
