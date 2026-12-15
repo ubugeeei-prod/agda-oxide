@@ -1,0 +1,13 @@
+.x/fixtures/git/agda_unimath/src/foundation/coherently-invertible-maps.lagda.md
+.x/fixtures/git/agda_unimath/src/reflection.lagda.md
+.x/fixtures/git/agda_unimath/src/reflection/precategory-solver.lagda.md
+.x/fixtures/git/standard_library_classes/Class/Null.agda
+.x/fixtures/git/standard_library_classes/standard-library-classes.agda
+.x/fixtures/git/type_topology/source/Dyadics/Addition.lagda
+.x/fixtures/git/type_topology/source/Dyadics/Multiplication.lagda
+.x/fixtures/git/type_topology/source/Dyadics/Negation.lagda
+.x/fixtures/git/type_topology/source/Dyadics/Order.lagda
+.x/fixtures/git/type_topology/source/Dyadics/Type.lagda
+.x/fixtures/git/type_topology/source/Dyadics/index.lagda
+.x/fixtures/git/type_topology/source/Rationals/Addition.lagda
+.x/fixtures/git/type_topology/source/Rationals/Type.lagda
