@@ -15,11 +15,23 @@ let compact_output, excerpt_limit =
 
 let contains text fragment =
   let length = String.length fragment in
-  let rec search position =
-    position + length <= String.length text
-    && (String.sub text position length = fragment || search (position + 1))
-  in
-  search 0
+  if length = 0 then true
+  else
+    let last = String.length text - length in
+    let first = fragment.[0] in
+    let rec matches start offset =
+      offset = length
+      || text.[start + offset] = fragment.[offset]
+         && matches start (offset + 1)
+    in
+    let rec search position =
+      position <= last
+      &&
+      match String.index_from_opt text position first with
+      | Some start when start <= last -> matches start 1 || search (start + 1)
+      | _ -> false
+    in
+    search 0
 
 type verification = Native_build.verification = Incremental | Full | Uncached
 

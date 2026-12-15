@@ -2291,3 +2291,10 @@ on Darwin arm64 gave wall medians of 9.64 ms with the earlier code at
 [Raw samples](history/2026_12_12_synonym_binders/control.csv).
 
 [Cubical blockers](history/2026_12_14_cubical_blockers/README.md) ranks six Cubical f92da774 blockers by importing modules, with repros for Nat.Root, KleinBottle and James Reduced.
+
+## Fixture license audit
+
+The audit passed all 52 pinned fixtures and retired 7.80 billion instructions
+with the in-place substring check, down from 29.08 billion with the earlier
+predicate. The six-run wall median moved from 4.105 s to 2.970 s on Apple M5 Pro.
+[Method and raw samples](history/2026_12_15_fixture_audit/README.md)
