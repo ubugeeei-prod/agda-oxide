@@ -10,6 +10,10 @@ val repeated : int
 val frozen_key : int -> int
 val full_context : int -> Term.spine -> bool [@@zero_alloc strict]
 
+val refined_eta_source : Term.t -> int -> Term.operand list -> int or_null
+(** The original slot of an eta pair with a nested first field refined to its
+    earlier sibling, while the two other projections still survive. *)
+
 val invert : Term.t -> Term.spine -> (int * (int * int) list) option @ local
 (** The inverse is borrowed scratch, allocated in the caller's region. It cannot
     become part of the persistent term or metavariable store. *)

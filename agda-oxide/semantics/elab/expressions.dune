@@ -6,6 +6,7 @@
   agx-semantics.term
   agx-semantics.eval
   agx-semantics.print
+  agx-semantics.rename
   agx-semantics.scope)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

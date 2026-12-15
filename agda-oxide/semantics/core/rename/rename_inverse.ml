@@ -1,0 +1,288 @@
+(* Renamings map variables to positions; compare their keys as integers. *)
+let[@zero_alloc strict] rec position key (map : (int * int) list @ local) =
+  match map with
+  | [] -> Null
+  | (other, found) :: rest ->
+      if Int.equal other key then This found else position key rest
+
+let[@zero_alloc strict] mapped key (map @ local) =
+  match position key map with Null -> false | This _ -> true
+
+(* The arguments of a pattern are distinct variables. A projection of a
+   variable counts as a variable of its own, [fst p] and [snd p] being as
+   good as two variables, provided [p] itself is not also an argument. So
+   does a projection of such a projection, [snd (fst p)], provided neither
+   [p] nor [fst p] is an argument too. Such an argument is kept in the map
+   under a negative key: the variable times [base] plus a code below [base].
+   A field [f] has the code [f], and the field [g] of the field [f] has the
+   code [field_limit + f * field_limit + g]. *)
+let field_limit = 4096
+let base = field_limit * (field_limit + 1)
+let projected_key variable field = -(1 + field + (base * variable))
+
+let nested_key variable inner outer =
+  -(1 + field_limit + (inner * field_limit) + outer + (base * variable))
+
+let[@zero_alloc strict] rec projected variable (map : (int * int) list @ local)
+    =
+  match map with
+  | [] -> false
+  | (key, _) :: rest ->
+      (key < 0 && (-key - 1) / base = variable) || projected variable rest
+
+(* Whether a projection of the field [inner] of [variable] is an argument. *)
+let[@zero_alloc strict] rec nested_under variable inner
+    (map : (int * int) list @ local) =
+  match map with
+  | [] -> false
+  | (key, _) :: rest ->
+      (key < 0
+      && (-key - 1) / base = variable
+      &&
+      let code = (-key - 1) mod base in
+      code >= field_limit && (code - field_limit) / field_limit = inner)
+      || nested_under variable inner rest
+
+let repeated = -1
+
+(* An argument that is a constructor of a record with eta and relevant
+   fields, such as [?f (x , y)], stands for its fields: Agda's [inverseSubst] maps each
+   field's variable to the projection of the solution's parameter. Such a
+   variable is kept at a position below [repeated] that codes the
+   parameter's position and the field, and the parameter's own key, below
+   every other key but those of frozen metavariables, holds the
+   constructor. *)
+let field_position position field = -(3 + (position * field_limit) + field)
+
+let nested_field_position position outer inner =
+  field_position position (2 + (2 * outer) + inner)
+
+let record_key position = (min_int / 2) + position
+
+(* The key under which a frozen metavariable that is an argument is kept:
+   below every key of a variable or of a projection. *)
+let frozen_key meta = min_int + meta
+
+(* A refinement can build [(p.fst , (p.fst , p.snd.snd))] while leaving both
+   parts of [p] available to a new metavariable. The inner first projection
+   is already determined by the outer first field. *)
+let refined_eta_source st constructor fields =
+  if st.Term.operand_capture <> None || Eval.rewriting_active st then Null
+  else
+    match fields with
+    | [
+     {
+       Term.operand_raw =
+         Term.VCon
+           ( nested,
+             [
+               {
+                 operand_raw =
+                   Term.VRigid
+                     (suffix, [ Term.EProj (1, tail); Term.EProj (1, second) ]);
+               };
+               { operand_raw = Term.VRigid (alias, [ Term.EProj (0, copied) ]) };
+             ] );
+     };
+     { operand_raw = Term.VRigid (source, [ Term.EProj (0, first) ]) };
+    ]
+      when nested = constructor && source = suffix && source = alias
+           && first = copied && tail = second -> (
+        let info = Term.constructor_info st constructor in
+        match (Term.global st info.Term.datatype).Term.definition with
+        | Term.Datatype
+            {
+              Term.record = true;
+              eta = true;
+              defined = true;
+              projections = [| left; right |];
+              irrelevant = [| false; false |];
+              _;
+            }
+          when left = first && right = second ->
+            This source
+        | _ -> Null)
+    | _ -> Null
+
+(* Fresh metavariables usually receive the entire context, newest first. That
+   substitution is the identity: neither a position list nor a search is needed.
+   Recognize only raw variables; every other spine keeps the general path.
+   Callers decide by the answer, so they pass an observed spine, as
+   [Eval.observed_spine] returns. Observing here would allocate. *)
+let[@zero_alloc strict] rec full_context size = function
+  | [] -> size = 0
+  | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
+    when size > 0 && variable = size - 1 ->
+      full_context (size - 1) rest
+  | _ -> false
+
+(* The positions of the arguments of a metavariable, when they make a
+   pattern: how many there are, and the key of each with its position. *)
+let rec invert_spine st spine = exclave_
+  match spine with
+  | [] -> Some (0, [])
+  | Term.EApp argument :: rest -> (
+      let argument = Eval.force_operand st argument in
+      match invert_spine st rest with
+      | None -> None
+      | Some (domain, map) -> (
+          match Eval.force st argument with
+          | Term.VRigid (variable, [])
+            when (not (mapped variable map)) && not (projected variable map) ->
+              Some (domain + 1, (variable, domain) :: map)
+          | Term.VFlex (frozen, _)
+            when st.Term.metas.(frozen).Term.frozen
+                 && not (mapped (frozen_key frozen) map) ->
+              (* A frozen metavariable is a fixed unknown: as an argument it
+                 is as good as a variable. *)
+              Some (domain + 1, (frozen_key frozen, domain) :: map)
+          | Term.VRigid (variable, []) when not (projected variable map) ->
+              (* The same variable again. Which of its positions a solution
+                 would mean cannot be told, so it may not mention the
+                 variable at all; then the positions do not matter. *)
+              Some (domain + 1, (variable, repeated) :: map)
+          | Term.VRigid (variable, [ Term.EProj (field, _) ])
+            when field < field_limit
+                 && (not (mapped variable map))
+                 && (not (mapped (projected_key variable field) map))
+                 && not (nested_under variable field map) ->
+              Some (domain + 1, (projected_key variable field, domain) :: map)
+          | Term.VRigid
+              (variable, [ Term.EProj (outer, _); Term.EProj (inner, _) ])
+            when inner < field_limit && outer < field_limit
+                 && (not (mapped variable map))
+                 && (not (mapped (projected_key variable inner) map))
+                 && not (mapped (nested_key variable inner outer) map) ->
+              Some (domain + 1, (nested_key variable inner outer, domain) :: map)
+          | Term.VCon (constructor, fields)
+            when let data =
+                   (Term.constructor_info st constructor).Term.datatype
+                 in
+                 Term.eta_record st data
+                 && not
+                      (Array.exists Fun.id
+                         (Term.datatype_info st data).Term.irrelevant) -> (
+              match refined_eta_source st constructor fields with
+              | This source when not (mapped source map || projected source map)
+                ->
+                  Some
+                    ( domain + 1,
+                      (record_key domain, constructor)
+                      :: (projected_key source 0, field_position domain 0)
+                      :: ( nested_key source 1 1,
+                           nested_field_position domain 1 1 )
+                      :: map )
+              | This _ -> None
+              | Null -> (
+                  match invert_fields st map domain constructor fields with
+                  | Some map ->
+                      Some (domain + 1, (record_key domain, constructor) :: map)
+                  | None -> None))
+          | Term.VDef (head, _) when head = Term.erased ->
+              (* An irrelevant argument cannot be matched on and any value
+                 can stand for it, so it is not inverted: the solution
+                 ignores it. Upstream also keeps an irrelevant variable for
+                 irrelevant uses in the solution; agx does not, so such a
+                 solution escapes the scope and stays unsolved. *)
+              Some (domain + 1, map)
+          | _ -> None))
+  | Term.EProj _ :: _ -> None
+
+(* The fields of a record constructor in the parameter at [domain], last
+   field first: each a distinct variable, or a projection or a projection
+   of a projection of one, that no other argument mentions. The unique
+   constructor of a fieldless eta record contributes no variables. *)
+and invert_fields st (initial @ local) domain constructor fields = exclave_
+  let count = List.length fields in
+  let rec go (map @ local) reused_projection index fields = exclave_
+    match fields with
+    (* Inverting an argument made entirely from projections of earlier
+       variables can prematurely fix a dependent family to those values.
+       Leave the equation pending until another constraint gives its shape. *)
+    | [] when reused_projection && map == initial -> None
+    | [] -> Some map
+    | field :: rest -> (
+        let field = Eval.force_operand st field in
+        let next key = exclave_
+          go
+            ((key, field_position domain index) :: map)
+            reused_projection (index - 1) rest
+        in
+        match Eval.observed st (Eval.force st field) with
+        | Term.VCon
+            ( id,
+              [
+                { Term.operand_raw = Term.VRigid (y, []) };
+                { Term.operand_raw = Term.VRigid (x, []) };
+              ] )
+          when id = constructor && count = 2 && x <> y
+               && (not
+                     (mapped x map || projected x map || mapped y map
+                    || projected y map))
+               &&
+               let info = Term.constructor_info st id in
+               let record = Term.datatype_info st info.datatype in
+               record.defined && Array.length record.projections = 2 ->
+            (* For a binary eta record, slots 0 and 1 denote direct
+               projections. Reusing its constructor in a field permits
+               two more projections per field, numbered 2 through 5. *)
+            Term.tick st;
+            go
+              ((x, nested_field_position domain index 0)
+              :: (y, nested_field_position domain index 1)
+              :: map)
+              reused_projection (index - 1) rest
+        | Term.VCon (id, [])
+          when let info = Term.constructor_info st id in
+               info.Term.fields = 0
+               &&
+               match (Term.global st info.datatype).Term.definition with
+               | Term.Datatype
+                   {
+                     Term.record = true;
+                     Term.eta = true;
+                     Term.defined = true;
+                     Term.constructors = [| only |];
+                     Term.projections = [||];
+                     _;
+                   } ->
+                   only = id
+               | _ -> false ->
+            (* In [lift tt], the declaration of [tt] guarantees eta.
+               Skip its empty inverse but keep the other field positions. *)
+            go map reused_projection (index - 1) rest
+        | Term.VRigid (variable, [])
+          when (not (mapped variable map)) && not (projected variable map) ->
+            next variable
+        | Term.VRigid (variable, [ Term.EProj (inner, _) ])
+          when inner < field_limit
+               && (not (mapped variable map))
+               && (not (mapped (projected_key variable inner) map))
+               && not (nested_under variable inner map) ->
+            next (projected_key variable inner)
+        | Term.VRigid
+            (variable, [ Term.EProj (outer, _); Term.EProj (inner, _) ])
+          when inner < field_limit && outer < field_limit
+               && (not (mapped variable map))
+               && (not (mapped (projected_key variable inner) map))
+               && not (mapped (nested_key variable inner outer) map) ->
+            next (nested_key variable inner outer)
+        | Term.VRigid (variable, Term.EProj _ :: _)
+          when match position variable map with
+               | This at -> at >= 0
+               | Null -> false ->
+            (* A match that solves [fst x = fst y] refines [y] to
+               [(fst x , snd y)], where upstream eta-expands both variables
+               and binds [x₁], [x₂], and [y₂]. The field [fst x] is then
+               determined by the earlier argument [x], which the solution
+               reads instead. *)
+            go map true (index - 1) rest
+        | _ -> None)
+  in
+  if
+    count >= field_limit
+    || count <> (Term.constructor_info st constructor).Term.fields
+  then None
+  else go initial false (count - 1) fields
+
+let invert st spine = exclave_ invert_spine st spine

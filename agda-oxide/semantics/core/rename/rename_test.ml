@@ -492,4 +492,5 @@ let () =
         (Rename.rename st meta 2 4 map set_value
         = Term.Sort (Term.Universe (Term.Def Term.level_zero)))
         "a closed value changed");
+  Rename_inverse_test.register it;
   Rename_solutions_test.register it

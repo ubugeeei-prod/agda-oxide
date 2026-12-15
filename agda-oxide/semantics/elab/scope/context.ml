@@ -183,20 +183,22 @@ let applied_meta (fresh : Term.t or_null) ctx id =
             | This core -> (
                 match Eval.observed core (Eval.force_operand core cell) with
                 | Term.VCon
-                    ( _,
-                      [
-                        {
-                          Term.operand_raw =
-                            ( Term.VBlocked _ | Term.VLit _ | Term.VDef _
-                            | Term.VCon _
-                            | Term.VRigid (_, Term.EApp _ :: _) );
-                        };
-                        {
-                          Term.operand_raw =
-                            Term.VRigid (owner, [ Term.EProj (0, projection) ]);
-                        };
-                      ] )
-                  when owner = ctx.level - 1 - index ->
+                    ( constructor,
+                      ([
+                         {
+                           Term.operand_raw =
+                             ( Term.VBlocked _ | Term.VLit _ | Term.VDef _
+                             | Term.VCon _
+                             | Term.VRigid (_, Term.EApp _ :: _) );
+                         };
+                         {
+                           Term.operand_raw =
+                             Term.VRigid (owner, [ Term.EProj (0, projection) ]);
+                         };
+                       ] as fields) )
+                  when owner = ctx.level - 1 - index
+                       && Rename.refined_eta_source core constructor fields
+                          = Null ->
                     Term.Proj (variable, 0, projection)
                 (* A constructor with fields or a local application such as
                    [f (inl x)] fixes the first field. Its arguments are in

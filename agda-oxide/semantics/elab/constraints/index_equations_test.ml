@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer an implicit argument from a surviving nested projection"
+    (fun () ->
+      accepts ~bare:true
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+data At : Nat → Set where
+  point : (n : Nat) → At n
+Pack : Set
+Pack = Σ Nat (λ x → Σ Nat (λ y → Σ (At x) (λ _ → x ≡ y)))
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+choose : {n : Nat} {p : At n} → Σ (Nat → Nat) (λ _ → At n → p ≡ p)
+choose = (λ n → n) , (λ _ → refl)
+checkIt : (p : Pack) → fst (snd (snd p)) ≡ fst (snd (snd p))
+checkIt = λ (x , y , w , eq) → case eq of λ { refl → choose .snd w }
+checkLaw : checkIt (zero , zero , point zero , refl) ≡ refl
+checkLaw = refl
+|});
   it "should refine a nested projection from an earlier sibling" (fun () ->
       let source equality result =
         Printf.sprintf
