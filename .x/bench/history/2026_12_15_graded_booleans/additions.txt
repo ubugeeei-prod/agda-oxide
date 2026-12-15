@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Bool/Erased.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Bool/Greatest-lower-bound.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Bool/Nr.agda
