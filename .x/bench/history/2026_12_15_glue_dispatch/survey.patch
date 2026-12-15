@@ -1,0 +1,99 @@
+diff --git a/agda-oxide/semantics/core/eval.ml b/agda-oxide/semantics/core/eval.ml
+index fff858f1..0429bce0 100644
+--- a/agda-oxide/semantics/core/eval.ml
++++ b/agda-oxide/semantics/core/eval.ml
+@@ -1897,6 +1897,7 @@ type observer = {
+ }
+ let workload = Atomic.make (None : observer option)
+
++let glue_calls = Atomic.make 0
+ let rec eval st env term =
+   match term with
+   | Term.Var index -> read_cell st env index
+@@ -2544,7 +2545,13 @@ and apply_definition st id definition arguments =
+           partial_union st id left_face right_face left right rest arguments
+       | Term.Kan (Term.Face_forall, names), [ line ] ->
+           face_forall st id names line arguments
+-      | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
++      | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest ->
++          Atomic.incr glue_calls;
++          let face = force st face in
++          (match interval_endpoint st face with
++          | Some Term.Interval_one ->
++              apply_all st (apply st side (Term.VDef (Term.erased, []))) rest
++          | _ -> interval_stuck id arguments [ face ])
+       | ( Term.Kan (Term.Glue _, _),
+           _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest )
+       | ( Term.Kan (Term.Glue_universe _, _),
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2792fc0d..b61b3c57 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1696,6 +1696,20 @@ let hits = Atomic.make 0
+ let checked = Atomic.make 0
+ let heavy = Atomic.make 0
+ let ticks = Atomic.make 0
++let counts = Iarray.init 20 (fun _ -> Atomic.make 0)
++let mark i = Atomic.incr (Iarray.get counts i)
++let rec shape (st:Term.t) n = function
++  | _ when n=0 -> "..."
++  | Term.Var v -> "v" ^ string_of_int v
++  | Term.Def id -> st.globals.(id).name
++  | Term.App (f,x) -> "(" ^ shape st (n-1) f ^ " " ^ shape st (n-1) x ^ ")"
++  | Term.Meta _ -> "meta"
++  | Term.Lam (_,b) -> "L."^shape st (n-1) b
++  | Term.Proj (v,i,_) -> shape st (n-1) v ^ "." ^ string_of_int i
++  | _ -> "other"
++let () = at_exit (fun () -> Printf.eprintf "glue %d\ncounts" (Atomic.get Eval.glue_calls);
++  Iarray.iter (fun x -> Printf.eprintf " %d" (Atomic.get x)) counts;
++  Printf.eprintf "\n%!")
+ let () = if count_open then at_exit (fun () ->
+   Printf.eprintf "left %d %d %d %d %d %d %d %d %d %d\n%!"
+     (Atomic.get site_starts) (Atomic.get reached) (Atomic.get selected)
+@@ -3268,7 +3282,26 @@ and unify_lambdas st (mode @ local) level a left b right =
+           This ticket)
+       in
+       let meter = p.clock in
++      let calls = Atomic.get Eval.glue_calls in
+       let y = Eval.instantiate st right fresh in
++      let made = Atomic.get Eval.glue_calls > calls in
++      let variable = match left.Term.body with Term.App(Term.Var _,_) -> true | _ -> false in
++      let source = match left.Term.body with
++        | Term.App(Term.Var _,Term.App(_, Term.Var 0)) -> true
++        | _ -> false in
++      let path = match left.Term.body with
++        | Term.App(Term.Var _,Term.App(Term.App(Term.App(Term.App(Term.App(Term.App(Term.Def id,_),_),_),_),_), Term.Var 0)) -> id = st.faces.path_elim
++        | _ -> false in
++      let rhs = match y with
++        | Term.VDef (h,[_;_;_;_;_;_]) -> h>=0 && h<st.global_count && (match st.globals.(h).definition with Term.Primitive (Term.Kan(Term.Glue_type _,_)) -> true | _ -> false)
++        | _ -> false in
++      let direct = match right.Term.body with
++        | Term.App(Term.App(Term.App(Term.App(Term.App(Term.App(Term.Def h,_),_),_),_),_),_) -> h>=0 && h<st.global_count && (match st.globals.(h).definition with Term.Primitive (Term.Kan(Term.Glue_type _,_)) -> true | _ -> false)
++        | _ -> false in
++      let note idx = if variable then mark idx; if source then mark (idx+1);
++        if path then mark (idx+2); if direct then mark (idx+3); if made then mark (idx+4) in
++      note 0;
++      if rhs then (mark 5; note 6);
+       let candidate = match left.Term.body,y with
+         | Term.App(Term.Var _,_),Term.VDef(h,[_;_;_;_;_;_])
+           when h>=0 && h<st.global_count && p.vote<>Residual.Drop &&
+@@ -3278,6 +3311,9 @@ and unify_lambdas st (mode @ local) level a left b right =
+             | _ -> false)
+         | _ -> false in
+       if candidate then (
++        note 11;
++        if Atomic.get selected < 10 || Atomic.get selected mod 3000 = 0 then
++          Printf.eprintf "shape %s\n" (shape st 10 right.body);
+         if count_open then Atomic.incr selected;
+         let copy = if verify_open then This (shadow st) else Null in
+         let before=st.fuel in
+@@ -3285,6 +3321,9 @@ and unify_lambdas st (mode @ local) level a left b right =
+           | Null -> Null | This guard -> Opening.run guard st ~fresh ~left ~right:y in
+         match result with
+         | This x ->
++            if direct then mark 16;
++            if made then mark 17;
++            if before-st.fuel>=128 && direct then mark 18;
+             if count_open then (
+               Atomic.incr hits;
+               ignore (Atomic.fetch_and_add ticks (before-st.fuel));

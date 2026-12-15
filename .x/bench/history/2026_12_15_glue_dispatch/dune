@@ -1,0 +1,27 @@
+(copy_files ../../../../agda-oxide/jit/eval/glue_fixture_test.ml)
+
+(executable
+ (name pair_cost)
+ (modules glue_fixture_test pair_cost)
+ (modes native)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(rule
+ (targets ordinary.txt left.txt both.txt)
+ (action
+  (progn
+   (with-stdout-to
+    ordinary.txt
+    (run %{exe:pair_cost.exe} ordinary 4))
+   (with-stdout-to
+    left.txt
+    (run %{exe:pair_cost.exe} left 4))
+   (with-stdout-to
+    both.txt
+    (run %{exe:pair_cost.exe} both 4)))))
+
+(test
+ (name pair_cost_test)
+ (modules pair_cost_test)
+ (deps ordinary.txt left.txt both.txt)
+ (libraries agx-test))

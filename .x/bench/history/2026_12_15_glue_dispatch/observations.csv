@@ -1,0 +1,13 @@
+run,build,module,cut,earlier,left,wide,pair,local,exit,instructions,allocated_bytes,max_rss_bytes,starts,reached,candidates,plans,hits,left_replays,heavy,left_steps,kept,dropped,attempts,opened,right_replays,both
+survey,survey,Relation/Binary/Order/Woset/Simulation,64459,peak,count,0,0,0,3,160510442225,25372613176,464207872,168,3211405,26363,1047,20638,0,1766,2211652,0,0,0,0,0,0
+all_slots,direct,Relation/Binary/Order/Woset/Simulation,64459,peak,count,1,0,0,3,160551787957,25372489232,470679552,168,3211405,26363,1047,20638,0,1766,2211652,0,0,0,0,0,0
+all_local,direct,Relation/Binary/Order/Woset/Simulation,64459,peak,count,1,0,1,3,160214085901,25378185616,453869568,168,86547,806,124,267,0,0,8010,0,75,0,0,0,0
+left_only,direct,Relation/Binary/Order/Woset/Simulation,64459,peak,count,0,0,0,3,160186188923,25372489200,469565440,62,27866,26295,1047,20638,0,1766,2211652,0,0,0,0,0,0
+earlier_off,direct,Relation/Binary/Order/Woset/Simulation,64459,off,count,0,1,1,3,173697941902,28406850840,459046912,31,27866,27866,1076,21894,0,1886,2357432,1,0,27770,27770,0,21894
+final_replay,direct,Relation/Binary/Order/Woset/Simulation,64459,peak,audit,0,1,0,3,170474471355,27616525752,619003904,62,27866,26295,1047,20638,20638,1766,2211652,0,0,26139,26139,26139,20638
+final_admission,direct,Relation/Binary/Order/Woset/Simulation,64459,peak,count,0,1,1,3,159984222968,25360363248,471023616,62,27866,26295,1047,20638,0,1766,2211652,1,0,26139,26139,0,20638
+final_unhooked,direct,Relation/Binary/Order/Woset/Simulation,64459,off,audit,0,1,0,3,184936798232,30807788904,619167744,31,27866,27866,1076,21894,21894,1886,2357432,0,0,27770,27770,27770,21894
+f_log0,direct,Relation/Binary/Order/Woset,0,peak,count,0,1,1,0,7104311744,1378511808,159514624,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+f_log1,direct,Displayed/Subst,0,peak,count,0,1,1,0,4009526416,821443800,86097920,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+f_log2,direct,HITs/SmashProduct/Hexagon,0,peak,count,0,1,1,0,116113105381,13189204512,1020739584,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+f_log3,direct,Relation/Binary/Order/Woset/Simulation,0,peak,count,0,1,1,3,175870433102,27809288768,484327424,68,29732,28161,1122,22094,0,1916,2389578,1,0,27990,27990,0,22094

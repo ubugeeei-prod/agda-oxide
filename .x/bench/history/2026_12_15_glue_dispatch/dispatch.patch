@@ -1,0 +1,154 @@
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 2792fc0d..1f50aba3 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1696,6 +1696,16 @@ let hits = Atomic.make 0
+ let checked = Atomic.make 0
+ let heavy = Atomic.make 0
+ let ticks = Atomic.make 0
++let pair = Sys.getenv_opt "PAIR" = Some "1"
++let wide = Sys.getenv_opt "WIDE" = Some "1"
++let face_tries = Atomic.make 0
++let produced = Atomic.make 0
++let repeated = Atomic.make 0
++let paired = Atomic.make 0
++let () = if count_open then at_exit (fun () ->
++  Printf.eprintf "right %d %d %d %d\n%!"
++    (Atomic.get face_tries) (Atomic.get produced)
++    (Atomic.get repeated) (Atomic.get paired))
+ let () = if count_open then at_exit (fun () ->
+   Printf.eprintf "left %d %d %d %d %d %d %d %d %d %d\n%!"
+     (Atomic.get site_starts) (Atomic.get reached) (Atomic.get selected)
+@@ -1708,6 +1718,25 @@ let shadow (st:Term.t) =
+     history=Null; watch=Term.Tainted;
+     scope={s with bounds; lines=Array.copy s.lines; captures=Array.copy s.captures;
+                   nonvariant=Array.copy s.nonvariant}}
++let open_rhs st plan fresh right =
++  if count_open then Atomic.incr face_tries;
++  let copy = if verify_open then This (shadow st) else Null in
++  let result = Opening.open_right plan st ~fresh ~right in
++  (match result with
++  | Null -> ()
++  | This y ->
++      if count_open then Atomic.incr produced;
++      match copy with
++      | Null -> ()
++      | This check ->
++          let expected = Eval.instantiate check right fresh in
++          if check.fuel <> st.fuel || check.depth <> st.depth ||
++             check.scope.line_count <> st.scope.line_count ||
++             check.solved <> st.solved || check.postponed != st.postponed ||
++             check.meta_count <> st.meta_count || Stdlib.compare expected y <> 0 then
++            failwith "divergent right Glue opening";
++          Atomic.incr repeated);
++  result
+ module Families = Eval_jit.Projected_family
+ module Trial = Families.Trial
+ module Sampled = Families.Sampled
+@@ -2539,20 +2568,27 @@ let same_rigid_capture xs x ys y =
+ (* Both bodies project the same rigid variable, apply the result to
+    the same fresh argument and then to the same captured variable.
+    No elimination can reduce or ask for solving permission. *)
+-let same_projected_relation st (l : Term.closure) (r : Term.closure) =
++type comparison_shape = Ordinary_pair | Projected_pair | Path_pair
++
++let[@zero_alloc] classify_pair st (l : Term.closure) (r : Term.closure) =
+   match (l.body, r.body) with
+   | ( Term.App (Term.App (lh, Term.Var 0), Term.Var x),
+       Term.App (Term.App (rh, Term.Var 0), Term.Var y) )
+     when st.Term.call_inference = Term.Unique
+          && Eval.can_reuse_opening st
+          && same_rigid_capture l.env x r.env y -> (
+-      match (lh, rh) with
++      let equal = match (lh, rh) with
+       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+           same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
+       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+           same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
+-      | _ -> false)
+-  | _ -> false
++      | _ -> false in
++      if equal then Projected_pair else Ordinary_pair)
++  | Term.App (Term.Var _, _), _ when Opening.candidate ~left:l ~right:r ->
++      Path_pair
++  | _ -> Ordinary_pair
++
++let same_projected_relation st l r = classify_pair st l r = Projected_pair
+
+ (* A datatype can take a projected relation as its final parameter.
+    Discharge the application together only for a short rigid prefix.
+@@ -2644,8 +2680,11 @@ and unify st (mode @ local) level left right =
+            && same_captures st l r ->
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
++        let shape = match mode with
++          | Inspect _ -> classify_pair st l r
++          | _ -> Ordinary_pair in
+         match mode with
+-        | Inspect _ when same_projected_relation st l r -> ()
++        | Inspect _ when shape = Projected_pair -> ()
+         | Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st ->
+             let start = st.fuel in
+             if
+@@ -2656,13 +2695,13 @@ and unify st (mode @ local) level left right =
+                  as much ordinary work before the next probe. *)
+               let before = st.fuel in
+               p.after <- before - (start - before);
+-              unify_lambdas st mode level a l b r;
++              unify_lambdas st mode level a l b r shape;
+               let cost = before - st.fuel in
+               if cost >= 192 then (
+                 if Array.length p.lambdas = 0 then
+                   p.lambdas <- Array.make (lambda_buckets * lambda_ways) Null;
+                 save_lambda st p.lambdas level a l b r cost))
+-        | _ -> unify_lambdas st mode level a l b r)
++        | _ -> unify_lambdas st mode level a l b r shape)
+     | Term.VLam _, Term.VDef (id, spine) when partial_element st id spine ->
+         unify_on_faces st mode level id spine left
+     | Term.VDef (id, spine), Term.VLam _ when partial_element st id spine ->
+@@ -3240,7 +3279,7 @@ and lossy_compare st level left right =
+   st.depth <- st.depth - 1;
+   result
+
+-and unify_lambdas st (mode @ local) level a left b right =
++and unify_lambdas st (mode @ local) level a left b right shape =
+   let fresh =
+     if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
+     else Term.VRigid (level, [])
+@@ -3251,7 +3290,8 @@ and unify_lambdas st (mode @ local) level a left b right =
+       (Eval.instantiate st right fresh)
+   in
+   match mode with
+-  | Inspect p when attached && st.fuel <= p.after && p.vote <> Residual.Drop ->
++  | Inspect p when (shape = Path_pair || wide) && attached && st.fuel <= p.after
++                   && p.vote <> Residual.Drop ->
+       if count_open then (
+         Atomic.incr reached;
+         if not p.started then (p.started <- true; Atomic.incr site_starts));
+@@ -3268,7 +3308,17 @@ and unify_lambdas st (mode @ local) level a left b right =
+           This ticket)
+       in
+       let meter = p.clock in
+-      let y = Eval.instantiate st right fresh in
++      let rhs =
++        match p.opening with
++        | This plan when pair && p.vote <> Residual.Drop
++            && st.watch = Term.Idle && st.prefix_watch = Term.Idle ->
++            open_rhs st plan fresh right
++        | _ -> Null
++      in
++      let y = match rhs with
++        | This y -> y
++        | Null -> Eval.instantiate st right fresh
++      in
+       let candidate = match left.Term.body,y with
+         | Term.App(Term.Var _,_),Term.VDef(h,[_;_;_;_;_;_])
+           when h>=0 && h<st.global_count && p.vote<>Residual.Drop &&
+@@ -3287,6 +3337,7 @@ and unify_lambdas st (mode @ local) level a left b right =
+         | This x ->
+             if count_open then (
+               Atomic.incr hits;
++              (match rhs with This _ -> Atomic.incr paired | Null -> ());
+               ignore (Atomic.fetch_and_add ticks (before-st.fuel));
+               if before-st.fuel>=128 then Atomic.incr heavy);
+             (match copy with

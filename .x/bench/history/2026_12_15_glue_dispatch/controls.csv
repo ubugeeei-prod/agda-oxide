@@ -1,0 +1,13 @@
+run,build,module,cut,earlier,left,wide,pair,local,exit,instructions,allocated_bytes,max_rss_bytes
+f_off0,direct,Relation/Binary/Order/Woset,0,peak,off,0,0,0,0,7121741546,1378511616,159531008
+f_live0,direct,Relation/Binary/Order/Woset,0,peak,on,0,1,1,0,7117291676,1378511680,159498240
+f_log0,direct,Relation/Binary/Order/Woset,0,peak,count,0,1,1,0,7104311744,1378511808,159514624
+f_off1,direct,Displayed/Subst,0,peak,off,0,0,0,0,3998350741,821443608,86638592
+f_live1,direct,Displayed/Subst,0,peak,on,0,1,1,0,3998201638,821443672,86523904
+f_log1,direct,Displayed/Subst,0,peak,count,0,1,1,0,4009526416,821443800,86097920
+f_off2,direct,HITs/SmashProduct/Hexagon,0,peak,off,0,0,0,0,116141213339,13189204320,1018691584
+f_live2,direct,HITs/SmashProduct/Hexagon,0,peak,on,0,1,1,0,116104014484,13189204384,1020805120
+f_log2,direct,HITs/SmashProduct/Hexagon,0,peak,count,0,1,1,0,116113105381,13189204512,1020739584
+f_off3,direct,Relation/Binary/Order/Woset/Simulation,0,peak,off,0,0,0,3,175827653133,27828420864,484294656
+f_live3,direct,Relation/Binary/Order/Woset/Simulation,0,peak,on,0,1,1,3,175878939134,27809288640,481050624
+f_log3,direct,Relation/Binary/Order/Woset/Simulation,0,peak,count,0,1,1,3,175870433102,27809288768,484327424

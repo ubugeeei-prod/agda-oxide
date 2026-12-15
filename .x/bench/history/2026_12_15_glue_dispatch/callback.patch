@@ -1,0 +1,121 @@
+diff --git a/agda-oxide/jit/eval/glue_opening.ml b/agda-oxide/jit/eval/glue_opening.ml
+index 0e60ae89..35814b59 100644
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -23,14 +23,19 @@ type t = {
+
+ let max_slots = 32
+
+-(* In the checker's projected relation match, this case has a variable
+-   head on the left instead of an application. No captures are needed. *)
+-let[@inline always] [@zero_alloc] candidate ~(left : Term.closure)
+-    ~(right : Term.closure) =
++type route = Ordinary | Projected | Path
++
++(* Share the outer match with the checker's projected relation test.
++   Only the callback may inspect captures. No opening is required. *)
++let[@inline always] route ~(left : Term.closure) ~(right : Term.closure)
++    ~(projected @ local) =
+   match (left.body, right.body) with
++  | ( Term.App (Term.App (lh, Term.Var 0), Term.Var x),
++      Term.App (Term.App (rh, Term.Var 0), Term.Var y) ) ->
++      if projected lh x rh y then Projected else Ordinary
+   | Term.App (Term.Var _, Term.App (_, Term.Var 0)), Term.App (_, Term.Lam _) ->
+-      true
+-  | _ -> false
++      Path
++  | _ -> Ordinary
+
+ let eligible (st : Term.t) =
+   match st.evaluation with
+diff --git a/agda-oxide/jit/eval/glue_opening.mli b/agda-oxide/jit/eval/glue_opening.mli
+index 78c0fde4..5b261cb4 100644
+--- a/agda-oxide/jit/eval/glue_opening.mli
++++ b/agda-oxide/jit/eval/glue_opening.mli
+@@ -5,12 +5,18 @@ type t
+     inspection. Retain syntax witnesses only. Discard on exit, rollback or a
+     change of the active set of earlier rules. *)
+
+-val candidate : left:Term.closure -> right:Term.closure -> bool
+-[@@zero_alloc]
+-(** In the variable-head arm of the projected relation check, select a possible
+-    opening from syntax alone. Count each surviving visit before checking
+-    observers, opening the right or testing any plan. The result establishes
+-    neither a primitive identity nor a conversion. *)
++type route = Ordinary | Projected | Path
++
++val route :
++  left:Term.closure ->
++  right:Term.closure ->
++  projected:(Term.term -> int -> Term.term -> int -> bool) @ local ->
++  route
++(** Dispatch while checking the two lambda bodies in a read-only comparison. For
++    [lh v0 vx] and [rh v0 vy], return [Projected] only if the ordinary kernel
++    check [projected lh x rh y] succeeds. [Path] selects a possible opening.
++    Count each surviving visit to it before checking observers, opening the
++    right or testing any plan. *)
+
+ val observe :
+   Term.t ->
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 1f50aba3..b544a2e0 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -2568,27 +2568,21 @@ let same_rigid_capture xs x ys y =
+ (* Both bodies project the same rigid variable, apply the result to
+    the same fresh argument and then to the same captured variable.
+    No elimination can reduce or ask for solving permission. *)
+-type comparison_shape = Ordinary_pair | Projected_pair | Path_pair
+-
+ let[@zero_alloc] classify_pair st (l : Term.closure) (r : Term.closure) =
+-  match (l.body, r.body) with
+-  | ( Term.App (Term.App (lh, Term.Var 0), Term.Var x),
+-      Term.App (Term.App (rh, Term.Var 0), Term.Var y) )
+-    when st.Term.call_inference = Term.Unique
+-         && Eval.can_reuse_opening st
+-         && same_rigid_capture l.env x r.env y -> (
+-      let equal = match (lh, rh) with
++  let projected lh x rh y =
++    st.Term.call_inference = Term.Unique
++    && Eval.can_reuse_opening st
++    && same_rigid_capture l.env x r.env y
++    && match (lh, rh) with
+       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+           same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
+       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+           same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
+-      | _ -> false in
+-      if equal then Projected_pair else Ordinary_pair)
+-  | Term.App (Term.Var _, _), _ when Opening.candidate ~left:l ~right:r ->
+-      Path_pair
+-  | _ -> Ordinary_pair
++      | _ -> false
++  in
++  (Opening.route ~left:l ~right:r ~projected [@nontail])
+
+-let same_projected_relation st l r = classify_pair st l r = Projected_pair
++let same_projected_relation st l r = classify_pair st l r = Opening.Projected
+
+ (* A datatype can take a projected relation as its final parameter.
+    Discharge the application together only for a short rigid prefix.
+@@ -2682,9 +2676,9 @@ and unify st (mode @ local) level left right =
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
+         let shape = match mode with
+           | Inspect _ -> classify_pair st l r
+-          | _ -> Ordinary_pair in
++          | _ -> Opening.Ordinary in
+         match mode with
+-        | Inspect _ when shape = Projected_pair -> ()
++        | Inspect _ when shape = Opening.Projected -> ()
+         | Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st ->
+             let start = st.fuel in
+             if
+@@ -3290,7 +3284,7 @@ and unify_lambdas st (mode @ local) level a left b right shape =
+       (Eval.instantiate st right fresh)
+   in
+   match mode with
+-  | Inspect p when (shape = Path_pair || wide) && attached && st.fuel <= p.after
++  | Inspect p when (shape = Opening.Path || wide) && attached && st.fuel <= p.after
+                    && p.vote <> Residual.Drop ->
+       if count_open then (
+         Atomic.incr reached;
