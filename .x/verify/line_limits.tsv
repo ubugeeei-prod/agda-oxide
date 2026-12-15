@@ -75,9 +75,6 @@ agda-oxide/semantics/elab/termination.ml	2909
 agda-oxide/semantics/elab/termination_test.ml	2097
 agda-oxide/semantics/elab/warnings.ml	830
 agda-oxide/semantics/library/library.ml	1389
-agda-oxide/syntax/lex/lex.agda	1972
-agda-oxide/syntax/lex/lex.ml	1710
-agda-oxide/syntax/lex/lex_test.ml	1287
 agda-oxide/wasm/wasm_emit.ml	4509
 lib/agda/markdown/markdown/block.agda	769
 lib/agda/markdown/markdown/entities.agda	2233

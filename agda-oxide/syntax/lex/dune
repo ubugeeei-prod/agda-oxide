@@ -1,16 +1,22 @@
 (library
  (name lex)
  (public_name agx-syntax.lex)
- (modules lex)
+ (modules lex tokens agda_scan markup_scan)
+ (private_modules tokens agda_scan markup_scan)
  (libraries agx-text-source agx-tree agx-text-utf8 agx-text.unicode)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
-(test
- (name lex_test)
- (modules lex_test)
+(tests
+ (names lex_test tokens_test agda_scan_test markup_scan_test)
+ (modules
+  lex_fixture_test
+  lex_test
+  tokens_test
+  agda_scan_test
+  markup_scan_test)
  (libraries agx-syntax.lex agx-test))
 
 (install
  (section lib)
- (files lex.agda))
+ (files lex.agda tokens.agda agda_scan.agda markup_scan.agda))

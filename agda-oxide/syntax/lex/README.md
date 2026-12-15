@@ -1,5 +1,13 @@
 # Lossless lex
 
+[`Lex`](lex.mli) exposes one scanner for ordinary and literate sources.
+The [entry points](lex.ml) own the traversal of code regions and the
+decoding of literals. [Token storage](tokens.ml) owns byte ranges, source
+positions and resource limits. [Agda scanning](agda_scan.ml) recognizes
+ordinary tokens and runs the main loop after leading pragmas.
+[Markup scanning](markup_scan.ml) handles the optional mode stack and splices.
+Each module has a matching Agda specification and native test suite.
+
 Two growing byte buffers store the tokens. One holds a byte per kind.
 The other holds three 32-bit words per token for its byte offset, line,
 and column, plus a single final offset. Each token ends where the next
