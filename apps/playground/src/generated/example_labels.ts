@@ -75,6 +75,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     "title": "Linked lists",
     "description": "A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws."
   },
+  "list_zippers": {
+    "topic": "Sequences",
+    "title": "List zippers",
+    "description": "Move a cursor between list elements and prove that a step preserves the list and can be undone."
+  },
   "arrays": {
     "topic": "Sequences",
     "title": "Arrays with safe indices",
@@ -165,6 +170,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     "title": "Divide and conquer",
     "description": "Exponentiation by squaring and even–odd polynomial evaluation, each equal to its naive specification."
   },
+  "prefix_sums": {
+    "topic": "Sequence algorithms",
+    "title": "Prefix sums in batches",
+    "description": "Compute running totals and prove that carrying the last total across a batch boundary preserves every result."
+  },
   "dynamic_programming": {
     "topic": "Dynamic programming",
     "title": "Dynamic programming",
@@ -239,6 +249,11 @@ export const exampleLabels: Readonly<Record<string, Label>> = {
     "topic": "Induction principles",
     "title": "Well-founded induction",
     "description": "Accessibility for any relation, lexicographic orders, and Euclid's algorithm and Ackermann's function by well-founded recursion."
+  },
+  "decidable_logic": {
+    "topic": "Constructive logic",
+    "title": "Deciding propositions",
+    "description": "Decide a formula and return a proof or refutation of exactly the proposition it denotes."
   },
   "arithmetic": {
     "topic": "Equational reasoning",

@@ -186,6 +186,18 @@
     check
     --max-steps
     1000000
+    %{dep:02_data_structures/list_zippers.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:02_data_structures/multi_precision_arithmetic.agda}))))
 
 (rule
@@ -438,6 +450,18 @@
     check
     --max-steps
     1000000
+    %{dep:03_algorithms/prefix_sums.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
     %{dep:03_algorithms/quickselect.agda}))))
 
 (rule
@@ -499,6 +523,18 @@
     --max-steps
     1000000
     %{dep:04_logic_and_proof/arithmetic.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:04_logic_and_proof/decidable_logic.agda}))))
 
 (rule
  (alias runtest)

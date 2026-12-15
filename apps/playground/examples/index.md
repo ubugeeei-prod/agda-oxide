@@ -25,6 +25,7 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Map and zip on vectors](02_data_structures/vector_laws.agda): Vectors as a functor, an applicative and a foldable structure, with every law proved.
 - [Linked lists](02_data_structures/linked_lists.agda): A list library: append, reverse, maps, folds, filters, splitting and membership, with their laws.
+- [List zippers](02_data_structures/list_zippers.agda): Move a cursor between list elements and prove that a step preserves the list and can be undone.
 - [Arrays with safe indices](02_data_structures/arrays.agda): Fin-indexed arrays with reads, writes, swaps and tabulation, and the laws that relate them.
 - [Stacks, queues and deques](02_data_structures/stacks_queues.agda): A stack, a two-list queue with a proved amortized bound, and a deque, each against a list model.
 - [Shape-indexed tensors](02_data_structures/tensors.agda): Tensors indexed by their shape, with entrywise laws, transposition, traces and reshaping both ways.
@@ -73,6 +74,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Divide and conquer](03_algorithms/divide_and_conquer.agda): Exponentiation by squaring and even–odd polynomial evaluation, each equal to its naive specification.
 
+### Sequence algorithms
+
+- [Prefix sums in batches](03_algorithms/prefix_sums.agda): Compute running totals and prove that carrying the last total across a batch boundary preserves every result.
+
 ### Dynamic programming
 
 - [Dynamic programming](03_algorithms/dynamic_programming.agda): Fibonacci, Pascal's triangle and longest common subsequence, each table proved equal to its recurrence.
@@ -104,6 +109,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 - [Mathematical induction](04_logic_and_proof/mathematical_induction.agda): The induction principle of the naturals, with sums, divisibility, Bernoulli's inequality, strong induction and well-ordering.
 - [Structural induction](04_logic_and_proof/structural_induction.agda): Induction that follows the constructors of lists, binary trees, rose trees and expression trees.
 - [Well-founded induction](04_logic_and_proof/well_founded_induction.agda): Accessibility for any relation, lexicographic orders, and Euclid's algorithm and Ackermann's function by well-founded recursion.
+
+### Constructive logic
+
+- [Deciding propositions](04_logic_and_proof/decidable_logic.agda): Decide a formula and return a proof or refutation of exactly the proposition it denotes.
 
 ### Equational reasoning
 
