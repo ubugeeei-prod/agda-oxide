@@ -158,6 +158,12 @@ let patterns_and_imports () =
         (check "@0 Id : Set₁\nId = (@0 x : Set) → Set\n");
       Test.assert_eq ~expected:(Ok [])
         (check
+           "data A : Set where\nBox : Set₁ → Set₁\nBox X = X\n\
+           t : Box ((@0 x : Set) → Set)\nt _ = A\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check "record R : Set₂ where\n  field t : (@0 Set → Set) → Set₁\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check
            "record R : Set₁ where\n\
            \  field c : Set → Set\n\
            \  open import Agda.Builtin.Bool public using (Bool)\n");

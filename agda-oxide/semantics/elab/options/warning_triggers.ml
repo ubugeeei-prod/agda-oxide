@@ -201,6 +201,7 @@ let checked_positions tokens declarations relevance_attributes =
         signature domain;
         signature body
     | Paren inner -> signature inner
+    | Raw_app arguments -> List.iter signature arguments
     | _ -> ()
   in
   let record body =
@@ -226,8 +227,9 @@ let checked_positions tokens declarations relevance_attributes =
             List.iter
               (fun (field : Parse.declaration) ->
                 match field.decl with
-                | Signature { erasure; tactic = None; _ } ->
-                    Option.iter quantity erasure
+                | Signature { type_; erasure; tactic = None; _ } ->
+                    Option.iter quantity erasure;
+                    signature type_
                 | _ -> ())
               fields
         | _ -> ())
