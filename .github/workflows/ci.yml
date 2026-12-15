@@ -57,7 +57,8 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-      - name: Record the actual execution environment
+      - &record_environment
+        name: Record the actual execution environment
         run: |
           mkdir -p .tools/check_logs
           {
@@ -140,6 +141,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+      - *record_environment
       - uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c # v1.8.0
         with:
           key: agx-nix-v1-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock') }}
@@ -169,9 +171,7 @@ jobs:
         run: test -L _opam || cp -a _opam ~/.agx_opam/
       - name: Establish the upstream oracle smoke baseline
         shell: bash
-        run: |
-          mkdir -p .tools/check_logs
-          nix run .#x -- oracle 2>&1 | tee .tools/check_logs/oracle.log
+        run: nix run .#x -- oracle 2>&1 | tee .tools/check_logs/oracle.log
       - name: Retain oracle evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
