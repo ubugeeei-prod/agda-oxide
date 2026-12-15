@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Relevance attributes](history/2026_12_16_relevance_attributes/README.md) checks dotted and named binder quantities.
+
 [Kitcat path boundaries](history/2026_12_16_kan_boundaries/README.md) checks display cycles and refined endpoints.
 
 [Record exports](history/2026_12_16_record_exports/README.md) checks two Cubical Mini and two Kitcat modules.
