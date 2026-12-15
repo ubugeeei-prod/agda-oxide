@@ -26,6 +26,18 @@ let () =
       ~imported:(options imported) "M"
   in
 
+  it "should distinguish a default erased match setting from an explicit one"
+    (fun () ->
+      let settings pragmas =
+        let o = options pragmas in
+        (Options.erasure o, Options.erased_matches o)
+      in
+      assert_eq ~expected:(false, false) (settings []);
+      assert_eq ~expected:(false, false) (settings [ "--with-K" ]);
+      assert_eq ~expected:(true, true) (settings [ "--erasure" ]);
+      assert_eq ~expected:(true, true) (settings [ "--erased-matches" ]);
+      assert_eq ~expected:(true, false)
+        (settings [ "--erasure --no-erased-matches" ]));
   it "should keep the library option defaults and honor explicit overrides"
     (fun () ->
       let settings flags =

@@ -68,82 +68,87 @@ type flag =
    [--no-name] assigns false. Their order is Agda's [pragmaOptions]. *)
 let switches =
   [
-    ("show-implicit", Show_implicit, false);
-    ("show-irrelevant", Show_irrelevant, false);
-    ("show-identity-substitutions", Show_identity_substitutions, false);
-    ("unicode", Unicode, true);
-    ("allow-unsolved-metas", Allow_unsolved_metas, false);
-    ("allow-incomplete-matches", Allow_incomplete_matches, false);
-    ("positivity-check", Positivity_check, true);
-    ("termination-check", Termination_check, true);
-    ("type-in-type", Type_in_type, false);
-    ("omega-in-omega", Omega_in_omega, false);
-    ("cumulativity", Cumulativity, false);
-    ("prop", Prop, false);
-    ("level-universe", Level_universe, false);
-    ("two-level", Two_level, false);
-    ("sized-types", Sized_types, false);
-    ("cohesion", Cohesion, false);
-    ("flat-split", Flat_split, false);
-    ("polarity", Polarity, false);
-    ("guardedness", Guardedness, false);
-    ("injective-type-constructors", Injective_type_constructors, false);
-    ("universe-polymorphism", Universe_polymorphism, true);
-    ("irrelevant-projections", Irrelevant_projections, false);
-    ("experimental-irrelevance", Experimental_irrelevance, false);
-    ("copatterns", Copatterns, true);
-    ("pattern-matching", Pattern_matching, true);
-    ("hidden-argument-puns", Hidden_argument_puns, false);
-    ("eta-equality", Eta_equality, true);
-    ("forcing", Forcing, true);
-    ("projection-like", Projection_like, true);
-    ("erasure", Erasure, false);
-    ("erased-matches", Erased_matches, true);
-    ("erase-record-parameters", Erase_record_parameters, false);
-    ("rewriting", Rewriting, false);
-    ("guarded", Guarded, false);
-    ("lossy-unification", Lossy_unification, false);
-    ("require-unique-meta-solutions", Require_unique_meta_solutions, true);
-    ("postfix-projections", Postfix_projections, true);
-    ("keep-pattern-variables", Keep_pattern_variables, true);
-    ("infer-absurd-clauses", Infer_absurd_clauses, true);
-    ("backtracking-instance-search", Backtracking_instance_search, false);
-    ("qualified-instances", Qualified_instances, true);
-    ("double-check", Double_check, false);
-    ("main", Main, true);
-    ("caching", Caching, true);
-    ("count-clusters", Count_clusters, false);
-    ("auto-inline", Auto_inline, false);
-    ("print-pattern-synonyms", Print_pattern_synonyms, true);
-    ("fast-reduce", Fast_reduce, true);
-    ("call-by-name", Call_by_name, false);
-    ("import-sorts", Import_sorts, true);
-    ("load-primitives", Load_primitives, true);
-    ("allow-exec", Allow_exec, false);
-    ("save-metas", Save_metas, false);
-    ("keep-covering-clauses", Keep_covering_clauses, false);
-    ("large-indices", Large_indices, false);
-    ("forced-argument-recursion", Forced_argument_recursion, true);
-    ("experimental-lazy-instances", Experimental_lazy_instances, false);
+    ("show-implicit", Show_implicit);
+    ("show-irrelevant", Show_irrelevant);
+    ("show-identity-substitutions", Show_identity_substitutions);
+    ("unicode", Unicode);
+    ("allow-unsolved-metas", Allow_unsolved_metas);
+    ("allow-incomplete-matches", Allow_incomplete_matches);
+    ("positivity-check", Positivity_check);
+    ("termination-check", Termination_check);
+    ("type-in-type", Type_in_type);
+    ("omega-in-omega", Omega_in_omega);
+    ("cumulativity", Cumulativity);
+    ("prop", Prop);
+    ("level-universe", Level_universe);
+    ("two-level", Two_level);
+    ("sized-types", Sized_types);
+    ("cohesion", Cohesion);
+    ("flat-split", Flat_split);
+    ("polarity", Polarity);
+    ("guardedness", Guardedness);
+    ("injective-type-constructors", Injective_type_constructors);
+    ("universe-polymorphism", Universe_polymorphism);
+    ("irrelevant-projections", Irrelevant_projections);
+    ("experimental-irrelevance", Experimental_irrelevance);
+    ("copatterns", Copatterns);
+    ("pattern-matching", Pattern_matching);
+    ("hidden-argument-puns", Hidden_argument_puns);
+    ("eta-equality", Eta_equality);
+    ("forcing", Forcing);
+    ("projection-like", Projection_like);
+    ("erasure", Erasure);
+    ("erased-matches", Erased_matches);
+    ("erase-record-parameters", Erase_record_parameters);
+    ("rewriting", Rewriting);
+    ("guarded", Guarded);
+    ("lossy-unification", Lossy_unification);
+    ("require-unique-meta-solutions", Require_unique_meta_solutions);
+    ("postfix-projections", Postfix_projections);
+    ("keep-pattern-variables", Keep_pattern_variables);
+    ("infer-absurd-clauses", Infer_absurd_clauses);
+    ("backtracking-instance-search", Backtracking_instance_search);
+    ("qualified-instances", Qualified_instances);
+    ("double-check", Double_check);
+    ("main", Main);
+    ("caching", Caching);
+    ("count-clusters", Count_clusters);
+    ("auto-inline", Auto_inline);
+    ("print-pattern-synonyms", Print_pattern_synonyms);
+    ("fast-reduce", Fast_reduce);
+    ("call-by-name", Call_by_name);
+    ("import-sorts", Import_sorts);
+    ("load-primitives", Load_primitives);
+    ("allow-exec", Allow_exec);
+    ("save-metas", Save_metas);
+    ("keep-covering-clauses", Keep_covering_clauses);
+    ("large-indices", Large_indices);
+    ("forced-argument-recursion", Forced_argument_recursion);
+    ("experimental-lazy-instances", Experimental_lazy_instances);
   ]
 
-(* Options with their own flag and no negative form. *)
-let specials =
-  [
-    ("without-K", Without_k, false);
-    ("cubical-compatible", Cubical_compatible, false);
-    ("exact-split", Exact_split, false);
-    ("safe", Safe, false);
-  ]
-
-(* Built once: every unassigned option read looks up its default here. *)
-let flags = switches @ specials
-
-let default_of (flag : flag) =
-  let _, _, value =
-    List.find (fun (_, candidate, _) -> candidate = flag) flags
-  in
-  value
+(* Keep command-line order in [switches]. Reading an unset flag during
+   checking should not scan the command-line spellings on each access. *)
+let default_of = function
+  | Unicode | Positivity_check | Termination_check | Universe_polymorphism
+  | Copatterns | Pattern_matching | Eta_equality | Forcing | Projection_like
+  | Erased_matches | Require_unique_meta_solutions | Postfix_projections
+  | Keep_pattern_variables | Infer_absurd_clauses | Qualified_instances | Main
+  | Caching | Print_pattern_synonyms | Fast_reduce | Import_sorts
+  | Load_primitives | Forced_argument_recursion ->
+      true
+  | Show_implicit | Show_irrelevant | Show_identity_substitutions
+  | Allow_unsolved_metas | Allow_incomplete_matches | Type_in_type
+  | Omega_in_omega | Cumulativity | Prop | Level_universe | Two_level
+  | Sized_types | Cohesion | Flat_split | Polarity | Guardedness
+  | Injective_type_constructors | Irrelevant_projections
+  | Experimental_irrelevance | Hidden_argument_puns | Erasure
+  | Erase_record_parameters | Rewriting | Guarded | Lossy_unification
+  | Backtracking_instance_search | Double_check | Count_clusters | Auto_inline
+  | Call_by_name | Allow_exec | Save_metas | Keep_covering_clauses
+  | Large_indices | Experimental_lazy_instances | Without_k | Cubical_compatible
+  | Exact_split | Safe ->
+      false
 
 type cubical = Full | Erased
 
@@ -394,7 +399,7 @@ let special options name =
 let switch options name =
   let find name =
     List.find_map
-      (fun (long, flag, _) -> if long = name then Some flag else None)
+      (fun (long, flag) -> if long = name then Some flag else None)
       switches
   in
   match find name with
@@ -675,7 +680,7 @@ let value_default flag = value default flag
 let unsupported options =
   let changed () =
     List.find_map
-      (fun (name, flag, _) ->
+      (fun (name, flag) ->
         let value = value options flag in
         (* Compare with the default as Agda's accessor reports it. *)
         if value = value_default flag || honoured flag then None
