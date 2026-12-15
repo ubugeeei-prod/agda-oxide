@@ -120,6 +120,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Arithmetic by equational reasoning](04_logic_and_proof/arithmetic.agda): The commutative semiring and total order of the naturals, proved with reasoning chains.
 
+### Proof by reflection
+
+- [Truth tables as proofs](04_logic_and_proof/truth_tables.agda): Compare two Boolean functions by computation and turn a successful check into a proof for every input.
+
 ## Mathematics
 
 ### Algebra
