@@ -2,8 +2,7 @@ type position = #{ line : int; character : int }
 
 type t = {
   bytes : string;
-  starts : int array;
-  ends : int array;
+  boundaries : int array;
   checkpoints : int array;
   columns : int array;
 }
@@ -11,7 +10,17 @@ type t = {
 exception Resource_exhausted
 
 let stride = 64
-let lines index = Array.length index.starts
+
+(* Between two lines store finish + next + 1, where finish is the content
+   end and next is the following line start. This is twice next for LF or
+   CR and one less for CRLF. The first entry is zero. A final entry at
+   twice (length + 1) supplies the last content end, including at empty EOF.
+   Even this largest entry fits in an int for Sys.max_string_length. *)
+let lines index = Array.length index.boundaries - 1
+let[@inline always] line_start index line = (index.boundaries.(line) + 1) lsr 1
+
+let[@inline always] line_end index line =
+  (index.boundaries.(line + 1) lsr 1) - 1
 
 let line_ending bytes position =
   bytes.[position] = '\n' || bytes.[position] = '\r'
@@ -35,6 +44,7 @@ let[@inline always] printable_run bytes start stop =
 let create ?(max_bytes = 16 * 1024 * 1024) ?(max_lines = 1_000_000) source =
   if max_bytes < 0 || max_lines < 0 then
     invalid_arg "Index.create: negative limit";
+  let max_lines = min max_lines (Sys.max_array_length - 1) in
   let bytes = Source.bytes source in
   if String.length bytes > max_bytes || max_lines = 0 then
     raise Resource_exhausted;
@@ -51,8 +61,8 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_lines = 1_000_000) source =
       incr count;
       offset := ending + ending_width bytes ending)
   done;
-  let starts = Array.make !count 0 in
-  let ends = Array.make !count 0 in
+  let boundaries = Array.make (!count + 1) 0 in
+  boundaries.(!count) <- (length + 1) lsl 1;
   let checkpoints = Array.make ((length / stride) + 1) 0 in
   let columns = Array.make (Array.length checkpoints) 0 in
   let next_checkpoint = ref 1 in
@@ -76,9 +86,8 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_lines = 1_000_000) source =
          columns.(!next_checkpoint) <- !column;
          incr next_checkpoint);
        if ending then (
-         ends.(!line) <- !offset;
          incr line;
-         starts.(!line) <- next;
+         boundaries.(!line) <- !offset + next + 1;
          column := 0)
        else column := !column + if decoded.#scalar > 0xffff then 2 else 1;
        offset := next);
@@ -87,27 +96,28 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_lines = 1_000_000) source =
       columns.(!next_checkpoint) <- !column;
       incr next_checkpoint)
   done;
-  ends.(!line) <- length;
-  { bytes; starts; ends; checkpoints; columns }
+  { bytes; boundaries; checkpoints; columns }
 
 let[@zero_alloc] position index ~offset =
   if offset < 0 || offset > String.length index.bytes then
     invalid_arg "Index.position: invalid offset";
-  let low = ref 0 in
-  let high = ref (Array.length index.starts) in
+  (* Line zero always starts at or before a valid offset. *)
+  let low = ref 1 in
+  let high = ref (lines index) in
+  let key = offset lsl 1 in
   while !low < !high do
     let middle = !low + ((!high - !low) / 2) in
-    if index.starts.(middle) <= offset then low := middle + 1
+    if index.boundaries.(middle) <= key then low := middle + 1
     else high := middle
   done;
   let line = !low - 1 in
-  let finish = index.ends.(line) in
+  let start = line_start index line in
+  let finish = line_end index line in
   let target = if offset < finish then offset else finish in
   let block = target / stride in
-  let use_checkpoint = index.checkpoints.(block) >= index.starts.(line) in
+  let use_checkpoint = index.checkpoints.(block) >= start in
   let cursor =
-    ref
-      (if use_checkpoint then index.checkpoints.(block) else index.starts.(line))
+    ref (if use_checkpoint then index.checkpoints.(block) else start)
   in
   let character = ref (if use_checkpoint then index.columns.(block) else 0) in
   let advancing = ref true in
@@ -121,19 +131,18 @@ let[@zero_alloc] position index ~offset =
   #{ line; character = !character }
 
 let[@inline always] resolve_offset index ~clamp ~line ~character =
-  if line < 0 || line >= Array.length index.starts || character < 0 then
+  if line < 0 || line >= lines index || character < 0 then
     invalid_arg "Index.byte_offset: invalid position";
-  let start = index.starts.(line) in
-  let finish = index.ends.(line) in
-  let low = ref ((start + stride - 1) / stride) in
+  let start = line_start index line in
+  let finish = line_end index line in
+  (* Checkpoint zero already matches every valid first-line column. *)
+  let low = ref (max 1 ((start + stride - 1) / stride)) in
   let high = ref ((finish / stride) + 1) in
   while !low < !high do
     let middle = !low + ((!high - !low) / 2) in
     if index.columns.(middle) <= character then low := middle + 1
     else high := middle
   done;
-  (* A later line starts the search at block one or higher. On the first
-     line, block zero has column zero and always satisfies the search. *)
   let block = !low - 1 in
   let use_checkpoint = index.checkpoints.(block) >= start in
   let cursor =

@@ -388,7 +388,7 @@ _ = refl
 ------------------------------------------------------------------------
 -- The binary searches find the holding line
 
--- `position` finds the line of an offset with
+-- In terms of decoded starts, `position` finds the line of an offset with
 --   while low < high do middle = low + (high - low) / 2;
 --     if starts.(middle) <= offset then low := middle + 1 else high := middle
 -- and takes line = low - 1; `resolve_offset` runs the same loop over the
@@ -584,7 +584,42 @@ search-bounded holds (suc fuel) low high ordered with low <ᵇ high in range
   ≤-step′ : ∀ {m n} → suc m ≤ n → m ≤ n
   ≤-step′ below = ≤-trans (≤-step (≤-refl _)) below
 
--- `starts.(middle) <= offset`.
+-- Each stored boundary encodes the content end and the next line start.
+-- Rounding down gives the end plus one. Rounding up gives the start.
+halve : ℕ → ℕ
+halve zero = zero
+halve (suc zero) = zero
+halve (suc (suc n)) = suc (halve n)
+
+halve-even : ∀ n → halve (n + n) ≡ n
+halve-even zero = refl
+halve-even (suc n) rewrite +-suc n n | halve-even n = refl
+
+halve-odd : ∀ n → halve (suc (n + n)) ≡ n
+halve-odd zero = refl
+halve-odd (suc n) rewrite +-suc n n | halve-odd n = refl
+
+Decodes : ℕ → ℕ → Set
+Decodes finish next =
+  let boundary = suc (finish + next) in
+  (halve boundary ≡ suc finish) × (halve (suc boundary) ≡ next)
+
+single-byte-ending : ∀ n → Decodes n (suc n)
+single-byte-ending n rewrite +-suc n n | halve-even n | halve-odd n = refl , refl
+
+crlf-ending : ∀ n → Decodes n (suc (suc n))
+crlf-ending n rewrite +-suc n (suc n) | +-suc n n | halve-even n | halve-odd n =
+  refl , refl
+
+-- Searching the encoded array gives the same test as comparing line starts.
+before-boundary : ∀ b o → ((o + o) <ᵇ b) ≡ (o <ᵇ halve (suc b))
+before-boundary zero zero = refl
+before-boundary zero (suc o) = refl
+before-boundary (suc b) zero = refl
+before-boundary (suc zero) (suc o) = refl
+before-boundary (suc (suc b)) (suc o) rewrite +-suc o o = before-boundary b o
+
+-- `starts.(middle) <= offset` for decoded line starts.
 not : Bool → Bool
 not true = false
 not false = true
@@ -676,16 +711,21 @@ holding-line starts offset size (suc found) first nonempty bounded before from =
     (λ more → started-false (starts (suc found)) offset
       (from (suc found) (≤-refl (suc found)) more))
 
--- `position`: with nondecreasing line starts and the first at zero, the
--- loop returns one more than the line that holds the offset.
+-- Both searches can skip the entry for the origin.
+origin-before : ∀ starts offset → starts 0 ≡ 0 → Before (started starts offset) 1
+origin-before starts offset first zero inside = ≤-started (≤-trans (≡-≤ first) z≤n)
+origin-before starts offset first (suc i) (s≤s ())
+
+-- With nondecreasing line starts and the first at zero, starting at one
+-- returns one more than the line that holds the offset.
 position-line : ∀ starts offset size → Nondecreasing starts →
   starts 0 ≡ 0 → 0 < size →
-  Holding starts offset size (search (started starts offset) size 0 size)
-position-line starts offset size sorted first nonempty
+  Holding starts offset size (search (started starts offset) size 1 size)
+position-line starts offset (suc n) sorted first nonempty
   with search-end (started starts offset) (started-prefix starts offset sorted)
-         size size 0 size (≤-refl size) z≤n (≤-refl size)
-         nothing-before (nothing-from size)
+         (suc n) (suc n) 1 (suc n) (≤-step (≤-refl n)) nonempty (≤-refl (suc n))
+         (origin-before starts offset first) (nothing-from (suc n))
 ... | before , from =
-  holding-line starts offset size (search (started starts offset) size 0 size)
+  holding-line starts offset (suc n) (search (started starts offset) (suc n) 1 (suc n))
     (≤-trans (≡-≤ first) z≤n) nonempty
-    (search-bounded (started starts offset) size 0 size z≤n) before from
+    (search-bounded (started starts offset) (suc n) 1 (suc n) nonempty) before from

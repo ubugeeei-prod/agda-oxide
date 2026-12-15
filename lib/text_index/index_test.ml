@@ -188,6 +188,13 @@ let () =
             (fun line start ->
               equal_int ~expected:start
                 (Index.byte_offset index ~line ~character:0);
+              let next byte =
+                Option.value ~default:(String.length source)
+                  (String.index_from_opt source start byte)
+              in
+              equal_int
+                ~expected:(min (next '\r') (next '\n'))
+                (Index.byte_offset_clamped index ~line ~character:max_int);
               require (at index start = (line, 0)) "line start position")
             expected)
         (List.concat_map sources (List.init 7 Fun.id)));
@@ -344,7 +351,16 @@ let () =
       let size = 16 * 1024 * 1024 in
       ignore (create (String.make size 'a'));
       exhausted (fun () -> ignore (create (String.make (size + 1) 'a')));
-      ignore (create (String.make 999_999 '\n'));
+      let source = Source.of_string (String.make 999_999 '\n') in
+      let before = Gc.allocated_bytes () in
+      let index = Index.create source in
+      let allocated = Gc.allocated_bytes () -. before in
+      equal_int ~expected:1_000_000 (Index.lines index);
+      equal_int ~expected:999_999
+        (Index.byte_offset_clamped index ~line:999_999 ~character:max_int);
+      (* One word per line plus checkpoints, the index and counter overhead. *)
+      if allocated > 1_100_000. *. float_of_int (Sys.word_size / 8) then
+        failf "one million lines allocated %.0f bytes" allocated;
       exhausted (fun () -> ignore (create (String.make 1_000_000 '\n'))));
   it "should ensure that position queries do not allocate per operation"
     (fun () ->
