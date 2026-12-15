@@ -133,12 +133,12 @@ module Leaf where
                 Check.No_library )
         | _ -> Check.Missing
       in
-      let check name =
+      let check ?(suffix = "") name =
         Check.run ~path:"Root.agda" ~load
           (Source.of_string
              ("{-# OPTIONS -W ignore -WUserWarning -Werror #-}\n\
                module Root where\n\
-               open import " ^ name ^ "\n"))
+               open import " ^ name ^ suffix ^ "\n"))
       in
       require (Result.is_ok (check "Fresh")) "an ordinary import warned";
       (match check "Leaf" with
@@ -147,7 +147,15 @@ module Leaf where
           equal_int ~expected:3 diagnostic.line;
           equal_int ~expected:1 diagnostic.column
       | Ok _ -> fail "the import warning was accepted in error mode");
-      match check "Relay" with
+      require (Result.is_ok (check "Relay")) "a re-export counted as a use";
+      require
+        (Result.is_ok
+           (check ~suffix:" public using () renaming (T to U)" "Relay"))
+        "renaming a re-export counted as a use";
+      match
+        check ~suffix:" public using () renaming (T to U)\nf : U → U\nf x = x"
+          "Relay"
+      with
       | Error diagnostic ->
           equal_string
             ~expected:

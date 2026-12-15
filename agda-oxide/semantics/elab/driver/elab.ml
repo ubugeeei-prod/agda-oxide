@@ -1,16 +1,5 @@
 include Elab_modules
 
-(* An OPTIONS pragma before the header sets only the root's own options. Its
-   imports are checked with their own options, and importing one compares
-   them with the root's at the import itself. *)
-let options_pragma tokens ({ decl; token } : Parse.declaration) =
-  match decl with
-  | Parse.Pragma -> (
-      match Pragmas.pragma_words (Lex.text tokens token) with
-      | "{-#" :: "OPTIONS" :: _ -> true
-      | _ -> false)
-  | _ -> false
-
 (* The first declaration after the leading OPTIONS pragmas, if the session
    holds only imports when it is reached. An import written before the header
    comes before the module's parameters. One in the body comes after them, so

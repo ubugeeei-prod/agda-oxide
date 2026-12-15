@@ -46,6 +46,32 @@ let check_inferred_module_name path tokens name =
       (source_error path tokens 0
          "the file name cannot be used as an inferred module name")
 
+(* An OPTIONS pragma before the header sets only the root's own options. Its
+   imports are checked with their own options, and importing one compares
+   them with the root's at the import itself. *)
+let options_pragma tokens ({ decl; token } : Parse.declaration) =
+  match decl with
+  | Parse.Pragma -> (
+      match Pragmas.pragma_words (Lex.text tokens token) with
+      | "{-#" :: "OPTIONS" :: _ -> true
+      | _ -> false)
+  | _ -> false
+
+(* Selecting a name for export does not use it as a term. The interface
+   still carries usage warnings to downstream clients. Module arguments,
+   parameters and even a single other declaration can contain a use. *)
+let imports_only file =
+  match Parse.header file with
+  | Some (_, []) ->
+      List.for_all
+        (fun (declaration : Parse.declaration) ->
+          match declaration.decl with
+          | Import { arguments = []; _ } -> true
+          | _ -> false)
+        (Parse.declarations file)
+      && List.for_all (options_pragma (Parse.tokens file)) (Parse.preamble file)
+  | _ -> false
+
 (* Check one module in a fresh state. The state carries the stages that
    earlier stages reach indirectly: local blocks, pattern-matching lambdas,
    with and rewrite, and loading of imported modules. *)
@@ -68,7 +94,9 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.macro = Metaprograms.macro;
       Session.with_abstraction = Auxiliary.with_;
       Session.rewriting = Auxiliary.rewrite;
-      Session.load = load_module ~load ~solve ~observe ~navigation;
+      Session.load =
+        load_module ~load ~solve ~observe ~navigation
+          ~imports_only:(imports_only file);
       Session.solve;
       Session.generalize = Generalization.instance;
       Session.capture_signature = Generalization.capture_signature;
@@ -342,7 +370,8 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
   Interface.finish ~loaded:session.loaded view ~id ~path
     ~source:(Lex.source tokens) ~scope ~options ~warnings ~steps
 
-and load_module ~load ~solve ~observe ~navigation e token ~warning_token name =
+and load_module ~load ~solve ~observe ~navigation ~imports_only e token
+    ~warning_token name =
   let session = e.Session.session in
   let import (interface : Session.entity Scope.t Interface.t) =
     (* Upstream skips this check for its always-available primitive
@@ -361,7 +390,7 @@ and load_module ~load ~solve ~observe ~navigation e token ~warning_token name =
     (* Cache the imported check before charging for this source occurrence. *)
     Option.iter (fun observe -> observe name session) observe;
     Option.iter (Session.warn_user e warning_token) interface.import_warning;
-    if interface.undecided_usage_warning then
+    if interface.undecided_usage_warning && not imports_only then
       Session.undecided e warning_token UserWarning;
     interface.scope
   in
