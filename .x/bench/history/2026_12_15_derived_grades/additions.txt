@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Non-dependent.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Sup.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Bad/Nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Usage.agda

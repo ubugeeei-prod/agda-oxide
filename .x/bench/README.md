@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Derived grades and affine modalities](history/2026_12_15_derived_grades/README.md) verifies 4 more modules.
+
 [Graded configurations and usage inversion](history/2026_12_15_graded_inversion/README.md) verifies 8 more modules.
 
 [Decidable assumptions and erasure](history/2026_12_15_instance_fields/README.md) verifies 3 more modules.
