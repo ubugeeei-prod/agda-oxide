@@ -338,6 +338,13 @@ let check_boundaries (e : Session.state) (p : Session.problem) ctx token term =
             with
             | () -> ()
             | exception Term.Mismatch ->
+                (* A solved implicit carrier can still owe its universe.
+                   Check the solution in its original context before the
+                   typed comparison, which does not infer the level from a
+                   spine already specialized to an endpoint. *)
+                if e.obligations <> [] then (
+                  Metas.settle e;
+                  Term.set_origin e.core token);
                 (* At a boundary a partial argument may have empty extent.
                    Compare checked endpoints at their refined type so each
                    such argument is compared only on its own face. *)

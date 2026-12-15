@@ -2,6 +2,31 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should settle an inferred carrier level before comparing path walls"
+    (fun () ->
+      let source wall body =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; primHComp)
+  renaming (primIMin to _∧_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+side : ∀ {u} {A : Set u} (i : I) (p : I → A) → A
+side i p = primHComp {φ = i} (λ j _ → p j) (p i0)
+test : ∀ {u} (A : I → Set u) (i : I) (p q : (k : I) → I → A k)
+     → primHComp {φ = i} (λ j _ → p i (j ∧ i)) (p i i0) ≡
+       primHComp {φ = i} (λ j _ → %s) (p i i0)
+test A i p q k = %s
+|}
+          wall body
+      in
+      let accepts = Source_cases.accepts ~bare:true ~options:cubical in
+      let rejects = Source_cases.rejects ~bare:true ~options:cubical in
+      let same = source "p i (j ∧ i)" in
+      accepts (same "side i (p i)");
+      accepts (same "side {A = A i} i (p i)");
+      rejects (same "side i (q i)") "at the endpoint i0";
+      rejects (source "p i i0" "side i (p i)") "at the endpoint i1";
+      rejects (same "side i _") "unsolved metavariable");
   it "should compare a composition wall over a local type only on its face"
     (fun () ->
       let source face wall base =
