@@ -10,12 +10,14 @@
 
 val refusal :
   ?declarations:Parse.declaration list ->
+  ?relevance_attributes:int list ->
   Options.t ->
   Lex.t ->
   (Warnings.name * int) option
 (** The first warning in Agda's order that the options make fatal, that agx does
     not decide, and that the source could raise, with the token that could raise
-    it. Supply the top-level declarations to recognize checked directives. *)
+    it. Supply the top-level declarations and relevance attribute positions of
+    the same file to recognize checked directives and annotations. *)
 
 val decided : Warnings.name -> bool
 (** Whether agx reports the warning wherever Agda would, or Agda cannot raise it

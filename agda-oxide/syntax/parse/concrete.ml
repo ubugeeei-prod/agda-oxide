@@ -281,6 +281,7 @@ type t = {
   declarations : declaration list;
   has_imports_or_pragmas : bool;
   first_erasure : int option;
+  relevance_attributes : int list;
   ignored_attributes : ignored_attribute list;
 }
 
@@ -301,6 +302,7 @@ let preamble file = file.preamble
 (* The module's declarations, after the header when there is one. *)
 let declarations file = file.declarations
 let first_erasure file = file.first_erasure
+let relevance_attributes file = file.relevance_attributes
 
 (* Copy the exact source spelling of a node's token interval. *)
 let name_text tokens (expr : expr) =

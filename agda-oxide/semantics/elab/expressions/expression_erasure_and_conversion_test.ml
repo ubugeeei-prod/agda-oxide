@@ -41,6 +41,16 @@ module _ {D : Set} {a b : D} (P : D → Set) (x : P a) (y : P b)
 |}
         )
         "!=<");
+  it "should enforce arrow and lambda relevance under both spellings" (fun () ->
+      accepts ~options:"{-# OPTIONS -Werror #-}\n"
+        "f : @irr ℕ → (@irrelevant y : ℕ) → ℕ\nf = λ (@irr x) y → 0\n";
+      rejects "f : @irr ℕ → ℕ\nf x = x\n" "irrelevant";
+      List.iter
+        (fun binder ->
+          rejects
+            ("f : ℕ → ℕ\nf = λ " ^ binder ^ " → 0\n")
+            "[WrongIrrelevanceInLambda]")
+        [ ".x"; "(@irr x)"; "(@irrelevant x)" ]);
   it "should keep erased variables out of run-time code as the model does"
     (fun () ->
       (* [Quantities] in context.agda (decision 0526): run-time code uses

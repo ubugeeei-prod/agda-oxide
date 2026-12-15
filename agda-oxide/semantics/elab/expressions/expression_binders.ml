@@ -43,6 +43,11 @@ and check_lambda (rules : Expression_context.checker) ?continuation
           if matches binder && erased && not binder.Term.erased then
             Session.unsupported e name
               "an erased lambda binder for an argument that is not erased"
+          else if matches binder && irrelevant && not binder.Term.irrelevant
+          then
+            Session.fail e name
+              "[WrongIrrelevanceInLambda] an irrelevant lambda binder cannot \
+               bind a relevant argument"
           else if matches binder then (
             let shared =
               match annotation with

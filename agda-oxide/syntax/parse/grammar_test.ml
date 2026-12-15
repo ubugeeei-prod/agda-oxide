@@ -164,6 +164,26 @@ let () =
       rejects "λ (x , y)" "expected arrow";
       rejects "∀ (x , y) → x" "unsupported syntax: pattern-matching binder";
       rejects "∀ () → x" "unsupported syntax: pattern-matching binder");
+  it "should keep binder relevance separate from quantity" (fun () ->
+      (match (expression "@irr F x → B").form with
+      | Concrete.Arrow ({ form = Dot { form = Raw_app [ _; _ ]; _ }; _ }, _) ->
+          ()
+      | _ -> fail "irrelevance did not cover the domain application");
+      (match (expression "@0 @irrelevant A → B").form with
+      | Concrete.Erased_arrow (_, { form = Dot _; _ }, _) -> ()
+      | _ -> fail "lost the irrelevant erased domain");
+      (match (expression "{@irr @0 x : A} → B").form with
+      | Concrete.Pi
+          ( [ { visibility = Implicit; irrelevant = true; erasure = Some _; _ } ],
+            _ ) ->
+          ()
+      | _ -> fail "lost relevance on a hidden binder");
+      (match (expression "λ (@irrelevant x) → y").form with
+      | Concrete.Lambda ([ { irrelevant = true; erasure = None; _ } ], _) -> ()
+      | _ -> fail "lost relevance on a domain-free lambda binder");
+      rejects "@irr @irrelevant A → B" "conflicting relevance annotations";
+      rejects ".(@irr x : A) → B" "conflicting relevance annotations";
+      rejects "(@0 @irr @0 x : A) → B" "conflicting erasure annotations");
   it "should read tactic attributes with erasure in any order" (fun () ->
       (match (expression "{@0 @(tactic t x) i : A} → B").form with
       | Concrete.Pi

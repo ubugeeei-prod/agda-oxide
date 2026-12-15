@@ -407,7 +407,9 @@ and declaration_in ~interleaved cursor =
         ignore (Cursor.take cursor);
         { token = first; decl = Pragma }
     | Lex.At ->
-        let erasure, tactic = Grammar.attributes cursor in
+        let _, erasure, tactic =
+          Grammar.attributes ~binder:false ~irrelevant:false cursor
+        in
         clause_or_signature ~erasure ~tactic cursor first
     | Lex.Keyword when Lex.matches cursor.tokens first "data" ->
         if interleaved && next_raw_kind cursor = Lex.Underscore then
@@ -581,6 +583,7 @@ let file (cursor : Cursor.cursor) ~preamble ~header declarations =
     declarations;
     has_imports_or_pragmas = cursor.has_imports_or_pragmas;
     first_erasure = cursor.first_erasure;
+    relevance_attributes = List.rev cursor.relevance_attributes;
     ignored_attributes = List.rev cursor.ignored_attributes;
   }
 

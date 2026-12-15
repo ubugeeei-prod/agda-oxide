@@ -23,6 +23,14 @@ let () =
       let plain = parse "y : X\n" in
       assert_eq ~expected:None (Concrete.header plain);
       assert_eq ~expected:[] (Concrete.preamble plain));
+  it "should retain just the parsed relevance attributes in source order"
+    (fun () ->
+      let file = parse "f : @irr A → (@irrelevant x : B) → C\nf a b@c = a\n" in
+      assert_eq ~expected:None (Concrete.first_erasure file);
+      assert_eq ~expected:[ "irr"; "irrelevant" ]
+        (List.map
+           (fun token -> Lex.text (Concrete.tokens file) (token + 1))
+           (Concrete.relevance_attributes file)));
   it "should keep child intervals inside their parent" (fun () ->
       let rec intervals (expr : Concrete.expr) =
         require (expr.first <= expr.last) "a node ends before it starts";

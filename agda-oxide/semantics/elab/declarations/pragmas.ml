@@ -81,8 +81,9 @@ let file_options e ~library file =
       Session.unsupported e token
         ("--warning=error, as agx does not decide the warning "
        ^ Warnings.name warning))
-    (Warning_triggers.refusal ~declarations:(Parse.declarations file) e.options
-       e.tokens)
+    (Warning_triggers.refusal ~declarations:(Parse.declarations file)
+       ~relevance_attributes:(Parse.relevance_attributes file)
+       e.options e.tokens)
 
 (* Pragmas that --safe forbids outside Agda's builtin modules, with Agda's
    errors. *)

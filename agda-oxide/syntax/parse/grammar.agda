@@ -177,3 +177,10 @@ swap-named = λ p@(a , b) → p , b
 
 swap-named-β : swap-named (1 , 2) ≡ ((1 , 2) , 2)
 swap-named-β = refl
+
+-- Both relevance attributes ignore their arguments independently of quantity.
+discard : @irr ℕ → (@irrelevant y : ℕ) → ℕ
+discard = λ (@irr x) y → zero
+
+discard-β : discard 1 2 ≡ zero
+discard-β = refl

@@ -59,6 +59,33 @@ let erased cursor : Concrete.erasure =
 let optional_erasure cursor =
   if Cursor.kind cursor = Lex.At then Some (erased cursor) else None
 
+(* The two relevance attributes have the meaning of a dotted binder.
+   Keep the actual @ tokens separately for the warning pass. *)
+let relevance_attribute (cursor : Cursor.cursor) =
+  let name = cursor.position + 1 in
+  Cursor.visible cursor name
+  && (Cursor.matches cursor name "irr"
+     || Cursor.matches cursor name "irrelevant")
+
+let take_irrelevant cursor previous =
+  let at = Cursor.take cursor in
+  if previous then Cursor.fail_at at "conflicting relevance annotations";
+  ignore (Cursor.take cursor);
+  Cursor.spend cursor;
+  cursor.relevance_attributes <- at :: cursor.relevance_attributes
+
+let arrow_attributes cursor =
+  let rec read irrelevant quantity =
+    if Cursor.kind cursor <> Lex.At then (irrelevant, quantity)
+    else if relevance_attribute cursor then (
+      take_irrelevant cursor irrelevant;
+      read true quantity)
+    else if Option.is_some quantity then
+      Cursor.fail cursor "conflicting erasure annotations"
+    else read irrelevant (Some (erased cursor))
+  in
+  read false None
+
 let hidden_open (cursor : Cursor.cursor) =
   let position = cursor.position in
   let opening = Cursor.kind cursor in

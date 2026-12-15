@@ -16,12 +16,19 @@ let rec expression cursor =
     | Lex.Lambda -> lambda cursor
     | Lex.Forall -> forall cursor
     | Lex.At ->
-        let erasure = erased cursor in
+        let first = Cursor.token_at cursor cursor.position in
+        let irrelevant, erasure = arrow_attributes cursor in
         let domain = application cursor in
+        let domain =
+          if irrelevant then Cursor.node cursor first (Concrete.Dot domain)
+          else domain
+        in
         Cursor.expect cursor Lex.Arrow;
         let codomain = expression cursor in
-        Cursor.node cursor erasure.at
-          (Concrete.Erased_arrow (erasure, domain, codomain))
+        Cursor.node cursor first
+          (match erasure with
+          | Some quantity -> Concrete.Erased_arrow (quantity, domain, codomain)
+          | None -> Concrete.Arrow (domain, codomain))
     | Lex.Keyword when Cursor.word cursor "let" -> let_in cursor
     | Lex.Keyword when Cursor.word cursor "do" -> do_block cursor
     | _ -> (
@@ -148,7 +155,9 @@ and typed_bindings cursor reversed =
     | Lex.Left_brace | Lex.Left_instance -> hidden_open cursor
     | _ -> Cursor.fail cursor "expected a binding"
   in
-  let erasure, tactic = attributes cursor in
+  let irrelevant, erasure, tactic =
+    attributes ~binder:true ~irrelevant cursor
+  in
   if
     visibility <> Concrete.Explicit
     && Cursor.kind cursor = Lex.Name
@@ -214,9 +223,10 @@ and ordinary_bindings cursor reversed visibility irrelevant erasure tactic =
   | [ group ] -> prepend reversed group
   | _ -> List.fold_left prepend reversed (List.rev groups)
 
-(* [@0], [@erased], and [@(tactic t)] before the names of a binding or a
-   field, in any order. *)
-and attributes cursor =
+(* Binder relevance is independent of erasure and tactic attributes.
+   Declarations retain their own attribute grammar. *)
+and attributes ~binder ~irrelevant cursor =
+  let irrelevant = ref irrelevant in
   let erasure = ref None and tactic = ref None in
   while Cursor.kind cursor = Lex.At do
     if
@@ -233,9 +243,14 @@ and attributes cursor =
       Cursor.expect cursor Lex.Right_paren;
       (* The attribute spans from its [@] to its closing parenthesis. *)
       tactic := Some (Cursor.node cursor at (Concrete.Paren inner)))
+    else if binder && relevance_attribute cursor then (
+      take_irrelevant cursor !irrelevant;
+      irrelevant := true)
+    else if binder && Option.is_some !erasure then
+      Cursor.fail cursor "conflicting erasure annotations"
     else erasure := Some (erased cursor)
   done;
-  (!erasure, !tactic)
+  (!irrelevant, !erasure, !tactic)
 
 (* Binders after a lambda or quantifier: names, hidden names, typed groups. *)
 and binders ?(lambda_patterns = false) ?(stop_at_let = false) cursor =
@@ -367,7 +382,9 @@ and named_binding cursor visibility : Concrete.binding =
 
 and free_group ?(lambda_patterns = false) cursor visibility ~irrelevant bindings
     =
-  let erasure, tactic = attributes cursor in
+  let irrelevant, erasure, tactic =
+    attributes ~binder:true ~irrelevant cursor
+  in
   let rec read bindings =
     if closes_group cursor visibility then bindings
     else if

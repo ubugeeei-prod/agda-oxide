@@ -176,7 +176,7 @@ let decided warning = trigger Options.default warning = Decided
 (* An open in an exporting module can re-export its names. Imports.select
    checks renamed names and their companion modules against retained exports.
    Separate module selections still need their own namespace checks. *)
-let checked_positions tokens declarations =
+let checked_positions tokens declarations relevance_attributes =
   let checked = Bytes.make (Lex.count tokens) '\000' in
   let mark token = Bytes.set checked token '\001' in
   (* A single parsed quantity on a signature binder or a field is
@@ -309,12 +309,13 @@ let checked_positions tokens declarations =
             directive.renaming
     | _ -> ()
   in
+  List.iter mark relevance_attributes;
   List.iter (visit ~exports:true) declarations;
   fun token -> token < Bytes.length checked && Bytes.get checked token = '\001'
 
 (* Each mark the source contains, with the first token that has it. *)
-let marks tokens declarations =
-  let checked = checked_positions tokens declarations in
+let marks tokens declarations relevance_attributes =
+  let checked = checked_positions tokens declarations relevance_attributes in
   let found = ref [] in
   let add mark token =
     if not (List.mem_assoc mark !found) then found := (mark, token) :: !found
@@ -388,11 +389,11 @@ let marks tokens declarations =
   | _ -> ());
   !found
 
-let refusal ?(declarations = []) options tokens =
+let refusal ?(declarations = []) ?(relevance_attributes = []) options tokens =
   let mode = Options.warning_mode options in
   if not (Warnings.as_errors mode) then None
   else
-    let marks = marks tokens declarations in
+    let marks = marks tokens declarations relevance_attributes in
     Warnings.fold
       (fun warning found ->
         match found with
