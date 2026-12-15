@@ -502,8 +502,8 @@
 (library
  (name generalization)
  (public_name agx-semantics.generalization)
- (modules generalization generalized_dependencies)
- (private_modules generalized_dependencies)
+ (modules generalization generalized_dependencies generalized_constraints)
+ (private_modules generalized_dependencies generalized_constraints)
  (libraries
   agx-mixfix
   agx-syntax.lex

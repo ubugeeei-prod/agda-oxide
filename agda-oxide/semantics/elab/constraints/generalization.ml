@@ -113,24 +113,8 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
          generalized at first: once the variables stand for bound ones,
          the equation may solve it, as [pr.xs := xs] from
          [fresh _ R pr.x pr.xs = fresh _ R x xs]. *)
-      let constrained =
-        List.concat_map
-          (fun (equation : Term.postponed) ->
-            Term.tick e.core;
-            let side value =
-              open_metas e (Eval.quote e.core equation.level value)
-            in
-            side equation.left @ side equation.right)
-          (Term.postponed e.core)
-      in
       let held, variables =
-        match constrained with
-        | [] -> ([], variables)
-        | _ ->
-            List.partition
-              (fun (meta, name, _) ->
-                dependency name && List.mem meta constrained)
-              variables
+        Generalized_constraints.partition e ctx ~dependency variables
       in
       (* These metavariables now stand for universally quantified arguments.
          Their applications can determine the remaining indices before those
