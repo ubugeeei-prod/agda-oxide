@@ -7,14 +7,15 @@ case "$0" in
 esac
 
 task=_build/default/.x/x.exe
-if [ -f "$task" ] && [ -x "$task" ] && [ ! .x/x.ml -nt "$task" ]; then
+if [ -f "$task" ] && [ -x "$task" ] &&
+    [ ! .x/x.ml -nt "$task" ] && [ ! .x/test_run.ml -nt "$task" ]; then
     exec "$task" "$@"
 elif command -v nix >/dev/null 2>&1; then
     exec nix run .#x -- "$@"
 elif command -v ocaml >/dev/null 2>&1; then
-    exec ocaml -I +unix unix.cma .x/x.ml --system "$@"
+    exec ocaml -I +unix unix.cma .x/bootstrap.ocaml --system "$@"
 elif command -v opam >/dev/null 2>&1; then
-    exec opam exec -- ocaml -I +unix unix.cma .x/x.ml --system "$@"
+    exec opam exec -- ocaml -I +unix unix.cma .x/bootstrap.ocaml --system "$@"
 fi
 
 printf '%s\n' 'x: install Nix or OCaml and opam to bootstrap development tasks.' >&2

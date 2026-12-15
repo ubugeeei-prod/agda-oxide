@@ -54,28 +54,31 @@ let () =
           directory (Filename.dirname native);
           Unix.symlink self native;
           expect_forwarding entry path []));
-  it "should bootstrap when the task source is newer than the native binary"
+  it "should bootstrap when either task source is newer than the native binary"
     (fun () ->
-      fixture (fun root entry path ->
-          let native = Filename.concat root "_build/default/.x/x.exe" in
-          let source = Filename.concat root ".x/x.ml" in
-          directory (Filename.dirname native);
-          directory (Filename.dirname source);
-          Out_channel.with_open_bin native (fun channel ->
-              output_string channel "#!/bin/sh\nexit 24\n");
-          Unix.chmod native 0o700;
-          Out_channel.with_open_bin source (fun _ -> ());
-          Unix.utimes native 100. 100.;
-          Unix.utimes source 200. 200.;
-          Unix.symlink self (Filename.concat path "nix");
-          expect_forwarding entry path [ "run"; ".#x"; "--" ];
-          Unix.utimes native 300. 300.;
-          let result =
-            Exec.run ~environment:(environment path) (entry :: arguments)
-          in
-          require
-            (result.status = Exec.Exited 24)
-            "the fresh binary was bypassed"));
+      List.iter
+        (fun file ->
+          fixture (fun root entry path ->
+              let native = Filename.concat root "_build/default/.x/x.exe" in
+              let source = Filename.concat root file in
+              directory (Filename.dirname native);
+              directory (Filename.dirname source);
+              Out_channel.with_open_bin native (fun channel ->
+                  output_string channel "#!/bin/sh\nexit 24\n");
+              Unix.chmod native 0o700;
+              Out_channel.with_open_bin source (fun _ -> ());
+              Unix.utimes native 100. 100.;
+              Unix.utimes source 200. 200.;
+              Unix.symlink self (Filename.concat path "nix");
+              expect_forwarding entry path [ "run"; ".#x"; "--" ];
+              Unix.utimes native 300. 300.;
+              let result =
+                Exec.run ~environment:(environment path) (entry :: arguments)
+              in
+              require
+                (result.status = Exec.Exited 24)
+                "the fresh binary was bypassed"))
+        [ ".x/x.ml"; ".x/test_run.ml" ]);
   it "should ensure that every bootstrap preserves argv and exit status"
     (fun () ->
       List.iter
@@ -85,7 +88,8 @@ let () =
               expect_forwarding entry path prefix))
         [
           ("nix", [ "run"; ".#x"; "--" ]);
-          ("ocaml", [ "-I"; "+unix"; "unix.cma"; ".x/x.ml"; "--system" ]);
+          ( "ocaml",
+            [ "-I"; "+unix"; "unix.cma"; ".x/bootstrap.ocaml"; "--system" ] );
           ( "opam",
             [
               "exec";
@@ -94,7 +98,7 @@ let () =
               "-I";
               "+unix";
               "unix.cma";
-              ".x/x.ml";
+              ".x/bootstrap.ocaml";
               "--system";
             ] );
         ]);

@@ -30,7 +30,7 @@
               fileset = pkgs.lib.fileset.unions [
                 ./dune-project ./dune-workspace ./LICENSE ./x
                 ./.x/dune-project ./.x/dune ./.x/x.ml ./.x/x_test.ml
-                ./.x/entry_test.ml
+                ./.x/entry_test.ml ./.x/test_run.ml ./.x/test_run_test.ml
               ];
             };
             # The bootstrap source contains the launcher and its tests.
@@ -38,10 +38,23 @@
           };
       });
       apps = forSystems (system: {
-        x = {
-          type = "app";
-          program = "${self.packages.${system}.x}/bin/agx-x";
-        };
+        x =
+          let
+            pkgs = nixpkgs.legacyPackages.${system};
+            # The standalone launcher only uses the bundled Unix library.
+            # Keep the full Dune package available through nix build .#x.
+            launcher = pkgs.runCommandCC "agx-x" {
+              nativeBuildInputs = [ pkgs.ocamlPackages.ocaml ];
+            } ''
+              cp ${./.x/test_run.ml} test_run.ml
+              cp ${./.x/x.ml} x.ml
+              mkdir -p "$out/bin"
+              ocamlopt -I +unix unix.cmxa test_run.ml x.ml -o "$out/bin/agx-x"
+            '';
+          in {
+            type = "app";
+            program = "${launcher}/bin/agx-x";
+          };
       });
       devShells = forSystems (system:
         let

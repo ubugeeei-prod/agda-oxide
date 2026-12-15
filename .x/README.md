@@ -43,17 +43,17 @@ The [root README](../README.md#development) lists the system prerequisites.
 The platform wrapper only selects the bootstrap; task logic stays in OxCaml.
 
 The tracked `./x` launcher runs `_build/default/.x/x.exe` only when that
-executable is at least as new as `.x/x.ml`. Otherwise it falls back, in order,
-to `nix run .#x`, to `ocaml` interpreting `.x/x.ml` with `--system`, and to the
+executable is at least as new as both `.x/x.ml` and `.x/test_run.ml`.
+Otherwise it falls back, in order, to `nix run .#x`, to `ocaml`
+loading both modules via `.x/bootstrap.ocaml` with `--system`, and to the
 same through `opam exec`. `x.ps1` provides the PowerShell entrypoint.
 `--system` does not change that order, so with a stale executable and Nix
 installed, `./x --system` still bootstraps through `nix run`.
 
-A pull, rebase, or checkout that touches `.x/x.ml` makes the native executable
-stale, and on a machine with Nix every task then goes through `nix run .#x`.
-That path builds the `agx-dev` flake package in the Nix store before it runs
-the task, so it is correct but slow. Rebuild the task executable to return to
-the native path:
+A change to either source makes the native executable stale. The Nix app
+compiles the two launcher modules directly with the bundled Unix library.
+`nix build .#x` still produces the full Dune package. To restore the native
+path, rebuild the task executable.
 
 ```sh
 opam exec --switch=. -- dune build .x/x.exe
