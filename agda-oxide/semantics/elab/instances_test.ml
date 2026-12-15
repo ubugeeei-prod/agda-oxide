@@ -2053,6 +2053,70 @@ get {{x}} = x
       accepts ~bare:true (source ^ candidate ^ build);
       rejects ~bare:true (source ^ build) "No instance of type P";
       rejects ~bare:true (source ^ candidate ^ use) "Resolve instance argument");
+  it "should search families blocked on a bound or generalized projection"
+    (fun () ->
+      let family =
+        {|
+data Bool : Set where
+  yes no : Bool
+T : Bool → Set
+T yes = Bool
+T no = Bool → Bool
+record Variant : Set where
+  no-eta-equality
+  field allowed : Bool
+read : (v : Variant) → {{p : T (Variant.allowed v)}} → T (Variant.allowed v)
+read v {{p}} = p
+variable
+  v w : Variant
+data Eq {A : Set} (x : A) : A → Set where
+  refl : Eq x x
+|}
+      in
+      accepts ~bare:true
+        (family
+       ^ {|
+opaque
+  use : {{p : T (Variant.allowed v)}} → Eq (read v) p
+  use = refl
+|}
+        );
+      rejects ~bare:true
+        (family
+       ^ {|
+opaque
+  use : {{p : T (Variant.allowed w)}} → Eq (read v) (read v)
+  use = refl
+|}
+        )
+        "No instance of type T";
+      rejects ~bare:true
+        (family
+       ^ {|
+use : {{p q : T (Variant.allowed v)}} → Eq (read v) (read v)
+use = refl
+|}
+        )
+        "Resolve instance argument";
+      let local =
+        family
+        ^ {|
+get : (v : Variant) → T (Variant.allowed v) → T (Variant.allowed v)
+get v p = read v
+  where instance
+    ok : T (Variant.allowed v)
+    ok = p
+|}
+      in
+      accepts ~bare:true local;
+      rejects ~bare:true
+        (local
+       ^ {|
+outside : (v : Variant) → T (Variant.allowed v)
+outside v = read v
+|}
+        )
+        "No instance of type T");
   it "should search for a waiting instance once generalized variables are bound"
     (fun () ->
       let group =

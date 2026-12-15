@@ -1,9 +1,23 @@
+(* A family stuck on a variable has a known class. While a signature is
+   being generalized, its frozen parameters stand for bound variables.
+   Neither a pending inference variable nor a missing definition does. *)
+let rigid_blocker e blocker =
+  blocker = Core.rigid
+  || blocker >= 0
+     && Core.meta_frozen e.Session.core blocker
+     && List.exists
+          (fun (meta, _, _, _) ->
+            Core.tick e.core;
+            meta = blocker)
+          e.session.bound_generalized
+
 let target e type_ =
   match Core.force e.Session.core type_ with
   | Core.VDef (head, _) -> (
       match Session.datatype_of e head with
       | Some { Core.defined = true; _ } -> Some head
       | _ -> None)
+  | Core.VBlocked (head, _, blocker) when rigid_blocker e blocker -> Some head
   | _ -> None
 
 (* An erased local is an instance candidate only in compile-time mode. *)
@@ -144,9 +158,9 @@ let class_of e start type_ =
         go (level + 1)
           (Core.instantiate e.core closure (Core.VRigid (level, [])))
     | Core.VDef (head, _) -> Some (Head_def head)
-    (* A function stuck on a variable is the class, as in Agda's
-       [getOutputTypeName]; one stuck on a metavariable is not known yet. *)
-    | Core.VBlocked (head, _, blocker) when blocker = Core.rigid ->
+    (* As in Agda's [getOutputTypeName], a function stuck on a bound
+       variable is itself the class. *)
+    | Core.VBlocked (head, _, blocker) when rigid_blocker e blocker ->
         Some (Head_def head)
     | Core.VRigid (variable, _) when variable < start ->
         Some (Head_var variable)
