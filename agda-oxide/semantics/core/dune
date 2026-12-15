@@ -59,6 +59,7 @@
  (public_name agx-semantics.unify)
  (modules
   unify
+  unify_arguments
   unify_clause_heads
   unify_faces
   unify_inference
