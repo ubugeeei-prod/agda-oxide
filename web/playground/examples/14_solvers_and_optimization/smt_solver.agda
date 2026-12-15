@@ -9,7 +9,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- A small SMT solver for equality with uninterpreted functions, in the
 -- lazy DPLL(T) style. Propositional variables stand for equations between
--- ground terms. A DPLL core, the one of the SAT example, proposes an
+-- ground terms. A DPLL core with proof-carrying simplification proposes an
 -- assignment of the atoms; a congruence-closure theory solver either
 -- builds a model of the resulting equations and disequations or refutes
 -- them, and a refuted assignment is excluded by a blocking clause.
@@ -59,12 +59,6 @@ _||_ : Bool → Bool → Bool
 true  || _ = true
 false || b = b
 
-eqB : Bool → Bool → Bool
-eqB true  true  = true
-eqB false false = true
-eqB true  false = false
-eqB false true  = false
-
 &&-intro : ∀ {a b} → a ≡ true → b ≡ true → a && b ≡ true
 &&-intro refl refl = refl
 
@@ -75,23 +69,6 @@ eqB false true  = false
 &&-right : ∀ a {b} → a && b ≡ true → b ≡ true
 &&-right true  e = e
 &&-right false ()
-
-||-left : ∀ {a} b → a ≡ true → a || b ≡ true
-||-left b refl = refl
-
-||-false : ∀ a {b} → a || b ≡ false → b ≡ false
-||-false false e = e
-||-false true  ()
-
-eqB-refl : ∀ b → eqB b b ≡ true
-eqB-refl true  = refl
-eqB-refl false = refl
-
-eqB-sound : ∀ a b → eqB a b ≡ true → a ≡ b
-eqB-sound true  true  _ = refl
-eqB-sound false false _ = refl
-eqB-sound true  false ()
-eqB-sound false true  ()
 
 ==-sound : ∀ m n → (m == n) ≡ true → m ≡ n
 ==-sound zero    zero    _ = refl
@@ -153,93 +130,8 @@ all-∈ (p ∷ ps) (there i) = all-∈ ps i
 ------------------------------------------------------------------------
 -- Assigning a literal simplifies the formula
 
-any : (Lit → Bool) → Clause → Bool
-any p []       = false
-any p (k ∷ ks) = p k || any p ks
-
--- `isLit l k`: k is the literal l itself.
-isLit : Lit → Lit → Bool
-isLit l k = (var k == var l) && eqB (val k) (val l)
-
--- Remove every literal on the variable of l. Applied to a clause that
--- does not contain l, this removes the opposite literal.
-strip : Lit → Clause → Clause
-strip l []      = []
-strip l (k ∷ C) with var k == var l
-... | true  = strip l C
-... | false = k ∷ strip l C
-
--- Drop the clauses that l satisfies and strip the rest.
-assign : Lit → CNF → CNF
-assign l []      = []
-assign l (C ∷ φ) with any (isLit l) C
-... | true  = assign l φ
-... | false = strip l C ∷ assign l φ
-
--- Make l true and leave every other variable alone.
-extend : Lit → Assignment → Assignment
-extend l ρ x with x == var l
-... | true  = val l
-... | false = ρ x
-
-extend-hit : ∀ l ρ x → (x == var l) ≡ true → extend l ρ x ≡ val l
-extend-hit l ρ x e with x == var l
-... | true  = refl
-... | false = ⊥-elim (true≢false (sym e))
-
-extend-miss : ∀ l ρ x → (x == var l) ≡ false → extend l ρ x ≡ ρ x
-extend-miss l ρ x e rewrite e = refl
-
-------------------------------------------------------------------------
--- The two directions of simplification
-
--- Upward: a model of the simplified formula, extended by l, is a model of
--- the original formula.
-any-isLit : ∀ ρ l C → any (isLit l) C ≡ true → SatC (extend l ρ) C
-any-isLit ρ l [] ()
-any-isLit ρ l (k ∷ C) e with isLit l k in hit
-... | true  = here (trans (extend-hit l ρ (var k) (&&-left (var k == var l) hit))
-                          (sym (eqB-sound (val k) (val l) (&&-right (var k == var l) hit))))
-... | false = there (any-isLit ρ l C e)
-
-strip-up : ∀ ρ l C → SatC ρ (strip l C) → SatC (extend l ρ) C
-strip-up ρ l (k ∷ C) s with var k == var l in v
-strip-up ρ l (k ∷ C) s         | true  = there (strip-up ρ l C s)
-strip-up ρ l (k ∷ C) (here p)  | false = here (trans (extend-miss l ρ (var k) v) p)
-strip-up ρ l (k ∷ C) (there s) | false = there (strip-up ρ l C s)
-
-assign-up : ∀ ρ l φ → SatF ρ (assign l φ) → SatF (extend l ρ) φ
-assign-up ρ l [] [] = []
-assign-up ρ l (C ∷ φ) s with any (isLit l) C in a
-assign-up ρ l (C ∷ φ) s        | true  = any-isLit ρ l C a ∷ assign-up ρ l φ s
-assign-up ρ l (C ∷ φ) (c ∷ cs) | false = strip-up ρ l C c ∷ assign-up ρ l φ cs
-
--- Downward: a model of the original formula in which l holds is a model of
--- the simplified formula.
--- Two literals on one variable that both hold have the same value.
-vals-agree : ∀ ρ l k → SatL ρ l → SatL ρ k → (var k == var l) ≡ true → eqB (val k) (val l) ≡ true
-vals-agree ρ l k pl pk v rewrite trans (sym pk) (trans (cong ρ (==-sound (var k) (var l) v)) pl) =
-  eqB-refl (val l)
-
--- The `with` below also abstracts `var k == var l` in the type of `none`.
-strip-down : ∀ ρ l C → SatL ρ l → any (isLit l) C ≡ false → SatC ρ C → SatC ρ (strip l C)
-strip-down ρ l (k ∷ C) pl none s with var k == var l in v
-strip-down ρ l (k ∷ C) pl none (here pk)  | true  =
-  ⊥-elim (true≢false (trans (sym (||-left (any (isLit l) C) (vals-agree ρ l k pl pk v))) none))
-strip-down ρ l (k ∷ C) pl none (there s)  | true  =
-  strip-down ρ l C pl (||-false (eqB (val k) (val l)) none) s
-strip-down ρ l (k ∷ C) pl none (here pk)  | false = here pk
-strip-down ρ l (k ∷ C) pl none (there s)  | false = there (strip-down ρ l C pl none s)
-
-assign-down : ∀ ρ l φ → SatL ρ l → SatF ρ φ → SatF ρ (assign l φ)
-assign-down ρ l [] pl [] = []
-assign-down ρ l (C ∷ φ) pl (c ∷ cs) with any (isLit l) C in a
-... | true  = assign-down ρ l φ pl cs
-... | false = strip-down ρ l C pl a c ∷ assign-down ρ l φ pl cs
-
-------------------------------------------------------------------------
--- Every assignment satisfies a literal or its negation
-
+-- Decide each Boolean comparison once. The same evidence will justify
+-- both a failed SAT split and a blocking clause in the theory loop.
 not : Bool → Bool
 not true  = false
 not false = true
@@ -247,106 +139,136 @@ not false = true
 flip : Lit → Lit
 flip (x ↦ b) = x ↦ not b
 
-either : ∀ ρ l → (SatL ρ l → ⊥) → SatL ρ (flip l)
-either ρ (x ↦ true)  n with ρ x
-... | true  = ⊥-elim (n refl)
-... | false = refl
-either ρ (x ↦ false) n with ρ x
-... | true  = refl
-... | false = ⊥-elim (n refl)
+data _⊎_ (A B : Set) : Set where
+  inj₁ : A → A ⊎ B
+  inj₂ : B → A ⊎ B
 
--- Whether ρ satisfies a literal is decidable.
-data Dec (A : Set) : Set where
-  yes : A → Dec A
-  no  : ¬ A → Dec A
+cmp : (a b : Bool) → (a ≡ not b) ⊎ (a ≡ b)
+cmp true  true  = inj₂ refl
+cmp false false = inj₂ refl
+cmp true  false = inj₁ refl
+cmp false true  = inj₁ refl
 
-satL? : ∀ ρ l → Dec (SatL ρ l)
-satL? ρ (x ↦ b) with ρ x | b
-... | true  | true  = yes refl
-... | false | false = yes refl
-... | true  | false = no (λ ())
-... | false | true  = no (λ ())
+extend : Lit → Assignment → Assignment
+extend l ρ x with x == var l
+... | true  = val l
+... | false = ρ x
+
+hit : ∀ l ρ x → (x == var l) ≡ true → extend l ρ x ≡ val l
+hit l ρ x e rewrite e = refl
+
+miss : ∀ l ρ x → (x == var l) ≡ false → extend l ρ x ≡ ρ x
+miss l ρ x e rewrite e = refl
+
+opposite : ∀ b → ¬ b ≡ not b
+opposite true  ()
+opposite false ()
+
+-- A clause is either already satisfied or leaves a residual clause.
+-- An upward map extends models. A downward map restricts models in
+-- which l already holds, so a failed branch really is impossible.
+data Residual (l : Lit) (C : Clause) : Set where
+  done : (∀ ρ → SatC (extend l ρ) C) → Residual l C
+  keep : (D : Clause) →
+         (∀ ρ → SatC ρ D → SatC (extend l ρ) C) →
+         (∀ ρ → SatL ρ l → SatC ρ C → SatC ρ D) → Residual l C
+
+reduce : ∀ l C → Residual l C
+reduce l [] = keep [] (λ ρ ()) (λ ρ p s → s)
+reduce l (k ∷ C) with var k == var l in v | cmp (val k) (val l) | reduce l C
+... | true | inj₂ same | _ = done λ ρ → here (trans (hit l ρ (var k) v) (sym same))
+... | _ | _ | done up = done λ ρ → there (up ρ)
+... | true | inj₁ diff | keep D up down = keep D (λ ρ s → there (up ρ s)) drop
+  where
+  drop : ∀ ρ → SatL ρ l → SatC ρ (k ∷ C) → SatC ρ D
+  drop ρ pl (there s) = down ρ pl s
+  drop ρ pl (here pk) = ⊥-elim (opposite (val l)
+    (trans (sym pl) (trans (sym (cong ρ (==-sound (var k) (var l) v))) (trans pk diff))))
+... | false | _ | keep D up down = keep (k ∷ D) lift lower
+  where
+  lift : ∀ ρ → SatC ρ (k ∷ D) → SatC (extend l ρ) (k ∷ C)
+  lift ρ (here p)  = here (trans (miss l ρ (var k) v) p)
+  lift ρ (there s) = there (up ρ s)
+
+  lower : ∀ ρ → SatL ρ l → SatC ρ (k ∷ C) → SatC ρ (k ∷ D)
+  lower ρ pl (here p)  = here p
+  lower ρ pl (there s) = there (down ρ pl s)
+
+data Simplified (l : Lit) (φ : CNF) : Set where
+  reduced : (ψ : CNF) →
+            (∀ ρ → SatF ρ ψ → SatF (extend l ρ) φ) →
+            (∀ ρ → SatL ρ l → SatF ρ φ → SatF ρ ψ) → Simplified l φ
+
+assign : ∀ l φ → Simplified l φ
+assign l [] = reduced [] (λ ρ _ → []) (λ ρ p _ → [])
+assign l (C ∷ φ) with reduce l C | assign l φ
+... | done sat | reduced ψ up down =
+  reduced ψ (λ ρ s → sat ρ ∷ up ρ s) (λ ρ p → λ { (c ∷ cs) → down ρ p cs })
+... | keep D f g | reduced ψ up down =
+  reduced (D ∷ ψ) (λ ρ → λ { (d ∷ ds) → f ρ d ∷ up ρ ds })
+                  (λ ρ p → λ { (c ∷ cs) → g ρ p c ∷ down ρ p cs })
 
 ------------------------------------------------------------------------
--- The solver
+-- DPLL gives priority to an empty clause, then to the first unit clause.
 
 data Result (φ : CNF) : Set where
-  sat         : (ρ : Assignment) → SatF ρ φ → Result φ
-  unsat       : Unsatisfiable φ → Result φ
+  sat : (ρ : Assignment) → SatF ρ φ → Result φ
+  unsat : Unsatisfiable φ → Result φ
   out-of-fuel : Result φ
 
--- An empty clause, anywhere, makes the formula unsatisfiable.
-find-empty : (φ : CNF) → Maybe ([] ∈ φ)
-find-empty []             = nothing
-find-empty ([] ∷ φ)       = just here
-find-empty ((k ∷ C) ∷ φ) with find-empty φ
-... | just i  = just (there i)
-... | nothing = nothing
+data Hint (φ : CNF) : Set where
+  conflict : Unsatisfiable φ → Hint φ
+  force : ∀ l → (∀ ρ → SatF ρ φ → SatL ρ l) → Hint φ
+  branch : Hint φ
 
-empty-unsat : ∀ {φ} → [] ∈ φ → Unsatisfiable φ
-empty-unsat i ρ s with all-∈ s i
-... | ()
+no-empty : ∀ {φ} → Unsatisfiable ([] ∷ φ)
+no-empty ρ (() ∷ _)
 
--- A unit clause forces its literal.
-find-unit : (φ : CNF) → Maybe (Σ Lit (λ l → (l ∷ []) ∈ φ))
-find-unit []                  = nothing
-find-unit ((l ∷ []) ∷ φ)      = just (l , here)
-find-unit ([] ∷ φ)            with find-unit φ
-... | just (l , i) = just (l , there i)
-... | nothing      = nothing
-find-unit ((k ∷ j ∷ C) ∷ φ)  with find-unit φ
-... | just (l , i) = just (l , there i)
-... | nothing      = nothing
+hint : ∀ φ → Hint φ
+hint [] = branch
+hint ([] ∷ φ) = conflict no-empty
+hint (C ∷ φ) with hint φ
+... | conflict u = conflict λ ρ → λ { (c ∷ cs) → u ρ cs }
+hint ((l ∷ []) ∷ φ) | _ = force l λ ρ → λ { (here p ∷ _) → p }
+hint (C ∷ φ) | force l f = force l λ ρ → λ { (c ∷ cs) → f ρ cs }
+hint (C ∷ φ) | branch = branch
 
-unit-forced : ∀ {ρ φ l} → (l ∷ []) ∈ φ → SatF ρ φ → SatL ρ l
-unit-forced i s with all-∈ s i
-... | here p = p
+-- On failure of the chosen literal, try its opposite only if the
+-- literal was not forced by a unit clause.
+Reject : CNF → Lit → Set
+Reject φ l = ∀ ρ → SatF ρ φ → ¬ SatL ρ l
 
--- Lift an answer for the simplified formula, once l is known to hold in
--- every model.
-lift-forced : ∀ φ l → (∀ ρ → SatF ρ φ → SatL ρ l) → Result (assign l φ) → Result φ
-lift-forced φ l f (sat ρ s)   = sat (extend l ρ) (assign-up ρ l φ s)
-lift-forced φ l f (unsat u)   = unsat (λ ρ s → u ρ (assign-down ρ l φ (f ρ s) s))
-lift-forced φ l f out-of-fuel = out-of-fuel
+both-fail : ∀ {φ} l → Reject φ l → Reject φ (flip l) → Unsatisfiable φ
+both-fail (x ↦ b) left right ρ s with cmp (ρ x) b
+... | inj₁ p = right ρ s p
+... | inj₂ p = left ρ s p
 
-dpll   : Nat → (φ : CNF) → Result φ
-split  : Nat → (φ : CNF) → Lit → Result φ
-split₂ : Nat → (φ : CNF) → (l : Lit) → Unsatisfiable (assign l φ) → Result φ
+dpll : Nat → ∀ φ → Result φ
+try : Nat → ∀ φ l → (Reject φ l → Result φ) → Result φ
 
-dpll n       []      = sat (λ _ → false) []
-dpll zero    (C ∷ φ) = out-of-fuel
-dpll (suc n) (C ∷ φ) with find-empty (C ∷ φ)
-... | just i  = unsat (empty-unsat i)
-... | nothing with find-unit (C ∷ φ)
-...   | just (l , i) =
-          lift-forced (C ∷ φ) l (λ ρ s → unit-forced i s) (dpll n (assign l (C ∷ φ)))
-...   | nothing with C
-...     | []    = out-of-fuel
-...     | k ∷ ks = split n ((k ∷ ks) ∷ φ) k
+dpll n [] = sat (λ _ → false) []
+dpll zero (C ∷ φ) = out-of-fuel
+dpll (suc n) ([] ∷ φ) = unsat no-empty
+dpll (suc n) φ@((k ∷ C) ∷ cs) with hint φ
+... | conflict u = unsat u
+... | force l f = try n φ l λ no → unsat λ ρ s → no ρ s (f ρ s)
+... | branch = try n φ k λ left →
+               try n φ (flip k) λ right →
+               unsat (both-fail k left right)
 
--- Branch on l: try l, and if that fails, its negation.
-split n φ l with dpll n (assign l φ)
-... | sat ρ s     = sat (extend l ρ) (assign-up ρ l φ s)
-... | out-of-fuel = out-of-fuel
-... | unsat u     = split₂ n φ l u
+try n φ l fail with assign l φ
+... | reduced ψ up down with dpll n ψ
+...   | sat ρ s = sat (extend l ρ) (up ρ s)
+...   | unsat u = fail λ ρ s p → u ρ (down ρ p s)
+...   | out-of-fuel = out-of-fuel
 
-split₂ n φ l u with dpll n (assign (flip l) φ)
-... | sat ρ s     = sat (extend (flip l) ρ) (assign-up ρ (flip l) φ s)
-... | out-of-fuel = out-of-fuel
-... | unsat u′    = unsat refute
-  where
-  refute : Unsatisfiable φ
-  refute ρ s with satL? ρ l
-  ... | yes p = u ρ (assign-down ρ l φ p s)
-  ... | no  n = u′ ρ (assign-down ρ (flip l) φ (either ρ l n) s)
+len : ∀ {A : Set} → List A → Nat
+len []       = 0
+len (_ ∷ xs) = suc (len xs)
 
 size : CNF → Nat
 size []      = 0
-size (C ∷ φ) = length C + size φ
-  where
-  length : Clause → Nat
-  length []      = 0
-  length (_ ∷ ks) = suc (length ks)
+size (C ∷ φ) = len C + size φ
 
 solve : (φ : CNF) → Result φ
 solve φ = dpll (suc (size φ)) φ
@@ -442,10 +364,6 @@ ents-∈ (p ∷ ps) (there i) = ents-∈ ps i
 
 own : ∀ E {e} → e ∈ E → Entailed E e
 own E {t ≐ u} i M h = all-∈ h i
-
-len : Rules → Nat
-len []      = 0
-len (_ ∷ R) = suc (len R)
 
 found : ∀ {a t b R} → a ≡ t → (t ≐ b) ∈ (a ≐ b) ∷ R
 found refl = here
@@ -604,16 +522,6 @@ tlits = tlits-from 0
 block-from : Nat → List Eqn → Assignment → Clause
 block-from i []       ρ₀ = []
 block-from i (_ ∷ as) ρ₀ = (i ↦ not (ρ₀ i)) ∷ block-from (suc i) as ρ₀
-
-data _⊎_ (A B : Set) : Set where
-  inj₁ : A → A ⊎ B
-  inj₂ : B → A ⊎ B
-
-cmp : (a b : Bool) → (a ≡ not b) ⊎ (a ≡ b)
-cmp true  true  = inj₂ refl
-cmp false false = inj₂ refl
-cmp true  false = inj₁ refl
-cmp false true  = inj₁ refl
 
 cong₂ : ∀ {A B C : Set} (f : A → B → C) {x y u v} → x ≡ y → u ≡ v → f x u ≡ f y v
 cong₂ f refl refl = refl
