@@ -1,0 +1,443 @@
+diff --git upstream/agda-oxide/semantics/core/unify/unify_conversion.ml matched/agda-oxide/semantics/core/unify/unify_conversion.ml
+index 553b04f..76ac791 100644
+--- upstream/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ matched/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -37,7 +37,7 @@ let rec unify engine st (mode @ local) level left right =
+                  as much ordinary work before the next probe. *)
+               let before = st.fuel in
+               p.after <- before - (start - before);
+-              Unify_spines.unify_lambdas engine st mode level a l b r;
++              Unify_spines.trial_lambdas engine st mode level a l b r;
+               let cost = before - st.fuel in
+               if cost >= 192 then (
+                 if Array.length p.lambdas = 0 then
+diff --git upstream/agda-oxide/semantics/core/unify/unify_faces.ml matched/agda-oxide/semantics/core/unify/unify_faces.ml
+index 2c38014..db976ae 100644
+--- upstream/agda-oxide/semantics/core/unify/unify_faces.ml
++++ matched/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -284,6 +284,7 @@ let projected_face st names level map value =
+    than quoting the operand. Wait 8,192 further steps after the capture
+    threshold and retain the ordinary path outside conversion scopes. *)
+ let expensive_face st =
++  Eval.taint_prefix st;
+   st.Term.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
+
+ (* A quoted Glue side can expose the entire split as syntax. A literal
+diff --git upstream/agda-oxide/semantics/core/unify/unify_metavariables.ml matched/agda-oxide/semantics/core/unify/unify_metavariables.ml
+index cba684c..5eb1d2b 100644
+--- upstream/agda-oxide/semantics/core/unify/unify_metavariables.ml
++++ matched/agda-oxide/semantics/core/unify/unify_metavariables.ml
+@@ -1,3 +1,4 @@
++let cutoff = int_of_string (Option.value ~default:"-1" (Sys.getenv_opt "CUT"))
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -46,6 +47,10 @@ let install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
++  if st.solved = cutoff && st.meta_count = 68888 && st.origin = 11459 then (
++    Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed) st.fuel meta;
++    Term.charge st (st.fuel + 1));
+   true
+
+ (* A generalizable variable is an explicit parameter of the eventual
+diff --git upstream/agda-oxide/semantics/core/unify/unify_projected_systems.ml matched/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+index 9bec16b..afebec3 100644
+--- upstream/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ matched/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -400,9 +400,23 @@ and unify_glue engine st (mode @ local) level names left right =
+                   match Unify_faces.glue_field st names level map value with
+                   | This result -> result
+                   | Null ->
+-                      Eval.apply st
++                      let ordinary () = Eval.apply st
+                         (substitute_faces st names level map value)
+-                        (Term.VDef (Term.erased, []))
++                        (Term.VDef (Term.erased, [])) in
++                      match mode,map with
++                      | Unify_spines.Inspect p,[k,point] when p.path_depth=st.depth &&
++                          p.vote<>Unify_spines.Residual.Drop && k=level-1 && st.watch=Term.Idle &&
++                          st.prefix_watch=Term.Idle && Eval.can_reuse_opening st &&
++                          Unify_faces.expensive_face st -> (
++                          match p.reads with
++                          | Null -> ordinary ()
++                          | This owner ->
++                            match Unify_faces.projected_face st names level map value with
++                            | Null -> ordinary ()
++                            | This projected ->
++                              Unify_spines.apply_projected owner st level point
++                                (Unify_faces.face_environment names level map) projected)
++                      | _ -> ordinary ()
+                 in
+                 engine.Unify_spines.unify st mode level (at side) (at side');
+                 engine.Unify_spines.unify st mode level (at equiv) (at equiv');
+diff --git upstream/agda-oxide/semantics/core/unify/unify_spines.ml matched/agda-oxide/semantics/core/unify/unify_spines.ml
+index 5f173f9..9ae804b 100644
+--- upstream/agda-oxide/semantics/core/unify/unify_spines.ml
++++ matched/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -1,3 +1,124 @@
++module Residual = Eval_jit.Admission.Residual
++let number name default = Option.fold ~none:default ~some:int_of_string (Sys.getenv_opt name)
++let policy =
++  Option.get (Residual.price ~width:(number "WIDTH" 1024)
++    ~saving_per_hit:(number "SAVING" 5) ~extra_per_miss:1
++    ~setup:(number "SETUP" 32))
++let adopted = Atomic.make 0
++let dropped = Atomic.make 0
++module Opening = Eval_jit.Glue_opening
++let left_mode = Sys.getenv_opt "LEFT"
++let attached = match left_mode with None | Some "off" -> false | _ -> true
++let local_trial = Sys.getenv_opt "LOCAL" = Some "1"
++let verify_open = left_mode = Some "audit"
++let count_open = verify_open || left_mode = Some "count"
++let site_starts = Atomic.make 0
++let reached = Atomic.make 0
++let selected = Atomic.make 0
++let installed = Atomic.make 0
++let hits = Atomic.make 0
++let checked = Atomic.make 0
++let heavy = Atomic.make 0
++let ticks = Atomic.make 0
++let pair = Sys.getenv_opt "PAIR" = Some "1"
++let wide = Sys.getenv_opt "WIDE" = Some "1"
++let face_tries = Atomic.make 0
++let produced = Atomic.make 0
++let repeated = Atomic.make 0
++let paired = Atomic.make 0
++let () = if count_open then at_exit (fun () ->
++  Printf.eprintf "right %d %d %d %d\n%!"
++    (Atomic.get face_tries) (Atomic.get produced)
++    (Atomic.get repeated) (Atomic.get paired))
++let () = if count_open then at_exit (fun () ->
++  Printf.eprintf "left %d %d %d %d %d %d %d %d %d %d\n%!"
++    (Atomic.get site_starts) (Atomic.get reached) (Atomic.get selected)
++    (Atomic.get installed) (Atomic.get hits) (Atomic.get checked)
++    (Atomic.get heavy) (Atomic.get ticks) (Atomic.get adopted) (Atomic.get dropped))
++let shadow (st:Term.t) =
++  let s = st.scope in
++  let bounds = Option.map (fun (k,v) -> (Array.copy k, Array.copy v)) s.bounds in
++  {st with evaluation=Term.fresh_evaluation_cache st.evaluation; trace=Null;
++    history=Null; watch=Term.Tainted;
++    scope={s with bounds; lines=Array.copy s.lines; captures=Array.copy s.captures;
++                  nonvariant=Array.copy s.nonvariant}}
++module Readback = Eval_jit.Glue_readback
++let use_paths = Sys.getenv_opt "PATHS" = Some "on"
++let use_read = Sys.getenv_opt "READBACK" = Some "on"
++let projected_count=Atomic.make 0
++let compiled=Atomic.make 0
++let quoted=Atomic.make 0
++let read_steps=Atomic.make 0
++let replayed=Atomic.make 0
++let () = if count_open then at_exit (fun () ->
++  Printf.eprintf "readback %d %d %d %d %d\n%!" (Atomic.get projected_count)
++    (Atomic.get compiled) (Atomic.get quoted) (Atomic.get read_steps) (Atomic.get replayed))
++let observe_read (st:Term.t) level value =
++  let reset () =
++    st.prefix_watch <- Term.Idle;
++    st.depth_mark <- st.max_depth in
++  st.prefix_watch <- Term.Watching;
++  st.depth_mark <- st.depth;
++  let q=try Eval.quote st level value with e -> reset (); raise e in
++      let peak=if st.prefix_watch=Term.Watching &&
++          st.max_depth - st.depth_mark >= 256 then st.depth_mark + 256 else -1 in
++      reset ();
++      if count_open then Atomic.incr compiled;
++      #(q,peak)
++
++let apply_projected owner (st:Term.t) level point env projected =
++  let copy=if verify_open then This(shadow st) else Null in
++  let start=st.fuel in
++  let #(r,hit)=Readback.apply owner st ~level ~point ~env ~projected ~observe:observe_read in
++  if count_open then (
++    Atomic.incr projected_count;
++    if hit then (
++      Atomic.incr quoted;
++      ignore(Atomic.fetch_and_add read_steps (start-st.fuel))));
++  (match copy with
++   | This check when hit ->
++       let q=Eval.quote check level projected in
++       let expected=Eval.apply check (Eval.eval check env q) (Term.VDef(Term.erased,[])) in
++       if check.fuel <> st.fuel || check.depth <> st.depth ||
++          check.scope.line_count <> st.scope.line_count ||
++          check.solved<>st.solved || check.postponed!=st.postponed ||
++          check.meta_count<>st.meta_count || Stdlib.compare expected r <> 0 then
++         failwith "divergent projected readback";
++       Atomic.incr replayed
++   | _ -> ());
++  r
++
++let open_rhs st plan fresh right =
++  if count_open then Atomic.incr face_tries;
++  let copy = if verify_open then This (shadow st) else Null in
++  let result = Opening.open_right plan st ~fresh ~right in
++  (match result with
++  | Null -> ()
++  | This y ->
++      if count_open then Atomic.incr produced;
++      match copy with
++      | Null -> ()
++      | This check ->
++          let expected = Eval.instantiate check right fresh in
++          if check.fuel <> st.fuel || check.depth <> st.depth ||
++             check.scope.line_count <> st.scope.line_count ||
++             check.solved <> st.solved || check.postponed != st.postponed ||
++             check.meta_count <> st.meta_count || Stdlib.compare expected y <> 0 then
++            failwith "divergent right Glue opening";
++          Atomic.incr repeated);
++  result
++module Prefix = Eval_jit.Transport_prefix
++
++let prefixes = Atomic.make false
++let count_prefixes = Atomic.make false
++let audit = Atomic.make false
++let owners = Atomic.make 0
++let skipped = Atomic.make 0
++let attempts = Atomic.make 0
++let reused = Atomic.make 0
++let prefix_ticks = Atomic.make 0
++let compared = Atomic.make 0
++
+ type lambda_read = {
+   cost : int;
+   mutable holds : int;
+@@ -21,6 +142,15 @@ type comparison =
+       mutable spine_shift : int;
+       mutable after : int;
+       mutable lambdas : lambda_read or_null array;
++      mutable prefix : Prefix.t or_null;
++      mutable warmup : Prefix.Warmup.t;
++      mutable path_depth : int;
++      mutable paths : Opening.paths or_null;
++      mutable reads : Readback.t or_null;
++      mutable opening : Opening.t or_null;
++      mutable clock : Residual.t or_null;
++      mutable vote : Residual.decision;
++      mutable started : bool;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -28,15 +158,9 @@ type comparison =
+    backoff independent of the admission cost. *)
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_
+-    Inspect
+-      {
+-        replay = false;
+-        spine_delay = 0;
+-        spine_shift = 0;
+-        after = st.fuel - 4096;
+-        lambdas = [||];
+-      }
++    exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++                       prefix = Null; warmup = Prefix.Warmup.cold;
++                       paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -531,6 +655,100 @@ let same_field_transport engine st level left right =
+       equal
+   | _ -> false
+
++let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
++  let fresh =
++    if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
++    else Term.VRigid (level, [])
++  in
++  let ordinary () =
++    engine.unify st mode (level + 1)
++      (Eval.instantiate st left fresh)
++      (Eval.instantiate st right fresh)
++  in
++  match mode with
++  | Inspect p when (wide || Opening.candidate ~left ~right) && attached && st.fuel <= p.after
++                   && p.vote <> Residual.Drop ->
++      if count_open then (
++        Atomic.incr reached;
++        if not p.started then (p.started <- true; Atomic.incr site_starts));
++      let ticket =
++        if not local_trial || p.vote <> Residual.Observe then Null
++        else (
++          let meter = match p.clock with
++            | This t -> t
++            | Null -> let t = Residual.create policy in p.clock <- This t; t in
++          let ticket = Residual.enter meter in
++          p.vote <- Residual.decision ticket;
++          if count_open then (match p.vote with
++            | Keep -> Atomic.incr adopted | Drop -> Atomic.incr dropped | _ -> ());
++          This ticket)
++      in
++      let meter = p.clock in
++      let rhs =
++        match p.opening with
++        | This plan when pair && p.vote <> Residual.Drop
++            && st.watch = Term.Idle && st.prefix_watch = Term.Idle ->
++            open_rhs st plan fresh right
++        | _ -> Null
++      in
++      let y = match rhs with
++        | This y -> y
++        | Null -> Eval.instantiate st right fresh
++      in
++      let candidate = match left.Term.body,y with
++        | Term.App(Term.Var _,_),Term.VDef(h,[_;_;_;_;_;_])
++          when h>=0 && h<st.global_count && p.vote<>Residual.Drop &&
++            st.watch=Term.Idle && st.prefix_watch=Term.Idle -> (
++            match st.globals.(h).definition with
++            | Term.Primitive(Term.Kan(Term.Glue_type _,_)) -> true
++            | _ -> false)
++        | _ -> false in
++      if candidate then (
++        if count_open then Atomic.incr selected;
++        let copy = if verify_open then This (shadow st) else Null in
++        let before=st.fuel in
++        let result = match p.opening with
++          | Null -> Null | This guard -> Opening.run_with_paths p.paths guard st ~fresh ~left ~right:y in
++        match result with
++        | This x ->
++            if count_open then (
++              Atomic.incr hits;
++              (match rhs with This _ -> Atomic.incr paired | Null -> ());
++              ignore (Atomic.fetch_and_add ticks (before-st.fuel));
++              if before-st.fuel>=128 then Atomic.incr heavy);
++            (match copy with
++            | Null -> ()
++            | This check ->
++                let expected=Eval.instantiate check left fresh in
++                if check.fuel<>st.fuel || check.depth<>st.depth ||
++                   check.scope.line_count<>st.scope.line_count ||
++                   check.solved<>st.solved || check.postponed!=st.postponed ||
++                   check.meta_count<>st.meta_count || Stdlib.compare expected x <> 0 then
++                  failwith "divergent Glue opening";
++                Atomic.incr checked);
++            let previous=p.path_depth in
++            if use_read then (
++              p.path_depth<-st.depth+1;
++              if p.reads=Null then p.reads<-This(Readback.create st));
++            engine.unify st mode (level+1) x y;
++            p.path_depth<-previous;
++            (match meter,ticket with
++            | This m, This k -> Residual.credit m k
++            | _ -> ())
++        | Null ->
++            let opened=Eval.instantiate st left fresh in
++            let previous=p.prefix in
++            engine.unify st mode (level+1) opened y;
++            if previous==p.prefix && p.vote<>Residual.Drop then (
++              match Opening.observe st ~left ~opened ~right:y with
++              | This guard ->
++                  if count_open then Atomic.incr installed;
++                  if use_paths && p.paths=Null then p.paths<-This(Opening.paths ());
++                  p.opening<-This guard
++              | Null -> ()))
++      else engine.unify st mode (level+1) (Eval.instantiate st left fresh) y
++  | _ -> ordinary () [@nontail]
++
+ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+     (b : Term.binder) right =
+   let fresh =
+@@ -566,17 +784,91 @@ let rec unify_transport engine st (mode @ local) level projections left right =
+       let base' = Eval.force_operand st base' in
+       let face' = Eval.force_operand st face' in
+       let u' = Eval.force_operand st u' in
+-      engine.unify st mode level u u';
+-      if
+-        not
+-          (family == family'
+-          || (not (x.Term.irrelevant || y.Term.irrelevant))
+-             && x.erased = y.erased
+-             && x.visibility = y.visibility
+-             && st.Term.depth < st.max_depth
+-             && Unify_faces.same_transport_line st level
+-                  ~nested:(projections >= 2) l r)
+-      then engine.unify st mode level family family';
++      let ordinary () =
++        engine.unify st mode level u u';
++        if
++          not
++            (family == family'
++            || (not (x.Term.irrelevant || y.Term.irrelevant))
++               && x.erased = y.erased
++               && x.visibility = y.visibility
++               && st.Term.depth < st.max_depth
++               && Unify_faces.same_transport_line st level ~nested:(projections >= 2) l r)
++        then engine.unify st mode level family family'
++      in
++      (match mode with
++      | Inspect p when projections = 0 && st.fuel <= p.after
++                      && st.prefix_watch = Term.Idle && st.watch = Term.Idle
++                      && Atomic.get prefixes
++                      && Eval.can_reuse_opening st ->
++          if not (Prefix.Warmup.ready p.warmup) then (
++            let start = st.fuel in
++            (* Block nested prefix samples without watching depth, retaining
++               keys or changing the independent Glue observer. *)
++            st.prefix_watch <- Term.Tainted;
++            match ordinary () with
++            | () ->
++                st.prefix_watch <- Term.Idle;
++                p.warmup <- Prefix.Warmup.completed p.warmup ~ticks:(start - st.fuel);
++                if Atomic.get count_prefixes then Atomic.incr skipped
++            | exception error ->
++                st.prefix_watch <- Term.Idle;
++                p.warmup <- Prefix.Warmup.cold;
++                raise error)
++          else
++          let t =
++            match p.prefix with
++            | This t -> t
++            | Null ->
++                if Atomic.get count_prefixes then Atomic.incr owners;
++                let t = Prefix.create st in
++                p.paths<-Null; p.reads<-Null; p.path_depth<-0; p.opening<-Null; p.clock<-Null; p.started<-false; p.vote<-Residual.Observe;
++                p.prefix <- This t;
++                t
++          in
++          let observe () =
++            st.prefix_watch <- Term.Watching;
++            st.depth_mark <- st.depth;
++            match ordinary () with
++            | () ->
++                (* These three depth-limited walks can use up to 256
++                   recursive layers without calling Term.enter. *)
++                let peak =
++                  if st.prefix_watch = Term.Watching
++                     && st.max_depth - st.depth_mark >= 256
++                  then st.depth_mark + 256
++                  else -1
++                in
++                st.prefix_watch <- Term.Idle;
++                st.depth_mark <- st.max_depth;
++                peak
++            | exception error ->
++                st.prefix_watch <- Term.Idle;
++                st.depth_mark <- st.max_depth;
++                raise error
++          in
++          let start = st.fuel in
++          let hit =
++            Prefix.read t st ~level ~left_family:family ~right_family:family'
++              ~left_level:u ~right_level:u' observe
++          in
++          if Atomic.get count_prefixes then (
++            Atomic.incr attempts;
++            if hit then (
++              Atomic.incr reused;
++              ignore (Atomic.fetch_and_add prefix_ticks (start - st.fuel));
++              if Atomic.get audit then (
++                let fuel = st.fuel and depth = st.depth and replay = p.replay in
++                let solved = st.solved and pending = st.postponed in
++                let threshold = st.scope.capture_after in
++                st.fuel <- start;
++                let peak = observe () in
++                if st.fuel <> fuel || st.depth <> depth || p.replay <> replay
++                   || st.solved <> solved || st.postponed != pending
++                   || peak < depth || threshold <> st.scope.capture_after
++                then failwith "mismatch on transport prefix inspection";
++                Atomic.incr compared)))
++      | _ -> ordinary ());
+       engine.unify st mode level face face';
+       engine.unify st mode level base base'
+   | _ -> engine.unify_spine st mode level left right

@@ -42,7 +42,8 @@ boundary. They do not implement CertificateEval.
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
-| Open a path against a rigid Glue face | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One syntax plan per active inspection |
+| Open a path against a rigid Glue face | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One opening and up to two path functions per inspection |
+| Reuse the quoted body of a projected face | [`Glue_readback`](#read-back-a-projected-face) | Four slots per inspection with weak references to the inputs |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
@@ -410,6 +411,59 @@ even when both openings succeed. A decision to drop bypasses both.
 The [right-side model](glue_opening.agda) checks spine order and fuel
 for an arbitrary base and comparison. The experiment keeps the
 installed checker independent of EvalJIT.
+
+### Apply a partial path to the current point
+
+An opening can yield different partially applied functions. The caller
+can give `run_with_paths` a single `Glue_opening.paths ()` for the
+inspection. Share it across replacements of the opening, within the
+same earlier rules. Passing `Null` leaves path application with the
+ordinary evaluator.
+
+After a successful application returning Glue, keep at most one target
+for an identity consumer and one for a projection. Check the current
+function, case tree and consumer again. Bind at most 32 ready arguments
+directly from the spine and supply the current point last. A guard
+failure resumes at path application with the path already evaluated.
+
+For an identity, run the leaf as usual. For a projection of a saturated
+two-field constructor with no demand sites, run the second and first
+operands in that order and return the requested field. This saves the
+pair and its immediate elimination. Both operands, their exceptions,
+and bound searches remain live. Revisit this rule if constructor
+arguments can be suspended. The [tests](glue_opening_test.ml) vary
+inputs, projection, demand sites, case tree, fuel and depth.
+
+### Read back a projected face
+
+After a left hit, let conversion check the prefix and choose the face
+as usual. A driver can use [`Glue_readback`](glue_readback.mli) where
+the kernel would quote a projected branch, evaluate it in an endpoint
+environment, and apply it to erased evidence.
+
+1. Own one table in that read-only inspection. Select one slot by
+   endpoint and field. Require the current fresh variable at the
+   expected level, the same branch code, projection and four live
+   captures. Inspect cells with `Eval.peek_operand`. A cleared weak
+   reference is a miss.
+2. On a miss the observer performs ordinary quotation once. Veto
+   recording on any effect, external dependency or unknown depth.
+   Publish a lambda body only after the application returns. Limit the
+   source and residual bodies to 256 nodes each, counting open levels
+   on binders. Limit the observed quotation to 64 steps.
+3. On a hit check the remaining depth and fuel, charge the original
+   quotation and instantiate the residual body in the **current**
+   environment. The caller compares both endpoint images in the
+   original mode, including any request to replay with solving enabled.
+   Discard the table on rollback, an inspection or rule change, or a
+   change to globals or solutions.
+
+The [model](glue_readback.agda) assumes a valid observation and proves
+resumption and projection under those premises. The [tests](glue_readback_test.ml)
+exercise the guards, collection and resource exits. In the
+[Woset experiment](../../../.x/bench/history/2026_12_15_glue_path/README.md)
+these two options are independent. Only the existing left opening
+earns residual credit.
 
 ## Price the work left by earlier versions
 

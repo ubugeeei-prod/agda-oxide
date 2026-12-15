@@ -1,0 +1,57 @@
+diff --git original_views/agda-oxide/semantics/core/unify/unify_projected_systems.ml resume/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+index afebec3..47a5f97 100644
+--- original_views/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ resume/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -69,14 +69,17 @@ and substitute_faces st names level map value =
+       else
+         match Unify_faces.projected_face st names level map value with
+         | This projected -> read projected
+-        | Null -> (
+-            let branch = Unify_faces.face_branch st names level map value in
+-            match
+-              Unify_faces.restrict_face_operand st ~nested:false names level map
+-                branch
+-            with
+-            | Some restricted -> restricted
+-            | None -> read branch))
++        | Null -> substitute_branch st names level map value)
++
++(* Resume after selection even on a miss. A suspended system would
++   already have been observed by projected_face. *)
++and substitute_branch st names level map value =
++  let branch = Unify_faces.face_branch st names level map value in
++  match Unify_faces.restrict_face_operand st ~nested:false names level map branch with
++  | Some restricted -> restricted
++  | None ->
++      let env = Unify_faces.face_environment names level map in
++      Eval.eval st env (Eval.quote st level branch)
+
+ (* Agda maps a split on a higher inductive type over composition.
+    Require the last argument to be the scrutinee, with no refinement
+@@ -412,7 +415,9 @@ and unify_glue engine st (mode @ local) level names left right =
+                           | Null -> ordinary ()
+                           | This owner ->
+                             match Unify_faces.projected_face st names level map value with
+-                            | Null -> ordinary ()
++                            | Null ->
++                                Eval.apply st (substitute_branch st names level map value)
++                                  (Term.VDef (Term.erased, []))
+                             | This projected ->
+                               Unify_spines.apply_projected owner st level point
+                                 (Unify_faces.face_environment names level map) projected)
+diff --git original_views/agda-oxide/semantics/core/unify/unify_spines.ml resume/agda-oxide/semantics/core/unify/unify_spines.ml
+index 9ae804b..555e80a 100644
+--- original_views/agda-oxide/semantics/core/unify/unify_spines.ml
++++ resume/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -730,8 +730,9 @@ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (
+             if use_read then (
+               p.path_depth<-st.depth+1;
+               if p.reads=Null then p.reads<-This(Readback.create st));
+-            engine.unify st mode (level+1) x y;
+-            p.path_depth<-previous;
++            (match engine.unify st mode (level+1) x y with
++            | () -> p.path_depth<-previous
++            | exception exn -> p.path_depth<-previous; raise exn);
+             (match meter,ticket with
+             | This m, This k -> Residual.credit m k
+             | _ -> ())

@@ -1,0 +1,434 @@
+diff --git upstream/agda-oxide/bin/ag2o.ml matched/agda-oxide/bin/ag2o.ml
+index a1e6799..e9e30f2 100644
+--- upstream/agda-oxide/bin/ag2o.ml
++++ matched/agda-oxide/bin/ag2o.ml
+@@ -1 +1,3 @@
+-let () = Agx.main ()
++let () =
++  Eval_trial.setup ();
++  Agx.main ()
+diff --git upstream/agda-oxide/bin/dune matched/agda-oxide/bin/dune
+index e39bb88..7424728 100644
+--- upstream/agda-oxide/bin/dune
++++ matched/agda-oxide/bin/dune
+@@ -39,10 +39,14 @@
+  (name ag2o)
+  (public_name ag2o)
+  (package agx)
+- (modules ag2o agx)
++ (modules ag2o agx eval_trial)
+  (modes native)
+  (libraries
+   agx_cli
++  agx-semantics.term
++  agx-semantics.eval
++  agx-jit.eval
++  agx-semantics.unify
+   agx-text-build
+   agx-syntax.agda_lib
+   agx-text-source
+diff --git matched/agda-oxide/bin/eval_trial.ml matched/agda-oxide/bin/eval_trial.ml
+new file mode 100644
+index 0000000..80af066
+--- /dev/null
++++ matched/agda-oxide/bin/eval_trial.ml
+@@ -0,0 +1,125 @@
++module Glue = Eval_jit.Glue
++
++type Term.trace += Active of Glue.t
++
++let calls = Atomic.make 0
++let installed = Atomic.make 0
++let hits = Atomic.make 0
++let tainted = Atomic.make 0
++let checked = Atomic.make 0
++let credited = Atomic.make 0
++let steps = Atomic.make 0
++let increment x = Atomic.incr x
++let profile_depth = Atomic.make false
++let verify = Atomic.make false
++
++let snapshot (st:Term.t) =
++  let scope = st.scope in
++  let bounds =
++    Option.map
++      (fun (keys, levels) -> (Array.copy keys, Array.copy levels))
++      scope.bounds
++  in
++  {
++    st with
++    trace = Null;
++    evaluation = Term.fresh_evaluation_cache st.evaluation;
++    scope = { scope with bounds; lines = Array.copy scope.lines };
++  }
++
++let compare (st:Term.t) transport names size family base moved (original:Term.t) =
++  let fuel = original.fuel in
++  let line =
++    Eval.force original (Eval.apply original family (Term.VRigid (size, [])))
++  in
++  ignore (Atomic.fetch_and_add credited (fuel - original.fuel));
++  match Eval.transport_line original names size line with
++  | `Glue (kit, la, lt, a, side, equiv) ->
++      Term.enter original;
++      let expected =
++        Eval.transport_glue original transport names size kit family la lt a
++          side equiv base
++      in
++      original.depth <- original.depth - 1;
++      if
++        st.fuel <> original.fuel || st.depth <> original.depth
++        || moved <> expected
++      then failwith "mismatch on live Glue reduction";
++      increment checked
++  | _ -> failwith "not an endpoint Glue line"
++
++let open_zero : _ @ portable =
++ fun (st:Term.t) transport names size family base ->
++  let plan =
++    match st.trace with
++    | This (Active p) -> p
++    | _ ->
++        let p = Glue.create () in
++        st.trace <- This (Active p);
++        p
++  in
++  increment calls;
++  let start = st.fuel in
++  let before = if Atomic.get verify then Some (snapshot st) else None in
++  match Glue.run plan st ~transport ~names ~size ~family ~base with
++  | This moved ->
++      Option.iter (compare st transport names size family base moved) before;
++      increment hits;
++      ignore (Atomic.fetch_and_add steps (start - st.fuel));
++      #(true, moved)
++  | Null ->
++      let peak_depth =
++        if Atomic.get profile_depth then (
++          st.depth_mark <- st.depth;
++          Some (fun () -> st.depth_mark))
++        else None
++      in
++      st.watch <- Term.Watching;
++      let stable () =
++        if st.watch = Term.Watching then true
++        else (
++          increment tainted;
++          false)
++      in
++      let line =
++        try
++          let #(ok, line) =
++            Glue.observe ?peak_depth plan st ~transport ~names ~size ~family ~stable
++          in
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          if ok then increment installed;
++          line
++        with exn ->
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          raise exn
++      in
++      #(false, line)
++
++let setup () =
++  let trial = Sys.getenv "TRIAL" in
++  let verify_prefix = trial = "verify" || trial = "check" in
++  let count = verify_prefix || trial = "count" in
++  Atomic.set Unify.prefixes (trial = "peak" || count);
++  Atomic.set Unify.audit verify_prefix;
++  Atomic.set Unify.count_prefixes count;
++  Atomic.set profile_depth (trial = "peak" || trial = "glue" || count);
++  Atomic.set verify (trial = "verify");
++  (match trial with
++  | "off" -> ()
++  | "check" | "count" | "verify" | "peak" | "glue" | "plan" ->
++      Atomic.set Eval.workload (Some { Eval.open_zero })
++  | _ -> invalid_arg "TRIAL");
++  at_exit (fun () ->
++      if count then
++        Printf.eprintf "gate %d %d\n%!"
++          (Atomic.get Unify.skipped) (Atomic.get Unify.owners);
++      if count then
++        Printf.eprintf "prefix %d %d %d %d\n%!"
++          (Atomic.get Unify.attempts) (Atomic.get Unify.reused)
++          (Atomic.get Unify.prefix_ticks) (Atomic.get Unify.compared);
++      Printf.eprintf "stats %s %d %d %d %d %d %d %d %.0f\n%!" trial
++        (Atomic.get calls) (Atomic.get installed) (Atomic.get hits)
++        (Atomic.get tainted) (Atomic.get steps) (Atomic.get checked)
++        (Atomic.get credited) (Gc.allocated_bytes ()))
+diff --git upstream/agda-oxide/semantics/core/dune matched/agda-oxide/semantics/core/dune
+index 0edb18b..a0270c2 100644
+--- upstream/agda-oxide/semantics/core/dune
++++ matched/agda-oxide/semantics/core/dune
+@@ -76,7 +76,7 @@
+   unify_spines
+   unify_trials
+   unify_variance)
+- (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
++ (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename agx-jit.eval)
+  (ocamlopt_flags
+   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+diff --git upstream/agda-oxide/semantics/core/eval/eval_clauses.ml matched/agda-oxide/semantics/core/eval/eval_clauses.ml
+index fd0cfa6..ddf4352 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ matched/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -75,6 +75,7 @@ and run (engine : Eval_operands.engine) st id tree env size arguments all =
+       (match (input, scrutinee) with
+       | Term.VFlex _, Term.VFlex _
+         when input != scrutinee && Eval_limits.can_reuse_opening st ->
++          Eval_operands.taint st;
+           st.scope.flexible_scrutinee <- This input
+       | _ -> ());
+       (* A higher inductive split observes the point of a transported
+diff --git upstream/agda-oxide/semantics/core/eval/eval_deferred.ml matched/agda-oxide/semantics/core/eval/eval_deferred.ml
+index b0f36d7..c6e1f44 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_deferred.ml
++++ matched/agda-oxide/semantics/core/eval/eval_deferred.ml
+@@ -139,6 +139,7 @@ let[@inline never] find_demand_sites st global =
+   match global.Term.definition with
+   | Term.Function { Term.tree = Some tree; _ } ->
+       let present = demand_sites_in st tree in
++      Eval_operands.taint st;
+       global.demand_sites <-
+         (if present then Term.Sites_present else Term.Sites_absent);
+       present
+diff --git upstream/agda-oxide/semantics/core/eval/eval_fields.ml matched/agda-oxide/semantics/core/eval/eval_fields.ml
+index 38232fc..f0cb36d 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_fields.ml
++++ matched/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -294,7 +294,21 @@ and remember_line st family size line =
+       | _ -> ())
+   | _ -> ()
+
++and lookup_record_line st family =
++  let cache = st.Term.scope in
++  let rec find i =
++    if i < 0 then #(false, 0, family)
++    else
++      match cache.Term.lines.(i) with
++      | Some (original, size, line) when original == family ->
++          Term.tick st;
++          #(true, size, line)
++      | _ -> find (i - 1)
++  in
++  find (min (Array.length cache.lines) cache.line_count - 1)
++
+ and open_record_line (engine : Eval_operands.engine) st family =
++  Eval_operands.taint st;
+   let open_line () =
+     let size = Eval_limits.transport_bound engine st family in
+     let line =
+@@ -303,18 +317,9 @@ and open_record_line (engine : Eval_operands.engine) st family =
+     remember_line st family size line;
+     #(size, line)
+   in
+-  let cache = st.Term.scope in
+   if Eval_limits.can_reuse_opening st then
+-    let rec find i =
+-      if i < 0 then open_line ()
+-      else
+-        match cache.Term.lines.(i) with
+-        | Some (original, size, line) when original == family ->
+-            Term.tick st;
+-            #(size, line)
+-        | _ -> find (i - 1)
+-    in
+-    find (min (Array.length cache.lines) cache.line_count - 1)
++    let #(found, size, line) = lookup_record_line st family in
++    if found then #(size, line) else open_line ()
+   else open_line ()
+
+ (* Transport the second component of a dependent pair at empty extent.
+diff --git upstream/agda-oxide/semantics/core/eval/eval_limits.ml matched/agda-oxide/semantics/core/eval/eval_limits.ml
+index a5a46ef..843d969 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_limits.ml
++++ matched/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -59,6 +59,8 @@ let with_record_lines st (check @ local) =
+     (* Only large comparisons justify inspecting captured graphs. *)
+     cache.capture_after <- st.fuel - 4096;
+     let clear () =
++      st.trace <- Null;
++      st.watch <- Term.Idle;
+       cache.opening_at <- -1;
+       cache.bounds_at <- -1;
+       cache.capture_after <- -1;
+@@ -138,6 +140,7 @@ and transport_bound (engine : Eval_operands.engine) st family =
+   variable_bound engine st live family
+
+ and variable_bound (engine : Eval_operands.engine) st live value =
++  Eval_operands.taint st;
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+      computed from zero, never the maximum of preceding siblings. *)
+diff --git upstream/agda-oxide/semantics/core/eval/eval_operands.ml matched/agda-oxide/semantics/core/eval/eval_operands.ml
+index 507447c..77ff650 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_operands.ml
++++ matched/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,3 +1,16 @@
++type observer = {
++  open_zero : Term.t -> int -> Term.kan_names -> int -> Term.value ->
++              Term.value -> #(bool * Term.value) @@ portable;
++}
++
++let workload = Atomic.make (None : observer option)
++let taint_prefix st =
++  if st.Term.prefix_watch = Term.Watching then st.prefix_watch <- Term.Tainted
++
++let taint st =
++  taint_prefix st;
++  if st.Term.watch == Term.Watching then st.watch <- Term.Tainted
++
+ (* Fields pushed onto an environment, first field outermost, as [fields @
+    env] would place them. *)
+ let[@tail_mod_cons] rec push_fields fields env =
+diff --git upstream/agda-oxide/semantics/core/eval/eval_sealed.ml matched/agda-oxide/semantics/core/eval/eval_sealed.ml
+index 1f551ed..a3bdd51 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_sealed.ml
++++ matched/agda-oxide/semantics/core/eval/eval_sealed.ml
+@@ -42,10 +42,11 @@ let family_target st cache id tree = function
+             info.Term.datatype <> data
+             || (info.ordinal <> 0 && info.ordinal <> 1)
+           then -1
+-          else
++          else (
++            Eval_operands.taint st;
+             match family_plan cache id tree with
+             | Some plan -> select_family cache plan no yes (info.ordinal = 1)
+-            | None -> -1)
++            | None -> -1))
+       | _ -> -1)
+   | _ -> -1
+
+diff --git upstream/agda-oxide/semantics/core/eval/eval_transport.ml matched/agda-oxide/semantics/core/eval/eval_transport.ml
+index 85d06aa..57fe74c 100644
+--- upstream/agda-oxide/semantics/core/eval/eval_transport.ml
++++ matched/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -63,7 +63,27 @@ and transport_open_line (engine : Eval_operands.engine) st id names ~level
+     ~source ~family ~face ~base ~rest arguments =
+   (* No live rigid variable of [family] is at [size] or above. Quotation at
+      [size + 1] abstracts the fresh interval variable introduced here. *)
+-  let #(size, line) = engine.open_record_line st family in
++            let ordinary () =
++            let #(size, line) = engine.open_record_line st family in
++            #(false, size, line)
++          in
++          let #(moved, size, line) =
++            match family with
++            | Term.VLam (_, {body=Term.App (Term.Var _, Term.App (_, Term.Var 0)); _})
++              when st.watch == Term.Idle && rest = [] && Eval_limits.can_reuse_opening st
++                   && Eval_interval.interval_endpoint st face = Some Term.Interval_zero ->
++                (match Atomic.get Eval_operands.workload with
++                | Some hook -> Eval_operands.taint_prefix st;
++                    let #(found, size, line) = Eval_fields.lookup_record_line st family in
++                    if found then #(false,size,line) else
++                    let size = Eval_limits.transport_bound engine st family in
++                    let #(moved, line) = hook.open_zero st id names size family base in
++                    if not moved then Eval_fields.remember_line st family size line;
++                    #(moved,size,line)
++                | None -> ordinary ())
++            | _ -> ordinary ()
++          in
++          if moved then line else
+   let line = project_transported_path engine st face line in
+   match (Eval_function.transport_line engine st names size line, rest) with
+   | `Base, _ -> engine.apply_all st base rest
+diff --git upstream/agda-oxide/semantics/core/term/term.ml matched/agda-oxide/semantics/core/term/term.ml
+index aa6c171..8ee1ff3 100644
+--- upstream/agda-oxide/semantics/core/term/term.ml
++++ matched/agda-oxide/semantics/core/term/term.ml
+@@ -192,6 +192,11 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+   let st =
+     {
+       evaluation = evaluation_cache eval_mode;
++      trace = Null;
++      history = Null;
++      watch = Idle;
++      prefix_watch = Idle;
++      depth_mark = max_depth;
+       scope = evaluation_scope ();
+       globals = [||];
+       global_count = 0;
+@@ -295,6 +300,11 @@ let fork st ~fuel =
+   done;
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    trace = Null;
++    history = Null;
++    watch = Idle;
++    prefix_watch = Idle;
++    depth_mark = st.max_depth;
+     scope = evaluation_scope ();
+     globals;
+     global_count = st.global_count;
+@@ -439,17 +449,26 @@ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+ let charge st steps =
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+
+ let enter st =
+-  if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++  (* Use the ordinary ceiling outside observation. While watching, visit
++     the slow path only once for each new peak. The hard limit still wins. *)
++  if st.depth >= st.depth_mark then (
++    if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++    st.depth_mark <- st.depth + 1);
+   st.depth <- st.depth + 1
+
+ let fresh_meta_born ?(default_level_arity = -1) st birth =
+diff --git upstream/agda-oxide/semantics/core/term/term.mli matched/agda-oxide/semantics/core/term/term.mli
+index 97685bd..c9c712a 100644
+--- upstream/agda-oxide/semantics/core/term/term.mli
++++ matched/agda-oxide/semantics/core/term/term.mli
+@@ -204,7 +204,15 @@ val infer_arguments : call_inference -> Inference_ids.elt -> bool
+
+ (** A single checking session owns these mutable tables and resource limits. *)
+
++type trace = ..
++type watch = Idle | Watching | Tainted
++
+ type t = {
++  mutable trace : trace or_null;
++  mutable history : trace or_null;
++  mutable watch : watch;
++  mutable prefix_watch : watch;
++  mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;
+diff --git upstream/agda-oxide/semantics/core/term/term_state.ml matched/agda-oxide/semantics/core/term/term_state.ml
+index aa8f797..0333588 100644
+--- upstream/agda-oxide/semantics/core/term/term_state.ml
++++ matched/agda-oxide/semantics/core/term/term_state.ml
+@@ -293,7 +293,15 @@ let infer_arguments mode id =
+   | Marked ids -> Inference_ids.mem id ids
+   | Lossy -> true
+
++type trace = ..
++type watch = Idle | Watching | Tainted
++
+ type t = {
++  mutable trace : trace or_null;
++  mutable history : trace or_null;
++  mutable watch : watch;
++  mutable prefix_watch : watch;
++  mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+   mutable globals : global array;

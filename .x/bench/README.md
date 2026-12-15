@@ -122,6 +122,8 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
+[Projected Glue readback](history/2026_12_15_glue_path/README.md) reuses 72,220 quoted bodies on the Woset Simulation prefix. Median instructions fell 1.10% with readback alone. Direct path application saved another 3.6 MB of allocation.
+
 [Routing Glue comparisons](history/2026_12_15_glue_dispatch/README.md) keeps 20,638 left hits in 27,866 visits and measures the cost of opening rigid right faces. The process instruction ranges overlap.
 
 [Left Glue openings](history/2026_12_15_glue_openings/README.md) isolates the variable bound searches and measures a live EvalJIT path plan. The broad hook stays disabled after 20,638 hits in 3,211,405 dispatches.

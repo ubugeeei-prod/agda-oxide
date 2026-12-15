@@ -1,0 +1,100 @@
+diff --git matched/agda-oxide/jit/eval/glue_opening.ml reproduced/agda-oxide/jit/eval/glue_opening.ml
+index 52ef196..dc3bcc5 100644
+--- matched/agda-oxide/jit/eval/glue_opening.ml
++++ reproduced/agda-oxide/jit/eval/glue_opening.ml
+@@ -344,7 +344,19 @@ let apply_path (plan : path) st value fresh fn =
+
+ (* The path call and its application can perform fresh bound searches,
+    nested transports and arbitrary reductions. Keep all of them live. *)
++let phases = Iarray.init 2 (fun _ -> Iarray.init 4 (fun _ -> Atomic.make 0))
++let report_path i leaf image consumer =
++  let bucket = Iarray.get phases i in
++  List.iteri (fun k n -> ignore (Atomic.fetch_and_add (Iarray.get bucket k) n))
++    [1;leaf;image;consumer]
++let () = at_exit (fun () ->
++  Iarray.iteri (fun i p ->
++    Printf.eprintf "opening %d" i;
++    Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) p;
++    Printf.eprintf "\n%!") phases)
++
+ let open_path versions p st env fresh fn =
++  let enter=st.Term.fuel in
+   Term.enter st;
+   Term.tick st;
+   let witness = read st fresh env p.witness in
+@@ -358,6 +370,7 @@ let open_path versions p st env fresh fn =
+   in
+   st.depth <- st.depth - 1;
+   let path = Eval.force st original in
++  let leaf=st.fuel in
+   (* Both consumers occur at the same left site. Route to one entry
+      before inspecting the partial application's spine. *)
+   let identity =
+@@ -386,7 +399,10 @@ let open_path versions p st env fresh fn =
+                 p.eliminator p.level p.family p.start p.stop original fresh
+                 fresh path []
+         in
++        let finished=st.fuel in
+         let v = Eval.apply st fn image in
++        report_path (Bool.to_int (enter-st.fuel>=128)) (enter-leaf)
++          (leaf-finished) (finished-st.fuel);
+         (match (versions, target, v) with
+         | This t, Null, Term.VDef (h, _) when h = p.glue ->
+             let plan = learn st path fn in
+diff --git matched/agda-oxide/jit/eval/glue_readback.ml reproduced/agda-oxide/jit/eval/glue_readback.ml
+index 5583648..d8513f8 100644
+--- matched/agda-oxide/jit/eval/glue_readback.ml
++++ reproduced/agda-oxide/jit/eval/glue_readback.ml
+@@ -81,6 +81,8 @@ let ordinary st level env projected =
+
+ let resume st env body = Eval.instantiate_body st env body erase
+
++let eliminated = Atomic.make 0
++let () = at_exit (fun () -> Printf.eprintf "eliminated %d\n%!" (Atomic.get eliminated))
+ let read t (st : Term.t) level env projected (observe @ local) slot projection
+     branch a b c d =
+   let depth = st.depth in
+@@ -91,6 +93,7 @@ let read t (st : Term.t) level env projected (observe @ local) slot projection
+          && v.headroom <= st.max_depth - depth
+          && v.ticks <= start && same v.inputs 0 a && same v.inputs 1 b
+          && same v.inputs 2 c && same v.inputs 3 d ->
++      ignore (Atomic.fetch_and_add eliminated v.ticks);
+       Term.charge st v.ticks;
+       #(resume st env v.body, true)
+   | old ->
+diff --git matched/agda-oxide/semantics/core/unify/unify_spines.ml reproduced/agda-oxide/semantics/core/unify/unify_spines.ml
+index 9ae804b..acb7930 100644
+--- matched/agda-oxide/semantics/core/unify/unify_spines.ml
++++ reproduced/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -655,6 +655,11 @@ let same_field_transport engine st level left right =
+       equal
+   | _ -> false
+
++let short_work = Atomic.make 0
++let long_work = Atomic.make 0
++let () = at_exit (fun () ->
++  Printf.eprintf "conversion %d %d\n%!" (Atomic.get short_work) (Atomic.get long_work))
++
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
+   let fresh =
+     if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
+@@ -726,12 +731,17 @@ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (
+                    check.meta_count<>st.meta_count || Stdlib.compare expected x <> 0 then
+                   failwith "divergent Glue opening";
+                 Atomic.incr checked);
++            let opened_at=st.fuel in
+             let previous=p.path_depth in
+             if use_read then (
+               p.path_depth<-st.depth+1;
+               if p.reads=Null then p.reads<-This(Readback.create st));
+-            engine.unify st mode (level+1) x y;
+-            p.path_depth<-previous;
++            (match engine.unify st mode (level+1) x y with
++            | () -> p.path_depth<-previous
++            | exception exn -> p.path_depth<-previous; raise exn);
++            ignore(Atomic.fetch_and_add
++               (if before-opened_at>=128 then long_work else short_work)
++               (opened_at-st.fuel));
+             (match meter,ticket with
+             | This m, This k -> Residual.credit m k
+             | _ -> ())

@@ -1,0 +1,19 @@
+diff --git upstream/agda-oxide/jit/eval/glue_opening.ml resume/agda-oxide/jit/eval/glue_opening.ml
+index 07f3874..52ef196 100644
+--- upstream/agda-oxide/jit/eval/glue_opening.ml
++++ resume/agda-oxide/jit/eval/glue_opening.ml
+@@ -307,4 +307,8 @@ let compatible (st : Term.t) id consumer body =
+   | _ -> false
+
++let forward=Atomic.make 0
++let project=Atomic.make 0
++let counts=match Sys.getenv_opt "LEFT" with Some ("count"|"audit")->true|_->false
++let ()=if counts then at_exit (fun ()->Printf.eprintf "path %d %d\n%!" (Atomic.get forward) (Atomic.get project))
+ let apply_path (plan : path) st value fresh fn =
+   match (value, fn) with
+@@ -335,4 +339,5 @@ let apply_path (plan : path) st value fresh fn =
+              depth as the completed call and consumes no further fuel. *)
+           st.depth <- st.depth - 1;
++          (if counts then Atomic.incr (match plan.consumer with Identity -> forward | Field _ -> project));
+           This result)
+   | _ -> Null
