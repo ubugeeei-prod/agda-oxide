@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "generalization" @@ fun it ->
+  Generalized_constraints_test.register it;
   Generalized_dependencies_test.register it;
   let levels =
     {|
