@@ -35,7 +35,8 @@ let map_with (type (a : immutable_data) (b : immutable_data) s) ?max_workers
   (* One worker behaves like several: every item runs, then the first failure
      in list order is raised. *)
   (* Each worker claims once beyond the last batch before it stops. *)
-  if workers <= 1 || count > min Sys.max_array_length (max_int / 2) then
+  if workers = 0 then []
+  else if workers = 1 || count > min Sys.max_array_length (max_int / 2) then
     List.map value (List.map (outcome (state ())) items)
   else
     let input = Iarray.of_list items in

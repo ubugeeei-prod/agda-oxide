@@ -38,6 +38,7 @@ val map_with :
     used only by the domain that made it, so it may be mutable: a cache or a
     scratch buffer that the items of one worker share.
 
-    Which items share a state depends on scheduling, so a result must not depend
-    on what the state held. With one worker there is one state. If [init]
-    raises, the items that its worker claims fail with that exception. *)
+    An empty input returns immediately after validating [max_workers]. Which
+    items share a state depends on scheduling, so a result must not depend on
+    what the state held. With one worker there is one state. If [init] raises,
+    the items that its worker claims fail with that exception. *)

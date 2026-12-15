@@ -154,10 +154,17 @@ let () =
              !count)
            [ 1; 2; 3; 4 ]
         = [ 1; 3; 6; 10 ])
-        "the items of one worker did not share its state";
+        "the items of one worker did not share its state");
+  it "should skip state initialization when there are no items" (fun () ->
+      let calls = Atomic.make 0 in
       require
-        (Parallel.map_with ~init:(fun () -> ref 0) (fun _ n -> n) [] = [])
-        "the empty list");
+        (Parallel.map_with
+           ~init:(fun () -> Atomic.incr calls)
+           (fun () n -> n)
+           []
+        = [])
+        "the empty list";
+      equal_int ~expected:0 (Atomic.get calls));
   it "should fail the items of a worker whose state cannot be made" (fun () ->
       let calls = Atomic.make 0 in
       List.iter
@@ -188,6 +195,8 @@ let () =
           ignore (Parallel.map ~max_workers:0 (fun n -> n) [ 1; 2 ]));
       invalid_argument (fun () ->
           ignore (Parallel.map ~max_workers:(-1) (fun n -> n) [ 1; 2 ]));
+      invalid_argument (fun () ->
+          ignore (Parallel.map ~max_workers:0 (fun n -> n) []));
       require (Parallel.available () >= 1) "no domain is available";
       (* More workers than items is not an error. *)
       require

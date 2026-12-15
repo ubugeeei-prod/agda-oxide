@@ -11,7 +11,7 @@ results in the order of the items.
   state is used by one domain only, so it may be mutable, such as a cache or
   scratch buffer. Which items share a state depends on scheduling, so a result
   must not depend on what the state held. `map` is `map_with` with a unit
-  state.
+  state. An empty list needs no worker state.
 
 The functions must be portable. That is a mode the compiler checks: a portable
 function shares no mutable state with its caller, so its applications cannot
