@@ -97,7 +97,7 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
       "a hidden or irrelevant with-equation or inversion";
   let term, type_ =
     let infer () =
-      let term, type_ = Expression.infer e ctx expr in
+      let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
       Heads.insert_implicit e ctx term type_
     in
     if not irrelevant then infer ()

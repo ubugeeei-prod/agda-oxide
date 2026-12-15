@@ -2245,11 +2245,11 @@ and pi_type ?(shared = None) e ctx names body =
       ( Core.Pi (binder, domain_term, codomain_term),
         Metas.function_sort e ctx name domain_sort codomain_sort )
 
-and infer e ctx (expr : Parse.expr) =
+and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   Core.tick e.Session.core;
   Core.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> infer e ctx inner
+  | Parse.Paren inner -> infer ~defer_constructor e ctx inner
   | Parse.Idiom alternatives ->
       infer_tree e ctx (Operators.idiom e ctx expr alternatives)
   | Parse.Html root -> infer_tree e ctx (Operators.html e ctx expr root)
@@ -2259,7 +2259,7 @@ and infer e ctx (expr : Parse.expr) =
   | Parse.Do_continuation (statements, result) ->
       infer_do e ctx expr statements result
   | Parse.Ident | Parse.Raw_app _ ->
-      infer_tree e ctx (Operators.tree_of e ctx expr)
+      infer_tree ~defer_constructor e ctx (Operators.tree_of e ctx expr)
   | Parse.Literal -> (
       let kind = Lex.kind e.tokens expr.first in
       match kind with
@@ -2865,10 +2865,11 @@ and is_sharp e id =
   | Core.Constructor _ -> true
   | _ -> false
 
-and infer_tree e ctx tree =
-  Instances.postponing e @@ fun () -> infer_tree_now e ctx tree
+and infer_tree ?(defer_constructor = false) e ctx tree =
+  Instances.postponing e @@ fun () ->
+  infer_tree_now ~defer_constructor e ctx tree
 
-and infer_tree_now e ctx tree =
+and infer_tree_now ~defer_constructor e ctx tree =
   let token = Operators.tree_token e tree in
   let head, arguments = head_of_tree e ctx tree in
   match head with
@@ -2894,8 +2895,10 @@ and infer_tree_now e ctx tree =
             Heads.constructor_fields ~check:check_argument e ctx id [] arguments
           in
           apply_arguments e ctx token (Core.Con id) type_ arguments
-      | None when e.Session.defer_local_types && arguments <> [] ->
-          (* A later use of this local binding may determine its type. *)
+      | None
+        when (defer_constructor || e.Session.defer_local_types)
+             && arguments <> [] ->
+          (* A later use of the local or with-bound value can fix its type. *)
           let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
           let term =
             Heads.postpone_constructor e ctx token

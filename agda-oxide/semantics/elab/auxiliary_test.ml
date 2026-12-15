@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "auxiliary" @@ fun it ->
+  it "should let a with-bound value select its constructor in the clause"
+    (fun () ->
+      let source target fields rhs =
+        {|
+module test where
+data B : Set where
+  yes : B
+data A : Set where
+  defn : B → A
+data C : Set where
+  defn : B → B → C
+data R : Set where
+  refl : A → R
+data S : Set where
+  refl : C → S
+f : B → |}
+        ^ target ^ "\nf x with refl (defn " ^ fields ^ ")\n... | eq = " ^ rhs
+        ^ "\n"
+      in
+      accepts ~bare:true (source "S" "x x" "eq");
+      accepts ~bare:true (source "R" "x" "eq");
+      rejects ~bare:true (source "R" "x x" "eq") "A is not a function type";
+      rejects ~bare:true (source "S" "x (A.defn x)" "eq") "A !=< B";
+      rejects ~bare:true (source "B" "x x" "yes") "unsolved metavariable");
   it "should settle hidden indices before abstracting a dependent scrutinee"
     (fun () ->
       let source branch =
