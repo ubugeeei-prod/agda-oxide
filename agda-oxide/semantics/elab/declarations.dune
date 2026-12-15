@@ -87,7 +87,8 @@
 (library
  (name records)
  (public_name agx-semantics.records)
- (modules records)
+ (modules records records_fields)
+ (private_modules records_fields)
  (libraries
   agx-mixfix
   agx-syntax.lex

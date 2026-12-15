@@ -1,3 +1,5 @@
+let before_field = Records_fields.before_field
+
 (* Reuse the checked syntax for a first field indexed by a record value.
    Expanding that value can duplicate an entire hierarchy of projections. *)
 let compact_record e term value =
@@ -35,70 +37,6 @@ let rec mentions_global id = function
       ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
       | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
       false
-
-(* Before its last field a record may only open a module, name one, and give
-   a simple definition: one clause that matches nothing, with a body and
-   without local definitions. Upstream binds these by let in the type of
-   the constructor, and a let takes nothing else. *)
-let rec before_field e (list : Parse.declaration list) =
-  let simple (clause : Parse.clause) =
-    clause.withs = [] && clause.rewrites = [] && clause.using_ = []
-    && clause.with_patterns = [] && clause.where_ = None && clause.rhs <> None
-  in
-  let rec variable (atom : Parse.expr) =
-    match atom.form with
-    | Parse.Underscore -> true
-    | Parse.Ident -> (
-        atom.first = atom.last
-        &&
-        match Scope.find e.Session.scope (Session.text e atom.first) with
-        | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
-            false
-        | _ -> true)
-    (* Preserve implicit and instance lambdas, checking the binder inside. *)
-    | Parse.Braces inner | Parse.Double_braces inner -> variable inner
-    | _ -> false
-  in
-  let defines (clause : Parse.clause) =
-    match clause.lhs.form with
-    | Parse.Ident -> clause.lhs.first = clause.lhs.last
-    | _ -> false
-  in
-  let applies name (clause : Parse.clause) =
-    match clause.lhs.form with
-    | Parse.Raw_app
-        ({ form = Parse.Paren ({ form = Parse.Ident; _ } as head); _ } :: args)
-      ->
-        head.first = head.last
-        && String.equal (Session.text e head.first) (Session.text e name)
-        && List.for_all variable args
-    | Parse.Raw_app atoms -> List.for_all variable atoms
-    | _ -> defines clause
-  in
-  match list with
-  | [] -> ()
-  | {
-      decl =
-        Parse.Open _ | Parse.Module_alias _ | Parse.Fixity _ | Parse.Syntax _;
-      _;
-    }
-    :: rest ->
-      before_field e rest
-  | { decl = Parse.Block ((Parse.Private | Parse.Instance_block), inner); _ }
-    :: rest ->
-      before_field e inner;
-      before_field e rest
-  | { decl = Parse.Signature { names = [ name ]; _ }; _ }
-    :: { decl = Parse.Clause clause; _ }
-    :: rest
-    when simple clause && applies name clause ->
-      before_field e rest
-  | { decl = Parse.Clause clause; _ } :: rest
-    when simple clause && defines clause ->
-      before_field e rest
-  | declaration :: _ ->
-      Session.fail e declaration.token
-        "this declaration cannot stand before the last field of a record"
 
 (* [body] elaborates the declarations that follow the fields: the body of the
    record's module, in a context and with the fields put in scope by
@@ -168,16 +106,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
          to the fields that follow, over the fields so far as variables and
          without being exported; with the rest of the body it is elaborated
          again over a value of the record, as what the module holds. *)
-      let last_field =
-        List.fold_left
-          (fun (index, last) (declaration : Parse.declaration) ->
-            ( index + 1,
-              match declaration.decl with
-              | Parse.Block (Parse.Field, _) -> index
-              | _ -> last ))
-          (0, -1) body
-        |> snd
-      in
+      let last_field = Records_fields.last_field body in
       let scope = e.scope and exports = e.exports in
       let declared = e.declared and defined = e.defined in
       let before = ref [] in

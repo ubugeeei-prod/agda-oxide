@@ -97,6 +97,7 @@
   quotation_context.agda
   quotation_kit.agda
   records.agda
+  records_fields.agda
   resolutions.agda
   session.agda
   session_entities.agda

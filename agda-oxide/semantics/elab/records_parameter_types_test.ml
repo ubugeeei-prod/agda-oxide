@@ -1,0 +1,161 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should ensure that a variable of the record's sort is a parameter"
+    (fun () ->
+      (* A record has no indices, so a generalizable variable that only its
+         sort mentions becomes a hidden parameter, with or without others. *)
+      accepts
+        {|
+open import Agda.Primitive using (Level; lzero; lsuc; _⊔_)
+variable
+  ℓ ℓ′ : Level
+
+record Box : Set (lsuc ℓ) where
+  field
+    A : Set ℓ
+
+b : Box {lzero}
+b = record { A = ℕ }
+
+record Tagged (A : Set ℓ) : Set (ℓ ⊔ lsuc ℓ′) where
+  field
+    Tag : Set ℓ′
+    value : A
+
+t : Tagged {ℓ′ = lzero} ℕ
+t = record { Tag = ℕ ; value = 0 }
+
+e : Box.A b ≡ ℕ
+e = refl
+|});
+  it "should ensure that a parameter's variables are its own" (fun () ->
+      (* [g] has a type of its own, [Y → X] here, as in a signature. *)
+      accepts
+        {|
+Inverse : {X Y : Set} → (X → Y) → (Y → X) → Set
+Inverse {X} f g = (x : X) → g (f x) ≡ x
+
+variable
+  X Y : Set
+  f g : X → Y
+
+record Inv {f : X → Y} (r : Inverse f g) : Set where
+  field
+    back : Y → X
+
+id : {A : Set} → A → A
+id a = a
+
+i : Inv {X = Bool} {Y = Bool} {g = id} {f = id} (λ x → refl)
+i = record { back = λ x → x }
+|});
+  it "should type a parameter written without a type from the fields" (fun () ->
+      accepts
+        {|
+record Holder (A : Set) a : Set where
+  field
+    get : A
+    same : get ≡ a
+h : Holder ℕ 3
+h = record { get = 3 ; same = refl }
+|};
+      rejects "record Loose a : Set₁ where\n  field\n    x : Set\n" "unsolved");
+  it "should infer an open parameter sort from a field bounded by Set"
+    (fun () ->
+      let box sort =
+        Printf.sprintf "record Box A : %s where\n  field value : A\n" sort
+      in
+      accepts
+        (box "Set"
+       ^ {|
+record Relation A (_≈_ : A → A → Set) : Set where
+  field reflexive : ∀ {x : A} → x ≈ x
+
+boxed : Box ℕ
+boxed = record { value = 2 }
+
+value : Box.value boxed ≡ 2
+value = refl
+|}
+        );
+      rejects (box "Set₁") "unsolved metavariable";
+      rejects ~options:"{-# OPTIONS --prop #-}\n" (box "Set")
+        "unsolved metavariable");
+  it "should ensure that the constructor is not in scope inside its record"
+    (fun () ->
+      rejects
+        {|
+record Pair′ (A B : Set) : Set where
+  constructor _,′_
+  field
+    fst′ : A
+    snd′ : B
+  swap : Pair′ B A
+  swap = snd′ ,′ fst′
+|}
+        "is not a function type, but it is applied";
+      accepts
+        {|
+record Pair′ (A B : Set) : Set where
+  constructor _,′_
+  field
+    fst′ : A
+    snd′ : B
+  swap : Pair′ B A
+  swap = record { fst′ = snd′ ; snd′ = fst′ }
+a : Pair′.swap (1 ,′ true) ≡ (true ,′ 1)
+a = refl
+|});
+  it "should ensure that a coinductive record has no eta" (fun () ->
+      let loop =
+        "record Loop : Set where\n\
+        \  coinductive\n\
+        \  eta-equality\n\
+        \  constructor delay\n\
+        \  field\n\
+        \    force : Loop\n\
+         open Loop\n"
+      in
+      (* Agda ignores the directive, with a warning. *)
+      rejects
+        (loop ^ "eta : (l : Loop) → l ≡ delay (force l)\neta l = refl\n")
+        "!=";
+      accepts
+        (loop
+       ^ "{-# ETA Loop #-}\n\
+          eta : (l : Loop) → l ≡ delay (force l)\n\
+          eta l = refl\n");
+      rejects ~options:"{-# OPTIONS --safe #-}\n"
+        (loop ^ "{-# ETA Loop #-}\n")
+        "Cannot use ETA pragma with safe flag.");
+  it "should name a record's constructor as R.constructor" (fun () ->
+      (* Pinned Agda 2.8.0 accepts the expressions and the bare pattern, and
+         cannot parse the applied pattern. *)
+      let records =
+        "record Named : Set where\n\
+        \  constructor mk\n\
+        \  field\n\
+        \    x : ℕ\n\
+         record Anon : Set where\n\
+        \  field\n\
+        \    y : ℕ\n"
+      in
+      accepts
+        (records
+       ^ "n : Named\n\
+          n = Named.constructor 1\n\
+          a : Anon\n\
+          a = Anon.constructor 2\n\
+          same : Anon.constructor 2 ≡ record { y = 2 }\n\
+          same = refl\n");
+      rejects
+        (records ^ "get : Anon → ℕ\nget (Anon.constructor k) = k\n")
+        "could not parse the left-hand side";
+      rejects
+        (records ^ "get : Anon → ℕ\nget Anon.constructor = 0\n")
+        "too few arguments in a constructor pattern");
+  it "should ensure that unsupported record features are named" (fun () ->
+      rejects "record R where\n  field\n    n : ℕ\n"
+        "the record R has no signature";
+      rejects "record R : Set\nx : ℕ\nx = 0\n" "missing definition of R")

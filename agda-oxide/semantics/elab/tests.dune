@@ -318,7 +318,12 @@
 
 (test
  (name records_test)
- (modules records_test)
+ (modules
+  records_test
+  records_levels_and_applied_fields_test
+  records_fields_test
+  records_parameter_types_test
+  records_eta_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
