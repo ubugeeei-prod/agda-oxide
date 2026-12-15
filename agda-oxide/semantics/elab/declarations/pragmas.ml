@@ -288,8 +288,8 @@ let inline_record e token word owner =
 (* A common display form drops the explicit record argument and prints
    the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
    have a different identity: an ordinary open would be recursive.
-   Only local proper fields can be heads, so the copy cannot itself be
-   the head of another accepted form. *)
+   Require a local original as the head and a distinct copy on the RHS,
+   so the copy cannot itself be the head of another accepted form. *)
 let field_display e body head =
   let exception Other in
   let require condition = if not condition then raise Other in
@@ -309,14 +309,25 @@ let field_display e body head =
       | Some scope when not scope.ambiguous -> scope
       | _ -> raise Other
     in
-    let projection = global scope field and copy = global e.scope field in
-    require (copy <> projection && Session.Ids.mem e.session.fields projection);
-    require
-      (String.equal (Term.global e.core projection).name
-         (Session.qualified e head));
+    let member = global scope field and copy = global e.scope field in
+    let original = Term.global e.core member in
+    require (copy <> member && Session.copied_from e.session member < 0);
+    require (String.equal original.name (Session.qualified e head));
     (match Session.Ids.find_opt e.session.field_origins copy with
-    | Some (origin, _) -> require (origin = projection)
-    | None -> raise Other);
+    | Some (origin, _) ->
+        require (origin = member && Session.Ids.mem e.session.fields member)
+    | None -> (
+        (* Instance opening also forwards record methods. Check the
+           recorded origin and the unapplied body, since an ordinary
+           module application can supply other arguments. *)
+        require (Session.copied_from e.session copy = member);
+        require
+          (Option.is_some (Session.record_origin e (global e.scope owner)));
+        match (original.definition, (Term.global e.core copy).definition) with
+        | ( Term.Function { tree = Some _; _ },
+            Term.Function { tree = Some (Term.Body (Term.Def id)); _ } ) ->
+            require (id = member)
+        | _ -> raise Other));
     let tokens = Lex.scan (Source.of_string body) in
     require (not (Lex.has_errors tokens));
     let index = ref (pragma_token tokens 0) in

@@ -39,6 +39,28 @@ let register it =
         "[NotInScope] Not in scope: nothing";
       warns "data D : Set where\n  c : D\n{-# OVERLAPPING c #-}\n"
         "[UselessPragma] OVERLAPPING pragma can only be applied to instances");
+  it "should distinguish forwarded record methods from recursive displays"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let display application rhs =
+        "record R (A : Set) : Set where\n\
+        \  field _⊗_ : A → A → A\n\
+        \  _⊙_ : A → A → A\n\
+        \  x ⊙ y = y ⊗ x\n\
+         open R " ^ application ^ " using (_⊙_)\n{-# DISPLAY R._⊙_ _ x y = "
+        ^ rhs ^ " #-}\n"
+      in
+      let instance = display "⦃ ... ⦄" in
+      accepts ~bare:true ~options (instance "x ⊙ y");
+      List.iter
+        (fun source ->
+          rejects ~bare:true ~options source "unsupported: --warning=error")
+        [
+          display "" "x ⊙ y";
+          instance "x ⊙ z";
+          instance "x ⊙ x";
+          instance "R._⊙_ x y";
+        ]);
   it "should check projection display forms against the instance-opened copy"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
