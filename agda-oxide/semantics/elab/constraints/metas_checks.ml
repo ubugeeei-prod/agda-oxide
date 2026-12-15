@@ -43,7 +43,15 @@ let fresh_argument e ctx =
   else Session.fresh_meta e ctx
 
 let typed_meta ?unused_domain_sort e ctx token type_ =
-  let term = fresh_argument e ctx in
+  let term =
+    if Option.is_some e.Session.generalizing then fresh_argument e ctx
+    else
+      let scope =
+        if e.compile_time > 0 || Options.erasure e.options then ctx
+        else Context.without_erased ctx
+      in
+      Context.fresh_typed_meta e.core scope
+  in
   let meta = Session.eval e ctx term in
   (if Options.cumulativity e.options then
      match (meta, Eval.force e.core type_) with

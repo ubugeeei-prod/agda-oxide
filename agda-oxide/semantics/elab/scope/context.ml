@@ -211,7 +211,7 @@ let apply_pair core fn variable owner constructor first fields =
    first. Defined slots are not arguments. A new metavariable may take a
    projection of a refined slot instead, which reads the slot's value
    through [fresh]. *)
-let applied_meta (fresh : Term.t or_null) ctx id =
+let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
   let rec go index bound env =
     match (bound, env) with
     | [], [] -> Term.Meta id
@@ -247,8 +247,10 @@ let applied_meta (fresh : Term.t or_null) ctx id =
                 when owner = ctx.level - 1 - index
                      && Rename.refined_eta_source core constructor fields = Null
                 ->
-                  apply_pair core fn variable owner constructor projection
-                    fields
+                  if split_pairs then
+                    apply_pair core fn variable owner constructor projection
+                      fields
+                  else Term.App (fn, Term.Proj (variable, 0, projection))
               (* A constructor with fields or a local application such as
                    [f (inl x)] fixes the first field. Its arguments are in
                    the refined context, while the second projection remains
@@ -273,8 +275,15 @@ let applied_meta (fresh : Term.t or_null) ctx id =
   in
   go 0 ctx.bound ctx.env
 
-let meta_term ctx id = applied_meta Null ctx id
-let fresh_meta_term core ctx id = applied_meta (This core) ctx id
+let meta_term ctx id = applied_meta ~split_pairs:false Null ctx id
+
+let fresh_meta_term core ctx id =
+  applied_meta ~split_pairs:false (This core) ctx id
+
+(* The typed obligation retains the full spine. Generalized metas must
+   keep one argument per bound slot so [meta_term] can reconstruct them. *)
+let[@inline never] fresh_typed_meta core ctx =
+  applied_meta ~split_pairs:true (This core) ctx (Term.fresh_meta core)
 
 let[@inline never] fresh_meta core ctx =
   fresh_meta_term core ctx (Term.fresh_meta core)

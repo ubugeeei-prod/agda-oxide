@@ -2,10 +2,11 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   it "should refine a nested relation along a map and retain the tag" (fun () ->
-      let source ?(inner = "") ?(outer = "") ?(target = "Y")
+      let source ?(options = "") ?(quantity = "") ?(input = "")
+          ?(evidence = "_") ?(inner = "") ?(outer = "") ?(target = "Y")
           ?(relation = "pull") ?(tag = "(tag (structure X))") equation =
         Printf.sprintf
-          {|{-# OPTIONS --safe --without-K #-}
+          {|{-# OPTIONS --safe --without-K %s #-}
 module test where
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -13,7 +14,7 @@ record Relation (A : Set) : Set₁ where
 %s  constructor rel
   field
     hom : A → A → Set
-    tag : Nat
+    %stag : Nat
 
 record Space : Set₁ where
 %s  constructor space
@@ -24,7 +25,7 @@ record Space : Set₁ where
 open Relation using (hom; tag)
 open Space using (carrier; structure)
 
-witness : (n : Nat) → n ≡ n
+witness : (%sn : Nat) → n ≡ n
 witness n = refl
 
 module _ (X Y : Space) (F : carrier X → carrier %s) where
@@ -36,15 +37,22 @@ module _ (X Y : Space) (F : carrier X → carrier %s) where
   recover refl = refl
 
   observe : (%s) → tag (structure X) ≡ tag (structure X)
-  observe refl = witness _
+  observe refl = witness %s
 |}
-          inner outer target target equation relation tag equation
+          options inner quantity outer input target target equation relation tag
+          equation evidence
       in
       let forward = "hom (structure X) ≡ pull" in
       accepts ~bare:true (source forward);
       accepts ~bare:true (source "pull ≡ hom (structure X)");
       rejects ~bare:true (source ~tag:"(suc (tag (structure X)))" forward) "!=<";
       rejects ~bare:true (source ~relation:"(λ x y → pull y x)" forward) "!=<";
+      let erased = source ~options:"--erasure" ~quantity:"@0 " in
+      accepts ~bare:true (erased ~input:"@0 " forward);
+      rejects ~bare:true (erased forward) "uses an erased definition";
+      rejects ~bare:true
+        (erased ~evidence:"(tag (structure X))" forward)
+        "declared erased";
       let rigid = "  no-eta-equality\n" in
       let stuck = "cannot decide whether the constructor refl applies" in
       rejects ~bare:true (source ~inner:rigid forward) stuck;

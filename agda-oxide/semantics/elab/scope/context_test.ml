@@ -273,6 +273,74 @@ let () =
       require
         (fresh (pair_with 2 (Term.VRigid (1, []))) = whole)
         "a variable was treated as a call");
+  it "should split surviving fields only for a new typed argument" (fun () ->
+      let core = state () in
+      let ctx = three core in
+      let add name definition =
+        Term.add_global core ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set definition
+      in
+      let first = add "first" Term.Axiom in
+      let second = add "second" Term.Axiom in
+      let data =
+        add "Pair"
+          (Term.Datatype
+             {
+               Term.parameters = 0;
+               indices = 0;
+               constructors = [||];
+               record = true;
+               eta = true;
+               projections = [| first; second |];
+               transport_parameters = [||];
+               irrelevant = [| false; false |];
+               positive = [||];
+               defined = true;
+             })
+      in
+      let pair =
+        add "pair"
+          (Term.Constructor
+             {
+               Term.datatype = data;
+               ordinal = 0;
+               parameters = 0;
+               fields = 2;
+               index_fields = None;
+             })
+      in
+      (Term.datatype_info core data).constructors <- [| pair |];
+      let pack x y =
+        Term.VCon (pair, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
+      in
+      let fn = Term.VLam (binder "x", { Term.env = []; body = Term.Var 0 }) in
+      let value =
+        pack
+          (Term.VRigid (2, [ Term.EProj (0, first) ]))
+          (pack fn
+             (Term.VRigid (2, [ Term.EProj (1, second); Term.EProj (1, second) ])))
+      in
+      let ctx =
+        { ctx with env = { Term.operand_raw = value } :: List.tl ctx.env }
+      in
+      let applied id =
+        Term.App (Term.App (Term.Meta id, Term.Var 2), Term.Var 1)
+      in
+      let projected id =
+        Term.App (applied id, Term.Proj (Term.Var 0, 0, first))
+      in
+      let id = Term.meta_count core in
+      let suffix = Term.Proj (Term.Proj (Term.Var 0, 1, second), 1, second) in
+      Test.assert_eq
+        ~expected:(Term.App (projected id, suffix))
+        (Context.fresh_typed_meta core ctx);
+      Test.assert_eq
+        ~expected:(projected (id + 1))
+        (Context.fresh_meta core ctx);
+      Test.assert_eq
+        ~expected:(Term.App (applied (id + 1), Term.Var 0))
+        (Context.meta_term ctx (id + 1)));
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in
