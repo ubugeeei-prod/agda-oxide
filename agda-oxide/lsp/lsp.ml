@@ -101,6 +101,7 @@ let server_capabilities ~proof_actions =
        ("documentRangeFormattingProvider", Json.bool true);
        ("documentSymbolProvider", Json.bool true);
        ("foldingRangeProvider", Json.bool true);
+       ("selectionRangeProvider", Json.bool true);
        ("hoverProvider", Json.bool true);
        ( "semanticTokensProvider",
          Wire.object_
@@ -206,6 +207,7 @@ type method_kind =
   | Range_format
   | Symbols
   | Folding_ranges
+  | Selection_ranges
   | Actions
   | Hover
   | Definition
@@ -228,6 +230,7 @@ let method_kind = function
   | "textDocument/rangeFormatting" -> Range_format
   | "textDocument/documentSymbol" -> Symbols
   | "textDocument/foldingRange" -> Folding_ranges
+  | "textDocument/selectionRange" -> Selection_ranges
   | "textDocument/codeAction" -> Actions
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
@@ -239,8 +242,8 @@ let method_kind = function
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
-  | Folding_ranges | Actions | Hover | Definition | Document_highlight
-  | Virtual_document | Semantic_tokens | Unknown ->
+  | Folding_ranges | Selection_ranges | Actions | Hover | Definition
+  | Document_highlight | Virtual_document | Semantic_tokens | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -305,6 +308,12 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
       reply
         (Outline.folding_ranges ~limit:session.folding_limit
            (open_document session (Wire.params request)))
+  | Selection_ranges when not notification ->
+      let value = Wire.params request in
+      reply
+        (Outline.selection_ranges
+           (open_document session value)
+           (Wire.required value "positions"))
   | Actions when (not notification) && session.proof_actions ->
       let value = Wire.params request in
       let document = open_document session value in

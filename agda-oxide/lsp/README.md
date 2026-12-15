@@ -3,18 +3,18 @@
 Run `ag2o lsp [--include DIR]...` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
-formatting, flat document symbols, hover, go to definition, document highlights,
-semantic tokens, and checked proof code actions for clients
-supporting versioned document edits. Every feature reads the shared document
-queries. UTF-16 ranges come from the owned text index. Protocol output
-contains framed JSON only.
+formatting, flat document symbols, folding and selection ranges, hover, go to
+definition, document highlights, semantic tokens, and checked proof code
+actions for clients supporting versioned document edits. Every feature reads
+the shared document queries. UTF-16 ranges come from the owned text index.
+Protocol output contains framed JSON only.
 
 | Module | Responsibility |
 | --- | --- |
 | `wire` | Request fields, protocol values, diagnostic objects, and bounded message text |
 | `sync` | Document updates, watched file batches, and published diagnostics |
 | `document_imports` | Local file URI decoding, import lookup, and bounded dependency tracking |
-| `outline` | Flat document symbols in source order |
+| `outline` | Flat document symbols, line folds, and syntax selections |
 | `navigate` | Hover, go to definition, document highlights, and read-only builtin documents |
 | `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
@@ -74,6 +74,15 @@ frame; malformed framing cannot. Unsupported requests return method errors.
 ranges for multiline nested modules, data and record bodies, declaration
 blocks, and clauses with a `where` block. The server observes the client's range
 limit up to 1,024 ranges and can answer on a parsed document with type errors.
+
+`textDocument/selectionRange` expands each cursor from its token through
+enclosing expressions and declarations to the whole document. Whitespace
+and the end of the document start with an empty range. When an edit breaks
+parsing, the server uses the current tokens and document without reusing
+old syntax. Results preserve input order, including repeated positions.
+The server accepts up to 64 positions, returns at most 64 ranges per
+position, and shares 262,144 syntax visits across the request. Exceeding
+any limit returns a resource error.
 
 Hover and go to definition read the
 [navigation index](../semantics/navigation/README.md) of the document's current

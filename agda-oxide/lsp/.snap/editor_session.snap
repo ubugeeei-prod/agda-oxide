@@ -10,6 +10,7 @@
       "documentRangeFormattingProvider": true,
       "documentSymbolProvider": true,
       "foldingRangeProvider": true,
+      "selectionRangeProvider": true,
       "hoverProvider": true,
       "semanticTokensProvider": {
         "legend": {

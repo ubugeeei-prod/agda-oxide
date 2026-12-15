@@ -1,4 +1,4 @@
-(** The declaration outline and line folds of a document. *)
+(** The declaration outline, line folds and syntax selections of a document. *)
 
 val symbols : Workspace.document -> Json.t
 (** One symbol per declared name, in source order: functions and postulates,
@@ -13,3 +13,9 @@ val folding_ranges : limit:int -> Workspace.document -> Json.t
 (** Multiline declaration blocks from the current syntax, outermost first at
     each start line, with at most [limit] ranges. Parse errors yield an empty
     array. *)
+
+val selection_ranges : Workspace.document -> Json.t -> Json.t
+(** Expand up to 64 UTF-16 positions in request order, from the token to
+    enclosing syntax and the whole document. Unparsed revisions retain token
+    ranges. Limit each chain to 64 ranges and the shared traversal to 262,144
+    syntax visits. Exhaustion raises a request error. *)

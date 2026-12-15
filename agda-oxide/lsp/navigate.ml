@@ -5,12 +5,7 @@ module Highlight = Highlight
 
 (* The byte offset of a request's UTF-16 position in the document. *)
 let offset document value =
-  let position = Wire.require_object (Wire.required value "position") in
-  let line = Wire.integer (Wire.required position "line") in
-  let character = Wire.integer (Wire.required position "character") in
-  if line < 0 || character < 0 then Wire.invalid "negative editor position";
-  try Index.byte_offset_clamped (Workspace.positions document) ~line ~character
-  with Invalid_argument _ -> Wire.invalid "invalid UTF-16 position"
+  Wire.position_offset document (Wire.required value "position")
 
 let occurrence index document value =
   Navigation.at_cursor index ~offset:(offset document value)

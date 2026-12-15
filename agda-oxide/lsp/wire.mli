@@ -27,6 +27,10 @@ val text : Json.t -> string
 val integer : Json.t -> int
 (** An integer lexeme in the signed 32-bit range. *)
 
+val position_offset : Workspace.document -> Json.t -> int
+(** Resolve a UTF-16 position to a byte offset. Clamp columns past line ends,
+    rejecting invalid lines and positions that split a surrogate pair. *)
+
 val object_path :
   (string * Json.t) list -> string list -> (string * Json.t) list
 (** The object reached by following member names, or no fields when a member is

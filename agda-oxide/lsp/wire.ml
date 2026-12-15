@@ -39,6 +39,14 @@ let bounded_text value =
 let point line character =
   object_ [ ("line", Json.int line); ("character", Json.int character) ]
 
+let position_offset document value =
+  let position = require_object value in
+  let line = integer (required position "line") in
+  let character = integer (required position "character") in
+  if line < 0 || character < 0 then invalid "negative editor position";
+  try Index.byte_offset_clamped (Workspace.positions document) ~line ~character
+  with Invalid_argument _ -> invalid "invalid UTF-16 position"
+
 let range document start length =
   let index = Workspace.positions document in
   let first = Index.position index ~offset:start in

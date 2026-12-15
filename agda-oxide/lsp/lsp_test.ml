@@ -114,6 +114,9 @@ let () =
       assert_eq
         ~expected:(Some (Json.bool true))
         (Json.member capabilities "foldingRangeProvider");
+      assert_eq
+        ~expected:(Some (Json.bool true))
+        (Json.member capabilities "selectionRangeProvider");
       assert_eq ~expected:None (Json.member capabilities "completionProvider");
       equal_int ~expected:(-32600) (error_code (initialize session));
       assert_eq ~show:Json.render ~expected:Json.null
@@ -289,6 +292,159 @@ let () =
           (Json.array
              [ object_ [ ("startLine", Json.int 1); ("endLine", Json.int 4) ] ])
         (result (call session "textDocument/foldingRange" document_params)));
+  let selection session positions =
+    call session "textDocument/selectionRange"
+      (object_ [ ("textDocument", identifier); ("positions", positions) ])
+  in
+  let chains reply =
+    let rec ranges value =
+      field value "range"
+      ::
+      (match Json.member value "parent" with
+      | None -> []
+      | Some parent -> ranges parent)
+    in
+    match result reply with
+    | Json.Array values -> List.map ranges values
+    | _ -> fail "expected selection ranges"
+  in
+  it
+    "should expand repeated UTF-16 cursors in request order from the same \
+     syntax" (fun () ->
+      let workspace = Workspace.create () in
+      let session = Lsp.create ~workspace () in
+      ignore (initialize session);
+      ignore
+        (open_document session
+           "module M where\r\n  𝔸 = suc (suc zero)\r\n  b = 𝔸\r\n-- 😀 tail\r\n");
+      let document = Option.get (Workspace.find workspace ~uri) in
+      let before = Workspace.statistics document in
+      let positions =
+        Json.array
+          [
+            Wire.point 1 17;
+            Wire.point 1 2;
+            Wire.point 1 17;
+            Wire.point 3 5;
+            Wire.point 4 99;
+          ]
+      in
+      let whole = range (0, 0) (4, 0) in
+      let clause = range (1, 2) (1, 21) in
+      let zero =
+        [
+          range (1, 16) (1, 20);
+          range (1, 12) (1, 20);
+          range (1, 11) (1, 21);
+          range (1, 7) (1, 21);
+          clause;
+          whole;
+        ]
+      in
+      assert_eq
+        ~show:(fun lists ->
+          Json.render (Json.array (List.map Json.array lists)))
+        ~expected:
+          [
+            zero;
+            [ range (1, 2) (1, 4); clause; whole ];
+            zero;
+            [ range (3, 0) (3, 10); whole ];
+            [ range (4, 0) (4, 0); whole ];
+          ]
+        (chains (selection session positions));
+      assert_eq ~expected:before (Workspace.statistics document));
+  it "should stop a nested selection before the next sibling declaration"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore
+        (open_document session
+           "module Main where\n\
+           \  module M where\n\
+           \    f : Set → (Set → Set)\n\
+           \  x = Set\n");
+      let whole = range (0, 0) (4, 0) in
+      assert_eq
+        ~expected:
+          [
+            [
+              range (2, 15) (2, 18);
+              range (2, 15) (2, 24);
+              range (2, 14) (2, 25);
+              range (2, 8) (2, 25);
+              range (2, 4) (2, 25);
+              range (1, 2) (2, 25);
+              whole;
+            ];
+            [ range (3, 1) (3, 1); whole ];
+          ]
+        (chains
+           (selection session (Json.array [ Wire.point 2 16; Wire.point 3 1 ]))));
+  it "should drop stale expression ranges during a broken edit and recover"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore (open_document session "x : Set₁\nx = (Set)\n");
+      let select () =
+        chains (selection session (Json.array [ Wire.point 1 6 ]))
+      in
+      let name = range (1, 5) (1, 8) and whole = range (0, 0) (2, 0) in
+      let parsed =
+        [ [ name; range (1, 4) (1, 9); range (1, 0) (1, 9); whole ] ]
+      in
+      assert_eq ~expected:parsed (select ());
+      ignore (change session 2 [ edit (1, 8) (1, 9) "" ]);
+      assert_eq ~expected:[ [ name; whole ] ] (select ());
+      ignore (change session 3 [ edit (1, 8) (1, 8) ")" ]);
+      assert_eq ~expected:parsed (select ()));
+  it
+    "should reject invalid selection positions without returning a partial list"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore (open_document session "😀 : Set₁\n");
+      let point = Wire.point 0 0 in
+      assert_eq ~expected:[] (chains (selection session (Json.array [])));
+      List.iter
+        (fun positions ->
+          equal_int ~expected:(-32602)
+            (error_code (selection session positions)))
+        [
+          Json.null;
+          Json.array [ point; Wire.point 0 1 ];
+          Json.array [ Wire.point 2 0 ];
+          Json.array [ Wire.point 0 (-1) ];
+          Json.array [ object_ [] ];
+        ];
+      ignore (change session 2 [ edit (0, 1) (0, 1) "x" ]);
+      equal_int ~expected:(-32602)
+        (error_code (selection session (Json.array [ point ]))));
+  it "should fit the largest selection reply and reject excess work" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      let nested n =
+        "x : " ^ String.make n '(' ^ "Set" ^ String.make n ')' ^ "\n"
+      in
+      let positions count =
+        Json.array (List.init count (fun _ -> Wire.point 0 66))
+      in
+      ignore (open_document session (nested 61));
+      let full = selection session (positions 64) in
+      let ranges = chains full in
+      equal_int ~expected:64 (List.length ranges);
+      equal_int ~expected:64 (List.length (List.hd ranges));
+      assert_eq ~expected:(only full) (Json.parse (Lsp.encode (only full)));
+      let exhausted count =
+        equal_int ~expected:(-32001)
+          (error_code (selection session (positions count)))
+      in
+      exhausted 65;
+      ignore (replace session 2 (nested 62));
+      exhausted 1;
+      ignore
+        (replace session 3 (String.concat "" (List.init 300 (fun _ -> "{- "))));
+      exhausted 1);
   it "should return only complete formatting edits inside a UTF-16 selection"
     (fun () ->
       let session = Lsp.create () in
@@ -816,6 +972,7 @@ let () =
           "$/setTrace";
           "$/cancelRequest";
           "textDocument/documentSymbol";
+          "textDocument/selectionRange";
           "textDocument/codeAction";
         ];
       ignore (open_document session valid);

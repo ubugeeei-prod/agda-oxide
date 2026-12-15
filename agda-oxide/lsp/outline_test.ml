@@ -164,6 +164,29 @@ let () =
         ~matches:(function
           | Wire.Request_error (-32001, _) -> true | _ -> false)
         (fun () -> ignore (outline (source 1000))));
+  it "should share one traversal budget across selection positions" (fun () ->
+      let select count =
+        let source =
+          "x = "
+          ^ String.init (count * 2) (fun i -> if i mod 2 = 0 then 'x' else ' ')
+        in
+        let document =
+          Workspace.open_document (Workspace.create ()) ~uri:"file:///x.agda"
+            ~version:1 (Source.of_string source)
+        in
+        let positions =
+          Json.array [ Wire.point 0 4; Wire.point 0 ((2 * count) + 2) ]
+        in
+        Outline.selection_ranges document positions
+      in
+      (* One declaration, its left side and a raw application before its atoms. *)
+      (match select (262_144 - 3) with
+      | Json.Array [ _; _ ] -> ()
+      | _ -> fail "expected both selections");
+      raises ~expected:"a resource error"
+        ~matches:(function
+          | Wire.Request_error (-32001, _) -> true | _ -> false)
+        (fun () -> ignore (select (262_144 - 2))));
   it "should report lexical exhaustion as a resource error" (fun () ->
       raises ~expected:"a resource error"
         ~matches:(function
