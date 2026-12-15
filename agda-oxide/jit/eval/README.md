@@ -44,6 +44,7 @@ boundary. They do not implement CertificateEval.
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
+| Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -334,6 +335,55 @@ The [model](projected_family.agda) assumes the conversion rule on
 live inputs. [Tests](projected_family_test.ml) exercise the evaluator
 and the inspection. The [private trial](../../../.x/bench/history/2026_12_15_projected_family/README.md)
 uses TrustedEval and keeps the normal checker independent of EvalJIT.
+
+## Price the work left by earlier versions
+
+Use [`Admission.Residual`](admission.mli) when an interpreted rule can
+already run behind its ordinary guards. Its trial measures the additional
+work the rule actually removes with the preceding versions in place.
+[Demand](demand.mli) still owns the decision to generate new code.
+
+1. Price a fixed number of dispatches once per rule. Include the cost
+   of checking the rule in the saving per successful use. Price all
+   other reached dispatches at their marginal overhead. Reserve a
+   setup allowance for the trial and activation. Use one work unit.
+2. Start a tracker for one inspection and one set of earlier versions.
+   Reserve a ticket with `enter` before testing the candidate. An
+   operation skipped by a previous hit never enters. An operation
+   reaching this dispatch that fails a cheap filter is a miss.
+3. On `Observe`, try the guarded rule. Use `credit` on the same tracker
+   once, only after completing a real saving. A guard match by itself,
+   an exception or a fallback earns nothing. A nested entry invalidates
+   the enclosing ticket. Charge only the work removed by this rule.
+4. On `Drop`, release the candidate and detach the hook. On `Keep`,
+   stop counting and continue checking every semantic guard. Replace
+   the whole trial on a change of earlier versions. End the lifetime
+   with the inspection, including on failure.
+
+For a window of width `w`, the first profitable hit count `h` satisfies
+
+```text
+h × saving_per_hit > (w − h) × extra_per_miss + setup
+```
+
+Pricing uses a binary search over the existing one-window estimate.
+Reject unrepresentable counters and products before searching. The
+window just completed settles on the next entry, allowing the last
+ticket to earn credit. The first loss ends observation. Continuing
+requires two full windows above break-even, a conservative forecast
+for one more window. Incomplete windows never grant continued use.
+Pricing is O(log w) once. Tracking costs O(1) space and constant
+work per dispatch for at most two windows. No comparison operands
+or evaluation results enter the tracker.
+
+For [`Projected_family.Trial`](projected_family.mli), count each
+lambda comparison reaching the dispatch after the inspection delay.
+Call `Trial.skip` for a rejected shape or a busy observer. Otherwise
+call `Trial.read` with the same inputs as `Projected_family.read`.
+Only `Fused` can earn credit. A ready shape can still be unprofitable.
+When transport starts observing prefixes, replace the family trial,
+including its shape profile. This policy neither alters conversion
+fuel nor creates evidence for equality.
 
 ## Decide which sites to compile
 

@@ -35,3 +35,33 @@ val ready : t -> bool
 
 val required : int
 val window : int
+
+(** Price this rule on the residual stream of lambda comparisons. *)
+module Trial : sig
+  type t
+
+  val create : Admission.Residual.policy -> t
+  (** Own a fresh trial for the current inspection. Replace it when an earlier
+      rule becomes active. Never transfer observations to the replacement. *)
+
+  val decision : t -> Admission.Residual.decision [@@zero_alloc]
+
+  val skip : t -> unit
+  [@@zero_alloc]
+  (** Record one reached dispatch rejected by a cheap outer filter. Omit
+      dispatches eliminated entirely by earlier rules. *)
+
+  val read :
+    t ->
+    Term.t ->
+    fresh:Term.value ->
+    left:Term.closure ->
+    right:Term.closure ->
+    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    compare:(Term.value -> Term.value -> unit) @ local ->
+    result
+  (** Call either [skip] or [read] once per reached dispatch. This has the guard
+      and continuation requirements of [Projected_family.read]. Only [Fused]
+      earns credit. [Drop] releases the version and calls the ordinary path. The
+      caller can then detach this hook. *)
+end

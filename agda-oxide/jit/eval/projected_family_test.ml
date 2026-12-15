@@ -1,6 +1,8 @@
 let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 module Family = Eval_jit.Projected_family
+module Trial = Family.Trial
+module R = Eval_jit.Admission.Residual
 
 let binder = Term.explicit "i"
 let rigid i = Term.VRigid (i, [])
@@ -65,6 +67,91 @@ let train st (mode @ local) input =
 
 let () =
   describe "EvalJIT projected families" @@ fun it ->
+  it "should keep a repeatable residual saving and still guard every read"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:16 ~saving_per_hit:2 ~extra_per_miss:1 ~setup:0)
+      in
+      let trial = Trial.create price in
+      let run left right =
+        Trial.read trial st ~fresh ~left ~right
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      let before = st.fuel in
+      for i = 1 to 32 do
+        let expected =
+          if i <= Family.required then Family.Ordinary else Family.Fused
+        in
+        assert_eq ~expected (run input input);
+        assert_eq ~expected:R.Observe (Trial.decision trial)
+      done;
+      assert_eq ~expected:Family.Fused (run input input);
+      assert_eq ~expected:R.Keep (Trial.decision trial);
+      assert_eq ~expected:(before - 33) st.fuel;
+      let other = closure ~receiver:0 id in
+      assert_eq ~expected:Family.Ordinary (run other other);
+      match run input (closure ~capture:0 id) with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "accepted a changed relation after adoption");
+  it "should drop sparse work even when every attempted hot guard succeeds"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:16 ~saving_per_hit:2 ~extra_per_miss:1 ~setup:0)
+      in
+      let trial = Trial.create price in
+      let run t =
+        Trial.read t st ~fresh ~left:input ~right:input
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      for _ = 1 to 8 do
+        assert_eq ~expected:Family.Ordinary (run trial)
+      done;
+      for _ = 1 to 4 do
+        Trial.skip trial;
+        assert_eq ~expected:Family.Fused (run trial)
+      done;
+      assert_eq ~expected:Family.Ordinary (run trial);
+      assert_eq ~expected:R.Drop (Trial.decision trial);
+      for _ = 1 to 32 do
+        assert_eq ~expected:Family.Ordinary (run trial)
+      done;
+      let replacement = Trial.create price in
+      assert_eq ~expected:R.Observe (Trial.decision replacement);
+      assert_eq ~expected:Family.Ordinary (run replacement));
+  it "should leave a resumed conversion uncredited even if it returns normally"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let price =
+        Option.get
+          (R.price ~width:16 ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0)
+      in
+      let trial = Trial.create price in
+      let run left (compare @ local) =
+        Trial.read trial st ~fresh ~left ~right:input
+          ~relation:Unify.same_projected_relation ~compare
+      in
+      for _ = 1 to 8 do
+        assert_eq ~expected:Family.Ordinary (run input (Unify.unify st mode 5))
+      done;
+      let left = { Term.body = Term.Var 0; env = [] } in
+      for _ = 1 to 8 do
+        assert_eq ~expected:Family.Resumed
+          (run left (fun x _ -> assert_eq ~expected:fresh x))
+      done;
+      Trial.skip trial;
+      assert_eq ~expected:R.Drop (Trial.decision trial));
   it "should charge exactly the original step and preserve replay" (fun () ->
       let st, id = setup () in
       Eval.with_record_lines st @@ fun () ->

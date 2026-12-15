@@ -108,14 +108,15 @@ let resume st v parameter fresh (right : Term.closure) binder body left
       compare x y;
       Resumed
 
+let ordinary st fresh left right (compare @ local) =
+  let y = Eval.instantiate st right fresh in
+  let x = Eval.instantiate st left fresh in
+  compare x y;
+  Ordinary
+
 let read t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
     ~(relation @ local) ~(compare @ local) =
-  let ordinary () =
-    let y = Eval.instantiate st right fresh in
-    let x = Eval.instantiate st left fresh in
-    compare x y;
-    Ordinary
-  in
+  let ordinary () = ordinary st fresh left right compare in
   match right.body with
   | Term.App
       ( Term.App
@@ -144,3 +145,52 @@ let read t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
           Ordinary
       | _ -> ordinary () [@nontail])
   | _ -> ordinary () [@nontail]
+
+module Trial = struct
+  module R = Admission.Residual
+
+  type profile = t
+
+  type t = {
+    meter : R.t;
+    mutable decision : R.decision;
+    mutable version : profile or_null;
+  }
+
+  let fresh_profile = create
+
+  let create policy =
+    { meter = R.create policy; decision = R.Observe; version = Null }
+
+  let decision t = t.decision
+
+  let[@inline] reserve t =
+    let ticket = R.enter t.meter in
+    let d = R.decision ticket in
+    t.decision <- d;
+    if d = R.Drop then t.version <- Null;
+    ticket
+
+  let skip t = if t.decision = R.Observe then ignore (reserve t)
+
+  let read t st ~fresh ~left ~right ~(relation @ local) ~(compare @ local) =
+    let run profile = read profile st ~fresh ~left ~right ~relation ~compare in
+    match (t.decision, t.version) with
+    | Keep, This profile -> run profile [@nontail]
+    | Drop, _ -> ordinary st fresh left right compare
+    | _ ->
+        let ticket = reserve t in
+        if t.decision = Drop then ordinary st fresh left right compare
+        else
+          let profile =
+            match t.version with
+            | This profile -> profile
+            | Null ->
+                let profile = fresh_profile () in
+                t.version <- This profile;
+                profile
+          in
+          let outcome = run profile in
+          if outcome = Fused then R.credit t.meter ticket;
+          outcome
+end
