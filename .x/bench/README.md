@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pattern lambda checks](history/2026_12_16_lambda_branches/README.md) resolve the pending constructor in Graded.Usage.Properties.Zero-one and preserve all 1,208 definitions in Usage.Inversion.
+
 [Projected operations](history/2026_12_16_projected_indices/README.md) allow all 178 definitions in TypeTopology’s StructureIdentityPrinciple. Median user time on the control was unchanged.
 
 [Wide natural operands](history/2026_12_16_cubical_roots/README.md) let Cubical check all 87 root definitions within the default limits. The 85-definition control retired 0.05% more instructions.
