@@ -135,15 +135,21 @@ let rec invert_spine st spine = exclave_
    field first: each a distinct variable, or a projection or a projection
    of a projection of one, that no other argument mentions. The unique
    constructor of a fieldless eta record contributes no variables. *)
-and invert_fields st (map @ local) domain constructor fields = exclave_
+and invert_fields st (initial @ local) domain constructor fields = exclave_
   let count = List.length fields in
-  let rec go (map @ local) index fields = exclave_
+  let rec go (map @ local) reused_projection index fields = exclave_
     match fields with
+    (* Inverting an argument made entirely from projections of earlier
+       variables can prematurely fix a dependent family to those values.
+       Leave the equation pending until another constraint gives its shape. *)
+    | [] when reused_projection && map == initial -> None
     | [] -> Some map
     | field :: rest -> (
         let field = Eval.force_operand st field in
         let next key = exclave_
-          go ((key, field_position domain index) :: map) (index - 1) rest
+          go
+            ((key, field_position domain index) :: map)
+            reused_projection (index - 1) rest
         in
         match Eval.observed st (Eval.force st field) with
         | Term.VCon
@@ -169,7 +175,7 @@ and invert_fields st (map @ local) domain constructor fields = exclave_
               ((x, field_position domain first)
               :: (y, field_position domain (first + 1))
               :: map)
-              (index - 1) rest
+              reused_projection (index - 1) rest
         | Term.VCon (id, [])
           when let info = Term.constructor_info st id in
                info.Term.fields = 0
@@ -188,7 +194,7 @@ and invert_fields st (map @ local) domain constructor fields = exclave_
                | _ -> false ->
             (* In [lift tt], the declaration of [tt] guarantees eta.
                Skip its empty inverse but keep the other field positions. *)
-            go map (index - 1) rest
+            go map reused_projection (index - 1) rest
         | Term.VRigid (variable, [])
           when (not (mapped variable map)) && not (projected variable map) ->
             next variable
@@ -214,14 +220,14 @@ and invert_fields st (map @ local) domain constructor fields = exclave_
                and binds [x₁], [x₂], and [y₂]. The field [fst x] is then
                determined by the earlier argument [x], which the solution
                reads instead. *)
-            go map (index - 1) rest
+            go map true (index - 1) rest
         | _ -> None)
   in
   if
     count >= field_limit
     || count <> (Term.constructor_info st constructor).Term.fields
   then None
-  else go map (count - 1) fields
+  else go initial false (count - 1) fields
 
 let invert st spine = exclave_ invert_spine st spine
 let absent = -2

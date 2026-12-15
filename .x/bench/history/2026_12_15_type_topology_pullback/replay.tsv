@@ -1,0 +1,6 @@
+file	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/UF/Pullback.lagda	reference	0		2.3762	0.6755	0.0412	82542592	71
+.x/fixtures/git/type_topology/source/UF/Pullback.lagda	cached	0		1.1113	0.6455	0.0305	82182144	71
+.x/fixtures/git/type_topology/source/UF/Pullback.lagda	native	0		1.0851	0.6611	0.0321	82132992	71
+.x/fixtures/git/type_topology/source/UF/Pullback.lagda	projection	0		1.3635	0.6487	0.0322	82329600	71
+.x/fixtures/git/type_topology/source/UF/Pullback.lagda	upstream	0		58.2380	54.1161	0.6682	378290176	-

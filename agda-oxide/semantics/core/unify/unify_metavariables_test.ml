@@ -8,6 +8,32 @@ let mismatch, record_fixture = Unify_fixture_test.(mismatch, record_fixture)
 let pair = Unify_fixture_test.pair
 
 let register it =
+  it "should defer a record argument with no independently invertible fields"
+    (fun () ->
+      let st = Term.create () in
+      let constructor, first, second = pair st ~irrelevant:false in
+      let original = variable 0 in
+      let left = Eval.project st original 0 first in
+      let right = Eval.project st original 1 second in
+      let check other expected =
+        let meta = Term.fresh_meta st in
+        let record =
+          Term.VCon
+            ( constructor,
+              [ { Term.operand_raw = other }; { Term.operand_raw = left } ] )
+        in
+        let arguments =
+          [
+            Term.EApp { Term.operand_raw = record };
+            Term.EApp { Term.operand_raw = original };
+          ]
+        in
+        assert_eq ~expected
+          (Unify.Metavariables.assign st 2 meta arguments left);
+        assert_eq ~expected (Term.meta_solved st meta)
+      in
+      check right false;
+      check (variable 1) true);
   it "should recover a uniquely supplied generalizable parameter" (fun () ->
       let st = Term.create () in
       let parameter = Term.fresh_meta st in

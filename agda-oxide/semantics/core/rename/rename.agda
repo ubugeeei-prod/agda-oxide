@@ -508,3 +508,26 @@ module NestedLevels where
   computes : (X : Box a) (Y : Box b) (f : fst X → fst Y)
            → Carrier X Y f ≡ (fst X → fst Y)
   computes X Y f = refl
+
+-- The witness supplies the family for the pair of projected functions.
+-- A family fixed to the right-hand projections would reject the left
+-- pair before it could check the witness.
+module RedundantProjections (X Y Z : Set) (f : X → Z) (g : Y → Z) where
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+  Cone : Set → Set
+  Cone A = Σ (Σ (A → X) (λ _ → A → Y))
+             (λ p → (x : A) → f (fst p x) ≡ g (snd p x))
+
+  Unique : Set → Set
+  Unique A = Σ A (λ x → (y : A) → x ≡ y)
+
+  module _ (P A : Set) (c@((p , q) , s) : Cone P) (d@((h , k) , t) : Cone A) where
+    left : (A → P) → Cone A
+    left u = ((λ x → p (u x)) , (λ x → q (u x))) , (λ x → s (u x))
+
+    transfer : Unique (Σ (A → P) (λ u → left u ≡ d))
+             → Unique (Σ (A → P)
+                 (λ u → (((λ x → p (u x)) , (λ x → q (u x))) , (λ x → s (u x)))
+                        ≡ ((h , k) , t)))
+    transfer w = w
