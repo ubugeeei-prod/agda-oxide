@@ -1,0 +1,12 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Reduce.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Rules/Conversion.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax/Signature.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax/Substitute.agda
+.x/fixtures/git/agda_core/src/Agda/Core/TCM/Instances.agda
+.x/fixtures/git/agda_core/src/Agda/Core/TCM/TCM.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Brackets.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Decidability.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Reflexivity.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Prim/Interval.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Prim/Type.agda

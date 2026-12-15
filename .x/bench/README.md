@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Typed quantities and constructor patterns](history/2026_12_16_typed_quantities/README.md) checks five Cubical Mini and seven Agda Core roots.
+
 [Tagged pairs](history/2026_12_16_tagged_pair_composition/README.md) checks a mapped Cubical composition and measures the cost of the additional reductions.
 
 [Constructor pattern notation](history/2026_12_16_constructor_pattern_notation/README.md) verifies Reduce and Conversion in Agda Core.
