@@ -136,3 +136,23 @@ shown-trans p q r s t = ≤-trans s (≤-trans (ordered q) (≤-step t))
   ≤-step : ∀ {m n} → suc m ≤ n → m ≤ n
   ≤-step {zero} _ = z≤n
   ≤-step {suc m} (s≤s p) = s≤s (≤-step p)
+
+-- A helper for a hidden field can inspect its input. The visible
+-- helper uses only the visible input. Changing either hidden value
+-- preserves every observation through the visible projection.
+module FieldScope (Hidden Visible : Set) where
+  record Pair : Set where
+    field
+      secret : Hidden
+      result : Visible
+  open Pair using (secret; result)
+
+  build : (Hidden → Hidden) → Hidden → Visible → Pair
+  build f x v .secret = f x
+  build f x v .result = v
+
+  retained : ∀ f x v → secret (build f x v) ≡ f x
+  retained f x v = refl
+
+  independent : ∀ f g x y v → result (build f x v) ≡ result (build g y v)
+  independent f g x y v = refl

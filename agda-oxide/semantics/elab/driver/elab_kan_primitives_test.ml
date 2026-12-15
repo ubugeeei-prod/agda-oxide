@@ -2,6 +2,29 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should compare a composition wall over a local type only on its face"
+    (fun () ->
+      let source face wall base =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; primHComp)
+  renaming (primIMin to _∧_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+test : (A : Set) (i : I) (a b : A) (p q : a ≡ a)
+     → primHComp {φ = i} (λ j _ → p j) a ≡ primHComp {φ = %s} (λ j _ → %s) %s
+test A i a b p q k = primHComp {φ = i} (λ j _ → p j) a
+|}
+          face wall base
+      in
+      let accepts = Source_cases.accepts ~bare:true ~options:cubical in
+      let rejects = Source_cases.rejects ~bare:true ~options:cubical in
+      let side = "p (j ∧ i)" in
+      accepts (source "i" side "a");
+      accepts (source "i" "p j" "a");
+      rejects (source "i" "q (j ∧ i)" "a") "at the endpoint i1";
+      rejects (source "i" "p (j ∧ ~ i)" "a") "at the endpoint i1";
+      rejects (source "~ i" side "a") "at the endpoint i1";
+      rejects (source "i" side "b") "b != a");
   it "should keep a natural index and transport its dependent payload"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
