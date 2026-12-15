@@ -73,7 +73,7 @@ let rec evaluate registers heap input (body : Plan.block) =
         registers.(dst) <-
           (match op with
           | Bit_and -> x land y
-          | Plus -> Core.checked_add x y
+          | Plus -> Term.checked_add x y
           | Minus -> max 0 (x - y)
           | Difference -> x - y
           | Index_sum -> x + y
@@ -86,7 +86,7 @@ let rec evaluate registers heap input (body : Plan.block) =
           | Times | Bounded_product | Capped_product ->
               if x <> 0 && y > max_int / x then
                 if op = Capped_product then max_int
-                else raise (Core.Resource_exhausted Core.Literal)
+                else raise (Term.Resource_exhausted Term.Literal)
               else x * y)
   done;
   get body.output
@@ -153,15 +153,15 @@ type kind = Natural | Boolean
    names abstract and bounds the work before layout checking. *)
 let unfold_type_alias checked name =
   match Scalar.definition checked name with
-  | _, Core.Function _ -> (
-      match Check.Hir.normal_form checked ~steps:1024 (Core.Def name) with
+  | _, Term.Function _ -> (
+      match Check.Hir.normal_form checked ~steps:1024 (Term.Def name) with
       | Some _ as value -> value
       | None -> raise (Scalar.Refused Scalar.Resource_limit))
   | _ -> None
 
 let unfold_datatype checked name =
   match unfold_type_alias checked name with
-  | Some (Core.VDef (datatype, [])) -> datatype
+  | Some (Term.VDef (datatype, [])) -> datatype
   | _ -> name
 
 let unsupported_entry_type () =
@@ -181,11 +181,11 @@ let unary_kind checked binder domain result =
 
 let entry_result checked ~entry =
   match Scalar.definition checked entry with
-  | Core.Pi (binder, Core.Def domain, Core.Def result), _ ->
+  | Term.Pi (binder, Term.Def domain, Term.Def result), _ ->
       unary_kind checked binder domain result
   | signature, _ -> (
       match Check.Hir.pi_type checked ~steps:1024 signature with
-      | Ok (Some (binder, Core.VDef (domain, []), Core.VDef (result, []))) ->
+      | Ok (Some (binder, Term.VDef (domain, []), Term.VDef (result, []))) ->
           unary_kind checked binder domain result
       | Ok _ -> unsupported_entry_type ()
       | Error `Exhausted -> raise (Scalar.Refused Scalar.Resource_limit))
@@ -200,7 +200,7 @@ let with_plan ~(front_end : front_end) checked ~entry use =
       | Scalar.Refused (Scalar.Unsupported reason) ->
           Error (Scalar.Unsupported_entry reason)
       | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
-      | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+      | Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
       | Cranelift.Error reason -> Error (Scalar.Backend_error reason))
 
 let kind checked ~entry =
@@ -287,7 +287,7 @@ let call program input =
         | Native code -> Cranelift.invoke_unary code input
         | Native_arena (code, bytes) ->
             Cranelift.invoke_arena code input (arena_buffer bytes))
-    with Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+    with Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
 exception Failed of Scalar.error
 
@@ -327,7 +327,7 @@ let batch program inputs =
       Ok output
     with
     | Failed error -> Error error
-    | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+    | Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
 let code_size = function
   | Native code | Native_arena (code, _) -> Cranelift.code_size code

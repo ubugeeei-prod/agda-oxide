@@ -2,48 +2,48 @@
    opaque type over those variables. The type and argument snapshots are built
    before timing; every operation validates the complete installed solution. *)
 let pattern ?(permuted = false) width =
-  let binder = Core.explicit "A" in
-  let set = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
+  let binder = Term.explicit "A" in
+  let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
   let rec telescope count body =
     if count = 0 then body
-    else telescope (count - 1) (Core.Pi (binder, set, body))
+    else telescope (count - 1) (Term.Pi (binder, set, body))
   in
   let rec lambdas count body =
-    if count = 0 then body else lambdas (count - 1) (Core.Lam (binder, body))
+    if count = 0 then body else lambdas (count - 1) (Term.Lam (binder, body))
   in
   let type_ = telescope width set in
   let arguments =
-    List.init width (fun variable -> Core.VRigid (variable, []))
+    List.init width (fun variable -> Term.VRigid (variable, []))
   in
   let arguments = if permuted then List.rev arguments else arguments in
   let spine =
     List.rev_map
-      (fun argument -> Core.EApp { Core.operand_raw = argument })
+      (fun argument -> Term.EApp { Term.operand_raw = argument })
       arguments
   in
   let body =
     List.init width Fun.id
     |> List.fold_left
-         (fun head variable -> Core.App (head, Core.Var (width - variable - 1)))
-         (Core.Def 5)
+         (fun head variable -> Term.App (head, Term.Var (width - variable - 1)))
+         (Term.Def 5)
   in
   let expected =
-    match lambdas width body with Core.Lam (_, body) -> body | _ -> body
+    match lambdas width body with Term.Lam (_, body) -> body | _ -> body
   in
   let operation () =
-    let core = Core.create ~max_metas:1 () in
+    let core = Term.create ~max_metas:1 () in
     let opaque =
-      Core.add_global core ~name:"opaque" ~type_
-        ~type_value:(Core.eval core [] type_) Core.Axiom
+      Term.add_global core ~name:"opaque" ~type_
+        ~type_value:(Eval.eval core [] type_) Term.Axiom
     in
     if opaque <> 5 then failwith "solver benchmark global identities changed";
-    let meta = Core.fresh_meta core in
-    Core.equate core width
-      (Core.VFlex (meta, spine))
-      (Core.VDef (opaque, spine));
-    match core.Core.metas.(meta).Core.solution with
-    | Some (Core.VLam (_, closure))
-      when Core.equal_terms closure.Core.body expected ->
+    let meta = Term.fresh_meta core in
+    Unify.equate core width
+      (Term.VFlex (meta, spine))
+      (Term.VDef (opaque, spine));
+    match core.Term.metas.(meta).Term.solution with
+    | Some (Term.VLam (_, closure))
+      when Term.equal_terms closure.Term.body expected ->
         1
     | _ -> failwith "the pattern solver installed an incorrect solution"
   in

@@ -15,7 +15,7 @@ type refusal = Unsupported of string | Resource_limit
 
 exception Refused of refusal
 
-val definition : Check.t -> int -> Core.term * Core.definition @ shared
+val definition : Check.t -> int -> Term.term * Term.definition @ shared
 val earlier : owner:int -> int -> unit
 val unsupported : string -> 'a
 
@@ -27,18 +27,18 @@ val boolean_layout : Check.t -> int -> boolean
 
 type arithmetic = Plus | Minus | Times
 
-val explicit : Core.binder -> bool
+val explicit : Term.binder -> bool
 
 val arithmetic : Check.t -> int -> int -> arithmetic
 (** The checked builtin for the given natural datatype and callee. *)
 
 val natural_function :
-  Check.t -> datatype:int -> arity:int -> int -> Core.tree @ shared
+  Check.t -> datatype:int -> arity:int -> int -> Term.tree @ shared
 (** A checked function with one to 64 explicit relevant arguments and a result
     all of the given natural datatype. The caller validates the datatype with
     [natural_layout] and admits the case tree separately. *)
 
-val natural_body : Check.t -> int -> int * Core.term @ shared
+val natural_body : Check.t -> int -> int * Term.term @ shared
 (** A closed body with its result type id. The caller checks this id against the
     admitted natural datatype. *)
 

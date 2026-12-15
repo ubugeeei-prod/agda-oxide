@@ -26,7 +26,7 @@ let kind checked ~entry =
     Error (Unsupported_entry "entry is outside the checked HIR")
   else
     match Check.Hir.definition checked entry with
-    | Core.Def datatype, Core.Function _
+    | Term.Def datatype, Term.Function _
       when datatype >= first && datatype < stop -> (
         match Check.Hir.global_name checked datatype with
         | "Agda.Builtin.Bool.Bool" -> Ok Bool_result
@@ -60,14 +60,14 @@ type boolean = { datatype : int; false_ : int; true_ : int }
 let boolean_layout checked datatype =
   let constructor id ordinal name =
     match definition checked id with
-    | Core.Def result, Core.Constructor info ->
+    | Term.Def result, Term.Constructor info ->
         result = datatype && info.datatype = datatype && info.ordinal = ordinal
         && info.parameters = 0 && info.fields = 0
         && String.equal (Check.Hir.global_name checked id) name
     | _ -> false
   in
   match definition checked datatype with
-  | _, Core.Datatype info
+  | _, Term.Datatype info
     when info.defined && (not info.record) && info.parameters = 0
          && info.indices = 0
          && String.equal
@@ -83,14 +83,14 @@ let boolean_layout checked datatype =
       | _ -> unsupported "Boolean constructor representation")
   | _ -> unsupported "entry must return the checked builtin Boolean type"
 
-let explicit (binder : Core.binder) =
-  binder.visibility = Core.Explicit && not (binder.irrelevant || binder.erased)
+let explicit (binder : Term.binder) =
+  binder.visibility = Term.Explicit && not (binder.irrelevant || binder.erased)
 
 let rec selector_type datatype arity = function
-  | Core.Pi (binder, Core.Def domain, codomain)
+  | Term.Pi (binder, Term.Def domain, codomain)
     when arity > 0 && domain = datatype && explicit binder ->
       selector_type datatype (arity - 1) codomain
-  | Core.Def result -> arity = 0 && result = datatype
+  | Term.Def result -> arity = 0 && result = datatype
   | _ -> false
 
 let reject_rewrites checked id =
@@ -100,21 +100,21 @@ let reject_rewrites checked id =
 let natural_layout checked datatype =
   let constructor id ordinal fields name =
     match definition checked id with
-    | type_, Core.Constructor info -> (
+    | type_, Term.Constructor info -> (
         info.datatype = datatype && info.ordinal = ordinal
         && info.parameters = 0 && info.fields = fields
         && String.equal (Check.Hir.global_name checked id) name
         &&
         match type_ with
-        | Core.Def result -> fields = 0 && result = datatype
-        | Core.Pi (binder, Core.Def domain, Core.Def result) ->
+        | Term.Def result -> fields = 0 && result = datatype
+        | Term.Pi (binder, Term.Def domain, Term.Def result) ->
             fields = 1 && domain = datatype && result = datatype
             && explicit binder
         | _ -> false)
     | _ -> false
   in
   match definition checked datatype with
-  | _, Core.Datatype info
+  | _, Term.Datatype info
     when info.defined && (not info.record) && info.parameters = 0
          && info.indices = 0
          && String.equal
@@ -132,25 +132,25 @@ let natural_layout checked datatype =
 
 let arithmetic checked datatype id =
   match definition checked id with
-  | ( Core.Pi
+  | ( Term.Pi
         ( left,
-          Core.Def domain,
-          Core.Pi (right, Core.Def argument, Core.Def result) ),
-      Core.Function { tree = Some _; constant = None; builtin = Some builtin } )
+          Term.Def domain,
+          Term.Pi (right, Term.Def argument, Term.Def result) ),
+      Term.Function { tree = Some _; constant = None; builtin = Some builtin } )
     when domain = datatype && argument = datatype && result = datatype
          && explicit left && explicit right -> (
       reject_rewrites checked id;
       match builtin with
-      | Core.Nat_plus -> Plus
-      | Core.Nat_minus -> Minus
-      | Core.Nat_times -> Times
+      | Term.Nat_plus -> Plus
+      | Term.Nat_minus -> Minus
+      | Term.Nat_times -> Times
       | _ -> unsupported "unsupported natural builtin")
   | _ -> unsupported "expected a checked natural arithmetic builtin"
 
 let natural_function checked ~datatype ~arity id =
   match definition checked id with
   | ( signature,
-      Core.Function { tree = Some tree; constant = None; builtin = None } )
+      Term.Function { tree = Some tree; constant = None; builtin = None } )
     when arity > 0 && arity <= 64 && selector_type datatype arity signature ->
       reject_rewrites checked id;
       tree
@@ -158,9 +158,9 @@ let natural_function checked ~datatype ~arity id =
 
 let natural_body checked id =
   match definition checked id with
-  | ( Core.Def datatype,
-      Core.Function
-        { tree = Some (Core.Body body); constant = None; builtin = None } ) ->
+  | ( Term.Def datatype,
+      Term.Function
+        { tree = Some (Term.Body body); constant = None; builtin = None } ) ->
       reject_rewrites checked id;
       (datatype, body)
   | _ -> unsupported "expected a closed natural definition"
@@ -195,27 +195,27 @@ module Make (Code : Code) = struct
   let rec emit state owner inputs term =
     spend state;
     match term with
-    | Core.Var index when index >= 0 && index < inputs.#arity ->
+    | Term.Var index when index >= 0 && index < inputs.#arity ->
         argument inputs (inputs.#arity - 1 - index)
-    | Core.Con constructor ->
+    | Term.Con constructor ->
         if constructor = state.layout.false_ then Code.literal state.code 0
         else if constructor = state.layout.true_ then Code.literal state.code 1
         else unsupported "constructor outside the checked Boolean type"
-    | Core.Def id when inputs.#arity = 0 -> (
+    | Term.Def id when inputs.#arity = 0 -> (
         earlier ~owner id;
         match definition state.checked id with
-        | ( Core.Def datatype,
-            Core.Function
-              { tree = Some (Core.Body term); constant = None; builtin = None }
+        | ( Term.Def datatype,
+            Term.Function
+              { tree = Some (Term.Body term); constant = None; builtin = None }
           )
           when datatype = state.layout.datatype ->
             emit state id (closed ()) term
         | _ -> unsupported "expected a closed Boolean definition")
-    | Core.App (Core.Def id, operand) ->
+    | Term.App (Term.Def id, operand) ->
         earlier ~owner id;
         let first = emit state owner inputs operand in
         selector state id #{ arity = 1; first = This first; second = Null }
-    | Core.App (Core.App (Core.Def id, left), right) ->
+    | Term.App (Term.App (Term.Def id, left), right) ->
         earlier ~owner id;
         spend state;
         let first = emit state owner inputs left in
@@ -227,16 +227,16 @@ module Make (Code : Code) = struct
   and selector state id inputs =
     match definition state.checked id with
     | ( signature,
-        Core.Function { tree = Some tree; constant = None; builtin = None } )
+        Term.Function { tree = Some tree; constant = None; builtin = None } )
       when selector_type state.layout.datatype inputs.#arity signature ->
         emit_tree state id inputs 0 true tree
     | _ -> unsupported "expected a saturated explicit Boolean selector"
 
   and emit_tree state owner inputs bound first_split = function
-    | Core.Bind tree when bound < inputs.#arity ->
+    | Term.Bind tree when bound < inputs.#arity ->
         emit_tree state owner inputs (bound + 1) first_split tree
-    | Core.Body term when bound = inputs.#arity -> emit state owner inputs term
-    | Core.Split
+    | Term.Body term when bound = inputs.#arity -> emit state owner inputs term
+    | Term.Split
         {
           slot;
           data;
@@ -256,16 +256,16 @@ module Make (Code : Code) = struct
 
   let boolean code checked ~entry =
     match definition checked entry with
-    | ( Core.Def datatype,
-        Core.Function
-          { tree = Some (Core.Body term); constant = None; builtin = None } ) ->
+    | ( Term.Def datatype,
+        Term.Function
+          { tree = Some (Term.Body term); constant = None; builtin = None } ) ->
         let layout = boolean_layout checked datatype in
         emit { checked; layout; code; remaining = 256 } entry (closed ()) term
     | _ -> unsupported "entry must be a represented zero-argument definition"
 
   let boolean_function code checked ~entry argument =
     match definition checked entry with
-    | Core.Pi (_, Core.Def datatype, Core.Def result), _ when datatype = result
+    | Term.Pi (_, Term.Def datatype, Term.Def result), _ when datatype = result
       ->
         let layout = boolean_layout checked datatype in
         selector
@@ -291,8 +291,8 @@ module Make (Code : Code) = struct
     else
       let magnitude =
         match operation with
-        | Plus -> Core.checked_add left.#magnitude right.#magnitude
-        | Times -> Core.checked_mul left.#magnitude right.#magnitude
+        | Plus -> Term.checked_add left.#magnitude right.#magnitude
+        | Times -> Term.checked_mul left.#magnitude right.#magnitude
         | Minus -> left.#magnitude - right.#magnitude
       in
       #{
@@ -303,22 +303,22 @@ module Make (Code : Code) = struct
   let[@inline always] emit_nat_step (descend @ local) state owner term =
     spend state;
     match term with
-    | Core.Lit (Core.Nat number) when number >= 0 -> literal state.code number
-    | Core.Con id when id = state.layout.zero -> literal state.code 0
-    | Core.App (Core.Con id, operand) when id = state.layout.suc ->
+    | Term.Lit (Term.Nat number) when number >= 0 -> literal state.code number
+    | Term.Con id when id = state.layout.zero -> literal state.code 0
+    | Term.App (Term.Con id, operand) when id = state.layout.suc ->
         let value = descend state owner operand in
         emit_binary state.code Plus value (literal state.code 1)
-    | Core.Def id -> (
+    | Term.Def id -> (
         earlier ~owner id;
         match definition state.checked id with
-        | ( Core.Def datatype,
-            Core.Function
-              { tree = Some (Core.Body term); constant = None; builtin = None }
+        | ( Term.Def datatype,
+            Term.Function
+              { tree = Some (Term.Body term); constant = None; builtin = None }
           )
           when datatype = state.layout.datatype ->
             descend state id term
         | _ -> unsupported_value "expected a closed natural definition")
-    | Core.App (Core.App (Core.Def id, left), right) ->
+    | Term.App (Term.App (Term.Def id, left), right) ->
         earlier ~owner id;
         spend state;
         let operation = arithmetic state.checked state.layout.datatype id in
@@ -331,9 +331,9 @@ module Make (Code : Code) = struct
 
   let natural code checked ~entry =
     match definition checked entry with
-    | ( Core.Def datatype,
-        Core.Function
-          { tree = Some (Core.Body term); constant = None; builtin = None } ) ->
+    | ( Term.Def datatype,
+        Term.Function
+          { tree = Some (Term.Body term); constant = None; builtin = None } ) ->
         let layout = natural_layout checked datatype in
         (emit_nat { checked; layout; code; remaining = 256 } entry term).#code
     | _ -> unsupported "entry must be a represented zero-argument definition"
@@ -368,28 +368,28 @@ module Make (Code : Code) = struct
       let rec term owner size expr =
         charge remaining 1;
         match expr with
-        | Core.Lit (Core.Nat n) when n >= 0 -> Literal n
-        | Core.Con id when id = layout.zero -> Literal 0
-        | Core.App (Core.Con id, arg) when id = layout.suc ->
+        | Term.Lit (Term.Nat n) when n >= 0 -> Literal n
+        | Term.Con id when id = layout.zero -> Literal 0
+        | Term.App (Term.Con id, arg) when id = layout.suc ->
             Successor (term owner size arg)
-        | Core.Var index when index >= 0 && index < size -> Variable index
-        | Core.Def id ->
+        | Term.Var index when index >= 0 && index < size -> Variable index
+        | Term.Def id ->
             earlier ~owner id;
             let result, body = natural_body checked id in
             if result <> datatype then
               unsupported "expected a natural definition";
             term id 0 body
-        | Core.App (head, arg) -> application owner size head [ arg ] 1
+        | Term.App (head, arg) -> application owner size head [ arg ] 1
         | _ -> unsupported "unsupported natural expression"
       and application owner size head args arity =
         match head with
-        | Core.App (head, arg) when arity < 64 ->
+        | Term.App (head, arg) when arity < 64 ->
             charge remaining 1;
             application owner size head (arg :: args) (arity + 1)
-        | Core.Def id -> (
+        | Term.Def id -> (
             if id <> owner then earlier ~owner id;
             match (definition checked id, args) with
-            | (_, Core.Function { builtin = Some _; _ }), [ x; y ] ->
+            | (_, Term.Function { builtin = Some _; _ }), [ x; y ] ->
                 let op = arithmetic checked datatype id in
                 Arithmetic (op, term owner size x, term owner size y)
             | _ ->
@@ -406,12 +406,12 @@ module Make (Code : Code) = struct
       and branch owner size pending tree =
         charge remaining 1;
         match tree with
-        | Core.Body body when pending = 0 -> Return (term owner size body)
-        | Core.Bind rest when pending > 0 ->
+        | Term.Body body when pending = 0 -> Return (term owner size body)
+        | Term.Bind rest when pending > 0 ->
             Bind (branch owner (size + 1) (pending - 1) rest)
-        | Core.Bound (Core.Var i, rest) when i >= 0 && i < size ->
+        | Term.Bound (Term.Var i, rest) when i >= 0 && i < size ->
             Alias (i, branch owner (size + 1) pending rest)
-        | Core.Split
+        | Term.Split
             {
               slot;
               data;
@@ -549,7 +549,7 @@ module Make (Code : Code) = struct
     let last = stack_ { id = -1; cost = 0; magnitude = 0; emitted = Null } in
     let rec operand state owner term =
       match term with
-      | Core.Def id -> (
+      | Term.Def id -> (
           match last.emitted with
           | This code when id = last.id && id < owner ->
               if last.cost > state.remaining then
@@ -576,12 +576,12 @@ module Make (Code : Code) = struct
      the actual checked index in both the family and the value's case tree. *)
   let indexed_function code checked ~entry =
     let split datatype = function
-      | Core.Bind
-          (Core.Split
+      | Term.Bind
+          (Term.Split
             {
               slot = 0;
               data;
-              branches = [: Some (0, Core.Body no); Some (0, Core.Body yes) :];
+              branches = [: Some (0, Term.Body no); Some (0, Term.Body yes) :];
               _;
             })
         when data = datatype ->
@@ -589,18 +589,18 @@ module Make (Code : Code) = struct
       | _ -> unsupported "expected an exhaustive split on the Boolean index"
     in
     match definition checked entry with
-    | ( Core.Pi (binder, Core.Def datatype, codomain),
-        Core.Function { tree = Some tree; constant = None; builtin = None } )
+    | ( Term.Pi (binder, Term.Def datatype, codomain),
+        Term.Function { tree = Some tree; constant = None; builtin = None } )
       when explicit binder -> (
         let layout = boolean_layout checked datatype in
         let types =
           match codomain with
-          | Core.Def _ -> (codomain, codomain)
-          | Core.App (Core.Def family, Core.Var 0) -> (
+          | Term.Def _ -> (codomain, codomain)
+          | Term.App (Term.Def family, Term.Var 0) -> (
               earlier ~owner:entry family;
               match definition checked family with
-              | ( Core.Pi (b, Core.Def domain, Core.Sort (Core.Universe _)),
-                  Core.Function
+              | ( Term.Pi (b, Term.Def domain, Term.Sort (Term.Universe _)),
+                  Term.Function
                     { tree = Some tree; constant = None; builtin = None } )
                 when explicit b && domain = datatype ->
                   split datatype tree
@@ -610,12 +610,12 @@ module Make (Code : Code) = struct
         in
         let no, yes =
           match tree with
-          | Core.Bind (Core.Body body) -> (body, body)
+          | Term.Bind (Term.Body body) -> (body, body)
           | _ -> split datatype tree
         in
         let arm remaining index type_ body =
           match type_ with
-          | Core.Def id when id = datatype ->
+          | Term.Def id when id = datatype ->
               let state = { checked; layout; code; remaining } in
               let value =
                 emit state entry
@@ -627,7 +627,7 @@ module Make (Code : Code) = struct
                   body
               in
               ((Bool_result, value), state.remaining)
-          | Core.Def id ->
+          | Term.Def id ->
               let state =
                 { checked; layout = natural_layout checked id; code; remaining }
               in
@@ -637,7 +637,7 @@ module Make (Code : Code) = struct
         in
         let budget = 256 in
         match types with
-        | Core.Def a, Core.Def b when a = b && a <> datatype -> (
+        | Term.Def a, Term.Def b when a = b && a <> datatype -> (
             let state =
               {
                 checked;
@@ -647,7 +647,7 @@ module Make (Code : Code) = struct
               }
             in
             match (tree, codomain) with
-            | Core.Bind (Core.Body _), Core.Def _ ->
+            | Term.Bind (Term.Body _), Term.Def _ ->
                 let first = (Nat_result, (emit_nat state entry no).#code) in
                 if budget - state.remaining > state.remaining then
                   raise_notrace (Refused Resource_limit);

@@ -19,7 +19,7 @@ let admitted f =
   | Scalar.Refused (Scalar.Unsupported reason) ->
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
-  | Core.Resource_exhausted Core.Literal -> Error Scalar.out_of_range
+  | Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
 let decode kind result =
   match kind with
@@ -95,7 +95,7 @@ let specialize ?vector checked ~entry ~argument =
           residual argument (fun b -> Nat (Nonempty.select plan xs b))
       | None -> (
           match Scalar.definition checked entry with
-          | Core.Pi (_, Core.Def domain, Core.Def result), _
+          | Term.Pi (_, Term.Def domain, Term.Def result), _
             when domain = result ->
               let bits = Boolean.boolean_function () checked ~entry 2 in
               residual argument (fun b ->

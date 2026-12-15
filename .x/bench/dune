@@ -35,7 +35,9 @@
  (libraries
   agx-dev.workloads
   agx-dev.stages
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.check
   agx-text-source)
  (ocamlopt_flags
@@ -108,7 +110,8 @@
   agx-bench
   agx-jit.runtime
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
   agx-semantics.elab
   agx-semantics.library
   agx-text-source

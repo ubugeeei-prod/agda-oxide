@@ -3,7 +3,7 @@
  (public_name agx-jit.runtime)
  (modules runtime_jit nonempty)
  (modes native)
- (libraries agx-semantics.scalar agx-semantics.check agx-semantics.core)
+ (libraries agx-semantics.scalar agx-semantics.check agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -49,7 +49,7 @@
   agx-cranelift
   agx-semantics.scalar
   agx-semantics.check
-  agx-semantics.core)
+  agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

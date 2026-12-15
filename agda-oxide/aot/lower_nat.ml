@@ -10,7 +10,7 @@ let lower checked ~entry =
   try Ok (Lower_entry.lower Scalar.Nat_result checked ~entry) with
   | Scalar.Refused (Scalar.Unsupported reason) -> Error (Unsupported reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Resource_limit
-  | Core.Resource_exhausted Core.Literal -> Error Out_of_range
+  | Term.Resource_exhausted Term.Literal -> Error Out_of_range
   | Cranelift.Error message -> Error (Backend_error message)
 
 let backend_error message = Backend_error message

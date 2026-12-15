@@ -2,7 +2,7 @@
  (name scalar)
  (public_name agx-semantics.scalar)
  (modules scalar)
- (libraries agx-semantics.check agx-semantics.core)
+ (libraries agx-semantics.check agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

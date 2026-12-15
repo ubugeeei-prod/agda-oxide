@@ -190,7 +190,7 @@ let closed_trial workload =
           ^ "main : Nat\nmain = a254\n",
           Runtime_jit.Nat 1 )
   in
-  let checked = trial_check Core.Reference (trial_source body) in
+  let checked = trial_check Term.Reference (trial_source body) in
   let entry = trial_entry checked in
   fun _ ->
     if Runtime_jit.run (Sys.opaque_identity checked) ~entry <> Ok expected then
@@ -199,7 +199,7 @@ let closed_trial workload =
 (* [prepare], [reuse], [interpret], [lookup], [known]: call the indexed main
    through prepared, cached, residual, or specialized code. *)
 let indexed_trial workload =
-  let checked = trial_check Core.Reference (trial_source trial_family) in
+  let checked = trial_check Term.Reference (trial_source trial_family) in
   let entry = trial_entry checked in
   let prepare session = Result.get_ok (Runtime_jit.prepare session ~entry) in
   let session = Runtime_jit.session checked in
@@ -259,10 +259,10 @@ let known_natural_trial workload =
                  Printf.sprintf "a%d : Nat\na%d = a%d\n" (i + 1) (i + 1) i))
   in
   let input = trial_source (definitions ^ "main : Bool → Nat\n" ^ equations) in
-  let checked = trial_check Core.Reference input in
+  let checked = trial_check Term.Reference input in
   let fresh = workload = "nat-frame-source" in
   fun i ->
-    let checked = if fresh then trial_check Core.Reference input else checked in
+    let checked = if fresh then trial_check Term.Reference input else checked in
     let b = i land 1 = 1 in
     let expected = if b then yes else no in
     if
@@ -275,7 +275,7 @@ let known_natural_trial workload =
    per 64 calls. *)
 let scalar_trial workload =
   let input = trial_source trial_family in
-  let check_source () = trial_check Core.Reference input in
+  let check_source () = trial_check Term.Reference input in
   let checked = check_source () in
   let calls = if workload = "scalar-batch" then 64 else 1 in
   fun i ->
@@ -304,7 +304,7 @@ main true (cons x _) = x
 |}
   in
   let source = trial_source body in
-  let checked = trial_check Core.Reference source in
+  let checked = trial_check Term.Reference source in
   let entry = trial_entry checked in
   let vector = Option.get (Runtime_jit.nonempty_vector [: 7 :]) in
   let other = Option.get (Runtime_jit.nonempty_vector [: 42; 9 :]) in
@@ -323,7 +323,7 @@ main true (cons x _) = x
     let program =
       match workload with
       | "vector-source" ->
-          let checked = trial_check Core.Reference source in
+          let checked = trial_check Term.Reference source in
           let xs = Option.get (Runtime_jit.nonempty_vector raw) in
           Result.get_ok
             (Runtime_jit.prepare ~vector:xs
@@ -345,10 +345,10 @@ main true (cons x _) = x
 let evaluation_trial ~projections workload =
   let mode =
     match workload with
-    | "head-native" -> Core.Native
-    | "head-cached" -> Core.Cached
-    | "field-projection" -> Core.Projection
-    | _ -> Core.Reference
+    | "head-native" -> Term.Native
+    | "head-cached" -> Term.Cached
+    | "field-projection" -> Term.Projection
+    | _ -> Term.Reference
   in
   let session = Elab.session ~eval_mode:mode () in
   let core = session.core in
@@ -384,31 +384,31 @@ pick (right _ y) = y
     find (core.global_count - 1)
   in
   if fields then (
-    let fn = Core.Def (global "trial.pick") in
+    let fn = Term.Def (global "trial.pick") in
     let call name =
-      Core.App
+      Term.App
         ( fn,
-          Core.App
-            ( Core.App (Core.Con (global name), Core.Lit (Core.Nat 17)),
-              Core.Lit (Core.Nat 42) ) )
+          Term.App
+            ( Term.App (Term.Con (global name), Term.Lit (Term.Nat 17)),
+              Term.Lit (Term.Nat 42) ) )
     in
     let left = call "trial.left" and right = call "trial.right" in
     projections := Some core;
     fun i ->
       let term, expected = if i land 1 = 0 then (left, 17) else (right, 42) in
-      match Core.eval core [] term with
-      | Core.VLit (Core.Nat n) when n = expected -> ()
+      match Eval.eval core [] term with
+      | Term.VLit (Term.Nat n) when n = expected -> ()
       | _ -> failwith "projected field")
   else
-    let fn = Core.Def (global "trial.F") in
-    let no = Core.App (fn, Core.Con core.bool_false)
-    and yes = Core.App (fn, Core.Con core.bool_true) in
+    let fn = Term.Def (global "trial.F") in
+    let no = Term.App (fn, Term.Con core.bool_false)
+    and yes = Term.App (fn, Term.Con core.bool_true) in
     let nat = global "Agda.Builtin.Nat.Nat"
     and bool = global "Agda.Builtin.Bool.Bool" in
     fun i ->
       let term, expected = if i land 1 = 0 then (no, nat) else (yes, bool) in
-      match Core.eval core [] term with
-      | Core.VDef (id, []) when id = expected -> ()
+      match Eval.eval core [] term with
+      | Term.VDef (id, []) when id = expected -> ()
       | _ -> failwith "type head"
 
 (* [reference], [cached], [native]: check the family's uses, alternating with
@@ -417,9 +417,9 @@ pick (right _ y) = y
 let checking_trial ~latest ~measured_hits workload =
   let mode =
     match workload with
-    | "native" -> Core.Native
-    | "cached" -> Core.Cached
-    | _ -> Core.Reference
+    | "native" -> Term.Native
+    | "cached" -> Term.Cached
+    | _ -> Term.Reference
   in
   let uses = trial_uses () in
   let original = trial_source (trial_family ^ uses) in
@@ -427,7 +427,7 @@ let checking_trial ~latest ~measured_hits workload =
     trial_source (trial_family ^ uses ^ "edit : F true\nedit = false\n")
   in
   let expected s =
-    let c = trial_check Core.Reference s in
+    let c = trial_check Term.Reference s in
     (Check.declarations c, Check.remaining_steps c)
   in
   let original_counts = expected original and edited_counts = expected edited in
@@ -467,7 +467,7 @@ let jit_trial workload iterations =
   in
   operation 0;
   let initial_hits =
-    Option.fold ~none:0 ~some:Core.projection_hits !projections
+    Option.fold ~none:0 ~some:Term.projection_hits !projections
   in
   Gc.full_major ();
   let measured =
@@ -481,7 +481,7 @@ let jit_trial workload iterations =
   ignore (Sys.opaque_identity (operation, latest));
   let hits, native =
     match !projections with
-    | Some core -> (Core.projection_hits core - initial_hits, 0)
+    | Some core -> (Term.projection_hits core - initial_hits, 0)
     | None -> !measured_hits
   in
   Printf.printf "%s,%d,%Ld,%.0f,%d,%d,%d\n" workload iterations measured.wall_ns
