@@ -405,6 +405,62 @@ let register it =
           let invalidated = run mode true in
           equal_int ~expected:(invalidated + 2) (run mode false))
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should restrict a local composition to its variable face" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let zero, one, _, join, negate = interval st in
+        let endpoint = function
+          | Term.VDef (id, []) -> id
+          | _ -> fail "expected endpoint"
+        in
+        let names =
+          { Term.zero = endpoint zero; one = endpoint one; min = -1; max = -1 }
+        in
+        let carrier = variable 0 and i = variable 1 in
+        let side point =
+          let proof = { (Term.explicit "o") with Term.irrelevant = true } in
+          Term.VLam
+            ( Term.explicit "j",
+              {
+                Term.env =
+                  [
+                    { Term.operand_raw = variable 2 };
+                    { Term.operand_raw = point };
+                  ];
+                body =
+                  Term.Lam
+                    ( proof,
+                      Term.App (Term.App (Term.Var 2, Term.Var 1), Term.Var 3)
+                    );
+              } )
+        in
+        let spine ?(target = carrier) ?(face = i) ?(base = variable 3) point =
+          Term.spine_of [ Term.zero_level; target; face; side point; base ]
+        in
+        let kan = { Term.interval = -1; endpoints = names; negation = -1 } in
+        let hcomp =
+          Term.add_global st ~name:"hcomp" ~type_:set ~type_value:set_value
+            (Term.Primitive (Term.Kan (Term.Homogeneous_composition, kan)))
+        in
+        st.faces <- { st.faces with hcomp; endpoints = names };
+        let compare a b =
+          Unify.equate st 5 (Term.VDef (hcomp, a)) (Term.VDef (hcomp, b))
+        in
+        let left = spine i and right = spine one in
+        compare left right;
+        compare right left;
+        assert_eq ~expected:[] (Term.postponed st);
+        let reject other = mismatch (fun () -> compare left other) in
+        reject (spine zero);
+        reject (spine ~base:(variable 4) one);
+        reject (spine ~target:(variable 4) one);
+        reject (spine ~face:(variable 4) one);
+        let face = join i (negate i) in
+        mismatch (fun () -> compare (spine ~face i) (spine ~face one));
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should compare systems over applied carriers at ordinary spine cost"
     (fun () ->
       let st = Term.create () in

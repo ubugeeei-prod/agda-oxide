@@ -291,54 +291,49 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
       | _ -> raise Term.Mismatch)
   | _ -> raise Term.Mismatch
 
-(* A composition system supplies a partial element at every interval
-   point. Compare its images on the common face after checking the
-   carrier, extent and base. The mapped element rule produces closed
-   datatype targets. A path composition also needs both endpoint
-   faces. Keep ordinary spine comparison elsewhere. Opening
-   nested systems over parameterized carriers can duplicate the entire
-   surrounding environment at every face. *)
+(* Compare systems at a fresh interval restricted to their common face.
+   Keep this rule for closed datatypes, paths and a local carrier with
+   one variable extent. Opening nested systems on a general extent can
+   duplicate the surrounding environment at every face. *)
 and unify_composition (engine : Spines.engine) st (mode @ local) level names
     left right =
+  let local_carrier = function
+    | Term.VRigid (x, []) -> x
+    | Term.VFlex (meta, _) as pending when Term.meta_solved st meta -> (
+        match Eval.force st pending with Term.VRigid (x, []) -> x | _ -> -1)
+    | _ -> -1
+  in
+  let compare_on_face face face' carrier carrier' =
+    match (carrier, carrier') with
+    | Term.VDef (id, _), Term.VDef (id', _)
+      when id = id' && id = st.Term.faces.path ->
+        true
+    | Term.VDef (id, []), Term.VDef (id', []) when id = id' -> (
+        match (Term.global st id).Term.definition with
+        | Term.Datatype info ->
+            info.Term.defined && (not info.record) && info.parameters = 0
+            && info.indices = 0
+        | _ -> false)
+    | _ -> (
+        match (face, face') with
+        | Term.VRigid (i, []), Term.VRigid (j, [])
+          when i = j && i >= 0 && i < level ->
+            let x = local_carrier carrier in
+            x >= 0 && x < level && x <> i && local_carrier carrier' = x
+        | _ -> false)
+  in
   match (Eval.observed_spine st left, Eval.observed_spine st right) with
   | ( Term.EApp base
       :: Term.EApp sides
-      :: (Term.EApp face
-          :: [ Term.EApp { Term.operand_raw = Term.VDef (id, []) }; _ ] as
-          prefix),
+      :: (Term.EApp { Term.operand_raw = face }
+          :: [ Term.EApp { Term.operand_raw = carrier }; _ ] as prefix),
       Term.EApp other
       :: Term.EApp sides'
-      :: (Term.EApp _
-          :: [ Term.EApp { Term.operand_raw = Term.VDef (id', []) }; _ ] as
-          prefix') )
-    when id = id'
-         &&
-         match (Term.global st id).Term.definition with
-         | Term.Datatype info ->
-             info.Term.defined && (not info.record) && info.parameters = 0
-             && info.indices = 0
-         | _ -> false ->
+      :: (Term.EApp { Term.operand_raw = face' }
+          :: [ Term.EApp { Term.operand_raw = carrier' }; _ ] as prefix') )
+    when compare_on_face face face' carrier carrier' ->
       let base = Eval.force_operand st base in
       let sides = Eval.force_operand st sides in
-      let face = Eval.force_operand st face in
-      let other = Eval.force_operand st other in
-      let sides' = Eval.force_operand st sides' in
-      engine.unify_spine st mode level prefix prefix';
-      unify_composition_system engine st mode level names face sides sides' base
-        other
-  | ( Term.EApp base
-      :: Term.EApp sides
-      :: (Term.EApp face
-          :: [ Term.EApp { Term.operand_raw = Term.VDef (id, _) }; _ ] as prefix),
-      Term.EApp other
-      :: Term.EApp sides'
-      :: (Term.EApp _
-          :: [ Term.EApp { Term.operand_raw = Term.VDef (id', _) }; _ ] as
-          prefix') )
-    when id = st.Term.faces.path && id' = id ->
-      let base = Eval.force_operand st base in
-      let sides = Eval.force_operand st sides in
-      let face = Eval.force_operand st face in
       let other = Eval.force_operand st other in
       let sides' = Eval.force_operand st sides' in
       engine.unify_spine st mode level prefix prefix';
