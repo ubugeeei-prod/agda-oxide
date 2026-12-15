@@ -49,6 +49,17 @@ to ordinary evaluation. Under §14.7 any future EvalJIT program
 must preserve the reference conversion contract. RuntimeJIT results
 never establish conversion.
 
+## New spine probes
+
+The [follow-up](../bench/history/2026_12_15_conversion_retries/README.md#follow-up-on-stuck-applications)
+on `02a3e265` found 230 successful spine tests in 108,460 Inspect
+calls. Bypassing these probes and protecting expensive lambda
+reads saved 6.42% inside this interval. Restrict any next trial
+to a bounded decision about whether to attempt the existing
+test. Keep ordinary comparison available on every miss. Compare
+on the mutual definitions that motivated this test before changing
+admission. The Woset interval alone cannot select a general policy.
+
 ## Next experiment
 
 Trace which newly retained closures increase the live graph, and

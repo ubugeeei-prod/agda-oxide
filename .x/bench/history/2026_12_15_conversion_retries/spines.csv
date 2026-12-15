@@ -1,0 +1,6 @@
+skip,protect,start_fuel,stop_fuel,steps,inspect_calls,inspect_hits,inspect_steps,solve_calls,solve_hits,solve_steps,read_calls,read_hits,read_steps
+none,0,25189681,5324038,19865643,108460,230,490054,9,0,41,0,0,0
+all,0,25189681,5814307,19375374,0,0,0,0,0,0,0,0,0
+inspect,0,25189681,5814266,19375415,0,0,0,9,0,41,0,0,0
+none,1,25189681,6128178,19061503,104135,218,469940,9,0,41,0,0,0
+inspect,1,25189681,6598928,18590753,0,0,0,9,0,41,0,0,0

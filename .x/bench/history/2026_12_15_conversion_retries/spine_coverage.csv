@@ -1,0 +1,17 @@
+minimum,budget,mode,filter,count,outermost,covered_steps,largest_steps
+4096,512,inspect,all,14114,12,19851753,7352610
+4096,512,inspect,bucket,13398,71,19168217,5206375
+4096,512,inspect,pair,2293,162,16512300,1278313
+4096,512,inspect,context,596,65,7559053,941126
+4096,512,inspect,depth,264,42,3587418,941126
+4096,512,inspect,owner,158,23,1798652,941126
+4096,512,inspect,identity,0,0,0,0
+4096,512,inspect,reflexive,0,0,0,0
+4096,512,solve,all,41,3,19865615,18208513
+4096,512,solve,bucket,8,1,828551,828551
+4096,512,solve,pair,4,1,828551,828551
+4096,512,solve,context,0,0,0,0
+4096,512,solve,depth,0,0,0,0
+4096,512,solve,owner,0,0,0,0
+4096,512,solve,identity,0,0,0,0
+4096,512,solve,reflexive,0,0,0,0

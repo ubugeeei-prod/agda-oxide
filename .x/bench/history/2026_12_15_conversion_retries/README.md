@@ -4,7 +4,8 @@ One pending equation accounts for **91.66%** of this interval.
 Its most expensive child compares two applications of
 `≺×→≡→isWeaklyExtensional`. All 32 outer inspections succeeded
 without asking the solver to walk their arguments again. The
-dominant repetition is within conversion.
+dominant repetition is within conversion. A [later revision](#follow-up-on-stuck-applications)
+also spends 490,054 steps testing stuck spines inside those reads.
 
 These diagnostics follow [reopened variables](../2026_12_15_reopened_variables/README.md).
 The production evaluator and both JITs are unchanged. The cutoff
@@ -218,6 +219,53 @@ In a separate 100M-step run without the cutoff, both policies
 exhausted fuel at origin 11570 with 64,475 solutions, 68,889 metas
 and 33 postponed entries. Matching counters do not establish equal
 progress inside a comparison.
+
+## Follow-up on stuck applications
+
+Revision `02a3e265` includes a new 64-step reflexivity test for
+stuck spines from `a5b7685d`. The same two installations now span
+**19,865,643 steps**. Of these, 19,864,436 belong to Inspect, 398
+to Read and 809 to Solve. All 32 inspections still succeeded without
+replay. Visit 4 costs 18,208,513 steps, including 10,506,766 for
+weak extensionality. Each expensive Σ visit costs 828,551.
+
+The [updated census](spine_coverage.csv) finds 23 disjoint repeats
+within inspections covering 1,798,652 steps. The 4,096-step minimum
+now selects 14,114 Inspect calls. The survey spends 49,494,207
+private steps comparing their operands to prior candidates.
+
+A [separate experiment](spines.patch) toggles the spine probe and
+lambda replacement **only inside the interval**. All five runs enter
+with 25,189,681 steps left from 100M and stop after installing 68856.
+Every skipped probe falls back to ordinary stuck-spine comparison.
+The [counters](spines.csv) include the nine Solve probes costing 41
+steps wherever they remain enabled.
+
+| Skip spine test | Protect expensive reads | Steps | Change |
+| --- | --- | ---: | ---: |
+| Never | No | 19,865,643 | baseline |
+| Always | No | 19,375,374 | −2.47% |
+| Only in Inspect | No | 19,375,415 | −2.47% |
+| Never | Yes | 19,061,503 | −4.05% |
+| Only in Inspect | Yes | 18,590,753 | −6.42% |
+
+The original test succeeds on 230 of 108,460 Inspect calls (0.21%)
+and costs 490,054 steps in that mode. Disabling it there saves
+490,228 steps including the change in later work. Combined with
+retention the saving is 1,274,890 steps, 1.35% of this driver's
+94,675,962-step prefix. The two changes interact. Removing work
+also removes some opportunities to probe. These results concern
+one interval and say nothing about the benefit of matching spines
+in the mutual definitions that motivated the test.
+
+Use the same five common patches below on `02a3e265`, then apply
+either `census.patch` or `spines.patch` alone. For both, use
+`TRIAL=off CUT=64459` and 100M steps. For the census set
+`AT_META=68820 AT_METAS=68888 MINIMUM=4096 BUDGET=512`. For the
+second experiment set `SKIP` and `PROTECT` from spines.csv. The
+`interval` line gives starting fuel and elapsed steps. Each
+`spines` line gives mode, calls, successes and probe steps.
+Only the earlier clean pilot was used for instruction comparisons.
 
 ## Reproduction
 
