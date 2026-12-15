@@ -30,6 +30,8 @@
   declaration_lambdas.agda
   declaration_modules.agda
   declaration_order.agda
+  datatype_headers.agda
+  datatype_faces.agda
   declarations.agda
   definitions.agda
   elab.agda

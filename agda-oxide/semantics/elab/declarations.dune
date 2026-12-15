@@ -51,7 +51,7 @@
 (library
  (name datatypes)
  (public_name agx-semantics.datatypes)
- (modules datatypes)
+ (modules datatype_headers datatype_faces datatypes)
  (libraries
   agx-mixfix
   agx-syntax.lex

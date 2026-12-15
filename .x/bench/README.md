@@ -18,6 +18,8 @@
 
 [Splitting the lexer](history/2026_12_15_lex_modules/README.md) retained the cursor improvement across 2,823 files. Allocation matched throughout, and combined scan and parse time changed by −1.43% to +0.08%.
 
+[Datatype modules](history/2026_12_15_datatype_modules/README.md) preserved the output of 82 cases. Median paired elapsed time was unchanged and peak footprint grew 0.95%.
+
 [Elaboration session modules](history/2026_12_15_session_modules/README.md) compares two splits on three fixed inputs. The final version saves allocation on two inputs and adds 352 bytes per check on recursive instances.
 
 [Visiting significant tokens](history/2026_12_15_cursor_trivia/README.md) reduced median parser cursor construction time by 16.24% to 20.24% with unchanged allocation over 2,819 files.

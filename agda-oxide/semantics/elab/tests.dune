@@ -297,7 +297,13 @@
 
 (test
  (name datatypes_test)
- (modules datatypes_test)
+ (modules
+  datatypes_test
+  datatype_paths_test
+  datatype_faces_test
+  datatype_cubes_test
+  datatype_erasure_test
+  datatype_headers_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
