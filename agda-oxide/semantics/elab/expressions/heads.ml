@@ -44,10 +44,32 @@ let constructor_argument_check ~inspect_constructors e ctx
           operand_head ctx.level type_
       | _ -> -1
   in
+  (* A nested constructor such as [succ (succ z)] preserves the known
+     datatype of [z] when every visible meaning has type [D → D].
+     Keep this evidence local to instance trials. *)
+  let preserves_head id =
+    Term.tick e.core;
+    match (Term.global e.core id).Term.type_ with
+    | Term.Pi
+        ({ visibility = Term.Explicit; _ }, Term.Def input, Term.Def output) ->
+        input = output && (Session.constructor_of e id).Term.datatype = output
+    | _ -> false
+  in
   let rec atom_head (expr : Parse.expr) =
     match expr.form with
     | Parse.Ident -> named_head expr
     | Parse.Paren inner -> atom_head inner
+    | Parse.Raw_app [ ({ form = Parse.Ident; _ } as head); argument ]
+      when inspect_constructors -> (
+        match Head_operands.operand_entity e ctx head with
+        | Some (Session.Constructors (_ :: _ as uses))
+          when List.for_all preserves_head (Session.constructor_ids uses) -> (
+            match Operators.tree_of e ctx expr with
+            | Mixfix.Apply (Mixfix.Leaf fn, [ Mixfix.Leaf arg ])
+              when fn == head && arg == argument ->
+                atom_head arg
+            | _ -> -1)
+        | _ -> -1)
     | _ -> -1
   in
   let heads =

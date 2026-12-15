@@ -548,6 +548,41 @@ flag = true
 
 with-hidden = pair {k = 0} known flag
 |});
+  it
+    "should propagate a rigid head through nested unary constructors in a trial"
+    (fun () ->
+      let source domain extra number =
+        {|
+data A : Set where
+  az : A
+  step : A → A
+data B : Set where
+  bz : B
+  step : |}
+        ^ domain
+        ^ {| → B
+record Flag (T : Set) : Set where
+  field tag : ℕ
+dispatch : {T : Set} → T → ⦃ Flag T ⦄ → ℕ
+dispatch _ ⦃ f ⦄ = Flag.tag f
+instance
+  left : Flag A
+  left .Flag.tag = zero
+  right : Flag B
+  right .Flag.tag = suc zero
+|}
+        ^ extra
+        ^ {|
+chosen : ℕ
+chosen = dispatch (step (step az))
+result : chosen ≡ |}
+        ^ number ^ "\nresult = refl\n"
+      in
+      accepts (source "B" "" "zero");
+      rejects (source "B" "" "suc zero") "!=<";
+      rejects (source "A" "" "zero") "candidates left, right";
+      let other = "  other : Flag A\n  other .Flag.tag = suc zero\n" in
+      rejects (source "B" other "zero") "candidates left, other");
   it "should use later operands to resolve constructors inside a pair"
     (fun () ->
       accepts

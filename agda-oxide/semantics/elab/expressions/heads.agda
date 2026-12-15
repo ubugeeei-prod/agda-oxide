@@ -30,6 +30,34 @@ map-pack : ∀ {A B : Set} {f : A → B} {b a} →
            b ≡ pack a → map-box f b ≡ pack (f a)
 map-pack refl = refl
 
+-- Both overloads of step preserve their own datatype. The innermost
+-- constructor determines which instance computes the observable tag.
+module NestedChoice where
+  data A : Set where
+    az : A
+    step : A → A
+  data B : Set where
+    bz : B
+    step : B → B
+
+  record Flag (T : Set) : Set where
+    field tag : ℕ
+
+  instance
+    left : Flag A
+    left .Flag.tag = zero
+    right : Flag B
+    right .Flag.tag = suc zero
+
+  dispatch : {T : Set} → T → ⦃ Flag T ⦄ → ℕ
+  dispatch _ ⦃ f ⦄ = Flag.tag f
+
+  choose-left : dispatch (step (step az)) ≡ zero
+  choose-left = refl
+
+  choose-right : dispatch (step (step bz)) ≡ suc zero
+  choose-right = refl
+
 record Unit : Set where
   constructor unit
 
