@@ -76,8 +76,9 @@ let get_type (r : Values.run) (ctx : Session.ctx) id =
   let reflected =
     if free <> 0 then None
     else
-      Quotation.reflect_tc_term e ctx r.kit (Term.global e.core id).Term.type_
-        sort
+      let signature = (Term.global e.core id).Term.type_ in
+      let instantiated = Unify.instantiate_solved e.core 0 signature in
+      Quotation.reflect_tc_term e ctx r.kit instantiated sort
   in
   match reflected with
   | Some term -> Session.eval e ctx term

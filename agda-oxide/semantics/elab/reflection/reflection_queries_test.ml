@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should expose a solved signature hole to getType" (fun () ->
+      let source expected =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; arg; unify; getType; bindTC)
+
+values : List _
+values = zero ∷ []
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote List) (_ ∷ arg _ (def (quote %s) []) ∷ [])) h = unify h (quoteTerm zero)
+inspect _ h = unify h (quoteTerm (suc zero))
+
+tested : Nat
+tested = unquote λ h → bindTC (getType (quote values)) λ t → inspect t h
+
+ok : tested ≡ zero
+ok = refl
+|}
+          expected
+      in
+      accepts ~bare:true (source "Nat");
+      rejects ~bare:true (source "List") "!=<");
   it
     "should expose the signature head and constructor telescope through getType"
     (fun () ->
