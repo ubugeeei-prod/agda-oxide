@@ -49,4 +49,12 @@
   synonym_terms.agda
   synonyms.agda
   telescopes.agda
-  termination.agda))
+  termination.agda
+  termination_branches.agda
+  termination_calls.agda
+  termination_compare.agda
+  termination_group.agda
+  termination_inline.agda
+  termination_reduction.agda
+  termination_shape.agda
+  termination_terms.agda))

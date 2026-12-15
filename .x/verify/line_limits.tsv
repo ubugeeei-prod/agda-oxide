@@ -52,9 +52,6 @@ agda-oxide/semantics/elab/rewriting_test.ml	1256
 agda-oxide/semantics/elab/session.ml	2340
 agda-oxide/semantics/elab/sizes.ml	1200
 agda-oxide/semantics/elab/sizes_test.ml	976
-agda-oxide/semantics/elab/termination.agda	954
-agda-oxide/semantics/elab/termination.ml	2909
-agda-oxide/semantics/elab/termination_test.ml	2097
 agda-oxide/semantics/elab/warnings.ml	830
 agda-oxide/semantics/library/library.ml	1389
 agda-oxide/wasm/wasm_emit.ml	4509

@@ -372,7 +372,25 @@
 (library
  (name termination)
  (public_name agx-semantics.termination)
- (modules termination)
+ (modules
+  termination
+  termination_compare
+  termination_terms
+  termination_inline
+  termination_group
+  termination_shape
+  termination_reduction
+  termination_calls
+  termination_branches)
+ (private_modules
+  termination_compare
+  termination_terms
+  termination_inline
+  termination_group
+  termination_shape
+  termination_reduction
+  termination_calls
+  termination_branches)
  (libraries
   agx-mixfix
   agx-syntax.lex

@@ -1,0 +1,373 @@
+type order = Size_change.order
+
+(* Whether two variables of the comparison are the same: the same level
+   under the same eliminations, such as the projections that an eta-record
+   split leaves for its fields. *)
+let same_shape core size left right =
+  left == right
+  ||
+  match (left, right) with
+  | Core.VRigid (left, []), Core.VRigid (right, []) -> left = right
+  | Core.VRigid (a, _), Core.VRigid (b, _) ->
+      a = b
+      && Core.equal_terms
+           (Core.quote core size left)
+           (Core.quote core size right)
+  | _ -> false
+
+(* Under --sized-types, the successor of sizes counts as a constructor and
+   a variable of type [Size< u] as smaller than [u] (Agda's [compareTerm']
+   and [compareVarVar]). [bound] gives [u] as a value in the call's
+   environment, and only for a variable that Agda's [usableSizeVars] lets
+   witness a decrease: one bound under a constructor pattern or after a
+   coinductive projection. Agda compares the bound only with a pattern
+   variable, never with a constructor or dot pattern as a whole. *)
+type sizes = { successor : int; bound : int -> Core.value option }
+
+let no_sizes = { successor = -1; bound = (fun _ -> None) }
+
+(* What Agda's comparison reads besides the two values: the constructors of
+   ℕ, which a literal stands for, how far a constructor is above its
+   fields, the sizes, and the cutoff, Agda's [--termination-depth] less
+   one. *)
+type context = {
+  store : Core.t;
+  zero : int;
+  suc : int;
+  offset : int -> int;
+  sizes : sizes;
+  cutoff : int;
+}
+
+(* The shapes of a pattern and of a term that Agda's comparison tells apart.
+   The fields of a constructor are in order. A literal of ℕ is its
+   constructor form, as Agda's [constructorForm] gives it; a pattern of ℕ is
+   a constructor pattern, as agx's case tree splits on the constructors. *)
+type shape =
+  | Variable of int * Core.value
+  | Constructor of int * Core.value list
+  | Successor of Core.value
+  | Other
+
+let shape context value =
+  match Core.force context.store value with
+  | Core.VRigid (level, spine)
+    when List.for_all (function Core.EApp _ | Core.EProj _ -> true) spine ->
+      (* Agda strips the projections of an inductive record, so [x .fst]
+         is [x], and an applied variable is the variable. *)
+      Variable (level, value)
+  | Core.VCon (constructor, fields) ->
+      Constructor (constructor, Core.rev_values context.store fields [])
+  | Core.VLit (Core.Nat 0) when context.zero >= 0 ->
+      Constructor (context.zero, [])
+  | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
+    when context.suc >= 0 && not (Core.natural_zero number) ->
+      Constructor (context.suc, [ Core.VLit (Core.natural_pred number) ])
+  | Core.VDef (id, [ Core.EApp inner ]) when id = context.sizes.successor ->
+      let inner = Core.force_operand context.store inner in
+      Successor inner
+  | _ -> Other
+
+let le = Size_change.le
+let unknown = Size_change.unknown
+
+(* Agda's [supremum]: a right fold of [maxO] from unknown. *)
+let supremum orders = List.fold_right Size_change.best orders unknown
+
+(* Agda's [isSubTerm]: whether [term] is [pattern] or a part of it. Agda
+   computes [subTerm] as an order, but only asks whether it is not an
+   increase. *)
+let rec sub_term context size term pattern =
+  equal context size term pattern
+  ||
+  match shape context pattern with
+  | Constructor (_, fields) -> List.exists (sub_term context size term) fields
+  | Variable _ | Successor _ | Other -> false
+
+(* Agda's [equal] in [subTerm]: the same constructors over the same
+   variables. *)
+and equal context size term pattern =
+  match (Core.force context.store term, shape context pattern) with
+  | (Core.VRigid (_, []) as variable), Variable (_, value) ->
+      same_shape context.store size variable value
+  | term, Constructor (constructor, fields) -> (
+      match shape context term with
+      | Constructor (other, arguments) ->
+          other = constructor
+          && List.length arguments = List.length fields
+          && List.for_all2 (equal context size) arguments fields
+      | Variable _ | Successor _ | Other -> false)
+  | _ -> false
+
+(* Agda's [compareTerm']: how a call argument relates to a parameter
+   pattern of the caller. *)
+let rec compare_term context size argument pattern =
+  match (shape context argument, shape context pattern) with
+  | Variable (level, value), _ -> (
+      match shape context pattern with
+      | Variable (_, other) when same_shape context.store size value other -> le
+      | _ -> compare_variable context size level pattern)
+  | Successor argument, Successor pattern ->
+      compare_term context size argument pattern
+  | Successor argument, _ ->
+      Size_change.increase 1 (compare_term context size argument pattern)
+  | Constructor _, Constructor (constructor, fields)
+    when List.exists (sub_term context size argument) fields ->
+      Size_change.decr ~cutoff:context.cutoff ~usable:true
+        (context.offset constructor)
+  | Constructor (constructor, arguments), Constructor (other, fields)
+    when constructor = other ->
+      (* Agda's [compareConArgs]. *)
+      if List.length arguments <> List.length fields then unknown
+      else
+        List.fold_left2
+          (fun order argument field ->
+            Size_change.compose_order ~cutoff:context.cutoff order
+              (compare_term context size argument field))
+          le arguments fields
+  | Constructor (_, []), _ -> le
+  | Constructor (constructor, first :: rest), _ ->
+      (* Agda's [infimum], a left fold of [minO]. *)
+      Size_change.increase
+        (context.offset constructor)
+        (List.fold_left
+           (fun order argument ->
+             Size_change.worst order
+               (compare_term context size argument pattern))
+           (compare_term context size first pattern)
+           rest)
+  | Other, _ ->
+      (* Agda's [subTerm] on anything else: without dot patterns, nothing
+           else equals a pattern. *)
+      unknown
+
+(* Agda's [compareVar]: how a variable of the call relates to a pattern. *)
+and compare_variable context size level pattern =
+  match shape context pattern with
+  | Variable (_, value) -> (
+      if same_shape context.store size (Core.VRigid (level, [])) value then le
+      else
+        (* A bound of sizes is compared with a bare pattern variable. *)
+        match (context.sizes.bound level, value) with
+        | Some above, Core.VRigid (_, []) ->
+            Size_change.set_usable true
+              (Size_change.increase (-1)
+                 (compare_term context size above pattern))
+        | _ -> unknown)
+  | Successor inner ->
+      Size_change.set_usable true
+        (Size_change.increase (-1) (compare_variable context size level inner))
+  | Constructor (constructor, fields) ->
+      Size_change.set_usable true
+        (Size_change.increase
+           (-context.offset constructor)
+           (supremum (List.map (compare_variable context size level) fields)))
+  | Other -> unknown
+
+type leaf = Core.operand list * int * (int * Core.value) list * int list Lazy.t
+
+type matrix = {
+  graph : Size_change.t ref;
+  current : leaf ref;
+  no_leaf : leaf;
+  sized : bool;
+  sizes : sizes;
+  opaque : Core.value;
+  structural_column : int -> int -> bool;
+  record :
+    corner:Size_change.order ->
+    int ->
+    Core.value list ->
+    int ->
+    int ->
+    Core.value list ->
+    unit;
+}
+
+let build e captures (group : Termination_group.t) =
+  let core = e.Session.core in
+  let functions, with_confirmed, cutoff, component =
+    Termination_group.
+      (group.functions, group.with_confirmed, group.cutoff, group.component)
+  in
+  (* A dependent field type may mention a sibling whose termination
+     is still being checked. Only unfold confirmed components when
+     reading structural parameters, and only for callers with calls. *)
+  let structural = List.map (fun (id, _, _, _) -> (id, ref None)) functions in
+  (* Every caller is a function of the group. Another would count every
+     column. *)
+  let outside = ref (Some None) in
+  let structural_of caller =
+    let cell =
+      Option.value (List.assoc_opt caller structural) ~default:outside
+    in
+    match !cell with
+    | Some known -> known
+    | None ->
+        let known =
+          if Options.without_k e.options then
+            let parameters =
+              with_confirmed (fun () ->
+                  Termination_terms.structural_parameters e
+                    (Core.global core caller).Core.type_value)
+            in
+            Some parameters
+          else None
+        in
+        cell := Some known;
+        known
+  in
+  let captured_slot capture slot =
+    match capture with
+    | Some capture when slot < Iarray.length capture -> Iarray.get capture slot
+    | _ -> None
+  in
+  let structural_column caller =
+    let capture = List.assoc_opt caller captures in
+    let structural = structural_of caller in
+    fun column ->
+      Option.is_none (captured_slot capture column)
+      &&
+      match structural with
+      | Some structural ->
+          column < Array.length structural && structural.(column)
+      | None -> true
+  in
+  let opaque = Core.eval core [] (Core.Def Core.erased) in
+  let graph = ref (Size_change.create ~cutoff ()) in
+  (* The environment, its size, the types of the variables, and the
+     variables usable for size decrease at the leaf whose calls are being
+     compared. *)
+  let no_leaf = ([], 0, [], lazy []) in
+  let current = ref no_leaf in
+  let sized = Sizes.active e in
+  let sizes =
+    match Session.builtin e "SIZESUC" with
+    | Some successor when sized ->
+        {
+          successor;
+          bound =
+            (fun level ->
+              let env, size, types, usable = !current in
+              match List.assoc_opt level types with
+              | Some type_
+                when level < size && List.mem level (Lazy.force usable) -> (
+                  (* Read the type at the leaf, where splits may have
+                     refined the variables it mentions. *)
+                  let type_ = Core.eval core env (Core.quote core size type_) in
+                  match Sizes.size_type e type_ with
+                  | Some (Some above) -> Some above
+                  | _ -> None)
+              | _ -> None);
+        }
+    | _ -> no_sizes
+  in
+  let context =
+    {
+      store = core;
+      zero = Option.value ~default:(-1) (Session.builtin e "ZERO");
+      suc = Option.value ~default:(-1) (Session.builtin e "SUC");
+      offset =
+        (fun constructor ->
+          (* Agda's [offsetFromConstructor]: a constructor of a record with
+             eta, or of one not declared inductive, is not above its
+             fields. *)
+          let data = (Core.constructor_info core constructor).Core.datatype in
+          match Session.datatype_of e data with
+          | Some { Core.record = true; _ }
+            when Core.eta_record core data
+                 || not (Session.Ids.mem e.session.inductive_records data) ->
+              0
+          | _ -> 1);
+      sizes;
+      cutoff;
+    }
+  in
+  (* Agda's call matrix: a row for each argument of the call and a column for
+     each parameter of the caller, after the corner. *)
+  let rec record ~corner caller parameters size callee arguments =
+    (* Agda's graph has only the calls inside the component. *)
+    if Hashtbl.find_opt component callee = Hashtbl.find_opt component caller
+    then record_inside ~corner caller parameters size callee arguments
+  and record_inside ~corner caller parameters size callee arguments =
+    let arguments = Array.of_list arguments in
+    let parameters = Array.of_list parameters in
+    let counts = structural_column caller in
+    (match List.assoc_opt callee captures with
+    | None -> ()
+    | Some capture ->
+        for
+          row = 0 to min (Array.length arguments) (Iarray.length capture) - 1
+        do
+          if Option.is_some (Iarray.get capture row) then
+            arguments.(row) <- opaque
+        done);
+    let rows = Array.length arguments + 1
+    and columns = Array.length parameters + 1 in
+    let base row column =
+      if not (counts column) then Size_change.unknown
+      else compare_term context size arguments.(row) parameters.(column)
+    in
+    let relation row column =
+      if row = 0 || column = 0 then
+        if row = 0 && column = 0 then corner else Size_change.unknown
+      else base (row - 1) (column - 1)
+    in
+    let matrix =
+      if Size_change.uses_dense_rows ~rows ~columns then
+        Size_change.matrix ~rows ~columns relation
+      else
+        (* Only a variable with the same rigid head relates to a bare
+           parameter. Every other argument keeps the complete comparison. *)
+        let variables = Hashtbl.create columns in
+        let other = ref [] and every = ref [] in
+        for column = Array.length parameters - 1 downto 0 do
+          if counts column then every := column :: !every;
+          match Core.force core parameters.(column) with
+          | _ when not (counts column) -> ()
+          | Core.VRigid (level, []) ->
+              let previous =
+                Option.value ~default:[] (Hashtbl.find_opt variables level)
+              in
+              Hashtbl.replace variables level (column :: previous)
+          | _ -> other := column :: !other
+        done;
+        Size_change.matrix_rows ~rows ~columns (fun row emit ->
+            if row = 0 then (
+              if corner <> Size_change.unknown then emit 0 corner)
+            else
+              let row = row - 1 in
+              let emit column order = emit (column + 1) order in
+              match Core.force core arguments.(row) with
+              | Core.VRigid (level, _) ->
+                  let rec merge left right =
+                    match (left, right) with
+                    | col :: next, [] ->
+                        emit col Size_change.le;
+                        merge next []
+                    | col :: next, head :: _ when col < head ->
+                        emit col Size_change.le;
+                        merge next right
+                    | _, col :: next ->
+                        let order = base row col in
+                        if order <> Size_change.unknown then emit col order;
+                        merge left next
+                    | [], [] -> ()
+                  in
+                  merge
+                    (Option.value ~default:[]
+                       (Hashtbl.find_opt variables level))
+                    !other [@nontail]
+              | _ ->
+                  let rec each = function
+                    | [] -> ()
+                    | col :: rest ->
+                        let order = base row col in
+                        if order <> Size_change.unknown then emit col order;
+                        each rest
+                  in
+                  each !every [@nontail])
+    in
+    Size_change.add !graph ~caller ~callee matrix
+  in
+  { graph; current; no_leaf; sized; sizes; opaque; structural_column; record }

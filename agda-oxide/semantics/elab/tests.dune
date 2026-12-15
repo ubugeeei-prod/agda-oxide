@@ -210,7 +210,17 @@
 
 (test
  (name termination_test)
- (modules termination_test)
+ (modules
+  termination_test
+  termination_compare_test
+  termination_terms_test
+  termination_inline_test
+  termination_group_test
+  termination_shape_test
+  termination_reduction_test
+  termination_calls_test
+  termination_branches_test
+  termination_guard_test)
  (libraries
   agx-source-cases
   agx-semantics.check
