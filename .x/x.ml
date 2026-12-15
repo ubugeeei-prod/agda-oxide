@@ -10,11 +10,17 @@ let use_snapshot_store = ref false
 let interactive () =
   Unix.isatty Unix.stdout && Sys.getenv_opt "TERM" <> Some "dumb"
 
+type output = Auto | Rich | Compact
+
 let output_mode =
   ref
     (match Sys.getenv_opt "AGX_DEV_OUTPUT" with
-    | Some (("rich" | "compact") as mode) -> mode
-    | _ -> if interactive () then "rich" else "compact")
+    | Some "rich" -> Rich
+    | Some "compact" -> Compact
+    | _ -> Auto)
+
+let output_name () =
+  match !output_mode with Compact -> "compact" | _ -> "rich"
 
 let color_mode =
   ref
@@ -37,7 +43,7 @@ let phase label work =
   if !dry_run then work ()
   else
     let started = Unix.gettimeofday () in
-    if !output_mode = "rich" then status "›" "36" label;
+    if !output_mode = Rich then status "›" "36" label;
     match work () with
     | () ->
         status "✓" "32"
@@ -98,7 +104,7 @@ let child_environment ?(extra = []) () =
     @ [
         ("AGX_SNAP_DIR", snapshots);
         ("AGX_CARGO_TARGET_DIR", Some cache);
-        ("AGX_DEV_OUTPUT", Some !output_mode);
+        ("AGX_DEV_OUTPUT", Some (output_name ()));
         ("AGX_DEV_COLOR", Some !color_mode);
       ])
 
@@ -242,7 +248,7 @@ let setup () =
 let usage =
   "Usage: x [--system] [--plan] [--output rich|compact] [--color \
    auto|always|never] \
-   <setup|build|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|profile|benchmark|dashboard|mutate|cover|snap|replay|docs>\n\
+   <setup|build|clean|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|profile|benchmark|dashboard|mutate|cover|snap|replay|docs>\n\
    Benchmark, profile, corpus, mutate, cover, snapshot, and replay arguments \
    are forwarded unchanged.\n\
    replay checks freshly seeded differential cases with pinned Agda.\n\
@@ -261,8 +267,8 @@ let usage =
 
 let valid = function
   | [
-      ( "setup" | "build" | "fmt" | "fmt-check" | "toolchain" | "dashboard"
-      | "docs" );
+      ( "setup" | "build" | "clean" | "fmt" | "fmt-check" | "toolchain"
+      | "dashboard" | "docs" );
     ] ->
       true
   | "oracle" :: _ -> true
@@ -432,10 +438,12 @@ let dispatch = function
   | [ "toolchain" ] -> toolchain ()
   | [ "build" ] ->
       let display =
-        if !output_mode = "rich" && interactive () then "progress" else "quiet"
+        if !output_mode = Rich && interactive () then "progress" else "quiet"
       in
       phase "Build workspace" (fun () ->
           build [ "--display=" ^ display; "--profile"; "dev"; "@all" ])
+  | [ "clean" ] ->
+      phase "Clean build outputs" (fun () -> opam [ "dune"; "clean" ])
   | "test" :: arguments -> verify "native" arguments
   | "check" :: arguments -> verify "all" arguments
   | [ "fmt" ] -> opam [ "dune"; "fmt" ]
@@ -503,8 +511,11 @@ let main () =
     | "--system" :: rest ->
         system_environment := true;
         options rest
-    | "--output" :: (("rich" | "compact") as mode) :: rest ->
-        output_mode := mode;
+    | "--output" :: "rich" :: rest ->
+        output_mode := Rich;
+        options rest
+    | "--output" :: "compact" :: rest ->
+        output_mode := Compact;
         options rest
     | "--color" :: (("auto" | "always" | "never") as color) :: rest ->
         color_mode := color;
@@ -519,6 +530,11 @@ let main () =
   | arguments when valid arguments ->
       if not (Sys.file_exists "dune-workspace") then
         failwith "run x from the repository root";
+      (if !output_mode = Auto then
+         output_mode :=
+           match arguments with
+           | "test" :: _ -> Rich
+           | _ -> if interactive () then Rich else Compact);
       enter_environment ();
       dispatch arguments;
       0

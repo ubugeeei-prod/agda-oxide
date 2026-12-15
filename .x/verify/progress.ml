@@ -21,6 +21,7 @@ type t = {
   mutable tests : int;
   mutable active : string option;
   mutable refreshed : float;
+  mutable checkpoint : float;
 }
 
 let create ?(clock = Unix.gettimeofday) ~mode ~interactive ~color ~write () =
@@ -38,6 +39,7 @@ let create ?(clock = Unix.gettimeofday) ~mode ~interactive ~color ~write () =
     tests = 0;
     active = None;
     refreshed = neg_infinity;
+    checkpoint = neg_infinity;
   }
 
 let marker progress code symbol =
@@ -72,6 +74,12 @@ let utf8_prefix text limit =
   in
   String.sub text 0 (boundary (min limit (String.length text)))
 
+let activity_name name limit =
+  let label = safe name in
+  if limit <= 3 then ""
+  else if String.length label <= limit then label
+  else utf8_prefix label (limit - 3) ^ "…"
+
 let activity progress detail name =
   if progress.mode = Rich then
     let now = progress.clock () in
@@ -80,26 +88,29 @@ let activity progress detail name =
       let summary =
         if progress.interactive then progress.label ^ " · " ^ detail else detail
       in
-      let label = safe name in
       let limit = min 28 (66 - String.length summary) in
-      let label =
-        if limit <= 3 then ""
-        else if String.length label <= limit then label
-        else utf8_prefix label (limit - 3) ^ "…"
-      in
+      let label = activity_name name limit in
       let status = if label = "" then summary else summary ^ " · " ^ label in
       if progress.interactive then
         draw progress (marker progress "36" "›" ^ status)
       else progress.write ("  " ^ status ^ "\n");
       progress.refreshed <- now)
 
-let test_activity progress group =
-  let prefix =
+let test_activity ?(completed = false) progress name =
+  let counts =
     Printf.sprintf "%d %s · %d passed" progress.suites
       (if progress.suites = 1 then "group" else "groups")
       progress.tests
   in
-  activity progress prefix group
+  (if completed && progress.mode = Rich && progress.interactive then
+     let now = progress.clock () in
+     if now -. progress.checkpoint >= 2. then (
+       clear progress;
+       let group = activity_name name 36 in
+       progress.write ("  " ^ counts ^ " · " ^ group ^ "\n");
+       progress.checkpoint <- now;
+       progress.refreshed <- neg_infinity));
+  activity progress counts name
 
 let update progress ~completed ~total name =
   activity progress (Printf.sprintf "%d/%d checked" completed total) name
@@ -112,6 +123,7 @@ let start ?(announce = true) ?since progress label =
   progress.started <-
     (match since with Some time -> time | None -> progress.clock ());
   progress.refreshed <- neg_infinity;
+  progress.checkpoint <- neg_infinity;
   progress.suites <- 0;
   progress.tests <- 0;
   if announce then
@@ -142,15 +154,11 @@ let line progress text =
         when count >= 0 && count <= max_int - progress.tests ->
           progress.suites <- progress.suites + 1;
           progress.tests <- progress.tests + count;
-          test_activity progress (String.sub text 0 colon)
+          test_activity ~completed:true progress (String.sub text 0 colon)
       | _ -> ())
-  | None -> (
+  | None ->
       if String.starts_with ~prefix:"test: " text && progress.interactive then
-        match String.index_from_opt text 6 '/' with
-        | Some finish ->
-            test_activity progress
-              (String.trim (String.sub text 6 (finish - 6)))
-        | None -> ())
+        test_activity progress (String.sub text 6 (String.length text - 6))
 
 let feed progress stream chunk =
   let pending =
@@ -164,7 +172,7 @@ let feed progress stream chunk =
       else if Buffer.length pending < 4096 then Buffer.add_char pending byte)
     chunk
 
-let finish ?(detail = "") progress =
+let finish ?(detail = "") ?(empty_detail = "") progress =
   List.iter
     (fun pending ->
       if Buffer.length pending > 0 then (
@@ -174,7 +182,8 @@ let finish ?(detail = "") progress =
   clear progress;
   let detail =
     if detail <> "" then " · " ^ detail
-    else if progress.suites = 0 then ""
+    else if progress.suites = 0 then
+      if empty_detail = "" then "" else " · " ^ empty_detail
     else
       Printf.sprintf " · %d %s · %d %s" progress.suites
         (if progress.suites = 1 then "group" else "groups")

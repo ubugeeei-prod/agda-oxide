@@ -8,10 +8,12 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandArgumentPassing = 'Standard'
 $NativeTask = Join-Path $PSScriptRoot '_build/default/.x/x.exe'
 $TaskSource = Join-Path $PSScriptRoot '.x/x.ml'
+# Clean through the bootstrap so the running executable sits outside _build.
+$Cleaning = ($TaskArguments -join ' ') -cmatch '^(--system |--plan |--output (rich|compact) |--color (auto|always|never) )*clean$'
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    if ((Test-Path -LiteralPath $NativeTask -PathType Leaf) -and
+    if ((-not $Cleaning) -and (Test-Path -LiteralPath $NativeTask -PathType Leaf) -and
         (-not (Test-Path -LiteralPath $TaskSource -PathType Leaf) -or
          (Get-Item -LiteralPath $NativeTask).LastWriteTimeUtc -ge
          (Get-Item -LiteralPath $TaskSource).LastWriteTimeUtc)) {

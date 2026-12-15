@@ -35,9 +35,10 @@ val feed : t -> Exec.stream -> string -> unit
 (** Accept arbitrary output chunks. Complete lines are formatted once; raw
     process capture remains the caller's responsibility. *)
 
-val finish : ?detail:string -> t -> unit
+val finish : ?detail:string -> ?empty_detail:string -> t -> unit
 (** End the phase with its elapsed time and [detail], by default the groups and
-    tests that the fed output reported as passed. *)
+    tests that the fed output reported as passed. [empty_detail] covers a
+    successful phase with no counts to display. *)
 
 val fail : t -> unit
 (** End the phase as failed. *)

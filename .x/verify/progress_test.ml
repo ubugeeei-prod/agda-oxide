@@ -65,9 +65,30 @@ let () =
       Progress.start progress "Native behavior";
       Progress.feed progress Exec.Stdout "test: core / should preserve values\n";
       require
-        (contains (Buffer.contents out) "core")
-        "the active group was hidden";
+        (contains (Buffer.contents out) "core / should preserve")
+        "the active case was hidden";
       Progress.finish progress);
+  it "should retain periodic progress from completed suites in the terminal"
+    (fun () ->
+      let out = Buffer.create 128 and now = ref 0. in
+      let progress =
+        Progress.create ~mode:Rich ~interactive:true ~color:true
+          ~clock:(fun () -> !now)
+          ~write:(fun text -> Buffer.add_string out text)
+          ()
+      in
+      Progress.start progress "Native tests";
+      Progress.feed progress Exec.Stdout "core: 2 named cases passed\n";
+      now := 1.;
+      Progress.feed progress Exec.Stdout "parse: 3 named cases passed\n";
+      now := 2.1;
+      Progress.feed progress Exec.Stdout "index: 4 named cases passed\n";
+      Progress.finish progress;
+      let text = Buffer.contents out in
+      assert_eq ~expected:true (contains text "  1 group · 2 passed · core\n");
+      assert_eq ~expected:false
+        (contains text "  2 groups · 5 passed · parse\n");
+      assert_eq ~expected:true (contains text "  3 groups · 9 passed · index\n"));
   it "should preserve partial lines across separate streams" (fun () ->
       let out = Buffer.create 64 in
       let progress =
@@ -176,6 +197,17 @@ let () =
         (not (contains text "current.agda"))
         "compact output leaked activity";
       equal_int ~expected:2 (List.length (String.split_on_char '\n' text)));
+  it "should explain a successful phase without fresh test counts" (fun () ->
+      let out = Buffer.create 64 in
+      let progress =
+        Progress.create ~mode:Rich ~interactive:false ~color:false
+          ~write:(fun text -> Buffer.add_string out text)
+          ()
+      in
+      Progress.start progress "Native tests";
+      Progress.finish ~empty_detail:"test targets current" progress;
+      assert_eq ~expected:true
+        (contains (Buffer.contents out) "✓ Native tests · test targets current"));
   it "should find a failure before subsequent linker output" (fun () ->
       let warnings =
         String.concat "" (List.init 100 (fun _ -> "ld: warning\n"))

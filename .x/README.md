@@ -67,6 +67,7 @@ build session.
 | --- | --- |
 | `setup` | Initialize fixtures and the pinned development switch |
 | `build` | Compile all targets with development warnings |
+| `clean` | Remove the build directory and other files that Dune generated |
 | `test` | Build targets and run native and integration tests in one parallel Dune graph |
 | `check` | Check formatting, dependency and production I/O boundaries, licenses, specifications (upstream Agda and Ag2O), and tests |
 | `fmt` / `fmt-check` | Apply / verify source formatting |
@@ -122,11 +123,14 @@ size the run. The cases, Agda's logs, and `report.txt` stay under
 `.tools/replay/`; `--list` names the generators.
 
 Interactive runs show the active phase and its counts on one updating line.
+During testing, the line shows the current case and periodic milestones stay
+in the terminal history.
 Phase summaries show elapsed time. Color marks progress and outcome glyphs,
 and automatic color respects `NO_COLOR` and `TERM=dumb`. Use
 `--color auto|always|never` to choose a color policy. Redirected runs default
-to compact output. Explicit `--output rich` keeps activity in redirected logs
-at up to one line per second.
+to compact output for `build` and `check`. The `test` task keeps progress in
+redirected logs, which rich mode limits to one activity line per second.
+Use `--output compact` to keep only phase records.
 
 During `build`, feature-outcome rules write their results to their Dune targets.
 Errors remain visible, and `test` checks the outcomes by chapter.

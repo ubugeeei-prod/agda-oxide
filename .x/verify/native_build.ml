@@ -28,7 +28,7 @@ let run_native ~mode progress arguments =
         arguments
     in
     log_and_check arguments result;
-    Progress.finish progress
+    Progress.finish ~empty_detail:"test targets current" progress
   with error ->
     Progress.fail progress;
     raise error
