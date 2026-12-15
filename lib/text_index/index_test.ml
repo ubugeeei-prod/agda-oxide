@@ -72,8 +72,57 @@ let () =
         equal_int ~expected:0 ending.#line;
         equal_int ~expected:(prefix + 3) ending.#character
       done);
-  it "should ensure that arbitrary boundaries match standard Unicode decoding"
+  it "should round-trip scalar boundaries and recover each malformed byte"
     (fun () ->
+      let check text =
+        let size = String.length text in
+        let source = Source.of_string text in
+        let index = Index.create source in
+        let rec walk offset line character =
+          let prefix character =
+            Index.byte_offset_prefix source ~max_bytes:size ~line ~character
+          in
+          Test.assert_eq ~expected:(line, character) (at index offset);
+          equal_int ~expected:offset (Index.byte_offset index ~line ~character);
+          equal_int ~expected:offset
+            (Index.byte_offset_clamped index ~line ~character);
+          Test.assert_eq ~expected:(Some offset) (prefix character);
+          if offset = size then
+            equal_int ~expected:(line + 1) (Index.lines index)
+          else
+            match text.[offset] with
+            | '\r' when offset + 1 < size && text.[offset + 1] = '\n' ->
+                Test.assert_eq ~expected:(line, character)
+                  (at index (offset + 1));
+                walk (offset + 2) (line + 1) 0
+            | '\r' | '\n' -> walk (offset + 1) (line + 1) 0
+            | _ ->
+                let decoded = String.get_utf_8_uchar text offset in
+                (* A failed standard decode can consume several bytes. *)
+                if not (Uchar.utf_decode_is_valid decoded) then
+                  walk (offset + 1) line (character + 1)
+                else
+                  let width = Uchar.utf_decode_length decoded in
+                  let units =
+                    Uchar.utf_16_byte_length (Uchar.utf_decode_uchar decoded)
+                    / 2
+                  in
+                  for byte = offset + 1 to offset + width - 1 do
+                    Test.assert_eq ~expected:(line, character) (at index byte)
+                  done;
+                  if units = 2 then (
+                    let split = character + 1 in
+                    invalid_argument (fun () ->
+                        ignore (Index.byte_offset index ~line ~character:split));
+                    invalid_argument (fun () ->
+                        ignore
+                          (Index.byte_offset_clamped index ~line
+                             ~character:split));
+                    invalid_argument (fun () -> ignore (prefix split)));
+                  walk (offset + width) line (character + units)
+        in
+        walk 0 0 0
+      in
       let random = Random.State.make [| 0x16; 0x64 |] in
       let pieces = [| "a"; "λ"; "😀"; "\n"; "\t"; "β" |] in
       for _ = 1 to 1000 do
@@ -82,26 +131,15 @@ let () =
               pieces.(Random.State.int random 6))
           |> String.concat ""
         in
-        let index = create text in
-        let offset = ref 0 in
-        let line = ref 0 in
-        let character = ref 0 in
-        while !offset <= String.length text do
-          let point = Index.position index ~offset:!offset in
-          equal_int ~expected:!line point.#line;
-          equal_int ~expected:!character point.#character;
-          equal_int ~expected:!offset
-            (Index.byte_offset index ~line:!line ~character:!character);
-          if !offset = String.length text then incr offset
-          else
-            let decoded = String.get_utf_8_uchar text !offset in
-            let scalar = Uchar.to_int (Uchar.utf_decode_uchar decoded) in
-            if scalar = 10 then (
-              incr line;
-              character := 0)
-            else character := !character + if scalar > 0xffff then 2 else 1;
-            offset := !offset + Uchar.utf_decode_length decoded
-        done
+        check text
+      done;
+      (* Shift overlong, surrogate, out-of-range and truncated encodings
+         through every checkpoint alignment, with U+10FFFF on the next line. *)
+      for padding = 0 to 63 do
+        check
+          (String.make padding 'x'
+         ^ "\xc0\x80\xed\xa0\x80\xf4\x90\x80\x80\xe2\x82\r\n"
+         ^ "\xf4\x8f\xbf\xbf\r😀\xf0\x90\x80")
       done);
   it "should preserve positions across printable blocks and mixed endings"
     (fun () ->
@@ -256,10 +294,12 @@ let () =
             "the column after a checkpoint")
         [ ("\xef\xbf\xbf", 30, 30); ("\xf0\x90\x80\x80", 20, 40) ]);
   it "should ensure that limits are inclusive" (fun () ->
-      let source = Source.of_string "a\nb" in
-      ignore (Index.create ~max_bytes:3 ~max_lines:2 source);
+      let source = Source.of_string "a\r\n😀\xe2\x82" in
+      let size = Source.length source in
+      let index = Index.create ~max_bytes:size ~max_lines:2 source in
+      Test.assert_eq ~expected:(1, 4) (at index size);
       ignore (Index.create ~max_bytes:0 (Source.of_string ""));
-      exhausted (fun () -> ignore (Index.create ~max_bytes:2 source));
+      exhausted (fun () -> ignore (Index.create ~max_bytes:(size - 1) source));
       exhausted (fun () -> ignore (Index.create ~max_lines:1 source));
       exhausted (fun () ->
           ignore (Index.create ~max_lines:0 (Source.of_string "")));
@@ -314,6 +354,12 @@ let () =
         (prefix "\xe0x!" ~max_bytes:2 ~line:0 ~character:1);
       Test.assert_eq ~expected:(Some 1)
         (prefix "\xc2" ~max_bytes:1 ~line:0 ~character:1);
+      (* The known source length rules out a four-byte scalar even when
+         only the lead is visible. With room for a fourth byte, defer. *)
+      Test.assert_eq ~expected:(Some 1)
+        (prefix "\xf0\x90\x80" ~max_bytes:1 ~line:0 ~character:1);
+      Test.assert_eq ~expected:None
+        (prefix "\xf0\x90\x80\x80" ~max_bytes:1 ~line:0 ~character:1);
       List.iter
         (fun (text, start) ->
           Test.assert_eq ~expected:None
@@ -349,7 +395,14 @@ let () =
   (* The defaults admit 16 MiB and one million lines, and nothing more. *)
   it "should handle the default limits" (fun () ->
       let size = 16 * 1024 * 1024 in
-      ignore (create (String.make size 'a'));
+      let tail = "\xe2\x82\r\n😀\xf0\x90\x80" in
+      let start = size - String.length tail in
+      let bytes = Bytes.make size 'a' in
+      Bytes.blit_string tail 0 bytes start (String.length tail);
+      let index = create (Bytes.unsafe_to_string bytes) in
+      Test.assert_eq ~expected:(0, start + 2) (at index (start + 3));
+      Test.assert_eq ~expected:(1, 5) (at index size);
+      equal_int ~expected:size (Index.byte_offset index ~line:1 ~character:5);
       exhausted (fun () -> ignore (create (String.make (size + 1) 'a')));
       let source = Source.of_string (String.make 999_999 '\n') in
       let before = Gc.allocated_bytes () in
