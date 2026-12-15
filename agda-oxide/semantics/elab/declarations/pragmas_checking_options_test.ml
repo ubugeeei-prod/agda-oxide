@@ -226,8 +226,7 @@ open Pack
       accepts ~options:exact "";
       rejects ~options:exact
         "open import Agda.Builtin.Bool renaming (true to false)\n"
-        "unsupported: --warning=error, as agx does not decide the warning \
-         ClashesViaRenaming";
+        "[ClashesViaRenaming] Name clashes introduced by `renaming': false";
       accepts
         ~options:
           "{-# OPTIONS --warning=noUserWarning -WnoUnreachableClauses #-}\n"

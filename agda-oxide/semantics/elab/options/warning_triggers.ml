@@ -173,11 +173,9 @@ let trigger options (warning : Warnings.name) =
 
 let decided warning = trigger Options.default warning = Decided
 
-(* A direct open in an exporting module can re-export its names. With an explicit
-   selection of ordinary names, [Imports.check_targets] checks every kept
-   and renamed target for overlap. Without [using], a rename can also
-   collide with an unmentioned export. Keep the conservative trigger there,
-   and for separate module selections. *)
+(* An open in an exporting module can re-export its names. Imports.select
+   checks renamed names and their companion modules against retained exports.
+   Separate module selections still need their own namespace checks. *)
 let checked_positions tokens declarations =
   let checked = Bytes.make (Lex.count tokens) '\000' in
   let mark token = Bytes.set checked token '\001' in
@@ -259,23 +257,24 @@ let checked_positions tokens declarations =
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body
-    | Import { opened = true; directive; _ } | Open { directive; _ } -> (
-        if exports then Option.iter mark directive.public_keyword;
-        match directive.using with
-        | Some items
-          when List.for_all
-                 (fun (item : Parse.item) -> item.module_)
-                 directive.hiding
-               && List.for_all
-                    (fun (item : Parse.item) -> not item.module_)
-                    items
-               && List.for_all
-                    (fun (r : Parse.rename) -> not r.from.module_)
-                    directive.renaming ->
-            List.iter
-              (fun (r : Parse.rename) -> mark r.from.name)
-              directive.renaming
-        | _ -> ())
+    | Import { opened = true; directive; _ }
+    | Open { directive; _ }
+    | Module_alias { directive; _ } ->
+        (match declaration.decl with
+        | (Import _ | Open _) when exports ->
+            Option.iter mark directive.public_keyword
+        | _ -> ());
+        if
+          List.for_all
+            (fun (item : Parse.item) -> not item.module_)
+            (Option.value directive.using ~default:[])
+          && List.for_all
+               (fun (r : Parse.rename) -> not r.from.module_)
+               directive.renaming
+        then
+          List.iter
+            (fun (r : Parse.rename) -> mark r.from.name)
+            directive.renaming
     | _ -> ()
   in
   List.iter (visit ~exports:true) declarations;

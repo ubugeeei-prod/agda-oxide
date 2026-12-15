@@ -207,8 +207,33 @@ let patterns_and_imports () =
           (check (select ^ body))
       in
       refused "UselessPublic" "import Agda.Builtin.Nat public\n";
-      refused "ClashesViaRenaming"
-        "open import Agda.Builtin.Nat renaming (suc to zero)\n";
+      let clash = "open import Agda.Builtin.Nat renaming (suc to zero)\n" in
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ClashesViaRenaming] Name clashes introduced by `renaming': zero")
+        (check (select ^ clash));
+      Test.assert_eq ~expected:(Ok [ "[ClashesViaRenaming]" ]) (warnings clash);
+      List.iter
+        (fun body -> Test.assert_eq ~expected:(Ok []) (check body))
+        [
+          "open import Agda.Builtin.Bool renaming (true to yes)\n";
+          "open import Agda.Builtin.Bool renaming (true to false; false to true)\n";
+          "open import Agda.Builtin.Bool hiding (false) renaming (true to false)\n";
+          "import Agda.Builtin.Bool\n\
+           module B = Agda.Builtin.Bool renaming (true to yes)\n";
+        ];
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ClashesViaRenaming] Module clashes introduced by `renaming': Y")
+        (check
+           "module N where\n\
+           \  data X : Set where\n\
+           \    x : X\n\
+           \  module Y where\n\
+           \    postulate y : Set\n\
+            open N renaming (X to Y)\n");
       refused "AbsurdPatternRequiresAbsentRHS"
         "data E : Set where\nf : E → E\nf () = f\n");
 

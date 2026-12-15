@@ -293,8 +293,24 @@ let select e (contents : Session.entity Scope.t) (directive : Parse.directive) =
             not (List.mem name hidden_modules || List.mem_assoc name renamed))
   in
   List.fold_left
-    (fun result (_, (rename : Parse.rename)) ->
-      add result rename.from (Session.text e rename.to_) rename.fixity)
+    (fun result (source, (rename : Parse.rename)) ->
+      (* Like Agda's applyImportDirective_, intersect the renamed exports
+         with the retained ones. Comparing with the accumulator instead
+         would count names introduced by this same renaming list. *)
+      let target = Session.text e rename.to_ in
+      if (not rename.from.module_) && Option.is_some (Scope.find base target)
+      then
+        Session.warn e rename.to_ ClashesViaRenaming
+          ("Name clashes introduced by `renaming': " ^ target);
+      if
+        Option.is_some (Scope.find_module base [ target ])
+        && (rename.from.module_
+           || (not (List.mem source hidden_modules))
+              && Option.is_some (Scope.find_module contents [ source ]))
+      then
+        Session.warn e rename.to_ ClashesViaRenaming
+          ("Module clashes introduced by `renaming': " ^ target);
+      add result rename.from target rename.fixity)
     base renamed
 
 (* The names a directive lists stand for what the module binds them to. *)
