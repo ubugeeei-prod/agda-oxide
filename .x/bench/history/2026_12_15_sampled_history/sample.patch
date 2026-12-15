@@ -1,0 +1,249 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index a2188f0..2ad284a 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -904,6 +904,7 @@ type watch = Idle | Watching | Tainted
+
+ type t = {
+   mutable trace : trace or_null;
++  mutable history : trace or_null;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+   mutable depth_mark : int;
+@@ -1073,6 +1074,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     {
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
++      history = Null;
+       watch = Idle;
+       prefix_watch = Idle;
+       depth_mark = max_depth;
+@@ -1179,6 +1181,7 @@ let fork st ~fuel =
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
++    history = Null;
+     watch = Idle;
+     prefix_watch = Idle;
+     depth_mark = st.max_depth;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index 157f9a4..3003c83 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1671,6 +1671,26 @@ let resets = Atomic.make 0
+ let unsettled = Atomic.make 0
+ module Families = Eval_jit.Projected_family
+ module Trial = Families.Trial
++module Sampled = Families.Sampled
++module Sample = Residual.Sample
++let stride = number "STRIDE" 0
++let seed = number "SEED" 0
++type Term.trace += History of Sample.t
++let history st =
++  match st.Term.history with
++  | This (History h) -> h
++  | _ ->
++      let h = Option.get (Sample.create ~stride ~seed) in
++      st.history <- This (History h);
++      h
++let report_sample st =
++  if stride > 0 then (
++    let r = Sample.review policy (history st) in
++    let action = match r.advice with
++      | Try _ -> "try" | Withhold -> "withhold" | Undecided -> "undecided"
++    in
++    Printf.eprintf "sample %d %d %d %d %d %d %d %d %s\n%!"
++      stride seed r.starts r.reached r.probes r.credited r.low r.high action)
+ let family_mode = Sys.getenv_opt "FAMILY"
+ let family_enabled = family_mode <> None && family_mode <> Some "off"
+ let verify_family = family_mode = Some "audit"
+@@ -1734,6 +1754,7 @@ type comparison =
+       mutable warmup : Prefix.Warmup.t;
+       mutable families : Families.t or_null;
+       mutable trial : Trial.t or_null;
++      mutable sampled : Sampled.t or_null;
+     }
+
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+@@ -1743,7 +1764,7 @@ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+     exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold; families = Null;
+-                       trial = Null }
++                       trial = Null; sampled = Null }
+   else Read
+
+ let[@inline] can_solve (mode @ local) =
+@@ -3010,62 +3031,91 @@ and unify_lambdas st (mode @ local) level a left b right =
+   in
+   match mode with
+   | Inspect p when family_enabled && st.fuel <= p.after ->
+-      let trial =
+-        match p.trial with
+-        | Null when residual ->
+-            if family_counts then Atomic.incr trials;
+-            let t = Trial.create policy in
+-            p.trial <- This t;
+-            This t
+-        | t -> t
++      let eligible () =
++        match right.Term.body with
++        | Term.App (_,Term.Lam _) when st.prefix_watch = Term.Idle
++            && st.watch = Term.Idle && Eval.can_reuse_opening st -> true
++        | _ -> false
+       in
+-      (match trial,right.Term.body with
+-      | This t,_ when Trial.decision t = Drop -> (ordinary () [@nontail])
+-      | _,Term.App (_,Term.Lam _) when st.prefix_watch = Term.Idle
+-         && st.watch = Term.Idle && Eval.can_reuse_opening st ->
+-      let start = st.fuel in
+-      let outcome =
+-        match trial with
+-        | This t ->
+-            Trial.read t st ~fresh ~left ~right ~relation:same_projected_relation
+-              ~compare:(unify st mode (level+1))
+-        | Null ->
+-            let profile =
+-              match p.families with
+-              | This t -> t
+-              | Null ->
+-                  if family_counts then Atomic.incr family_owners;
+-                  let t = Families.create () in
+-                  p.families <- This t;
+-                  t
+-            in
+-            Families.read profile st ~fresh ~left ~right
+-              ~relation:same_projected_relation ~compare:(unify st mode (level+1))
++      let finish start (outcome : Families.result) =
++        if family_counts then (
++          Atomic.incr family_visits;
++          let hot = Atomic.get family_window && Atomic.get hot_owners = 32 in
++          if hot then Atomic.incr hot_count;
++          match outcome with
++          | Ordinary -> ()
++          | Resumed -> Atomic.incr family_exits
++          | Fused ->
++              Atomic.incr family_fused;
++              if hot then Atomic.incr hot_fused;
++              if verify_family then (
++                let depth = st.depth and replay = p.replay and stop = st.fuel in
++                let pending = st.postponed and solved = st.solved and metas = st.meta_count in
++                let after = p.after and phase = st.scope.capture_after in
++                st.fuel <- start;
++                ordinary ();
++                if stop <> st.fuel || st.depth <> depth || replay <> p.replay
++                   || st.postponed != pending || st.solved <> solved || st.meta_count <> metas
++                   || p.after <> after || st.scope.capture_after <> phase then
++                  failwith "divergent projected family";
++                Atomic.incr family_verified))
+       in
+-      if family_counts then (
+-        Atomic.incr family_visits;
+-        let hot = Atomic.get family_window && Atomic.get hot_owners = 32 in
+-        if hot then Atomic.incr hot_count;
+-        match outcome with
+-        | Ordinary -> ()
+-        | Resumed -> Atomic.incr family_exits
+-        | Fused ->
+-            Atomic.incr family_fused;
+-            if hot then Atomic.incr hot_fused;
+-            if verify_family then (
+-              let depth = st.depth and replay = p.replay and stop = st.fuel in
+-              let pending = st.postponed and solved = st.solved and metas = st.meta_count in
+-              let after = p.after and phase = st.scope.capture_after in
+-              st.fuel <- start;
+-              ordinary ();
+-              if stop <> st.fuel || st.depth <> depth || replay <> p.replay
+-                 || st.postponed != pending || st.solved <> solved || st.meta_count <> metas
+-                 || p.after <> after || st.scope.capture_after <> phase then
+-                failwith "divergent projected family";
+-              Atomic.incr family_verified))
+-      | _ ->
+-          (match trial with This t -> Trial.skip t | Null -> ());
+-          (ordinary () [@nontail]))
++      if stride > 0 then (
++        let t =
++          match p.sampled with
++          | This t -> t
++          | Null ->
++              if family_counts then (
++                Atomic.incr family_owners;
++                if residual then Atomic.incr trials);
++              let t = Sampled.create (history st)
++                ~trial:(if residual then Some policy else None) in
++              p.sampled <- This t;
++              t
++        in
++        let ticket = Sampled.enter t in
++        if ticket.#attempt && eligible () then (
++          let start = st.fuel in
++          let outcome = Sampled.read t ticket st ~fresh ~left ~right
++            ~relation:same_projected_relation ~compare:(unify st mode (level+1)) in
++          (finish start outcome [@nontail]))
++        else (ordinary () [@nontail]))
++      else (
++        let trial =
++          match p.trial with
++          | Null when residual ->
++              if family_counts then Atomic.incr trials;
++              let t = Trial.create policy in
++              p.trial <- This t;
++              This t
++          | t -> t
++        in
++        match trial with
++        | This t when Trial.decision t = Drop -> (ordinary () [@nontail])
++        | _ when eligible () ->
++          let start = st.fuel in
++          let outcome =
++            match trial with
++            | This t ->
++                Trial.read t st ~fresh ~left ~right ~relation:same_projected_relation
++                  ~compare:(unify st mode (level+1))
++            | Null ->
++                let profile =
++                  match p.families with
++                  | This t -> t
++                  | Null ->
++                      if family_counts then Atomic.incr family_owners;
++                      let t = Families.create () in
++                      p.families <- This t;
++                      t
++                in
++                Families.read profile st ~fresh ~left ~right
++                  ~relation:same_projected_relation ~compare:(unify st mode (level+1))
++          in
++          (finish start outcome [@nontail])
++        | _ ->
++            (match trial with This t -> Trial.skip t | Null -> ());
++            (ordinary () [@nontail]))
+   | _ -> (ordinary () [@nontail])
+
+ (* Preserve the order of [unify_spine], including its projection checks.
+@@ -3134,6 +3184,8 @@ and unify_transport st (mode @ local) level projections left right =
+                 if residual then (
+                   if family_counts && p.trial <> Null then Atomic.incr resets;
+                   p.trial <- Null);
++                if family_counts && p.sampled <> Null then Atomic.incr resets;
++                p.sampled <- Null;
+                 p.prefix <- This t;
+                 t
+           in
+@@ -4959,6 +5011,9 @@ and compare_partial_spine st (mode @ local) level left right =
+       if not (check_spine st read level left right) then false
+       else (
+         (match read with
++         | Inspect { sampled = This t; _ } when family_counts && residual ->
++             Atomic.incr (match Sampled.decision t with
++               | Keep -> adopted | Drop -> dropped | Observe -> unsettled)
+          | Inspect { trial = This t; _ } when family_counts ->
+              Atomic.incr (match Trial.decision t with
+                | Keep -> adopted | Drop -> dropped | Observe -> unsettled)
+@@ -5997,6 +6052,7 @@ and install st meta domain body =
+   if family_counts && st.solved = 64458 && st.meta_count = 68888
+      && st.origin = 11459 && meta = 68820 then Atomic.set family_window true;
+   if st.solved = cutoff && st.meta_count = 68888 && st.origin = 11459 then (
++    report_sample st;
+     Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
+       (List.length st.postponed) st.fuel meta;
+     Term.charge st (st.fuel + 1));

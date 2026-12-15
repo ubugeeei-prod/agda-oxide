@@ -1,0 +1,52 @@
+diff --git a/agda-oxide/jit/eval/admission.ml b/agda-oxide/jit/eval/admission.ml
+index c2bfd9e..868780a 100644
+--- a/agda-oxide/jit/eval/admission.ml
++++ b/agda-oxide/jit/eval/admission.ml
+@@ -299,8 +299,7 @@ module Residual = struct
+           {
+             stride;
+             seed;
+-            (* Prepay the initial start. Empty reports remove it. *)
+-            starts = 1;
++            starts = 0;
+             reached = 0;
+             next = seed + 1;
+             left = 0;
+@@ -328,12 +327,8 @@ module Residual = struct
+       if n > limit then 0
+       else (
+         t.reached <- n;
+-        if first && n <> 1 then t.starts <- t.starts + 1;
+-        if n <> t.next then 0
+-        else if t.stride = 1 then (
+-          t.next <- n + 1;
+-          n)
+-        else advance t n)
++        if first || n = 1 then t.starts <- t.starts + 1;
++        if n = t.next then advance t n else 0)
+
+     let[@inline] due ticket = ticket <> 0
+
+@@ -360,8 +355,7 @@ module Residual = struct
+     }
+
+     let review p (t : t) =
+-      let reached = t.reached in
+-      let starts = if reached = 0 then 0 else t.starts in
++      let starts = t.starts and reached = t.reached in
+       let span = 2 * t.stride in
+       let pairs = reached / span in
+       let boundary = span * pairs in
+diff --git a/agda-oxide/jit/eval/projected_family.ml b/agda-oxide/jit/eval/projected_family.ml
+index a097b8c..4da0cbf 100644
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -223,7 +223,7 @@ module Sampled = struct
+
+   let[@inline] enter t =
+     let probe = S.enter t.stream ~first:t.first in
+-    if t.first then t.first <- false;
++    t.first <- false;
+     let trial =
+       match t.meter with
+       | This meter when t.decision = R.Observe ->

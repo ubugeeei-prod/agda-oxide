@@ -32,6 +32,8 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
+[Sampled EvalJIT history](history/2026_12_15_sampled_history/README.md) measures collection during local trials and after rejection.
+
 [Residual admission](history/2026_12_15_residual_admission/README.md) prices EvalJIT trials after earlier rules have run and compares forecasts with held-out dispatches.
 
 [Projected family conversion](history/2026_12_15_projected_family/README.md) measures an EvalJIT version alone and alongside Glue and transport. Allocation fell in both configurations.
