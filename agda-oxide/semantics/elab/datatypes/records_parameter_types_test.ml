@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should erase projection parameters under ordinary erasure" (fun () ->
+      accepts ~options:"{-# OPTIONS --erasure #-}\n"
+        {|
+record R (x : ℕ) : Set where
+  field y : ℕ
+  index : ℕ
+  index = x
+
+extract : {@0 x : ℕ} → R x → ℕ
+extract = R.y
+|});
+  it "should keep the record receiver available when erasing parameters"
+    (fun () ->
+      accepts ~options:"{-# OPTIONS --erase-record-parameters #-}\n"
+        {|
+record R (x : ℕ) : Set where
+  field y : ℕ
+  alias : ℕ
+  alias = y
+  @0 index : ℕ
+  index = x
+
+use : (@0 x : ℕ) → R x → ℕ
+use x r = R.alias {x} r
+|});
+  it "should reject runtime use of direct and enclosing record parameters"
+    (fun () ->
+      let options = "{-# OPTIONS --erase-record-parameters #-}\n" in
+      rejects ~options
+        {|
+record R (x : ℕ) : Set where
+  index : ℕ
+  index = x
+|}
+        "[VariableIsErased] Variable x is declared erased";
+      rejects ~options
+        {|
+module M (outer : ℕ) where
+  record R (x : ℕ) : Set where
+    answer : ℕ
+    answer = outer
+|}
+        "[VariableIsErased] Variable outer is declared erased");
   it "should ensure that a variable of the record's sort is a parameter"
     (fun () ->
       (* A record has no indices, so a generalizable variable that only its

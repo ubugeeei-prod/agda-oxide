@@ -275,6 +275,7 @@ WrongSizeAssignment.agda	TerminationIssue	@18:1: typing: termination checking fa
 WrongSizeAssignment2.agda	TerminationIssue	@18:1: typing: termination checking failed for f: a recursive call does not decrease any argument	Common/Size.agda
 
 # Erasure
+EraseRecordParametersFail1.agda	VariableIsErased	@7:7: typing: [VariableIsErased] Variable x is declared erased
 Erasure-Branch-On-Erased.agda	SplitError.ErasedDatatype.SeveralConstructors	@10:3: typing: [SplitError.ErasedDatatype.SeveralConstructors] Cannot branch on erased argument of datatype Bool
 Erasure-Illegal-Access.agda	VariableIsErased	@6:10: typing: [VariableIsErased] Variable x is declared erased
 Erasure-Lambda.agda	VariableIsErased	@9:29: typing: [VariableIsErased] Variable y is declared erased

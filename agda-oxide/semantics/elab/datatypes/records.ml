@@ -380,6 +380,12 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       if e.compile_time > 0 then
         Session.Ids.replace e.session.erased constructor ();
       (* Projections. *)
+      (* Under --erasure, projection types erase all parameters but retain
+         the receiver. Only --erase-record-parameters extends this rule to
+         ordinary definitions in the record module. *)
+      let projection_context =
+        if Options.erasure e.options then Context.erase_from 0 inner else inner
+      in
       let record_type =
         let rec apply value slot =
           if slot = inner.level then value
@@ -471,7 +477,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
               | _ -> ())
           | _ -> ());
           let closed =
-            Context.close_hidden inner
+            Context.close_hidden projection_context
               (Term.Pi
                  ( Term.explicit "r",
                    Session.quote e inner record_type,
@@ -585,10 +591,15 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       (match List.rev !rest with
       | [] -> ()
       | declarations ->
+          let parameters =
+            if Options.erase_record_parameters e.options then projection_context
+            else inner
+          in
           let hidden =
             {
-              inner with
-              Context.binders = List.map Context.hide_parameter inner.binders;
+              parameters with
+              Context.binders =
+                List.map Context.hide_parameter parameters.binders;
             }
           in
           let over = Session.bind e hidden "" (Term.explicit "r") record_type in

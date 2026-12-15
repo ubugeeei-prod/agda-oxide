@@ -89,6 +89,9 @@ val prop : t -> bool
 val erasure : t -> bool
 (** Whether [@0] and [@erased] annotations may be written, [--erasure]. *)
 
+val erase_record_parameters : t -> bool
+(** Erase the parameters of the record module, including its enclosing modules. *)
+
 val erased_matches : t -> bool
 (** Whether a match on an erased argument with one case is allowed without K,
     [--erased-matches]. *)

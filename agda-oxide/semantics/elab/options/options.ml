@@ -126,6 +126,7 @@ let hidden_argument_puns options =
 
 let qualified_instances options = value options Qualified_instances
 let erasure options = value options Erasure
+let erase_record_parameters options = value options Erase_record_parameters
 let erased_matches options = value options Erased_matches
 let projection_like options = value options Projection_like
 let infer_absurd_clauses options = value options Infer_absurd_clauses
@@ -513,8 +514,9 @@ let honoured = function
   | Show_irrelevant | Show_identity_substitutions | Keep_pattern_variables
   | Print_pattern_synonyms | Caching | Main | Qualified_instances
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
-  | Projection_like | Rewriting | Two_level | Irrelevant_projections
-  | Infer_absurd_clauses | Cumulativity | Omega_in_omega ->
+  | Erase_record_parameters | Projection_like | Rewriting | Two_level
+  | Irrelevant_projections | Infer_absurd_clauses | Cumulativity
+  | Omega_in_omega ->
       true
   | Require_unique_meta_solutions ->
       (* In Agda 2.8.0, Conversion.compareAs consults this setting only for

@@ -38,6 +38,16 @@ let () =
       assert_eq ~expected:(true, true) (settings [ "--erased-matches" ]);
       assert_eq ~expected:(true, false)
         (settings [ "--erasure --no-erased-matches" ]));
+  it "should enable erasure when erasing record parameters" (fun () ->
+      let settings flags =
+        let o = options flags in
+        (Options.erasure o, Options.erase_record_parameters o)
+      in
+      assert_eq ~expected:(false, false) (settings []);
+      assert_eq ~expected:(true, false) (settings [ "--erasure" ]);
+      assert_eq ~expected:(true, true)
+        (settings [ "--erase-record-parameters" ]);
+      assert_eq ~expected:None (unsupported [ "--erase-record-parameters" ]));
   it "should keep the library option defaults and honor explicit overrides"
     (fun () ->
       let settings flags =
@@ -287,8 +297,6 @@ let () =
         (unsupported [ "--syntactic-equality=3" ]);
       assert_eq ~expected:(Some "--profile") (unsupported [ "--profile=all" ]);
       (* Options that imply another are named by what they imply. *)
-      assert_eq ~expected:(Some "--erase-record-parameters")
-        (unsupported [ "--erase-record-parameters" ]);
       assert_eq ~expected:(Some "--cohesion") (unsupported [ "--flat-split" ]);
       assert_eq ~expected:None
         (unsupported
