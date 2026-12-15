@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized parameters](history/2026_12_16_split_generalized_parameters/README.md) checks split definitions and telescope lets in Agda Core.
+
 [Reflection contexts](history/2026_12_16_reflection_contexts/README.md) checks three standard-library-meta tactic modules and their dependencies.
 
 [Reindexed relations](history/2026_12_16_reindexed_relations/README.md) checks four TypeTopology roots and retains generalized argument counts.
