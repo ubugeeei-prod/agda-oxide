@@ -48,6 +48,23 @@ let non_rigid_argument (e : Session.state) goal =
 let candidate_name e ctx candidate =
   Session.show_term e ctx candidate.candidate_term
 
+(* Type-directed equality can use proof irrelevance under a field or a
+   function. As in Agda's [pureEqualTermB], test it without committing
+   assignments. Wait for a common goal type that needs no trial solutions. *)
+let same_witness e ctx ~settled goal left right =
+  let core = e.Session.core and level = ctx.Context.level in
+  Unify.convertible core level left right
+  || settled
+     && (not (exists_meta (fun _ -> true) (Eval.quote core level goal)))
+     && Unify.trial ~commit:false core (fun () ->
+            let solved = Term.solved_count core in
+            Unify.equate_argument core
+              ~variable_type:(stack_ fun variable ->
+                Context.slot_type ctx variable)
+              level goal left right;
+            if Term.solved_count core <> solved then raise Term.Mismatch)
+        = Unify.Fits
+
 let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
   Term.tick e.Session.core;
   match Eval.force e.core goal with
@@ -179,7 +196,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
                      ||
                      match List.assq other !solutions with
                      | Some other ->
-                         Unify.convertible e.core ctx.level value
+                         same_witness e ctx ~settled goal value
                            (Session.eval e ctx other)
                      | None -> false ->
                   drop rest

@@ -532,6 +532,54 @@ copy n = get n
           accepts ~options (source "@0 ");
           rejects ~options (source "") "No instance of type")
         [ ""; "--backtracking-instance-search" ]);
+  it "should compare dependent instance witnesses at the goal type" (fun () ->
+      let source ~irrelevant flag =
+        {|
+open import Agda.Builtin.Bool using (Bool; false; true)
+
+data Void : Set where
+
+record Empty : Set where
+  field |}
+        ^ irrelevant
+        ^ {|empty : Void
+
+data Unit : Set where unit : Unit
+
+Holds : Bool → Set
+Holds false = Empty
+Holds true = Unit
+
+record Witness (P : Set) : Set where
+  field
+    prove : P → P
+    flag : Bool
+
+open Witness ⦃...⦄ using (prove)
+
+instance
+  direct : Witness Empty
+  direct .Witness.prove = λ ()
+  direct .Witness.flag = false
+
+  byTable : {b : Bool} → Witness (Holds b)
+  byTable {false} .Witness.prove x = x
+  byTable {true} .Witness.prove x = x
+  byTable .Witness.flag = |}
+        ^ flag ^ {|
+
+choose : Empty → Empty
+choose = prove
+|}
+      in
+      let options = "{-# OPTIONS --safe #-}\n" in
+      accepts ~bare:true ~options (source ~irrelevant:"." "false");
+      rejects ~bare:true ~options
+        (source ~irrelevant:"." "true")
+        "candidates direct, byTable";
+      rejects ~bare:true ~options
+        (source ~irrelevant:"" "false")
+        "candidates direct, byTable");
   it "should respect erasure when filling an omitted instance field" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let pack quantity =

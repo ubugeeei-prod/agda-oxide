@@ -1,0 +1,7 @@
+.x/fixtures/git/standard_library_classes/Class/HasMembership.agda
+.x/fixtures/git/standard_library_classes/Class/HasMembership/Core.agda
+.x/fixtures/git/standard_library_classes/Class/HasMembership/Instances.agda
+.x/fixtures/git/standard_library_classes/Class/HasMembership/MapWith.agda
+.x/fixtures/git/standard_library_classes/Class/Setoid.agda
+.x/fixtures/git/standard_library_classes/Class/Setoid/Dec.agda
+.x/fixtures/git/standard_library_classes/Test/HasMembership.agda
