@@ -1370,6 +1370,15 @@ let check_group e start group =
             (entry id).Session.written)
         datatypes);
   List.iter (fun (id, _, tree) -> scan_function e g id tree) functions;
+  (* Simple lets remain on the walks through the group, but their
+     argument occurrences are private. Searching backwards from
+     each alias would visit every prefix of a chain again. *)
+  let function_targets =
+    List.fold_left
+      (fun targets (id, _, _) ->
+        if inline_let e id then targets else (id, arity e id) :: targets)
+      [] functions
+  in
   let results =
     closure e g
       (List.map
@@ -1377,7 +1386,7 @@ let check_group e start group =
            let info = Option.get (Session.datatype_of e id) in
            (id, info.Core.parameters + info.indices))
          datatypes
-      @ List.map (fun (id, _, _) -> (id, arity e id)) functions)
+      @ function_targets)
   in
   List.iter
     (fun (id, occurrences, _) ->

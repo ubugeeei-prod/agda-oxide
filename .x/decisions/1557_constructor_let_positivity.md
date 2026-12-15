@@ -35,7 +35,8 @@ choices, both declaration orders, two aliases and an entire field bound
 by a let. All four modes still accept a selector completed outside the
 group, a local constant that discards a negative operand and a positive
 second clause. The latter succeeds at 94 steps and reports `Resource` at
-93. Separate probes of direct recursion under erased and irrelevant
+93 in the initial fix. See the follow-up below for the current cost.
+Separate probes of direct recursion under erased and irrelevant
 binders agreed with pinned Agda for both signs.
 
 ## Cost on accepted inputs
@@ -68,3 +69,44 @@ step counts. Total allocation rose from 75,252,425,600 to 75,253,425,280
 bytes in the first version with heap callbacks. Borrowing both traversal
 callbacks for the duration of their walks brought it to 75,149,585,184
 bytes. CPU time for one pass went from 44.87 to 45.85 seconds.
+
+## Follow-up on chains of private aliases
+
+At `575bbfc03`, computing a separate occurrence summary for every
+simple let walked all prefixes of a chain. Preserve the nodes, edges
+and clause scans, including occurrences through lets inside a function
+body. Skip only the backward searches whose sole result would be a
+private let's own parameter summary. Every datatype and ordinary
+function still gets its own search.
+
+For `let alias1 = F true in …` followed by an application of the last
+alias to `D false`, 1, 8 and 32 aliases took 106, 337 and 2,245 steps.
+The same chains now take 96, 173 and 437 steps. The local flag above
+now takes 92 steps. The four-mode tests check the 8-to-32 growth bound,
+the exact budget and one step less, and the opposite variance both
+through the chain and inside a selector clause. All 57 four-mode probes
+retained their verdicts and diagnostics.
+
+Repeat the same five-pair procedure against `575bbfc03` for the positive
+chains. The short and long inputs return five and 36 declarations.
+
+| Aliases | Bytes per reference check | CPU ms per 1,000 checks |
+| --- | ---: | --- |
+| One, before | 171,176 | 115.900, 105.967, 112.025, 116.375, 116.552 |
+| One, after | 169,928 | 112.221, 110.348, 107.369, 111.651, 107.472 |
+| 32, before | 569,920 | 340.988, 324.712, 325.059, 327.294, 343.821 |
+| 32, after | 367,048 | 264.915, 248.143, 242.586, 241.976, 231.410 |
+
+Median CPU time fell 4.8% and 25.9% respectively. With one alias, median
+retired instructions fell from 954,009,657 to 952,221,605 and peak memory
+stayed at 13,992,368 bytes. With 32 aliases, median instructions fell
+from 3,173,325,991 to 2,376,476,042 and median peak memory rose from
+14,156,184 to 14,483,888 bytes.
+
+The 104 PLFA checks retained all declaration and step counts. Allocation
+fell from 74,874,841,888 to 74,873,597,888 bytes. Separate passes took
+44.62 and 68.45 CPU seconds under changing workstation load. Repeating
+with one process per module and alternating which build ran first on
+each pair gave 60.27 and 59.83 CPU seconds. Total retired instructions
+across the 26 processes rose from 445,139,926,101 to 445,349,768,185.
+The largest peak rose from 235,618,856 to 240,189,992 bytes.

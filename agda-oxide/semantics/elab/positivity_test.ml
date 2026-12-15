@@ -1475,6 +1475,13 @@ data ⊥ : Set where
              branch domain)
       in
       let selected b = "let b = " ^ b ^ " in F b (D false)" in
+      let aliases count =
+        let name i = if i = 0 then "F true" else "alias" ^ string_of_int i in
+        String.concat ""
+          (List.init count (fun i ->
+               "let " ^ name (i + 1) ^ " = " ^ name i ^ " in "))
+        ^ name count ^ " (D false)"
+      in
       let negative = source "X → ⊥" in
       let cases =
         [
@@ -1482,6 +1489,8 @@ data ⊥ : Set where
           negative (selected "false");
           negative "let G = F true in let H = G in H (D false)";
           negative "let A = F true (D false) in A";
+          negative (aliases 32);
+          source "let K = X → ⊥ in K" "F true (D false)";
           input
             {|mutual
   data D : Bool → Set where
@@ -1493,6 +1502,9 @@ data ⊥ : Set where
         ]
       in
       let positive = source "Bool → X" (selected "true") in
+      let local_body = source "let K = Bool → X in K" "F true (D false)" in
+      let short = source "Bool → X" (aliases 8) in
+      let long = source "Bool → X" (aliases 32) in
       let closed =
         input
           {|F : Bool → Set → Set
@@ -1518,12 +1530,21 @@ data D : Bool → Set where
             cases;
           ignore (Result.get_ok (check 1_000 discarded));
           ignore (Result.get_ok (check 1_000 closed));
-          let steps =
-            1_000 - Check.remaining_steps (Result.get_ok (check 1_000 positive))
+          ignore (Result.get_ok (check 1_000 local_body));
+          let steps input =
+            10_000 - Check.remaining_steps (Result.get_ok (check 10_000 input))
           in
-          ignore (Result.get_ok (check steps positive));
-          assert_eq ~expected:Check.Resource
-            (Result.get_error (check (steps - 1) positive)).kind)
+          let boundary input budget =
+            ignore (Result.get_ok (check budget input));
+            assert_eq ~expected:Check.Resource
+              (Result.get_error (check (budget - 1) input)).kind
+          in
+          boundary positive (steps positive);
+          let cost = steps long in
+          Test.require
+            (cost <= 4 * steps short)
+            "quadrupling let aliases should cost at most four times as much";
+          boundary long cost)
         Core.[ Reference; Cached; Native; Projection ]);
   it "should retain a mutual selector's variance in a later nested use"
     (fun () ->
