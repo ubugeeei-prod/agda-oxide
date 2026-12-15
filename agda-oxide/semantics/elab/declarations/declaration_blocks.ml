@@ -221,6 +221,23 @@ let explicit_level_sort (type_ : Parse.expr) term =
           (Term.Def _ | Term.Sort (Term.Universe (Term.Var _)) | Term.Var _),
           body ) ->
         explicit body
+    (* In [(x : A) → B x → Set ℓ] the generalized telescope also
+       binds [B : A → Set ℓ′]. Its application to x has a fixed sort. *)
+    | Term.Pi
+        ( _,
+          Term.Pi (_, Term.Var _, Term.Sort (Term.Universe (Term.Var _))),
+          body )
+    | Term.Pi (_, Term.App (Term.Var _, Term.Var 0), body) ->
+        explicit body
+    | _ -> false
+  in
+  let named (binder : Parse.binding) =
+    binder.visibility = Parse.Explicit
+    && (not binder.irrelevant) && binder.erasure = None && binder.pattern = None
+    && binder.tactic = None && binder.local = None
+    &&
+    match (binder.names, binder.type_) with
+    | [ _ ], Some { form = Ident; _ } -> true
     | _ -> false
   in
   let rec written (expr : Parse.expr) =
@@ -231,6 +248,10 @@ let explicit_level_sort (type_ : Parse.expr) term =
       ->
         true
     | Arrow ({ form = Ident; _ }, body) -> written body
+    | Pi ([ binder ], { form = Arrow (domain, body); _ }) when named binder -> (
+        match domain.form with
+        | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ] -> written body
+        | _ -> false)
     | _ -> false
   in
   written type_ && explicit term

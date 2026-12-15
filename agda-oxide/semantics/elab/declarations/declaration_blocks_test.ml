@@ -124,6 +124,30 @@ postulate
       let family = imports ^ "variable\n  u : Level\n  X : Set u\n  P : X → " in
       accepts ~bare:true ~options (family ^ "Set _\n");
       rejects ~bare:true ~options (family ^ "_\n") "CantGeneralizeOverSorts");
+  it "should distinguish a dependent family domain from an open sort" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source tail =
+        {|open import Agda.Primitive using (Level)
+private variable
+  u v w : Level
+  A : Set u
+  B : A → Set v
+  C : (a : A) → |}
+        ^ tail ^ "\n"
+      in
+      accepts ~bare:true ~options
+        (source
+           {|B a → Set w
+applyC : (a : A) (b : B a) → C a b → C a b
+applyC _ _ x = x|});
+      let reject tail =
+        rejects ~bare:true ~options (source tail) "CantGeneralizeOverSorts"
+      in
+      reject "B a → _";
+      reject "_ → Set w");
   it "should distinguish absurd lambdas from clauses with absurd patterns"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
