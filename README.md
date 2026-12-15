@@ -32,12 +32,13 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_15_projection_captures/README.md) | ≥484 / 502 | 96.41% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_15_graded_lists/README.md) | ≥3,454 / 9,424 | 36.65% |
+| [47 additional projects](.x/bench/history/2026_12_15_sealed_let/README.md) | ≥3,461 / 9,424 | 36.73% |
 
 The total includes 87 files checked with explicit source roots in HoTT-Agda and IAL.
 It includes all 12 files in the pinned Algebraic Graphs package.
 It includes all 26 modules in the pinned PLFA corpus.
 It includes all 23 modules in the pinned PS-Lenses package.
+It includes all 14 modules in the pinned Scope package.
 We count each additional file once across [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects).
 
 <details>

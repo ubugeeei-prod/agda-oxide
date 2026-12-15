@@ -1,0 +1,6 @@
+.x/fixtures/git/scope/src/Scope.agda
+.x/fixtures/git/scope/src/Scope/All.agda
+.x/fixtures/git/scope/src/Scope/Cut.agda
+.x/fixtures/git/scope/src/Scope/Diff.agda
+.x/fixtures/git/scope/src/Scope/In.agda
+.x/fixtures/git/scope/src/Scope/Renaming.agda
