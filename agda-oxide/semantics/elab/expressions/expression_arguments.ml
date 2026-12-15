@@ -608,7 +608,9 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
             (Eval.apply e.core family (Session.eval e ctx point))
             rest
       | Term.VBlocked (_, _, blocker)
-        when blocker >= 0 && Instances.resolve_blocker e blocker ->
+        when blocker >= 0
+             && (Instances.resolve_blocker e blocker
+                || Instances.resolve_index e term blocker) ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments
       | other -> not_a_function e ctx argument_token other)

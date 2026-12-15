@@ -180,3 +180,20 @@ module IndexedApplication where
 
   inferred-divisor : (x n : ℕ) → remainder x _ ≡ mod-helper zero n x n
   inferred-divisor x n = refl
+
+-- An instance determines whether its field accepts another argument.
+module IndexedProjection where
+  Family : Bool → Set → Set
+  Family true X = X → X
+  Family false X = X
+
+  record Class (b : Bool) (F X : Set) : Set where
+    field apply : F → Family b X
+  open Class ⦃ ... ⦄ using (apply)
+
+  call : {F X : Set} → ⦃ Class true F X ⦄ → F → X → X
+  call f x = apply f x
+
+  call-β : {F X : Set} → ⦃ c : Class true F X ⦄ → (f : F) (x : X) →
+           call f x ≡ Class.apply c f x
+  call-β _ _ = refl

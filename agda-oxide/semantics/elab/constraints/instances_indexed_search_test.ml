@@ -298,6 +298,33 @@ instance
       rejects ~bare:true (source arrow "Nat → Nat" "x") "!=<";
       rejects ~bare:true (source "" ty "x") "No instance of type Code";
       rejects ~bare:true (source both ty "x") "Resolve instance argument");
+  it "should recover the next binder from this application's instance index"
+    (fun () ->
+      let source witness ty =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+Fn : Bool → Set → Set
+Fn true X = X → X
+Fn false X = X
+
+record C (b : Bool) (F X : Set) : Set where
+  field _#_ : F → Fn b X
+open C ⦃ ... ⦄ using (_#_)
+
+test : {F X : Set} → |}
+        ^ witness ^ "F → " ^ ty ^ " → " ^ ty ^ "\ntest f x = f # x\n"
+      in
+      let witness = "⦃ C true F X ⦄ → " in
+      accepts ~bare:true (source witness "X");
+      rejects ~bare:true (source witness "F") "F !=< X";
+      rejects ~bare:true (source "" "X") "No instance of type C";
+      rejects ~bare:true
+        (source "⦃ C false F X ⦄ → " "X")
+        "X is not a function type";
+      rejects ~bare:true
+        (source "⦃ l r : C true F X ⦄ → " "X")
+        "is not a function type");
   it "should resolve the instance that exposes a pattern lambda's next binder"
     (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in

@@ -451,7 +451,7 @@ let resolve_obligation e ~final obligation =
    of an instance, for example an overloaded numeral used as an index.
    Search only for that blocker. Other operands can still constrain the
    remaining goals before the enclosing application finishes. *)
-let try_blocker e blocker =
+let try_instance e blocker accepts =
   match
     List.find_opt
       (fun goal ->
@@ -459,7 +459,7 @@ let try_blocker e blocker =
         Metas.instance_meta goal = blocker)
       e.instance_obligations
   with
-  | Some goal when goal.Session.instance_relevant ->
+  | Some goal when goal.Session.instance_relevant && accepts goal ->
       if resolve_obligation e ~final:false goal then (
         e.instance_obligations <-
           List.filter (( != ) goal) e.instance_obligations;
@@ -467,7 +467,43 @@ let try_blocker e blocker =
       else `Waiting
   | _ -> `Other
 
+let try_blocker e blocker = try_instance e blocker (fun _ -> true)
 let resolve_blocker e blocker = try_blocker e blocker = `Resolved
+
+(* A pending instance in this application can determine a rigid index of
+   the result family, including which binder the result exposes. Only try
+   goals whose class directly takes that index as an argument. *)
+let resolve_index (e : Session.state) term blocker =
+  let has_index goal =
+    match Eval.force e.core goal.Session.instance_goal with
+    | Term.VDef (_, spine) ->
+        List.exists
+          (function
+            | Term.EApp arg -> (
+                Term.tick e.core;
+                match Eval.force e.core (Eval.force_operand e.core arg) with
+                | Term.VFlex (meta, _) -> meta = blocker
+                | _ -> false)
+            | Term.EProj _ -> false)
+          spine
+    | _ -> false
+  in
+  let rec evidence = function
+    | Term.App (fn, _) ->
+        Term.tick e.core;
+        evidence fn
+    | Term.Meta id ->
+        try_instance e id has_index = `Resolved
+        && Term.meta_solved e.core blocker
+    | _ -> false
+  in
+  let rec find = function
+    | Term.App (fn, arg) ->
+        Term.tick e.core;
+        evidence arg || find fn
+    | _ -> false
+  in
+  e.instance_obligations <> [] && find term
 
 (* The metavariable of an irrelevant instance argument, which stands under
    [Term.erased] in the application. Conversion can solve it from a checked
