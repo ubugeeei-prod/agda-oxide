@@ -412,7 +412,18 @@ and check_system ~check (e : Session.state) ctx token
                       "a face constraint on a variable that already has a value"
                 )
           in
-          (match Eval.force core (Context.slot_type ctx slot) with
+          (* In [∀ i → A [ _ ↦ λ { (i = i0) → ... } ]] the face
+             may be the first use of the binder. As for compound
+             expressions above, check its domain against the interval
+             before restricting the context. *)
+          let domain = Context.slot_type ctx slot in
+          (match Eval.force core domain with
+          | Term.VFlex _ ->
+              ignore
+                (Unify.try_equate core ctx.level domain
+                   (Term.VDef (interval, [])))
+          | _ -> ());
+          (match Eval.force core domain with
           | Term.VDef (id, []) when id = interval -> ()
           | other ->
               Session.fail e variable.first

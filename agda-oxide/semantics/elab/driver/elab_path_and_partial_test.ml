@@ -2,6 +2,19 @@ let accepts, rejects, cubical, interval, standing_in =
   Elab_check_support_test.(accepts, rejects, cubical, interval, standing_in)
 
 let register it =
+  it "should infer an interval domain from the first face restriction"
+    (fun () ->
+      let family =
+        interval
+        ^ "open import Agda.Builtin.Cubical.Sub using () renaming (Sub to \
+           _[_↦_])\n\
+           F : SSet\n\
+           F = ∀ i → Bool [ _ ↦ (λ { (i = i0) → true"
+      in
+      accepts ~options:cubical (family ^ " ; (i = i1) → false }) ]\n");
+      rejects ~options:cubical
+        (family ^ " ; (i = i0) → false }) ]\n")
+        "true != false");
   it "should compare paths at the type of their interior points" (fun () ->
       let paths fields =
         interval
