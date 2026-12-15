@@ -4,152 +4,17 @@ module heads where
 
 open import Agda.Builtin.Nat using (zero; suc; _==_) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Char using (Char; primCharToNat)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_; snd)
 open import Agda.Primitive using (Level; lzero; _⊔_)
 
-module QuotedShadow where
-  open import Agda.Builtin.Reflection using (Name)
-
-  value = 1
-
-  -- The new variable only hides the definition after the right-hand side.
-  earlier : Name
-  earlier = let value = quote value in value
-
-  resolves : earlier ≡ quote value
-  resolves = refl
-
-module NestedLambda where
-  data Box (A : Set) : Set where
-    box : A → Box A
-
-  map : {A B : Set} → (A → B) → Box A → Box B
-  map f (box x) = box (f x)
-
-  apply : {A B : Set} → (A → B) → A → B
-  apply f x = f x
-
-  -- The box tells us that p takes an implicit natural number.
-  run : Box ({n : ℕ} → n ≡ zero → ℕ) → Box ℕ
-  run q = apply (map (λ p → p refl)) q
-
-  computes : ∀ k → run (box (λ _ → k)) ≡ box k
-  computes k = refl
-
-module NestedCopattern where
-  record R (A : Set) : Set where
-    no-eta-equality
-    field force : A
-  open R using (force)
-
-  data Witness : Bool → Set where
-    witness : (x : Bool) → Witness x
-
-  data Family : (Bool → R Bool) → Set where
-    pack : ∀ {f} → (Σ Bool λ _ → (b : Bool) → R (Witness (force (f b)))) → Family f
-
-  wrap : Bool → R Bool
-  wrap b .force = b
-
-  test : (g : Bool → Bool) → Family (λ b → wrap (g b))
-  test g = pack (true , λ where b .force → witness (g _))
-
-  view : ∀ {f} → Family f → (b : Bool) → Witness (force (f b))
-  view (pack (_ , p)) b = force (p b)
-
-  computes : (g : Bool → Bool) (b : Bool) → view (test g) b ≡ witness (g b)
-  computes g b = refl
-
-module DependentOperand where
-  data Choice (A B : Set) : Set where
-    left : A → Choice A B
-    right : B → Choice A B
-
-  choose : ∀ {A B : Set} {C : Choice A B → Set} →
-           ((x : A) → C (left x)) → ((y : B) → C (right y)) →
-           ((decision : Choice A B) → C decision)
-  choose f _ (left x) = f x
-  choose _ g (right y) = g y
-
-  data Tagged (n : ℕ) : Set where
-    tag : Tagged n
-
-  Poly : Set
-  Poly = {n : ℕ} → Tagged n → ℕ
-
-  apply-choice : Choice Poly Poly → ℕ
-  apply-choice decision = choose (λ f → f (tag {3})) (λ f → f (tag {4})) decision
-
-  finds-domain : apply-choice (right (λ {n} _ → n)) ≡ 4
-  finds-domain = refl
-
-  _∘_ : {A B C : Set} → (B → C) → (A → B) → A → C
-  (f ∘ g) x = f (g x)
-
-  -- The result of choose supplies both section domains. The missing
-  -- functions take a hidden natural before the explicit tag.
-  inject : Choice Poly Poly → {n : ℕ} → Tagged n → Choice ℕ ℕ
-  inject = choose (left ∘_) (right ∘_)
-
-  left-law : inject (left (λ {n} _ → n)) (tag {3}) ≡ left 3
-  left-law = refl
-
-  right-law : inject (right (λ {n} _ → n)) (tag {4}) ≡ right 4
-  right-law = refl
-
-module AppliedProducer where
-  _∘₂_ : ∀ {a b c d} {A : Set a} {D : A → Set d}
-      {B : (x : A) → D x → Set b}
-      {C : {x : A} {y : D x} → B x y → Set c} →
-      ({x : A} {y : D x} (z : B x y) → C z) →
-      (g : (x : A) (y : D x) → B x y) →
-      ((x : A) (y : D x) → C (g x y))
-  (f ∘₂ g) x y = f (g x y)
-
-  wrap : ∀ {ℓ} {A : Set ℓ} → (Bool → A) → Bool → A
-  wrap f b = f b
-
-  lift : (ℕ → ℕ → ℕ) → ℕ → ℕ → Bool → ℕ
-  lift f x y b = f x y
-
-  -- The two inputs of lift f determine the hidden indices. The level
-  -- and type of wrap are inferred separately at the produced value.
-  lifted : (ℕ → ℕ → ℕ) → ℕ → ℕ → Bool → ℕ
-  lifted f = wrap ∘₂ lift f
-
-  computes : (f : ℕ → ℕ → ℕ) (m n : ℕ) (b : Bool) → lifted f m n b ≡ f m n
-  computes f m n b = refl
-
-module RelationCarrier where
-  Rel : Set → Set₁
-  Rel A = A → A → Set
-
-  data Less : Rel ℕ where
-
-  less-empty : ∀ {x y} → Less x y → ℕ
-  less-empty ()
-
-  data Closure {A : Set} (R : Rel A) (x : A) : A → Set where
-    same : Closure R x x
-
-  carry : ∀ {A : Set} {R : Rel A} (E : Rel A) →
-    (∀ {x y} → R x y → ℕ) →
-    ∀ {x y} → Closure R x y → E x y → E x y
-  carry E code closure equality = equality
-
-  less-char : Rel Char
-  less-char c d = Less (primCharToNat c) (primCharToNat d)
-
-  at-char : ∀ {c d} → Closure less-char c d → c ≡ d → c ≡ d
-  at-char = carry _≡_ less-empty
-
-  inferred-carrier : ∀ {c d} (closure : Closure less-char c d) (eq : c ≡ d) →
-    at-char closure eq ≡ carry {A = Char} {R = less-char} _≡_ less-empty closure eq
-  inferred-carrier closure eq = refl
+open import head_names public using (module QuotedShadow)
+open import head_operands public using (module NestedLambda; module NestedCopattern)
+open import head_application public using (module DependentOperand)
+open import head_order public using (module AppliedProducer; module RelationCarrier)
+open import head_records public using (==-refl; module RecordChoice)
 
 data Box (A : Set) : Set where
   pack : A → Box A
@@ -225,10 +90,6 @@ resolve x locals globals with position x locals | position x globals
 ... | just i | _ = local i
 ... | nothing | just g = global g
 ... | nothing | nothing = unbound
-
-==-refl : ∀ n → (n == n) ≡ true
-==-refl zero = refl
-==-refl (suc n) = ==-refl n
 
 -- The innermost binding wins: a variable bound last is at index 0.
 innermost : ∀ x locals → position x (x ∷ locals) ≡ just 0
@@ -340,28 +201,6 @@ first (a , _) _ = a
 -- The second operand determines which result datatype suc builds in the first.
 late-successor : first (suc , true) (raise-index {n = 1}) start ≡ raise-index start
 late-successor = refl
-
--- The input to the choice contains only visible records with the
--- requested fields. Multiple paths to a single identity leave it unique.
-module RecordChoice where
-  data Selection : Set where
-    absent : Selection
-    one : ℕ → Selection
-    several : Selection
-
-  add : Selection → ℕ → Selection
-  add absent next = one next
-  add several next = several
-  add (one chosen) next with chosen == next
-  ... | true = one chosen
-  ... | false = several
-
-  repeated : ∀ id → add (one id) id ≡ one id
-  repeated id rewrite ==-refl id = refl
-
-  distinct : ∀ chosen next → (chosen == next) ≡ false →
-    add (one chosen) next ≡ several
-  distinct chosen next different rewrite different = refl
 
 ------------------------------------------------------------------------
 -- Erased fields, erased definitions, and erased binders at runtime

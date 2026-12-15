@@ -1,0 +1,399 @@
+module Plan = struct
+  (* An argument of an application that is being checked against a type: one
+     that is already a term, or one that waits to be checked against the
+     domain it was matched with. *)
+  type operand =
+    | Ready of Core.term
+    | Waiting of Operators.argument * Core.value * bool * bool
+        (** the domain, irrelevance, and erasure *)
+    | Constrained of Operators.argument * Core.value * Core.value
+        (** the domain and placeholder *)
+    | Erased_instance of int * Core.binder * Core.value * Core.term
+        (** the call site, instance domain, and evidence metavariable *)
+
+  type prepared_operands =
+    | End
+    | Prepared of {
+        operand : operand @@ global;
+        mutable delayed : bool;
+        mutable checked : Core.term or_null;
+        rest : prepared_operands;
+      }
+
+  (* The planner records operands in reverse order. Build the forward chain in
+     the caller's region, where it lives across both checking phases. *)
+  let[@zero_alloc strict] rec prepare_operands reversed (prepared @ local)
+      = exclave_
+    match reversed with
+    | [] -> prepared
+    | operand :: rest ->
+        prepare_operands rest
+          (stack_
+            Prepared
+              { operand; delayed = false; checked = Null; rest = prepared })
+
+  (* The entire expected type can constrain the variables of a clause. *)
+  let rec clause_lambda (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
+    | Parse.Paren inner -> clause_lambda inner
+    | _ -> false
+end
+
+include Plan
+
+(* A function written out whose argument type is not known yet has
+   nothing to check its body against: [λ v → v refl] cannot tell whether
+   [v] takes a hidden argument first. The other arguments may settle
+   that, so such a function waits for them. *)
+let rec unknown_domain (e : Session.state) level type_ =
+  match Core.force e.Session.core type_ with
+  | Core.VFlex _ -> true
+  | Core.VPi (binder, domain, closure) ->
+      if binder.Core.visibility = Core.Explicit then
+        match Core.force e.core domain with Core.VFlex _ -> true | _ -> false
+      else
+        unknown_domain e (level + 1)
+          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+  | _ -> false
+
+let rec written_function (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Lambda _ -> true
+  | Parse.Paren inner -> written_function inner
+  | _ -> false
+
+(* In [apply (map (λ p → …)) xs], the type of [xs] can decide
+   whether [p] takes hidden arguments or is a path. *)
+let rec applied_lambda (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Paren inner -> applied_lambda inner
+  | Parse.Raw_app (_ :: arguments) -> List.exists written_function arguments
+  | _ -> false
+
+let rec unknown_result (e : Session.state) ~through_explicit level type_ =
+  match Core.force e.core type_ with
+  | Core.VFlex _ -> true
+  | Core.VPi (binder, _, closure) -> (
+      let result = Core.instantiate e.core closure (Core.VRigid (level, [])) in
+      if through_explicit || binder.Core.visibility <> Core.Explicit then
+        unknown_result e ~through_explicit (level + 1) result
+      else
+        match Core.force e.core result with Core.VFlex _ -> true | _ -> false)
+  | _ -> false
+
+(* An absurd function needs its domain to be decidably empty. A
+   metavariable in the domain may be solved by the result, as with
+   [d ≢ n] against [Composite 4], so its check waits for that. *)
+let rec absurd_function (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Absurd_lambda _ -> true
+  | Parse.Paren inner -> absurd_function inner
+  | _ -> false
+
+let rec has_meta = function
+  | Core.Meta _ -> true
+  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+  | Core.Sort
+      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+      false
+  | Core.Lam (_, body) | Core.Proj (body, _, _) -> has_meta body
+  | Core.Pi (_, domain, body) | Core.App (domain, body) ->
+      has_meta domain || has_meta body
+  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+    ->
+      has_meta level
+
+(* A composition can carry a pattern lambda inside one of its operands. *)
+let rec contains_clause (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
+  | Parse.Paren inner -> contains_clause inner
+  | Parse.Raw_app atoms -> List.exists contains_clause atoms
+  | _ -> false
+
+let rec clausal_operand = function
+  | Mixfix.Leaf atom -> contains_clause atom
+  | Mixfix.Apply (head, arguments) ->
+      clausal_operand head || List.exists clausal_operand arguments
+  | Mixfix.Operator (_, _, arguments)
+  | Mixfix.Section (_, _, _, arguments)
+  | Mixfix.Section_ends (_, _, _, arguments)
+  | Mixfix.Section_holes (_, _, _, arguments) ->
+      List.exists clausal_operand arguments
+  | Mixfix.Section_operand _ -> false
+
+(* A later operand can determine the record of an overloaded field,
+   as in [iterate tail stream n]. Local names still shadow fields. *)
+let rec operand_entity (e : Session.state) (ctx : Context.t) (expr : Parse.expr)
+    =
+  match expr.form with
+  | Parse.Paren inner -> operand_entity e ctx inner
+  | Parse.Ident
+    when expr.first <> expr.last
+         || Context.lookup ctx (Session.text e expr.first) < 0 ->
+      Session.find_entity e expr
+  | _ -> None
+
+let overloaded_field (e : Session.state) = function
+  | Some (Session.Ambiguous _ as entity) ->
+      Option.is_some (Session.field_candidates e entity)
+  | _ -> false
+
+(* Expanding a pattern synonym builds checked operands with callbacks.
+   An overloaded constructor cannot retain those for a postponed check.
+   Delay the written synonym instead, before expansion. *)
+let overloaded_synonym = function
+  | Some
+      (Session.Synonym
+        [ { Session.stands_for = Session.P_con (_ :: _ :: _, _, _); _ } ])
+  | Some (Session.Synonym (_ :: _ :: _)) ->
+      true
+  | _ -> false
+
+let rec needs_operand_type (e : Session.state) (ctx : Context.t)
+    (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Paren inner ->
+      Core.tick e.core;
+      needs_operand_type e ctx inner
+  | Parse.Raw_app (head :: _) -> overloaded_synonym (operand_entity e ctx head)
+  | _ ->
+      let entity = operand_entity e ctx atom in
+      overloaded_field e entity || overloaded_synonym entity
+
+(* In [ap (λ h → h {x}) p], the type of [p] supplies the hidden
+   telescope of [h]. Keep the lambda as a constrained operand until
+   the later arguments have been checked, without guessing a Pi. *)
+let rec hidden_application (e : Session.state) (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Paren inner ->
+      Core.tick e.core;
+      hidden_application e inner
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ name ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+        ],
+        {
+          form =
+            Parse.Raw_app
+              ({ form = Parse.Ident; first; last }
+              :: { form = Parse.Braces _ | Parse.Double_braces _; _ }
+              :: _);
+          _;
+        } ) ->
+      first = last && String.equal (Session.text e first) (Session.text e name)
+  | _ -> false
+
+let needs_hidden_domain (e : Session.state) tree domain =
+  match tree with
+  | Mixfix.Leaf atom when hidden_application e atom -> (
+      match Core.force e.core domain with
+      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) -> (
+          match Core.force e.core input with Core.VFlex _ -> true | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* In a map such as [λ x → λ where .fst → x .field; …], the
+   projections of x need the domain of the outer lambda first. *)
+let returns_clauses (e : Session.state) = function
+  | Mixfix.Leaf atom ->
+      let rec nested (expr : Parse.expr) =
+        match expr.form with
+        | Parse.Lambda (_, body) -> clause_lambda body
+        | Parse.Paren inner ->
+            Core.tick e.core;
+            nested inner
+        | _ -> false
+      in
+      nested atom
+  | _ -> false
+
+let rec operand_kind (e : Session.state) (ctx : Context.t) = function
+  | Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _ ->
+      `Section
+  (* A pattern binder projects its fields just like a clause. Let the
+     target fix the carrier before inferring families from those fields. *)
+  | Mixfix.Leaf
+      {
+        Parse.form =
+          Parse.Lambda
+            ( { pattern = Some _; visibility = Explicit; type_ = None; _ } :: _,
+              _ );
+        _;
+      } ->
+      `Clauses
+  | Mixfix.Leaf { Parse.form = Parse.Lambda (_, body); _ }
+    when clause_lambda body ->
+      `Clauses
+  | Mixfix.Leaf { Parse.form = Parse.Ext_lambda _ | Parse.Absurd_lambda _; _ }
+    ->
+      `Clauses
+  | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
+      Core.tick e.core;
+      operand_kind e ctx (Operators.tree_of e ctx inner)
+  | _ -> `Other
+
+(* In path induction the motive can return a function with hidden
+   binders. Compare the result before inserting the base case's
+   implicit arguments, so they can refer to those binders. *)
+let delayed_base (e : Session.state) (ctx : Context.t) expected tree domain =
+  let rec hidden_result = function
+    | Core.Pi (binder, _, body) ->
+        Core.tick e.core;
+        binder.Core.visibility = Core.Implicit
+        || (binder.visibility = Core.Explicit && hidden_result body)
+    | _ -> false
+  in
+  let rec base (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Paren inner ->
+        Core.tick e.core;
+        base inner
+    | Parse.Raw_app (_ :: _ :: _) -> true
+    | Parse.Ident -> (
+        match operand_entity e ctx atom with
+        | Some (Session.Global { id; _ }) -> (
+            match (Core.global e.core id).Core.type_ with
+            | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, _) -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  match (domain, expected) with
+  | Core.VFlex _, Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, closure)
+    when Options.cubical e.options <> `None && hidden_result closure.Core.body
+    -> (
+      match Core.force e.core domain with
+      | Core.VFlex (_, _ :: _) -> (
+          (* A partially applied base can still take implicit arguments.
+             Nested eliminators need the outer motive for the same reason. *)
+          match tree with
+          | Mixfix.Leaf atom -> base atom
+          | Mixfix.Apply _ | Mixfix.Operator _ -> true
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* In [f <$> xs ⊛ ys], [ys] can supply the domain of the function
+   inside the first operand. Check it before matching on an argument
+   with a still unknown type in the body of [f]. *)
+let wrapped_function (e : Session.state) = function
+  | Core.VDef (_, Core.EApp payload :: _) -> (
+      match payload.Core.operand_raw with
+      | Core.VPi ({ visibility = Core.Explicit; _ }, input, _) -> (
+          match Core.force e.core input with Core.VFlex _ -> true | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* A section binds the open operand like a lambda. For example the
+   eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
+   both missing operands start with implicit binders. *)
+let waits (e : Session.state) (ctx : Context.t) expected = function
+  | Waiting
+      ( { Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ },
+        domain,
+        false,
+        false )
+    when wrapped_function e domain ->
+      true
+  | Constrained _ | Erased_instance _ -> true
+  | Waiting
+      ( {
+          Operators.arg_tree =
+            ( Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _
+            | Mixfix.Leaf { form = Parse.Paren _; _ } ) as tree;
+          Operators.arg_binders = [];
+          Operators.arg_checker = None;
+          _;
+        },
+        domain,
+        _,
+        _ )
+    when unknown_domain e ctx.Context.level domain
+         && operand_kind e ctx tree = `Section ->
+      true
+  | Waiting
+      ( {
+          Operators.arg_tree;
+          Operators.arg_binders = [];
+          Operators.arg_checker = None;
+          _;
+        },
+        domain,
+        _,
+        _ )
+    when delayed_base e ctx expected arg_tree domain ->
+      true
+  | Waiting
+      ( {
+          Operators.arg_tree = Mixfix.Leaf atom;
+          Operators.arg_checker = None;
+          _;
+        },
+        domain,
+        _,
+        _ ) ->
+      (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
+         needs the hidden domain too. Its result may determine ?A as
+         an eta record before the body compares x and y. *)
+      written_function atom
+      && (unknown_domain e ctx.level domain
+         ||
+         match Core.force e.core domain with
+         | Core.VPi ({ Core.visibility = Core.Implicit; _ }, input, _) -> (
+             match Core.force e.core input with
+             | Core.VFlex _ -> true
+             | _ -> false)
+         | _ -> false)
+      || (match domain with
+         | Core.VPi _ | Core.VFlex _ ->
+             unknown_domain e ctx.level domain && needs_operand_type e ctx atom
+         | _ -> false)
+      || (applied_lambda atom
+         &&
+         match Core.force e.core domain with
+         | Core.VPi _ -> unknown_domain e ctx.level domain
+         | _ -> false)
+      || clause_lambda atom
+         && (unknown_domain e ctx.level domain
+            || unknown_result e ~through_explicit:false ctx.level domain
+            || has_meta (Session.quote e ctx domain))
+      || contains_clause atom
+         && unknown_result e ~through_explicit:true ctx.level domain
+      || (absurd_function atom && has_meta (Session.quote e ctx domain))
+  | Waiting
+      ({ Operators.arg_tree; Operators.arg_checker = None; _ }, domain, _, _) ->
+      clausal_operand arg_tree
+      && unknown_result e ~through_explicit:true ctx.level domain
+  | Waiting
+      ( { Operators.arg_binders = _ :: _; Operators.arg_checker = Some _; _ },
+        domain,
+        _,
+        _ ) ->
+      unknown_domain e ctx.level domain
+  | _ -> false
+
+(* When a preceding map still has a placeholder, checking its inverse
+   law eagerly can postpone the equation between the two endpoints
+   without their common type. At a singleton record that loses eta
+   for the projected fields. Let the map settle before the lambda. *)
+let singleton_lambda (e : Session.state) (ctx : Context.t) = function
+  | Waiting
+      ( { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ },
+        domain,
+        false,
+        false )
+    when written_function atom -> (
+      match Core.force e.core domain with
+      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
+          Core.eta_unit_type e.core ctx.level input
+      | _ -> false)
+  | _ -> false

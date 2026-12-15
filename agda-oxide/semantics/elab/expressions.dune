@@ -184,7 +184,21 @@
 (library
  (name heads)
  (public_name agx-semantics.heads)
- (modules heads)
+ (modules
+  heads
+  head_application
+  head_elimination
+  head_names
+  head_operands
+  head_order
+  head_records)
+ (private_modules
+  head_application
+  head_elimination
+  head_names
+  head_operands
+  head_order
+  head_records)
  (libraries
   agx-mixfix
   agx-syntax.lex

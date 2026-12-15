@@ -95,6 +95,36 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name head_application_test)
+ (modules head_application_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_elimination_test)
+ (modules head_elimination_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_names_test)
+ (modules head_names_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_operands_test)
+ (modules head_operands_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_order_test)
+ (modules head_order_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_records_test)
+ (modules head_records_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name heads_test)
  (modules heads_test)
  (libraries agx-source-cases agx-semantics.check agx-test))

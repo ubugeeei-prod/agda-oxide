@@ -1,0 +1,276 @@
+include Head_operands.Plan
+
+(* [r .π] is a projection, not an operand. *)
+let operand (argument : Operators.argument) =
+  match argument.Operators.arg_tree with
+  | Mixfix.Leaf { form = Parse.Dot _; _ } -> false
+  | _ -> true
+
+let is_overloaded = function
+  | Some (Session.Constructors (_ :: _ :: _)) -> true
+  | _ -> false
+
+let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym =
+  function
+  | Mixfix.Section_operand _ -> false
+  | Mixfix.Apply (head, _) -> overloaded e ctx ~bare:true ~synonym:false head
+  | Mixfix.Operator (name, origin, _)
+  | Mixfix.Section (_, name, origin, _)
+  | Mixfix.Section_ends (name, origin, _, _)
+  | Mixfix.Section_holes (name, origin, _, _) ->
+      let scope =
+        if Operators.qualified_operator origin then Session.qualifier e origin
+        else if Context.lookup ctx name < 0 then Some e.scope
+        else None
+      in
+      is_overloaded
+        (Option.bind scope (fun scope ->
+             Option.map
+               (fun entry -> entry.Scope.entity)
+               (Scope.find scope name)))
+  | Mixfix.Leaf atom -> (
+      match atom.form with
+      | Parse.Paren inner ->
+          overloaded e ctx ~bare ~synonym (Operators.tree_of e ctx inner)
+      | Parse.Ident ->
+          let entity = Head_operands.operand_entity e ctx atom in
+          (bare && is_overloaded entity)
+          || Head_operands.overloaded_field e entity
+          || (synonym && Head_operands.overloaded_synonym entity)
+      | _ -> false)
+
+let has_lambda argument =
+  match argument.Operators.arg_tree with
+  | Mixfix.Leaf atom ->
+      Head_operands.written_function atom || Head_operands.clause_lambda atom
+  | _ -> false
+
+let has_clauses = function
+  | { Operators.arg_tree = Mixfix.Leaf atom; Operators.arg_checker = None; _ }
+    ->
+      Head_operands.clause_lambda atom
+  | _ -> false
+
+(* A shared datatype head pins the carrier without predicting the codomain. *)
+let constrain_function_domain (e : Session.state) (ctx : Context.t) token
+    expected result =
+  match (result, expected) with
+  | Core.VPi (given, input, _), Core.VPi (wanted, expected_input, _)
+    when given.Core.visibility = Core.Explicit
+         && wanted.Core.visibility = Core.Explicit
+         && given.irrelevant = wanted.irrelevant -> (
+      match (Core.force e.core input, Core.force e.core expected_input) with
+      | ( (Core.VDef (id, _) as input),
+          (Core.VDef (expected_id, _) as expected_input) )
+        when id = expected_id && Session.datatype_of e id <> None ->
+          Session.unify e ctx token input expected_input
+      | _ -> ())
+  | _ -> ()
+
+let rec returns_type (e : Session.state) level type_ =
+  match Core.force e.core type_ with
+  | Core.VPi (_, _, closure) ->
+      returns_type e (level + 1)
+        (Core.instantiate e.core closure (Core.VRigid (level, [])))
+  | Core.VSort _ -> true
+  | _ -> false
+
+(* A record can witness a path between maps. If the first field
+   proves pointwise agreement, checking it first can identify the
+   maps from just one observation. Let the path fix both endpoints. *)
+let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Paren inner ->
+      Core.tick e.core;
+      path_witness e expected inner
+  | Parse.Record_expr
+      (( _,
+         {
+           form =
+             Parse.Lambda
+               ( [ { visibility = Explicit; type_ = None; pattern = None; _ } ],
+                 _ );
+           _;
+         } )
+      :: _) ->
+      Options.cubical e.options <> `None
+      && Option.is_some (Session.path_type e expected)
+  | _ -> false
+
+(* In [pack _ _ f (λ p → h p)] the target record can determine
+   both carriers. A pointwise relation on the second carrier may
+   hide a further implicit binder after [p]. *)
+(* A record literal can itself contain the function. Its arguments
+   are only visible once the target fixes the record parameters. *)
+let record_law (e : Session.state) expected (atom : Parse.expr) =
+  (match atom.form with
+  | Parse.Record_expr _ -> true
+  | _ -> Head_operands.written_function atom)
+  &&
+  match Core.force e.core expected with
+  | Core.VDef (data, _) -> (
+      match Session.datatype_of e data with
+      | Some { Core.record = true; defined = true; _ } -> true
+      | _ -> false)
+  | _ -> false
+
+(* In [combine _ ... (pass λ { ... })], the result can fix the
+   missing map before the clauses apply it to a constructor. Scan
+   once after a leading explicit hole. *)
+let map_before_proof (e : Session.state) expected arguments =
+  match arguments with
+  | {
+      Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
+      Operators.arg_visibility = Core.Explicit;
+      Operators.arg_checker = None;
+      _;
+    }
+    :: rest ->
+      let rec last = function
+        | [] -> false
+        | [ argument ] ->
+            argument.Operators.arg_checker = None
+            && (Head_operands.clausal_operand argument.arg_tree
+               || argument.arg_visibility = Core.Explicit
+                  &&
+                  match argument.arg_tree with
+                  | Mixfix.Leaf atom ->
+                      path_witness e expected atom || record_law e expected atom
+                  | _ -> false)
+        | _ :: tail ->
+            Core.tick e.core;
+            last tail
+      in
+      last rest
+  | _ -> false
+
+(* In an indexed eliminator the result can fix the motive of the
+   following lambda. Avoid specializing that lambda while consuming an
+   explicit index which precedes the hidden family. *)
+let index_before_family (e : Session.state) function_result
+    (argument : Operators.argument) (closure : Core.closure) =
+  match argument.Operators.arg_tree with
+  | Mixfix.Leaf { form = Parse.Underscore; _ }
+    when function_result && Options.cubical e.options <> `None -> (
+      match closure.Core.body with
+      | Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _)
+      | Core.Pi
+          ( { Core.visibility = Core.Explicit; _ },
+            _,
+            Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _) ) ->
+          true
+      | _ -> false)
+  | _ -> false
+
+let absurd_later arguments =
+  List.exists
+    (function
+      | {
+          Operators.arg_tree = Mixfix.Leaf atom;
+          Operators.arg_checker = None;
+          _;
+        } ->
+          Head_operands.absurd_function atom
+      | _ -> false)
+    arguments
+
+(* In dependent composition, [(x y : A) → B x y] can fix the family
+   required by [{x y : A} → B x y → …]. Checking a polymorphic consumer
+   first would specialize [B] at its own hidden indices. *)
+let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
+  let rec relation visibility level type_ =
+    match Core.observed e.core (Core.force e.core type_) with
+    | Core.VPi (binder, _, body)
+      when binder.Core.visibility = visibility && level < ctx.level + 2 ->
+        relation visibility (level + 1)
+          (Core.instantiate e.core body (Core.VRigid (level, [])))
+    | Core.VPi (binder, domain, _)
+      when visibility = Core.Implicit
+           && binder.Core.visibility = Core.Explicit
+           && level = ctx.level + 2 ->
+        relation Core.Explicit level domain
+    | Core.VFlex
+        ( id,
+          Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
+          :: Core.EApp { Core.operand_raw = Core.VRigid (x, []) }
+          :: _ )
+      when visibility = Core.Explicit
+           && level = ctx.level + 2
+           && x = ctx.level
+           && y = ctx.level + 1 ->
+        id
+    | _ -> -1
+  in
+  match operands with
+  | Waiting
+      ( { Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
+        (Core.VPi ({ Core.visibility = Core.Implicit; _ }, _, _) as consumer),
+        false,
+        false )
+    :: _ ->
+      let family = relation Core.Implicit ctx.level consumer in
+      family >= 0 && relation Core.Explicit ctx.level producer = family
+  | _ -> false
+
+(* In [whisker (proof p x) f], the proof is checked under an inserted
+   [{z : Z}]. Instance search must wait while [Z] could be a record
+   with instance fields. The independent map [f : (z : Z) → ...] and
+   the result can give that binder its type before we open the proof. *)
+let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
+    producer =
+  match (operands, producer) with
+  | ( Waiting
+        ( {
+            Operators.arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
+            Operators.arg_checker = None;
+            Operators.arg_binders = [];
+            _;
+          },
+          Core.VPi ({ Core.visibility = Core.Implicit; _ }, hidden, _),
+          false,
+          false )
+      :: _,
+      Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ) -> (
+      match (Core.force e.core hidden, Core.force e.core input) with
+      | Core.VFlex (a, _), Core.VFlex (b, _) when a = b ->
+          Core.convertible e.core ctx.level hidden input
+      | _ -> false)
+  | _ -> false
+
+(* In a congruence the lambda takes an element of the path's
+   carrier. A projection of that element can itself be a path.
+   Compare at a fresh point without solving the unknown domain. *)
+let supplies_domain (e : Session.state) (ctx : Context.t) domain family =
+  match Core.force e.core domain with
+  | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
+      let point = Core.VRigid (ctx.level + 1, []) in
+      Core.convertible e.core (ctx.level + 2) input
+        (Core.apply e.core family point)
+  | _ -> false
+
+(* In [cong f (trans p q)] comparing [f x ≡ f y] with the goal
+   can fix the endpoints needed inside [p]. Check [f] and continue
+   planning through [{x y} → x ≡ y → f x ≡ f y]. *)
+let congruence (e : Session.state) expected (closure : Core.closure) rest =
+  let equality id = function
+    | Core.App (Core.App (Core.Def head, _), _) -> head = id
+    | _ -> false
+  in
+  match (expected, rest, closure.body) with
+  | ( Core.VDef (id, _),
+      [ { Operators.arg_visibility = Core.Explicit; _ } ],
+      Core.Pi
+        ( { visibility = Core.Implicit; _ },
+          _,
+          Core.Pi
+            ( { visibility = Core.Implicit; _ },
+              _,
+              Core.Pi
+                ( { visibility = Core.Explicit; _ },
+                  Core.App (Core.App (input, Core.Var 1), Core.Var 0),
+                  Core.App
+                    ( Core.App (output, Core.App (Core.Var 3, Core.Var 2)),
+                      Core.App (Core.Var 3, Core.Var 1) ) ) ) ) ) ->
+      equality id input && equality id output
+      && Session.builtin e "EQUALITY" = Some id
+  | _ -> false

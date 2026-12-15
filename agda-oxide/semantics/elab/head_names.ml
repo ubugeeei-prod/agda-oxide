@@ -1,0 +1,392 @@
+type head =
+  | Head_term of Core.term * Core.value
+  | Head_constructors of int list * int
+  | Head_sort of Session.universe
+  | Head_synonym of Session.synonym * int
+  | Head_projections of Session.entity list
+
+let global_reference = Session.global_reference
+
+(* Upstream refuses to form a sort in Prop without the option, even when
+   Agda.Primitive brings the name into scope. *)
+let require_prop e token =
+  if not (Options.prop e.Session.options) then
+    Session.fail e token "Prop is disabled: it needs the --prop option"
+
+(* A variable whose type is in Prop is irrelevant, but every position that
+   accepts it is in Prop too: whatever is built from it is a proof. *)
+let relevant_use ?parameter e ctx token index =
+  let binder : Core.binder = List.nth ctx.Context.binders index in
+  let name () =
+    let name = List.nth ctx.names index in
+    if name <> "" then name
+    else match parameter with Some name -> name | None -> Session.text e token
+  in
+  if
+    e.Session.erasing = 0 && binder.Core.irrelevant
+    && not (Session.proposition e ctx (List.nth ctx.types index))
+  then
+    Session.fail e token
+      (Printf.sprintf
+         "%s is irrelevant, so it cannot be used in a relevant position"
+         (name ()))
+  else if e.compile_time = 0 && binder.erased then
+    Session.fail e token
+      (Printf.sprintf
+         "[VariableIsErased] Variable %s is declared erased, so it cannot be \
+          used here"
+         (name ()))
+
+(* Agda's [DefinitionIsErased]: an erased definition, constructor, or
+   projection is usable only in compile-time mode. *)
+let fail_erased_use ?last e token =
+  let name =
+    match last with
+    | Some last ->
+        Parse.name_text e.Session.tokens
+          { first = token; last; form = Parse.Ident }
+    | None -> Session.text e token
+  in
+  Session.fail e token
+    (Printf.sprintf
+       "[DefinitionIsErased] Identifier %s is declared erased, so it cannot be \
+        used here"
+       name)
+
+let erased_use ?last e token id =
+  (* The same checked Glue interface can be imported by both cubical
+     modes. Its primitives are erased only in the erased consumer. *)
+  if
+    e.Session.compile_time = 0
+    && (Session.Ids.mem e.session.erased id
+       || Options.cubical e.options = `Erased
+          &&
+          match (Core.global e.core id).Core.definition with
+          | Core.Primitive
+              (Core.Kan ((Core.Glue_type _ | Core.Glue _ | Core.Unglue _), _))
+            ->
+              true
+          | _ -> false)
+  then fail_erased_use ?last e token
+
+let check_alias_use ?last e token = function
+  | Session.Erased_alias _ when e.Session.compile_time = 0 ->
+      fail_erased_use ?last e token
+  | _ -> ()
+
+(* The global that [quote name] denotes, as Agda's [quote] resolves it: a
+   defined name or an unambiguous constructor, never a bound variable. *)
+let rec quoted_name e ctx (name : Parse.expr) =
+  match name.form with
+  | Parse.Paren inner -> quoted_name e ctx inner
+  | Parse.Ident -> (
+      let variable () =
+        Session.fail e name.first
+          ("quote: " ^ Session.text e name.first
+         ^ " is a variable, not a defined name")
+      in
+      if
+        name.first = name.last
+        && Context.lookup ctx (Session.text e name.first) >= 0
+      then variable ();
+      match Session.find_entry e name with
+      | Some entry -> (
+          match Session.entry_names entry with
+          | [ quoted ] ->
+              let id = Core.name_target quoted in
+              if Session.Ids.mem e.Session.session.let_values id then
+                variable ();
+              Session.warn_named_use e name.first id;
+              quoted
+          | [] -> (
+              match entry.entity with
+              | Session.Ambiguous candidates ->
+                  Session.ambiguous e name.first candidates
+              | _ -> Session.fail e name.first "quote needs a defined name")
+          | _ ->
+              Session.fail e name.first
+                ("quote: ambiguous name " ^ Session.text e name.last))
+      | None ->
+          Session.fail e name.first ("not in scope: " ^ Session.text e name.last)
+      )
+  | _ -> Session.fail e name.first "quote needs a defined name"
+
+let name_literal e ctx token name =
+  match Session.builtin e "QNAME" with
+  | Some type_ -> (Core.Name (quoted_name e ctx name), Core.VDef (type_, []))
+  | None ->
+      Session.fail e token
+        "quote needs the QNAME builtin (Agda.Builtin.Reflection)"
+
+let head_of_local e ctx token index =
+  relevant_use e ctx token index;
+  Head_term (Core.Var index, List.nth ctx.Context.types index)
+
+(* Check the option at the use site, including for imported records. The
+   enabled projection is itself an irrelevant definition. *)
+let irrelevant_projection e token =
+  if not (Options.irrelevant_projections e.Session.options) then
+    Session.fail e token
+      "the projection of an irrelevant field cannot be used: match on the \
+       record's constructor instead";
+  if e.erasing = 0 && not e.irrelevant_body then
+    Session.fail e token
+      ("[DefinitionIsIrrelevant] " ^ Session.text e token
+     ^ " is declared irrelevant, so it cannot be used here")
+
+(* The macro that [atom] names, if it names one that no variable hides. *)
+let macro_entity e ctx (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Ident
+    when atom.first <> atom.last
+         || Context.lookup ctx (Session.text e atom.first) < 0 -> (
+      match Session.find_entity e atom with
+      | Some (Session.Global { id; _ } as entity)
+        when Session.Ids.mem e.Session.session.macros id ->
+          Some entity
+      | _ -> None)
+  | _ -> None
+
+(* Where a constructor that a module application copies is written, the
+   copies it can stand for. Agda rejects two copies of one constructor
+   ([CantResolveOverloadedConstructorsTargetingSameDatatype]). *)
+let remember_fixed_constructors e token uses =
+  if List.exists (fun use -> use.Session.fixed <> None) uses then (
+    let rec repeated = function
+      | [] -> false
+      | use :: rest ->
+          List.exists
+            (fun other -> other.Session.constructor = use.Session.constructor)
+            rest
+          || repeated rest
+    in
+    if repeated uses then
+      Session.fail e token
+        "cannot resolve overloaded constructors targeting the same datatype";
+    Hashtbl.replace e.Session.fixed_constructors token uses)
+
+let rec head_of_entity ?last e ctx token entity =
+  Session.note_entity e (Option.value last ~default:token) entity;
+  match entity with
+  | Session.Erased_alias original as alias ->
+      check_alias_use ?last e token alias;
+      head_of_entity ?last e ctx token original
+  | Session.Global { id; prefix; _ } ->
+      erased_use ?last e token id;
+      if Session.Ids.mem e.Session.session.irrelevant id then
+        if Session.Ids.mem e.session.field_names id then
+          irrelevant_projection e token
+        else if
+          match Session.Ids.find_opt e.session.irrelevant_lambda id with
+          | None -> e.erasing = 0 && not e.irrelevant_body
+          (* An enclosing dotted argument cannot grant permission to use
+             a variable introduced inside it. A deeper dotted argument can. *)
+          | Some depth -> e.erasing <= depth && id >= e.captured_patterns
+        then
+          Session.fail e token
+            (Printf.sprintf
+               "%s is declared irrelevant, so it cannot be used here"
+               (Session.text e token));
+      let term, type_ = global_reference e ctx id prefix in
+      Head_term (term, type_)
+  | Session.Constructors uses -> (
+      (* The constructors of an abstract datatype are not in scope outside
+         the abstract definitions that see it. *)
+      let hidden { Session.constructor; _ } =
+        (Core.global e.core (Session.constructor_of e constructor).Core.datatype)
+          .Core.sealed
+      in
+      let visible = List.filter (fun use -> not (hidden use)) uses in
+      List.iter
+        (fun use -> erased_use ?last e token use.Session.constructor)
+        visible;
+      match visible with
+      | [] ->
+          Session.fail e token
+            (Printf.sprintf
+               "Constructor %s is abstract, thus, not in scope here"
+               (Session.text e token))
+      | visible ->
+          remember_fixed_constructors e token visible;
+          Head_constructors (Session.constructor_ids visible, token))
+  | Session.Sort_name universe -> Head_sort universe
+  | Session.Generalizable index -> (
+      match e.generalizing with
+      | Some _ ->
+          if
+            e.session.generalizables.(index).Session.variable_binder.irrelevant
+            && e.erasing = 0 && not e.irrelevant_body
+          then
+            Session.fail e token
+              ("[DefinitionIsIrrelevant] " ^ Session.text e token
+             ^ " is declared irrelevant, so it cannot be used here");
+          let meta, type_ = e.hooks.generalize e index in
+          Head_term (Session.quote e ctx meta, type_)
+      | None ->
+          Session.fail e token
+            "a generalizable variable can only be used in a type signature")
+  | Session.Notation _ ->
+      Session.fail e token "a notation can only be used with all of its parts"
+  | Session.Synonym candidates ->
+      Head_synonym (Synonyms.resolve e token candidates, token)
+  | Session.Ambiguous candidates as entity -> (
+      match Session.field_candidates e entity with
+      | Some candidates -> Head_projections candidates
+      | None -> Session.ambiguous e token candidates)
+
+let head_of_use ?last e ctx token entity =
+  Session.warn_entity_use e token entity;
+  head_of_entity ?last e ctx token entity
+
+let require_two_level e token =
+  if not (Options.two_level e.Session.options) then
+    Session.fail e token
+      "Universe SSet is disabled (use option --two-level to enable SSet)"
+
+let fixed_sort e token universe level =
+  if level > Session.max_sort_suffix then
+    Session.unsupported e token
+      ("universe level above " ^ string_of_int Session.max_sort_suffix);
+  match universe with
+  | Session.Set_name ->
+      Head_term
+        ( Core.Sort (Core.Universe (Operators.closed_level_term level)),
+          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+  | Session.Prop_name ->
+      require_prop e token;
+      Head_term
+        ( Core.Sort (Core.Proposition (Operators.closed_level_term level)),
+          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+  | Session.Omega_name ->
+      Head_term
+        (Core.Sort (Core.Omega level), Core.VSort (Core.VOmega (level + 1)))
+  | Session.Prop_omega_name ->
+      require_prop e token;
+      Head_term
+        ( Core.Sort (Core.Proposition_omega level),
+          Core.VSort (Core.VOmega (level + 1)) )
+  | Session.Strict_name ->
+      require_two_level e token;
+      Head_term
+        ( Core.Sort (Core.Strict (Operators.closed_level_term level)),
+          Core.VSort (Core.VStrict (Operators.closed_level (level + 1))) )
+  | Session.Strict_omega_name ->
+      require_two_level e token;
+      Head_term
+        ( Core.Sort (Core.Strict_omega level),
+          Core.VSort (Core.VStrict_omega (level + 1)) )
+  | Session.Level_universe_name | Session.Interval_universe_name ->
+      raise (Core.Internal "suffix on a special sort")
+
+let scoped_head ?last e ctx scope token name =
+  let exact = Scope.find scope name in
+  match Session.suffixed_sort scope name with
+  | None -> (
+      match exact with
+      | Some entry ->
+          Some
+            (head_of_use ?last e ctx token
+               (Operators.selected_infix e token entry))
+      | None -> None)
+  | Some (Session.Suffixed_sort (universe, level)) when Option.is_none exact ->
+      Some (fixed_sort e token universe level)
+  | Some _ -> Session.fail e token ("ambiguous name: " ^ name)
+
+let head_of_name e ctx token name =
+  let index = Context.lookup ctx name in
+  if index >= 0 then (
+    if Session.navigating e then
+      Session.note e ~first:token ~last:token
+        (Resolutions.Local
+           {
+             name;
+             level = ctx.Context.level;
+             binders = ctx.binders;
+             type_ = List.nth ctx.types index;
+           });
+    head_of_local e ctx token index)
+  else
+    match scoped_head e ctx e.Session.scope token name with
+    | Some head -> head
+    | None -> Session.fail e token ("not in scope: " ^ name)
+
+let head_of_atom e ctx (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Ident when atom.first = atom.last ->
+      Some (head_of_name e ctx atom.first (Session.text e atom.first))
+  | Parse.Ident -> (
+      Session.note_components e atom;
+      let head =
+        match Session.qualifier e atom with
+        | Some scope ->
+            scoped_head ~last:atom.last e ctx scope atom.first
+              (Session.text e atom.last)
+        | None -> None
+      in
+      match head with
+      | Some _ -> head
+      | None ->
+          Session.fail e atom.first
+            ("not in scope: " ^ Parse.name_text e.Session.tokens atom))
+  | _ -> None
+
+(* A sort name applied to a level. [check] checks the level. *)
+let sort_application ~check e ctx token universe arguments =
+  match (universe, arguments) with
+  | Session.Set_name, [] ->
+      ( Core.Sort (Core.Universe (Core.Def Core.level_zero)),
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Prop_name, [] ->
+      require_prop e token;
+      ( Core.Sort (Core.Proposition (Core.Def Core.level_zero)),
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Omega_name, [] ->
+      (Core.Sort (Core.Omega 0), Core.VSort (Core.VOmega 1))
+  | Session.Level_universe_name, [] ->
+      ( Core.Sort Core.Level_universe,
+        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+  | Session.Level_universe_name, _ ->
+      Session.fail e token "LevelUniv takes no arguments"
+  | Session.Interval_universe_name, [] ->
+      ( Core.Sort Core.Interval_universe,
+        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+  | Session.Strict_name, [] ->
+      require_two_level e token;
+      ( Core.Sort (Core.Strict (Core.Def Core.level_zero)),
+        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+  | Session.Strict_omega_name, [] ->
+      require_two_level e token;
+      (Core.Sort (Core.Strict_omega 0), Core.VSort (Core.VStrict_omega 1))
+  | Session.Prop_omega_name, [] ->
+      require_prop e token;
+      (Core.Sort (Core.Proposition_omega 0), Core.VSort (Core.VOmega 1))
+  | ( (Session.Set_name | Session.Prop_name | Session.Strict_name),
+      [
+        {
+          Operators.arg_visibility = Core.Explicit;
+          Operators.arg_tree;
+          Operators.arg_checker;
+          _;
+        };
+      ] ) ->
+      if universe = Session.Prop_name then require_prop e token;
+      if universe = Session.Strict_name then require_two_level e token;
+      if not (Options.universe_polymorphism e.Session.options) then
+        Session.fail e token
+          "Universe polymorphism is disabled (use option \
+           --universe-polymorphism to allow level arguments to sorts)";
+      let level_type = Core.VDef (Core.level_type, []) in
+      let level =
+        match arg_checker with
+        | Some checker -> checker ctx level_type
+        | None -> check e ctx arg_tree level_type
+      in
+      let successor = Core.level_successor e.core (Session.eval e ctx level) in
+      if universe = Session.Strict_name then
+        (Core.Sort (Core.Strict level), Core.VSort (Core.VStrict successor))
+      else if universe = Session.Set_name then
+        (Core.Sort (Core.Universe level), Core.VSort (Core.VUniverse successor))
+      else
+        ( Core.Sort (Core.Proposition level),
+          Core.VSort (Core.VUniverse successor) )
+  | _ -> Session.fail e token "a sort takes at most one explicit level argument"

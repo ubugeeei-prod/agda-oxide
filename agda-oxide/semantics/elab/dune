@@ -23,6 +23,12 @@
   elab.agda
   expression.agda
   generalization.agda
+  head_application.agda
+  head_elimination.agda
+  head_names.agda
+  head_operands.agda
+  head_order.agda
+  head_records.agda
   heads.agda
   imports.agda
   indices.agda
