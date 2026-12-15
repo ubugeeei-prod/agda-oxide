@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/List.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Pi-Sigma.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Pi.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage/Properties.agda
