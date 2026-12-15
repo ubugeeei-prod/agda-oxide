@@ -149,4 +149,18 @@
   eval_transport.agda
   rename.agda
   unify.agda
+  unify_arguments.agda
+  unify_clause_heads.agda
+  unify_faces.agda
+  unify_inference.agda
+  unify_injectivity.agda
+  unify_interval.agda
+  unify_level_completeness.agda
+  unify_level_order.agda
+  unify_metavariables.agda
+  unify_paths.agda
+  unify_patterns.agda
+  unify_sizes.agda
+  unify_spines.agda
+  unify_variance.agda
   print.agda))
