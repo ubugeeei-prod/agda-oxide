@@ -1,4 +1,7 @@
 let bind_builtin e token builtin name =
+  let module BuiltinData = Builtin_datatypes in
+  let module Signatures = Builtin_signatures in
+  let module Reflection = Reflection_builtins in
   let core = e.Session.core in
   let once builtin ~own ~session =
     if own || (session && not (Session.library_module e)) then
@@ -25,7 +28,7 @@ let bind_builtin e token builtin name =
     | Some { entity = Session.Global { id; _ }; _ } -> (
         match (Term.global core id).Term.definition with
         | Term.Function fn ->
-            Builtin_signatures.verify_builtin e token kind id;
+            Signatures.verify_builtin e token kind id;
             bind builtin id;
             fn.Term.builtin <- Some kind
         | _ -> Session.fail e token "this builtin must be a defined function")
@@ -122,9 +125,9 @@ let bind_builtin e token builtin name =
   | "LEVELSUC" -> preloaded "Agda.Primitive.lsuc"
   | "LEVELMAX" -> preloaded "Agda.Primitive._⊔_"
   | "INFINITY" | "SHARP" | "FLAT" ->
-      Builtin_datatypes.musical e token builtin name bind has_type
+      BuiltinData.musical e token builtin name bind has_type
   | "SIZEUNIV" | "SIZE" | "SIZELT" | "SIZESUC" | "SIZEINF" | "SIZEMAX" ->
-      Builtin_datatypes.sized e token builtin name bind
+      BuiltinData.sized e token builtin name bind
   | "FROMNAT" | "FROMNEG" | "FROMSTRING" -> (
       let kind =
         match builtin with
@@ -251,7 +254,7 @@ let bind_builtin e token builtin name =
       let element = Term.Var 0 in
       if
         not
-          (Builtin_datatypes.element_container e id info constructors
+          (BuiltinData.element_container e id info constructors
              [
                (fun applied -> applied 0);
                (fun applied -> arrow element (arrow (applied 1) (applied 2)));
@@ -265,7 +268,7 @@ let bind_builtin e token builtin name =
       let id, info, constructors = data 2 in
       if
         not
-          (Builtin_datatypes.element_container e id info constructors
+          (BuiltinData.element_container e id info constructors
              [
                (fun applied -> applied 0);
                (fun applied -> arrow (Term.Var 0) (applied 1));
@@ -326,14 +329,14 @@ let bind_builtin e token builtin name =
       if Array.length info.Term.constructors <> 1 then
         Session.fail e token
           "EQUALITY needs a datatype with exactly one constructor";
-      match Builtin_datatypes.equality_problem e id info with
+      match BuiltinData.equality_problem e id info with
       | Some problem -> Session.fail e token problem
       | None ->
           bind builtin id;
           bind "REFL" info.constructors.(0))
   | "CUBEINTERVALUNIV" | "INTERVAL" | "IZERO" | "IONE" | "ISONE" | "PARTIAL"
   | "PARTIALP" | "SUB" ->
-      Builtin_datatypes.interval_builtin e token builtin name
+      BuiltinData.interval_builtin e token builtin name
   | "IO" -> (
       (* Type checking never runs an action, so the postulate needs no
          behaviour here: binding it only records which one it is. Agda
@@ -362,9 +365,9 @@ let bind_builtin e token builtin name =
           Session.fail e token
             "The argument to BUILTIN IO must be a postulated name")
   | "ITISONE" | "ISONE1" | "ISONE2" | "ISONEEMPTY" | "PATHP" | "SUBIN" ->
-      Builtin_datatypes.cubical_postulate e token builtin name
+      BuiltinData.cubical_postulate e token builtin name
   | "TRANSPPROOF" | "EQUIV" | "EQUIVFUN" | "EQUIVPROOF" -> (
-      Builtin_signatures.require_embedded e token builtin
+      Signatures.require_embedded e token builtin
         (if builtin = "TRANSPPROOF" then "Agda.Builtin.Cubical.HCompU"
          else "Agda.Builtin.Cubical.Equiv");
       match Scope.find e.scope name with
@@ -384,24 +387,23 @@ let bind_builtin e token builtin name =
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ } -> bind builtin id
       | _ -> Session.fail e token ("not in scope: " ^ name))
-  | _ when List.mem_assoc builtin Reflection_builtins.reflection_data ->
+  | _ when List.mem_assoc builtin Reflection.reflection_data ->
       let id, info = datatype () in
-      let shape = List.assoc builtin Reflection_builtins.reflection_data in
+      let shape = List.assoc builtin Reflection.reflection_data in
       let count =
         match shape with
-        | Reflection_builtins.Wrapper _ -> 1
-        | Reflection_builtins.Closed roles -> List.length roles
+        | Reflection.Wrapper _ -> 1
+        | Reflection.Closed roles -> List.length roles
       in
       if info.Term.record || Array.length info.constructors <> count then
         Session.fail e token
           (Printf.sprintf "%s needs a datatype with exactly %d constructors"
              builtin count);
-      (if not (Builtin_datatypes.builtin_module e) then
+      (if not (BuiltinData.builtin_module e) then
          match shape with
-         | Reflection_builtins.Wrapper (_, annotation) ->
-             Reflection_builtins.reflection_container e token builtin id info
-               annotation
-         | Reflection_builtins.Closed roles ->
+         | Reflection.Wrapper (_, annotation) ->
+             Reflection.reflection_container e token builtin id info annotation
+         | Reflection.Closed roles ->
              if not (info.defined && closed info id) then
                Session.fail e token (builtin ^ " needs a closed datatype in Set");
              let arities =
@@ -416,10 +418,8 @@ let bind_builtin e token builtin name =
                Session.unsupported e token
                  (builtin ^ " has unexpected constructor arities"));
       bind builtin id
-  | _ when List.mem_assoc builtin Reflection_builtins.reflection_roles -> (
-      let parent, signature =
-        List.assoc builtin Reflection_builtins.reflection_roles
-      in
+  | _ when List.mem_assoc builtin Reflection.reflection_roles -> (
+      let parent, signature = List.assoc builtin Reflection.reflection_roles in
       let candidates =
         match Scope.find e.scope name with
         | Some { entity = Session.Constructors uses; _ } ->
@@ -435,12 +435,10 @@ let bind_builtin e token builtin name =
       with
       | [ id ] ->
           (match signature with
-          | Some signature when not (Builtin_datatypes.builtin_module e) ->
+          | Some signature when not (BuiltinData.builtin_module e) ->
               let info = Session.constructor_of e id in
               let fields =
-                List.map
-                  (Reflection_builtins.reflection_field e token builtin)
-                  signature
+                List.map (Reflection.reflection_field e token builtin) signature
               in
               if
                 info.fields <> List.length fields
@@ -465,14 +463,11 @@ let bind_builtin e token builtin name =
       | _ -> Session.fail e token (builtin ^ " needs a postulate of type Set"))
   | _
     when builtin = "AGDATCM"
-         || List.mem builtin Reflection_builtins.reflection_operations -> (
+         || List.mem builtin Reflection.reflection_operations -> (
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ }
         when (Term.global core id).Term.definition = Term.Axiom ->
-          if
-            not
-              (has_type id
-                 (Reflection_builtins.reflection_operation e token builtin))
+          if not (has_type id (Reflection.reflection_operation e token builtin))
           then
             Session.fail e token
               (builtin ^ " needs its type-checking monad signature");

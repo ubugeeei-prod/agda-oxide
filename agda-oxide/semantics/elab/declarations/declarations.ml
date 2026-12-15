@@ -16,6 +16,8 @@ and declarations e ctx list =
 
 and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     (declaration : Parse.declaration) =
+  let module Blocks = Declaration_blocks in
+  let module Modules = Declaration_modules in
   let token = declaration.token in
   match declaration.decl with
   | Parse.Clause _ -> raise (Term.Internal "clauses are grouped by the caller")
@@ -44,8 +46,8 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       | Parse.Postulate ->
           forbid_postulates e token;
           postulates e ctx postulate_mode inner
-      | Parse.Primitive -> Declaration_blocks.primitives e ctx token inner
-      | Parse.Variable -> Declaration_blocks.variables e ctx inner
+      | Parse.Primitive -> Blocks.primitives e ctx token inner
+      | Parse.Variable -> Blocks.variables e ctx inner
       | Parse.Private ->
           let private_ = e.private_ in
           e.private_ <- true;
@@ -145,8 +147,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
             ~finally:(fun () -> e.instance_block <- block)
             (fun () -> module_ e ctx token name params body))
   | Parse.Module_alias { opened; name; params; target; directive; _ } ->
-      Declaration_modules.module_alias e ctx token ~opened ~name ~params ~target
-        ~directive
+      Modules.module_alias e ctx token ~opened ~name ~params ~target ~directive
   | Parse.Pattern_synonym { name; parameters; body } ->
       let spelling = Session.text e name in
       Session.fresh e name spelling Session.Pattern_synonym;
@@ -168,10 +169,10 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       Session.declare e spelling (Session.Synonym [ synonym ])
   | Parse.Syntax _ -> syntax e declaration
   | Parse.Import { import_start; opened; name; arguments; alias; directive } ->
-      Declaration_modules.import e ctx token ~import_start ~opened ~name
-        ~arguments ~alias ~directive
+      Modules.import e ctx token ~import_start ~opened ~name ~arguments ~alias
+        ~directive
   | Parse.Open { name; arguments; directive } ->
-      Declaration_modules.open_module e ctx token ~name ~arguments ~directive
+      Modules.open_module e ctx token ~name ~arguments ~directive
 
 and sealed_block = Declaration_blocks.sealed_block
 and opaque_block = Declaration_blocks.opaque_block
@@ -192,8 +193,9 @@ and forbid_postulates = Declaration_blocks.forbid_postulates
 and postulates = Declaration_blocks.postulates
 
 and instances e ctx token (inner : Parse.declaration list) =
+  let module Blocks = Declaration_blocks in
   let local = e.Session.nesting <> 0 && e.private_ in
-  let inner = Declaration_blocks.instance_members e ~local inner in
+  let inner = Blocks.instance_members e ~local inner in
   let pending = e.pending and defined = e.defined in
   e.defined <- [];
   let block = e.instance_block and declared = e.instance_declared in
@@ -213,7 +215,7 @@ and instances e ctx token (inner : Parse.declaration list) =
                  signature, if any, has already registered it. *)
               Instances.register ~prefix:ctx.level e token id))
   in
-  Declaration_blocks.register_instances e ctx token ~local ~pending names;
+  Blocks.register_instances e ctx token ~local ~pending names;
   e.instance_declared <- declared;
   e.defined <- names @ defined
 

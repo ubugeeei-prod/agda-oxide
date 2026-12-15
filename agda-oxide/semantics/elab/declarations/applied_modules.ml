@@ -238,7 +238,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
     ?(new_section = false) e (ctx : Session.ctx) token
     (contents : Session.entity Scope.t) (filtered : Session.entity Scope.t)
     (arguments : Parse.expr list) =
-  if arguments <> [] then Applied_copies.check_copy e token filtered;
+  let module Copies = Applied_copies in
+  let module Arguments = Applied_arguments in
+  if arguments <> [] then Copies.check_copy e token filtered;
   if arguments = [] && ((not new_section) || contents.telescope = None) then
     filtered
   else if
@@ -263,7 +265,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 Session.section_reference e ctx witness prefix
               in
               (head, head_type, prefix, count))
-            (Applied_copies.parameters contents)
+            (Copies.parameters contents)
     in
     match section with
     | None ->
@@ -280,7 +282,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  (if count = 1 then "" else "s")
                  supplied)
         in
-        let arguments = Applied_arguments.module_arguments e ctx arguments in
+        let arguments = Arguments.module_arguments e ctx arguments in
         check_arity (List.length arguments);
         (* Arguments are elaborated once and then shared by all copies. *)
         let mark = Term.meta_count e.Session.core in
@@ -308,8 +310,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let compact =
           if prefix = 0 then
             Option.bind
-              (Applied_arguments.record_parameters e ctx contents head count
-                 arguments)
+              (Arguments.record_parameters e ctx contents head count arguments)
               (supply head head_type)
           else None
         in
@@ -371,7 +372,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           else None
         in
         let projected =
-          lazy (Applied_arguments.projection_arguments e ctx prefix values)
+          lazy (Arguments.projection_arguments e ctx prefix values)
         in
         let remaining = count - supplied in
         let datatype_copies = Hashtbl.create 4 in
@@ -457,7 +458,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               let type_ =
                 match
                   Option.bind substitutions (fun arguments ->
-                      Applied_arguments.specialized_member_type e.core
+                      Arguments.specialized_member_type e.core
                         ~shift:(ctx.level > 0) arguments count
                         (Term.global e.core member).Term.type_)
                 with
@@ -481,7 +482,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 when remaining > 0 && (not reexported)
                      && position >= consumed + remaining ->
                   let section =
-                    Applied_arguments.inherit_visibility e token ~skip:consumed
+                    Arguments.inherit_visibility e token ~skip:consumed
                       ~remaining parent type_
                   in
                   if section != type_ || closed != as_bound then
@@ -570,7 +571,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           | Some copy -> copy
           | None ->
               let copy =
-                match Applied_copies.member_of contents data with
+                match Copies.member_of contents data with
                 | Some member when takes_arguments member ->
                     let copy =
                       entity depth
@@ -579,9 +580,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                     in
                     (* A copy made only for the constructors is no
                        definition of the module. *)
-                    if
-                      e.root
-                      && Option.is_none (Applied_copies.member_of filtered data)
+                    if e.root && Option.is_none (Copies.member_of filtered data)
                     then e.session.definitions <- e.session.definitions - 1;
                     Some copy
                 | _ -> enclosing_copy depth data

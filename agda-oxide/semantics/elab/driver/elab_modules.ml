@@ -201,7 +201,8 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
            "[AttributeKindNotEnabled] The `@0` annotation is only accepted \
             with the --erasure option.")
   | Some _ | None -> ());
-  Declaration_warnings.check e file;
+  let module DeclWarnings = Declaration_warnings in
+  DeclWarnings.check e file;
   ignore (Declarations.declarations e (Context.empty ()) (Parse.preamble file));
   e.declared <- Session.Spellings.of_list [];
   let ctx =
@@ -236,7 +237,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
    | Session.Error diagnostic as error
    when String.equal diagnostic.path e.path
    -> (
-     match Declaration_warnings.clause_without_signature e file with
+     match DeclWarnings.clause_without_signature e file with
      | Some (clause : Parse.clause)
        when diagnostic.start < (Lex.token e.tokens clause.lhs.first).#start ->
          (* Name the clause as checking it in order would: an operator

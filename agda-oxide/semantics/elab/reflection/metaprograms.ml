@@ -15,7 +15,8 @@ include Reflection_queries
 include Tc_interpreter
 
 let start e ctx token =
-  let unit_type = Reflection_values.need e token "UNIT" in
+  let module Values = Reflection_values in
+  let unit_type = Values.need e token "UNIT" in
   {
     e;
     token;
@@ -27,7 +28,7 @@ let start e ctx token =
         (fun operation ->
           Option.map (fun id -> (id, operation)) (Session.builtin e operation))
         Pragmas.reflection_operations;
-    pattern_lambda = lazy (Reflection_values.need e token "AGDATERMEXTLAM");
+    pattern_lambda = lazy (Values.need e token "AGDATERMEXTLAM");
     withheld = ref false;
     stand_ins = Hashtbl.create 4;
     normalising = ref false;
@@ -69,6 +70,7 @@ let check_generated r generation =
    [type_] applied to the context, reflected as [meta x []]. *)
 let run_on_hole r ctx (tactic @ local) hole type_ =
   let e = r.e in
+  let module Values = Reflection_values in
   let reflected = reflect_hole r ctx hole type_ in
   let execute () =
     let computation = tactic reflected in
@@ -80,9 +82,9 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
     ~finally:(fun () -> e.generated <- generated)
     (fun () ->
       try capture_operands e execute with
-      | Reflection_values.Failed message -> Session.fail e r.token message
-      | Reflection_values.Commit_after_definition ->
-          Session.fail e r.token Reflection_values.commit_error) [@nontail]
+      | Values.Failed message -> Session.fail e r.token message
+      | Values.Commit_after_definition ->
+          Session.fail e r.token Values.commit_error) [@nontail]
 
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
@@ -257,11 +259,11 @@ let macro e ctx (atom : Parse.expr) trees expected =
 
 (* [TC ⊤]. *)
 let tc_unit e token =
+  let module Values = Reflection_values in
   Term.App
     ( Term.App
-        ( Term.Def (Reflection_values.need e token "AGDATCM"),
-          Term.Def Term.level_zero ),
-      Term.Def (Reflection_values.need e token "UNIT") )
+        (Term.Def (Values.need e token "AGDATCM"), Term.Def Term.level_zero),
+      Term.Def (Values.need e token "UNIT") )
 
 (* Agda's [unquoteDecl x₁ … xₙ = m] and [unquoteDef x₁ … xₙ = m]. In [m],
    checked in compile-time mode against [TC ⊤], each [xᵢ] stands for its
@@ -272,10 +274,12 @@ let tc_unit e token =
    one is. *)
 let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     value =
+  let module Declarations = Reflection_declarations in
+  let module Values = Reflection_values in
   (match kind with
   | Parse.Unquote_data -> Session.unsupported e token "unquoteDecl data"
   | Parse.Unquote_decl | Parse.Unquote_def -> ());
-  let generation = Reflection_declarations.new_generation ~tactic:false in
+  let generation = Declarations.new_generation ~tactic:false in
   let ids =
     List.map
       (fun name_token ->
@@ -294,14 +298,14 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
                   ("Missing type signatures for unquoteDef " ^ spelling))
         | Parse.Unquote_decl | Parse.Unquote_data ->
             Session.fresh e name_token spelling Session.Definition;
-            let id = Reflection_declarations.reserve e spelling in
+            let id = Declarations.reserve e spelling in
             Hashtbl.replace generation.reserved id (Some name_token);
             generation.scoped <- (id, name_token) :: generation.scoped;
             id)
       names
   in
   generation.told <- List.rev ids;
-  let name_type = Term.VDef (Reflection_values.need e token "QNAME", []) in
+  let name_type = Term.VDef (Values.need e token "QNAME", []) in
   let inner =
     List.fold_left2
       (fun inner name_token id ->
@@ -328,9 +332,9 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
                   (Session.eval e inner computation)
                   continuation))
        with
-      | Reflection_values.Failed message -> Session.fail e token message
-      | Reflection_values.Commit_after_definition ->
-          Session.fail e token Reflection_values.commit_error);
+      | Values.Failed message -> Session.fail e token message
+      | Values.Commit_after_definition ->
+          Session.fail e token Values.commit_error);
       check_generated r generation);
   List.iter
     (fun (id, name_token) ->
