@@ -1371,6 +1371,10 @@ The [CLI parse-once comparison](history/2026_12_10_cli_parse_once/README.md)
 measures command parsing and syntax reuse through the native check, HIR
 dump, proof search, and formatting entrypoints.
 
+The [CLI module split](history/2026_12_15_cli_split/README.md) compares
+serial checks of 600 roots before and after separating request parsing
+from source checking.
+
 The [typed boundary comparison](history/2026_12_10_typed_io_boundaries/README.md)
 covers import-heavy checking and LSP formatting and synchronization.
 The [scoped callback comparison](history/2026_12_10_io_boundary_checks/README.md)

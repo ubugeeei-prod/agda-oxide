@@ -4,7 +4,8 @@
 
 (library
  (name agx_cli)
- (modules cli cli_io)
+ (modules cli cli_check cli_request cli_io)
+ (private_modules cli_check cli_request)
  (modes native)
  (libraries
   agx-text-source
@@ -69,7 +70,7 @@
 
 (test
  (name cli_test)
- (modules cli_test)
+ (modules cli_test cli_check_test cli_request_test)
  (modes native)
  (libraries agx_cli agx-test agx-text-source agx-syntax.agda_lib))
 
@@ -88,7 +89,15 @@
 
 (test
  (name agx_test)
- (modules agx_test)
+ (modules
+  agx_test
+  agx_process_test
+  agx_command_test
+  agx_recursion_test
+  agx_data_test
+  agx_abi_test
+  agx_tooling_test
+  agx_protocol_test)
  (libraries
   agx-exec
   agx-json

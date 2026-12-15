@@ -1,6 +1,3 @@
-agda-oxide/bin/agx_test.ml	3119
-agda-oxide/bin/cli.ml	1558
-agda-oxide/bin/cli_test.ml	730
 agda-oxide/erase/erase.ml	1812
 agda-oxide/jit/runtime/nat_erased.ml	1503
 agda-oxide/jit/runtime/nat_jit.agda	2132
