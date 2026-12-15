@@ -1,0 +1,22 @@
+(executable
+ (name dispatch_cost)
+ (modules dispatch_cost)
+ (modes native)
+ (libraries agx-jit.eval))
+
+(rule
+ (targets individual.csv shared.csv)
+ (action
+  (progn
+   (with-stdout-to
+    individual.csv
+    (run %{exe:dispatch_cost.exe} 31 ordered separate))
+   (with-stdout-to
+    shared.csv
+    (run %{exe:dispatch_cost.exe} 31 ordered shared)))))
+
+(test
+ (name dispatch_cost_test)
+ (modules dispatch_cost_test)
+ (deps individual.csv shared.csv)
+ (libraries agx-test))
