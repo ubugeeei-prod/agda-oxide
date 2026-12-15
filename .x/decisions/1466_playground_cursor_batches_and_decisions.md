@@ -10,3 +10,6 @@ The examples import only builtins and include concrete results proved by
 reduction. Each uses the playground's one-million-step budget in the native
 Dune checks. The catalog tests cover index generation and the browser suite
 checks every curated example through the Wasm worker.
+
+The examples also expose closed natural and Boolean results. The backend
+snapshots check five values against the evaluator in both JavaScript and Wasm.

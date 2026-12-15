@@ -35,3 +35,9 @@ one-batch = refl
 
 resumed-batch : scan (finish 0 (3 ∷ 1 ∷ [])) (4 ∷ []) ≡ (8 ∷ [])
 resumed-batch = refl
+
+resumed-total : Nat
+resumed-total = finish (finish 0 (3 ∷ 1 ∷ [])) (4 ∷ [])
+
+resumed-total-correct : resumed-total ≡ 8
+resumed-total-correct = refl

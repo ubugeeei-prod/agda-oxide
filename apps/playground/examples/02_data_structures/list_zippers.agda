@@ -40,8 +40,21 @@ left-undoes-right : {A : Set} {p q : Cursor A} → right p ≡ just q → left q
 left-undoes-right {p = cursor before []} ()
 left-undoes-right {p = cursor before (x ∷ after)} refl = refl
 
-insert-in-middle : toList (insert 2 (cursor (1 ∷ []) (3 ∷ []))) ≡ (1 ∷ 2 ∷ 3 ∷ [])
+after-insert : List Nat
+after-insert = toList (insert 2 (cursor (1 ∷ []) (3 ∷ [])))
+
+insert-in-middle : after-insert ≡ (1 ∷ 2 ∷ 3 ∷ [])
 insert-in-middle = refl
+
+second-or-zero : List Nat → Nat
+second-or-zero (_ ∷ x ∷ _) = x
+second-or-zero _ = 0
+
+inserted-element : Nat
+inserted-element = second-or-zero after-insert
+
+read-insertion : inserted-element ≡ 2
+read-insertion = refl
 
 at-start : left (start (1 ∷ [])) ≡ nothing
 at-start = refl

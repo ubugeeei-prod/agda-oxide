@@ -57,8 +57,14 @@ accepted : {P : Set} → Dec P → Bool
 accepted (yes _) = true
 accepted (no _) = false
 
-true-disjunction : accepted (decide (either (atom false) (neg (atom false)))) ≡ true
+disjunction : Bool
+disjunction = accepted (decide (either (atom false) (neg (atom false))))
+
+conjunction : Bool
+conjunction = accepted (decide (both (atom true) (neg (atom true))))
+
+true-disjunction : disjunction ≡ true
 true-disjunction = refl
 
-false-conjunction : accepted (decide (both (atom true) (neg (atom true)))) ≡ false
+false-conjunction : conjunction ≡ false
 false-conjunction = refl
