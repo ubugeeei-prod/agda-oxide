@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/foundation/axiom-of-countable-choice.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/classical-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/universal-algebra/algebraic-theory-of-groups.lagda.md

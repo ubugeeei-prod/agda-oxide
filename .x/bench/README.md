@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Paired projections](history/2026_12_15_paired_projections/README.md) records three more agda-unimath paths.
+
 [Option defaults](history/2026_12_15_option_defaults/README.md) compares four import workloads.
 
 [Reflection roles](history/2026_12_15_reflection_roles/README.md) covers six agda-unimath modules and two controls.
