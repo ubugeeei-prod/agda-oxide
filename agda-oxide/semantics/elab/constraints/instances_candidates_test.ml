@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should exclude instance candidates that cannot build an overloaded \
+     argument" (fun () ->
+      let source =
+        {|
+data Box (A : Set) : Set where
+  wrap : A → Box A
+data Envelope (A : Set) : Set where
+  wrap : A → Envelope A
+data Tag (A : Set) : Set where
+  tag : A → Tag A
+record Reader (F : Set → Set) : Set₁ where
+  field
+    read : F ℕ → ℕ
+open Reader ⦃...⦄ using (read)
+
+instance
+  tagReader : Reader Tag
+  tagReader .Reader.read (tag x) = x
+|}
+      in
+      let box =
+        {|
+instance
+  boxReader : Reader Box
+  boxReader .Reader.read (wrap x) = x
+|}
+      in
+      let envelope =
+        {|
+instance
+  envelopeReader : Reader Envelope
+  envelopeReader .Reader.read (wrap x) = x
+|}
+      in
+      let law = "\nlaw : read (wrap 1) ≡ 1\nlaw = refl\n" in
+      accepts (source ^ box ^ law);
+      rejects (source ^ law) "No instance of type Reader";
+      rejects
+        (source ^ box ^ envelope ^ law)
+        "candidates boxReader, envelopeReader");
   it "should scope anonymous instances by the module that declares them"
     (fun () ->
       let values =

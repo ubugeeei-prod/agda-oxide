@@ -30,7 +30,7 @@ let rec exists_meta p = function
 let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 
 (* The postponed equations, each with the metavariables it waits on. *)
-let blockers e =
+let equation_blockers e =
   List.map
     (fun (equation : Term.postponed) ->
       Term.tick e.Session.core;
@@ -46,6 +46,58 @@ let blockers e =
       side equation.right;
       (equation, !found))
     (Term.postponed e.core)
+
+type blocked = {
+  equations : (Term.postponed * int list) list;
+  constructors : (int * Session.constructor_obligation) list;
+}
+
+let direct_overload (obligation : Session.constructor_obligation) =
+  List.compare_length_with obligation.constructor_candidates 1 > 0
+  &&
+  match obligation.constructor_operands with
+  | Session.Bare_constructor _
+  | Session.Written_constructor { head = Session.Direct_constructor _; _ } ->
+      true
+  | _ -> false
+
+let can_compare_constructor_heads e =
+  e.Session.core.operand_capture = None && not (Eval.rewriting_active e.core)
+
+(* An overloaded constructor waits for the head of its expected type.
+   A trial that fixes that head to a different datatype cannot satisfy it.
+   Inspect the head without checking operands or recording a selection. *)
+let constructor_blockers e =
+  if not (can_compare_constructor_heads e) then []
+  else
+    List.filter_map
+      (fun (obligation : Session.constructor_obligation) ->
+        Term.tick e.core;
+        if direct_overload obligation then
+          match Eval.force e.core obligation.constructor_type with
+          | Term.VFlex (meta, _) -> Some (meta, obligation)
+          | _ -> None
+        else None)
+      e.constructor_obligations
+
+let blockers e =
+  { equations = equation_blockers e; constructors = constructor_blockers e }
+
+let reject_wrong_constructor_heads e constructors =
+  List.iter
+    (fun (meta, (obligation : Session.constructor_obligation)) ->
+      Term.tick e.Session.core;
+      if Term.meta_solved e.core meta then
+        match Eval.force e.core obligation.constructor_type with
+        | Term.VDef (data, _) when Session.datatype_of e data <> None ->
+            let owns id =
+              Term.tick e.core;
+              (Session.constructor_of e id).Term.datatype = data
+            in
+            if not (List.exists owns obligation.constructor_candidates) then
+              raise Term.Mismatch
+        | _ -> ())
+    constructors
 
 (* A constant instance such as [fn {{p}} {{q}} = trust] has no
    dependencies in its witness. Compare that constructor even when the
@@ -89,7 +141,17 @@ let constant_witness e term =
 exception Need_blockers
 
 let pending_blockers e =
-  if Term.postponed e.Session.core = [] then ref (Some [])
+  let needs_constructors () =
+    e.Session.constructor_obligations <> []
+    && can_compare_constructor_heads e
+    && List.exists
+         (fun obligation ->
+           Term.tick e.core;
+           direct_overload obligation)
+         e.constructor_obligations
+  in
+  if Term.postponed e.Session.core = [] && not (needs_constructors ()) then
+    ref (Some { equations = []; constructors = [] })
   else if e.core.operand_capture <> None || Eval.rewriting_active e.core then
     ref (Some (blockers e))
   else ref None
@@ -112,14 +174,16 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
            an equation that waited on a metavariable the comparison solved
            is woken: another one may still be decided otherwise later. *)
         (match !blocked with
-        | Some [] -> ()
+        | Some { equations = []; constructors = [] } -> ()
         | Some blocked ->
-            let awake equation =
-              match List.assq_opt equation blocked with
-              | Some metas -> List.exists (Term.meta_solved e.core) metas
-              | None -> false
-            in
-            Unify.wake ~awake e.core
+            (if blocked.equations <> [] then
+               let awake equation =
+                 match List.assq_opt equation blocked.equations with
+                 | Some metas -> List.exists (Term.meta_solved e.core) metas
+                 | None -> false
+               in
+               Unify.wake ~awake e.core);
+            reject_wrong_constructor_heads e blocked.constructors
         | None ->
             let older (id, _) =
               Term.tick e.core;
