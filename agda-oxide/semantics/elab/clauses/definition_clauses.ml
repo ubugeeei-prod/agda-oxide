@@ -348,8 +348,12 @@ let check_inline_constructors e marked tree =
   visit tree
 
 let install_function e id parameters tree =
-  if e.Session.session.non_eta_inlines > 0 then
-    check_inline_constructors e e.session.inline_constructors tree;
+  (* Agda keeps the original clauses of an explicitly inline function,
+     even when its RHS returns an inline record constructor. *)
+  if
+    e.Session.session.non_eta_inlines > 0
+    && not (Session.Ids.mem e.session.inline id)
+  then check_inline_constructors e e.session.inline_constructors tree;
   let tree = wrap parameters tree in
   Session.install e id tree;
   if

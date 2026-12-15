@@ -107,6 +107,7 @@ let register it =
       let accept = accepts ~bare:true ~options in
       let reject = rejects ~bare:true ~options in
       accept (source ^ define ^ "f X .R.val = X\n");
+      accept (source ^ define ^ "{-# INLINE f #-}\nf X = R.constructor X\n");
       accept
         (source ^ "{-# NOINLINE R.constructor #-}\n" ^ define
        ^ "f X = R.constructor X\n");
