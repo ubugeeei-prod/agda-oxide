@@ -1,6 +1,20 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare partial arguments only on the endpoint face" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source extension point =
+        {|open import Agda.Primitive.Cubical using (I; i0; Partial)
+open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+law : {A : Set} (x y : A) (ex ey : (i : I) (p : Partial i A) → Sub A i p)
+    → primSubOut (ex i0 (λ _ → y)) ≡ x
+law x y ex ey i = primSubOut (|}
+        ^ extension ^ " i (λ _ → " ^ point ^ "))\n"
+      in
+      accepts ~bare:true ~options (source "ex" "x");
+      rejects ~bare:true ~options (source "ey" "x") "at the endpoint i0";
+      rejects ~bare:true ~options (source "ex" "y") "at the endpoint i1");
   it "should ensure that an empty record pattern leaves every field open"
     (fun () ->
       let pair =

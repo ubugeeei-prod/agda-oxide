@@ -331,8 +331,21 @@ let check_boundaries (e : Session.state) (p : Session.problem) ctx token term =
           let expected = apply_endpoint e p at boundary expected in
           Term.set_origin e.core token;
           try
-            Unify.equate e.core ctx.Context.level (reduce_point actual)
-              (reduce_point expected)
+            let left = reduce_point actual and right = reduce_point expected in
+            match
+              Unify.undo_on_error e.core (fun () ->
+                  Unify.equate e.core at.level left right)
+            with
+            | () -> ()
+            | exception Term.Mismatch ->
+                (* At a boundary a partial argument may have empty extent.
+                   Compare checked endpoints at their refined type so each
+                   such argument is compared only on its own face. *)
+                Unify.equate_argument e.core
+                  ~variable_type:(stack_ fun k -> Context.slot_type at k)
+                  at.level
+                  (Session.refresh e at p.target)
+                  left right [@nontail]
           with Term.Mismatch ->
             Session.fail e token
               (Printf.sprintf "%s != %s at the endpoint %s of the path"
