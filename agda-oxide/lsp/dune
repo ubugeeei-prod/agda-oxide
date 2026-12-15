@@ -111,9 +111,9 @@
   agx-workspace
   agx-test))
 
-(test
- (name sync_test)
- (modules sync_test)
+(tests
+ (names sync_test sync_utf16_test sync_recheck_test)
+ (modules sync_test sync_utf16_test sync_recheck_test)
  (deps .snap/imports.snap)
  (libraries
   agx-snap
@@ -151,11 +151,15 @@
   agx-workspace
   agx-test))
 
-(test
- (name lsp_test)
- (modules lsp_test)
- (deps
-  (glob_files .snap/*.snap))
+(tests
+ (names lsp_test lsp_outline_test lsp_edits_test lsp_editor_imports_test)
+ (modules
+  lsp_fixture_test
+  lsp_test
+  lsp_outline_test
+  lsp_edits_test
+  lsp_editor_imports_test)
+ (deps .snap/editor_session.snap .snap/failures.snap)
  (libraries
   agx-lsp
   agx-snap
@@ -191,6 +195,7 @@
   highlight.agda
   outline.agda
   sync.agda
+  sync_utf16.agda
   wire.agda))
 
 (install

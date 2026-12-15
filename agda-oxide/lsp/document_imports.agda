@@ -276,5 +276,5 @@ module Recheck (Text Verdict : Set) where
 -- judge are abstract. The loader's search roots, overlays, refusals, and
 -- budgets (`Exhausted` dependencies, which re-check on any change) are
 -- outside it, and it assumes a check reads nothing but the texts it
--- records. `sync_test.ml` compares re-checks after random edits with a
+-- records. `sync_recheck_test.ml` compares re-checks after random edits with a
 -- fresh session. Neither is a refinement proof of `Sync.refresh_dependents`.
