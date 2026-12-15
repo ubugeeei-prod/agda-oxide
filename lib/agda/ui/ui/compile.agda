@@ -45,7 +45,7 @@ open import signals.dynamic using
 open import ui.availability using (Availability)
 open import ui.dom using (Node)
 open import ui.core Backend using (View; Action)
-open import ui.ssr Backend using (Avail; render; Host)
+open import ui.ssr_render Backend using (Avail; render; Host)
 open import ui.compile_readers Backend public using
   ( Cells; []; _∷_; Ref; reference; assign; same-mark; ref; fixed; signal-at; props-at
   ; view-at; setup-at; children-at; run; replay; signal-reader; props-reader; draw

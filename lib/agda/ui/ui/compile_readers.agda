@@ -18,7 +18,7 @@ open import ui.core Backend using
   ; observe; constant; map; combine; async; View; text; show; element; void; switch; each
   ; suspense; catch; island; nested; for; Children; Props; attr; []; _∷_; Client; Action
   )
-open import ui.ssr Backend using
+open import ui.ssr_render Backend using
   ( Id; Status; waiting; value; failed; Avail; status; map-avail; both; current; props
   ; render; render-setup; children; items; choose; pick; settle; text-node; listed
   ; uncurried; map-status; pair-status; element-node; void-node; attribute; concatenate

@@ -4,6 +4,8 @@
 
 [Metavariable and stuck-family modules](history/2026_12_15_unify_inference/README.md) compare per-case allocation across 72 native workloads.
 
+[Server rendering modules](history/2026_12_15_ui_ssr/README.md) preserve the generated todo code except for module names. The separate process timings were slower.
+
 [Unification clause analysis](history/2026_12_15_unify_clause_analysis/README.md) preserves work and allocation for argument variance and clause inversion.
 
 [Face restriction modules](history/2026_12_15_unify_faces/README.md) preserve comparison output and resource usage for face readback and transport lines.

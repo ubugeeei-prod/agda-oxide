@@ -22,7 +22,7 @@ open import ui.core Backend using
   ( View; text; show; element; void; switch; each; suspense; catch; island; nested; for
   ; Children; Props; attr; []; _∷_
   )
-open import ui.ssr Backend using
+open import ui.ssr_render Backend using
   ( Status; waiting; value; failed; Fault; fault; Avail; status; map-avail; both; props
   ; render-setup; text-node; map-status; pair-status; element-node; void-node; attribute
   ; concatenate; second; widen-left; widen-right
