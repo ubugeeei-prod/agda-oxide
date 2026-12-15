@@ -234,8 +234,8 @@ let equality_type e token =
    variables, and move the rest of the clause into an auxiliary function
    [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
    parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
-    token (items : item list) rows =
+let abstract ?(inline_count = 0) ?(captures = []) ?capture e
+    (p : Session.problem) ctx token (items : item list) rows =
   let core = e.Session.core in
   let size = ctx.Context.level in
   let prefix = p.Session.flexible in
@@ -244,11 +244,11 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
   let quote_here value = Core.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
   let is_bound level = List.nth ctx.bound (size - 1 - level) in
-  let bound = List.filter is_bound own in
+  let own_bound = List.filter is_bound own in
   let types = Array.make size (Core.Var 0) in
   List.iter
     (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
-    bound;
+    own_bound;
   let target = quote_here p.target in
   let target =
     match (e.point_split, Core.spine_view [] target) with
@@ -294,6 +294,29 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
             [| level; right; quote_here (Session.eval e ctx proof) |])
       items
   in
+  (* A returned proof from an enclosing clause can be passed to the helper
+     at its rewritten type. Keep the enclosing context itself at its
+     original positions and types. *)
+  let capture =
+    match (capture, items) with
+    | Some (level, _), [| { item_equation = Rewrite_equation _; _ } |] ->
+        let type_ = quote_here (Context.slot_type ctx level) in
+        let marker = Core.Var (-1) in
+        let replaced =
+          replace needles.(0) marker 0
+            (replace equation_terms.(0).(2) marker 0 type_)
+        in
+        if same_shifted 0 0 type_ replaced then None
+        else (
+          types.(level) <- type_;
+          capture)
+    | _ -> None
+  in
+  let bound =
+    match capture with
+    | Some (level, _) -> level :: own_bound
+    | None -> own_bound
+  in
   (* The variables the abstracted values depend on come first. *)
   let dependencies level =
     List.filter
@@ -328,9 +351,20 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     List.iter visit members;
     List.rev !result
   in
-  let first = sort (List.filter (fun level -> List.mem level !needed) bound) in
+  let first =
+    sort (List.filter (fun level -> List.mem level !needed) own_bound)
+  in
+  let capture =
+    match capture with
+    | Some (level, _) when List.mem level !needed -> None
+    | _ -> capture
+  in
+  let later =
+    List.filter (fun level -> not (List.mem level !needed)) own_bound
+  in
   let second =
-    sort (List.filter (fun level -> not (List.mem level !needed)) bound)
+    sort
+      (match capture with Some (level, _) -> level :: later | None -> later)
   in
   (* Apply later arguments before abstraction. In [f i x with P x]
      the endpoint [P] must become [P x] for the split to refine it. *)
@@ -528,11 +562,16 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
       Session.instantiate_pi e !type_
         (Context.slot_value e.Session.core outer slot)
   done;
-  for _ = prefix to total - 1 do
+  for slot = prefix to total - 1 do
     match Core.force core !type_ with
     | Core.VPi (binder, domain, closure) ->
         let variable = Core.VRigid (!inner.Context.level, []) in
-        inner := Session.bind e !inner "" binder domain;
+        let name =
+          match capture with
+          | Some (level, name) when of_parent.(level) = slot -> name
+          | _ -> ""
+        in
+        inner := Session.bind e !inner name binder domain;
         type_ := Core.instantiate core closure variable
     | _ -> raise (Core.Internal "auxiliary telescope")
   done;

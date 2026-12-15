@@ -48,6 +48,84 @@ select n = helper n
   ... | suc predecessor = predecessor
 |}
         "cannot with on a variable bound outside this definition");
+  it "should transport a captured proof through a local rewrite" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source branch =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Empty : Set where
+data Bit : Set where
+  low high : Bit
+data Dec (A : Set) : Set where
+  yes : A → Dec A
+  no : (A → Empty) → Dec A
+
+sym : {A : Set} {x y : A} → x ≡ y → y ≡ x
+sym refl = refl
+
+same? : (x y : Bit) → Dec (x ≡ y)
+same? low low = yes refl
+same? high high = yes refl
+same? low high = no λ ()
+same? high low = no λ ()
+
+lookup : (x : Bit) → Bit → Bit
+lookup x y with same? x y
+... | yes _ = high
+... | no _ = low
+
+same-refl : (x : Bit) → same? x x ≡ yes refl
+same-refl low = refl
+same-refl high = refl
+
+lookup-self : (x : Bit) → lookup x x ≡ high
+lookup-self x rewrite same-refl x = refl
+
+module _ (P : Bit → Set) (fallback : P low) where
+  theorem : (x : Bit) → P high → Bit → (y : Bit) → P (lookup x y)
+  theorem x given captured replay rewrite sym (lookup-self x) = local replay
+    where
+    saved : P (lookup x x)
+    saved = given
+    use : P (lookup x x) → P high → P high
+    use _ proof = proof
+    local : (y : Bit) → P (lookup x y)
+    local y with same? x y
+    ... | yes _ |}
+        ^ branch ^ "\n    ... | no _ = fallback\n"
+      in
+      let results =
+        {|
+data Witness : Bit → Set where
+  low-proof : Witness low
+  high-proof : Witness high
+
+match : theorem Witness low-proof low high-proof high low ≡ high-proof
+match = refl
+
+miss : theorem Witness low-proof low high-proof high high ≡ low-proof
+miss = refl
+|}
+      in
+      List.iter
+        (fun proof ->
+          accepts ~bare:true ~options
+            (source ("rewrite lookup-self x = " ^ proof) ^ results))
+        [ "given"; "(given)" ];
+      rejects ~bare:true ~options (source "= given") "!=< P high";
+      rejects ~bare:true ~options
+        (source "rewrite lookup-self x = fallback")
+        "P low !=< P high";
+      rejects ~bare:true ~options
+        (source "rewrite lookup-self x = use saved given")
+        "!=< P high";
+      rejects ~bare:true ~options
+        (source
+           "rewrite lookup-self x with captured\n\
+           \    ...   | low = given\n\
+           \    ...   | high = given")
+        "cannot with on a variable bound outside this definition");
   it "should ensure that the goal is generalized over the value" (fun () ->
       accepts
         (not

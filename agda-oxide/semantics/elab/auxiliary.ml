@@ -1,4 +1,4 @@
-let rewrite e p ctx (equation : Parse.expr) rhs =
+let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
   let token = equation.first in
   let equality = Abstraction.equality_type e token in
   let term, type_ = Expression.infer e ctx equation in
@@ -45,7 +45,35 @@ let rewrite e p ctx (equation : Parse.expr) rhs =
               }
           in
           let inline_count = if reflexive then 1 else 0 in
-          Abstraction.abstract ~inline_count e p ctx token [ item ]
+          let rec returned_capture (expr : Parse.expr) =
+            match expr.form with
+            | Parse.Paren inner ->
+                Core.tick e.core;
+                returned_capture inner
+            | Parse.Ident when expr.first = expr.last ->
+                let name = Session.text e expr.first in
+                let index = Context.lookup ctx name in
+                let slot = size - 1 - index in
+                if
+                  index >= 0 && slot < p.Session.flexible
+                  && Context.slot_bound ctx slot
+                then Some (slot, name)
+                else None
+            | _ -> None
+          in
+          let capture =
+            match
+              ( rhs.rewrites,
+                rhs.node.withs,
+                rhs.node.using_,
+                rhs.node.where_,
+                rhs.node.body )
+            with
+            | [], [], [], None, Some expr when not reflexive ->
+                returned_capture expr
+            | _ -> None
+          in
+          Abstraction.abstract ~inline_count ?capture e p ctx token [ item ]
             (fun of_parent _ equation_slots value_slots _ ->
               let refl =
                 match Session.builtin e "REFL" with
