@@ -608,15 +608,24 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
   | [] | [ _ ] -> take parent 0 metas
   | _ -> take parent 0 (List.sort Int.compare metas)
 
-(* In a constructor, a written generalizable variable denotes a new
-   hidden field. Checking a later argument cannot silently identify it
-   with an existing parameter, even if that parameter is anonymous. *)
-let check_constructor_variables e (g : Session.generalization) =
+(* A written variable cannot specialize to a data constructor. Record
+   constructors may represent eta expansion. In a constructor signature,
+   a fresh field is also distinct from every parameter. *)
+let check_written_variables e ~constructor (g : Session.generalization) =
   List.iter
     (fun (_, value, _) ->
       Term.tick e.Session.core;
       match Eval.force e.core value with
-      | Term.VRigid (slot, []) when slot >= 0 && slot < g.outer.level ->
+      | Term.VCon (id, _) -> (
+          match
+            Session.datatype_of e (Session.constructor_of e id).Term.datatype
+          with
+          | Some { Term.record = false; _ } ->
+              Session.fail e g.token
+                "a generalized variable cannot be fixed to a data constructor"
+          | _ -> ())
+      | Term.VRigid (slot, [])
+        when constructor && slot >= 0 && slot < g.outer.level ->
           Session.fail e g.token
             "a generalized constructor variable cannot be identified with a \
              parameter"

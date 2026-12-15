@@ -18,7 +18,9 @@ f : (x : T n) (let y : T |}
       in
       accepts ~bare:true (source "n" "x");
       rejects ~bare:true (source "n" "z") "N !=< T n";
-      rejects ~bare:true (source "m" "x") "distinct generalized variables");
+      rejects ~bare:true (source "m" "x") "distinct generalized variables";
+      rejects ~bare:true (source "z" "x")
+        "cannot be fixed to a data constructor");
   it "should check erased definitions in compile-time mode" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       accepts ~options
