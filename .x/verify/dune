@@ -97,7 +97,7 @@
 (test
  (name logged_command_test)
  (modules logged_command_test)
- (libraries agx-dev.logged_command agx-exec agx-test))
+ (libraries agx-dev.logged_command agx-exec agx-test unix))
 
 (library
  (name inventory)

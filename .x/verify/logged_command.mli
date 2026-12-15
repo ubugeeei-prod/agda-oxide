@@ -1,6 +1,5 @@
 (** Commands that verification runs with retained logs. Each command gets the
-    next numbered log base [.tools/check_logs/<pid>/command_NNNN], so the
-    evidence of every run, failed or not, stays after the process ends.
+    next [command_NNNN] base in the directory returned by {!log_directory}.
     Arguments never pass through a shell. *)
 
 val run : ?expected:int -> string list -> string
@@ -34,7 +33,9 @@ val failed_with_logs :
 (** {1 Logs} *)
 
 val log_directory : unit -> string
-(** [.tools/check_logs/<pid>] for this process. *)
+(** Reserve the current run's directory on first use. This is
+    [.tools/check_logs/<pid>] if available, or a fresh sibling with a suffix
+    when the PID has been reused. All log paths in this run use this directory. *)
 
 val next_log_base : unit -> string
 (** Create the log directory if needed and return the next log path without its

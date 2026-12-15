@@ -4,7 +4,6 @@
 exception Failed of string
 
 let fail message = raise (Failed message)
-let log_number = ref 0
 
 (* Concise output for logs and AI agents, which [x --output] sets. *)
 let compact_output () = Sys.getenv_opt "AGX_DEV_OUTPUT" = Some "compact"
@@ -13,17 +12,52 @@ let excerpt_limit () = if compact_output () then 1600 else 8000
 let rec make_directory path =
   if path <> "." && not (Sys.file_exists path) then (
     make_directory (Filename.dirname path);
-    Unix.mkdir path 0o755)
+    try Unix.mkdir path 0o755
+    with Unix.Unix_error (Unix.EEXIST, _, _) when Sys.is_directory path -> ())
 
 let read_file = Exec.read_file
-let log_directory () = Printf.sprintf ".tools/check_logs/%d" (Unix.getpid ())
+
+(* Reserve the directory before naming any logs. An existing PID directory
+   belongs to an earlier run, even when it is empty. *)
+let reserve_directory pid =
+  let root = ".tools/check_logs" in
+  make_directory root;
+  let name = string_of_int pid in
+  let path = Filename.concat root name in
+  try
+    Unix.mkdir path 0o755;
+    path
+  with Unix.Unix_error (Unix.EEXIST, _, _) ->
+    Filename.temp_dir ~temp_dir:root ~perms:0o755 (name ^ "_") ""
+
+type logs = {
+  pid : int;
+  workspace : string;
+  directory : string;
+  mutable number : int;
+}
+
+let active_logs = ref None
+
+let current_logs () =
+  let pid = Unix.getpid () and workspace = Sys.getcwd () in
+  match !active_logs with
+  | Some logs when logs.pid = pid && String.equal logs.workspace workspace ->
+      logs
+  | _ ->
+      let logs =
+        { pid; workspace; directory = reserve_directory pid; number = 0 }
+      in
+      active_logs := Some logs;
+      logs
+
+let log_directory () = (current_logs ()).directory
 
 (* The path, without an extension, of the next command's logs. *)
 let next_log_base () =
-  incr log_number;
-  let directory = log_directory () in
-  make_directory directory;
-  Printf.sprintf "%s/command_%04d" directory !log_number
+  let logs = current_logs () in
+  logs.number <- logs.number + 1;
+  Printf.sprintf "%s/command_%04d" logs.directory logs.number
 
 (* Fail with the command, its logs, and an excerpt of its output. *)
 let failed_with_logs arguments base ~stdout ~stderr =
