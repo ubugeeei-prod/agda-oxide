@@ -227,9 +227,15 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
       complete || meta >= mark
       || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
     in
-    if e.instance_obligations <> [] then (
-      finish_instances e due;
-      settle_and_retry ());
+    let finish_search () =
+      if e.instance_obligations <> [] then (
+        finish_instances e due;
+        settle_and_retry ())
+    in
+    (* A signature's final search can use generalizable variables after
+       ordinary search has held them back. *)
+    let generalizing = Option.is_some e.generalizing in
+    if generalizing then finish_search ();
     (* Ranges left open by an earlier signature are due now as well. *)
     let due_obligation obligation =
       let meta = obligation.Session.constructor_meta in
@@ -258,6 +264,9 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
       | None -> ()
     in
     force_lambdas ();
+    (* The body of a postponed lambda can fix the class parameters of an
+       earlier instance argument. Report unresolved goals after its check. *)
+    if not generalizing then finish_search ();
     List.iter
       (fun obligation ->
         if due_obligation obligation then ambiguous_constructor e obligation)

@@ -185,6 +185,74 @@ proof = refl
         (prefix ^ "instance\n  d : Class Option\n  d = record { value = 1 }\n"
        ^ example)
         "Resolve instance argument of type Class Option");
+  it "should check a postponed lambda before reporting its instance" (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Void : Set where
+
+data Reflects (P : Set) : Bool → Set where
+  holds : P → Reflects P true
+  refutes : (P → Void) → Reflects P false
+
+record Dec (P : Set) : Set where
+  constructor because
+  field
+    verdict : Bool
+    proof : Reflects P verdict
+
+pattern yes p = because true (holds p)
+pattern no p = because false (refutes p)
+
+data Evidence {A : Set} (x y : A) : Set where
+  evidence : Evidence x y
+
+record Compare (A : Set) : Set where
+  field decide : (x y : A) → Dec (Evidence x y)
+
+open Compare ⦃...⦄ using (decide)
+
+instance
+  natural : Compare Nat
+  natural .Compare.decide _ _ = yes evidence
+
+  boolean : Compare Bool
+  boolean .Compare.decide _ _ = yes evidence
+
+data _⊎_ (A B : Set) : Set where
+  inl : A → A ⊎ B
+  inr : B → A ⊎ B
+
+apply : {A B : Set} → A → (A → B) → B
+apply x use = use x
+
+|}
+      in
+      let check instance_ =
+        source
+        ^ {|
+check : (x y : Nat) → Evidence x y ⊎ ((Evidence x y) → Void)
+check x y = apply (decide |}
+        ^ instance_ ^ {|_ _) λ where
+  (yes p) → inl p
+  (no p) → inr p
+|}
+      in
+      accepts ~bare:true ~options (check "");
+      rejects ~bare:true ~options (check "{A = Bool} ") "Evidence Bool";
+      rejects ~bare:true ~options
+        (source
+       ^ {|
+check : Bool
+check = apply (decide _ _) λ where
+  (yes _) → true
+  (no _) → false
+|}
+        )
+        "candidates natural, boolean");
   it "should postpone a pattern lambda until its argument type is known"
     (fun () ->
       let any =

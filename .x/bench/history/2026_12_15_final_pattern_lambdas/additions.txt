@@ -1,0 +1,6 @@
+.x/fixtures/git/standard_library_classes/Class/HasOrder.agda
+.x/fixtures/git/standard_library_classes/Class/HasOrder/Instances.agda
+.x/fixtures/git/standard_library_classes/Class/MonotonePredicate.agda
+.x/fixtures/git/standard_library_classes/Class/MonotonePredicate/Core.agda
+.x/fixtures/git/standard_library_classes/Test/Allable.agda
+.x/fixtures/git/standard_library_classes/Test/Anyable.agda
