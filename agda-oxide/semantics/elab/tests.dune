@@ -68,7 +68,17 @@
 
 (test
  (name metaprograms_test)
- (modules metaprograms_test)
+ (modules
+  metaprograms_test
+  reflection_queries_test
+  reflection_values_test
+  tc_interpreter_test
+  unquote_terms_test
+  metaprograms_tactics_test
+  unquote_clauses_test
+  reflection_declarations_test
+  metaprograms_sources_test
+  metaprograms_reflection_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

@@ -1,0 +1,240 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let header, run, generating, declared, identity =
+  Metaprograms_sources_test.(header, run, generating, declared, identity)
+
+let register it =
+  it "should preserve live solutions across a clean commit" (fun () ->
+      accepts
+        (run
+           "bindTC (unify h (lit (nat 8))) λ _ → bindTC commitTC λ _ → commitTC"
+        ^ "ok : x ≡ 8\nok = refl\n");
+      accepts
+        (run
+           "catchTC (bindTC (unify h (lit (nat 1))) λ _ → bindTC commitTC λ _ \
+            → typeError []) (unify h (lit (nat 2)))"
+        ^ "ok : x ≡ 2\nok = refl\n"));
+  it "should reject a commit after declaring or defining a function" (fun () ->
+      let error = "Cannot use commitTC after declaring new definitions" in
+      rejects
+        (generating ^ declared "out" ^ "catchTC commitTC (returnTC tt)\n")
+        error;
+      rejects
+        (generating ^ "out : ℕ → ℕ\nunquoteDef out = bindTC (defineFun out "
+       ^ identity ^ ") λ _ → commitTC\n")
+        error);
+  let check_swap generator call =
+    let options = "{-# OPTIONS --cubical #-}\n" in
+    let swap inverse =
+      header
+      ^ {|
+open import Agda.Builtin.Sigma
+record Back {A B : Set} (f : A → B) : Set where
+  no-eta-equality
+  field inverse : B → A
+Pair : Set → Set → Set
+Pair A B = Σ (A → B) Back
+|}
+      ^ generator
+      ^ {|
+module Swap (E : Set) (G Q : E → Set) (P : (e : E) → G e → Q e → Set) where
+  Source = Σ (Σ E G) λ eg → Σ (Q (fst eg)) λ q → P (fst eg) (snd eg) q
+  Target = Σ (Σ E Q) λ eq → Σ (G (fst eq)) λ g → P (fst eq) g (snd eq)
+  result : Pair Source Target
+  result = swap
+    where
+    |}
+      ^ call
+      ^ {|
+      (λ ((e , g) , (q , p)) → ((e , q) , (g , p)))
+      (λ ((e , q) , (g , p)) → |}
+      ^ inverse ^ ")"
+      ^ {|
+  ok : ∀ x → Back.inverse (snd result) (fst result x) ≡ x
+  ok x = refl
+|}
+    in
+    accepts ~options (swap "((e , g) , (q , p))");
+    rejects ~options (swap "((e , q) , (g , p))") "!=<"
+  in
+  it "should check a reflected inverse after its local use fixes both families"
+    (fun () ->
+      check_swap
+        {|
+macro
+  both : {A B : Set} → (A → B) → (B → A) → Term → TC ⊤
+  both {A} {B} f g h =
+    bindTC (quoteTC (Pair A B)) λ ty →
+    bindTC (checkType h ty) λ _ →
+    bindTC (quoteTC f) λ ff →
+    bindTC (quoteTC g) λ gg →
+    unify (pat-lam
+      (clause [] (vArg (proj (quote fst)) ∷ []) ff
+      ∷ clause [] (vArg (proj (quote snd)) ∷ vArg (proj (quote Back.inverse)) ∷ []) gg
+      ∷ []) []) h
+|}
+        "swap = both");
+  it "should infer both families before replaying generated projection clauses"
+    (fun () ->
+      check_swap
+        {|
+both : {A B : Set} → Name → (A → B) → (B → A) → TC ⊤
+both {A} {B} n f g =
+  bindTC (quoteTC (Pair A B)) λ ty →
+  bindTC (declareDef (vArg n) ty) λ _ →
+  bindTC (quoteTC f) λ ff →
+  bindTC (quoteTC g) λ gg →
+  defineFun n
+    (clause [] (vArg (proj (quote fst)) ∷ []) ff
+    ∷ clause [] (vArg (proj (quote snd)) ∷ vArg (proj (quote Back.inverse)) ∷ []) gg
+    ∷ [])
+|}
+        "unquoteDecl swap = both swap");
+  it "should compile a reflected equality split for an omitted tactic argument"
+    (fun () ->
+      let source body result =
+        header
+        ^ {|
+supply : Term → TC ⊤
+supply h = unify h (pat-lam (clause []
+  (vArg (con (quote refl) []) ∷ []) |}
+        ^ body
+        ^ {| ∷ []) [])
+macro
+  proof = supply
+Sym = ∀ {n m : ℕ} → n ≡ m → |}
+        ^ result
+        ^ {|
+direct : Sym
+direct = proof
+f : {@(tactic supply) _ : Sym} → Bool → Bool
+f b = b
+good : f true ≡ true
+good = refl
+|}
+      in
+      let refl = "(con (quote refl) [])" in
+      accepts (source refl "m ≡ n");
+      rejects (source refl "suc m ≡ n") "!=<";
+      rejects (source "unknown" "m ≡ n") "unsolved metavariable");
+  it "should check coverage and both branches of a reflected function"
+    (fun () ->
+      let source value clauses answer =
+        header
+        ^ {|
+one : Clause
+one = clause [] (vArg (con (quote true) []) ∷ []) |}
+        ^ value
+        ^ {|
+two : Clause
+two = clause [] (vArg (con (quote false) []) ∷ []) (con (quote true) [])
+neg : Bool → Bool
+neg = unquote λ h → unify h (pat-lam (|}
+        ^ clauses
+        ^ {| ∷ []) [])
+yes : neg false ≡ true
+yes = refl
+no : neg true ≡ |}
+        ^ answer ^ "\nno = refl\n"
+      in
+      let false_term = "(con (quote false) [])" in
+      accepts (source false_term "one ∷ two" "false");
+      rejects (source false_term "one" "false") "incomplete pattern matching";
+      rejects (source false_term "one ∷ two" "true") "!=<";
+      rejects (source "(con (quote zero) [])" "one ∷ two" "false") "!=<";
+      rejects (source "(var 0 [])" "one ∷ two" "false") "out of scope");
+  it "should check every field of a reflected copattern lambda" (fun () ->
+      let record tail =
+        header
+        ^ {|
+record Inner : Set where
+  field n : ℕ
+record Outer : Set where
+  field inner : Inner
+        tag : ℕ
+out : Outer
+out = unquote λ h → unify h (pat-lam
+  (clause [] (vArg (proj (quote Outer.tag)) ∷ []) (lit (nat 0))
+|}
+        ^ tail ^ "  ∷ []) [])\n"
+      in
+      let nested projection body =
+        record
+          ("  ∷ clause [] (vArg (proj (quote Outer.inner)) ∷ " ^ projection
+         ^ " ∷ []) (" ^ body ^ ")\n")
+      in
+      let field = "vArg (proj (quote Inner.n))" in
+      let three = "lit (nat 3)" in
+      accepts
+        (nested field three ^ "ok : Inner.n (Outer.inner out) ≡ 3\nok = refl\n");
+      rejects (record "") "no clause defines the field inner";
+      rejects (nested "vArg (proj (quote Outer.tag))" three) "is not a field";
+      rejects (nested field "lit (string \"bad\")") "!=<";
+      rejects
+        (nested "vArg (var 0)" three)
+        "unsupported: unquoting a pattern-matching lambda";
+      rejects
+        (nested
+           "arg (arg-info hidden (modality relevant quantity-ω)) (proj (quote \
+            Inner.n))"
+           three)
+        "unsupported: a hidden generated projection");
+  it "should retain the arguments between generated projections" (fun () ->
+      let nested ?(extra = "") ?(field = "Inner.value") ?(hidden = false) index
+          =
+        let domain, arg, operand =
+          if hidden then ("{n : ℕ}", "hArg", "{5}") else ("ℕ", "vArg", "5")
+        in
+        generating
+        ^ Printf.sprintf
+            {|
+record Inner : Set where
+  field value : ℕ → ℕ
+record Box : Set where
+  field get : %s → Inner
+slot : Σ String (λ _ → Arg Term)
+slot = "_" , vArg natT
+box : ℕ → Box
+unquoteDef box = defineFun box
+  (clause (%sslot ∷ slot ∷ slot ∷ [])
+    (vArg (var 2) ∷ vArg (proj (quote Box.get)) ∷ %s (var 1) ∷
+     vArg (proj (quote %s)) ∷ vArg (var 0) ∷ [])
+    (var %d []) ∷ [])
+ok : Inner.value (Box.get (box 3) %s) 7 ≡ 5
+ok = refl
+|}
+            domain extra arg field index operand
+      in
+      accepts (nested 1);
+      accepts (nested ~hidden:true 1);
+      rejects (nested 0) "7 ≡ 5";
+      rejects (nested 2) "3 ≡ 3";
+      rejects (nested ~extra:"slot ∷ " 1) "Missing bindings";
+      rejects (nested ~field:"Box.get" 1) "is not a field";
+      rejects (nested ~field:"zero" 1) "not a field");
+  it "should check generated projections in the result record" (fun () ->
+      let record =
+        generating
+        ^ {|
+record Inner : Set where
+  field value : ℕ
+record Outer : Set where
+  field inner : Inner
+        first : ℕ
+out : Outer
+unquoteDef out = bindTC (quoteTC ((λ (n : ℕ) → n) 4)) λ term → defineFun out
+  (clause [] (vArg (proj (quote Outer.first)) ∷ []) (lit (nat 3))
+|}
+      in
+      let nested field body =
+        record
+        ^ "  ∷ clause [] (vArg (proj (quote Outer.inner)) ∷ vArg (proj (quote "
+        ^ field ^ ")) ∷ []) (" ^ body ^ ") ∷ [])\n"
+      in
+      accepts
+        (nested "Inner.value" "term"
+        ^ "ok : Inner.value (Outer.inner out) ≡ 4\nok = refl\n");
+      rejects (record ^ "  ∷ [])\n") "no clause defines the field inner";
+      rejects (nested "Inner.value" "lit (string \"bad\")") "!=<";
+      rejects (nested "Outer.first" "term") "is not a field";
+      rejects (nested "zero" "term") "not a field")
