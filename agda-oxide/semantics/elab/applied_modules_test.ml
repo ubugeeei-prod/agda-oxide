@@ -224,7 +224,17 @@ record Wrapper (ℓ : Level) : Set where
   open Packed p public using (payload)
 |}
       in
-      let input = Source.of_string (source 12 ^ local "p" "leaf" ^ wrapper) in
+      let builder =
+        {|
+factory : (ℓ : Level) → Packed ℓ
+factory _ = record { payload = record { value = leaf } }
+module Applied (ℓ : Level) where
+  open Packed (factory ℓ) public using (payload)
+|}
+      in
+      let input =
+        Source.of_string (source 12 ^ local "p" "leaf" ^ wrapper ^ builder)
+      in
       let check max_steps = Check.run ~max_steps input in
       let steps = 3000 - Check.remaining_steps (Result.get_ok (check 3000)) in
       ignore (Result.get_ok (check steps));
@@ -246,7 +256,17 @@ read p = Wrapper.payload p
             index
       in
       accepts ~bare:true (project "i");
-      rejects ~bare:true (project "j") "Wrapper i !=< Wrapper j");
+      rejects ~bare:true (project "j") "Wrapper i !=< Wrapper j";
+      let applied index =
+        source 0 ^ builder
+        ^ Printf.sprintf
+            {|read : ∀ (i j : Level) → Family %s (make i)
+read i j = Applied.payload i
+|}
+            index
+      in
+      accepts ~bare:true (applied "i");
+      rejects ~bare:true (applied "j") "!=< Family j");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"
     (fun () ->

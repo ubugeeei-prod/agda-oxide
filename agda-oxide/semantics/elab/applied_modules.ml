@@ -760,9 +760,30 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 | None -> false)
             | _ -> false
           in
+          (* For a fully applied record module, the last argument is the
+             receiver. Keep a checked local builder as syntax, just like
+             a closed receiver, instead of reifying its entire value. *)
+          let rec record_receiver = function
+            | [] -> false
+            | [ receiver ] -> record receiver
+            | _ :: rest ->
+                Core.tick e.core;
+                record_receiver rest
+          in
+          let local_receiver () =
+            prefix = 0 && supplied = count
+            && Option.is_none contents.telescope
+            && e.core.operand_capture = None
+            && (not (Core.rewriting_active e.core))
+            && record_receiver values
+            && List.for_all Fun.id ctx.bound
+          in
           if
-            (ctx.Context.level = 0 || Option.is_some compact)
-            && (not e.defer_local_types) && List.exists record values
+            (not e.defer_local_types)
+            &&
+            if ctx.Context.level = 0 || Option.is_some compact then
+              List.exists record values
+            else local_receiver ()
           then Some (Array.of_list given)
           else None
         in
