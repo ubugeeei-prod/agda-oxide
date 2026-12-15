@@ -288,6 +288,8 @@
 
 [Local where clause context](history/2026_12_14_local_where_clause_context/README.md) checks two standard-library modules with equal output and a 0.33% increase in median retired instructions while checking catchalls in their own context.
 
+[Markdown inline parsing](history/2026_12_15_inline_parser/README.md) compares all 676 fixture outputs with identical HTML. The final module grew by 3,784 bytes.
+
 [Compiled UI modules](history/2026_12_15_ui_compile/README.md) measures keyed edits after a reorder. The generated JavaScript grew by 10,876 bytes and all edits returned the expected text.
 
 [HTML character references](history/2026_12_15_markdown_entities/README.md) compares first and repeated rendering in 21 rounds. All 2,125 names produced identical HTML before and after the split.
