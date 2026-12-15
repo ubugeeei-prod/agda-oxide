@@ -4,6 +4,7 @@ module Interval = Eval_interval
 module Levels = Eval_levels
 module Limits = Eval_limits
 module Operands = Eval_operands
+module Paths = Eval_paths
 module Readback = Eval_readback
 module Build = Operands.Build
 
@@ -443,7 +444,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
       (Term.global st data).Term.definition,
       root.Term.definition )
   with
-  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
       Term.Datatype
         {
           Term.indices = 0;
@@ -495,7 +496,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
               codomain
           else Null
       | This codomain -> (
-          let map level target =
+          let map ?(transport = false) level target =
             let builder = Build.create () in
             let call =
               Build.applied (Build.global fn)
@@ -523,16 +524,28 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
               | None -> start
               | Some (field, id) -> engine.project st start field id
             in
-            This
-              (Term.VDef
-                 ( comp,
-                   [
-                     Term.EApp { Term.operand_raw = start };
-                     Term.EApp { Term.operand_raw = mapped };
-                     Term.EApp { Term.operand_raw = face };
-                     Term.EApp { Term.operand_raw = target };
-                     Term.EApp { Term.operand_raw = level };
-                   ] ))
+            if transport then (
+              Term.enter st;
+              let answer =
+                heterogeneous_composition engine st
+                  ~transport:st.faces.transport ~composition:comp names
+                  (Fields.constant_line level)
+                  (Fields.constant_line target)
+                  face mapped start []
+              in
+              st.depth <- st.depth - 1;
+              This answer)
+            else
+              This
+                (Term.VDef
+                   ( comp,
+                     [
+                       Term.EApp { Term.operand_raw = start };
+                       Term.EApp { Term.operand_raw = mapped };
+                       Term.EApp { Term.operand_raw = face };
+                       Term.EApp { Term.operand_raw = target };
+                       Term.EApp { Term.operand_raw = level };
+                     ] ))
           in
           let result = engine.force st (engine.instantiate st codomain base) in
           let closed = function
@@ -590,6 +603,37 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
           | Some _, _, _ -> Null
           | None, Term.VSort (Term.VUniverse level), [] ->
               map (Levels.level_successor engine st level) result
+          (* A split into another instance of the same HIT must use
+             comp. The transport of the mapped sides and base can
+             compute even along a constant type line. *)
+          | None, Term.VDef (head, (Term.EApp _ :: _ as params)), []
+            when head = data && slot <= 32 && st.operand_capture = None
+                 && st.call_inference = Term.Unique
+                 && comp = st.faces.hcomp && st.faces.transport >= 0
+                 && (not (Term.global st comp).sealed)
+                 && (not (Term.global st st.faces.transport).sealed)
+                 && (match (Term.global st st.faces.transport).definition with
+                    | Term.Primitive (Term.Kan (Term.Transport, other)) ->
+                        other = names
+                    | _ -> false)
+                 && Paths.suspension_edge st head <> Null
+                 && List.compare_length_with params
+                      (Term.datatype_info st head).parameters
+                    = 0
+                 && List.for_all
+                      (function Term.EApp _ -> true | _ -> false)
+                      params ->
+              let rec apply ty args =
+                Term.tick st;
+                match (engine.force st ty, args) with
+                | Term.VPi (_, _, body), x :: xs ->
+                    apply (engine.instantiate st body x) xs
+                | Term.VSort (Term.VUniverse level), [] ->
+                    map ~transport:true level result
+                | _ -> Null
+              in
+              apply (Term.global st head).type_value
+                (Operands.arguments_of st params)
           | _ when slot <> 0 -> Null
           | None, Term.VPi (_, Term.VDef (id, []), body), [ arg ]
             when id = data && not (Term.free_in 0 body.Term.body) ->

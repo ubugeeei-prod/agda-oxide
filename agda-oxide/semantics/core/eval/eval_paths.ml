@@ -87,6 +87,43 @@ let direct_path_constructor st = function
       | _ -> None)
   | _ -> None
 
+(* Restrict the suspension rules to two distinct nullary points and
+   one interval constructor carrying a direct type parameter. Loops
+   and dependent boundaries retain their existing conversion rules. *)
+let suspension_edge st head =
+  let data = Term.datatype_info st head in
+  let point p =
+    let c = Term.constructor_info st p in
+    c.datatype = head && c.fields = 0 && not (Term.global st p).sealed
+  in
+  let rec field n = function
+    | Term.Pi (_, _, body) when n > 0 ->
+        Term.tick st;
+        field (n - 1) body
+    | Term.Pi (binder, Term.Var 0, body)
+      when n = 0 && not (binder.erased || binder.irrelevant) -> (
+        match Term.spine4 body with
+        | Term.Applied4 (Term.Def p, _, _, Term.Con a, Term.Con b) ->
+            p = st.faces.path && a <> b && point a && point b
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    Array.length data.constructors <> 3
+    || data.parameters > 2 || data.parameters = 0
+    || (Term.global st head).sealed
+  then Null
+  else
+    let edge = data.constructors.(2) in
+    let info = Term.constructor_info st edge in
+    if
+      info.fields = 1
+      && info.parameters = data.parameters
+      && (not (Term.global st edge).sealed)
+      && field data.parameters (Term.global st edge).type_
+    then This edge
+    else Null
+
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
    transport is the identity stays arbitrary when checking later domains. *)

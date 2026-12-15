@@ -545,6 +545,87 @@ module _ {A B : Set} (f g : A → %s → B) (x : A) (y z : %s) (i : I) where
       reject (source "Bool" "primHComp" "i" mapped "f x y");
       reject (source "A" comp "i" mapped "f x y"));
 
+  it
+    "should keep both fixed endpoints when transporting an interval constructor"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source face point result =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using
+  (I; i0; i1; primIMax; primINeg; primHComp; primTransp)
+
+data D (A : Set) : Set where
+  l r : D A
+  edge : (a : A) → l ≡ r
+
+module _ {A : Set} (x y : A) (i k : I) where
+  left = primTransp (λ _ → D A) %s (edge x %s)
+  test : left ≡ %s
+  test _ = left
+|}
+          face point result
+      in
+      let forward =
+        "primHComp {φ = primIMax (primINeg i) i} (λ _ → λ { (i = i0) → l ; (i \
+         = i1) → r }) (edge (primTransp (λ _ → A) i0 x) i)"
+      in
+      let backward face arg =
+        Printf.sprintf
+          "primHComp {φ = primIMax i (primINeg i)} (λ _ → λ { (i = i0) → r ; \
+           (i = i1) → l }) (edge (primTransp (λ _ → A) %s %s) (primINeg i))"
+          face arg
+      in
+      let accepts body = Source_cases.accepts ~options ~bare:true body in
+      let rejects body =
+        Source_cases.rejects ~options ~bare:true body "at the endpoint i1"
+      in
+      accepts (source "i0" "i" forward);
+      accepts (source "i" "(primINeg i)" (backward "i" "x"));
+      rejects (source "i0" "i" "edge (primTransp (λ _ → A) i0 x) i");
+      rejects (source "i0" "i" (backward "i0" "x"));
+      rejects (source "i" "(primINeg i)" (backward "i" "y"));
+      rejects (source "k" "(primINeg i)" (backward "k" "x")));
+
+  it
+    "should use heterogeneous composition before a second higher inductive \
+     split" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source wall =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; primHComp; primTransp)
+
+data D (A : Set) : Set where
+  l r : D A
+  edge : (a : A) → l ≡ r
+
+data C : Set where
+  b : C
+  loop : b ≡ b
+
+act : {A B : Set} → (A → B) → D A → D B
+act f l = l
+act f r = r
+act f (edge x j) = edge (f x) j
+
+observe : {A : Set} → D A → C
+observe l = b
+observe r = b
+observe (edge a i) = loop i
+
+module _ {A B : Set} (f : A → B) (x : A) (i : I) where
+  left = observe (act f (primHComp {φ = i} (λ j _ → edge x j) l))
+  test : left ≡ primHComp {φ = i} (λ j _ → %s) b
+  test _ = left
+|}
+          wall
+      in
+      Source_cases.accepts ~options ~bare:true
+        (source "observe (primTransp (λ _ → D B) j (edge (f x) j))");
+      Source_cases.rejects ~options ~bare:true (source "loop j")
+        "at the endpoint i1");
+
   it "should compare two compositions after the same higher inductive split"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
