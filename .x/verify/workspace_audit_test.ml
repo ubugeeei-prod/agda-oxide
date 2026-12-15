@@ -39,8 +39,7 @@ let () =
         (fun (text, n) ->
           assert_eq ~expected:n (Workspace_audit.physical_lines text))
         [ ("", 0); ("\n", 1); ("\r\n", 1); ("a\n\nb", 3); ("λ\r\nβ\r\n", 2) ]);
-  it "should check new sources and forbid growth of an oversized file"
-    (fun () ->
+  it "should allow exactly 666 lines and reject each longer source" (fun () ->
       let paths = [ "lib/old.ml"; "lib/new_test.ml"; "lib/ok.agda" ] in
       let read = function
         | "lib/old.ml" -> String.make 668 '\n'
@@ -49,12 +48,8 @@ let () =
       in
       let old = "lib/old.ml: 668 lines (limit 666)" in
       let fresh = "lib/new_test.ml: 667 lines (limit 666)" in
-      let check limits = Workspace_audit.line_violations ~read ~limits paths in
-      assert_eq ~expected:[ old; fresh ] (check []);
-      assert_eq ~expected:[ fresh ] (check [ "lib/old.ml\t668" ]);
-      assert_eq
-        ~expected:[ "lib/old.ml: 668 lines (limit 667)"; fresh ]
-        (check [ "lib/old.ml\t667" ]));
+      assert_eq ~expected:[ old; fresh ]
+        (Workspace_audit.line_violations ~read paths));
   it "should rank the largest files first and break ties by path" (fun () ->
       let read path =
         String.make (if path = "eval.ml" then 8234 else 720) '\n'
@@ -66,8 +61,7 @@ let () =
             "a.ml: 720 lines (limit 666)";
             "z.ml: 720 lines (limit 666)";
           ]
-        (Workspace_audit.line_violations ~read ~limits:[]
-           [ "z.ml"; "eval.ml"; "a.ml" ]));
+        (Workspace_audit.line_violations ~read [ "z.ml"; "eval.ml"; "a.ml" ]));
   it "should include owned fixtures, proofs, examples and build code" (fun () ->
       let paths =
         [
@@ -80,6 +74,7 @@ let () =
           "x.ps1";
           "dune";
           "tests.inc";
+          "tests.dune";
           "lib/text/scan.agda";
           ".github/workflows/ci.yml";
         ]
@@ -88,13 +83,15 @@ let () =
         [
           ".x/fixtures/git/agda/a.agda";
           "web/docs/generated/site.ts";
+          "web/editor/generated/worker.js";
+          "web/pnpm-lock.yaml";
           "lib/doc.md";
           "lib/data.csv";
           "lib/.snap/foo.snap";
         ]
       in
       let violations =
-        Workspace_audit.line_violations ~limits:[]
+        Workspace_audit.line_violations
           ~read:(fun path ->
             assert_eq ~expected:true (List.mem path paths);
             String.make 667 '\n')

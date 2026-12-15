@@ -238,7 +238,7 @@ let check_all ~mode progress agda =
     (fun () ->
       phase ~announce:true progress "Audit workspace inputs" (fun () ->
           Workspace_audit.check_dependencies ();
-          Workspace_audit.check_lines ~strict:false;
+          Workspace_audit.check_lines ();
           native :=
             Some (start_background ~mode (native_build ~mode ~format:true));
           Workspace_audit.check_naming ();
@@ -385,8 +385,8 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       audit progress "Check authored filenames" Workspace_audit.check_naming;
       0
   | Lines ->
-      audit progress "Check the 666-line source limit" (fun () ->
-          Workspace_audit.check_lines ~strict:true);
+      audit progress "Check the 666-line source limit"
+        Workspace_audit.check_lines;
       0
   | Dependencies ->
       audit progress "Check dependency boundaries"

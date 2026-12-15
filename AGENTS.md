@@ -15,8 +15,6 @@
   666 physical lines. This includes build rules and wrappers. Exclude generated
   output, external fixtures, data and documentation. Split by responsibility
   and preserve readable formatting, test coverage and proof obligations.
-  Remove the corresponding row from `.x/verify/line_limits.tsv` when splitting
-  a legacy source. Do not add rows or raise limits.
 - Use lowercase `snake_case` for authored filenames, except standard names such
   as `README.md`, `AGENTS.md`, and tool-required names. Align module basenames:
   `source.ml`, `source.mli`, `source.agda`, and `source_test.ml`.

@@ -102,47 +102,21 @@ let authored_source path =
 
 let line_limit = 666
 
-let parse_limits lines =
-  let limits = Hashtbl.create 128 in
-  let invalid row = fail ("invalid line limit entry: " ^ row) in
-  List.iter
-    (fun row ->
-      match String.split_on_char '\t' row with
-      | [ path; value ]
-        when authored_source path && not (Hashtbl.mem limits path) -> (
-          match int_of_string_opt value with
-          | Some n when n > line_limit && value = string_of_int n ->
-              Hashtbl.add limits path n
-          | _ -> invalid row)
-      | _ -> invalid row)
-    lines;
-  limits
-
-let line_violations ~read ~limits paths =
-  let ceilings = parse_limits limits in
+let line_violations ~read paths =
   paths
   |> List.filter_map (fun path ->
          if not (authored_source path) then None
          else
            let count = physical_lines (read path) in
-           let limit =
-             Option.value ~default:line_limit (Hashtbl.find_opt ceilings path)
-           in
-           if count <= limit then None else Some (count, path, limit))
-  |> List.sort (fun (left, a, _) (right, b, _) ->
+           if count <= line_limit then None else Some (count, path))
+  |> List.sort (fun (left, a) (right, b) ->
          match Int.compare right left with
          | 0 -> String.compare a b
          | order -> order)
-  |> List.map (fun (count, path, limit) ->
-         Printf.sprintf "%s: %d lines (limit %d)" path count limit)
+  |> List.map (fun (count, path) ->
+         Printf.sprintf "%s: %d lines (limit %d)" path count line_limit)
 
-let check_lines ~strict =
-  let limits =
-    if strict then []
-    else
-      In_channel.with_open_bin ".x/verify/line_limits.tsv"
-        In_channel.input_lines
-  in
+let check_lines () =
   (* The general inventory skips the entire fixture tree. Include its
      harnesses and owned examples without descending into gitlinks. *)
   let fixtures =
@@ -157,11 +131,11 @@ let check_lines ~strict =
            || (authored_source path && not (Sys.is_directory path)))
   in
   let paths = List.concat_map files (root @ audited_roots @ fixtures) in
-  match line_violations ~read:read_file ~limits paths with
+  match line_violations ~read:read_file paths with
   | [] -> ()
   | violations ->
       fail
-        (Printf.sprintf "%d source files exceed their line limit\n%s"
+        (Printf.sprintf "Files exceeding the line limit (%d)\n%s"
            (List.length violations)
            (String.concat "\n" violations))
 

@@ -205,7 +205,5 @@ documentation are outside this check.
 
 Run `opam exec --switch=. -- dune exec .x/verify/verify.exe -- lines` at
 the repository root for a strict report. It ranks files largest first and exits
-with status 1 while any remain. During migration, `./x check` and CI reject
-new violations and growth beyond the per-file ceilings in
-[`line_limits.tsv`](verify/line_limits.tsv). Remove the row when a file is
-split. Keep all source, tests and proofs in the build.
+with status 1 when any file exceeds the limit. `./x check` and CI apply
+the same limit to every handwritten source.
