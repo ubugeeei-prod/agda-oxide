@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import type { CatalogueEntry } from "@ag2o/docs/markdown_pages";
 import { describe, expect, it } from "vite-plus/test";
-import { labelsModule, labelsOf, readLabels } from "./example_index";
+import { labelsOf, readLabels } from "./example_index";
+import { exampleLabels, fieldNames } from "./example_labels";
 
 const entry = (section: string, topic: string, destination: string): CatalogueEntry => ({
   section,
@@ -12,10 +13,9 @@ const entry = (section: string, topic: string, destination: string): CatalogueEn
 });
 
 describe("example index", () => {
-  it("should match the committed labels to the index", async () => {
+  it("should load the labels from the index", async () => {
     const index = readFileSync(new URL("../examples/index.md", import.meta.url), "utf8");
-    const committed = readFileSync(new URL("generated/example_labels.ts", import.meta.url), "utf8");
-    expect(labelsModule(await readLabels(index))).toBe(committed);
+    expect({ exampleLabels, fieldNames }).toEqual(await readLabels(index));
   });
 
   it("should name fields by their sections and keep the index's order", () => {

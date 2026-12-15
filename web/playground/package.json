@@ -6,6 +6,7 @@
     "./agda_language": "./src/agda_language.ts",
     "./checker": "./src/checker.ts",
     "./editor": "./src/editor.ts",
+    "./example_index": "./src/example_index.ts",
     "./examples": "./src/examples.ts",
     "./input_method": "./src/input_method.ts"
   },

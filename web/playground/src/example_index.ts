@@ -1,11 +1,13 @@
 // The examples menu's labels, read from the Markdown index examples/index.md
-// by ag2o-docs_site's catalogue reader and written to
-// generated/example_labels.ts. Each second-level heading names a field,
+// by ag2o-docs_site's catalogue reader. Each second-level heading names a field,
 // each third-level heading a topic, and each item links to a module and
 // describes it. The blank module, which belongs to no field, is listed
 // under a heading of its own.
 
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { readCatalogue, type CatalogueEntry } from "@ag2o/docs/markdown_pages";
+import type { Plugin } from "vite-plus";
 import type { Label } from "./example_labels";
 
 export type Labels = {
@@ -54,14 +56,34 @@ export async function readLabels(markdown: string) {
   return labelsOf(await readCatalogue(markdown));
 }
 
-/** The source of generated/example_labels.ts. */
-export function labelsModule({ fieldNames, exampleLabels }: Labels) {
-  return `// Generated from examples/index.md by src/example_index.ts. Do not edit.
-
-import type { Label } from "../example_labels";
-
-export const fieldNames: Readonly<Record<string, string>> = ${JSON.stringify(fieldNames, null, 2)};
-
-export const exampleLabels: Readonly<Record<string, Label>> = ${JSON.stringify(exampleLabels, null, 2)};
+/** The JavaScript exported by the catalogue's virtual module. */
+function labelsModule({ fieldNames, exampleLabels }: Labels) {
+  return `export const fieldNames = ${JSON.stringify(fieldNames)};
+export const exampleLabels = ${JSON.stringify(exampleLabels)};
 `;
+}
+
+const index = fileURLToPath(new URL("../examples/index.md", import.meta.url));
+const labels = "virtual:agda-example-labels";
+const labelsId = `\0${labels}`;
+
+export function exampleLabelsPlugin(): Plugin {
+  return {
+    name: "agx-example-labels",
+    resolveId(id) {
+      if (id === labels) return labelsId;
+    },
+    async load(id) {
+      if (id === labelsId) {
+        this.addWatchFile(index);
+        return labelsModule(await readLabels(readFileSync(index, "utf8")));
+      }
+    },
+    handleHotUpdate({ file, server }) {
+      if (file === index) {
+        const module = server.moduleGraph.getModuleById(labelsId);
+        return module ? [module] : [];
+      }
+    },
+  };
 }

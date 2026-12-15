@@ -150,9 +150,9 @@ start with a digit, so the numbers live in the field directories and in the
 Markdown index [`examples/index.md`](playground/examples/index.md): the directories'
 two-digit numbers order the fields, and within a field examples follow the order
 of the index, whose headings name the fields and topics and whose items give
-each example's title and description. The build reads the index with
-`ag2o-docs_site` and writes `playground/src/generated/example_labels.ts`; a unit
-test fails while the committed copy differs.
+each example's title and description. Vite reads the index with
+`ag2o-docs_site` and supplies the labels to the playground and editor as a
+virtual module. A unit test compares its exports to the index.
 [`example_labels.ts`](playground/src/example_labels.ts) names the module the page
 opens on. Names are stable when examples are
 renumbered. The blank module is `playground/examples/blank.agda` and closes the list. The

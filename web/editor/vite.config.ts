@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { brandApp } from "@ag2o/brand/site";
+import { exampleLabelsPlugin } from "@ag2o/playground/example_index";
 import { defineConfig } from "vite-plus";
 
 // An editor whose core is the Agda library ag2o-editor, mounted at editor/
@@ -11,6 +12,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 export default defineConfig({
   ...brandApp("editor/"),
   root,
+  plugins: [exampleLabelsPlugin()],
   build: {
     ...brandApp("editor/").build,
     rolldownOptions: { input: { index: `${root}index.html`, bench: `${root}bench.html` } },
