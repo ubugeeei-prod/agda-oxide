@@ -207,6 +207,22 @@ let primitives e (ctx : Session.ctx) token inner =
             "only explicit relevant type signatures can declare primitives")
     inner
 
+(* A level and a universe explicitly indexed by a level need no
+   generalization over sorts. Check the elaborated telescope so renamed
+   primitives work too. Keep the refusal for holes and other signatures. *)
+let determined_sort (type_ : Parse.expr) term =
+  let rec explicit = function
+    | Term.Def id -> id = Term.level_type
+    | Term.Sort (Term.Universe (Term.Var _)) -> true
+    | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
+    | Term.Pi (_, Term.Def id, body) when id = Term.level_type -> explicit body
+    | _ -> false
+  in
+  match type_.form with
+  | Ident | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ] ->
+      explicit term
+  | _ -> false
+
 let variables e ctx inner =
   List.iter
     (fun (inner : Parse.declaration) ->
@@ -218,7 +234,9 @@ let variables e ctx inner =
              before any of the names enter scope. Each later use
              still needs fresh parameters for its dependencies. *)
           let mark = Term.meta_count e.core in
-          ignore (Generalization.signature ~variable:"_" e ctx type_);
+          let term, _, _ = Generalization.signature ~variable:"_" e ctx type_ in
+          if not (determined_sort type_ term) then
+            Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in
           let visibility =

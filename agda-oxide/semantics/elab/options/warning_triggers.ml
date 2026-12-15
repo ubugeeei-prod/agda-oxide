@@ -124,7 +124,9 @@ let trigger options (warning : Warnings.name) =
   (* Raised where a tactic attribute is read, as in Agda's scope checker. *)
   | UselessTactic -> Decided
   | EmptyConstructor | InvalidConstructorBlock -> Around [ lone_constructors ]
-  | CantGeneralizeOverSorts -> Around [ "variable" ]
+  (* [Declaration_blocks.variables] checks the elaborated signature or
+     refuses unresolved generalization under fatal warnings. *)
+  | CantGeneralizeOverSorts -> Decided
   | UselessMacro -> Around [ "macro" ]
   | InvalidCoverageCheckPragma -> Around (pragmas [ "NON_COVERING" ])
   | InvalidNoPositivityCheckPragma -> Around (pragmas [ "NO_POSITIVITY_CHECK" ])
@@ -180,10 +182,25 @@ let checked_positions tokens declarations =
   (* A single parsed quantity on a typed parameter or a field is
      neither an as-pattern nor an ignored or unknown attribute. *)
   let quantity (annotation : Parse.erasure) = mark annotation.at in
-  let parameter (binding : Parse.binding) =
+  let rec parameter (binding : Parse.binding) =
     match binding with
-    | { type_ = Some _; pattern = None; tactic = None; erasure; _ } ->
-        Option.iter quantity erasure
+    | { type_ = Some domain; pattern = None; tactic = None; erasure; _ } ->
+        Option.iter quantity erasure;
+        signature domain
+    | _ -> ()
+  and signature (type_ : Parse.expr) =
+    match type_.form with
+    | Pi (params, body) ->
+        List.iter parameter params;
+        signature body
+    | Erased_arrow (erasure, domain, body) ->
+        quantity erasure;
+        signature domain;
+        signature body
+    | Arrow (domain, body) ->
+        signature domain;
+        signature body
+    | Paren inner -> signature inner
     | _ -> ()
   in
   let record body =
@@ -213,29 +230,32 @@ let checked_positions tokens declarations =
         | _ -> ())
       body
   in
-  List.iter
-    (fun (declaration : Parse.declaration) ->
-      match declaration.decl with
-      | Record { params; body; _ } ->
-          List.iter parameter params;
-          Option.iter record body
-      | Import { opened = true; directive; _ } | Open { directive; _ } -> (
-          Option.iter mark directive.public_keyword;
-          match directive.using with
-          | Some items
-            when directive.hiding = []
-                 && List.for_all
-                      (fun (item : Parse.item) -> not item.module_)
-                      items
-                 && List.for_all
-                      (fun (r : Parse.rename) -> not r.from.module_)
-                      directive.renaming ->
-              List.iter
-                (fun (r : Parse.rename) -> mark r.from.name)
-                directive.renaming
-          | _ -> ())
-      | _ -> ())
-    declarations;
+  let rec visit ~exports (declaration : Parse.declaration) =
+    match declaration.decl with
+    | Module { name; body; _ } ->
+        List.iter (visit ~exports:(Option.is_some name)) body
+    | Signature { type_; _ } -> signature type_
+    | Record { params; body; _ } ->
+        List.iter parameter params;
+        Option.iter record body
+    | Import { opened = true; directive; _ } | Open { directive; _ } -> (
+        if exports then Option.iter mark directive.public_keyword;
+        match directive.using with
+        | Some items
+          when directive.hiding = []
+               && List.for_all
+                    (fun (item : Parse.item) -> not item.module_)
+                    items
+               && List.for_all
+                    (fun (r : Parse.rename) -> not r.from.module_)
+                    directive.renaming ->
+            List.iter
+              (fun (r : Parse.rename) -> mark r.from.name)
+              directive.renaming
+        | _ -> ())
+    | _ -> ()
+  in
+  List.iter (visit ~exports:true) declarations;
   fun token -> token < Bytes.length checked && Bytes.get checked token = '\001'
 
 (* Each mark the source contains, with the first token that has it. *)

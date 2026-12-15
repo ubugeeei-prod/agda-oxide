@@ -81,6 +81,31 @@ let patterns_and_imports () =
       Test.assert_eq ~expected:(Ok []) (warnings ~options exact);
       Test.assert_eq ~expected:(Ok []) (warnings same));
 
+  it "should check level variables and nested signatures under fatal warnings"
+    (fun () ->
+      let check body =
+        warnings ~options:"{-# OPTIONS --erasure -Werror #-}\n" body
+      in
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "open import Agda.Primitive using (Level) renaming (Set to Type)\n\
+            private variable\n\
+           \  ℓ : Level\n\
+           \  A : Type ℓ\n\
+            module N where\n\
+           \  open import Agda.Builtin.Bool public using (Bool)\n\
+           \  record R : Set where\n\
+           \    no-eta-equality\n\
+           \    field b : Bool\n\
+           \  ident : {@0 B : Set} → B → B\n\
+           \  ident x = x\n");
+      require
+        (Result.is_error (check "variable A : _\n"))
+        "an unknown sort was generalized under fatal warnings";
+      require
+        (Result.is_error (check "variable F : _ → _\n"))
+        "a function between unknown sorts was generalized");
+
   it "should distinguish checked quantities and repeated record directives"
     (fun () ->
       let check body =
