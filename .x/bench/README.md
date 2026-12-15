@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inherited projections](history/2026_12_16_inherited_projections/README.md) checks with-clause separators across 128 groups.
+
 [Notation and mutual declarations](history/2026_12_16_notation_signatures/README.md) adds five Cubical Mini paths and two Equality paths.
 
 [Instance indices](history/2026_12_16_instance_index/README.md) checks blocked function families against a direct application.
