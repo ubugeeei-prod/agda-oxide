@@ -711,14 +711,26 @@ data D where
 |}
       in
       let through = apply ^ inline ^ declarations in
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      accepts ~options (through ^ "Ds = apply (λ X → Box X) D\n");
+      accepts ~options (through ^ "Ds = apply (λ X → ℕ) D\n");
+      rejects ~options
+        (through ^ "Ds = apply (λ X → Bad X) D\n")
+        "in the first argument of Bad";
+      rejects ~options
+        (through ^ "Ds = apply (λ X → Pair X (Bad X)) D\n")
+        "in the first argument of Bad in the second argument of Pair";
+      rejects ~options
+        (through ^ "Ds = apply (λ X → Pair X) ℕ (Bad D)\n")
+        "in the first argument of Bad";
+      rejects ~options
+        (through ^ "Ds = apply (λ X → X → ℕ) D\n")
+        "to the left of an arrow in the definition of Ds";
       accepts (through ^ "Ds = apply Box (apply Box D)\n");
       accepts (through ^ "Ds = apply Pair D ℕ\n");
       rejects
         (through ^ "Ds = apply Box (apply Bad D)\n")
         "in the first argument of Bad";
-      rejects
-        (through ^ "Ds = apply (λ X → X → ℕ) D\n")
-        "D is not strictly positive";
       let pipe =
         "apply : {A B : Set₁} → A → (A → B) → B\napply x f = f x\n" ^ inline
         ^ declarations

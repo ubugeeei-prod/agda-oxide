@@ -432,6 +432,16 @@ and spine e g owner ctx size at head terms extra =
     | _ -> None
   in
   match expanded with
+  | Some (Core.Lam (_, body), [ (Core.Def id as operand) ])
+    when extra = [] && id >= 0
+         &&
+         match (Core.global e.core id).Core.definition with
+         | Core.Datatype { parameters = 0; indices = 0; _ } -> true
+         | _ -> false ->
+      (* A nullary datatype is a closed leaf. Follow it at each use of the
+         binder without copying a term or unfolding a mutual definition. *)
+      Core.tick e.core;
+      scan e g owner (Alias (operand, [], 0) :: ctx) (size + 1) at body
   | Some (head, terms) -> spine e g owner ctx size at head terms extra
   | None -> ordinary_spine e g owner ctx size at head terms extra
 
