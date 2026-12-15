@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Composed record fields](history/2026_12_16_composed_record_fields/README.md) checks Sigma and Fiber in upstream Cubical.
+
 [Suspension edges](history/2026_12_16_suspension_edge/README.md) checks the original Cubical sphere multiplication module.
 
 [Retained exports](history/2026_12_16_retained_exports/README.md) checks 12 more roots across three projects.
