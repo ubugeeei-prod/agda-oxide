@@ -8,6 +8,7 @@
   demand
   glue
   glue_opening
+  glue_readback
   glue_centre
   transport_prefix
   projected_family
@@ -78,6 +79,11 @@
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
+ (name glue_readback_test)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test)
+ (modules glue_readback_test))
+
+(test
  (name projected_family_test)
  (modules projected_family_test)
  (libraries
@@ -131,6 +137,7 @@
   demand.agda
   glue.agda
   glue_opening.agda
+  glue_readback.agda
   glue_centre.agda
   transport_prefix.agda
   projected_family.agda

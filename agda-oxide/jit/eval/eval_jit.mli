@@ -5,6 +5,7 @@ module Admission = Admission
 module Demand = Demand
 module Glue = Glue
 module Glue_opening = Glue_opening
+module Glue_readback = Glue_readback
 module Transport_prefix = Transport_prefix
 module Projected_family = Projected_family
 module Rigid_level = Rigid_level
