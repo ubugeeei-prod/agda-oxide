@@ -11,11 +11,12 @@ Token access returns an unboxed product. Only `text` and `literal` copy
 spellings. Green leaves borrow the same source snapshot. Concrete tokens
 partition every byte. EOF is a virtual zero-width token. Pragmas and
 holes stay semantically visible, while comments and whitespace remain
-available to tools. The high bit of a kind byte marks
-trivia. The lexer counts those flags eight tokens at a time and checks
-the remaining bytes individually. The parser uses the resulting significant
-token count to allocate its index once and reads kind, line, and column
-independently.
+available to tools. The high bit of a kind byte marks trivia. The lexer
+counts those flags eight tokens at a time and checks the remaining bytes
+individually. The parser uses the resulting significant token count to
+allocate its index once. `iter_significant` reads the same flags and
+visits only the tokens the index needs. It marks the first significant
+token to start on each line.
 
 Token storage starts with at most 64 slots and grows within the source
 length and configured token budget. The virtual EOF uses no stored slot.

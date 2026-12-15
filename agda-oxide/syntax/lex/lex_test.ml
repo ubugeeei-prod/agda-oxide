@@ -698,7 +698,27 @@ let () =
         [ -1; 2; max_int ];
       invalid_argument (fun () ->
           ignore (Lex.scan ~max_tokens:(-1) (Source.of_string ""))));
-  it "should count every trivia mask and tail at the token limit" (fun () ->
+  it "should visit only significant tokens and mark their first line entries"
+    (fun () ->
+      let tokens =
+        scan
+          "\xef\xbb\xbf  a {- block -} b -- tail\r\n{-\n-}\t\xff c\n\n{! !}\n"
+      in
+      let visits = ref [] in
+      Lex.iter_significant tokens (fun ~position ~index ~begins_line ->
+          visits := (position, Lex.text tokens index, begins_line) :: !visits);
+      assert_eq
+        ~expected:
+          [
+            (0, "a", true);
+            (1, "b", false);
+            (2, "\xff", true);
+            (3, "c", false);
+            (4, "{! !}", true);
+          ]
+        (List.rev !visits));
+  it "should count and visit every trivia mask and tail at the token limit"
+    (fun () ->
       (* Each newline and parenthesis is one token. The first eight bytes
          cover all flag patterns, then each prefix repeats as a short tail. *)
       for mask = 0 to 255 do
@@ -713,9 +733,31 @@ let () =
           in
           let tokens = Lex.scan ~max_tokens:length (Source.of_string text) in
           equal_int ~expected:length (Lex.count tokens);
-          equal_int ~expected:!expected (Lex.significant_count tokens)
+          equal_int ~expected:!expected (Lex.significant_count tokens);
+          let visited = ref 0 in
+          let previous = ref (-1) in
+          Lex.iter_significant tokens (fun ~position ~index ~begins_line ->
+              equal_int ~expected:!visited position;
+              require (index > !previous) "significant tokens out of order";
+              assert_eq ~expected:'(' text.[index];
+              assert_eq
+                ~expected:(index = 0 || text.[index - 1] = '\n')
+                begins_line;
+              previous := index;
+              incr visited);
+          equal_int ~expected:!expected !visited
         done
       done);
+  it "should visit significant tokens without per-token allocation" (fun () ->
+      let tokens = scan (String.make 4096 '(') in
+      let visited = ref 0 in
+      let before = Gc.allocated_bytes () in
+      Lex.iter_significant tokens (fun ~position:_ ~index:_ ~begins_line:_ ->
+          incr visited);
+      let allocated = Gc.allocated_bytes () -. before in
+      equal_int ~expected:4096 !visited;
+      if allocated > 256. then
+        failf "visiting significant tokens allocated %.0f bytes" allocated);
   it "should bound token storage by the input bytes and configured budget"
     (fun () ->
       List.iter

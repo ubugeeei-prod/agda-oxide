@@ -234,15 +234,8 @@ let cursor_of ?(max_depth = 1024) ?(max_nodes = 16_000_000) tokens =
     invalid_arg "Parse.parse: negative limit";
   let count = Lex.significant_count tokens in
   let significant = Entries.create count in
-  let mutable position = 0 in
-  let mutable previous_line = 0 in
-  for index = 0 to Lex.count tokens - 1 do
-    if not (Lex.is_trivia (Lex.kind tokens index)) then (
-      let line = Lex.line tokens index in
-      Entries.write significant position index (line <> previous_line);
-      previous_line <- line;
-      position <- position + 1)
-  done;
+  Lex.iter_significant tokens (fun ~position ~index ~begins_line ->
+      Entries.write significant position index begins_line);
   {
     tokens;
     significant;

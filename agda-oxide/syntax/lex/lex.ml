@@ -249,6 +249,19 @@ let[@inline] stored_kind tokens index =
 let[@zero_alloc] kind tokens index =
   if is_end tokens index then End else stored_kind tokens index
 
+(* Use the same high bit as [significant_count]. The caller has already
+   scanned the source, so only occupied rows can reach the callback. *)
+let[@inline always] iter_significant tokens (visit @ local) =
+  let mutable position = 0 in
+  let mutable previous_line = 0 in
+  for index = 0 to tokens.count - 1 do
+    if Char.code (Bytes.unsafe_get tokens.kinds index) land 0x80 = 0 then (
+      let line = field tokens index 1 in
+      visit ~position ~index ~begins_line:(line <> previous_line);
+      previous_line <- line;
+      position <- position + 1)
+  done
+
 let[@zero_alloc] line tokens index =
   if is_end tokens index then tokens.line else field tokens index 1
 

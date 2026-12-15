@@ -124,6 +124,12 @@ val significant_count : t -> int
 [@@zero_alloc strict]
 (** Number of concrete tokens excluding trivia. *)
 
+val iter_significant :
+  t -> (position:int -> index:int -> begins_line:bool -> unit) @ local -> unit
+(** Visit each non-trivia token in order, excluding EOF. [position] counts
+    significant tokens from zero. [index] is the concrete token index.
+    [begins_line] marks the first significant token to start on each line. *)
+
 val token : t -> int -> token
 [@@zero_alloc]
 (** Index [count] returns a virtual zero-width EOF token. *)
