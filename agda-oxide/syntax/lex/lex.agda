@@ -8,9 +8,9 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
--- The lexer stores a length for every token and no text: a spelling is cut
--- from the source when it is asked for. So the token lengths alone must
--- account for every byte, whatever the bytes are.
+-- The lexer stores token starts and the final offset. The differences
+-- between consecutive boundaries must account for every source byte,
+-- whatever the bytes are.
 
 sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x
 sym refl = refl
@@ -296,8 +296,8 @@ skip-plain-prefix plain suffix (cons-plain yes rest) rewrite yes =
 
 -- `scan` runs `while not (at_end tokens) do scan_one tokens`. `scan_one`
 -- records `start = tokens.position`, moves the position past one token, and
--- `emit` stores `start` and `tokens.position - start`. So a token is always
--- the range between two consecutive positions of the loop. Every branch
+-- `emit` stores `start`. The next start or the final offset closes the
+-- range between two consecutive positions of the loop. Every branch
 -- moves by at least one byte and stays within the source. A space or word
 -- run includes its first byte. `advance` moves by the width
 -- `Utf8.decode` reports, one for a malformed byte, or by two for CRLF only
@@ -320,6 +320,32 @@ open Span using (start; width)
 data Tiles : ℕ → ℕ → List Span → Set where
   done : ∀ {p} → Tiles p p []
   next : ∀ {p q w ts} → 1 ≤ w → Tiles (p + w) q ts → Tiles p q (span p w ∷ ts)
+
+-- Recover all spans from their starts and one final boundary.
+span-starts : List Span → List ℕ
+span-starts [] = []
+span-starts (s ∷ ss) = start s ∷ span-starts ss
+
+first-or : ℕ → List ℕ → ℕ
+first-or q [] = q
+first-or q (p ∷ ps) = p
+
+read-spans : ℕ → List ℕ → List Span
+read-spans q [] = []
+read-spans q (p ∷ ps) = span p (first-or q ps ∸ p) ∷ read-spans q ps
+
+first-start : ∀ {p q ts} → Tiles p q ts → first-or q (span-starts ts) ≡ p
+first-start done = refl
+first-start (next _ _) = refl
+
+recover-width : ∀ p w → (p + w) ∸ p ≡ w
+recover-width zero w = refl
+recover-width (suc p) w = recover-width p w
+
+read-span-starts : ∀ {p q ts} → Tiles p q ts → read-spans q (span-starts ts) ≡ ts
+read-span-starts done = refl
+read-span-starts {p} (next {w = w} _ rest)
+  rewrite first-start rest | recover-width p w | read-span-starts rest = refl
 
 infixr 5 _++ˢ_
 
@@ -1435,7 +1461,7 @@ module Branches (n : ℕ) (byte decode-width : ℕ → ℕ)
     R = λ q → q ≤ n
     le = ≤-step′ lt
 
-  -- The width `emit` stores, `tokens.position - start`.
+  -- The width between consecutive boundaries.
   token-width : ℕ → ℕ
   token-width p = scan-one p ∸ p
 
@@ -1905,7 +1931,7 @@ module Markup (n : ℕ) (byte decode-width : ℕ → ℕ)
     where
     R = Moves p
 
-  -- The width `emit` stores in each mode.
+  -- The width between consecutive boundaries in each mode.
   markup-width : Mode → ℕ → ℕ
   markup-width m p = markup-step m p ∸ p
 

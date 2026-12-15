@@ -1,13 +1,17 @@
 # Lossless lex
 
-Store token kinds, byte ranges, and source positions in two growing byte
-buffers: one byte per kind and four 32-bit words per token. The collector never
-scans them and growing is a block move. Positions are 32-bit, so sources of 2
-GiB or more are refused. Token access returns an unboxed product; spellings are
-copied only by the `text` and `literal` accessors. Green leaves borrow the same
-source snapshot. Concrete tokens partition every byte; EOF is a virtual
-zero-width token. Pragmas and holes stay semantically visible, while comments
-and whitespace remain available to tools. The high bit of a kind byte marks
+Two growing byte buffers store the tokens. One holds a byte per kind.
+The other holds three 32-bit words per token for its byte offset, line,
+and column, plus a single final offset. Each token ends where the next
+one begins. Even at full capacity the last token can read its end from
+the final offset. The collector skips both buffers and growth uses block
+copies. Sources of 2 GiB or more are refused.
+
+Token access returns an unboxed product. Only `text` and `literal` copy
+spellings. Green leaves borrow the same source snapshot. Concrete tokens
+partition every byte. EOF is a virtual zero-width token. Pragmas and
+holes stay semantically visible, while comments and whitespace remain
+available to tools. The high bit of a kind byte marks
 trivia. The lexer counts those flags eight tokens at a time and checks
 the remaining bytes individually. The parser uses the resulting significant
 token count to allocate its index once and reads kind, line, and column
@@ -65,8 +69,10 @@ does not establish that the program checks. The safe model proves, for
 every scanning rule and input, that token lengths sum to the source length,
 that every token is non-empty, that cutting the source at the token lengths and
 concatenating reproduces it, and that recovery gives each byte its own token.
-It also proves that the number of significant tokens is the size of their
-projection. The byte-class table and buffers have native conformance cases. The markup
+For every tiling, `read-span-starts` proves that reading consecutive
+boundaries recovers the original spans. The model also proves that the
+number of significant tokens is the size of their projection.
+The byte-class table and buffers have native conformance cases. The markup
 section of the model takes the scanner from a mode as well as the position.
 It proves that every markup branch moves forward within the source, and that
 the loop tiles every source whatever mode stack it keeps.

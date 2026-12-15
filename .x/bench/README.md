@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sharing token boundaries](history/2026_12_15_lex_boundaries/README.md) reduced lexer allocation by 22.25% to 23.48% and combined scan and parse allocation by 10.40% to 10.89% across 1,632 files.
+
 [Counting trivia flags](history/2026_12_15_lex_trivia_count/README.md) eight at a time reduced median paired cursor construction time by 12.41% to 15.46% at unchanged allocation.
 
 [The first scalar of a word](history/2026_12_15_lex_word_heads/README.md) reduced median paired lexer CPU time by 6.76% to 13.38% with identical tokens, diagnostics and allocation across 1,632 files.

@@ -739,6 +739,38 @@ let () =
       equal_int ~expected:1 (Lex.count tokens);
       if allocated > 512. then
         failf "a one-byte source allocated %.0f bytes" allocated);
+  it "should close the last range when the token buffer is full" (fun () ->
+      List.iter
+        (fun count ->
+          let prefix = String.make (count - 1) '(' in
+          List.iter
+            (fun last ->
+              let text = prefix ^ last in
+              let tokens = Lex.scan ~max_tokens:count (Source.of_string text) in
+              equal_int ~expected:count (Lex.count tokens);
+              let index = count - 1 in
+              let token = Lex.token tokens index in
+              equal_int ~expected:index token.#start;
+              equal_int ~expected:(String.length last) token.#length;
+              equal_string ~expected:last (Lex.text tokens index);
+              require (Lex.matches tokens index last) "last spelling changed";
+              equal_int ~expected:(String.length text)
+                (Lex.token tokens count).#start)
+            [ "\xff"; "λx"; "\r\n"; "{- unterminated"; "a_long_last_name" ])
+        [ 1; 2; 63; 64; 65; 127; 128; 129 ]);
+  it "should keep dense token storage within the packed buffer budget"
+    (fun () ->
+      let count = 4096 in
+      let source = Source.of_string (String.make count '(') in
+      Gc.full_major ();
+      let before = Gc.allocated_bytes () in
+      let tokens = Lex.scan source in
+      let allocated = Gc.allocated_bytes () -. before in
+      equal_int ~expected:count (Lex.count tokens);
+      (* Doubling uses fewer than twice the final slots. Allow a byte per
+         slot beyond the 13-byte payload for headers and the final boundary. *)
+      if allocated > float_of_int (2 * count * 14) then
+        failf "dense tokens allocated %.0f bytes" allocated);
   it "should not allocate per byte in long runs" (fun () ->
       List.iter
         (fun bytes ->

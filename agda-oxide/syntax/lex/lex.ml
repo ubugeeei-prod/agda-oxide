@@ -85,9 +85,8 @@ type t = {
   token_limit : int;
   max_depth : int;
   max_diagnostics : int;
-  (* One byte per token, and four 32-bit words per token: start, length,
-     line, column. Byte storage is copied by a block move when it grows and
-     is never scanned by the collector. *)
+  (* One kind byte and three 32-bit words per token: start, line, column.
+     The next token starts where this one ends. *)
   mutable kinds : Bytes.t;
   mutable fields : Bytes.t;
   mutable capacity : int;
@@ -200,8 +199,8 @@ let[@zero_alloc] kind_code = function
   | Tag_close -> 38
   | Self_close -> 39
 
-external load_kinds : (bytes[@local_opt]) -> int -> (int64[@local_opt])
-  @@ portable = "%caml_bytes_get64u"
+external get64 : (bytes[@local_opt]) -> int -> (int64[@local_opt]) @@ portable
+  = "%caml_bytes_get64u"
 
 (* Only trivia codes have bit seven set. Move each flag to bit zero of
    its byte. Multiplication by [ones] sums the flags in the high byte
@@ -214,7 +213,7 @@ let[@zero_alloc strict] significant_count tokens =
   let mutable trivia = 0 in
   let mutable index = 0 in
   while index <= count - 8 do
-    let word = load_kinds kinds index in
+    let word = get64 kinds index in
     let flags = Int64.logand (Int64.shift_right_logical word 7) ones in
     let sum = Int64.shift_right_logical (Int64.mul flags ones) 56 in
     trivia <- trivia + Int64.to_int sum;
@@ -230,16 +229,19 @@ external get32 : Bytes.t -> int -> int32 @@ portable = "%caml_bytes_get32u"
 external set32 : Bytes.t -> int -> int32 -> unit @@ portable
   = "%caml_bytes_set32u"
 
-let field_bytes = 16
+(* Each row shares its end offset with the start of the next row. Reserve
+   one final offset so even the last token can read four words at capacity. *)
+let field_bytes = 12
+let fields_size capacity = (capacity * field_bytes) + 4
 
 (* Offsets below 2^31 fit a 32-bit word; [scan] refuses longer sources. *)
 let[@inline] field tokens index slot =
   Int32.to_int (get32 tokens.fields ((index * field_bytes) + (slot * 4)))
 
 let[@inline] is_end tokens index =
-  if index < 0 || index > tokens.count then
-    invalid_arg "Lex.token: invalid index";
-  index = tokens.count
+  if index < tokens.count && index >= 0 then false
+  else if index = tokens.count then true
+  else invalid_arg "Lex.token: invalid index"
 
 let[@inline] stored_kind tokens index =
   kind_of_code (Char.code (Bytes.unsafe_get tokens.kinds index) land 0x7f)
@@ -248,10 +250,23 @@ let[@zero_alloc] kind tokens index =
   if is_end tokens index then End else stored_kind tokens index
 
 let[@zero_alloc] line tokens index =
-  if is_end tokens index then tokens.line else field tokens index 2
+  if is_end tokens index then tokens.line else field tokens index 1
 
 let[@zero_alloc] column tokens index =
-  if is_end tokens index then tokens.column else field tokens index 3
+  if is_end tokens index then tokens.column else field tokens index 2
+
+let[@inline] range tokens index =
+  let start = field tokens index 0 in
+  let stop = field tokens index 3 in
+  #(start, stop - start)
+
+(* Read two consecutive native-endian int32 fields with one unaligned
+   load. Sign-extend each half just as [field] does for a single word. *)
+let[@inline always] [@zero_alloc strict] field_pair fields base =
+  let pair = get64 fields base in
+  let low = Int32.to_int (Int64.to_int32 pair) in
+  let high = Int64.to_int (Int64.shift_right pair 32) in
+  if Sys.big_endian then #(high, low) else #(low, high)
 
 let[@zero_alloc] token tokens index =
   if is_end tokens index then
@@ -263,12 +278,15 @@ let[@zero_alloc] token tokens index =
        column = tokens.column;
      }
   else
+    let base = index * field_bytes in
+    let #(start, line) = field_pair tokens.fields base in
+    let #(column, stop) = field_pair tokens.fields (base + 8) in
     #{
        kind = stored_kind tokens index;
-       start = field tokens index 0;
-       length = field tokens index 1;
-       line = field tokens index 2;
-       column = field tokens index 3;
+       start;
+       length = stop - start;
+       line;
+       column;
      }
 
 let text tokens index =
@@ -282,7 +300,9 @@ let[@zero_alloc] equal_range tokens start length word =
 
 let[@zero_alloc] matches tokens index word =
   if is_end tokens index then String.length word = 0
-  else equal_range tokens (field tokens index 0) (field tokens index 1) word
+  else
+    let #(start, length) = range tokens index in
+    equal_range tokens start length word
 
 let[@zero_alloc] is_trivia = function
   | Whitespace | Newline | Bom | Line_comment | Block_comment -> true
@@ -367,7 +387,7 @@ let grow tokens =
   let size = min limit (2 * capacity) in
   let kinds = Bytes.create size in
   Bytes.blit tokens.kinds 0 kinds 0 capacity;
-  let fields = Bytes.create (size * field_bytes) in
+  let fields = Bytes.create (fields_size size) in
   Bytes.blit tokens.fields 0 fields 0 (capacity * field_bytes);
   tokens.kinds <- kinds;
   tokens.fields <- fields;
@@ -380,9 +400,8 @@ let[@inline] emit tokens kind start line column =
   let base = index * field_bytes in
   let fields = tokens.fields in
   set32 fields base (Int32.of_int start);
-  set32 fields (base + 4) (Int32.of_int (tokens.position - start));
-  set32 fields (base + 8) (Int32.of_int line);
-  set32 fields (base + 12) (Int32.of_int column);
+  set32 fields (base + 4) (Int32.of_int line);
+  set32 fields (base + 8) (Int32.of_int column);
   tokens.count <- index + 1
 
 let special = function
@@ -939,8 +958,10 @@ let note_leading tokens =
   let index = tokens.count - 1 in
   match stored_kind tokens index with
   | Pragma ->
-      if enables_markup tokens (field tokens index 0) (field tokens index 1)
-      then tokens.markup <- true
+      (* The next boundary is still the live scanner position. *)
+      let start = field tokens index 0 in
+      if enables_markup tokens start (tokens.position - start) then
+        tokens.markup <- true
   | kind -> if not (is_trivia kind) then tokens.leading <- false
 
 let push tokens frame =
@@ -1168,9 +1189,10 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
   let length = Source.length source in
   if length > max_bytes || length > 0x7fff_ffff then
     raise (Resource_exhausted Source_bytes);
-  (* Every concrete token consumes a byte. EOF needs no slot. *)
+  (* Every concrete token consumes a byte. Allow four extra bytes for
+     the end offset, even when all the slots are occupied. *)
   let token_limit =
-    min max_tokens (min length (Sys.max_string_length / field_bytes))
+    min max_tokens (min length ((Sys.max_string_length - 4) / field_bytes))
   in
   let capacity = min 64 token_limit in
   {
@@ -1180,7 +1202,7 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
     max_depth;
     max_diagnostics;
     kinds = Bytes.create capacity;
-    fields = Bytes.create (capacity * field_bytes);
+    fields = Bytes.create (fields_size capacity);
     capacity;
     count = 0;
     position = 0;
@@ -1193,6 +1215,14 @@ let create ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
     frames = [];
     frame_count = 0;
   }
+
+let finish tokens =
+  finish_markup tokens;
+  (* Publish the final boundary only after all tokens have been emitted. *)
+  set32 tokens.fields
+    (tokens.count * field_bytes)
+    (Int32.of_int tokens.position);
+  tokens
 
 let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
   let tokens =
@@ -1211,8 +1241,7 @@ let scan ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source =
     while not (at_end tokens) do
       scan_agda tokens
     done;
-  finish_markup tokens;
-  tokens
+  finish tokens
 
 (* Literal decoding reads a token back after scanning; the scanner only finds
    where a literal ends. *)
@@ -1641,8 +1670,7 @@ let scan_literate ~path ?max_bytes ?max_tokens ?max_depth ?max_diagnostics
       create ?max_bytes ?max_tokens ?max_depth ?max_diagnostics source
     in
     scan_layers tokens classify;
-    finish_markup tokens;
-    tokens
+    finish tokens
   in
   match source_suffix path with
   | Some ".lagda.md" -> literate markdown
