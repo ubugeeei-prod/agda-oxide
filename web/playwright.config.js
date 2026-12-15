@@ -10,7 +10,7 @@ export default defineConfig({
     { name: "site", testMatch: "site/landing_test.js" },
     { name: "docs", testMatch: "docs/browser_test.js" },
     { name: "tutorial", testMatch: "tutorial/browser_test.js" },
-    { name: "playground", testMatch: "playground/browser_test.js" },
+    { name: "playground", testMatch: ["playground/browser_test.js", "playground/phone_test.js"] },
     { name: "editor", testMatch: "editor/browser_test.js" },
     // Without EditContext, WebKit runs the editor's textarea input path.
     {

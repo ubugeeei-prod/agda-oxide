@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Editor viewport split](history/2026_12_15_editor_viewport/README.md) compares eight pairs of Chromium runs with identical final documents. Median typing and scrolling moved by at most 0.10 ms, and scroll p95 increased by 0.35 ms.
+
 [Visiting significant tokens](history/2026_12_15_cursor_trivia/README.md) reduced median parser cursor construction time by 16.24% to 20.24% with unchanged allocation over 2,819 files.
 
 [Two token spelling experiments](history/2026_12_15_lex_spellings/README.md) reduced spelling read time across 2,819 files. The 46-root checks showed higher peak memory with shared strings and no consistent time savings with direct copies.

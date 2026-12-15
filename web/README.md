@@ -305,8 +305,8 @@ and expects a clean check. It checks every other example from the menu,
 filters the menu and moves through it with the keyboard, edits
 a Word64 proof from a false equality to a checked one, types input method
 abbreviations, searches them in the help dialog, switches the inspector's
-tabs, and follows the cursor. It
-checks the page at 320 pixels and exercises the phone toolbar with an
+tabs, follows the cursor and checks the page at 320 pixels.
+The [phone tests](playground/phone_test.js) exercise the toolbar with an
 emulated touchscreen, including checked hovers and a jump into the embedded
 `Agda.Builtin.Nat`. The [iPhone test](playground/iphone_test.js) runs the Wasm checker
 and exercises diagnostics, outline jumps, and Unicode input through WebKit.

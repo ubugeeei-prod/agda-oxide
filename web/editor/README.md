@@ -7,9 +7,10 @@ renders, routes input and talks to the checker:
 
 - [`src/core.ts`](src/core.ts) wraps the compiled module with numbers and
   arrays and cuts files into the chunks the core expects.
-- [`src/view.ts`](src/view.ts) renders only the visible lines, one text node
-  per line, and colours them with the CSS Custom Highlight API. It draws
-  selections and cursors in a separate layer, and takes input through
+- [`src/viewport.ts`](src/viewport.ts) renders only the visible lines, one text
+  node per line, and colours them with the CSS Custom Highlight API. It
+  draws selections and cursors in a separate layer.
+- [`src/view.ts`](src/view.ts) handles input through
   `EditContext` where the browser has it and a hidden textarea elsewhere.
 - [`src/main.ts`](src/main.ts) connects the playground's checker worker
   for diagnostics and semantic tokens. Until the tokens of the current
