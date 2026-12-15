@@ -257,6 +257,22 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             continue_with_type inner type_
         | None, None -> (
             match (binding.type_, binding.names) with
+            | Some annotation, [ name ]
+              when Option.is_some local && Option.is_none shared
+                   && Option.is_some (Session.builtin e "AGDATCMINFERTYPE") ->
+                Core.set_origin e.core name;
+                let body, type_ =
+                  Session.erased_position e true (fun () ->
+                      let body, _ = Expression.check_type e ctx annotation in
+                      (body, Session.eval e ctx body))
+                in
+                let inner =
+                  bind_one ctx (Operators.binder_spelling e name) type_
+                in
+                e.parameter_domains <-
+                  (inner.env, { Core.env = ctx.env; body })
+                  :: e.parameter_domains;
+                continue_with_type inner type_
             | Some _, first :: _ ->
                 let type_ = annotation first in
                 let inner =

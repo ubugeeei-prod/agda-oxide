@@ -15,6 +15,42 @@ let () =
       ]
   in
   let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n" in
+  it
+    "should reflect the written domain of a module variable without reducing \
+     its head" (fun () ->
+      let source hidden index =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; var; arg; unify; inferType; bindTC)
+
+Family : {A : Set} → A → Set
+Family n = Nat
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote Family) (%s ∷ arg _ (var %d []) ∷ [])) hole = unify hole (quoteTerm zero)
+inspect _ hole = unify hole (quoteTerm (suc zero))
+
+macro
+  probe : Term → Term → TC ⊤
+  probe t h = bindTC (inferType t) (λ ty → inspect ty h)
+
+module _ (n : Nat) (x : Family n) where
+  p : probe x ≡ zero
+  p = refl
+|}
+          hidden index
+      in
+      accepts ~bare:true (source "_" 1);
+      rejects ~bare:true (source "_" 0) "!=<";
+      rejects ~bare:true
+        (source "arg _ (def (quote Nat) [])" 1)
+        "unsupported: a metaprogram that inspects a withheld reflection");
   it "should refuse execution of unimplemented TC operations" (fun () ->
       rejects
         (run "solveInstanceConstraints")

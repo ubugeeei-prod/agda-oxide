@@ -1465,6 +1465,7 @@ and telescope_declaration e ctx = function
 
 and module_ e ctx token name params body =
   let mark = Core.meta_count e.Session.core in
+  let domains = e.parameter_domains in
   (* The names a pattern in the telescope binds are known inside the module
      and nowhere else. *)
   let scope = e.scope and exports = e.exports in
@@ -1494,6 +1495,7 @@ and module_ e ctx token name params body =
         | None -> contents
         | Some _ -> Session.declared_section e inner ~prefix:ctx.level contents)
   in
+  e.parameter_domains <- domains;
   e.sealing <- sealing;
   (let own, others =
      List.partition (fun (other, _, _) -> other = key) e.deferred

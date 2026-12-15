@@ -1447,6 +1447,29 @@ let rec run r ctx computation continuations =
             | Core.VCon (id, _) when id = r.kit.meta && not normalising ->
                 (* [inferred] has checked that this is a hole from this run. *)
                 withhold ~inferred_hole:true r ctx type_ sort
+            | Core.VCon (id, [ index; spine ])
+              when id = r.kit.var && (not normalising)
+                   && e.parameter_domains <> [] && r.clause = None
+                   && r.inserted = []
+                   &&
+                   match view r (Core.force_operand e.core spine) with
+                   | Core.VCon (nil, []) -> nil = r.kit.nil
+                   | _ -> false -> (
+                let domain =
+                  let position = natural r (Core.force_operand e.core index) in
+                  Option.bind (variable r ctx position) (fun index ->
+                      let cell = Context.drop index ctx.env in
+                      List.assq_opt cell e.parameter_domains)
+                in
+                let reflect operand =
+                  Quotation.reflect_operand ~domain:true
+                    ~withhold:(fun v ty ->
+                      Session.quote e ctx (withhold r ctx v (lazy ty)))
+                    e ctx r.kit r.token operand sort
+                in
+                match Option.bind domain reflect with
+                | Some term -> Session.eval e ctx term
+                | None -> withhold r ctx type_ sort)
             | _ -> quote_value r ctx ~normalising type_ sort
           in
           proceed r ctx result continuations

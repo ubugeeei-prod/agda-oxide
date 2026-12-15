@@ -545,6 +545,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.nesting = 0;
       Session.auxiliaries = 0;
       Session.quoted_patterns = None;
+      Session.parameter_domains = [];
       Session.with_parents = Session.Ids.create 8;
       Session.point_split = None;
       Session.obligations = [];

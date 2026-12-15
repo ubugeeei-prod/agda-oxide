@@ -871,7 +871,8 @@ let reflect_normal_form e ctx kit value type_ =
    survives. A later field can depend on an earlier one, so instantiate
    the constructor telescope with the actual parameters and field values.
    The reflected parameters themselves remain [unknown], as in [reflect]. *)
-let reflect_fields e ctx kit token ~withhold source type_ =
+let reflect_fields e (ctx : Context.t) kit token ~withhold ~domain source type_
+    =
   let core = e.Session.core in
   let exception Unavailable in
   let rec field source expected =
@@ -904,20 +905,6 @@ let reflect_fields e ctx kit token ~withhold source type_ =
                         (Core.instantiate core next value)
                         values acc
                   | _ -> raise Unavailable
-              and arguments type_ fields acc =
-                match fields with
-                | [] -> List.rev acc
-                | term :: rest -> (
-                    match Core.force core type_ with
-                    | Core.VPi (binder, domain, next)
-                      when not binder.Core.irrelevant ->
-                        let body = field term domain in
-                        let value = Core.eval core ctx.Context.env term in
-                        arguments
-                          (Core.instantiate core next value)
-                          rest
-                          (arg kit binder body :: acc)
-                    | _ -> raise Unavailable)
               in
               let args =
                 parameters 0 (Core.global core id).Core.type_value
@@ -948,12 +935,43 @@ let reflect_fields e ctx kit token ~withhold source type_ =
     in
     Core.restore_depth core depth;
     result
+  and arguments type_ fields acc =
+    match fields with
+    | [] -> List.rev acc
+    | term :: rest -> (
+        match Core.force core type_ with
+        | Core.VPi (binder, domain, next) when not binder.Core.irrelevant ->
+            let body = field term domain in
+            let value = Core.eval core ctx.Context.env term in
+            arguments
+              (Core.instantiate core next value)
+              rest
+              (arg kit binder body :: acc)
+        | _ -> raise Unavailable)
   in
   match Core.spine_view [] source with
   | Core.Con _, _ -> ( try Some (field source type_) with Unavailable -> None)
+  | Core.Def id, args
+    when domain && id <> Core.erased
+         && free_parameters e kit id = 0
+         && (not (Session.Ids.mem e.session.let_values id))
+         && (not (Session.Ids.mem e.session.fields id))
+         && (not
+               (String.starts_with ~prefix:"λ-"
+                  (Core.short_name (Core.global core id).Core.name)))
+         && Some id <> Session.builtin e "PATHAPPLY" -> (
+      (* Implicit arguments solved without syntax remain opaque. The
+         checked domain still records the unreduced head and its spine. *)
+      try
+        let args = arguments (Core.global core id).Core.type_value args [] in
+        Some
+          (construct kit.def
+             [ Core.Lit (Core.Name (Core.Defined_name id)); list kit args ])
+      with Unavailable -> None)
   | _ -> None
 
-let reflect_operand ~withhold e ctx kit token (operand : Core.closure) type_ =
+let reflect_operand ?(domain = false) ~withhold e ctx kit token
+    (operand : Core.closure) type_ =
   let core = e.Session.core in
   let exception Unavailable in
   let rec cell index env =
@@ -1015,7 +1033,8 @@ let reflect_operand ~withhold e ctx kit token (operand : Core.closure) type_ =
         when String.starts_with ~prefix:"unsupported:"
                diagnostic.Session.message
         ->
-          reflect_fields e ctx kit token ~withhold body (Lazy.force type_)
+          reflect_fields e ctx kit token ~withhold ~domain body
+            (Lazy.force type_)
       with
       | Unavailable -> None
       | Session.Error diagnostic

@@ -769,6 +769,9 @@ type state = {
   (* Keep source order and binder names only while checking a quoteTerm.
      Case trees retain the checked bodies but erase this syntax. *)
   mutable quoted_patterns : arg_pattern list list Ids.t option;
+  (* Preserve the unreduced checked domain of module variables for
+     inferType. A refined context no longer has the same binding cell. *)
+  mutable parameter_domains : (Core.operand list * Core.closure) list;
   with_parents : int Ids.t;
   mutable point_split : point_split option;
   mutable obligations : obligation list;
