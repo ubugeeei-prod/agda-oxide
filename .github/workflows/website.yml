@@ -65,7 +65,19 @@ jobs:
           test ! -d ~/.agx_opam/_opam || ln -s ~/.agx_opam/_opam _opam
       - name: Prepare the pinned OxCaml switch
         run: nix run .#x -- setup
+      - uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c # v1.8.0
+        with:
+          key: agx-cargo-registry-v1-${{ runner.arch }}-${{ hashFiles('lib/cranelift/Cargo.toml', 'lib/cranelift/Cargo.lock') }}
+          path: ~/.cargo/registry
+          commit: if-missing
+      - uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c # v1.8.0
+        with:
+          key: agx-cranelift-v1-${{ runner.arch }}-${{ hashFiles('lib/cranelift/Cargo.toml', 'lib/cranelift/Cargo.lock', 'flake.nix', 'flake.lock') }}
+          path: .tools/cranelift
+          commit: if-missing
       - name: Install Wasm_of_ocaml and generate the web inputs
+        env:
+          AGX_CARGO_TARGET_DIR: ${{ github.workspace }}/.tools/cranelift
         run: |
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c wasm-opt --version
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --no-depexts "$WASM_OF_OCAML_PACKAGE"
