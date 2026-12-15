@@ -361,6 +361,26 @@ f n r = let open Applied.|}
       accepts ~bare:true (source ^ "M.R r in a\n");
       rejects ~bare:true (source ^ "S n in a\n") "Nat !=< R";
       rejects ~bare:true (source ^ "S r r in a\n") "not a function type");
+  it "should preserve a pending instance on a re-exported record module"
+    (fun () ->
+      let source instances =
+        {|{-# OPTIONS --safe --without-K #-}
+module Partial where
+open import Agda.Builtin.Nat using (Nat; zero)
+module Wrapper (A : Set) {{z : Nat}} where
+  module M (n : Nat) where
+    record R : Set where
+      field a : A
+  open M public using (module R)
+module Applied = Wrapper Nat
+|}
+        ^ instances
+        ^ {|f : ∀ n → Applied.M.R {{zero}} n → Nat
+f n r = let open Applied.R r in a
+|}
+      in
+      accepts ~bare:true (source "instance\n  z : Nat\n  z = zero\n");
+      rejects ~bare:true (source "") "No instance of type Nat");
   it "should pass on the submodules of an applied module it re-exports"
     (fun () ->
       (* What the record module of an applied module still takes are its own

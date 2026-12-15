@@ -644,9 +644,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         and shared owner depth name = function
           | Session.Global { id; prefix; parameters; reexported = true } as
             original
-            when depth > 0 && remaining = 0 && parameters = supplied -> (
+            when depth > 0 && parameters = count -> (
               match Copies.record_parameters e owner id with
-              | Some arity when arity > prefix + supplied ->
+              | Some arity when arity > prefix + count ->
                   entity depth name
                     (Session.global_entity id prefix (arity - prefix))
               | _ -> entity depth name original)

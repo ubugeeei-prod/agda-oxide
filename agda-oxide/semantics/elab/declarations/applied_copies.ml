@@ -35,8 +35,8 @@ let parameters (contents : Session.entity Scope.t) =
   search contents None
 
 (* A public open keeps a foreign record's arguments out of the enclosing
-   module's telescope. Once its lexical prefix has been supplied, the
-   record module still takes its own parameters through the receiver.
+   module's telescope. Restore them after the enclosing parameters,
+   including any that a partial application still has to supply.
    Restrict this to fields in the declaring record module. Opening a
    single field into some other module does not parameterize that module. *)
 let record_parameters e (scope : Session.entity Scope.t) member =
