@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pattern lambda instances](history/2026_12_16_pattern_lambda_instances/README.md) verifies instance search in Agda Core Converter.
+
 [Kitcat pairs](history/2026_12_16_kitcat_pairs/README.md) checks Sigma imports, unary display aliases and constructor guards.
 
 [Solved type universes](history/2026_12_16_solution_universes/README.md) verifies three more agda-unimath modules with joined levels.
