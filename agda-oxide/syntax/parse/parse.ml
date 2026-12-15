@@ -429,10 +429,13 @@ and module_ cursor first ~opened =
     }
   else (
     if opened then Cursor.fail cursor "expected a module application";
-    if not (Cursor.accept_keyword cursor "where") then
-      Cursor.fail cursor "expected module where";
-    let body = Cursor.block cursor declaration in
+    let body = module_body cursor in
     { token = first; decl = Module { erasure; name; params; body } })
+
+and module_body cursor =
+  if not (Cursor.accept_keyword cursor "where") then
+    Cursor.fail cursor "expected module where";
+  Cursor.block cursor declaration
 
 and fixity cursor first associativity =
   ignore (Cursor.take cursor);
@@ -500,16 +503,14 @@ and where_block cursor =
       else Cursor.block cursor declaration
     in
     Some (Local_where declarations)
-  else if Cursor.keyword cursor "module" then (
+  else if Cursor.keyword cursor "module" then
     let module_token = Cursor.take cursor in
     let module_name =
       if Cursor.accept cursor Lex.Underscore then None
       else Some (Cursor.name cursor)
     in
-    if not (Cursor.accept_keyword cursor "where") then
-      Cursor.fail cursor "expected module where";
-    let body = Cursor.block cursor declaration in
-    Some (Named_where { module_name; module_token; body }))
+    let body = module_body cursor in
+    Some (Named_where { module_name; module_token; body })
   else None
 
 and declaration cursor = declaration_in ~interleaved:false cursor

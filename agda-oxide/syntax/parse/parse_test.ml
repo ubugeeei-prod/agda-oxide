@@ -146,6 +146,17 @@ two = Set
           equal_int ~expected:(Lex.count tokens) token;
           equal_string ~expected:"expected module where" message
       | _ -> fail "accepted a truncated module");
+  it "should locate errors in nested and clause-local module bodies" (fun () ->
+      List.iter
+        (fun prefix ->
+          rejects_at prefix 9 "expected module where";
+          rejects_at (prefix ^ "\nwhere\ng = y") 10 "expected module where";
+          rejects_at
+            (prefix ^ " where\n  x = )\ng = z")
+            17 "expected an expression")
+        [ "module Root where\nmodule M"; "f = x module M" ];
+      rejects_at "module Root where\nopen module M where" 12
+        "expected a module application");
   it "should close empty blocks before the next sibling" (fun () ->
       match declarations "data Empty : Set where\nx : Set₁\nx = Set\n" with
       | [ { decl = Parse.Data { constructors = Some []; _ }; _ }; _; _ ] -> ()
