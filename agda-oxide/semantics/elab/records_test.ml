@@ -893,6 +893,27 @@ h : Holder ℕ 3
 h = record { get = 3 ; same = refl }
 |};
       rejects "record Loose a : Set₁ where\n  field\n    x : Set\n" "unsolved");
+  it "should infer an open parameter sort from a field bounded by Set"
+    (fun () ->
+      let box sort =
+        Printf.sprintf "record Box A : %s where\n  field value : A\n" sort
+      in
+      accepts
+        (box "Set"
+       ^ {|
+record Relation A (_≈_ : A → A → Set) : Set where
+  field reflexive : ∀ {x : A} → x ≈ x
+
+boxed : Box ℕ
+boxed = record { value = 2 }
+
+value : Box.value boxed ≡ 2
+value = refl
+|}
+        );
+      rejects (box "Set₁") "unsolved metavariable";
+      rejects ~options:"{-# OPTIONS --prop #-}\n" (box "Set")
+        "unsolved metavariable");
   it "should ensure that the constructor is not in scope inside its record"
     (fun () ->
       rejects

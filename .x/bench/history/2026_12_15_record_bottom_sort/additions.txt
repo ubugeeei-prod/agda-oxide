@@ -1,0 +1,6 @@
+.x/fixtures/git/algebraic_graphs/src/Algebra/Dioid.agda
+.x/fixtures/git/algebraic_graphs/src/Algebra/Dioid/Bool.agda
+.x/fixtures/git/algebraic_graphs/src/Algebra/Dioid/Bool/Theorems.agda
+.x/fixtures/git/algebraic_graphs/src/Algebra/LabelledGraph.agda
+.x/fixtures/git/algebraic_graphs/src/Algebra/LabelledGraph/Reasoning.agda
+.x/fixtures/git/algebraic_graphs/src/Algebra/LabelledGraph/Theorems.agda

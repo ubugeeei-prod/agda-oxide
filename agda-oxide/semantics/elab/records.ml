@@ -146,6 +146,13 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       e.fixities <-
         Session.Names.fold Session.Names.add record_fixities outer_fixities;
       let sort = Datatypes.data_sort e inner id in
+      (* With Prop disabled, [Set] is the bottom ordinary sort. Agda's
+         [leqSort] compares an open sort to it by equality. *)
+      let fixes_open_sort =
+        match sort with
+        | Core.VUniverse (Core.VLevel (0, [])) -> not (Options.prop e.options)
+        | _ -> false
+      in
       let constructor_info = ref None in
       let eta = ref None in
       let pattern = ref false in
@@ -302,7 +309,9 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                              the field's type, so the check may solve
                              levels. *)
                           Core.solve_sort_leq
-                            ~open_sort:(Sizes.open_sort_level e ~first:mark)
+                            ~open_sort:(fun meta ->
+                              (not fixes_open_sort)
+                              && Sizes.open_sort_level e ~first:mark meta)
                             e.core !fielded.Context.level field_sort sort;
                           Metas.finish_declaration e mark;
                           let spelling = Session.text e field_name in
