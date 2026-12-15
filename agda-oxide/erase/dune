@@ -1,7 +1,8 @@
 (library
  (name erase)
  (public_name agx-erase)
- (modules erase)
+ (modules erase erase_classify erase_ir erase_terms)
+ (private_modules erase_classify erase_ir erase_terms)
  (modes native)
  (libraries
   agx-natural
@@ -14,9 +15,14 @@
 
 (test
  (name erase_test)
- (modules erase_test)
+ (modules
+  erase_test
+  erase_support_test
+  erase_classify_test
+  erase_ir_test
+  erase_terms_test)
  (libraries agx-erase agx-semantics.check agx-text-source agx-test))
 
 (install
  (section lib)
- (files erase.agda))
+ (files erase.agda erase_classify.agda erase_ir.agda erase_terms.agda))
