@@ -1,3 +1,6 @@
+module JsEmit = Js_emit
+module WasmEmit = Wasm_emit
+
 let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 (* Each closed value the Wasm module computes is read back through its
@@ -11,8 +14,8 @@ let rec value_term checked (value : Term.value) =
       match Check.Hir.compiled_definition checked id with
       | _, Term.Constructor info when info.fields = List.length fields ->
           List.fold_left
-            (fun acc field ->
-              match (acc, value_term checked field.Term.operand_raw) with
+            (fun acc (field : Term.operand) ->
+              match (acc, value_term checked field.operand_raw) with
               | Some fn, Some argument -> Some (Term.App (fn, argument))
               | _ -> None)
             (Some (Term.Con id)) (List.rev fields)
@@ -121,7 +124,7 @@ let prepare ?foreign source =
 (* Lower, lift and emit a module, then run every closed value under Node. *)
 let run ?strings source =
   let checked, program = prepare source in
-  let names = Js_emit.export_names program in
+  let names = JsEmit.export_names program in
   let constants =
     List.filter_map
       (fun (export : Erase.export) ->
@@ -146,11 +149,11 @@ let run ?strings source =
             | None -> fail (name ^ ": not a first-order value")
             | Some term -> (
                 match Erase.closed_value checked term with
-                | Ok literal -> (name, Js_emit.expression literal)
+                | Ok literal -> (name, JsEmit.expression literal)
                 | Error message -> fail message)))
       constants
   in
-  match Wasm_emit.emit ?strings ~exports:constants program with
+  match WasmEmit.emit ?strings ~exports:constants program with
   | Error message -> Error message
   | Ok output ->
       Ok
@@ -226,7 +229,7 @@ let () =
       | Error message -> fail message
     in
     let _, program = prepare ~foreign source in
-    Wasm_emit.emit ~names ~mark_cli_artifact ~exports:[] program
+    WasmEmit.emit ~names ~mark_cli_artifact ~exports:[] program
   in
   Builder_test.check ();
   Assembly_test.check emit;
@@ -243,7 +246,7 @@ let () =
               assert_eq
                 ~expected:(List.map (fun name -> name ^ "\tok") expected)
                 lines)
-        [ Wasm_emit.Js_strings; Wasm_emit.Owned_strings ]
+        [ WasmEmit.Js_strings; WasmEmit.Owned_strings ]
   in
   Strings_test.check compare;
   Limbs_test.check compare;
@@ -457,7 +460,7 @@ let () =
       if not (Lazy.force node_available) then
         print_endline "node is not available; skipping the run"
       else
-        match run ~strings:Wasm_emit.Owned_strings text_source with
+        match run ~strings:WasmEmit.Owned_strings text_source with
         | Error message -> fail message
         | Ok lines ->
             assert_eq
@@ -570,4 +573,4 @@ let () =
                 assert_eq
                   ~expected:(List.map (fun name -> name ^ "\tok") natural_cases)
                   lines)
-          [ Wasm_emit.Js_strings; Wasm_emit.Owned_strings ])
+          [ WasmEmit.Js_strings; WasmEmit.Owned_strings ])

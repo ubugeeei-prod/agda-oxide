@@ -1,10 +1,12 @@
+module Support = Erase_support_test
+
 let describe = Test.describe
 let assert_eq, fail = Test.(assert_eq, fail)
 
 let run () =
   describe "Erase" @@ fun it ->
   let checked, lower, refused, header =
-    Erase_support_test.(checked, lower, refused, header)
+    Support.(checked, lower, refused, header)
   in
   it "should refuse a postulate without a binding and accept one with it"
     (fun () ->
@@ -14,9 +16,9 @@ let run () =
       assert_eq
         ~expected:"the postulate sample.shout has no {-# COMPILE JS #-} binding"
         (refused source);
-      let foreign =
+      let foreign : Erase.foreign =
         {
-          Erase.bindings = [ { agda_name = "sample.shout"; code = "n => n" } ];
+          bindings = [ { agda_name = "sample.shout"; code = "n => n" } ];
           blocks = [];
         }
       in
@@ -24,9 +26,9 @@ let run () =
         (Erase.trusted (lower ~foreign source)));
   it "should refuse a binding that would replace a checked definition"
     (fun () ->
-      let foreign =
+      let foreign : Erase.foreign =
         {
-          Erase.bindings = [ { agda_name = "sample.one"; code = "2n" } ];
+          bindings = [ { agda_name = "sample.one"; code = "2n" } ];
           blocks = [];
         }
       in

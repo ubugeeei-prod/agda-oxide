@@ -236,7 +236,7 @@ let pointfree_telescope ctx type_ tree =
                 let binder =
                   {
                     binder with
-                    Term.tactic = None;
+                    tactic = None;
                     transport_levels = Term.Unknown_levels;
                   }
                 in

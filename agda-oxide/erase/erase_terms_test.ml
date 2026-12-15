@@ -1,11 +1,11 @@
+module Support = Erase_support_test
+
 let describe = Test.describe
 let assert_eq, require, fail = Test.(assert_eq, require, fail)
 
 let run () =
   describe "erased term lowering" @@ fun it ->
-  let lower, definition, header =
-    Erase_support_test.(lower, definition, header)
-  in
+  let lower, definition, header = Support.(lower, definition, header) in
   it "should keep a natural split with its datatype and bind the predecessor"
     (fun () ->
       let program =
@@ -100,7 +100,8 @@ let run () =
               Erase.Local _,
               written )) ->
           (* The type argument is the first of if_then_else_'s four. *)
-          assert_eq
-            ~expected:{ Erase.condition = 1; if_true = 2; if_false = 3 }
-            written
+          let expected : Erase.written =
+            { condition = 1; if_true = 2; if_false = 3 }
+          in
+          assert_eq ~expected written
       | _ -> fail "expected a lazy conditional")

@@ -1,3 +1,6 @@
+module JsEmit = Js_emit
+module WasmEmit = Wasm_emit
+
 let assert_eq, fail = Test.(assert_eq, fail)
 
 (* Compare every closed first-order top-level definition of each module with
@@ -18,8 +21,8 @@ let rec value_term checked (value : Term.value) =
       match Check.Hir.compiled_definition checked id with
       | _, Term.Constructor info when info.fields = List.length fields ->
           List.fold_left
-            (fun acc field ->
-              match (acc, value_term checked field.Term.operand_raw) with
+            (fun acc (field : Term.operand) ->
+              match (acc, value_term checked field.operand_raw) with
               | Some fn, Some argument -> Some (Term.App (fn, argument))
               | _ -> None)
             (Some (Term.Con id)) (List.rev fields)
@@ -31,7 +34,7 @@ let rec value_term checked (value : Term.value) =
    consumes: both must agree with the evaluator. *)
 type compiled = {
   module_texts : string list;
-  wasm : (Wasm_emit.output * Wasm_emit.output, string) result;
+  wasm : (WasmEmit.output * WasmEmit.output, string) result;
       (** The lifted program as Wasm GC modules exporting its constants, with
           JavaScript strings and with owned strings. *)
   refused : (string * string) list;
@@ -61,7 +64,7 @@ let compile checked ~module_name =
   match Erase.lower ~roots:accepted checked ~module_name with
   | Error message -> fail ("combined roots refused: " ^ message)
   | Ok program ->
-      let exported = Js_emit.export_names program in
+      let exported = JsEmit.export_names program in
       let expected =
         List.filter_map
           (fun (export : Erase.export) ->
@@ -90,7 +93,7 @@ let compile checked ~module_name =
                             (* Export names are identifiers: no escapes. *)
                             Some
                               (Printf.sprintf "  [\"%s\", () => (%s)],\n" name
-                                 (Js_emit.expression literal))))))
+                                 (JsEmit.expression literal))))))
           (Erase.exports program)
       in
       let compared = List.length expected in
@@ -113,18 +116,18 @@ let compile checked ~module_name =
       {
         module_texts =
           [
-            (Js_emit.emit ~module_name program).javascript ^ expected;
+            (JsEmit.emit ~module_name program).javascript ^ expected;
             (* Every lifted definition stays a definition, as native code
                sees it. *)
-            (Js_emit.emit ~inline:false ~module_name (Erase.lift program))
+            (JsEmit.emit ~inline:false ~module_name (Erase.lift program))
               .javascript ^ expected;
           ];
         wasm =
           (let lifted = Erase.lift program in
            match
-             ( Wasm_emit.emit ~names:true ~exports:constants lifted,
-               Wasm_emit.emit ~strings:Wasm_emit.Owned_strings
-                 ~exports:constants lifted )
+             ( WasmEmit.emit ~names:true ~exports:constants lifted,
+               WasmEmit.emit ~strings:WasmEmit.Owned_strings ~exports:constants
+                 lifted )
            with
            | Ok js, Ok owned -> Ok (js, owned)
            | Error message, _ | _, Error message -> Error message);
@@ -238,7 +241,7 @@ let run_modules ?(timeout = 600.) ?wasm modules =
             file)
           modules
       in
-      let write name (output : Wasm_emit.output) =
+      let write name (output : WasmEmit.output) =
         let file = Filename.concat directory name in
         Exec.write_file file output.bytes;
         let quote text =

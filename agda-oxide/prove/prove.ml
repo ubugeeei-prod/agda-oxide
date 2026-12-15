@@ -46,7 +46,7 @@ let rec synthesize remaining goal =
             (fun body ->
               Term.Lam
                 ( {
-                    Term.name;
+                    name;
                     visibility;
                     irrelevant = false;
                     erased = false;

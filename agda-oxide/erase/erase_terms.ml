@@ -81,7 +81,7 @@ and project ctx value field projection =
       | type_, _ -> (
           let rec record_of = function
             | Term.Pi (binder, domain, codomain) ->
-                if binder.Term.visibility = Term.Explicit then head domain
+                if binder.visibility = Term.Explicit then head domain
                 else record_of codomain
             | _ -> None
           and head = function
@@ -99,7 +99,7 @@ and project ctx value field projection =
         | type_, _ -> (
             let rec record_of = function
               | Term.Pi (binder, domain, codomain) ->
-                  if binder.Term.visibility = Term.Explicit then head domain
+                  if binder.visibility = Term.Explicit then head domain
                   else record_of codomain
               | _ -> None
             and head = function
@@ -131,8 +131,8 @@ and global ctx id args =
     when List.length args >= arity ->
       let nth index = (List.nth args index) () in
       let condition = nth scrutinee in
-      let written =
-        { Ir.condition = scrutinee; if_true = on_true; if_false = on_false }
+      let written : Ir.written =
+        { condition = scrutinee; if_true = on_true; if_false = on_false }
       in
       let chosen = Ir.If (condition, nth on_true, nth on_false, written) in
       apply_rest chosen (List.filteri (fun index _ -> index >= arity) args)

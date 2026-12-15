@@ -1,11 +1,11 @@
+module Support = Erase_support_test
+
 let describe = Test.describe
 let assert_eq, require, fail = Test.(assert_eq, require, fail)
 
 let run () =
   describe "erased argument classification" @@ fun it ->
-  let lower, definition, header =
-    Erase_support_test.(lower, definition, header)
-  in
+  let lower, definition, header = Support.(lower, definition, header) in
   it "should drop type arguments from definitions and calls" (fun () ->
       let program =
         lower

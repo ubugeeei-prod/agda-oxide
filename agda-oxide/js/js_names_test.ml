@@ -1,10 +1,13 @@
+module Emit = Js_emit
+module RuntimeTest = Js_runtime_test
+
 let equal_string = Test.equal_string
 
 let register it =
   it "should escape reserved and non-identifier names deterministically"
     (fun () ->
       List.iter
-        (fun (name, expected) -> equal_string ~expected (Js_emit.mangle name))
+        (fun (name, expected) -> equal_string ~expected (Emit.mangle name))
         [
           ("", "$");
           ("class", "class$");
@@ -25,7 +28,7 @@ a_b = 2
 |}
       in
       let checked =
-        match Js_runtime_test.check "collision.agda" source with
+        match RuntimeTest.check "collision.agda" source with
         | Ok checked -> checked
         | Error message -> Test.fail message
       in
@@ -36,4 +39,4 @@ a_b = 2
       in
       Test.assert_eq
         ~expected:[ ("a_b", "a-b"); ("a_b$1", "a_b") ]
-        (Js_emit.export_names program))
+        (Emit.export_names program))

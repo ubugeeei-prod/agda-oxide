@@ -1,7 +1,9 @@
+module RuntimeTest = Js_runtime_test
+
 let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 let check, compile, node_available, run_modules =
-  Js_runtime_test.(check, compile, node_available, run_modules)
+  RuntimeTest.(check, compile, node_available, run_modules)
 
 (* One module of the inventory: [verify javascript-rules] generates a run per
    playground example and owned fixture. A module that does not check is
@@ -587,6 +589,6 @@ measured = size-of (primStringToList "héllo 𝔸gda") 0
                     | _ -> fail (String.concat " " line))
                   lines
             | _ -> fail "two modules");
-      Js_runtime_test.register it;
+      RuntimeTest.register it;
       Js_names_test.register it
   | _ -> fail "expected sample AG2O FFI_JS WEBIDL, or case PATH GROUP/NAME"

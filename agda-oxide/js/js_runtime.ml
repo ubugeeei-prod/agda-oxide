@@ -163,10 +163,11 @@ let natural_literal digits =
   else digits ^ "n"
 
 let literal (value : Erase.literal) =
+  let module Names = Js_names in
   match value with
   | Erase.Natural digits -> natural_literal digits
-  | Erase.Text text -> Js_names.string_literal text
-  | Erase.Character scalar -> Js_names.character_literal scalar
-  | Erase.Float x -> Js_names.float_literal x
+  | Erase.Text text -> Names.string_literal text
+  | Erase.Character scalar -> Names.character_literal scalar
+  | Erase.Float x -> Names.float_literal x
   | Erase.Word digits -> digits ^ "n"
   | Erase.Boolean b -> if b then "true" else "false"

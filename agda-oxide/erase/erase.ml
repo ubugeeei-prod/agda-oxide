@@ -1,7 +1,6 @@
 include Erase_ir
 module Classification = Erase_classify
-
-let lower_definition = Erase_terms.lower_definition
+module Terms = Erase_terms
 
 let refuse, name, definition, short_name =
   Classification.(refuse, name, definition, short_name)
@@ -125,7 +124,7 @@ let generic_parameters ctx data =
         let generic =
           if ends_in_sort domain then
             Some
-              (if binder.Term.name = "" || binder.name = "_" then
+              (if binder.name = "" || binder.name = "_" then
                  "T" ^ string_of_int index
                else binder.name)
           else None
@@ -218,7 +217,7 @@ let export_type ctx ~arity ~mask type_ =
           if mask.(index) then
             let ty =
               if ends_in_sort domain then
-                Ty_variable (generic_name used binder.Term.name)
+                Ty_variable (generic_name used binder.name)
               else Ty_unknown
             in
             walk (index + 1) (ty :: env) params codomain
@@ -340,7 +339,7 @@ let top_level_names checked ~module_name =
 
 let closed_value checked term =
   let ctx = context checked no_foreign in
-  match Erase_terms.lower ctx [] term with
+  match Terms.lower ctx [] term with
   | value ->
       if ctx.queue = [] then Ok value else Error "the value calls a definition"
   | exception Classification.Refuse message -> Error message
@@ -426,7 +425,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
       | id :: rest ->
           ctx.queue <- rest;
           if not (Hashtbl.mem lowered id) then
-            Hashtbl.replace lowered id (lower_definition ctx id);
+            Hashtbl.replace lowered id (Terms.lower_definition ctx id);
           drain ()
     in
     drain ();

@@ -1,12 +1,12 @@
+module Names = Js_names
+module Runtime = Js_runtime
+
 type output = { javascript : string; declarations : string }
 
 let mangle, export_names, generated_header =
-  Js_names.(mangle, export_names, generated_header)
+  Names.(mangle, export_names, generated_header)
 
-let string_literal, property, access =
-  Js_names.(string_literal, property, access)
-
-let literal = Js_runtime.literal
+let string_literal, property, access = Names.(string_literal, property, access)
 
 (* {1 Expressions} *)
 
@@ -37,7 +37,7 @@ let rec expr names (e : Erase.expr) =
   match e with
   | Erase.Local index -> local index
   | Erase.Erased -> "$E"
-  | Erase.Literal value -> literal value
+  | Erase.Literal value -> Runtime.literal value
   | Erase.Constant id -> global names id ^ "()"
   | Erase.Call (id, args) when Hashtbl.mem names.inline id -> (
       let bound, body = Hashtbl.find names.inline id in
@@ -307,7 +307,7 @@ let rec stmt names buffer indent (s : Erase.stmt) =
         (fun i (value, body) ->
           line
             ((if i = 0 then "if (" else "} else if (")
-            ^ local scrutinee ^ " === " ^ literal value ^ ") {");
+            ^ local scrutinee ^ " === " ^ Runtime.literal value ^ ") {");
           block (indent ^ "  ") body)
         arms;
       if arms = [] then block indent default
@@ -456,7 +456,7 @@ let inlined program =
   table
 
 let emit ?(inline = true) ~module_name program =
-  let globals, exports = Js_names.name_tables program in
+  let globals, exports = Names.name_tables program in
   let names =
     {
       globals;
@@ -568,10 +568,10 @@ let emit ?(inline = true) ~module_name program =
   | [] -> add "// Trusted foreign bindings: none.\n"
   | trusted ->
       add ("// Trusted foreign bindings: " ^ String.concat ", " trusted ^ ".\n"));
-  add Js_runtime.runtime;
+  add Runtime.runtime;
   if names.text then (
-    add (Lazy.force Js_runtime.unicode_tables);
-    add Js_runtime.text_runtime);
+    add (Lazy.force Runtime.unicode_tables);
+    add Runtime.text_runtime);
   List.iter (fun block -> add (block ^ "\n")) (Erase.blocks program);
   Hashtbl.fold (fun tag () acc -> tag :: acc) names.nullary []
   |> List.sort compare
@@ -604,7 +604,7 @@ let emit ?(inline = true) ~module_name program =
       ^ " };\n");
   {
     javascript = Buffer.contents output;
-    declarations = Js_names.declarations ~module_name program;
+    declarations = Names.declarations ~module_name program;
   }
 
 let expression value =
