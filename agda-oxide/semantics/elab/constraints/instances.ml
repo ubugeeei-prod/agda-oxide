@@ -145,12 +145,12 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let backtracking = Options.backtracking_instance_search e.options in
   let blocked = pending_blockers e in
   let check candidate =
-    if not backtracking then check ~blocked e ctx candidate goal
+    if not backtracking then check ~bound ~blocked e ctx candidate goal
     else
       (* What the searches for arguments record is undone with the trial. *)
       let obligations = e.obligations and instances = e.instance_obligations in
       Fun.protect
-        (fun () -> check ~arguments ~blocked e ctx candidate goal)
+        (fun () -> check ~bound ~arguments ~blocked e ctx candidate goal)
         ~finally:(fun () ->
           e.obligations <- obligations;
           e.instance_obligations <- instances)

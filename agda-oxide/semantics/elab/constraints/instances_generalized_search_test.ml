@@ -2,6 +2,46 @@ let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 let classes = Instances_class_sources_test.classes
 
 let register it =
+  it "should retry a level join once the carrier determines both levels"
+    (fun () ->
+      let source instances =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+data Empty {a : Level} : Set a where
+record Wild (a b : Level) : Set (lsuc (a ⊔ b)) where
+  field carrier : Set a
+record Obj {a b} (A : Set a) (B : Set b) : Set (a ⊔ lsuc b) where
+  field get : A → B
+open Obj ⦃ ... ⦄ using (get)
+instance
+|}
+        ^ instances
+        ^ {|variable
+  a b : Level
+use : (P : Wild a b) → get P → get P
+use P x = x
+|}
+      in
+      let separate =
+        {|  inst : ∀ {a b} → Obj (Wild a b) (Set a)
+  get ⦃ inst ⦄ = Wild.carrier
+|}
+      in
+      accepts (source separate);
+      rejects
+        (source
+           {|  inst : ∀ {a} → Obj (Wild a a) (Set a)
+  get ⦃ inst ⦄ = Wild.carrier
+|})
+        "No instance";
+      rejects
+        (source
+           (separate
+          ^ {|  other : ∀ {a b} → Obj (Wild a b) (Set a)
+  get ⦃ other ⦄ _ = Empty
+|}
+           ))
+        "candidates inst, other");
   it "should settle a constructor and its premise with a bound carrier"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

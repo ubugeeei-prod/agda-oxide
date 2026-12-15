@@ -231,10 +231,30 @@ let reject_escaping_index e level first before =
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
 
+(* The initial level join of a class can wait for the parameters of
+   a later argument. Once those parameters have been solved, retry only
+   this candidate's equations. When generalization has already bound
+   the goal, an unresolved trial would be discarded by [choose]. *)
+let settle_bound_trial st before =
+  let[@tail_mod_cons] rec added equations =
+    if equations == before then []
+    else
+      match equations with
+      | q :: rest ->
+          Term.tick st;
+          q :: added rest
+      | [] -> raise Term.Mismatch
+  in
+  if before <> [] then st.Term.postponed <- added st.postponed;
+  match Unify.retry st with
+  | None when st.postponed = [] -> st.postponed <- before
+  | _ -> raise Term.Mismatch
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
+let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
+    goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -243,10 +263,12 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
         let term, result, instances =
           instantiate e ctx ~fresh:(raw_meta e ctx) candidate
         in
-        let before = e.core.postponed in
+        let before = e.core.postponed and solved = e.core.solved in
         Unify.equate e.core ctx.Context.level result goal;
         if e.core.postponed != before then
           reject_escaping_index e ctx.level first before;
+        if bound && e.core.postponed != before && e.core.solved <> solved then
+          settle_bound_trial e.core before;
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
