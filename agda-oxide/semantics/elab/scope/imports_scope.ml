@@ -326,7 +326,7 @@ let bind_file e file path ~opened ~renamed ~exported selected =
 (* Bring the names of an opened module into scope. What is opened [public]
    becomes the module's own, so there a name that the module already exports
    as something else is declared twice. *)
-let merge_scope e token ~public (contents : Session.entity Scope.t) =
+let merge_names e token ~public (contents : Session.entity Scope.t) =
   let add scope name (entry : Session.entity Scope.entry) =
     Scope.add scope name
       (match Scope.find scope name with
@@ -344,9 +344,24 @@ let merge_scope e token ~public (contents : Session.entity Scope.t) =
               ^ ": the module already exports that name")
          | _ -> ());
       e.scope <- add e.scope name entry;
-      if public then e.exports <- add e.exports name entry);
+      if public then e.exports <- add e.exports name entry)
+
+let merge_scope e token ~public contents =
+  merge_names e token ~public contents;
   Scope.fold_modules contents () (fun name inner () ->
       bind_module e ~public name inner)
+
+(* A re-export must not specialize an unrelated module's parameters.
+   In the local scope the same submodule is still directly applicable,
+   for example [open M public using (module R)] followed by [open R r]. *)
+let reexport e token ~from contents =
+  let exported = foreign ~from contents in
+  merge_names e token ~public:true exported;
+  Scope.fold_modules contents () (fun name inner () ->
+      bind_module e ~public:false name inner);
+  Scope.fold_modules exported () (fun name inner () ->
+      e.exports <-
+        Scope.join_module ~merge:(same_binding e) e.exports name inner)
 
 let install_where e token name contents ~public =
   match name with

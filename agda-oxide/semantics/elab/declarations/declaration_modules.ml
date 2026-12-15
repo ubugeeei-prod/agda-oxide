@@ -86,12 +86,9 @@ let module_alias e ctx token ~opened ~name ~params ~(target : Parse.expr)
       if opened then
         let public = Option.is_some directive.public_keyword in
         let selected = Imports.apply_directive e token applied directive in
-        let selected =
-          if params = [] && arguments = [] && public && ctx.level > 0 then
-            Imports.foreign ~from:applied selected
-          else selected
-        in
-        Imports.merge_scope e token ~public selected
+        if params = [] && arguments = [] && public && ctx.level > 0 then
+          Imports.reexport e token ~from:applied selected
+        else Imports.merge_scope e token ~public selected
   | None ->
       Session.fail e target.first
         ("no module " ^ Parse.name_text e.tokens target ^ " in scope")
@@ -116,9 +113,9 @@ let import (e : Session.state) (ctx : Session.ctx) token ~import_start ~opened
     Imports.bind_file e module_name path ~opened
       ~renamed:(directive.renaming <> []) ~exported:loaded selected;
     if opened then
-      Imports.merge_scope e token ~public
-        (if public && ctx.level > 0 then Imports.foreign ~from:loaded selected
-         else selected))
+      if public && ctx.level > 0 then
+        Imports.reexport e token ~from:loaded selected
+      else Imports.merge_scope e token ~public selected)
   else
     (* A file with parameters, given them where it is imported. What is
        opened, and what [as] names, is the file applied to the
@@ -154,10 +151,9 @@ let open_module e ctx token ~name ~arguments ~(directive : Parse.directive) =
           (Imports.apply_directive e token contents directive)
           arguments
       in
-      Imports.merge_scope e token ~public
-        (if arguments = [] && public && ctx.level > 0 then
-           Imports.foreign ~from:contents opened
-         else opened)
+      if arguments = [] && public && ctx.level > 0 then
+        Imports.reexport e token ~from:contents opened
+      else Imports.merge_scope e token ~public opened
   | None ->
       Session.fail e name.first
         ("no module " ^ Parse.name_text e.tokens name ^ " in scope")

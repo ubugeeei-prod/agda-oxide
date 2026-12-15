@@ -327,6 +327,21 @@ module N = Family numbers
         (family
        ^ "module One = N.Fiber 1\ncheck : One.value ≡ 1\ncheck = refl\n");
       rejects (family ^ "module Wrong = N.Fiber true\n") "Bool !=< Nat");
+  it "should keep a publicly opened record module applicable locally" (fun () ->
+      let source =
+        {|{-# OPTIONS --safe --without-K #-}
+module Wrapper (A : Set) where
+open import Agda.Builtin.Nat using (Nat)
+module M (n : Nat) where
+  record R : Set where
+    field a : Nat
+open M public renaming (module R to S)
+f : ∀ n → M.R n → Nat
+f n r = let open S |}
+      in
+      accepts ~bare:true (source ^ "r in a\n");
+      rejects ~bare:true (source ^ "n in a\n") "Nat !=< R";
+      rejects ~bare:true (source ^ "n r in a\n") "Nat !=< R");
   it "should pass on the submodules of an applied module it re-exports"
     (fun () ->
       (* What the record module of an applied module still takes are its own
