@@ -5,7 +5,7 @@
 (library
  (name hir_dump)
  (public_name agx-semantics.dump)
- (modules hir_dump)
+ (modules hir_dump hir_output)
  (libraries
   agx-semantics.check
   agx-semantics.core
@@ -16,7 +16,7 @@
 
 (test
  (name hir_dump_test)
- (modules hir_dump_test)
+ (modules hir_dump_test hir_output_test)
  (libraries
   agx-semantics.dump
   agx-semantics.check
@@ -27,4 +27,4 @@
 
 (install
  (section lib)
- (files hir_dump.agda))
+ (files hir_dump.agda hir_output.agda))
