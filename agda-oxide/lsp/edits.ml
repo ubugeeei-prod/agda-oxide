@@ -59,19 +59,25 @@ let selected_range value =
   then Wire.invalid "reversed editor range";
   { first_line; first_column; last_line; last_column }
 
-let range_formatting document value =
-  let selection = selected_range (Wire.required value "range") in
+let selection_offsets document selection ~error =
   let index = Workspace.positions document in
   let offset ~line ~character =
     try Index.byte_offset_clamped index ~line ~character
-    with Invalid_argument _ ->
-      Wire.invalid "invalid UTF-16 formatting position"
+    with Invalid_argument _ -> Wire.invalid error
   in
   let first =
     offset ~line:selection.first_line ~character:selection.first_column
   in
   let last =
     offset ~line:selection.last_line ~character:selection.last_column
+  in
+  (first, last)
+
+let range_formatting document value =
+  let selection = selected_range (Wire.required value "range") in
+  let first, last =
+    selection_offsets document selection
+      ~error:"invalid UTF-16 formatting position"
   in
   if first = last then Json.array []
   else
@@ -80,23 +86,18 @@ let range_formatting document value =
            edit.start >= first && edit.start + edit.removed <= last)
     |> format_edits document
 
-(* Editor positions as [(line, character)], ordered line first. *)
-let before (line, character) (other_line, other_character) =
-  line < other_line || (line = other_line && character < other_character)
-
-(* A cursor touches a token it is inside or at either end of. A selection
-   touches a token it overlaps by at least one character. *)
-let touches document selection (token : Lex.token) =
-  let index = Workspace.positions document in
-  let first = Index.position index ~offset:token.#start in
-  let last = Index.position index ~offset:(token.#start + token.#length) in
-  let token_first = (first.#line, first.#character) in
-  let token_last = (last.#line, last.#character) in
-  let selected_first = (selection.first_line, selection.first_column) in
-  let selected_last = (selection.last_line, selection.last_column) in
-  if selected_first = selected_last then
-    not (before selected_last token_first || before token_last selected_first)
-  else before token_first selected_last && before selected_first token_last
+(* Resolve both endpoints once, before proof search. Clamping can turn
+   a selection into a cursor, which touches either end of a goal. *)
+let touches document selection =
+  let first, last =
+    selection_offsets document selection
+      ~error:"invalid UTF-16 code action position"
+  in
+  fun (token : Lex.token) ->
+    let start = token.#start in
+    let stop = start + token.#length in
+    if first = last then start <= first && first <= stop
+    else start < last && first < stop
 
 let wants_quickfix context =
   let context = Wire.require_object context in
@@ -157,13 +158,14 @@ let fill_goals document edits =
 let proof_actions ?(prove @ local = Workspace.prove) document = function
   | Skip -> Json.array []
   | Quickfix selection -> (
+      let touches_goal = touches document selection in
       match prove document with
       | Error error when error.kind = Check.Resource -> Wire.resource ()
       | Error _ -> Json.array []
       | Ok result ->
           let tokens = Parse.tokens (Check.syntax result.checked) in
           let selected (solution : Prove.solution) =
-            touches document selection (Lex.token tokens solution.token)
+            touches_goal (Lex.token tokens solution.token)
           in
           if not (List.exists selected result.solutions) then Json.array []
           else

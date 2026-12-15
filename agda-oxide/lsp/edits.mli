@@ -41,8 +41,10 @@ val wants_quickfix : Json.t -> bool
     array, and its [only] kinds, if any, include [""] or ["quickfix"]. *)
 
 val touches : Workspace.document -> selected_range -> Lex.token -> bool
-(** A cursor touches a token it is inside or at either end of. A selection
-    touches a token it overlaps by at least one character. *)
+(** [touches document selection] resolves the UTF-16 endpoints once, clamping
+    columns to line ends and rejecting invalid lines and split surrogate pairs.
+    A cursor touches a token it is inside or at either end of. A nonempty
+    selection touches a token it overlaps by at least one character. *)
 
 val proof_actions :
   ?prove:(Workspace.document -> (Prove.t, Check.diagnostic) result) @ local ->

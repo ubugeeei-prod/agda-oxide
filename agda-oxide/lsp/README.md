@@ -120,6 +120,11 @@ line break; at most 262,144 tokens are sent. The legend is advertised with
 the capability, and `/delta` and `/range` are not implemented. The
 classification reads the recorded resolutions without printing any type.
 
+Proof actions resolve the selection before proof search. Columns past the
+line end clamp to that end. Invalid lines, reversed ranges, and positions
+splitting a UTF-16 surrogate pair are rejected. A cursor at either end of a
+goal selects it. A nonempty range must overlap the goal.
+
 Proof actions reuse the document's proof query and return an edit for its exact
 version only after all proposed goal replacements pass ordinary type checking.
 The server never applies the edit itself. Clients must support code-action

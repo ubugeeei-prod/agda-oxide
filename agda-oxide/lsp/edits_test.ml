@@ -87,7 +87,8 @@ let () =
           Edits.selected_range (range (position (-1) 0) (position 1 4)));
       rejected (-32602) (fun () -> Edits.selected_range (object_ [])));
   it "should let a cursor touch a token at either end" (fun () ->
-      let document = open_ goal in
+      (* Leave a space after the goal so column 11 is past the token. *)
+      let document = open_ "\nid A x = ? \n" in
       require
         (touching document (position 1 9) (position 1 9))
         "before the token";

@@ -491,14 +491,11 @@ let () =
     call ?id session "initialize"
       (object_ [ ("capabilities", proof_capabilities) ])
   in
-  let action_params ?(only = [ "quickfix" ]) first last =
-    let point column =
-      object_ [ ("line", Json.int 1); ("character", Json.int column) ]
-    in
+  let action_params ?(only = [ "quickfix" ]) ?(line = 1) first last =
     object_
       [
         ("textDocument", identifier);
-        ("range", object_ [ ("start", point first); ("end", point last) ]);
+        ("range", range (line, first) (line, last));
         ( "context",
           object_
             [
@@ -618,6 +615,34 @@ let () =
       require
         (Result.is_ok (Workspace.check document))
         "accepted edit did not clear the goal");
+  it "should resolve proof selections in UTF-16 before searching for proofs"
+    (fun () ->
+      let workspace = Workspace.create () in
+      let session = Lsp.create ~workspace () in
+      ignore (initialize_proofs session);
+      ignore (open_document session "id : (A : Set) → A → A\r\nid A 😀 = ?\r\n");
+      let document = Option.get (Workspace.find workspace ~uri) in
+      let actions params = call session "textDocument/codeAction" params in
+      List.iter
+        (fun params ->
+          equal_int ~expected:(-32602) (error_code (actions params)))
+        [
+          action_params 6 11;
+          action_params 0 6;
+          action_params ~line:3 0 0;
+          action_params 99 98;
+        ];
+      equal_int ~expected:0 (Workspace.statistics document).proofs;
+      let expected = result (actions (action_params 10 11)) in
+      (match expected with
+      | Json.Array [ _ ] -> ()
+      | _ -> fail "expected one quick fix for the goal");
+      List.iter
+        (fun params ->
+          assert_eq ~show:Json.render ~expected (result (actions params)))
+        [ action_params 11 11; action_params 99 99; action_params 11 99 ];
+      assert_eq ~show:Json.render ~expected:(Json.array [])
+        (result (actions (action_params 0 10))));
   it "should respect capabilities, ranges, and failure in proof actions"
     (fun () ->
       let plain = Lsp.create () in
