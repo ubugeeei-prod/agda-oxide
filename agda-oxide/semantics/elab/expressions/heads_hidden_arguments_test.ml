@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve a hidden binder in a nested lambda operand" (fun () ->
+      let source arguments =
+        {|
+Env : Set
+Env = {index : ℕ} → index ≡ index → ℕ
+
+extend : ℕ → ℕ → Env
+extend x y {index} _ = y
+
+apply : {A B : Set} (f : A → B) {a b : A} → a ≡ b → f a ≡ f b
+apply f refl = refl
+
+lift : {g h : Env → ℕ} → g ≡ h →
+       (λ (x y : ℕ) → g (extend x y)) ≡ (λ x y → h (extend x y))
+lift p = apply (λ f x y → f (extend |}
+        ^ arguments ^ ")) p\n"
+      in
+      accepts (source "x y");
+      accepts (source "x _");
+      rejects (source "x zero") "!=<";
+      rejects (source "_ y") "unsolved metavariable");
   it "should infer a wrapped function's domain before matching its argument"
     (fun () ->
       let source first second =

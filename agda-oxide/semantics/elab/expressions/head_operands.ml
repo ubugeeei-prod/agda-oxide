@@ -171,6 +171,31 @@ let rec hidden_application (e : Session.state) (atom : Parse.expr) =
   | Parse.Paren inner ->
       Term.tick e.core;
       hidden_application e inner
+  (* In [ap (λ f xs x → f (extend xs x)) p], the operand of [f]
+     can itself have a hidden binder. Checking it before [p] supplies
+     the domain of [f] would specialize that binder too soon. *)
+  | Parse.Lambda
+      ( {
+          visibility = Explicit;
+          names = [ name ];
+          type_ = None;
+          pattern = None;
+          _;
+        }
+        :: _ :: _,
+        {
+          form =
+            Parse.Raw_app
+              [
+                { form = Parse.Ident; first; last };
+                {
+                  form = Parse.Paren { form = Parse.Raw_app (_ :: _ :: _); _ };
+                  _;
+                };
+              ];
+          _;
+        } ) ->
+      first = last && String.equal (Session.text e first) (Session.text e name)
   | Parse.Lambda
       ( [
           {

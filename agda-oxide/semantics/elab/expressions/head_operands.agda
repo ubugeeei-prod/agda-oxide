@@ -47,3 +47,21 @@ module NestedCopattern where
 
   computes : (g : Bool → Bool) (b : Bool) → view (test g) b ≡ witness (g b)
   computes g b = refl
+
+-- A later proof determines that f accepts the whole environment.
+module HiddenEnvironment where
+  Env : Set
+  Env = {index : ℕ} → index ≡ index → ℕ
+
+  extend : ℕ → ℕ → Env
+  extend x y {index} _ = y
+
+  apply : {A B : Set} (f : A → B) {a b : A} → a ≡ b → f a ≡ f b
+  apply f refl = refl
+
+  lift : {g h : Env → ℕ} → g ≡ h →
+         (λ (x y : ℕ) → g (extend x y)) ≡ (λ x y → h (extend x y))
+  lift p = apply (λ f x y → f (extend x y)) p
+
+  computes : {g : Env → ℕ} → lift {g} refl ≡ refl
+  computes = refl
