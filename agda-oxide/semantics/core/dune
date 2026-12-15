@@ -71,7 +71,29 @@
 
 (test
  (name eval_test)
- (modules eval_test)
+ (modules
+  eval_test
+  eval_fixture_test
+  eval_projection_test
+  eval_operands_test
+  eval_fields_test
+  eval_sealed_test
+  eval_deferred_test
+  eval_application_test
+  eval_readback_test
+  eval_clauses_test
+  eval_naturals_test
+  eval_primitives_test
+  eval_levels_test
+  eval_literals_test
+  eval_limits_test
+  eval_rewrite_test
+  eval_quotation_test
+  eval_faces_test
+  eval_glue_test
+  eval_function_test
+  eval_paths_test
+  eval_transport_test)
  (libraries agx-semantics.term agx-semantics.eval agx-test))
 
 (test

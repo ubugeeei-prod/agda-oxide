@@ -1,0 +1,319 @@
+let require, equal_int, fail, assert_eq =
+  Test.(require, equal_int, fail, assert_eq)
+
+let set, add, install, function_, naturals =
+  Eval_fixture_test.(set, add, install, function_, naturals)
+
+let booleans = Eval_fixture_test.booleans
+
+let register it =
+  (* [select b x y] splits on [b] and returns [x] or [y]. [twice (suc n)]
+     calls [select true (twice n) (twice n)], so evaluating every operand
+     doubles its work at each level. *)
+  let selection st mode =
+    let nat, zero, suc, plus = naturals st in
+    Term.bind_naturals st ~zero ~suc;
+    let bool, true_, false_ = booleans st in
+    let select = add st "select" set (function_ ()) in
+    let twice = add st "twice" set (function_ ()) in
+    let define id tree =
+      install st id tree;
+      (Term.global st id).Term.call_plan <-
+        (if mode then Term.compile_call tree else Term.Ordinary_call)
+    in
+    define select
+      (Term.Bind
+         (Term.Bind
+            (Term.Bind
+               (Term.Split
+                  {
+                    slot = 0;
+                    data = bool;
+                    index_refinements = None;
+                    branches =
+                      [:
+                        Some (0, Term.Body (Term.Var 1));
+                        Some (0, Term.Body (Term.Var 0));
+                      :];
+                  }))));
+    let recursive = Term.App (Term.Def twice, Term.Var 0) in
+    define twice
+      (Term.Bind
+         (Term.Split
+            {
+              slot = 0;
+              data = nat;
+              index_refinements = None;
+              branches =
+                [:
+                  Some (0, Term.Body (Term.Con zero));
+                  Some
+                    ( 1,
+                      Term.Body
+                        (Term.App
+                           ( Term.App
+                               ( Term.App (Term.Def select, Term.Con true_),
+                                 recursive ),
+                             recursive )) );
+                :];
+            }));
+    (plus, true_, false_, select, twice)
+  in
+
+  it "should plan deferred operands only for a discarding clause" (fun () ->
+      let st = Term.create () in
+      let plus, _, _, select, _ = selection st true in
+      (match (Term.global st select).Term.call_plan with
+      | Term.Demand_call plan -> equal_int ~expected:0b110 plan.Term.discards
+      | _ -> fail "missing demand plan for select");
+      match (Term.global st plus).Term.definition with
+      | Term.Function { Term.tree = Some tree; _ } ->
+          assert_eq ~expected:Term.Ordinary_call (Term.compile_call tree)
+      | _ -> fail "missing addition tree");
+  it "should evaluate a discarded operand never and a selected one once"
+    (fun () ->
+      List.iter
+        (fun mode ->
+          let st = Term.create ~eval_mode:mode ~max_steps:1_000 () in
+          let _, _, _, _, twice = selection st true in
+          assert_eq ~expected:(Term.VLit (Term.Nat 0))
+            (Eval.eval st []
+               (Term.App (Term.Def twice, Term.Lit (Term.Nat 60))));
+          require (Term.remaining_steps st > 0) "spent the budget";
+          equal_int ~expected:0 (Term.depth st))
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should give the values of eager evaluation, including stuck calls"
+    (fun () ->
+      (* [outer b] runs [select b (1 + 2) (3 + 4)] from a function leaf,
+         where deferral applies. *)
+      let outcome mode operands =
+        let st = Term.create () in
+        let plus, true_, false_, select, _ = selection st mode in
+        let sum a b =
+          Term.App
+            ( Term.App (Term.Def plus, Term.Lit (Term.Nat a)),
+              Term.Lit (Term.Nat b) )
+        in
+        let outer = add st "outer" set (function_ ()) in
+        install st outer
+          (Term.Bind
+             (Term.Body
+                (Term.App
+                   ( Term.App (Term.App (Term.Def select, Term.Var 0), sum 1 2),
+                     sum 3 4 ))));
+        let scrutinee =
+          match operands with
+          | 0 -> Term.Con true_
+          | 1 -> Term.Con false_
+          | 2 -> Term.Var 0
+          | _ -> Term.Meta (Term.fresh_meta st)
+        in
+        let env = [ { Term.operand_raw = Term.VRigid (0, []) } ] in
+        let before = Term.remaining_steps st in
+        let value = Eval.eval st env (Term.App (Term.Def outer, scrutinee)) in
+        ( (value, Eval.quote st 1 value, Term.depth st),
+          before - Term.remaining_steps st )
+      in
+      List.iter
+        (fun operands ->
+          let eager, eager_steps = outcome false operands in
+          let deferred, deferred_steps = outcome true operands in
+          assert_eq ~expected:eager deferred;
+          if operands < 2 then
+            require (deferred_steps < eager_steps) "evaluated a discarded sum"
+          else equal_int ~expected:eager_steps deferred_steps)
+        [ 0; 1; 2; 3 ]);
+  it "should agree with the installed projection tree at each call boundary"
+    (fun () ->
+      let run compiled args fuel depth_limit update =
+        let st =
+          Term.create ~eval_mode:Term.Native ~max_steps:fuel
+            ~max_depth:depth_limit ()
+        in
+        let id = add st "project" set (function_ ()) in
+        let tree =
+          Term.Bind
+            (Term.Bind (Term.Bind (Term.Body (Term.Proj (Term.Var 0, 0, id)))))
+        in
+        install st id tree;
+        if compiled then
+          (Term.global st id).Term.call_plan <- Term.compile_call tree;
+        update st id;
+        let identity =
+          Eval.eval st [] (Term.Lam (Term.explicit "x", Term.Var 0))
+        in
+        let env =
+          [
+            { Term.operand_raw = Term.VLit (Term.Nat 12) };
+            {
+              Term.operand_raw =
+                Term.VCon (0, [ { Term.operand_raw = identity } ]);
+            };
+            { Term.operand_raw = Term.VRigid (7, []) };
+            { Term.operand_raw = Term.VLit (Term.Nat 4) };
+          ]
+        in
+        let call =
+          List.fold_left
+            (fun fn index -> Term.App (fn, Term.Var index))
+            (Term.Def id) args
+        in
+        let result =
+          try Ok (Eval.eval st env call)
+          with (Term.Internal _ | Term.Resource_exhausted _) as exn ->
+            Error exn
+        in
+        (result, Term.remaining_steps st, Term.depth st)
+      in
+      let unchanged _ _ = () in
+      let replace st id =
+        install st id
+          (Term.Bind (Term.Bind (Term.Bind (Term.Body (Term.Var 1)))))
+      in
+      let withhold st id =
+        match (Term.global st id).Term.definition with
+        | Term.Function fn -> fn.Term.tree <- None
+        | _ -> fail "expected a projection function"
+      in
+      let rewrite st id =
+        let rule =
+          Term.add_rewrite_rule st
+            {
+              Term.proof = Term.erased;
+              Term.head = id;
+              Term.uninvertible = true;
+              Term.patterns =
+                [ Term.Rewrite_variable 0; Term.Rewrite_variable 1 ];
+              Term.arity = 2;
+              Term.variables = 2;
+              Term.rhs = Term.Lit (Term.Nat 17);
+            }
+        in
+        Term.activate_rewrite_rules st [ rule ]
+      in
+      let compare args fuel limit update =
+        let expected = run false args fuel limit update in
+        let actual = run true args fuel limit update in
+        assert_eq ~expected actual;
+        let value, _, _ = actual in
+        value
+      in
+      (match compare [ 3 ] 0 1 unchanged with
+      | Ok
+          (Term.VDef
+            (_, [ Term.EApp { Term.operand_raw = Term.VLit (Term.Nat 4) } ])) ->
+          ()
+      | _ -> fail "lost the single argument of a partial projection");
+      ignore (compare [ 3; 2 ] 0 1 unchanged);
+      assert_eq ~expected:(Ok (Term.VLit (Term.Nat 17)))
+        (compare [ 3; 2 ] 16 3 rewrite);
+      (match compare [ 3; 2; 1 ] 0 1 withhold with
+      | Ok (Term.VBlocked (id, _, blocker)) when blocker = Term.undefined id ->
+          ()
+      | _ -> fail "reduced a withheld projection");
+      ignore (compare [ 3; 2; 1 ] 1 1 unchanged);
+      assert_eq ~expected:(Ok (Term.VLit (Term.Nat 12)))
+        (compare [ 3; 2; 1; 0 ] 1 2 unchanged);
+      assert_eq ~expected:(Error (Term.Resource_exhausted Term.Depth))
+        (compare [ 3; 2; 1; 0 ] 1 1 unchanged);
+      assert_eq ~expected:(Error (Term.Resource_exhausted Term.Steps))
+        (compare [ 3; 2; 0 ] 0 1 unchanged);
+      assert_eq ~expected:(Error (Term.Internal "unbound variable"))
+        (compare [ 4; 2; 1 ] 0 0 unchanged);
+      assert_eq
+        ~expected:(Ok (Term.VRigid (7, [])))
+        (compare [ 3; 2; 1 ] 1 1 replace));
+  it "should resume a projection at the caller's first extra argument"
+    (fun () ->
+      let run mode compiled fuel limit change =
+        let st =
+          Term.create ~eval_mode:mode ~max_depth:limit ~max_steps:fuel ()
+        in
+        let field = add st "field" set (function_ ()) in
+        let tree =
+          Term.Bind
+            (Term.Bind
+               (Term.Bind (Term.Body (Term.Proj (Term.Var 0, 0, field)))))
+        in
+        install st field tree;
+        let global = Term.global st field in
+        if compiled then global.Term.call_plan <- Term.compile_call tree;
+        let delay = add st "delay" set (function_ ()) in
+        install st delay (Term.Bind (Term.Body (Term.Var 0)));
+        let identity =
+          Eval.eval st [] (Term.Lam (Term.explicit "x", Term.Var 0))
+        in
+        let record = Term.VCon (0, [ { Term.operand_raw = identity } ]) in
+        let operand = Term.App (Term.Def delay, Term.Lit (Term.Nat 8)) in
+        let body left = Term.App (Term.App (Term.Def field, left), operand) in
+        let call left args = Eval.case_body st (body left) [] args in
+        let invoke () =
+          let left = Term.Lit (Term.Nat 1) in
+          match change with
+          | `Resume -> call left [ record; Term.VLit (Term.Nat 47) ]
+          | `Unbound -> call (Term.Var 0) [ record ]
+          | `Neutral -> call left [ Term.VFlex (Term.fresh_meta st, []) ]
+          | `Captured ->
+              Eval.with_operand_capture st ~quotation:field ~return:None
+                (fun () -> call left [ record ])
+          | `Replace ->
+              install st field
+                (Term.Bind (Term.Bind (Term.Bind (Term.Body (Term.Var 1)))));
+              call left [ record ]
+          | `Withhold ->
+              global.sealed <- true;
+              (match global.definition with
+              | Term.Function fn -> fn.Term.tree <- None
+              | _ -> assert false);
+              call left [ record ]
+          | `Rewrite ->
+              let rule =
+                Term.add_rewrite_rule st
+                  {
+                    Term.proof = Term.erased;
+                    Term.head = field;
+                    Term.uninvertible = true;
+                    Term.patterns =
+                      [ Term.Rewrite_variable 0; Term.Rewrite_variable 1 ];
+                    Term.arity = 2;
+                    Term.variables = 2;
+                    Term.rhs =
+                      Term.Lam (Term.explicit "r", Term.Lit (Term.Nat 9));
+                  }
+              in
+              Term.activate_rewrite_rules st [ rule ];
+              call left [ record ]
+        in
+        let result =
+          try Ok (invoke ())
+          with (Term.Internal _ | Term.Resource_exhausted _) as exn ->
+            Error exn
+        in
+        (result, Term.remaining_steps st, Term.depth st)
+      in
+      let check mode =
+        let compare fuel limit change =
+          let expected = run mode false fuel limit change in
+          let actual = run mode true fuel limit change in
+          assert_eq ~expected actual;
+          actual
+        in
+        assert_eq
+          ~expected:(Ok (Term.VLit (Term.Nat 47)), 0, 0)
+          (compare 3 1 `Resume);
+        assert_eq
+          ~expected:(Error (Term.Internal "unbound variable"), 0, 0)
+          (compare 2 1 `Unbound);
+        assert_eq
+          ~expected:(Ok (Term.VLit (Term.Nat 8)), 0, 0)
+          (compare 3 1 `Replace);
+        let rewritten, _, _ = compare 20 4 `Rewrite in
+        assert_eq ~expected:(Ok (Term.VLit (Term.Nat 9))) rewritten;
+        List.iter
+          (fun change -> ignore (compare 6 3 change))
+          [ `Captured; `Withhold; `Neutral ];
+        ignore (compare 2 1 `Resume);
+        ignore (compare 3 0 `Resume)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ])

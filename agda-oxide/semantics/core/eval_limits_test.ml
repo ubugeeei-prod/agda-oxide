@@ -1,0 +1,258 @@
+let require, equal_int, raises, assert_eq =
+  Test.(require, equal_int, raises, assert_eq)
+
+let set, add, naturals, numeral, normal =
+  Eval_fixture_test.(set, add, naturals, numeral, normal)
+
+let text_primitive, strict_call, exhausts_steps =
+  Eval_fixture_test.(text_primitive, strict_call, exhausts_steps)
+
+let register_depth it =
+  it "should ensure that evaluation is bounded" (fun () ->
+      let st = Term.create ~max_steps:3 () in
+      let _, zero, suc, plus = naturals st in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () ->
+          ignore
+            (Eval.eval st []
+               (Term.App
+                  (Term.App (Term.Def plus, numeral zero suc 50), Term.Con zero))));
+      let st = Term.create ~max_depth:8 () in
+      let _, zero, suc, plus = naturals st in
+      raises ~expected:"depth budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () ->
+          ignore
+            (Eval.eval st []
+               (Term.App
+                  (Term.App (Term.Def plus, numeral zero suc 50), Term.Con zero)))));
+  it "should count nested quotation against the depth budget" (fun () ->
+      let identity = Term.Lam (Term.explicit "x", Term.Var 0) in
+      let run limit =
+        let st = Term.create ~max_depth:limit () in
+        let quoted = normal st identity in
+        assert_eq ~expected:identity quoted;
+        equal_int ~expected:0 (Term.depth st)
+      in
+      raises ~expected:"depth budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> run 1);
+      run 2)
+
+let register it =
+  it "should charge list conversion only for the visible text suffix" (fun () ->
+      let run steps =
+        let st = Term.create ~max_steps:steps () in
+        let nil = add st "nil" set Term.Axiom
+        and cons = add st "cons" set Term.Axiom in
+        let to_list =
+          text_primitive st "primStringToList"
+            (Term.String_to_list { Term.nil; Term.cons })
+        in
+        let expected =
+          Term.App
+            ( Term.App (Term.Con cons, Term.Lit (Term.Character 0x732b)),
+              Term.Con nil )
+        in
+        assert_eq ~expected
+          (normal st (Term.App (to_list, Term.Lit (Term.Text ("xx猫", 2)))))
+      in
+      exhausts_steps (fun () -> run 19);
+      run 20);
+  it "should charge for a compacted string suffix" (fun () ->
+      let run steps =
+        let st = Term.create ~max_steps:steps () in
+        let nothing = add st "nothing" set Term.Axiom in
+        let just = add st "just" set Term.Axiom
+        and pair = add st "pair" set Term.Axiom in
+        let split =
+          text_primitive st "primStringUncons"
+            (Term.String_uncons { Term.nothing; Term.just; Term.pair })
+        in
+        let expected =
+          Term.App
+            ( Term.Con just,
+              Term.App
+                ( Term.App (Term.Con pair, Term.Lit (Term.Character 0x62)),
+                  Term.Lit (Term.text "cd") ) )
+        in
+        assert_eq ~expected
+          (normal st (Term.App (split, Term.Lit (Term.Text ("abcd", 1)))))
+      in
+      exhausts_steps (fun () -> run 2);
+      run 3);
+  it "should retry a binary text operation with either argument blocked"
+    (fun () ->
+      let st = Term.create () in
+      let append = text_primitive st "primStringAppend" Term.String_append in
+      let left = Term.fresh_meta st and right = Term.fresh_meta st in
+      let input =
+        Term.App (Term.App (append, Term.Meta left), Term.Meta right)
+      in
+      let blocker = function
+        | Term.VBlocked (_, _, meta) -> meta
+        | _ -> Term.rigid
+      in
+      let delayed = Eval.eval st [] input in
+      equal_int ~expected:left (blocker delayed);
+      st.Term.metas.(left).Term.solution <- Some (Term.VLit (Term.text "左"));
+      let delayed = Eval.force st delayed in
+      equal_int ~expected:right (blocker delayed);
+      st.metas.(right).Term.solution <- Some (Term.VLit (Term.text "右"));
+      assert_eq ~expected:(Term.VLit (Term.text "左右")) (Eval.force st delayed));
+  it "should release the depth budget after a strict primitive returns"
+    (fun () ->
+      let st = Term.create ~max_depth:1 () in
+      let nat, zero, _, _ = naturals st in
+      let lemma =
+        add st "primForceLemma" set
+          (Term.Primitive (Term.Strict (Term.Force_lemma zero)))
+      in
+      let call =
+        strict_call lemma (Term.Con zero)
+          (Term.Lam (Term.explicit "n", Term.Def nat))
+      in
+      let run () =
+        assert_eq ~expected:(Term.VCon (zero, [])) (Eval.eval st [] call)
+      in
+      run ();
+      run ();
+      equal_int ~expected:0 (Term.depth st));
+  it "should charge a maximum for comparing unlike universe atoms" (fun () ->
+      let run steps =
+        let st = Term.create ~max_steps:steps () in
+        let rigid = Term.VRigid (0, [])
+        and flex = Term.VFlex (Term.fresh_meta st, []) in
+        assert_eq
+          ~expected:(Term.VLevel (0, [ (rigid, 0); (flex, 0) ]))
+          (Eval.level_maximum st rigid flex)
+      in
+      exhausts_steps (fun () -> run 0);
+      run 1);
+  it "should quote the control characters using their canonical escapes"
+    (fun () ->
+      let st = Term.create () in
+      let show = text_primitive st "primShowChar" Term.Show_char in
+      List.iter
+        (fun (scalar, spelling) ->
+          assert_eq
+            ~expected:(Term.Lit (Term.text spelling))
+            (normal st (Term.App (show, Term.Lit (Term.Character scalar)))))
+        [
+          (7, "'\\a'"); (8, "'\\b'"); (11, "'\\v'"); (12, "'\\f'"); (13, "'\\r'");
+        ]);
+  it "should preserve propositions and reuse checked constant definitions"
+    (fun () ->
+      let st = Term.create () in
+      let proposition =
+        Term.Sort
+          (Term.Proposition
+             (Term.App (Term.Def Term.level_suc, Term.Def Term.level_zero)))
+      in
+      assert_eq ~expected:proposition (normal st proposition);
+      let constant = Term.VLit (Term.Nat 42) in
+      let id =
+        add st "constant" set
+          (Term.Function
+             {
+               Term.tree = None;
+               Term.constant = Some constant;
+               Term.builtin = None;
+             })
+      in
+      assert_eq ~expected:constant (Eval.eval st [] (Term.Def id)));
+  it "should preserve partial primitive calls as neutral applications"
+    (fun () ->
+      let st = Term.create () in
+      let suffix =
+        Term.App (Term.Def Term.level_max, Term.Def Term.level_zero)
+      in
+      assert_eq ~expected:suffix (normal st suffix);
+      let equality = text_primitive st "primStringEquality" Term.String_equal in
+      let partial = Term.App (equality, Term.Lit (Term.text "x")) in
+      assert_eq ~expected:partial (normal st partial));
+  it "should fail explicitly when invalid eliminations reach the kernel"
+    (fun () ->
+      let st = Term.create () in
+      let literal = Term.VLit (Term.Nat 0) in
+      let rejects expected action =
+        raises ~expected
+          ~matches:(function
+            | Term.Internal actual -> actual = expected | _ -> false)
+          action
+      in
+      rejects "applied a value that is not a function" (fun () ->
+          ignore (Eval.apply st literal literal));
+      rejects "projected a value that is not a record" (fun () ->
+          ignore (Eval.project st literal 0 Term.erased));
+      rejects "projection in an argument spine" (fun () ->
+          ignore
+            (Eval.apply st
+               (Term.VDef (Term.level_suc, [ Term.EProj (0, Term.erased) ]))
+               literal));
+      let _, zero, _, _ = naturals st in
+      rejects "constructor used as a definition" (fun () ->
+          ignore
+            (Eval.eval st [] (Term.App (Term.Def zero, Term.Lit (Term.Nat 0))))));
+  it "should compare level atoms of any shape by their normal forms" (fun () ->
+      let st = Term.create () in
+      let _, zero, _, _ = naturals st in
+      let binder = Term.explicit "x" in
+      (* Without --level-universe, LevelUniv is Set; with it, the two
+         differ. *)
+      require
+        (Eval.same_atom st (Term.VSort Term.VLevel_universe) Term.set_zero)
+        "LevelUniv is Set by default";
+      st.Term.level_universe <- true;
+      (* Each value is built twice so that only normal forms can agree. *)
+      let shapes =
+        [
+          (fun () -> Term.VSort (Term.VUniverse (Term.VLevel (0, []))));
+          (fun () -> Term.VSort (Term.VProposition (Term.VLevel (1, []))));
+          (fun () -> Term.VSort (Term.VOmega 2));
+          (fun () -> Term.VSort (Term.VStrict (Term.VLevel (0, []))));
+          (fun () -> Term.VSort (Term.VStrict_omega 1));
+          (fun () -> Term.VSort (Term.VProposition_omega 0));
+          (fun () -> Term.VSort Term.VInterval_universe);
+          (fun () -> Term.VSort Term.VLevel_universe);
+          (fun () -> Term.VLit (Term.Nat 3));
+          (fun () -> Term.VCon (zero, []));
+          (fun () ->
+            Term.VPi
+              ( binder,
+                Term.VSort (Term.VUniverse (Term.VLevel (0, []))),
+                { Term.env = []; Term.body = Term.Var 0 } ));
+          (fun () ->
+            Term.VLam (binder, { Term.env = []; Term.body = Term.Var 0 }));
+        ]
+      in
+      List.iteri
+        (fun index make ->
+          List.iteri
+            (fun other make_other ->
+              assert_eq ~expected:(index = other)
+                (Eval.same_atom st (make ()) (make_other ())))
+            shapes)
+        shapes;
+      (* Quoting a sort value gives back the sort it stands for. *)
+      List.iter
+        (fun (value, term) ->
+          assert_eq ~expected:term (Eval.quote st 0 value);
+          let meta = Term.fresh_meta st in
+          let pending = Term.VFlex (meta, []) in
+          assert_eq ~expected:(Term.Meta meta) (Eval.quote st 0 pending);
+          st.metas.(meta).Term.solution <- Some value;
+          assert_eq ~expected:term (Eval.quote st 0 pending))
+        [
+          (Term.VSort (Term.VOmega 2), Term.Sort (Term.Omega 2));
+          (Term.VSort (Term.VStrict_omega 1), Term.Sort (Term.Strict_omega 1));
+          ( Term.VSort (Term.VProposition_omega 0),
+            Term.Sort (Term.Proposition_omega 0) );
+          (Term.VSort Term.VInterval_universe, Term.Sort Term.Interval_universe);
+          (Term.VSort Term.VLevel_universe, Term.Sort Term.Level_universe);
+          (Term.VSort Term.VSize_universe, Term.Sort Term.Size_universe);
+        ])
