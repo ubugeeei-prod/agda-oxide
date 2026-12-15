@@ -425,9 +425,16 @@ let check_proof_controls agda ~version =
   in
   let check file text expected =
     Exec.with_directory (fun scratch ->
+        let write name contents =
+          Out_channel.with_open_bin (Filename.concat scratch name)
+            (fun channel -> output_string channel contents)
+        in
+        Proof_control.siblings file
+        |> List.iter (fun name ->
+               let sibling = name ^ ".agda" in
+               write sibling (original sibling));
+        write file text;
         let path = Filename.concat scratch file in
-        Out_channel.with_open_bin path (fun channel ->
-            output_string channel text);
         let source = Unix.realpath path in
         let result =
           Exec.run ~timeout:60. ~max_output:1_048_576

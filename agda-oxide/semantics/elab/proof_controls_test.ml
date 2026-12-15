@@ -5,9 +5,21 @@ let () =
   let read path = In_channel.with_open_bin path In_channel.input_all in
   let check path text inspect =
     let syntax = Parse.parse (Lex.scan (Source.of_string text)) in
+    let siblings =
+      Proof_control.siblings path
+      |> List.map (fun name ->
+             let file = name ^ ".agda" in
+             ( name,
+               Check.Loaded
+                 (file, Source.of_string (read file), Check.No_library) ))
+    in
+    let load name =
+      List.assoc_opt name siblings |> Option.value ~default:Check.Missing
+    in
     List.iter
       (fun (name, eval_mode) ->
-        inspect name (Check.from_syntax ~eval_mode ~safe:true ~path syntax))
+        inspect name
+          (Check.from_syntax ~load ~eval_mode ~safe:true ~path syntax))
       Core.
         [
           ("reference", Reference);

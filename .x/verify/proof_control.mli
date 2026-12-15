@@ -20,6 +20,10 @@ val cases : t list
 val files : string list
 (** The distinct unmodified specifications. *)
 
+val siblings : string -> string list
+(** Local module names required by a control, including transitive imports. Keep
+    the corresponding sandbox inputs in the proof_controls_test stanza. *)
+
 val apply : t -> string -> (string * int, string) result
 (** [apply case text] returns the edited source and the one-based line of the
     expected agx error. Each edited or referenced clause must be unique. *)

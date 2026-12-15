@@ -88,6 +88,11 @@ let cases =
 let files =
   List.map (fun case -> case.file) cases |> List.sort_uniq String.compare
 
+let siblings = function
+  | "patterns.agda" -> [ "patterns_arguments" ]
+  | "context.agda" -> [ "context_quantities" ]
+  | _ -> []
+
 let unique_line lines target =
   let rec find index found = function
     | [] -> (

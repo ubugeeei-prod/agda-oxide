@@ -22,6 +22,7 @@
   clauses_proof_elimination.agda
   clauses_reachable_rows.agda
   context.agda
+  context_quantities.agda
   copatterns.agda
   copatterns_mixed_heads.agda
   copatterns_path_fields.agda

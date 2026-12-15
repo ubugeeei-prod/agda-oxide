@@ -416,7 +416,9 @@
   kernel.agda
   datatypes.agda
   context.agda
+  context_quantities.agda
   patterns.agda
+  patterns_arguments.agda
   records.agda
   applied_modules.agda)
  (libraries
