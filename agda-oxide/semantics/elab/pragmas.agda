@@ -494,3 +494,125 @@ module Shapes where
 
   _ : unit? (shape false closed ([] ∷ [])) ≡ false
   _ = refl
+
+------------------------------------------------------------------------
+-- Resolving reflected constructor roles
+
+-- A closed role such as PRECRELATED names a parent datatype and an ordered
+-- list of fields. Numbers here stand for global ids and for equivalence
+-- classes of checked field types including binder modes. The proof covers
+-- selection after scope lookup, assuming conversion supplies these classes.
+module Reflection where
+  open Shapes using (_&&_; &&-left; &&-right)
+
+  data Signature : Set where
+    signature : (id : ℕ) → List ℕ → Signature
+
+  data Candidate : Set where
+    of-parent : ℕ → Signature → Candidate
+
+  -- Resolve overloading by parent alone, before inspecting the fields.
+  select : ℕ → List Candidate → List Signature
+  select p [] = []
+  select p (of-parent q s ∷ cs) with p == q
+  ... | true = s ∷ select p cs
+  ... | false = select p cs
+
+  exact : List ℕ → List ℕ → Bool
+  exact [] [] = true
+  exact (x ∷ xs) (y ∷ ys) = (x == y) && exact xs ys
+  exact _ _ = false
+
+  inspect : List ℕ → List Signature → Answer
+  inspect wanted (signature id fields ∷ []) =
+    choose (exact fields wanted) (bound id) unbound
+  inspect _ _ = unbound
+
+  resolve : ℕ → List ℕ → List Candidate → Answer
+  resolve p wanted cs = inspect wanted (select p cs)
+
+  -- Exactly one occurrence of the parent, with the given id and fields.
+  -- Candidates on either side may have any signature.
+  data Absent (p : ℕ) : List Candidate → Set where
+    end : Absent p []
+    skip : ∀ {q s cs} → (p == q) ≡ false → Absent p cs →
+      Absent p (of-parent q s ∷ cs)
+
+  data Unique (p : ℕ) (s : Signature) : List Candidate → Set where
+    here : ∀ {cs} → Absent p cs → Unique p s (of-parent p s ∷ cs)
+    later : ∀ {q t cs} → (p == q) ≡ false → Unique p s cs →
+      Unique p s (of-parent q t ∷ cs)
+
+  exact-sound : ∀ xs ys → exact xs ys ≡ true → xs ≡ ys
+  exact-sound [] [] _ = refl
+  exact-sound [] (_ ∷ _) ()
+  exact-sound (_ ∷ _) [] ()
+  exact-sound (x ∷ xs) (y ∷ ys) eq
+    rewrite ==-sound x y (&&-left eq) | exact-sound xs ys (&&-right {x == y} eq) = refl
+
+  inspect-sound : ∀ wanted ss id → inspect wanted ss ≡ bound id →
+    ss ≡ signature id wanted ∷ []
+  inspect-sound wanted [] id ()
+  inspect-sound wanted (signature j fs ∷ []) id eq with exact fs wanted in matches
+  ... | true with eq
+  ...   | refl rewrite exact-sound fs wanted matches = refl
+  inspect-sound wanted (signature j fs ∷ []) id () | false
+  inspect-sound wanted (signature j fs ∷ _ ∷ _) id ()
+
+  absent : ∀ p cs → select p cs ≡ [] → Absent p cs
+  absent p [] _ = end
+  absent p (of-parent q t ∷ cs) eq with p == q in same
+  ... | false = skip same (absent p cs eq)
+  absent p (of-parent q t ∷ cs) () | true
+
+  singleton : ∀ p cs s → select p cs ≡ s ∷ [] → Unique p s cs
+  singleton p [] s ()
+  singleton p (of-parent q t ∷ cs) s eq with p == q in same
+  ... | false = later same (singleton p cs s eq)
+  ... | true with select p cs in rest
+  singleton p (of-parent q t ∷ cs) .t refl | true | []
+    rewrite ==-sound p q same = here (absent q cs rest)
+  singleton p (of-parent q t ∷ cs) s () | true | _ ∷ _
+
+  resolve-sound : ∀ p wanted cs id → resolve p wanted cs ≡ bound id →
+    Unique p (signature id wanted) cs
+  resolve-sound p wanted cs id eq =
+    singleton p cs (signature id wanted) (inspect-sound wanted (select p cs) id eq)
+
+  ==-refl : ∀ n → (n == n) ≡ true
+  ==-refl zero = refl
+  ==-refl (suc n) = ==-refl n
+
+  exact-refl : ∀ xs → exact xs xs ≡ true
+  exact-refl [] = refl
+  exact-refl (x ∷ xs) rewrite ==-refl x = exact-refl xs
+
+  select-none : ∀ {p cs} → Absent p cs → select p cs ≡ []
+  select-none end = refl
+  select-none (skip other rest) rewrite other = select-none rest
+
+  select-one : ∀ {p s cs} → Unique p s cs → select p cs ≡ s ∷ []
+  select-one {p} (here rest) rewrite ==-refl p | select-none rest = refl
+  select-one (later other rest) rewrite other = select-one rest
+
+  resolve-complete : ∀ {p wanted cs id} → Unique p (signature id wanted) cs →
+    resolve p wanted cs ≡ bound id
+  resolve-complete {wanted = wanted} unique
+    rewrite select-one unique | exact-refl wanted = refl
+
+  -- PRECRELATED and AGDALITFLOAT both take a Float. Only the parent
+  -- distinguishes them. A second constructor of that parent remains
+  -- ambiguous even if its fields differ.
+  related float-literal unrelated : Candidate
+  related = of-parent 1 (signature 10 (3 ∷ []))
+  float-literal = of-parent 2 (signature 11 (3 ∷ []))
+  unrelated = of-parent 1 (signature 12 [])
+
+  _ : resolve 1 (3 ∷ []) (float-literal ∷ related ∷ []) ≡ bound 10
+  _ = refl
+
+  _ : resolve 1 (3 ∷ []) (related ∷ unrelated ∷ []) ≡ unbound
+  _ = refl
+
+  _ : resolve 1 [] (float-literal ∷ related ∷ []) ≡ unbound
+  _ = refl
