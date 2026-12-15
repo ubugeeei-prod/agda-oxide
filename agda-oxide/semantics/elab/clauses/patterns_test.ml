@@ -105,6 +105,38 @@ align : ∀ {@0 |}
       accepts ~options (source "n" "n" "0");
       rejects ~options (source "n m" "m" "0") "this dot pattern";
       rejects ~options (source "n" "n" "n") "[VariableIsErased]");
+  it "should refine a live index before splitting its erased evidence"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let packed =
+        {|record Packed (P : ℕ → Set) : Set where
+  constructor pack
+  field
+    value : ℕ
+    @0 evidence : P value
+
+|}
+      in
+      accepts ~options
+        (packed
+       ^ {|data Witness : List ℕ → ℕ → Set where
+  here : ∀ {x xs} → Witness (x ∷ xs) zero
+  there : ∀ {x xs n} → Witness xs n → Witness (x ∷ xs) (suc n)
+
+pick : Packed (Witness (0 ∷ [])) → ℕ
+pick (pack zero here) = 0
+pick (pack (suc n) (there ()))
+|}
+        );
+      rejects ~options
+        (packed
+       ^ {|pick : Packed (λ _ → Bool) → ℕ
+pick (pack zero true) = 0
+pick (pack zero false) = 1
+pick (pack (suc _) _) = 2
+|}
+        )
+        "[SplitError.ErasedDatatype.SeveralConstructors]");
   it "should bind a final pattern matching the name part of a prefix operator"
     (fun () ->
       accepts

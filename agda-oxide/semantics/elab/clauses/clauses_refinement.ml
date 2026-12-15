@@ -38,15 +38,19 @@ let select_literal e (p : Session.problem) slot literal =
    unless it is a record with eta-equality, --erased-matches must be on. *)
 let erased_match e ctx variable token data ~possible =
   let datatype = Session.show e ctx (Context.slot_type ctx variable) in
-  let cannot tag reason =
-    Session.fail e token
-      (Printf.sprintf
-         "[SplitError.ErasedDatatype.%s] Cannot branch on erased argument of \
-          datatype %s%s"
-         tag datatype reason)
+  let diagnostic tag reason =
+    Printf.sprintf
+      "[SplitError.ErasedDatatype.%s] Cannot branch on erased argument of \
+       datatype %s%s"
+      tag datatype reason
   in
+  let cannot tag reason = Session.fail e token (diagnostic tag reason) in
   let info = Option.get (Session.datatype_of e data) in
-  if possible > 1 then cannot "SeveralConstructors" ""
+  if possible > 1 then
+    (* Another split can fix an index before checking this erased pattern. *)
+    raise
+      (Clauses_proof_elimination.Undecided_split
+         (token, diagnostic "SeveralConstructors" ""))
   else if Options.without_k e.Session.options then
     if info.Term.indices > 0 then
       cannot "NoK" " because the K rule is turned off"
