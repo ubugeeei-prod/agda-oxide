@@ -105,7 +105,8 @@ jobs:
           path: .tools/cranelift
           commit: ${{ env.TOOLCHAIN_DISK_COMMIT }}
       - name: Check build, formatting, fixtures, specifications, and native tests
-        run: nix run .#x -- check --full --no-cache
+        shell: bash
+        run: nix run .#x -- check --full --no-cache 2>&1 | tee .tools/check_logs/check.log
       - name: Render verified progress evidence
         run: nix run .#x -- dashboard --output .tools/check_logs/dashboard.svg
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -167,7 +168,10 @@ jobs:
         if: env.TOOLCHAIN_DISK_COMMIT != 'false'
         run: test -L _opam || cp -a _opam ~/.agx_opam/
       - name: Establish the upstream oracle smoke baseline
-        run: nix run .#x -- oracle
+        shell: bash
+        run: |
+          mkdir -p .tools/check_logs
+          nix run .#x -- oracle 2>&1 | tee .tools/check_logs/oracle.log
       - name: Retain oracle evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
