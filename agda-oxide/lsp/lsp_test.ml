@@ -111,6 +111,9 @@ let () =
       assert_eq
         ~expected:(Some (Json.bool true))
         (Json.member capabilities "documentHighlightProvider");
+      assert_eq
+        ~expected:(Some (Json.bool true))
+        (Json.member capabilities "foldingRangeProvider");
       assert_eq ~expected:None (Json.member capabilities "completionProvider");
       equal_int ~expected:(-32600) (error_code (initialize session));
       assert_eq ~show:Json.render ~expected:Json.null
@@ -223,6 +226,67 @@ let () =
       equal_int ~expected:1 counters.scans;
       equal_int ~expected:1 counters.parses;
       equal_int ~expected:1 counters.checks);
+  it "should fold nested declarations without including a following sibling"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      let text =
+        String.concat "\r\n"
+          [
+            "module identity where";
+            "";
+            "  module 入れ子 where";
+            "    private";
+            "      x : Set₁";
+            "      x = missing";
+            "";
+            "  y : Set₁";
+            "  y = Set";
+            "";
+            "  -- Trailing comment outside the fold.";
+            "";
+          ]
+      in
+      ignore (open_document session text);
+      let fold first last =
+        object_ [ ("startLine", Json.int first); ("endLine", Json.int last) ]
+      in
+      let request () =
+        result (call session "textDocument/foldingRange" document_params)
+      in
+      assert_eq ~show:Json.render
+        ~expected:(Json.array [ fold 2 5; fold 3 5 ])
+        (request ());
+      ignore (replace session 2 "module identity where\n  x = (\n");
+      assert_eq ~show:Json.render ~expected:(Json.array []) (request ());
+      ignore (replace session 3 text);
+      assert_eq ~show:Json.render
+        ~expected:(Json.array [ fold 2 5; fold 3 5 ])
+        (request ()));
+  it "should respect a client's folding range limit" (fun () ->
+      let session = Lsp.create () in
+      let capability =
+        object_
+          [
+            ( "textDocument",
+              object_
+                [ ("foldingRange", object_ [ ("rangeLimit", Json.int 1) ]) ] );
+          ]
+      in
+      ignore
+        (call session "initialize" (object_ [ ("capabilities", capability) ]));
+      ignore
+        (open_document session
+           "module identity where\n\
+           \  module Nested where\n\
+           \    private\n\
+           \      A : Set₁\n\
+           \      A = Set\n");
+      assert_eq ~show:Json.render
+        ~expected:
+          (Json.array
+             [ object_ [ ("startLine", Json.int 1); ("endLine", Json.int 4) ] ])
+        (result (call session "textDocument/foldingRange" document_params)));
   it "should return only complete formatting edits inside a UTF-16 selection"
     (fun () ->
       let session = Lsp.create () in

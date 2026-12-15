@@ -85,3 +85,82 @@ let symbols document =
       in
       List.iter visit declarations;
       Json.array (List.rev !pending)
+
+let max_folding_ranges = 1024
+
+let folding_ranges ~limit document =
+  if limit = 0 then Json.array []
+  else
+    match Workspace.syntax document with
+    | Error error when error.kind = Check.Resource -> Wire.resource ()
+    | Error _ -> Json.array []
+    | Ok syntax ->
+        let tokens = Parse.tokens syntax in
+        let positions = Workspace.positions document in
+        let remaining = ref limit in
+        let previous_start = ref (-1) in
+        let ranges = ref [] in
+        let line token = Lex.line tokens token - 1 in
+        let rec last_significant first last =
+          if last < first || not (Lex.is_trivia (Lex.kind tokens last)) then
+            last
+          else last_significant first (last - 1)
+        in
+        let emit first last line_limit =
+          if first <= last then
+            let start_line = line first in
+            let token = Lex.token tokens last in
+            let position =
+              Index.position positions ~offset:(token.#start + token.#length - 1)
+            in
+            let end_line = min line_limit position.#line in
+            if start_line < end_line && start_line > !previous_start then (
+              decr remaining;
+              previous_start := start_line;
+              ranges :=
+                Wire.object_
+                  [
+                    ("startLine", Json.int start_line);
+                    ("endLine", Json.int end_line);
+                  ]
+                :: !ranges)
+        in
+        let children (declaration : Parse.declaration) =
+          match declaration.decl with
+          | Parse.Module { body; _ } | Parse.Block (_, body) -> body
+          | Parse.Data { constructors = Some body; _ }
+          | Parse.Record { body = Some body; _ }
+          | Parse.Clause
+              {
+                where_ =
+                  Some (Parse.Local_where body | Parse.Named_where { body; _ });
+                _;
+              } ->
+              body
+          | _ -> []
+        in
+        let rec visit last line_limit (declarations : Parse.declaration list) =
+          match declarations with
+          | declaration :: rest when !remaining > 0 ->
+              let first = declaration.token in
+              let stop, stop_line =
+                match rest with
+                | next :: _ ->
+                    (* Whole-line folds leave a following sibling's line visible. *)
+                    ( last_significant first (next.token - 1),
+                      min line_limit (line next.token - 1) )
+                | [] -> (last, line_limit)
+              in
+              (match children declaration with
+              | [] -> ()
+              | body ->
+                  emit first stop stop_line;
+                  visit stop stop_line body);
+              visit last line_limit rest
+          | _ -> ()
+        in
+        visit
+          (last_significant 0 (Lex.count tokens - 1))
+          max_int
+          (Parse.declarations syntax);
+        Json.array (List.rev !ranges)

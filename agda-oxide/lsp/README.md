@@ -69,6 +69,11 @@ Frames, JSON, document storage, semantic work, result count, diagnostic text,
 and response output have explicit limits. Invalid JSON can recover at the next
 frame; malformed framing cannot. Unsupported requests return method errors.
 
+`textDocument/foldingRange` reads the current syntax and returns whole-line
+ranges for multiline nested modules, data and record bodies, declaration
+blocks, and clauses with a `where` block. The server observes the client's range
+limit up to 1,024 ranges and can answer on a parsed document with type errors.
+
 Hover and go to definition read the
 [navigation index](../semantics/navigation/README.md) of the document's current
 check: the one with its imports for a local file the host reads, otherwise

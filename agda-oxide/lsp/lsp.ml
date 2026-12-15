@@ -6,6 +6,7 @@ type t = {
   sync : Sync.t;
   mutable phase : phase;
   mutable proof_actions : bool;
+  mutable folding_limit : int;
   mutable watch_registration : watch_registration;
   (* By open document, the classes of its last semantic tokens, carried into
      the next revision where its check stops early. Closing forgets them. *)
@@ -29,6 +30,7 @@ let create ?workspace () =
     sync = Sync.create workspace;
     phase = Created;
     proof_actions = false;
+    folding_limit = Outline.max_folding_ranges;
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
   }
@@ -57,6 +59,18 @@ let supports_proof_actions capabilities =
 
 let virtual_document_method = "agx/virtualDocument"
 
+let folding_limit capabilities =
+  let folding =
+    Wire.object_path capabilities [ "textDocument"; "foldingRange" ]
+  in
+  match Json.object_member folding "rangeLimit" with
+  | None -> Outline.max_folding_ranges
+  | Some value ->
+      let limit = Wire.integer value in
+      if limit < 0 then
+        Wire.invalid "expected a nonnegative folding range limit";
+      min limit Outline.max_folding_ranges
+
 (* Advertise only implemented features. Synchronization accepts incremental
    changes (kind 2) in UTF-16 positions. *)
 let server_capabilities ~proof_actions =
@@ -69,6 +83,7 @@ let server_capabilities ~proof_actions =
        ("documentFormattingProvider", Json.bool true);
        ("documentRangeFormattingProvider", Json.bool true);
        ("documentSymbolProvider", Json.bool true);
+       ("foldingRangeProvider", Json.bool true);
        ("hoverProvider", Json.bool true);
        ( "semanticTokensProvider",
          Wire.object_
@@ -98,6 +113,7 @@ let server_info =
 let initialize session ~watch_files request =
   let value = Wire.params request in
   let capabilities = Wire.require_object (Wire.required value "capabilities") in
+  session.folding_limit <- folding_limit capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
@@ -171,6 +187,7 @@ type method_kind =
   | Format
   | Range_format
   | Symbols
+  | Folding_ranges
   | Actions
   | Hover
   | Definition
@@ -192,6 +209,7 @@ let method_kind = function
   | "textDocument/formatting" -> Format
   | "textDocument/rangeFormatting" -> Range_format
   | "textDocument/documentSymbol" -> Symbols
+  | "textDocument/foldingRange" -> Folding_ranges
   | "textDocument/codeAction" -> Actions
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
@@ -202,9 +220,9 @@ let method_kind = function
 
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
-  | Initialize | Shutdown_request | Format | Range_format | Symbols | Actions
-  | Hover | Definition | Document_highlight | Virtual_document | Semantic_tokens
-  | Unknown ->
+  | Initialize | Shutdown_request | Format | Range_format | Symbols
+  | Folding_ranges | Actions | Hover | Definition | Document_highlight
+  | Virtual_document | Semantic_tokens | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -263,6 +281,10 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
          else Edits.formatting document)
   | Symbols when not notification ->
       reply (Outline.symbols (open_document session (Wire.params request)))
+  | Folding_ranges when not notification ->
+      reply
+        (Outline.folding_ranges ~limit:session.folding_limit
+           (open_document session (Wire.params request)))
   | Actions when (not notification) && session.proof_actions ->
       let value = Wire.params request in
       let document = open_document session value in
