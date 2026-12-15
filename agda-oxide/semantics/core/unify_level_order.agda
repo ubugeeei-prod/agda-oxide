@@ -14,7 +14,7 @@ open import unify_inference using (module ReciprocalLevels)
 ------------------------------------------------------------------------
 -- The level order is sound
 
--- `level_leq` in `unify.ml` decides a ≤ b by normalizing a ⊔ b with
+-- `level_leq` in `unify_level_order.ml` decides a ≤ b by normalizing a ⊔ b with
 -- `level_maximum` and comparing it with b by `level_equal`. `sort_leq`
 -- uses it when a constructor must fit in its datatype's sort, and the
 -- rule that index types fit in the data sort without K will use it too.

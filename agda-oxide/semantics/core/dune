@@ -63,8 +63,10 @@
   unify_faces
   unify_inference
   unify_interval
+  unify_level_order
   unify_metavariables
   unify_spines
+  unify_trials
   unify_variance)
  (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
  (ocamlopt_flags
@@ -226,5 +228,6 @@
   unify_patterns.agda
   unify_sizes.agda
   unify_spines.agda
+  unify_trials.agda
   unify_variance.agda
   print.agda))
