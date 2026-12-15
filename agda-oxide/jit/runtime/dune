@@ -20,7 +20,17 @@
 
 (install
  (section lib)
- (files runtime_jit.agda nonempty.agda nat_jit.agda nat_erased.agda))
+ (files
+  runtime_jit.agda
+  nonempty.agda
+  nat_jit.agda
+  nat_jit_plan.agda
+  nat_jit_emit.agda
+  nat_jit_budget.agda
+  nat_jit_stride.agda
+  nat_jit_schedule.agda
+  nat_jit_words.agda
+  nat_erased.agda))
 
 (test
  (name nonempty_test)
@@ -30,7 +40,8 @@
 (library
  (name nat_jit)
  (public_name agx-jit.runtime.natural)
- (modules nat_jit)
+ (modules nat_jit nat_jit_plan nat_jit_emit)
+ (private_modules nat_jit_plan nat_jit_emit)
  (modes native)
  (libraries
   agx-cranelift
@@ -69,12 +80,12 @@
  (modules
   nat_jit_test
   nat_jit_support_test
-  nat_jit_fold_test
+  nat_jit_plan_test
   nat_jit_stride_test
   nat_jit_division_test
   nat_jit_signature_test
   nat_jit_record_test
-  nat_jit_arena_test)
+  nat_jit_emit_test)
  (libraries
   agx-jit.runtime.erased
   agx-jit.runtime.natural

@@ -433,9 +433,9 @@ unbox (box n) = n
 
 let () =
   run ();
-  Nat_jit_fold_test.run ();
+  Nat_jit_plan_test.run ();
   Nat_jit_stride_test.run ();
   Nat_jit_division_test.run ();
   Nat_jit_signature_test.run ();
   Nat_jit_record_test.run ();
-  Nat_jit_arena_test.run ()
+  Nat_jit_emit_test.run ()

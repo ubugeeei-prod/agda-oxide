@@ -1,7 +1,5 @@
 agda-oxide/erase/erase.ml	1812
 agda-oxide/jit/runtime/nat_erased.ml	1503
-agda-oxide/jit/runtime/nat_jit.agda	2132
-agda-oxide/jit/runtime/nat_jit.ml	786
 agda-oxide/js/js_emit.ml	1106
 agda-oxide/js/js_emit_test.ml	987
 agda-oxide/lsp/lsp_test.ml	1368
