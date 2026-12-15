@@ -31,21 +31,22 @@ describe("Playground examples", () => {
   });
 
   it("should reject misnumbered fields, malformed names, and missing labels", () => {
-    expect(
-      catalogOf(["01_foundations/vectors.agda", blankPath]).map(({ number }) => number),
-    ).toEqual(["01", ""]);
-    expect(() => catalogOf(["02_foundations/vectors.agda"])).toThrow("should be numbered 01");
-    expect(() => catalogOf(["01_foundations/vectors.agda", "03_algorithms/sorting.agda"])).toThrow(
+    const catalog = (paths: string[]) => catalogOf(paths, { exampleLabels, fieldNames });
+    expect(catalog(["01_foundations/vectors.agda", blankPath]).map(({ number }) => number)).toEqual(
+      ["01", ""],
+    );
+    expect(() => catalog(["02_foundations/vectors.agda"])).toThrow("should be numbered 01");
+    expect(() => catalog(["01_foundations/vectors.agda", "03_algorithms/sorting.agda"])).toThrow(
       "should be numbered 02",
     );
-    expect(() => catalogOf(["01_foundations/vectors.agda", "02_algorithms/vectors.agda"])).toThrow(
+    expect(() => catalog(["01_foundations/vectors.agda", "02_algorithms/vectors.agda"])).toThrow(
       "used twice",
     );
-    expect(() => catalogOf(["01_foundations/unknown.agda"])).toThrow("No label for unknown");
-    expect(() => catalogOf(["01_unknown/vectors.agda"])).toThrow("No label for unknown");
-    expect(() => catalogOf(["01_foundations/Vectors.agda"])).toThrow("is not NN_field");
-    expect(() => catalogOf(["01_foundations/x/vectors.agda"])).toThrow("is not NN_field");
-    expect(() => catalogOf(["foundations/vectors.agda"])).toThrow("is not NN_snake_case");
+    expect(() => catalog(["01_foundations/unknown.agda"])).toThrow("No label for unknown");
+    expect(() => catalog(["01_unknown/vectors.agda"])).toThrow("No label for unknown");
+    expect(() => catalog(["01_foundations/Vectors.agda"])).toThrow("is not NN_field");
+    expect(() => catalog(["01_foundations/x/vectors.agda"])).toThrow("is not NN_field");
+    expect(() => catalog(["foundations/vectors.agda"])).toThrow("is not NN_snake_case");
   });
 
   it("should label exactly the fields and modules in use", () => {

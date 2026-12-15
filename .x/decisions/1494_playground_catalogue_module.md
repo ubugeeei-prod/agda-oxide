@@ -8,4 +8,5 @@ table.
 
 The unit test compares the virtual module's exports with the Markdown
 reader's output. The plugin watches the index and updates the module in the
-development server. [Vite virtual modules](https://vite.dev/guide/api-plugin.html#virtual-modules-convention)
+development server. The browser test runner reads the index directly in Node
+and passes its labels to the same catalogue function. [Vite virtual modules](https://vite.dev/guide/api-plugin.html#virtual-modules-convention)

@@ -3,7 +3,7 @@
 // `example_catalog.ts`.
 
 import { catalogOf, type ExampleEntry } from "./example_catalog";
-import { initialExample } from "./example_labels";
+import { exampleLabels, fieldNames, initialExample } from "./example_labels";
 
 export type Example = ExampleEntry & { source: string };
 
@@ -20,10 +20,10 @@ export const sources: Readonly<Record<string, string>> = Object.fromEntries(
   ).map(([path, source]) => [path.slice(prefix.length), source]),
 );
 
-export const examples: readonly Example[] = catalogOf(Object.keys(sources)).map((entry) => ({
-  ...entry,
-  source: sources[entry.path],
-}));
+export const examples: readonly Example[] = catalogOf(Object.keys(sources), {
+  exampleLabels,
+  fieldNames,
+}).map((entry) => ({ ...entry, source: sources[entry.path] }));
 
 /** The module the page opens on. */
 export const initial: Example = (() => {

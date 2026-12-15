@@ -4,7 +4,8 @@
 // follow the order of `exampleLabels` and are numbered from 01. The blank
 // module, `blank.agda`, closes the list without a number.
 
-import { exampleLabels, fieldNames, type Label } from "./example_labels";
+import type { Labels } from "./example_index";
+import type { Label } from "./example_labels";
 
 export type ExampleEntry = Label & {
   /** The module and file name. It stays stable when examples are renumbered. */
@@ -21,7 +22,6 @@ export const blankPath = "blank.agda";
 
 const fieldDirectory = /^(\d\d)_([a-z0-9]+(?:_[a-z0-9]+)*)$/;
 const moduleFile = /^([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.agda$/;
-const order = Object.keys(exampleLabels);
 
 function label<T>(table: Readonly<Record<string, T>>, key: string, path: string) {
   const found = table[key];
@@ -36,7 +36,8 @@ const twoDigits = (n: number) => String(n).padStart(2, "0");
  * `examples/`. A field directory out of sequence, a malformed or repeated
  * name, or an unlabelled field or module is rejected.
  */
-export function catalogOf(paths: readonly string[]): ExampleEntry[] {
+export function catalogOf(paths: readonly string[], { exampleLabels, fieldNames }: Labels) {
+  const order = Object.keys(exampleLabels);
   const fields = new Map<string, string[]>();
   let hasBlank = false;
   for (const path of paths) {

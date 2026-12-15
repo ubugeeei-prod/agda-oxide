@@ -1,12 +1,14 @@
 import { devices, expect, test } from "@playwright/test";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { catalogOf } from "./src/example_catalog.ts";
+import { readLabels } from "./src/example_index.ts";
 
 // The menu as the page derives it from the files under examples/.
 const catalog = catalogOf(
   readdirSync(new URL("examples/", import.meta.url), { recursive: true })
     .map((path) => path.split("\\").join("/"))
     .filter((path) => path.endsWith(".agda")),
+  await readLabels(readFileSync(new URL("examples/index.md", import.meta.url), "utf8")),
 );
 const correct = catalog.filter(({ id }) => id !== "vectors");
 const name = ({ number, title }) => (number ? `${number}. ${title}` : title);

@@ -11,8 +11,8 @@ import type { Plugin } from "vite-plus";
 import type { Label } from "./example_labels";
 
 export type Labels = {
-  fieldNames: Record<string, string>;
-  exampleLabels: Record<string, Label>;
+  fieldNames: Readonly<Record<string, string>>;
+  exampleLabels: Readonly<Record<string, Label>>;
 };
 
 const fieldModule = /^\d\d_([a-z0-9]+(?:_[a-z0-9]+)*)\/([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.agda$/;
