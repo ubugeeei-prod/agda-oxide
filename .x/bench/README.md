@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inline copatterns](history/2026_12_16_inline_copatterns/README.md) checks dependent projections and non-eta constructors.
+
 [Module instances](history/2026_12_16_module_instances/README.md) checks 17 more roots across four projects.
 
 [Pattern lambda instances](history/2026_12_16_pattern_lambda_instances/README.md) verifies instance search in Agda Core Converter.

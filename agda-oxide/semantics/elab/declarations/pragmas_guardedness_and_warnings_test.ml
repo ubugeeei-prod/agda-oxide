@@ -159,6 +159,31 @@ q = refl
         "!=";
       rejects ~bare:true ~options:"{-# OPTIONS --exact-split -Werror #-}\n"
         source "[InlineNoExactSplit]");
+  it "should specialize the type of each inlined projection" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box : Set₁ where
+  no-eta-equality
+  field
+    Carrier : Set
+    item : Carrier
+{-# INLINE Box.constructor #-}
+make : (A : Set) → A → Box
+make A a = Box.constructor A a
+p : (A : Set) (a : A) → Box.item (make A a) ≡ a
+p A a = refl
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source
+       ^ "q : (A : Set) (a : A) → make A a ≡ Box.constructor A a\n\
+          q A a = refl\n")
+        "!=";
+      rejects ~bare:true
+        (source ^ "bad : (A : Set) → Box\nbad A = Box.constructor A A\n")
+        "!=");
   it "should check acyclic application displays and named eta constructors"
     (fun () ->
       let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
