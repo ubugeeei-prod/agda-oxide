@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Kit.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Primitive.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Whnf.agda
+.x/fixtures/git/standard_library_classes/Test/Functor.agda
