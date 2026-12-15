@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local families](history/2026_12_15_local_families/README.md) adds one agda-unimath file and records two inference controls.
+
 [Termination lookup windows](history/2026_12_15_package_replay/README.md#termination) cover both LogRel-MLTT roots.
 
 [Package replays](history/2026_12_15_package_replay/README.md) compare standard library diagnostics and Cubical results.
