@@ -64,7 +64,7 @@ in this list. It does not classify the cause of a failed or untried check.
 | `system_f_omega` | 17 | 17 | 100% |
 | `type_topology` | 505 | 1035 | 48.79% |
 | `x86_agda` | 0 | 10 | 0.00% |
-| **All 47** | **3,569** | **9,424** | **37.87%** |
+| **All 47** | **3,649** | **9,424** | **38.72%** |
 
 ## Verification
 
