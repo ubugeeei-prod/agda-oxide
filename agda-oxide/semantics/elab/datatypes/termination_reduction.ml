@@ -30,6 +30,40 @@ type t = {
     Term.term list option;
 }
 
+(* A reflected dictionary can be a single constructor wrapping a worker.
+   Only redirect its projection if the worker takes the exact same prefix
+   of variables. Other uses still call the dictionary itself. *)
+let dictionary_worker (e : Session.state) component id tree =
+  let rec forwards arity = function
+    | [] -> arity = 0
+    | Term.Var index :: rest when index = arity - 1 -> forwards index rest
+    | _ -> false
+  in
+  let rec body arity = function
+    | Term.Bind tree ->
+        Term.tick e.core;
+        body (arity + 1) tree
+    | Term.Body (Term.App (Term.Con ctor, field)) -> (
+        let info = Term.constructor_info e.core ctor in
+        let owner = info.Term.datatype in
+        if
+          info.fields <> 1
+          || Session.Ids.mem e.session.coinductive owner
+          || not (Term.datatype_info e.core owner).Term.record
+        then None
+        else
+          let field = Unify.instantiate_solved e.core arity field in
+          match Term.spine_view [] field with
+          | Term.Def target, args
+            when target <> id && forwards arity args
+                 && Hashtbl.find_opt component target
+                    = Some (Hashtbl.find component id) ->
+              Some (owner, arity, target)
+          | _ -> None)
+    | _ -> None
+  in
+  body 0 tree
+
 let create (e : Session.state) (group : Group.t)
     (matrix : Termination_compare.matrix) (shapes : Termination_shape.t) =
   let core = e.core in
@@ -160,6 +194,22 @@ let create (e : Session.state) (group : Group.t)
     then term
     else found_instances 64 term
   in
+  let dictionaries =
+    match functions with
+    | _ :: _ :: _
+      when (not guarded_group)
+           && Session.Ids.length e.session.instance_registrations > 0 ->
+        List.filter_map
+          (fun (id, _, _, tree) ->
+            match Session.Ids.find_opt e.session.instance_registrations id with
+            | Some Session.Reflected_instance ->
+                Option.map
+                  (fun worker -> (id, worker))
+                  (dictionary_worker e component id tree)
+            | _ -> None)
+          functions
+    | _ -> []
+  in
   (* A projection of a call to a definition by copatterns is a call to the
      function of that field, given the arguments before and after the
      projection, as Agda's clauses for the field eliminate both: the
@@ -169,13 +219,19 @@ let create (e : Session.state) (group : Group.t)
   let rec through_fields callee arguments = function
     | Group.Apply argument :: rest ->
         through_fields callee (argument :: arguments) rest
-    | Group.Project (_, field) :: rest as eliminations -> (
+    | Group.Project (owner, field) :: rest as eliminations -> (
         match Hashtbl.find_opt copatterns callee with
         | Some (_, fields)
           when field < Iarray.length fields
                && Iarray.get fields field <> Term.erased ->
             through_fields (Iarray.get fields field) arguments rest
-        | _ -> (callee, List.rev arguments, eliminations))
+        | _ -> (
+            match List.assoc_opt callee dictionaries with
+            | Some (record, arity, target)
+              when record = owner && field = 0 && List.length arguments = arity
+              ->
+                through_fields target arguments rest
+            | _ -> (callee, List.rev arguments, eliminations)))
     | [] -> (callee, List.rev arguments, [])
   in
   let projected eliminations =
@@ -229,7 +285,8 @@ let create (e : Session.state) (group : Group.t)
         let head, eliminations = view term in
         projected_call head eliminations
     | (Term.App _ | Term.Proj _)
-      when (not guarded_group) && Hashtbl.length copatterns > 0 ->
+      when (not guarded_group)
+           && (dictionaries <> [] || Hashtbl.length copatterns > 0) ->
         let head, eliminations = view term in
         if projected eliminations then projected_call head eliminations
         else Group.Ordinary

@@ -118,6 +118,11 @@ let define_function (r : Values.run) name_value clauses continuation =
       "defining a function that the declaration does not";
   if clauses = [] then
     Session.fail e r.token ("Missing definition for " ^ spelling);
+  (* Reflected constructors have no record literal syntax. Termination
+     needs this distinction after both elaborate to the same core term. *)
+  let registrations = e.session.instance_registrations in
+  if Session.Ids.find_opt registrations id = Some Session.Named_instance then
+    Session.Ids.replace registrations id Session.Reflected_instance;
   let nodes =
     List.map (fun clause -> Terms.clause_node r generation clause) clauses
   in

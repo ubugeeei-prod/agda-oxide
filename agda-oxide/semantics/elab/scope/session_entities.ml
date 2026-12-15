@@ -230,6 +230,7 @@ type let_value = Inline_let | Pattern_let
 
 type instance_registration =
   | Named_instance
+  | Reflected_instance
   | Anonymous_instance of { prefix : int; section : int }
 
 type session = {

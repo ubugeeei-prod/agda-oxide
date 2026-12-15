@@ -3,6 +3,50 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination clause reduction" @@ fun it ->
+  it "should compare the recursive operand of a reflected dictionary field"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using
+  (Arg; arg; arg-info; visible; instance′; modality; relevant; quantity-ω;
+   bindTC; quoteTC; declareDef; defineFun; clause; con; def; var; lit; nat)
+record Show (A : Set) : Set where
+  constructor mk
+  field show : A → Nat
+open Show {{...}}
+
+vArg : {A : Set} → A → Arg A
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+iArg : {A : Set} → A → Arg A
+iArg = arg (arg-info instance′ (modality relevant quantity-ω))
+
+unquoteDecl dict worker =
+  bindTC (quoteTC (Show Nat)) λ t →
+  bindTC (declareDef (iArg dict) t) λ _ →
+  bindTC (quoteTC (Nat → Nat)) λ s →
+  bindTC (declareDef (vArg worker) s) λ _ →
+  bindTC (defineFun dict (clause [] [] (con (quote mk) (vArg (def worker []) ∷ [])) ∷ [])) λ _ →
+  defineFun worker
+    (clause [] (vArg (con (quote zero) []) ∷ []) (lit (nat 0)) ∷
+     clause (("n" , vArg (def (quote Nat) [])) ∷ [])
+            (vArg (con (quote suc) (vArg (var 0) ∷ [])) ∷ [])
+            (con (quote suc) (vArg (def (quote show) (vArg (%s) ∷ [])) ∷ [])) ∷ [])
+
+ok : show 2 ≡ 2
+ok = refl
+|}
+          argument
+      in
+      accepts ~bare:true (source "var 0 []");
+      rejects ~bare:true
+        (source "con (quote suc) (vArg (var 0 []) ∷ [])")
+        "termination checking failed for worker");
   it "should follow a recursive call through a found instance's field"
     (fun () ->
       let class_ definitions =
