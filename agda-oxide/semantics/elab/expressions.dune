@@ -164,7 +164,21 @@
 (library
  (name metaprograms)
  (public_name agx-semantics.metaprograms)
- (modules metaprograms)
+ (modules
+  metaprograms
+  reflection_values
+  reflected_terms
+  reflected_clauses
+  reflection_declarations
+  reflection_queries
+  tc_interpreter)
+ (private_modules
+  reflection_values
+  reflected_terms
+  reflected_clauses
+  reflection_declarations
+  reflection_queries
+  tc_interpreter)
  (libraries
   agx-mixfix
   agx-syntax.parse

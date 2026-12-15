@@ -61,6 +61,13 @@
   interface.agda
   kernel.agda
   metas.agda
+  metaprograms.agda
+  reflection_values.agda
+  reflected_terms.agda
+  reflected_clauses.agda
+  reflection_declarations.agda
+  reflection_queries.agda
+  tc_interpreter.agda
   operators.agda
   patterns.agda
   patterns_arguments.agda

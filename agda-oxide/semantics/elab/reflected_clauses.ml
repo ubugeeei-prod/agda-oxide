@@ -1,0 +1,223 @@
+module Values = Reflection_values
+
+(* The names of a reflected clause telescope, outermost first, made
+   distinct: a written clause binds each variable by its name. *)
+let telescope_names (r : Values.run) telescope =
+  let used = Hashtbl.create 8 in
+  List.map
+    (fun entry ->
+      match Values.view r entry with
+      | Core.VCon (_, [ text; _ ]) ->
+          let text = Core.force_operand r.e.Session.core text in
+          let written = Values.text_of r text in
+          let base = if written = "" || written = "_" then "z" else written in
+          let rec pick count =
+            let candidate =
+              if count = 0 then base else base ^ string_of_int count
+            in
+            if Hashtbl.mem used candidate then pick (count + 1)
+            else (
+              Hashtbl.replace used candidate ();
+              candidate)
+          in
+          pick 0
+      | value -> Values.non_canonical r ~value "telescope")
+    (Values.items r telescope)
+  |> Array.of_list
+
+(* A reflected clause as a written one, as Agda's [toAbstract] of
+   [QNamed Clause] makes it: its patterns bind the telescope's variables by
+   name, and its dot patterns and body are the reflected terms, checked
+   where the clause compiler checks written ones. *)
+let clause_node
+    ~(unreflect :
+        ?infer:bool ->
+        Values.run ->
+        Session.ctx ->
+        Term.value ->
+        Core.value ->
+        Core.term) (r : Values.run) (generation : Values.generation) value =
+  let e = r.e in
+  let clause = Values.need e r.token "AGDACLAUSECLAUSE"
+  and absurd_clause = Values.need e r.token "AGDACLAUSEABSURD" in
+  let telescope, patterns, body =
+    match Values.view r value with
+    | Core.VCon (id, [ telescope; patterns; body ]) when id = clause ->
+        let telescope = Core.force_operand r.e.Session.core telescope in
+        let patterns = Core.force_operand r.e.Session.core patterns in
+        let body = Core.force_operand r.e.Session.core body in
+        (telescope, patterns, Some body)
+    | Core.VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
+        let telescope = Core.force_operand r.e.Session.core telescope in
+        let patterns = Core.force_operand r.e.Session.core patterns in
+        (telescope, patterns, None)
+    | value -> Values.non_canonical r ~value "clause"
+  in
+  let names = telescope_names r telescope in
+  let register item =
+    let key = generation.next_key in
+    generation.next_key <- key + 1;
+    r.e.Session.generated <- Session.Generated.add key item r.e.generated;
+    { Parse.first = r.token; last = r.token; form = Parse.Generated key }
+  in
+  let generated term =
+    let check (ctx : Session.ctx) expected =
+      (* The telescope is outermost first. Slots are de Bruijn indices. *)
+      let count = Array.length names in
+      let slots = Array.make count None in
+      for index = 0 to count - 1 do
+        let found = Context.lookup ctx names.(count - 1 - index) in
+        if found >= 0 then
+          let level = ctx.Context.level - 1 - found in
+          if level >= r.origin.level then slots.(index) <- Some level
+      done;
+      let scope = { Values.slots; base = ctx.level; outer = r.origin } in
+      unreflect { r with clause = Some scope } ctx term expected
+    in
+    register (Session.Generated_term check)
+  in
+  let count = Array.length names in
+  let bound = Array.make count false in
+  let variable index =
+    if index >= count then
+      Session.unsupported e r.token
+        "a pattern variable outside the clause telescope";
+    bound.(count - 1 - index) <- true;
+    names.(count - 1 - index)
+  in
+  let pattern_con = Values.need e r.token "AGDAPATCON"
+  and pattern_dot = Values.need e r.token "AGDAPATDOT"
+  and pattern_var = Values.need e r.token "AGDAPATVAR"
+  and pattern_lit = Values.need e r.token "AGDAPATLIT"
+  and pattern_proj = Values.need e r.token "AGDAPATPROJ"
+  and pattern_absurd = Values.need e r.token "AGDAPATABSURD" in
+  let rec pattern value =
+    Core.tick e.core;
+    match Values.view r value with
+    | Core.VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
+        let constructor = Core.force_operand r.e.Session.core constructor in
+        let arguments = Core.force_operand r.e.Session.core arguments in
+        let constructor = Values.name r constructor in
+        match (Core.global e.core constructor).Core.definition with
+        | Core.Constructor _ ->
+            Session.P_con
+              ( [ constructor ],
+                List.map argument (Values.items r arguments),
+                r.token )
+        | _ ->
+            raise (Values.Failed "con applied to a name that is no constructor")
+        )
+    | Core.VCon (id, [ term ]) when id = pattern_dot ->
+        let term = Core.force_operand r.e.Session.core term in
+        Session.P_dot (generated term)
+    | Core.VCon (id, [ index ]) when id = pattern_var ->
+        let index = Core.force_operand r.e.Session.core index in
+        Session.P_var (variable (Values.natural r index), r.token)
+    | Core.VCon (id, [ index ]) when id = pattern_absurd ->
+        let index = Core.force_operand r.e.Session.core index in
+        ignore (variable (Values.natural r index));
+        Session.P_absurd r.token
+    | Core.VCon (id, [ literal ]) when id = pattern_lit ->
+        let literal = Core.force_operand r.e.Session.core literal in
+        literal_pattern literal
+    | Core.VCon (id, [ _ ]) when id = pattern_proj ->
+        Session.unsupported e r.token "a generated projection pattern"
+    | value -> Values.non_canonical r ~value "pattern"
+  and argument value =
+    match Values.view r value with
+    | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
+        let info = Core.force_operand r.e.Session.core info in
+        let item = Core.force_operand r.e.Session.core item in
+        {
+          Session.visibility = Values.argument_info r info;
+          Session.argument = None;
+          Session.pattern = pattern item;
+          Session.origin = r.token;
+        }
+    | value -> Values.non_canonical r ~value "argument"
+  and literal_pattern literal =
+    match Values.view r literal with
+    | Core.VCon (id, [ value ]) -> (
+        let value = Core.force_operand r.e.Session.core value in
+        match Values.view r value with
+        | Core.VLit (Core.Nat number) when id = r.kit.literal_nat -> (
+            match (Session.builtin e "ZERO", Session.builtin e "SUC") with
+            | Some zero, Some suc when number <= 256 ->
+                let rec build count =
+                  if count = 0 then Session.P_con ([ zero ], [], r.token)
+                  else
+                    Session.P_con
+                      ( [ suc ],
+                        [
+                          {
+                            Session.visibility = Core.Explicit;
+                            Session.argument = None;
+                            Session.pattern = build (count - 1);
+                            Session.origin = r.token;
+                          };
+                        ],
+                        r.token )
+                in
+                build number
+            | _ -> Session.unsupported e r.token "this literal pattern")
+        | Core.VLit ((Core.Text _ | Core.Character _ | Core.Name _) as literal)
+          when id = r.kit.literal_string || id = r.kit.literal_char
+               || id = r.kit.literal_name ->
+            Session.P_literal (literal, r.token)
+        | _ -> Session.unsupported e r.token "this literal pattern")
+    | value -> Values.non_canonical r ~value "literal"
+  in
+  let arguments = Values.items r patterns in
+  (* Keep the argument segment following each projection. The ordinary
+     copattern planner peels one field at a time and checks that segment
+     against the field's type, retaining its telescope bindings. *)
+  let projected arg =
+    let { Session.visibility; Session.pattern; _ } = argument arg in
+    let expr = register (Session.Generated_pattern pattern) in
+    Mixfix.Leaf
+      (match visibility with
+      | Core.Explicit -> expr
+      | Core.Implicit -> { expr with form = Parse.Braces expr }
+      | Core.Instance -> { expr with form = Parse.Double_braces expr })
+  in
+  let path, patterns =
+    if
+      List.exists
+        (fun arg -> Option.is_some (Values.projection r pattern_proj arg))
+        arguments
+    then
+      let prepend (after, fields) arg =
+        match Values.projection r pattern_proj arg with
+        | Some id -> ([], (id, after) :: fields)
+        | None -> (projected arg :: after, fields)
+      in
+      (List.fold_left prepend ([], []) (List.rev arguments), [])
+    else (([], []), List.map argument arguments)
+  in
+  (* Agda's [checkClauseTelescopeBindings]. *)
+  (match
+     List.filteri (fun index _ -> not bound.(index)) (Array.to_list names)
+   with
+  | [] -> ()
+  | missing ->
+      raise
+        (Values.Failed
+           ("Missing bindings for telescope "
+           ^ (if List.length missing = 1 then "variable " else "variables ")
+           ^ String.concat ", " missing
+           ^ ". All variables in the clause telescope must be bound in the \
+              left-hand side.")));
+  ( path,
+    {
+      Session.token = r.token;
+      Session.catchall = Session.Unmarked;
+      Session.patterns;
+      Session.with_patterns = [];
+      Session.rewrites = [];
+      Session.using_ = [];
+      Session.withs = [];
+      Session.body = Option.map generated body;
+      Session.where_ = None;
+      Session.children = [];
+      Session.used = false;
+    } )

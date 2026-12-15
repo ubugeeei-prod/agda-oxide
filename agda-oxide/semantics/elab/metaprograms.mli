@@ -1,0 +1,246 @@
+@@ portable
+
+(** Check tactics, macros and unquoted declarations in the caller's session. *)
+
+exception Failed of string
+exception Commit_after_definition
+
+val run_tactic :
+  Session.state ->
+  Session.ctx ->
+  int ->
+  Core.value ->
+  Core.term ->
+  Core.value ->
+  unit
+
+val unquote :
+  Session.state ->
+  Session.ctx ->
+  int ->
+  Parse.expr Mixfix.tree ->
+  Core.value ->
+  Core.term
+
+val macro :
+  ('a : value_or_null).
+  Session.state ->
+  Session.ctx ->
+  Parse.expr ->
+  Parse.expr Mixfix.tree list ->
+  Core.value option ->
+  Core.term * Core.value * 'a list
+
+val declarations :
+  ?before_final_clauses:(Session.ctx -> unit) ->
+  Session.state ->
+  Session.ctx ->
+  int ->
+  Parse.unquote ->
+  int list ->
+  Parse.expr ->
+  unit
+
+(** Interpreter state and operations. *)
+
+val commit_error : string
+
+type generation = {
+  reserved : (int, int option) Hashtbl.t;
+  definable : (int, unit) Hashtbl.t;
+  mutable told : int list;
+  mutable dirty : bool;
+  mutable scoped : (int * int) list;
+  mutable next_key : int;
+  tactic : bool;
+}
+
+type clause_scope = {
+  slots : int option array;
+  base : int;
+  outer : Session.ctx;
+}
+
+type quotation_origin = Other_context | Original_context | Inferred_hole
+type exclusions = No_exclusions | One_exclusion of int | Several_exclusions
+
+type run = {
+  excluded : exclusions;
+  strict : bool;
+  e : Session.state;
+  token : int;
+  kit : Quotation.kit;
+  holes : (Core.term * Core.value * Core.operand list) Session.Generated.t ref;
+  unit : int;
+  operations : (int * string) list;
+  pattern_lambda : int Lazy.t;
+  withheld : bool ref;
+  stand_ins :
+    (int, Core.term * Core.term Lazy.t * int * quotation_origin) Hashtbl.t;
+  normalising : bool ref;
+  origin : Session.ctx;
+  inserted : int list;
+  generation : generation Lazy.t;
+  catching : int ref;
+  clause : clause_scope option;
+}
+
+val withhold :
+  ?inferred_hole:bool ->
+  run ->
+  Session.ctx ->
+  Term.value ->
+  Term.value Lazy.t ->
+  Core.value
+
+val withheld_value : run -> Core.value
+val need : Session.state -> int -> string -> int
+val view : run -> Term.value -> Core.value
+
+val non_canonical :
+  ('a : value_or_null). run -> ?value:Core.value -> string -> 'a
+
+val reverse_arguments :
+  run -> Term.value list -> Core.elim list -> Term.value list
+
+val arguments : run -> Core.elim list -> Term.value list
+val items : run -> Term.value -> Term.value list
+val natural : run -> Term.value -> int
+val declared_or_reserved : run -> Term.value -> int
+val name : run -> Term.value -> int
+val visibility : run -> Term.value -> Core.visibility
+val argument_info : run -> Term.value -> Core.visibility
+val variable : run -> Session.ctx -> int -> int option
+val short_name : string -> string
+val placeholder : int -> Parse.expr @@ stateless
+val projection : run -> int -> Term.value -> int option
+
+val define_projected :
+  run ->
+  Session.ctx ->
+  Session.Ids.key ->
+  String.t ->
+  ((Parse.expr Mixfix.tree list * (int * Parse.expr Mixfix.tree list) list)
+  * Parse.expr option)
+  list ->
+  unit
+
+val unreflect :
+  ?infer:bool -> run -> Session.ctx -> Term.value -> Core.value -> Core.term
+
+val pattern_lambda :
+  run ->
+  Session.ctx ->
+  Term.value list ->
+  Term.value list ->
+  Core.value ->
+  Core.term
+
+val text_of : run -> Term.value -> String.t
+val type_of : run -> Session.ctx -> Term.value -> Core.term * Core.vsort
+val argument : run -> Term.value -> Operators.argument
+val stand_in : run -> Term.value -> Parse.expr
+
+val apply :
+  infer:bool ->
+  run ->
+  Session.ctx ->
+  Core.term ->
+  Core.value ->
+  Term.value ->
+  Core.value ->
+  Core.term
+
+val telescope_names : run -> Term.value -> String.t array
+
+val clause_node :
+  run ->
+  generation ->
+  Term.value ->
+  (Parse.expr Mixfix.tree list * (int * Parse.expr Mixfix.tree list) list)
+  * Session.node
+
+val new_generation : tactic:bool -> generation
+val generating : run -> string -> generation
+val reserve : Session.state -> string -> int
+val spelling_of : run -> int -> string
+
+val declare_definition :
+  run -> postulate:bool -> Term.value -> Term.value -> unit
+
+type continuation =
+  | Done
+  | Then of Core.value * continuation
+  | Final_local of (Session.ctx -> unit)
+
+val define_function :
+  run -> Term.value -> Term.value list -> continuation -> unit
+
+val message_part : run -> Context.t -> Term.value -> String.t
+val message : run -> Context.t -> Term.value -> string
+
+val debug_print :
+  run -> Context.t -> Term.value -> Term.value -> Term.value -> unit
+
+val recoverable : Session.diagnostic -> bool
+
+type returned =
+  | Evaluated of Core.value
+  | With_operand of Core.value * Core.closure
+
+val returned_value : returned -> Core.value @@ stateless
+val reflect_hole : run -> Context.t -> Core.term -> Core.value -> Term.value
+val wake_branch : Session.state -> unit
+val reduced_path : run -> Session.ctx -> Term.value -> Term.value option
+val sigma_pair : run -> int
+val excluded_projections : run -> Term.value -> exclusions
+val run : run -> Session.ctx -> Core.value -> continuation -> returned
+val unconstrained : run -> Session.ctx -> Core.value -> returned
+val can_reflect : run -> Core.value -> bool
+
+val quote_value :
+  run ->
+  Session.ctx ->
+  normalising:bool ->
+  Core.value ->
+  Core.value Lazy.t ->
+  Core.value
+
+val inferred : run -> Session.ctx -> Term.value -> Core.value
+val sort_of : run -> Session.ctx -> Core.value -> Core.value
+val reflected_sort : run -> Session.ctx -> Core.term -> Core.value
+
+val context_entry :
+  run -> Session.ctx -> Term.value -> Term.value -> Core.binder * Core.value
+
+val boolean : run -> Term.value -> bool
+val bool_value : run -> bool -> Core.value
+val definition : run -> Session.ctx -> Session.Ids.key -> Core.value
+val mentions_stand_in : run -> Core.value -> bool
+val mentions_level : Session.state -> Core.value -> int -> bool
+val proceed : run -> Session.ctx -> Core.value -> continuation -> returned
+val proceed_result : run -> Session.ctx -> returned -> continuation -> returned
+val context : run -> Session.ctx -> Core.term
+val unify : run -> Session.ctx -> Term.value -> Term.value -> unit
+val remember : run -> Session.ctx -> Core.term -> Core.term -> unit
+
+val settle_new :
+  run -> Session.obligation list -> Session.constructor_obligation list -> unit
+
+val catch : run -> Session.ctx -> Core.value -> Core.value -> returned
+val start : Session.state -> Session.ctx -> int -> run
+
+val capture_operands :
+  ('a : value_or_null). Session.state -> (unit -> 'a) @ local -> 'a
+
+val check_generated : run -> generation -> unit
+
+val run_on_hole :
+  run ->
+  Session.ctx ->
+  (Term.value -> Core.value) @ local ->
+  Core.term ->
+  Core.value ->
+  unit
+
+val tc_unit : Session.state -> int -> Core.term

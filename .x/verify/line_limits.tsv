@@ -18,8 +18,6 @@ agda-oxide/semantics/elab/generalization.ml	1225
 agda-oxide/semantics/elab/generalization_test.ml	1191
 agda-oxide/semantics/elab/imports.ml	682
 agda-oxide/semantics/elab/imports_test.ml	1123
-agda-oxide/semantics/elab/metaprograms.agda	826
-agda-oxide/semantics/elab/metaprograms.ml	2402
 agda-oxide/semantics/elab/metas.ml	1207
 agda-oxide/semantics/elab/operators.ml	1149
 agda-oxide/semantics/elab/operators_test.ml	701
