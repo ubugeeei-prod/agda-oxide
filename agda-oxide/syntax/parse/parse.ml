@@ -70,38 +70,32 @@ let signature cursor first lhs ~erasure ~tactic =
         };
   }
 
-(* [rewrite p | q] and [rewrite p rewrite q] rewrite with [p], then with [q]. *)
-let rewrites cursor =
-  let rewrites = ref [] in
-  while Cursor.accept_keyword cursor "rewrite" do
-    rewrites := Grammar.expression cursor :: !rewrites;
-    while Cursor.accept cursor Lex.Bar do
-      rewrites := Grammar.expression cursor :: !rewrites
-    done
-  done;
-  List.rev !rewrites
+(* The first item requires its keyword. Later items can repeat it or use
+   a bar, as in [rewrite p | q rewrite r]. *)
+let[@tail_mod_cons] rec nonempty_clause_items cursor keyword read =
+  let item = read cursor in
+  if Cursor.accept cursor Lex.Bar || Cursor.accept_keyword cursor keyword then
+    item :: nonempty_clause_items cursor keyword read
+  else [ item ]
+
+let clause_items cursor keyword read =
+  if Cursor.accept_keyword cursor keyword then
+    nonempty_clause_items cursor keyword read
+  else []
+
+let rewrites cursor = clause_items cursor "rewrite" Grammar.expression
 
 (* [using p ← e | q ← f]: patterns matched against values before the
    right-hand side. *)
-let using_bindings cursor =
-  let using_ = ref [] in
-  let using_binding () =
-    let written = Grammar.expression cursor in
-    let value, pattern =
-      split_inversion cursor written
-        ~missing:"a using binding needs a pattern and an expression"
-    in
-    match pattern with
-    | Some (pattern, _) -> using_ := (pattern, value) :: !using_
-    | None -> Cursor.fail_at written.first "a using binding needs a left arrow"
+let using_binding cursor =
+  let written = Grammar.expression cursor in
+  let value, pattern =
+    split_inversion cursor written
+      ~missing:"a using binding needs a pattern and an expression"
   in
-  while Cursor.accept_keyword cursor "using" do
-    using_binding ();
-    while Cursor.accept cursor Lex.Bar do
-      using_binding ()
-    done
-  done;
-  List.rev !using_
+  match pattern with
+  | Some (pattern, _) -> (pattern, value)
+  | None -> Cursor.fail_at written.first "a using binding needs a left arrow"
 
 (* [with e | p ← f in eq] groups. Inline items, written with an inversion
    pattern, come before ordinary ones and may end with [rewrite]. Each further
@@ -467,7 +461,7 @@ and clause cursor first lhs =
     with_patterns := Grammar.application cursor :: !with_patterns
   done;
   let rewrites = rewrites cursor in
-  let using_ = using_bindings cursor in
+  let using_ = clause_items cursor "using" using_binding in
   let depth = cursor.Cursor.depth in
   let withs = withs cursor in
   let rhs =

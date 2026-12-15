@@ -353,6 +353,32 @@ two = Set
           equal_int ~expected:3 (List.length rewritten.rewrites);
           require (rewritten.rhs <> None) "the body was lost"
       | _ -> fail "a rewrite started a new declaration");
+  it "should keep clause items in order across bars and repeated keywords"
+    (fun () ->
+      let file =
+        parse
+          "f x rewrite a x | b rewrite c using p ← y | q <- g p using r ← h q \
+           = r\n"
+      in
+      let text = Parse.name_text (Parse.tokens file) in
+      match Parse.declarations file with
+      | [ declaration ] ->
+          let parsed = clause declaration in
+          assert_eq ~expected:[ "a x"; "b"; "c" ]
+            (List.map text parsed.rewrites);
+          assert_eq
+            ~expected:[ ("p", "y"); ("q", "g p"); ("r", "h q") ]
+            (List.map (fun (p, e) -> (text p, text e)) parsed.using_);
+          assert_eq ~expected:(Some "r") (Option.map text parsed.rhs)
+      | _ -> fail "expected a single clause");
+  it "should require an item after each rewrite or using separator" (fun () ->
+      rejects_at "f rewrite | p = x" 4 "expected an expression";
+      rejects_at "f rewrite p | using q ← z = x" 8 "expected an expression";
+      rejects_at "f rewrite p rewrite = x" 8 "expected an expression";
+      rejects_at "f using p ← x | q = x" 12 "a using binding needs a left arrow";
+      rejects_at "f using p ← x using q <- = x" 14
+        "a using binding needs a pattern and an expression";
+      rejects_at "f using p ← x |" 11 "expected an expression");
   it "should attach a where block at a do block's column to the clause"
     (fun () ->
       match declarations "f x = do\n  y ← g x\n  h y\n  where\n  h = k\n" with
