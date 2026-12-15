@@ -54,6 +54,41 @@ let check_variables e variables =
         && Scope.notations e.scope name = []))
     variables
 
+(* Agda's addDisplayForm follows names on the right only. A checked
+   form here has one such global. Follow all earlier alternatives for
+   it, including forms from imports, before publishing a new edge. *)
+let add_display e source target =
+  let module Ids = Session.Ids in
+  let graph = e.Session.session.display_targets in
+  let targets id = Option.value (Ids.find_opt graph id) ~default:[] in
+  let tick () = Term.tick e.core in
+  let previous = targets source in
+  List.exists
+    (fun id ->
+      tick ();
+      id = target)
+    previous
+  ||
+  let seen = Ids.create 4 in
+  let rec acyclic = function
+    | [] -> true
+    | id :: rest ->
+        tick ();
+        if id = source then false
+        else if Ids.mem seen id then acyclic rest
+        else (
+          Ids.add seen id ();
+          let push stack next =
+            tick ();
+            next :: stack
+          in
+          acyclic (List.fold_left push rest (targets id)))
+  in
+  acyclic [ target ]
+  &&
+  (Ids.replace graph source (target :: previous);
+   true)
+
 (* A common display form drops the explicit record argument and prints
    the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
    have a different identity: an ordinary open would be recursive.
@@ -103,14 +138,15 @@ let field_display e body head =
           require (Scope.find e.scope name = None);
           Mixfix.Part (name, name, parts)
     in
-    match Mixfix.resolve (Array.of_list (List.map classify rhs)) with
+    (match Mixfix.resolve (Array.of_list (List.map classify rhs)) with
     | Ok (Mixfix.Leaf name) -> variables = [] && String.equal field name
     | Ok
         (Mixfix.Apply (Mixfix.Leaf name, args) | Mixfix.Operator (name, _, args))
       ->
         String.equal name field
         && args = List.map (fun name -> Mixfix.Leaf name) variables
-    | _ -> false
+    | _ -> false)
+    && add_display e member copy
   with
   | Other -> false
   | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
@@ -178,7 +214,7 @@ let qualified_alias e body =
         Session.Ids.find_opt e.session.field_origins target )
     with
     | Term.Function { tree = Some _; _ }, Some (field, _) ->
-        Session.Ids.mem e.session.fields field
+        Session.Ids.mem e.session.fields field && add_display e source target
     | _ -> false
   with Other -> false
 
@@ -195,6 +231,7 @@ let alias_display e head target =
       match global.definition with
       | Term.Function { tree = Some tree; _ } ->
           postulate_alias e.core global.type_ tree = Some dest
+          && add_display e source dest
       | _ -> false)
   | _ -> false
 
@@ -248,10 +285,12 @@ let nested_display e body =
     ignore (take c Lex.Equals);
     let target = name () in
     require (bare target && Scope.notations e.scope target = []);
-    require (application_target e target (global e.scope target));
+    let dest = global e.scope target in
+    require (application_target e target dest);
     let arguments = names c 8 in
     kind c = Lex.End
     && List.sort String.compare arguments = List.sort String.compare variables
+    && add_display e source dest
   with Other -> false
 
 (* [DISPLAY D _ x = f x] can print a datatype application or an applied
@@ -273,21 +312,112 @@ let application_display ~prefix e head variable target =
      | _ -> false)
   &&
   match (lookup e head, lookup e name) with
-  | Some source, Some dest -> (
+  | Some source, Some dest ->
       application_target e name dest
-      &&
-      match (Term.global e.core source).definition with
-      | Term.Datatype { defined = true; _ } -> not prefix
-      | Term.Function { tree = Some (Term.Body (Term.Def id)); _ } when prefix
-        ->
-          dest < source && id = dest
-      | Term.Function { tree = Some _; _ } -> (not prefix) && dest < source
-      | _ -> false)
+      && (match (Term.global e.core source).definition with
+         | Term.Datatype { defined = true; _ } -> not prefix
+         | Term.Function { tree = Some (Term.Body (Term.Def id)); _ }
+           when prefix ->
+             dest < source && id = dest
+         | Term.Function { tree = Some _; _ } -> (not prefix) && dest < source
+         | _ -> false)
+      && add_display e source dest
   | _ -> false
 
+(* A primitive or function displayed through the owner of a nested
+   helper, e.g. [compose _ (fill.system i u) = fill i u]. Variables
+   in the left patterns may recur. Check their use as a set since
+   display forms describe printing, not linear function clauses. *)
+let helper_display e body =
+  try
+    let c = start body in
+    let name () =
+      let id = take c Lex.Name in
+      require (bare id && Scope.notations e.Session.scope id = []);
+      id
+    in
+    let qualified () =
+      let first = c.index in
+      let owner = name () in
+      if kind c <> Lex.Dot then (owner, owner, global e.scope owner)
+      else (
+        ignore (take c Lex.Dot);
+        require (c.index = first + 2);
+        let fn = name () in
+        (owner, owner ^ "." ^ fn, global (owner_scope e owner) fn))
+    in
+    let _, _, source = qualified () in
+    (match (Term.global e.core source).definition with
+    | Term.Function { tree = Some _; _ }
+    | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) ->
+        ()
+    | _ -> raise Other);
+    let atom variables =
+      match kind c with
+      | Lex.Underscore ->
+          ignore (take c Lex.Underscore);
+          variables
+      | _ ->
+          let variable = name () in
+          (match Scope.find e.scope variable with
+          | None | Some { entity = Session.Generalizable _; _ } -> ()
+          | _ -> raise Other);
+          variable :: variables
+    in
+    let hidden read variables =
+      ignore (take c Lex.Left_brace);
+      let variables = read variables in
+      ignore (take c Lex.Right_brace);
+      variables
+    in
+    let rec arguments limit acc =
+      match kind c with
+      | Lex.Name | Lex.Underscore ->
+          require (limit > 0);
+          arguments (limit - 1) (atom acc)
+      | _ -> acc
+    in
+    let rec patterns limit owners variables =
+      require (limit > 0);
+      let next = patterns (limit - 1) in
+      match kind c with
+      | Lex.Equals -> (owners, variables)
+      | Lex.Left_brace -> next owners (hidden atom variables)
+      | Lex.Left_paren ->
+          ignore (take c Lex.Left_paren);
+          let owner, fn, id = qualified () in
+          require (owner <> fn);
+          (match (Term.global e.core id).definition with
+          | Term.Function { tree = Some _; _ } -> ()
+          | _ -> raise Other);
+          let variables = arguments 8 variables in
+          ignore (take c Lex.Right_paren);
+          next (owner :: owners) variables
+      | _ -> next owners (atom variables)
+    in
+    let owners, variables = patterns 9 [] [] in
+    ignore (take c Lex.Equals);
+    let owner, target, dest = qualified () in
+    require (List.mem owner owners && application_target e target dest);
+    let rec rhs limit acc =
+      let read acc = name () :: acc in
+      match kind c with
+      | Lex.End -> acc
+      | _ ->
+          require (limit > 0);
+          rhs (limit - 1)
+            (if kind c = Lex.Left_brace then hidden read acc else read acc)
+    in
+    let args = rhs 8 [] in
+    args <> []
+    && List.sort String.compare args = List.sort_uniq String.compare variables
+    && add_display e source dest
+  with Other -> false
+
 let checked e body = function
-  | "DISPLAY" :: _ :: nested :: _ when String.starts_with ~prefix:"(" nested ->
-      nested_display e body
+  | "DISPLAY" :: _ :: nested :: _
+    when String.starts_with ~prefix:"(" nested && nested_display e body ->
+      true
   | [ "DISPLAY"; head; "="; _ ] when String.contains head '.' ->
       qualified_alias e body
   | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
@@ -298,4 +428,5 @@ let checked e body = function
   | [ "DISPLAY"; head; variable; "="; target; argument ]
     when String.equal variable argument ->
       application_display ~prefix:true e head variable target
+  | "DISPLAY" :: _ when String.contains body '(' -> helper_display e body
   | _ -> false

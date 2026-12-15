@@ -288,6 +288,8 @@ type session = {
      original, and how many arguments the copy takes before the record
      value. *)
   field_origins : (int * int) Ids.t;
+  (* Edges from checked DISPLAY heads to the names used to print them. *)
+  display_targets : int list Ids.t;
   (* Copies made by applying a module under --no-projection-like. Agda's
      [makeProjection] never makes them projection-like, so their parameters
      are not read off the type of a principal argument. *)
