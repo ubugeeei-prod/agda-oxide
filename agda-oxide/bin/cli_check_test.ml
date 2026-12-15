@@ -239,6 +239,7 @@ test = refl
           ("/ws/bad", (Some "/ws", [ "bad.agda-lib" ]));
         ]
       in
+      let parent_reads = Atomic.make 0 in
       let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
        fun input ~limit:_ ->
         match input with
@@ -251,6 +252,7 @@ test = refl
             Ok (Option.map Source.of_string (List.assoc_opt path files))
         | Io.Canonical_directory path -> Ok (Some path)
         | Io.Directory path ->
+            if path = "/p" then Atomic.incr parent_reads;
             Ok
               (Option.map
                  (fun (parent, library_files) ->
@@ -295,12 +297,18 @@ test = refl
       in
       (* The import is found through the library's include directory and is
          checked with the library's --safe. *)
-      rejects [ "/p/src/Root.agda" ] "postulates are not allowed with --safe";
+      (* Root and Dep have distinct starting directories but share /p.
+         Every independent check must consult that directory again. *)
+      for run = 1 to 2 do
+        rejects [ "/p/src/Root.agda" ] "postulates are not allowed with --safe";
+        equal_int ~expected:run (Atomic.get parent_reads)
+      done;
       let status, output =
         check [ "--no-libraries"; "--include"; "/p/other"; "/p/src/Root.agda" ]
       in
       equal_int ~expected:0 status;
       equal_string ~expected:"checked /p/src/Root.agda (0 definitions)\n" output;
+      equal_int ~expected:2 (Atomic.get parent_reads);
       rejects [ "/q/A/B.agda" ] "[LibTooFarDown] An .agda-lib file for A.B";
       rejects [ "/r/R.agda" ] "may contain only one .agda-lib file";
       rejects [ "/s/S.agda" ] "[LibraryError] /s/s.agda-lib:1: Missing field";

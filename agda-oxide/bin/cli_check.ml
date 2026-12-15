@@ -100,12 +100,35 @@ let library_byte_limit = 1024 * 1024
    directories. *)
 type libraries = {
   files : files;
+  directories : (string * AgdaLib.directory) option array;
   mutable owners : (string * (AgdaLib.owner option, string) result) list;
   mutable parsed : (string * (AgdaLib.t, string) result) list;
   mutable known : (string * (string * AgdaLib.t) list) list;
 }
 
-let libraries files = { files; owners = []; parsed = []; known = [] }
+let libraries files =
+  {
+    files;
+    directories = Array.make 128 None;
+    owners = [];
+    parsed = [];
+    known = [];
+  }
+
+(* Sibling modules share the walk from their parent to the nearest
+   library. Keep only successful listings for this root. A collision
+   costs a fresh read, and each lookup still counts its own depth. *)
+let list_directory libraries path =
+  let entries = libraries.directories in
+  let slot = Hashtbl.hash path mod Array.length entries in
+  match entries.(slot) with
+  | Some (key, entry) when String.equal key path -> Ok (Some entry)
+  | _ -> (
+      match libraries.files.list_directory path with
+      | Ok (Some entry) as result ->
+          entries.(slot) <- Some (path, entry);
+          result
+      | (Ok None | Error _) as result -> result)
 
 (* A check meets few directories and library files, so the memo is a list. *)
 let memo entries key compute =
@@ -119,8 +142,7 @@ let library_owner libraries directory =
   let owner, owners =
     memo libraries.owners directory (fun () ->
         let list path =
-          libraries.files.list_directory path
-          |> Result.map_error read_error_text
+          list_directory libraries path |> Result.map_error read_error_text
         in
         AgdaLib.locate ~list directory
         |> Result.map_error AgdaLib.locate_error_message)
