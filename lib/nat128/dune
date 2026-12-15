@@ -12,7 +12,7 @@
 
 (install
  (section lib)
- (files nat128.agda))
+ (files nat128_limbs.agda nat128.agda))
 
 (install
  (section share)

@@ -61,7 +61,6 @@ lib/agda/markdown/markdown/inline.agda	1091
 lib/agda/markdown/markdown/site.agda	870
 lib/agda/ui/ui/compile.agda	1861
 lib/agda/ui/ui/ssr.agda	895
-lib/nat128/nat128.agda	1133
 lib/size_solver/size_solver.agda	734
 lib/text_index/index.agda	731
 web/playground/examples/02_data_structures/red_black_trees.agda	697
