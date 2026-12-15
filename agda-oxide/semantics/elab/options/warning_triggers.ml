@@ -173,7 +173,7 @@ let trigger options (warning : Warnings.name) =
 
 let decided warning = trigger Options.default warning = Decided
 
-(* A direct top-level open can re-export its names. With an explicit
+(* A direct open in an exporting module can re-export its names. With an explicit
    selection of ordinary names, [Imports.check_targets] checks every kept
    and renamed target for overlap. Without [using], a rename can also
    collide with an unmentioned export. Keep the conservative trigger there,
@@ -181,14 +181,14 @@ let decided warning = trigger Options.default warning = Decided
 let checked_positions tokens declarations =
   let checked = Bytes.make (Lex.count tokens) '\000' in
   let mark token = Bytes.set checked token '\001' in
-  (* A single parsed quantity on a typed parameter or a field is
+  (* A single parsed quantity on a signature binder or a field is
      neither an as-pattern nor an ignored or unknown attribute. *)
   let quantity (annotation : Parse.erasure) = mark annotation.at in
   let rec parameter (binding : Parse.binding) =
     match binding with
-    | { type_ = Some domain; pattern = None; tactic = None; erasure; _ } ->
+    | { type_ = domain; pattern = None; tactic = None; erasure; _ } ->
         Option.iter quantity erasure;
-        signature domain
+        Option.iter signature domain
     | _ -> ()
   and signature (type_ : Parse.expr) =
     match type_.form with
@@ -237,6 +237,19 @@ let checked_positions tokens declarations =
     | Module { name; body; _ } ->
         List.iter (visit ~exports:(Option.is_some name)) body
     | Signature { type_; _ } -> signature type_
+    | Pattern_synonym _ -> mark declaration.token
+    | Clause
+        {
+          rhs = None;
+          lhs = { form = Raw_app atoms; _ };
+          withs = [];
+          rewrites = [];
+          _;
+        } ->
+        List.iter
+          (fun (atom : Parse.expr) ->
+            match atom.form with Absurd -> mark atom.first | _ -> ())
+          atoms
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body
@@ -244,7 +257,9 @@ let checked_positions tokens declarations =
         if exports then Option.iter mark directive.public_keyword;
         match directive.using with
         | Some items
-          when directive.hiding = []
+          when List.for_all
+                 (fun (item : Parse.item) -> item.module_)
+                 directive.hiding
                && List.for_all
                     (fun (item : Parse.item) -> not item.module_)
                     items
@@ -282,7 +297,8 @@ let marks tokens declarations =
            unrelated directive must still be able to trigger a refusal. *)
         let resolved =
           match text with
-          | "public" | "constructor" | "eta-equality" | "no-eta-equality" ->
+          | "public" | "constructor" | "eta-equality" | "no-eta-equality"
+          | "pattern" ->
               checked index
           | "renaming" ->
               let left = next (index + 1) in
@@ -319,6 +335,7 @@ let marks tokens declarations =
     | Dot when index = 0 || Lex.kind tokens (index - 1) <> Name -> add dot index
     | Left_paren
       when index <> !directive_list
+           && (not (checked index))
            && Lex.kind tokens (next (index + 1)) = Right_paren ->
         add absurd index
     | _ -> ()

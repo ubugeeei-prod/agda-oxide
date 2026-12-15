@@ -81,6 +81,27 @@ let patterns_and_imports () =
       Test.assert_eq ~expected:(Ok []) (warnings ~options exact);
       Test.assert_eq ~expected:(Ok []) (warnings same));
 
+  it "should locate pattern and directive warnings on the relevant syntax"
+    (fun () ->
+      let check body =
+        warnings ~options:"{-# OPTIONS --erasure -Werror #-}\n" body
+      in
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "open import Agda.Builtin.Nat public using (Nat) hiding (module \
+            Nat) renaming (zero to Z; suc to S)\n\
+            pattern one = S Z\n\
+            data E : Set where\n\
+            eliminate : ∀ {@0 x} → (P : Nat → Set) → E → P x\n\
+            eliminate P ()\n");
+      require
+        (Result.is_error
+           (check "data E : Set where\nbad : E → Set\nbad () = E\n"))
+        "an absurd pattern had a right-hand side";
+      require
+        (Result.is_error (check "record R : Set where\n  pattern\n  pattern\n"))
+        "duplicate record pattern directives were ignored");
+
   it "should check level variables and nested signatures under fatal warnings"
     (fun () ->
       let check body =
