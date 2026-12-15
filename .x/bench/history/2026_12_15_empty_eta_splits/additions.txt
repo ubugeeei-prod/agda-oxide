@@ -1,0 +1,5 @@
+.x/fixtures/git/plfa/src/plfa/part2/Confluence.lagda.md
+.x/fixtures/git/plfa/src/plfa/part2/Substitution.lagda.md
+.x/fixtures/git/plfa/src/plfa/part2/Untyped.lagda.md
+.x/fixtures/git/plfa/src/plfa/part3/Compositional.lagda.md
+.x/fixtures/git/plfa/src/plfa/part3/Denotational.lagda.md

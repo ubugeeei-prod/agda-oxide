@@ -243,7 +243,12 @@ let rec compute_nonvariant ~aliases st id =
                  cases
         | Term.Split { slot = position; data; branches; _ } ->
             let mask = slot slots (List.length slots - 1 - position) in
-            if not (Term.eta_record st data) then mark mask;
+            (* Opening an eta record exposes its fields. A split with no
+               live branches refutes the argument and counts as a use. *)
+            if
+              (not (Term.eta_record st data))
+              || Iarray.for_all Option.is_none branches
+            then mark mask;
             Iarray.exists
               (function
                 | None -> false

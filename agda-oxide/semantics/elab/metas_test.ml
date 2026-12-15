@@ -1526,6 +1526,49 @@ v = f |}
       (* The result mentions X even though Drop X reduces to Set. *)
       rejects ~bare:true (example "(X : Set) → Drop X" "A" "A") "!=<");
 
+  it "should infer a witness used by an empty eta-record split" (fun () ->
+      let example impossible clause =
+        {|
+data Empty : Set where
+
+record Unit : Set where
+  constructor unit
+
+record Hidden (A : Set) : Set where
+  constructor hide
+  field .witness : A
+
+data Decision : Set where
+  no yes : Decision
+
+choose : Bool → Decision
+choose true = yes
+choose false = no
+
+Witness : Decision → Set
+Witness no = Hidden |}
+        ^ impossible
+        ^ {|
+Witness yes = Unit
+
+number : {d : Decision} → Witness d → ℕ
+number {no} |}
+        ^ clause
+        ^ {|
+number {yes} _ = zero
+
+index : (b : Bool) → {w : Witness (choose b)} → ℕ
+index b {w} = number {d = choose b} w
+
+data Trace : ℕ → Set where
+  known : (n : ℕ) → Trace n
+
+test : (b : Bool) {w : Witness (choose b)} → Trace (index b)
+test b {w} = known (number {d = choose b} w)
+|}
+      in
+      accepts (example "Empty" "()");
+      rejects (example "Unit" "(hide _) = suc zero") "unsolved metavariable");
   it "should skip the arguments a recursive call only passes on" (fun () ->
       (* Upstream's polarity: [go]'s where-module parameters reach it only
          through its own recursive call, so they are nonvariant and the

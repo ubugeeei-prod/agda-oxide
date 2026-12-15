@@ -32,7 +32,7 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_15_projection_captures/README.md) | ≥484 / 502 | 96.41% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_15_record_bottom_sort/README.md) | ≥3,384 / 9,424 | 35.91% |
+| [47 additional projects](.x/bench/history/2026_12_15_empty_eta_splits/README.md) | ≥3,389 / 9,424 | 35.96% |
 
 The total includes 87 files checked with explicit source roots in HoTT-Agda and IAL.
 It includes all 12 files in the pinned Algebraic Graphs package.
