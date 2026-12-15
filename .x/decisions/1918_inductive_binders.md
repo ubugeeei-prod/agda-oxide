@@ -22,3 +22,10 @@ Definition.LogicalRelation.Unary passes the binder at line 302.
 The separate equality pattern at line 349 also passes with b74129e90.
 An implicit argument remains unsolved at line 472, so the module is
 outside the confirmed package count.
+
+## Source conformance
+
+The StreamStep example adds seven definitions. Both native CI jobs on
+711422e1c reported the stale count of 55. Keep the exact comparison at
+62, as observed in all four modes. The fifth shard passes all 31 cases
+after updating the inventory.
