@@ -3,6 +3,53 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "termination" @@ fun it ->
+  it "should count a shared solved argument once without losing later calls"
+    (fun () ->
+      let core = Core.create ~max_steps:256 () in
+      let rec repeat n =
+        if n = 0 then Core.Def 7
+        else
+          let child = repeat (n - 1) in
+          Core.App (child, child)
+      in
+      let functions = [ (7, (), (), ()); (9, (), (), ()) ] in
+      let shared = repeat 28 in
+      let clause = Core.App (shared, Core.App (shared, Core.Def 9)) in
+      Test.assert_eq ~expected:[ 9; 7 ]
+        (Termination.mentioned_members core functions [] clause);
+      Test.assert_eq ~expected:[ 7 ]
+        (Termination.mentioned_members core functions [] shared));
+  it "should check recursive lets inside postponed constructor arguments"
+    (fun () ->
+      let source recursive last =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Tree
+  node : Tree → Tree → Tree
+data Other : Set where
+  alt : Other
+  node : Tree → Tree → Other
+choose : ∀ {A : Set} → A → A → A
+choose x _ = x
+f : Nat → Tree
+f zero = leaf
+f (suc n) =
+  let a : Tree
+      a = %s
+      b : Tree
+      b = node a a
+      t = choose (node b b) %s
+  in t
+|}
+          recursive last
+      in
+      accepts ~bare:true (source "f n" "leaf");
+      rejects ~bare:true
+        (source "f (suc n)" "leaf")
+        "termination checking failed";
+      rejects ~bare:true (source "f n" "alt") "Other !=< Tree");
   it "should count only fields in the recursive positivity component" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
       let program head value =

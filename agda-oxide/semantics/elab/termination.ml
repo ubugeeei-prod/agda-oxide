@@ -383,10 +383,49 @@ let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
   | [] -> false
   | (other, _, _, _) :: rest -> other = id || group_member id rest
 
+(* Readback can share an application between several branches. Keep only
+   completed visits within one walk. A bounded hash prefix picks a bucket,
+   and only physical identity permits skipping a second visit. *)
+module Visited = struct
+  let buckets = 512
+  let ways = 16
+
+  type t = {
+    mutable remaining : int;
+    mutable entries : Core.term array;
+    mutable cursors : int array;
+  }
+
+  let create () = { remaining = 65_536; entries = [||]; cursors = [||] }
+
+  let[@inline] visit core seen term ~hit (scan @ local) =
+    if seen.remaining > 0 then (
+      seen.remaining <- seen.remaining - 1;
+      scan ())
+    else (
+      Core.tick core;
+      if Array.length seen.entries = 0 then (
+        seen.entries <- Array.make (buckets * ways) (Core.Var 0);
+        seen.cursors <- Array.make buckets 0);
+      let bucket = Hashtbl.hash term land (buckets - 1) in
+      let base = ways * bucket in
+      let rec visited i =
+        i < ways && (seen.entries.(base + i) == term || visited (i + 1))
+      in
+      if visited 0 then hit
+      else
+        let result = scan () in
+        let slot = seen.cursors.(bucket) in
+        seen.entries.(base + slot) <- term;
+        seen.cursors.(bucket) <- (slot + 1) land (ways - 1);
+        result)
+end
+
 (* The members of the group that [term] mentions, added to [found] once
    each. An instantiated clause can be far larger than the clause, and
    the walk should not allocate for every other definition it meets. *)
-let mentioned_members (functions @ local) found term =
+let mentioned_members core (functions @ local) found term =
+  let seen = Visited.create () in
   let rec go found = function
     | Core.Def id ->
         if group_member id functions && not (List.mem id found) then id :: found
@@ -402,7 +441,10 @@ let mentioned_members (functions @ local) found term =
       ->
         go found body
     | Core.Pi (_, domain, body) -> go (go found domain) body
-    | Core.App (fn, argument) -> go (go found fn) argument
+    | Core.App (fn, argument) as term ->
+        Visited.visit core seen term ~hit:found (fun () ->
+            go (go found fn) argument)
+        [@nontail]
   in
   go found term [@nontail]
 
@@ -638,7 +680,7 @@ let check ?(captures = []) e group =
      which has already unfolded it. *)
   let rec clause_mentions fuel count found term =
     let found =
-      mentioned_members functions found
+      mentioned_members core functions found
         (Core.instantiate_solved core count term)
     in
     let rec metas found = function
@@ -680,7 +722,8 @@ let check ?(captures = []) e group =
           (fun (id, _, _, tree) ->
             let found =
               ref
-                (mentioned_members functions [] (Core.global core id).Core.type_)
+                (mentioned_members core functions []
+                   (Core.global core id).Core.type_)
             in
             let rec visit count = function
               | Core.Bind rest -> visit (count + 1) rest
@@ -1175,20 +1218,32 @@ let check ?(captures = []) e group =
       then Null
       else This (Core.quote core size value)
   in
-  let rec meta_free = function
-    | Core.Meta _ -> false
-    | Core.App (fn, argument) -> meta_free fn && meta_free argument
-    | Core.Lam (_, body) -> meta_free body
-    | Core.Pi (_, domain, body) -> meta_free domain && meta_free body
-    | Core.Proj (record, _, _) -> meta_free record
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
-        meta_free level
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
-        true
+  let expansion_size term =
+    let seen = Visited.create () in
+    (* A failed check stops the entire traversal, so every hit available
+       to a later sibling has already been shown to be meta-free. *)
+    let rec meta_free = function
+      | Core.Meta _ -> false
+      | Core.App (fn, argument) as term ->
+          Visited.visit core seen term ~hit:true (fun () ->
+              meta_free fn && meta_free argument)
+          [@nontail]
+      | Core.Lam (_, body) -> meta_free body
+      | Core.Pi (_, domain, body) -> meta_free domain && meta_free body
+      | Core.Proj (record, _, _) -> meta_free record
+      | Core.Sort
+          (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+          meta_free level
+      | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
+      | Core.Sort
+          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
+          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+        ->
+          true
+    in
+    if not (meta_free term) then `Pending
+    else if Array.length seen.entries = 0 then `Small
+    else `Large
   in
   (* Keep variables, constructors, solved metas, and canonical projections.
      The opaque fallback prevents an ordinary function call such as
@@ -2000,8 +2055,19 @@ let check ?(captures = []) e group =
     | _ -> None
   in
   (* [parameters] are the caller's parameter patterns as values. [guarded]
-     is false in an argument of a function or a variable. *)
+     is false in an argument of a function or a variable. One expansion
+     fixes the caller and its parameter patterns. Repeated occurrences add
+     the same edges only in the same environment and guarding position. *)
+  let expansion = ref None in
   let rec calls ~guarded caller parameters env size term =
+    match (!expansion, term) with
+    | Some (scope, positive, negative), Core.App _ when env == scope ->
+        let seen = if guarded then positive else negative in
+        Visited.visit core seen term ~hit:() (fun () ->
+            inspect ~guarded caller parameters env size term)
+        [@nontail]
+    | _ -> inspect ~guarded caller parameters env size term
+  and inspect ~guarded caller parameters env size term =
     match field_call term with
     | Field (callee, arguments, extra, rest) ->
         let visit = calls ~guarded:false caller parameters env size in
@@ -2045,7 +2111,7 @@ let check ?(captures = []) e group =
     | Core.Meta _, _ -> (
         match expand_meta size env term with
         | Null -> ()
-        | This expanded when meta_free expanded ->
+        | This expanded when expansion_size expanded <> `Pending ->
             boundary_calls caller parameters (identity size) size expanded
         | This _ -> visit term)
     | _ -> (
@@ -2176,7 +2242,7 @@ let check ?(captures = []) e group =
         | Core.Meta _ -> (
             match expand_meta size env term with
             | Null -> ()
-            | This expanded when not (meta_free expanded) -> ()
+            | This expanded when expansion_size expanded = `Pending -> ()
             | This expanded ->
                 calls ~guarded caller parameters (identity size) size expanded)
         | Core.Con _ ->
@@ -2218,12 +2284,13 @@ let check ?(captures = []) e group =
                    which is a term over the variables in scope. *)
             match expand_meta size env term with
             | Null -> ()
-            | This expanded when not (meta_free expanded) -> ()
             | This expanded ->
+                let extent = expansion_size expanded in
                 (* Composition can infer a constructor around the endpoint
                  of a local path in a with-clause. Its readback has
                  already reduced the interval application. *)
-                if
+                if extent = `Pending then ()
+                else if
                   core.faces.path >= 0
                   && Session.Ids.mem e.with_parents caller
                   &&
@@ -2232,9 +2299,19 @@ let check ?(captures = []) e group =
                   | _ -> false
                 then
                   boundary_calls caller parameters (identity size) size expanded
-                else
+                else if
+                  extent = `Small || core.faces.path >= 0
+                  || Core.rewriting_active core
+                then
                   calls ~guarded caller parameters (identity size) size expanded
-            )
+                else
+                  let env = identity size in
+                  let old = !expansion in
+                  expansion := Some (env, Visited.create (), Visited.create ());
+                  Fun.protect
+                    ~finally:(fun () -> expansion := old)
+                    (fun () ->
+                      calls ~guarded caller parameters env size expanded))
         | Core.Def id ->
             let path =
               core.faces.path >= 0

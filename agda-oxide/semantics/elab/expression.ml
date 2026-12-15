@@ -4164,9 +4164,40 @@ and resolve_written_constructor e obligation =
                 e.scoped_instances <- instances)
       in
       Core.set_origin e.core token;
+      let core = e.core and placeholder = obligation.constructor_placeholder in
+      (* Repeated uses of a lifted let can unfold to an exponentially larger
+         constructor tree during solution readback. Preserve checked calls
+         for this assignment, with no marks authorizing argument inference.
+         A failed or postponed trial restores the ordinary comparison. *)
+      let retain_let_calls () =
+        let marks = Interface.inference_marks e.session.view in
+        let remaining = ref 64 in
+        let rec uses_let = function
+          | Core.Def id -> Session.Ids.mem e.session.let_values id
+          | Core.App (head, argument) when !remaining > 0 ->
+              decr remaining;
+              uses_let argument || uses_let head
+          | _ -> false
+        in
+        core.call_inference = Core.Unique
+        && Core.Inference_ids.is_empty marks
+        && core.operand_capture = None
+        && core.faces.path < 0
+        && (not (Core.rewriting_active core))
+        && (not (Core.meta_solved core obligation.constructor_meta))
+        && Session.Ids.length e.session.let_values > 0
+        && uses_let term
+        &&
+        (core.call_inference <- Core.Marked marks;
+         Fun.protect
+           ~finally:(fun () -> core.call_inference <- Core.Unique)
+           (fun () ->
+             Core.try_equate core ctx.level placeholder
+               (Session.eval e ctx term)))
+      in
       match
-        Core.equate e.core ctx.level obligation.constructor_placeholder
-          (Session.eval e ctx term)
+        if not (retain_let_calls ()) then
+          Core.equate core ctx.level placeholder (Session.eval e ctx term)
       with
       | () -> true
       | exception Core.Mismatch ->
