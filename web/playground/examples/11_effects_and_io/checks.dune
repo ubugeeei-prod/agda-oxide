@@ -1,0 +1,59 @@
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/file_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/stdio_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/network_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/process_operations.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:11_effects_and_io/form_validation.agda}))))

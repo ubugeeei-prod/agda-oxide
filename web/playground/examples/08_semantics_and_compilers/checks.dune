@@ -1,0 +1,59 @@
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/evaluator.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/denotational_semantics.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/compiler.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/c_compiler.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:08_semantics_and_compilers/js_interpreter.agda}))))

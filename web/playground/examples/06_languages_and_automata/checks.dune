@@ -1,0 +1,95 @@
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/regular_expressions.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/pushdown_automata.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/turing_machines.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/virtual_machine.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/cellular_automata.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/parser_combinators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/monadic_parser_combinators.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:06_languages_and_automata/json_parser.agda}))))

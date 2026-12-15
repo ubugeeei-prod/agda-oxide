@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import rules from "../examples/dune?raw";
+import manifest from "../examples/dune?raw";
 import workspace from "../../../agda-oxide/workspace/workspace.ml?raw";
 import { blankPath, catalogOf } from "./example_catalog";
 import { exampleLabels, fieldNames, initialExample } from "./example_labels";
@@ -7,6 +7,17 @@ import { examples, initial, sources } from "./examples";
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const modules = Object.keys(sources).sort(byName);
+const groups = import.meta.glob<string>("../examples/*/checks.dune", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const include = /^\(include (\w+\/checks\.dune)\)$/gm;
+const rules = manifest.replace(include, (_, path: string) => groups[`../examples/${path}`]);
+
+function checkedPaths(source: string) {
+  return [...source.matchAll(/%\{dep:([\w/]+\.agda)\}/g)].map(([, path]) => path);
+}
 
 describe("Playground examples", () => {
   it("should list every example module exactly once, by field", () => {
@@ -65,9 +76,20 @@ describe("Playground examples", () => {
     expect(examples.slice(0, -1).filter(({ group }) => !group)).toEqual([]);
   });
 
-  it("should check every example module natively", () => {
-    const checked = [...rules.matchAll(/%\{dep:([\w/]+\.agda)\}/g)].map(([, path]) => path);
-    expect(checked.sort(byName)).toEqual(modules);
+  it("should include each field's native checks in menu order", () => {
+    const fields = new Set(examples.slice(0, -1).map(({ path }) => path.split("/")[0]));
+    const included = [...manifest.matchAll(include)].map(([, path]) => path);
+    expect(included).toEqual([...fields].map((field) => `${field}/checks.dune`));
+    expect(Object.keys(groups).sort(byName)).toEqual(included.map((path) => `../examples/${path}`));
+    for (const field of fields) {
+      const paths = checkedPaths(groups[`../examples/${field}/checks.dune`]);
+      const members = examples.filter(({ path }) => path.startsWith(`${field}/`));
+      expect(paths).toEqual(members.map(({ path }) => path));
+    }
+  });
+
+  it("should check every example module natively in menu order", () => {
+    expect(checkedPaths(rules)).toEqual(examples.map(({ path }) => path));
   });
 
   it("should check them natively with the playground worker's step budget", () => {
