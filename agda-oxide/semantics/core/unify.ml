@@ -1671,6 +1671,8 @@ type comparison =
   | Solve
   | Inspect of {
       mutable replay : bool;
+      mutable spine_delay : int;
+      mutable spine_shift : int;
       mutable after : int;
       mutable lambdas : lambda_read option array;
     }
@@ -1680,7 +1682,15 @@ type comparison =
    backoff independent of the admission cost. *)
 let[@inline] inspect st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||] }
+    exclave_
+    Inspect
+      {
+        replay = false;
+        spine_delay = 0;
+        spine_shift = 0;
+        after = st.fuel - 4096;
+        lambdas = [||];
+      }
   else Read
 
 let[@inline] can_solve (mode @ local) =
@@ -1819,6 +1829,28 @@ let matching_spines st left right =
   && st.operand_capture = None
   && (not (Eval.rewriting_active st))
   && (matching_graph st 64 (stack_ Spines (left, right)) [@nontail])
+
+(* Failed spine tests cost up to 64 ticks. During one read-only inspection
+   space further tests by both the last miss cost and the run of misses.
+   Always sample again within 256 candidates. A hit restores full sampling.
+   A bypass runs ordinary polarity and argument comparison. *)
+let probe_spines st (mode @ local) left right =
+  match mode with
+  | Read | Solve -> matching_spines st left right
+  | Inspect p when p.spine_delay > 0 ->
+      p.spine_delay <- p.spine_delay - 1;
+      false
+  | Inspect p ->
+      let before = st.Term.fuel in
+      if matching_spines st left right then (
+        p.spine_shift <- 0;
+        true)
+      else
+        let cost = before - st.fuel in
+        if cost > 0 then (
+          p.spine_delay <- min 255 (cost lsl p.spine_shift);
+          p.spine_shift <- min 5 (p.spine_shift + 1));
+        false
 
 let same_captures st left right =
   let equal = matching_captures st 65_536 left right in
@@ -4774,7 +4806,7 @@ and unify_spine st (mode @ local) level left right =
    open when no clause of [f] uses its second argument. An erased argument can
    still supply checked evidence for an irrelevant goal on the other side. *)
 and unify_stuck_spines st (mode @ local) level id left right =
-  if left != right && not (matching_spines st left right) then
+  if left != right && not (probe_spines st mode left right) then
     let nonvariant = nonvariant_arguments st id in
     if nonvariant = 0 then unify_spine st mode level left right
     else

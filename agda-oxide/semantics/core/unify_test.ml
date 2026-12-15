@@ -5521,6 +5521,63 @@ let () =
       let long () = List.init 65 (fun i -> argument (variable i)) in
       assert_eq ~expected:false (Unify.matching_spines st (long ()) (long ()));
       assert_eq ~expected:0 (Array.length st.Term.scope.captures));
+  it "should space failed probes by work and reset on an exact hit" (fun () ->
+      let st = Term.create () in
+      let mode = Unify.inspect st in
+      let call n last =
+        List.init n (fun i -> Term.EProj (i, if i + 1 = n then last else 0))
+      in
+      let a = call 3 0 and b = call 3 1 and c = call 3 0 in
+      let hit = Unify.probe_spines in
+      assert_eq ~expected:false (hit st mode a b);
+      let before = st.fuel in
+      for _ = 1 to 2 do
+        assert_eq ~expected:false (hit st mode a c)
+      done;
+      equal_int ~expected:before st.fuel;
+      assert_eq ~expected:false (hit st mode a b);
+      for _ = 1 to 4 do
+        assert_eq ~expected:false (hit st mode a c)
+      done;
+      assert_eq ~expected:true (hit st mode a c);
+      assert_eq ~expected:false (hit st mode a b);
+      assert_eq ~expected:true (hit st Unify.Read a c);
+      assert_eq ~expected:true (hit st Unify.Solve a c);
+      assert_eq ~expected:true (hit st (Unify.inspect st) a c);
+      for _ = 1 to 2 do
+        assert_eq ~expected:false (hit st mode a c)
+      done;
+      assert_eq ~expected:true (hit st mode a c));
+  it "should bound the delay and propagate exhaustion on resampling" (fun () ->
+      let st = Term.create () in
+      let mode = Unify.inspect st in
+      let spine n = List.init n (fun i -> Term.EProj (i, 0)) in
+      let a = spine 65 and b = spine 65 in
+      for i = 0 to 6 do
+        let before = st.fuel in
+        assert_eq ~expected:false (Unify.probe_spines st mode a b);
+        equal_int ~expected:64 (before - st.fuel);
+        for _ = 1 to min 255 (64 lsl i) do
+          assert_eq ~expected:false (Unify.probe_spines st mode a b)
+        done;
+        equal_int ~expected:64 (before - st.fuel)
+      done;
+      st.fuel <- 0;
+      match Unify.probe_spines st mode a b with
+      | exception Term.Resource_exhausted Term.Steps -> ()
+      | _ -> fail "expected step exhaustion");
+  it "should still reject different arguments during a probe delay" (fun () ->
+      let st = Term.create () in
+      let mode = Unify.inspect st in
+      let left = Term.spine_of [ variable 0 ]
+      and right = Term.spine_of [ variable 1 ] in
+      let id =
+        Term.add_global st ~name:"A" ~type_:set ~type_value:set_value Term.Axiom
+      in
+      assert_eq ~expected:false (Unify.probe_spines st mode left right);
+      match Unify.unify_stuck_spines st mode 2 id left right with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "a bypass must compare the arguments");
   it "should find the arguments that upstream polarity makes nonvariant"
     (fun () ->
       let st = Term.create () in

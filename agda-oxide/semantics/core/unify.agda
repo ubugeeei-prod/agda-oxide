@@ -52,6 +52,21 @@ module SubstitutionConversion where
   keep : ∀ x n → pair (wrap x) n ≡ pair (alternate x) n
   keep x n = map (λ y → pair y _) (same x)
 
+-- Backoff decides whether to try a reflexivity proof. Skipping a probe
+-- falls through to the complete comparison, even after a long run of
+-- misses. An exact witness is the only way a probe can discharge a call.
+module SpineAdmission {A : Set} (compare : A → A → Bool)
+                      (reflexive : ∀ x → compare x x ≡ true) where
+  choose : ∀ x y → ℕ → Maybe (x ≡ y) → Bool
+  choose x y (suc _) _ = compare x y
+  choose x y zero nothing = compare x y
+  choose x .x zero (just refl) = true
+
+  agrees : ∀ x y delay proof → choose x y delay proof ≡ compare x y
+  agrees x y (suc n) proof = refl
+  agrees x y zero nothing = refl
+  agrees x .x zero (just refl) rewrite reflexive x = refl
+
 -- A partial application first compares arguments without solving.
 -- A branch can sequence checks or try a fallback after a mismatch.
 -- Only a query can consult the mode or change the solution state.
