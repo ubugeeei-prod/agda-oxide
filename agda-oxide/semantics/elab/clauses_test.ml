@@ -1137,6 +1137,27 @@ rewrite-result n rewrite refl {x = n} = λ m → n + m
 rewrite-result-value : rewrite-result 3 5 ≡ 8
 rewrite-result-value = refl
 |});
+  it "should match hidden constructor fields when the result is irrelevant"
+    (fun () ->
+      let source result clauses =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record Hide (A : Set) : Set where
+  constructor [_]
+  field .out : A
+select : Hide (Σ Nat (λ _ → Nat)) → |}
+        ^ result ^ "\n" ^ clauses
+      in
+      accepts ~bare:true (source "Hide Nat" "select [ _ , n ] .Hide.out = n\n");
+      let zero = "select [ zero , n ] .Hide.out = n\n" in
+      let successor = "select [ suc _ , n ] .Hide.out = suc n\n" in
+      accepts ~bare:true (source "Hide Nat" (zero ^ successor));
+      rejects ~bare:true (source "Hide Nat" zero) "incomplete pattern matching";
+      rejects ~bare:true
+        (source "Nat" "select [ _ , n ] = n\n")
+        "cannot match on _: it is not a variable or a constructor");
   it "should reject literal patterns on irrelevant and outer variables"
     (fun () ->
       rejects "f : .(n : ℕ) → ℕ\nf 0 = 0\nf _ = 1\n"

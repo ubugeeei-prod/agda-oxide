@@ -118,14 +118,33 @@ let rec normalize e (p : Session.problem) bounds =
                    its interval, outside the initial constructor Pi spine. *)
                 if !intervals <> [] then intervals := !intervals @ [ binder ];
                 let slot = !ctx.Context.level in
-                bounds := Session.quote e !ctx field :: !bounds;
+                let pattern_value =
+                  (* The constructor telescope keeps irrelevant evidence
+                     under an erased head. An irrelevant result can match
+                     that evidence, but the telescope still uses the
+                     wrapped value to instantiate dependent field types. *)
+                  match field with
+                  | Core.VDef (head, [ Core.EApp evidence ])
+                    when head = Core.erased && binder.Core.irrelevant
+                         && e.erasing > 0 -> (
+                      match Core.force_operand e.core evidence with
+                      | Core.VRigid (variable, []) as evidence
+                        when variable < slot
+                             && Context.slot_bound !ctx variable
+                             && (Context.slot_binder !ctx variable)
+                                  .Core.irrelevant ->
+                          evidence
+                      | _ -> field)
+                  | _ -> field
+                in
+                bounds := Session.quote e !ctx pattern_value :: !bounds;
                 (* A field that is a pattern variable is that variable at
                    its own type. Under with-abstraction the constructor
                    telescope still names the abstracted value, but the
                    variable's type does not. A field forced to an argument
                    keeps the type of its position. *)
                 let domain, binder =
-                  match Core.force e.core field with
+                  match Core.force e.core pattern_value with
                   | Core.VRigid (variable, [])
                     when Context.slot_bound !ctx variable
                          && not
@@ -142,7 +161,7 @@ let rec normalize e (p : Session.problem) bounds =
                   if erased_slot then { binder with Core.erased = true }
                   else binder
                 in
-                ctx := Session.define e !ctx "" binder domain field;
+                ctx := Session.define e !ctx "" binder domain pattern_value;
                 type_ := Core.instantiate e.core closure field;
                 slot
             | path
