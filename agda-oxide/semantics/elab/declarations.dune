@@ -191,7 +191,7 @@
 (library
  (name abstraction)
  (public_name agx-semantics.abstraction)
- (modules abstraction)
+ (modules abstraction abstraction_terms)
  (libraries
   agx-mixfix
   agx-syntax.lex

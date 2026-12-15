@@ -341,7 +341,12 @@
 (library
  (name clauses)
  (public_name agx-semantics.clauses)
- (modules clauses)
+ (modules
+  clauses
+  clauses_refinement
+  clauses_proof_elimination
+  clauses_branches
+  clauses_reachable_rows)
  (libraries
   agx-bitset
   agx-mixfix

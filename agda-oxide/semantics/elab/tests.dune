@@ -167,8 +167,8 @@
  (name clauses_test)
  (modules
   clauses_test
-  clauses_constructor_refinement_test
-  clauses_empty_domains_test
+  clauses_refinement_test
+  clauses_branches_test
   clauses_reachable_rows_test
   clauses_proof_elimination_test
   clauses_coverage_differential_test)
@@ -334,7 +334,7 @@
 
 (test
  (name abstraction_test)
- (modules abstraction_test)
+ (modules abstraction_test abstraction_terms_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

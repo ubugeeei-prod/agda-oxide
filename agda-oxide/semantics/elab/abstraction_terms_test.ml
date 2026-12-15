@@ -1,0 +1,121 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  let not = "not : Bool → Bool\nnot true = false\nnot false = true\n" in
+  it "should ensure that the goal is generalized over the value" (fun () ->
+      accepts
+        (not
+       ^ {|
+involutive : (f : ℕ → Bool) (n : ℕ) → not (not (f n)) ≡ f n
+involutive f n with f n
+... | true = refl
+... | false = refl
+|}
+        );
+      (* Without the abstraction the goal does not compute. *)
+      rejects
+        (not
+       ^ {|
+involutive : (f : ℕ → Bool) (n : ℕ) → not (not (f n)) ≡ f n
+involutive f n = refl
+|}
+        )
+        "!=<");
+  it "should ensure that later arguments are generalized too" (fun () ->
+      accepts
+        (not
+       ^ {|
+lemma : (f : ℕ → Bool) (n : ℕ) → f n ≡ true → not (f n) ≡ false
+lemma f n p with f n
+lemma f n p | true = refl
+lemma f n () | false
+|}
+        ));
+  it "should ensure that the equation can be kept" (fun () ->
+      let use = "use : (b : Bool) → b ≡ true → ℕ\nuse b p = 1\n" in
+      accepts
+        (use
+       ^ {|
+decide : (f : ℕ → Bool) (n : ℕ) → ℕ
+decide f n with f n in eq
+... | true = use (f n) eq
+... | false = 0
+|}
+        );
+      (* The equation relates the value to the pattern it was matched with. *)
+      rejects
+        (use
+       ^ {|
+decide : (f : ℕ → Bool) (n : ℕ) → ℕ
+decide f n with f n in eq
+... | true = 0
+... | false = use (f n) eq
+|}
+        )
+        "!=<");
+  let indexed =
+    {|
+data Indexed (x : ℕ) : Set where
+  tag : Indexed x
+mark : (x : ℕ) → Indexed x
+mark x = tag
+|}
+  in
+  it "should abstract overlapping with expressions from right to left"
+    (fun () ->
+      let source expressions result =
+        indexed ^ "test : (x : ℕ) → Indexed (suc x)\ntest x with " ^ expressions
+        ^ "\n... | m | n = mark " ^ result ^ "\n"
+      in
+      accepts (source "suc x | x" "(suc n)");
+      rejects (source "suc x | x" "m") "!=<";
+      accepts (source "x | suc x" "n");
+      rejects (source "x | suc x" "(suc m)") "!=<");
+  it "should generalize later parameters and keep earlier equation endpoints"
+    (fun () ->
+      accepts
+        (indexed
+       ^ {|
+test : (x : ℕ) → Indexed (suc x) → Indexed x
+test x p with suc x in eq | x
+... | m | n = mark n
+  where
+  argument : Indexed (suc n)
+  argument = p
+  endpoint : suc x ≡ m
+  endpoint = eq
+|}
+        ));
+  it "should abstract a later equation over the earlier pattern" (fun () ->
+      let source endpoint =
+        indexed
+        ^ {|
+test : (x : ℕ) → Indexed (suc x)
+test x with x | suc x in eq
+... | m | n = mark n
+  where
+  check : suc |}
+        ^ endpoint ^ " ≡ n\n  check = eq\n"
+      in
+      accepts (source "m");
+      rejects (source "x") "!=<");
+  it "should ensure that several values and nested abstractions work" (fun () ->
+      accepts
+        {|
+count : (f : ℕ → Bool) (m n : ℕ) → ℕ
+count f m n with f m | f n
+... | true | true = 2
+... | true | false = 1
+... | false | true = 1
+... | false | false = 0
+depth : ℕ → ℕ → ℕ
+depth m n with m
+... | zero = 0
+... | suc k with n
+...   | zero = 1
+...   | suc _ = 2
+a : depth 3 0 ≡ 1
+a = refl
+b : depth 3 9 ≡ 2
+b = refl
+|})

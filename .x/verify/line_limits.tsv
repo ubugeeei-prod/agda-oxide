@@ -10,12 +10,9 @@ agda-oxide/semantics/core/term_test.ml	685
 agda-oxide/semantics/core/unify.ml	5986
 agda-oxide/semantics/dump/hir_dump.ml	751
 agda-oxide/semantics/dump/hir_dump_test.ml	669
-agda-oxide/semantics/elab/abstraction.ml	792
 agda-oxide/semantics/elab/applied_modules.ml	1059
 agda-oxide/semantics/elab/applied_modules_test.ml	1329
 agda-oxide/semantics/elab/binders_test.ml	749
-agda-oxide/semantics/elab/clauses.agda	2238
-agda-oxide/semantics/elab/clauses.ml	2913
 agda-oxide/semantics/elab/context.agda	688
 agda-oxide/semantics/elab/copatterns.ml	1427
 agda-oxide/semantics/elab/datatypes.ml	1187

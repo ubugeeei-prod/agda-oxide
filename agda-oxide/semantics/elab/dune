@@ -11,10 +11,16 @@
  (section lib)
  (files
   abstraction.agda
+  abstraction_terms.agda
   applied_modules.agda
   auxiliary.agda
   binders.agda
   clauses.agda
+  clauses_branches.agda
+  clauses_refinement.agda
+  clauses_literals.agda
+  clauses_proof_elimination.agda
+  clauses_reachable_rows.agda
   context.agda
   copatterns.agda
   datatypes.agda
