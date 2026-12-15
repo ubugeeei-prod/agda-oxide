@@ -1,0 +1,17 @@
+.x/fixtures/git/agda_core/src/Agda/Core.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/Converter.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/TypeCheck.agda
+.x/fixtures/git/agda_unimath/src/foundation/0-images-of-maps.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/truncation-images-of-maps.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/quotient-groups-concrete-groups.lagda.md
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Whiskering/Inner.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Whiskering/Outer.agda
+.x/fixtures/git/kitcat/src/Core/Data/Bool/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Dec/Type.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Empty.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Pointed.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Sigma.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Sigma/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Sigma/Type.lagda.md
+.x/fixtures/git/kitcat/src/Core/Trait/Graphical.lagda.md
+.x/fixtures/git/kitcat/src/Data/W/Base.lagda.md
