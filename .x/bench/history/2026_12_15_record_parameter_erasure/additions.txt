@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Prelude.agda
+.x/fixtures/git/scope/src/Utils/Either.agda
+.x/fixtures/git/scope/src/Utils/List.agda
+.x/fixtures/git/scope/src/Utils/Misc.agda
+.x/fixtures/git/scope/src/Utils/Tactics.agda
