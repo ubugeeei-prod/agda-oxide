@@ -255,6 +255,92 @@ let invalid_catchall e token =
   Session.warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."
 
+(* A common display form drops the explicit record argument and prints
+   the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
+   have a different identity: an ordinary open would be recursive.
+   Only local proper fields can be heads, so the copy cannot itself be
+   the head of another accepted form. *)
+let field_display e body head =
+  let exception Other in
+  let require condition = if not condition then raise Other in
+  let global scope name =
+    match Scope.find scope name with
+    | Some { entity = Session.Global { id; _ }; _ } -> id
+    | _ -> raise Other
+  in
+  try
+    let owner, field =
+      match String.split_on_char '.' head with
+      | [ owner; field ] -> (owner, field)
+      | _ -> raise Other
+    in
+    let scope =
+      match Scope.find_module e.Session.scope [ owner ] with
+      | Some scope when not scope.ambiguous -> scope
+      | _ -> raise Other
+    in
+    let projection = global scope field and copy = global e.scope field in
+    require (copy <> projection && Session.Ids.mem e.session.fields projection);
+    require
+      (String.equal (Term.global e.core projection).name
+         (Session.qualified e head));
+    (match Session.Ids.find_opt e.session.field_origins copy with
+    | Some (origin, _) -> require (origin = projection)
+    | None -> raise Other);
+    let tokens = Lex.scan (Source.of_string body) in
+    require (not (Lex.has_errors tokens));
+    let index = ref (pragma_token tokens 0) in
+    let kind () = Lex.kind tokens !index in
+    let take expected =
+      require (kind () = expected);
+      let text = Lex.text tokens !index in
+      index := pragma_token tokens (!index + 1);
+      text
+    in
+    require (take Lex.Name = "DISPLAY");
+    require (take Lex.Name = owner);
+    ignore (take Lex.Dot);
+    require (take Lex.Name = field);
+    ignore (take Lex.Underscore);
+    let rec names limit acc =
+      if kind () <> Lex.Name then List.rev acc
+      else (
+        require (limit > 0);
+        names (limit - 1) (take Lex.Name :: acc))
+    in
+    let variables = names 8 [] in
+    ignore (take Lex.Equals);
+    let rhs = names 17 [] in
+    require (kind () = Lex.End && rhs <> []);
+    require
+      (List.length (List.sort_uniq String.compare variables)
+      = List.length variables);
+    List.iter
+      (fun name ->
+        require
+          ((not (String.contains name '_'))
+          && Scope.find e.scope name = None
+          && Scope.notations e.scope name = []))
+      variables;
+    let classify name =
+      match Scope.notations e.scope name with
+      | [] -> Mixfix.Atom name
+      | parts ->
+          require (Scope.find e.scope name = None);
+          Mixfix.Part (name, name, parts)
+    in
+    match Mixfix.resolve (Array.of_list (List.map classify rhs)) with
+    | Ok (Mixfix.Leaf name) -> variables = [] && String.equal field name
+    | Ok
+        (Mixfix.Apply (Mixfix.Leaf name, args) | Mixfix.Operator (name, _, args))
+      ->
+        String.equal name field
+        && args = List.map (fun name -> Mixfix.Leaf name) variables
+    | _ -> false
+  with
+  | Other -> false
+  | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
+
 let pragma e (ctx : Context.t) token =
   let body = pragma_body e token in
   let words = pragma_words body in
@@ -360,6 +446,11 @@ let pragma e (ctx : Context.t) token =
   | [ "NOT_PROJECTION_LIKE"; name ] -> not_projection_like e ctx token name
   | "WARNING_ON_IMPORT" :: _ -> import_warning e token body
   | "WARNING_ON_USAGE" :: _ -> usage_warning e ctx token body
+  | "DISPLAY" :: head :: "_" :: _
+    when ctx.level = 0
+         && Warnings.as_errors (Options.warning_mode e.options)
+         && field_display e body head ->
+      ()
   | "DISPLAY" :: head :: _ ->
       (* Agda scope checks the head of a display form's left-hand side; the
          rest of the form, which agx ignores, can raise other warnings. *)

@@ -39,6 +39,37 @@ let register it =
         "[NotInScope] Not in scope: nothing";
       warns "data D : Set where\n  c : D\n{-# OVERLAPPING c #-}\n"
         "[UselessPragma] OVERLAPPING pragma can only be applied to instances");
+  it "should check projection display forms against the instance-opened copy"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let record =
+        "record R (A : Set) : Set where\n\
+        \  field\n\
+        \    x : A\n\
+        \    p : A → A\n\
+        \    ⟦_⟧ : A → A\n\
+        \    _⊗_ : A → A → A\n"
+      in
+      let display source form =
+        record ^ source ^ "\n{-# DISPLAY " ^ form ^ " #-}\n"
+      in
+      let instance = display "open R ⦃ ... ⦄" in
+      List.iter
+        (fun form -> accepts ~bare:true ~options (instance form))
+        [
+          "R.x _ = x";
+          "R.p _ a = p a";
+          "R.⟦_⟧ _ a = ⟦ a ⟧";
+          "R._⊗_ _ a b = a ⊗ b";
+        ];
+      let refuse source =
+        rejects ~bare:true ~options source "unsupported: --warning=error"
+      in
+      refuse (display "open R" "R.⟦_⟧ _ a = ⟦ a ⟧");
+      refuse (instance "R.p _ a = p unknown");
+      refuse (instance "R.p r a = p a");
+      refuse (instance "R.p _ a = R.p a");
+      refuse (instance "R._⊗_ _ a b = a ⊗ a"));
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";
