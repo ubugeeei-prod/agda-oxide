@@ -30,8 +30,9 @@ let () =
       Progress.start progress "Native behavior";
       assert_eq ~expected:true (Buffer.length out > 0);
       Progress.feed progress Exec.Stdout "core: 12 named ca";
-      Progress.feed progress Exec.Stdout
-        "ses passed\nparse: 16 named cases passed\n";
+      Progress.feed progress Exec.Stdout "ses passed\n";
+      Progress.native_tick progress;
+      Progress.feed progress Exec.Stdout "parse: 16 named cases passed\n";
       Progress.finish progress;
       let text = Buffer.contents out in
       require (contains text "core") "a completed suite was not displayed";
@@ -64,8 +65,9 @@ let () =
       in
       Progress.start progress "Native behavior";
       Progress.feed progress Exec.Stdout "test: core / should preserve values\n";
+      Progress.native_tick progress;
       require
-        (contains (Buffer.contents out) "core / should preserve")
+        (contains (Buffer.contents out) "core / preserve values")
         "the active case was hidden";
       Progress.finish progress);
   it "should retain periodic progress from completed suites in the terminal"
@@ -79,16 +81,18 @@ let () =
       in
       Progress.start progress "Native tests";
       Progress.feed progress Exec.Stdout "core: 2 named cases passed\n";
+      Progress.native_tick progress;
       now := 1.;
       Progress.feed progress Exec.Stdout "parse: 3 named cases passed\n";
-      now := 2.1;
+      Progress.native_tick progress;
+      now := 10.1;
       Progress.feed progress Exec.Stdout "index: 4 named cases passed\n";
+      Progress.native_tick progress;
       Progress.finish progress;
       let text = Buffer.contents out in
-      assert_eq ~expected:true (contains text "  1 group · 2 passed · core\n");
-      assert_eq ~expected:false
-        (contains text "  2 groups · 5 passed · parse\n");
-      assert_eq ~expected:true (contains text "  3 groups · 9 passed · index\n"));
+      assert_eq ~expected:false (contains text "groups · parse\n");
+      assert_eq ~expected:true
+        (contains text "  00:10 · 9 tests passed · 3 groups · index\n"));
   it "should preserve partial lines across separate streams" (fun () ->
       let out = Buffer.create 64 in
       let progress =
@@ -127,17 +131,16 @@ let () =
       Progress.start progress "Native behavior";
       Buffer.clear out;
       for _ = 1 to 100 do
-        now := !now +. 0.2;
         Progress.feed progress Exec.Stdout
-          ("test: " ^ String.make 500 'g' ^ " / should preserve values\n")
+          ("test: " ^ String.make 500 'g' ^ " / should preserve values\n");
+        Progress.native_tick progress
       done;
       let text = Buffer.contents out in
       assert_eq ~expected:false (String.contains text '\n');
       assert_eq ~expected:false (contains text "should preserve values");
       assert_eq ~expected:false (contains text "test:");
-      assert_eq ~expected:false (contains text (String.make 29 'g'));
-      assert_eq ~expected:true
-        (contains text "\027[36m›\027[0m Native behavior · 0 groups · 0 passed");
+      assert_eq ~expected:false (contains text (String.make 55 'g'));
+      assert_eq ~expected:true (contains text "00:00 · Running tests");
       assert_eq ~expected:true (String.ends_with ~suffix:"…" text);
       assert_eq ~expected:2 (String.split_on_char '\r' text |> List.length);
       Progress.finish progress;
@@ -156,13 +159,33 @@ let () =
       for _ = 1 to 100 do
         Progress.feed progress Exec.Stdout "core: 1 named cases passed\n"
       done;
-      now := 1.1;
+      Progress.native_tick progress;
+      now := 4.9;
+      Progress.native_tick progress;
+      now := 5.1;
       Progress.feed progress Exec.Stdout "parse: 2 named cases passed\n";
+      Progress.native_tick progress;
       Progress.finish progress;
       let text = Buffer.contents out in
       assert_eq ~expected:5 (String.split_on_char '\n' text |> List.length);
       assert_eq ~expected:true (contains text "101 groups · 102 tests");
       assert_eq ~expected:false (String.contains text '\027'));
+  it "should show elapsed time while native targets produce no output"
+    (fun () ->
+      let out = Buffer.create 64 and now = ref 0. in
+      let progress =
+        Progress.create ~mode:Rich ~interactive:false ~color:false
+          ~clock:(fun () -> !now)
+          ~write:(fun text -> Buffer.add_string out text)
+          ()
+      in
+      Progress.start progress "Native tests";
+      Progress.native_tick progress;
+      now := 6.;
+      Progress.native_tick progress;
+      require
+        (contains (Buffer.contents out) "00:06 · Preparing test targets")
+        "a silent build did not report elapsed time");
   it "should honor terminal color preferences" (fun () ->
       let enabled preference ~interactive ~no_color ~term =
         Progress.color_enabled preference ~interactive ~no_color ~term

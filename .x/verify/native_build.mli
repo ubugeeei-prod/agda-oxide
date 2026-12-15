@@ -33,11 +33,11 @@ type background = {
 
 val start_background : mode:verification -> string list -> background
 
-val follow_native : Progress.t -> background -> unit
+val follow_native : ?foreground:bool -> Progress.t -> background -> unit
 (** Replay what the build has written so far, then follow it until it exits,
-    reporting the build's own elapsed time. Raise [Logged_command.Failed] with
-    its logs unless it succeeds, or when it times out or exceeds the output
-    limit. *)
+    reporting the build's own elapsed time. [foreground] shows the test log
+    directory when the phase starts. Raise [Logged_command.Failed] with its logs
+    unless it succeeds, or when it times out or exceeds the output limit. *)
 
 val stop_background : background -> unit
 (** Interrupt the build so that Dune stops its own children, then reap it,

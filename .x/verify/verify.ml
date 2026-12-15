@@ -1148,7 +1148,6 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       0
   | Native ->
       check_native progress ~mode ~format:false;
-      print_logs ();
       0
   | Proofs ->
       check_proofs ~mode progress agda;

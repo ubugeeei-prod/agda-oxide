@@ -98,6 +98,11 @@ Tasks started with `./x` and `nix run .#x` wait for an active x task in the
 same worktree and report that wait. Use separate worktrees to run x tasks
 in parallel.
 
+The native test phase prints its log directory at the start. Its status line
+shows elapsed time while preparing the targets, then the passed cases and
+latest test activity. Redirected output retains periodic status lines, and
+the log files retain each process stream as the build writes it.
+
 Keep snapshot baselines in `.snap/` next to their test suites. Run
 `./x snap test` to collect snapshot mismatches. Pass Dune aliases to limit
 the run. `./x snap list` names the pending proposals, `./x snap review [PATH]`

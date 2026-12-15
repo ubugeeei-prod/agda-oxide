@@ -6,8 +6,8 @@ type verification = Incremental | Full | Uncached
 
 let fail, read_file = Logged_command.(fail, read_file)
 
-let log_and_check, failed_with_logs, next_log_base =
-  Logged_command.(log_and_check, failed_with_logs, next_log_base)
+let failed_with_logs, next_log_base =
+  Logged_command.(failed_with_logs, next_log_base)
 
 let progress_environment ~mode =
   Exec.environment_with
@@ -17,21 +17,6 @@ let progress_environment ~mode =
 let native_label = "Native build and tests"
 let native_timeout = 5400.
 let native_output_limit = 64 * 1024 * 1024
-
-let run_native ~mode progress arguments =
-  Progress.start progress native_label;
-  let environment = progress_environment ~mode in
-  try
-    let result =
-      Exec.run ~environment ~timeout:native_timeout
-        ~max_output:native_output_limit ~on_output:(Progress.feed progress)
-        arguments
-    in
-    log_and_check arguments result;
-    Progress.finish ~empty_detail:"test targets current" progress
-  with error ->
-    Progress.fail progress;
-    raise error
 
 (* A native build that runs while the proofs are checked. Its streams go to
    retained logs; the native phase replays and follows them afterwards. *)
@@ -106,8 +91,11 @@ let native_build ~mode ~format =
 
 (* Replay what the concurrent build has written so far, then follow it until
    it exits. The phase reports the build's own elapsed time. *)
-let follow_native progress background =
-  Progress.start ~since:background.started progress native_label;
+let follow_native ?(foreground = false) progress background =
+  let label = if foreground then "Native tests" else native_label in
+  Progress.start ~persistent:true ~since:background.started progress label;
+  if foreground then
+    Printf.printf "  Logs  %s/\n%!" (Filename.dirname background.base);
   let readers =
     List.map
       (fun (stream, suffix) ->
@@ -146,6 +134,7 @@ let follow_native progress background =
               stop_background background;
               fail "native build timed out")
             else (
+              Progress.native_tick progress;
               ignore (Unix.select [] [] [] 0.02);
               wait ())
         | _, status ->
@@ -153,8 +142,18 @@ let follow_native progress background =
             wait ())
   in
   match Fun.protect ~finally:close wait with
-  | Unix.WEXITED 0 -> Progress.finish progress
-  | _ -> background_failure background
+  | Unix.WEXITED 0 ->
+      Progress.finish ~empty_detail:"test targets current" progress
+  | _ ->
+      Progress.fail progress;
+      background_failure background
   | exception error ->
       stop_background background;
+      Progress.fail progress;
       raise error
+
+let run_native ~mode progress arguments =
+  let build = start_background ~mode arguments in
+  Fun.protect
+    ~finally:(fun () -> stop_background build)
+    (fun () -> follow_native ~foreground:true progress build)

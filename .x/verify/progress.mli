@@ -24,9 +24,11 @@ val create :
   t
 (** Report through [write]. [clock] defaults to the wall clock. *)
 
-val start : ?announce:bool -> ?since:float -> t -> string -> unit
+val start :
+  ?announce:bool -> ?persistent:bool -> ?since:float -> t -> string -> unit
 (** Begin a phase. [since] dates work that began earlier on the same clock, such
-    as a build that ran concurrently with previous phases. *)
+    as a build that ran concurrently with previous phases. [persistent] keeps
+    the heading above the activity line. *)
 
 val update : t -> completed:int -> total:int -> string -> unit
 (** Show the count of completed items and the name of the latest one. *)
@@ -34,6 +36,10 @@ val update : t -> completed:int -> total:int -> string -> unit
 val feed : t -> Exec.stream -> string -> unit
 (** Accept arbitrary output chunks. Complete lines are formatted once; raw
     process capture remains the caller's responsibility. *)
+
+val native_tick : t -> unit
+(** Refresh elapsed time and the latest native test counts at the display's
+    cadence, including while the build is silent. *)
 
 val finish : ?detail:string -> ?empty_detail:string -> t -> unit
 (** End the phase with its elapsed time and [detail], by default the groups and

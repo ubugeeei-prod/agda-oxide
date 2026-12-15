@@ -20,6 +20,7 @@ type t = {
   mutable suites : int;
   mutable tests : int;
   mutable active : string option;
+  mutable latest_test : string option;
   mutable refreshed : float;
   mutable checkpoint : float;
 }
@@ -38,6 +39,7 @@ let create ?(clock = Unix.gettimeofday) ~mode ~interactive ~color ~write () =
     suites = 0;
     tests = 0;
     active = None;
+    latest_test = None;
     refreshed = neg_infinity;
     checkpoint = neg_infinity;
   }
@@ -96,26 +98,60 @@ let activity progress detail name =
       else progress.write ("  " ^ status ^ "\n");
       progress.refreshed <- now)
 
-let test_activity ?(completed = false) progress name =
-  let counts =
-    Printf.sprintf "%d %s · %d passed" progress.suites
-      (if progress.suites = 1 then "group" else "groups")
-      progress.tests
-  in
-  (if completed && progress.mode = Rich && progress.interactive then
-     let now = progress.clock () in
-     if now -. progress.checkpoint >= 2. then (
-       clear progress;
-       let group = activity_name name 36 in
-       progress.write ("  " ^ counts ^ " · " ^ group ^ "\n");
-       progress.checkpoint <- now;
-       progress.refreshed <- neg_infinity));
-  activity progress counts name
+let test_label name =
+  let separator = "/ should " in
+  match String.index_opt name '/' with
+  | None -> name
+  | Some index ->
+      let suffix = String.sub name index (String.length name - index) in
+      if String.starts_with ~prefix:separator suffix then
+        let start = String.length separator in
+        String.sub name 0 index ^ "/ "
+        ^ String.sub suffix start (String.length suffix - start)
+      else name
+
+let native_tick progress =
+  if progress.mode = Rich then
+    let now = progress.clock () in
+    let interval = if progress.interactive then 0.25 else 5. in
+    if now -. progress.refreshed >= interval then (
+      let elapsed = max 0 (int_of_float (now -. progress.started)) in
+      let detail =
+        match progress.latest_test with
+        | None -> "Preparing test targets"
+        | Some _ when progress.suites = 0 -> "Running tests"
+        | Some _ ->
+            let tests = if progress.tests = 1 then "test" else "tests" in
+            let groups = if progress.suites = 1 then "group" else "groups" in
+            Printf.sprintf "%d %s passed · %d %s" progress.tests tests
+              progress.suites groups
+      in
+      let summary =
+        Printf.sprintf "%02d:%02d · %s" (elapsed / 60) (elapsed mod 60) detail
+      in
+      let status =
+        match progress.latest_test with
+        | None -> summary
+        | Some name -> (
+            match
+              activity_name (test_label name) (76 - String.length summary)
+            with
+            | "" -> summary
+            | label -> summary ^ " · " ^ label)
+      in
+      if progress.interactive then (
+        if now -. progress.checkpoint >= 10. then (
+          clear progress;
+          progress.write ("  " ^ status ^ "\n");
+          progress.checkpoint <- now);
+        draw progress ("  " ^ status))
+      else progress.write ("  " ^ status ^ "\n");
+      progress.refreshed <- now)
 
 let update progress ~completed ~total name =
   activity progress (Printf.sprintf "%d/%d checked" completed total) name
 
-let start ?(announce = true) ?since progress label =
+let start ?(announce = true) ?(persistent = false) ?since progress label =
   clear progress;
   Buffer.clear progress.stdout;
   Buffer.clear progress.stderr;
@@ -123,54 +159,67 @@ let start ?(announce = true) ?since progress label =
   progress.started <-
     (match since with Some time -> time | None -> progress.clock ());
   progress.refreshed <- neg_infinity;
-  progress.checkpoint <- neg_infinity;
+  progress.checkpoint <- progress.started;
+  progress.latest_test <- None;
   progress.suites <- 0;
   progress.tests <- 0;
   if announce then
     let heading = marker progress "36" "›" ^ label in
-    if progress.interactive && progress.mode = Rich then draw progress heading
+    if progress.interactive && progress.mode = Rich && not persistent then
+      draw progress heading
     else progress.write (heading ^ "\n")
 
 let named_count text =
-  match List.rev (String.split_on_char ' ' text) with
-  | "passed" :: "cases" :: "named" :: count :: _ -> Some count
-  | _ -> None
+  let suffix = " named cases passed" in
+  if String.ends_with ~suffix text then
+    let stop = String.length text - String.length suffix in
+    let start =
+      match String.rindex_from_opt text (stop - 1) ' ' with
+      | Some index -> index + 1
+      | None -> 0
+    in
+    int_of_string_opt (String.sub text start (stop - start))
+  else None
 
 let count_cases text =
   String.split_on_char '\n' text
   |> List.fold_left
-       (fun count line ->
-         match Option.bind (named_count line) int_of_string_opt with
-         | Some number -> count + number
-         | None -> count)
+       (fun count line -> count + Option.value ~default:0 (named_count line))
        0
 
 let line progress text =
   let text = String.trim text in
   match named_count text with
-  | Some count -> (
-      match (int_of_string_opt count, String.index_opt text ':') with
-      | Some count, Some colon
-        when count >= 0 && count <= max_int - progress.tests ->
+  | Some count when count >= 0 && count <= max_int - progress.tests -> (
+      match String.index_opt text ':' with
+      | Some colon ->
           progress.suites <- progress.suites + 1;
           progress.tests <- progress.tests + count;
-          test_activity ~completed:true progress (String.sub text 0 colon)
-      | _ -> ())
-  | None ->
-      if String.starts_with ~prefix:"test: " text && progress.interactive then
-        test_activity progress (String.sub text 6 (String.length text - 6))
+          progress.latest_test <- Some (String.sub text 0 colon)
+      | None -> ())
+  | _ ->
+      if String.starts_with ~prefix:"test: " text then
+        progress.latest_test <-
+          Some (String.sub text 6 (String.length text - 6))
 
 let feed progress stream chunk =
   let pending =
     if stream = Exec.Stdout then progress.stdout else progress.stderr
   in
-  String.iter
-    (fun byte ->
-      if byte = '\n' then (
+  let add first last =
+    Buffer.add_substring pending chunk first
+      (min (last - first) (4096 - Buffer.length pending))
+  in
+  let rec lines first =
+    match String.index_from_opt chunk first '\n' with
+    | None -> add first (String.length chunk)
+    | Some last ->
+        add first last;
         line progress (Buffer.contents pending);
-        Buffer.clear pending)
-      else if Buffer.length pending < 4096 then Buffer.add_char pending byte)
-    chunk
+        Buffer.clear pending;
+        lines (last + 1)
+  in
+  lines 0
 
 let finish ?(detail = "") ?(empty_detail = "") progress =
   List.iter
