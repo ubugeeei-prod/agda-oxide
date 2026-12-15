@@ -87,7 +87,7 @@ let rewrite e p ctx (equation : Parse.expr) rhs =
         ("rewrite needs a proof of an equation, but this has type "
        ^ Session.show e ctx other)
 
-let with_item e ctx ~prefix ~fixed (with_ : Parse.with_expr) =
+let with_item e ctx ~prefix (with_ : Parse.with_expr) =
   let visibility, irrelevant, expr = Patterns.with_argument with_.expression in
   if
     (irrelevant || visibility <> Core.Explicit)
@@ -133,9 +133,9 @@ let with_item e ctx ~prefix ~fixed (with_ : Parse.with_expr) =
               "cannot determine the universe of this with-expression")
   in
   let value = Session.eval e ctx term in
-  (if prefix <> 0 || fixed <> [] then
+  (if prefix <> 0 then
      match Core.force e.core value with
-     | Core.VRigid (slot, []) when slot < prefix || List.mem slot fixed ->
+     | Core.VRigid (slot, []) when slot < prefix ->
          Session.fail e expr.first
            "cannot with on a variable bound outside this definition"
      | _ -> ());
@@ -276,11 +276,7 @@ let with_ e p ctx (rhs : Session.rhs) =
       let items, patterns, rest, rewrites =
         group [ first ] [ Patterns.pattern_of e ctx written ] rest
       in
-      let items =
-        List.map
-          (with_item e ctx ~prefix:p.Session.flexible ~fixed:p.with_fixed_slots)
-          items
-      in
+      let items = List.map (with_item e ctx ~prefix:p.Session.flexible) items in
       let inline_count = List.length patterns in
       let inline_names =
         if rest = [] && rewrites = [] then []
@@ -349,9 +345,7 @@ let with_ e p ctx (rhs : Session.rhs) =
          with-expressions, not over the with-clauses below it. The block's
          module binds the clause's variables, so a with-expression may not
          reduce to one of them. *)
-      let infer ~prefix ctx =
-        List.map (with_item e ctx ~prefix ~fixed:p.with_fixed_slots) ordinary
-      in
+      let infer ~prefix ctx = List.map (with_item e ctx ~prefix) ordinary in
       let items =
         match node.where_ with
         | Some (Parse.Local_where declarations) ->

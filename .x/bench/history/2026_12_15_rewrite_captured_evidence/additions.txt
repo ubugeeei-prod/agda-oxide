@@ -1,1 +1,0 @@
-.x/fixtures/git/plfa/src/plfa/part3/Soundness.lagda.md

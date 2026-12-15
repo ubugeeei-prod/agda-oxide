@@ -238,11 +238,17 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     token (items : item list) rows =
   let core = e.Session.core in
   let size = ctx.Context.level in
-  let captured = p.Session.flexible in
+  let prefix = p.Session.flexible in
   let count = List.length items in
   let items = Array.of_list items in
   let quote_here value = Core.quote core size value in
+  let own = List.init (size - prefix) (fun offset -> prefix + offset) in
   let is_bound level = List.nth ctx.bound (size - 1 - level) in
+  let bound = List.filter is_bound own in
+  let types = Array.make size (Core.Var 0) in
+  List.iter
+    (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
+    bound;
   let target = quote_here p.target in
   let target =
     match (e.point_split, Core.spine_view [] target) with
@@ -288,41 +294,6 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
             [| level; right; quote_here (Session.eval e ctx proof) |])
       items
   in
-  (* A rewrite can change the type of evidence captured by a where block.
-     Close the helper before the first affected capture so its telescope
-     includes that evidence and all following dependencies. *)
-  let prefix =
-    match items with
-    | [| { item_equation = Rewrite_equation _; _ } |] when captured > 0 ->
-        let needle = needles.(0) in
-        let proof = equation_terms.(0).(2) in
-        let marker = Core.Var (-1) in
-        Core.charge core captured;
-        let types =
-          List.rev_map2
-            (fun bound type_ -> if bound then Some type_ else None)
-            (List.drop (size - captured) ctx.bound)
-            (List.drop (size - captured) ctx.types)
-        in
-        List.find_mapi
-          (fun level -> function
-            | None -> None
-            | Some type_ ->
-                let type_ = quote_here type_ in
-                let replaced =
-                  replace needle marker 0 (replace proof marker 0 type_)
-                in
-                if same_shifted 0 0 type_ replaced then None else Some level)
-          types
-        |> Option.value ~default:captured
-    | _ -> captured
-  in
-  let own = List.init (size - prefix) (fun offset -> prefix + offset) in
-  let bound = List.filter is_bound own in
-  let types = Array.make size (Core.Var 0) in
-  List.iter
-    (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
-    bound;
   (* The variables the abstracted values depend on come first. *)
   let dependencies level =
     List.filter
@@ -697,29 +668,6 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
   let rows =
     rows of_parent inherited equation_slots value_slots (List.rev exposed)
   in
-  let rebound =
-    if prefix = captured then []
-    else
-      List.filter_map Fun.id
-        (List.mapi
-           (fun index name ->
-             let level = size - 1 - index in
-             if
-               level >= prefix && level < captured && name <> ""
-               && Context.lookup ctx name = index
-             then Some { Session.name; slot = of_parent.(level); token }
-             else None)
-           ctx.names)
-  in
-  let inherited, rows =
-    if rebound = [] then (inherited, rows)
-    else
-      ( rebound @ inherited,
-        List.map
-          (fun row ->
-            { row with Session.bindings = rebound @ row.Session.bindings })
-          rows )
-  in
   if !ill_typed <> [] then
     List.iter
       (fun row ->
@@ -740,12 +688,6 @@ let abstract ?(inline_count = 0) ?(captures = []) e (p : Session.problem) ctx
     {
       Session.ctx = !inner;
       Session.flexible = prefix;
-      Session.with_fixed_slots =
-        (* Transporting a capture does not make it a source-level parameter
-           that an ordinary with-clause may split. *)
-        List.init (captured - prefix) (fun offset ->
-            of_parent.(prefix + offset))
-        @ List.map (Array.get of_parent) p.with_fixed_slots;
       Session.target = !type_;
       Session.rows;
       Session.exposed;

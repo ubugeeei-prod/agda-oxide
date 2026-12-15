@@ -452,7 +452,6 @@ type path_boundary = {
 type problem = {
   ctx : ctx;
   flexible : int;
-  with_fixed_slots : int list;
   target : Core.value;
   rows : row list;
   exposed : exposed list;
