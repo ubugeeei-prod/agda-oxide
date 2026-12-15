@@ -13,6 +13,8 @@
   abstraction.agda
   abstraction_terms.agda
   applied_modules.agda
+  applied_arguments.agda
+  applied_copies.agda
   auxiliary.agda
   binders.agda
   clauses.agda

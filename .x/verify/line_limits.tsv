@@ -1,6 +1,4 @@
 agda-oxide/semantics/core/unify.ml	4996
-agda-oxide/semantics/elab/applied_modules.ml	1059
-agda-oxide/semantics/elab/applied_modules_test.ml	1329
 agda-oxide/semantics/elab/operators.ml	1149
 agda-oxide/semantics/elab/operators_test.ml	701
 agda-oxide/semantics/elab/records.ml	711

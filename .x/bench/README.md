@@ -10,6 +10,8 @@
 
 [Core term modules](history/2026_12_15_core_term_modules/README.md) preserve allocation across four workloads. The free variable scan took 2.10% more CPU time.
 
+[Module application helpers](history/2026_12_15_applied_modules/README.md) preserve allocation and move median CPU time by −0.24% to +0.86% across six inputs.
+
 [Metavariable and stuck-family modules](history/2026_12_15_unify_inference/README.md) compare per-case allocation across 72 native workloads.
 
 [Server rendering modules](history/2026_12_15_ui_ssr/README.md) preserve the generated todo code except for module names. The separate process timings were slower.
