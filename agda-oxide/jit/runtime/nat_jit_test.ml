@@ -2424,6 +2424,50 @@ keep (N.suc k) r = keep k r
       assert_eq ~expected:(Nat_jit.code_size identity > 0) (run true);
       let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
       require (Result.is_ok object_code) "could not emit the eight-loop object");
+  it "should emit a wide branch schedule with the object input guard" (fun () ->
+      let fields = List.init 28 (fun i -> "f" ^ string_of_int i) in
+      let pack first =
+        "pack " ^ String.concat " " (first :: List.init 27 (fun _ -> "0"))
+      in
+      let state = ref "a" in
+      for _ = 1 to 7 do
+        state := "choose n false (" ^ !state ^ ") b"
+      done;
+      let checked =
+        check
+          (Printf.sprintf
+             {|open import Agda.Builtin.Bool using (Bool; false; true)
+
+record State : Set where
+  constructor pack
+  field %s : N.Nat
+
+choose : N.Nat → Bool → State → State → State
+choose N.zero q a b = a
+choose (N.suc k) false a b = choose k true b a
+choose (N.suc k) true a b = choose k false a b
+
+walk : N.Nat → State → State → State
+walk n a b = %s
+
+|}
+             (String.concat " " fields) !state
+          ^ main ("State.f0 (walk x (" ^ pack "x" ^ ") (" ^ pack "42" ^ "))"))
+      in
+      let entry = Check.Hir.global_count checked - 1 in
+      List.iter
+        (fun native ->
+          let code = Result.get_ok (Nat_jit.prepare ~native checked ~entry) in
+          assert_eq
+            ~expected:(Ok [| 0; 42; 42; 3; 4; 42 |])
+            (Nat_jit.batch code [| 0; 1; 2; 3; 4; 585 |]);
+          assert_eq
+            ~expected:
+              (Error (Scalar.Limit "natural recursion budget exhausted"))
+            (Nat_jit.batch code [| 0; 586 |]))
+        [ false; true ];
+      let object_code = Nat_jit.object_code ~max_bytes:max_int checked ~entry in
+      require (Result.is_ok object_code) "could not emit the guarded object");
   it "should divide by a fixed literal inside a fold" (fun () ->
       let body =
         {|digits : N.Nat → N.Nat → N.Nat

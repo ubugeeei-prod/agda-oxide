@@ -243,11 +243,11 @@ let emit ~check_input ~arena finish plan =
   let parameters = if plan.heap then 2 else 1 in
   let entry = Cranelift.declare builder ~parameters in
   let block, args = Cranelift.block entry ~parameters in
+  (* This value dominates every block and also serves the object input guard. *)
+  let limit = Cranelift.iconst block max_int in
   let initial_failure =
     if check_input then
-      Cranelift.compare block Cranelift.Unsigned_less
-        (Cranelift.iconst block max_int)
-        args.(0)
+      Cranelift.compare block Cranelift.Unsigned_less limit args.(0)
     else Cranelift.iconst block 0
   in
   let registers = Array.make plan.slots initial_failure in
@@ -259,7 +259,7 @@ let emit ~check_input ~arena finish plan =
     let literal = Cranelift.iconst block in
     let binary = Cranelift.binary block in
     let compare = Cranelift.compare block in
-    let zero = literal 0 and one = literal 1 and limit = literal max_int in
+    let zero = literal 0 and one = literal 1 in
 
     let get = function
       | Input -> args.(0)
