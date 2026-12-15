@@ -1,1 +1,6 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax/Signature.agda
 .x/fixtures/git/agda_core/src/Agda/Core/Syntax/Strengthening.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax/Substitute.agda
+.x/fixtures/git/agda_core/src/Agda/Core/TCM/Instances.agda
+.x/fixtures/git/agda_core/src/Agda/Core/TCM/TCM.agda
