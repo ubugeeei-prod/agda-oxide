@@ -219,6 +219,9 @@ let checked_positions tokens declarations =
             match Lex.text tokens token with
             | "no-eta-equality" | "eta-equality" -> first eta token
             | _ -> ())
+        | Open { directive; _ } | Import { opened = true; directive; _ } ->
+            (* The record module re-exports these declarations. *)
+            List.iter mark directive.public_keywords
         | Block (Field, fields) ->
             List.iter
               (fun (field : Parse.declaration) ->
@@ -239,6 +242,7 @@ let checked_positions tokens declarations =
         for token = expr.first to expr.last do
           if Lex.kind tokens token = Lex.Left_paren then mark token
         done
+    | Pi _ | Erased_arrow _ | Arrow _ -> signature expr
     | Raw_app args -> List.iter rhs args
     | Paren body | Lambda (_, body) | Do (_, Do_result body) -> rhs body
     | _ -> ()
@@ -251,7 +255,10 @@ let checked_positions tokens declarations =
         (* A named module in a private block still exports its own
            members. The surrounding block does not. *)
         List.iter (visit ~exports:false) body
-    | Signature { type_; _ } -> signature type_
+    | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
+    | Signature { type_; erasure; tactic; _ } ->
+        if Option.is_none tactic then Option.iter quantity erasure;
+        signature type_
     | Pattern_synonym _ -> mark declaration.token
     | Clause { lhs = { form = Ellipsis; first; last }; rhs = body; _ } ->
         Option.iter rhs body;

@@ -151,6 +151,20 @@ let patterns_and_imports () =
         (Result.is_error (check (record "" ^ "@0 bad x = x\n")))
         "a misplaced attribute on a clause was accepted");
 
+  it "should check typed quantities and record exports under fatal warnings"
+    (fun () ->
+      let check = warnings ~options:"{-# OPTIONS --erasure -Werror #-}\n" in
+      Test.assert_eq ~expected:(Ok [])
+        (check "@0 Id : Set₁\nId = (@0 x : Set) → Set\n");
+      Test.assert_eq ~expected:(Ok [])
+        (check
+           "record R : Set₁ where\n\
+           \  field c : Set → Set\n\
+           \  open import Agda.Builtin.Bool public using (Bool)\n");
+      require
+        (Result.is_error (check "@0 x : Set₁\nx = Set\ny : Set₁\ny = x\n"))
+        "a runtime definition used an erased type");
+
   it "should distinguish an ellipsis from dotted with-patterns" (fun () ->
       let check body =
         warnings ~options:"{-# OPTIONS -Werror #-}\n"
