@@ -614,3 +614,28 @@ module LiteralOverloading where
 
     string-proof : "label" ≡ label spelling
     string-proof = refl
+
+-- The last operand fixes the map before splitting the equality.
+-- The second branch is empty only for a map reflecting zero.
+module DeferredAbsurd where
+  data Flag : Set where
+    z w : Flag
+
+  data Tag (tr : Flag → Flag) : Set where
+    tag : Tag tr
+
+  step : {tr : Flag → Flag} →
+         ((p : Flag) → tr p ≡ z → p ≡ z) →
+         Tag tr → (p : Flag) → tr p ≡ z → p ≡ z
+  step f tag p eq = f p eq
+
+  _$_ : {A B : Set} → (A → B) → A → B
+  f $ a = f a
+
+  token : Tag (λ p → p)
+  token = tag
+
+  reflects = step (λ where z _ → refl; w ()) $ token
+
+  computes : reflects z refl ≡ refl
+  computes = refl
