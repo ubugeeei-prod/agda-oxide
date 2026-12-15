@@ -566,6 +566,12 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
              the actual binder names. Retry only after solving the head. *)
           apply_with_instances rules e ctx token uses pending term type_
             arguments
+      | Term.VFlex (meta, spine) when Instances.resolve_projection e meta spine
+        ->
+          (* Inspect a projected carrier before refining it to a Pi.
+             A path here accepts an interval argument instead. *)
+          apply_with_instances rules e ctx token uses pending term type_
+            arguments
       | Term.VFlex _ as flexible
         when argument.arg_visibility = Term.Explicit
              || argument.arg_visibility = Term.Implicit

@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve earlier projected domains before applying a nested carrier"
+    (fun () ->
+      let source arg =
+        {|module agen where
+data A : Set where a : A
+record View (X : Set₁) : Set₁ where
+  field El : X → Set
+instance
+  self : View Set
+  self .View.El X = X
+postulate P : A → Set
+postulate All : {X : Set₁} {{v : View X}} (x : X) → (View.El v x → Set) → Set
+T : Set
+T = All A λ x → All (A → A) λ f → P (f |}
+        ^ arg ^ ")\n"
+      in
+      accepts ~bare:true (source "x");
+      rejects ~bare:true (source "A") "Set !=< A");
   it "should expose a non-eta receiver's instance fields only in its module"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

@@ -451,14 +451,15 @@ let resolve_obligation e ~final obligation =
    of an instance, for example an overloaded numeral used as an index.
    Search only for that blocker. Other operands can still constrain the
    remaining goals before the enclosing application finishes. *)
+let find_instance e blocker =
+  List.find_opt
+    (fun goal ->
+      Term.tick e.Session.core;
+      Metas.instance_meta goal = blocker)
+    e.instance_obligations
+
 let try_instance e blocker accepts =
-  match
-    List.find_opt
-      (fun goal ->
-        Term.tick e.Session.core;
-        Metas.instance_meta goal = blocker)
-      e.instance_obligations
-  with
+  match find_instance e blocker with
   | Some goal when goal.Session.instance_relevant && accepts goal ->
       if resolve_obligation e ~final:false goal then (
         e.instance_obligations <-
@@ -469,6 +470,39 @@ let try_instance e blocker accepts =
 
 let try_blocker e blocker = try_instance e blocker (fun _ -> true)
 let resolve_blocker e blocker = try_blocker e blocker = `Resolved
+
+let projected e spine =
+  List.exists
+    (fun elim ->
+      Term.tick e.Session.core;
+      match elim with Term.EProj _ -> true | Term.EApp _ -> false)
+    spine
+
+(* In nested dependent pairs, a local variable's type can itself be
+   projected from earlier evidence. Candidate collection must inspect
+   such variables for instance fields. Visit the original context once,
+   oldest first, and retry only if one of those projections can reduce. *)
+let resolve_projection (e : Session.state) meta spine =
+  e.instance_obligations <> []
+  && projected e spine
+  &&
+  match try_blocker e meta with
+  | `Resolved -> true
+  | `Other -> false
+  | `Waiting -> (
+      match find_instance e meta with
+      | None -> false
+      | Some goal ->
+          let earlier solved domain =
+            Term.tick e.core;
+            match Eval.force e.core domain with
+            | Term.VFlex (prior, elims) when prior < meta && projected e elims
+              ->
+                resolve_blocker e prior || solved
+            | _ -> solved
+          in
+          List.fold_left earlier false (List.rev goal.instance_ctx.types)
+          && resolve_blocker e meta)
 
 (* A pending instance in this application can determine a rigid index of
    the result family, including which binder the result exposes. Only try
