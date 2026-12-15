@@ -163,3 +163,47 @@ let check_miss t st transport names size family =
   | Null -> ()
   | This _ -> fail "unguarded transport");
   assert_eq ~expected:start (st.fuel, st.depth)
+
+(* The path consumes a full captured telescope and then three more
+   arguments. Select each surplus position in turn for the differential. *)
+let opening ?(n = 3) ?(result = 2) () =
+  let st, _, _, _, family = fixture () in
+  let identity, line =
+    match family with
+    | Term.VLam (_, { env = fn :: line :: _; _ }) -> (fn, line)
+    | _ -> assert false
+  in
+  let add name definition =
+    Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+      ~type_value:Term.set_zero definition
+  in
+  let elim = add "apply" (Term.Primitive Term.Path_apply) in
+  st.faces <- { st.faces with path_elim = elim; path = add "PathP" Term.Axiom };
+  let rec bind n b = if n = 0 then b else bind (n - 1) (Term.Bind b) in
+  let tree = bind n (Term.Body (lam (lam (lam (Term.Var result))))) in
+  let f = { Term.tree = Some tree; builtin = None; constant = None } in
+  let id = add "path" (Term.Function f) in
+  let rec vars head i last =
+    if i < last then head else vars (Term.App (head, Term.Var i)) (i - 1) last
+  in
+  let meta slot =
+    let m = Term.fresh_meta st in
+    let rec wrap i t = if i = 0 then t else wrap (i - 1) (lam t) in
+    st.metas.(m).solution <-
+      Some (Eval.eval st [] (wrap (n + 1) (Term.Var slot)));
+    (m, vars (Term.Meta m) n 0)
+  in
+  let m, x = meta (if result = 2 then 2 else 0) in
+  let _, y = meta (if result = 1 then 2 else 0) in
+  let path =
+    Term.App (Term.App (Term.App (vars (Term.Def id) n 1, x), y), Term.Var 2)
+  in
+  let arg = Term.Var 2 in
+  let body =
+    Term.App (Term.Var 1, app elim [ arg; lam arg; arg; arg; path; Term.Var 0 ])
+  in
+  let env = identity :: List.init (n - 1) (fun _ -> line) in
+  let left = { Term.body; env } and fresh = Term.VRigid (9, []) in
+  let right = Eval.instantiate st left fresh in
+  st.scope.opening_at <- st.solved;
+  (st, left, right, fresh, m, f)

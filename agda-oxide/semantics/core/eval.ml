@@ -9,10 +9,15 @@ let rec rev_operands values operands =
   | [] -> operands
   | value :: more -> rev_operands more ({ Term.operand_raw = value } :: operands)
 
-(* The value of an operand. Every observation of an operand goes through
-   this function or [read_cell]. *)
+(* Demand a value through this function or [read_cell]. Speculative
+   guards that cannot commit to evaluation use [peek_operand]. *)
 let[@inline] force_operand (_ : Term.t) (operand : Term.operand) =
   operand.Term.operand_raw
+
+(* A speculative guard must be able to decline a suspended cell without
+   observing it. Today every cell already contains its value. *)
+let[@inline] [@zero_alloc] peek_operand (operand : Term.operand) =
+  This operand.Term.operand_raw
 
 (* [List.rev_append operands values], forcing each operand. *)
 let rec rev_values st operands values =
@@ -2147,14 +2152,22 @@ and eval_path st env id level family left right path first rest =
       match path_body st path point with
       | This value -> apply_all st value rest
       | Null ->
-          let right = eval st env right in
-          let left = eval st env left in
-          let family = eval st env family in
-          let level = eval st env level in
-          let stored = match path with Term.VCon _ -> path | _ -> original in
-          interval_stuck id
-            (level :: family :: left :: right :: stored :: first :: rest)
-            [ point; path ])
+          stuck_path st env id level family left right original first point path
+            rest)
+
+(* Resume after the interior path was evaluated and forced. Only a stuck
+   eliminator needs the level, family and endpoints. Keep the original
+   argument for readback unless forcing exposed a constructor. *)
+and stuck_path st env id level family left right original first point path rest
+    =
+  let right = eval st env right in
+  let left = eval st env left in
+  let family = eval st env family in
+  let level = eval st env level in
+  let stored = match path with Term.VCon _ -> path | _ -> original in
+  interval_stuck id
+    (level :: family :: left :: right :: stored :: first :: rest)
+    [ point; path ]
 
 (* Reading a spine from right to left often visits the enclosing
    variables in order. [tail] is [env] without its first [next] cells.

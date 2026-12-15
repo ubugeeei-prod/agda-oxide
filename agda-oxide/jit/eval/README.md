@@ -42,6 +42,7 @@ boundary. They do not implement CertificateEval.
 | Validate the solution and bind a schedule | [`prepare`, `interpret`](eval_jit.mli) | One original site, with fresh inputs on every call |
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
+| Open the left path of a Glue comparison | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One syntax plan per active inspection |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
@@ -335,6 +336,45 @@ The [model](projected_family.agda) assumes the conversion rule on
 live inputs. [Tests](projected_family_test.ml) exercise the evaluator
 and the inspection. The [private trial](../../../.x/bench/history/2026_12_15_projected_family/README.md)
 uses TrustedEval and keeps the normal checker independent of EvalJIT.
+
+## Open the left path of a Glue comparison
+
+Use [`Glue_opening`](glue_opening.mli) inside a read-only lambda
+comparison. Open the right closure first, as in the evaluator. An ordinary
+successful comparison of two six-argument Glue types can teach the
+driver a left body of this form, with `v0` the fresh point.
+
+```text
+vk (pathApply l A a b (f vn … v1 (m vn … v0) (m' vn … v0) vw) v0)
+```
+
+1. Call `observe` with the left closure and both results. It recognizes a
+   straight sequence of binds ending in a body and two solved projections.
+   Save a single plan in the inspection. It references syntax and the case
+   tree, with no captured operands, previous result or cost trace.
+2. On a later candidate pass the current point, left closure and already
+   opened right to `run`. Check the code, tree, primitive definitions,
+   solution bodies, scope and consumer again. The prefix has at most
+   32 captured slots. Use `Eval.peek_operand` to reject a suspended
+   cell before spending fuel. Today all operands are ready.
+3. On `Null`, instantiate the left once. On `This x`, continue conversion
+   with `x` even when it is stuck or has a different head. Propagate
+   exceptions. Discard the plan on rollback, a change of earlier rules
+   or exit from the inspection.
+
+On a hit, read the witness and projected slots in evaluator order and
+bind the captured prefix directly. This skips two spine walks, collection
+of the prefix into a temporary argument list and dispatch through the
+bind nodes. The fresh binding list and live path body still cost O(n)
+plus the work of the body. Keep the original depth and fuel operations.
+Run bound searches, nested transports, forcing, path application and the
+consumer on the current state. Only the stuck continuation builds the
+level, family and endpoints.
+
+The [model](glue_opening.agda) proves slot selection through a common
+continuation. [Differential tests](glue_opening_test.ml) cover live
+changes and resource boundaries. The driver still has to price the
+candidate on all reached dispatches, including negative guards.
 
 ## Price the work left by earlier versions
 
