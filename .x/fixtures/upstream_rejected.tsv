@@ -414,6 +414,7 @@ Issue2993.agda	UnsolvedInteractionMetas	typing: unsolved goal
 Issue485.agda	UnequalSorts	typing: Set₁ !=< Set
 Issue586a.agda	SafeFlagNonTerminating	typing: [SafeFlagNonTerminating] Cannot use NON_TERMINATING pragma with safe flag.
 Issue586b.agda	SafeFlagTerminating	typing: [SafeFlagTerminating] Cannot use TERMINATING pragma with safe flag.
+Issue6011.agda	InvalidBuiltin	@11:1: typing: [InvalidBuiltin] Invalid rewrite relation
 RewritingNotSafe.agda	SafeFlagPragma	typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --rewriting	Common/List.agda,Common/Nat.agda
 SafeFlagNoTermination.agda	SafeFlagPragma	typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragma --no-termination-check
 SafeFlagPragmas.agda	SafeFlagPragma	typing: [SafeFlagPragma] The --safe mode does not allow OPTIONS pragmas --allow-unsolved-metas

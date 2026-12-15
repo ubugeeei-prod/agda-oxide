@@ -2386,7 +2386,8 @@ let pragma e (ctx : Context.t) token =
         Session.warn e token UselessPragma
           "OPTIONS pragma only allowed at beginning of file, before top module \
            declaration"
-  | [ "BUILTIN"; ("CHAR" | "STRING" | "WORD64"); _ ] when ctx.level <> 0 ->
+  | [ "BUILTIN"; ("CHAR" | "STRING" | "WORD64" | "REWRITE"); _ ]
+    when ctx.level <> 0 ->
       Session.fail e token
         "The BUILTIN pragma cannot appear inside a bound context"
   (* Agda resolves the pragma argument, but the enclosing datatype

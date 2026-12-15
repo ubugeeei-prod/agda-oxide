@@ -47,6 +47,24 @@ let relation_problem e token name reason =
    ^ " does not have the right type for a rewriting relation because " ^ reason
     )
 
+(* Agda reduces an eta-expanded reference before taking its name.
+   Fresh arguments leave a case split stuck but let a relation that returns
+   one of its arguments reduce to a variable. *)
+let reduced_relation_head core id (ctx : Context.t) =
+  let arguments = List.rev_map (Core.force_operand core) ctx.env in
+  let relation = Core.force core (Core.apply_global core id arguments) in
+  (* The newest postfix projection is the application's outer head, as
+     in Agda's [unSpine]. *)
+  let rec head name = function
+    | Core.EProj (_, projection) :: _ -> Some projection
+    | Core.EApp _ :: rest -> head name rest
+    | [] -> name
+  in
+  match relation with
+  | Core.VDef (id, spine) | Core.VBlocked (id, spine, _) -> head (Some id) spine
+  | Core.VRigid (_, spine) | Core.VFlex (_, spine) -> head None spine
+  | _ -> None
+
 (* Agda's [verifyBuiltinRewrite]: the relation takes at least two arguments,
    the last two visible, and its type ends in a sort. *)
 let bind_relation e token name =
@@ -74,7 +92,10 @@ let bind_relation e token name =
   | core ->
       relation_problem e token name
         ("its type does not end in a sort, but in " ^ Session.show e ctx core));
-  Session.happened e (Interface.Rewrite_relation id)
+  match reduced_relation_head e.core id ctx with
+  | Some head when head >= 0 ->
+      Session.happened e (Interface.Rewrite_relation head)
+  | _ -> Session.fail e token "[InvalidBuiltin] Invalid rewrite relation"
 
 exception Ignored
 
