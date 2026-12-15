@@ -316,7 +316,7 @@ proof f g = refl
 let () =
   run ();
   Check_fixtures_test.run ();
-  Check_diagnostics_test.run ();
+  Check_request_test.run ();
   Check_imports_test.run ();
   Check_cache_test.run ();
   Check_literate_test.run ();

@@ -1,7 +1,8 @@
 (library
  (name check)
  (public_name agx-semantics.check)
- (modules check)
+ (modules check check_cache check_editor check_request)
+ (private_modules check_cache check_editor check_request)
  (libraries
   agx-text-source
   agx-text-utf8
@@ -22,7 +23,7 @@
   check_test
   check_support_test
   check_cache_test
-  check_diagnostics_test
+  check_request_test
   check_editor_test
   check_fixtures_test
   check_imports_test
@@ -55,7 +56,12 @@
 
 (install
  (section lib)
- (files check.agda recovery.agda))
+ (files
+  check.agda
+  check_cache.agda
+  check_editor.agda
+  check_request.agda
+  recovery.agda))
 
 (library
  (name recovery)

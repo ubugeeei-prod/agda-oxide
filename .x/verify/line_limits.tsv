@@ -1,4 +1,3 @@
-agda-oxide/semantics/check/check.ml	1179
 agda-oxide/semantics/core/unify.ml	4996
 agda-oxide/semantics/dump/hir_dump.ml	751
 agda-oxide/semantics/dump/hir_dump_test.ml	669
