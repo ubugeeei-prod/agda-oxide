@@ -158,8 +158,11 @@ let patterns_and_imports () =
         (check "@0 Id : Set₁\nId = (@0 x : Set) → Set\n");
       Test.assert_eq ~expected:(Ok [])
         (check
-           "data A : Set where\nBox : Set₁ → Set₁\nBox X = X\n\
-           t : Box ((@0 x : Set) → Set)\nt _ = A\n");
+           "data A : Set where\n\
+            Box : Set₁ → Set₁\n\
+            Box X = X\n\
+            t : Box ((@0 x : Set) → Set)\n\
+            t _ = A\n");
       Test.assert_eq ~expected:(Ok [])
         (check "record R : Set₂ where\n  field t : (@0 Set → Set) → Set₁\n");
       Test.assert_eq ~expected:(Ok [])
@@ -184,10 +187,52 @@ let patterns_and_imports () =
         [ "..."; "…" ];
       Test.assert_eq
         ~expected:
+          (Error "this dot pattern is true, but the position is forced to be w")
+        (check "... | .true = false\n... | false = true\n"));
+
+  it "should check retained exports for opens in record modules" (fun () ->
+      let check body =
+        warnings ~options:"{-# OPTIONS --safe -Werror #-}\n" body
+      in
+      let record =
+        {|open import Agda.Builtin.Bool using (Bool)
+record R : Set where
+  field left right : Bool
+record S : Set where
+  field r : R
+  open R r public |}
+      in
+      let select directive = record ^ directive ^ "\n" in
+      let ok = select "renaming (left to from)" in
+      Test.assert_eq ~expected:(Ok []) (check ok);
+      Test.assert_eq ~expected:(Ok [])
+        (check (select "hiding (right) renaming (left to right)"));
+      let clash = select "renaming (left to right)" in
+      Test.assert_eq ~expected:(Ok [ "[ClashesViaRenaming]" ]) (warnings clash);
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ClashesViaRenaming] Name clashes introduced by `renaming': right")
+        (check clash);
+      Test.assert_eq
+        ~expected:
+          (Error
+             "[ClashesViaRenaming] Name clashes introduced by `renaming': zero")
+        (check
+           (ok
+          ^ "  open import Agda.Builtin.Nat public renaming (suc to zero)\n"));
+      Test.assert_eq
+        ~expected:
           (Error
              "unsupported: --warning=error, as agx does not decide the warning \
-              WithClauseProjectionFixityMismatch")
-        (check "... | .true = false\n... | false = true\n"));
+              ClashesViaRenaming")
+        (check
+           (ok
+          ^ "module U where\n\
+            \  module A where\n\
+            \    f : Bool → Bool\n\
+            \    f x = x\n\
+             open U renaming (module A to B)\n")));
 
   it "should check each public selection independently under -Werror" (fun () ->
       let check body = warnings ~options:"{-# OPTIONS -Werror #-}\n" body in

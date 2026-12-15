@@ -229,6 +229,21 @@ let checked_positions tokens declarations relevance_attributes =
             separator (item.expression.first - 1))
           rest
   in
+  (* Applied opens inside records and ordinary opens both route value
+     selections through Imports.select. Keep explicit module selections
+     undecided, including mixed renaming lists. *)
+  let mark_renamings (directive : Parse.directive) =
+    if
+      directive.renaming <> []
+      && List.for_all
+           (fun (item : Parse.item) -> not item.module_)
+           (Option.value directive.using ~default:[])
+      && List.for_all
+           (fun (r : Parse.rename) -> not r.from.module_)
+           directive.renaming
+    then
+      List.iter (fun (r : Parse.rename) -> mark r.from.name) directive.renaming
+  in
   let record body =
     (* Mark only the first occurrence of each directive class.
        A second occurrence still triggers DuplicateRecordDirective. *)
@@ -248,7 +263,8 @@ let checked_positions tokens declarations relevance_attributes =
             | _ -> ())
         | Open { directive; _ } | Import { opened = true; directive; _ } ->
             (* The record module re-exports these declarations. *)
-            List.iter mark directive.public_keywords
+            List.iter mark directive.public_keywords;
+            mark_renamings directive
         | Block (Field, fields) ->
             List.iter
               (fun (field : Parse.declaration) ->
@@ -327,17 +343,7 @@ let checked_positions tokens declarations relevance_attributes =
             if exports then List.iter mark directive.public_keywords
         | Open _ when exports -> List.iter mark directive.public_keywords
         | _ -> ());
-        if
-          List.for_all
-            (fun (item : Parse.item) -> not item.module_)
-            (Option.value directive.using ~default:[])
-          && List.for_all
-               (fun (r : Parse.rename) -> not r.from.module_)
-               directive.renaming
-        then
-          List.iter
-            (fun (r : Parse.rename) -> mark r.from.name)
-            directive.renaming
+        mark_renamings directive
     | _ -> ()
   in
   List.iter mark relevance_attributes;

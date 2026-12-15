@@ -377,3 +377,18 @@ module needed-benign where
 
   undecided-error-agda : agda-verdict (site one over true true ∷ []) ≡ rejects
   undecided-error-agda = refl
+
+-- The applied record module exports the renamed field and its sibling.
+module RecordRenaming where
+  record Pair : Set where
+    field left right : Bool
+
+  record View : Set where
+    field pair : Pair
+    open Pair pair public using (right) renaming (left to first)
+
+  renamed : (v : View) → View.first v ≡ Pair.left (View.pair v)
+  renamed v = refl
+
+  retained : (v : View) → View.right v ≡ Pair.right (View.pair v)
+  retained v = refl
