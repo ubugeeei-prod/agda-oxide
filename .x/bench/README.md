@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Wrapped function inputs](../decisions/1440_wrapped_input.md) compares operand scheduling on usage inversion.
+
 [Transport in the reduced James construction](history/2026_12_15_nested_transport/README.md) brings Cubical to 817 modules.
 
 [Constructor result scopes](../decisions/1438_constructor_result_scope.md) checks partial telescopes and a substitution control.

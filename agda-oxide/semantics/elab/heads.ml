@@ -1235,10 +1235,30 @@ let check_application ~check ~apply e ctx token term type_
         | _ -> false)
     | _ -> false
   in
+  (* In [f <$> xs ⊛ ys], [ys] can supply the domain of the function
+     inside the first operand. Check it before matching on an argument
+     with a still unknown type in the body of [f]. *)
+  let wrapped_function = function
+    | Core.VDef (_, Core.EApp payload :: _) -> (
+        match payload.Core.operand_raw with
+        | Core.VPi ({ visibility = Core.Explicit; _ }, input, _) -> (
+            match Core.force e.core input with
+            | Core.VFlex _ -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   (* A section binds the open operand like a lambda. For example the
      eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
      both missing operands start with implicit binders. *)
   let waits = function
+    | Waiting
+        ( { Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ },
+          domain,
+          false,
+          false )
+      when wrapped_function domain ->
+        true
     | Constrained _ | Erased_instance _ -> true
     | Waiting
         ( {

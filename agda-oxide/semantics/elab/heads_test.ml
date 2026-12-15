@@ -3,6 +3,28 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "heads" @@ fun it ->
+  it "should infer a wrapped function's domain before matching its argument"
+    (fun () ->
+      let source first second =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Maybe using (Maybe; just)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool)
+postulate
+  _<$>_ : {A B : Set} → (A → B) → Maybe A → Maybe B
+  _⊛_ : {A B : Set} → Maybe (A → B) → Maybe A → Maybe B
+  case_of_ : {A B : Set} → A → (A → B) → B
+infixl 4 _<$>_ _⊛_
+test : (x y z : Bool) → Maybe (x ≡ y) → Maybe (y ≡ z) → Maybe (x ≡ z)
+test x y z p q =
+  (λ a b → case %s of λ { refl → case %s of λ { refl → refl } }) <$> p ⊛ q
+|}
+          first second
+      in
+      accepts ~bare:true (source "a" "b");
+      accepts ~bare:true (source "b" "a");
+      rejects ~bare:true (source "a" "a") "!=<");
   it "should expose a record field's arguments from the target parameter"
     (fun () ->
       let source body =
