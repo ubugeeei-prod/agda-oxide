@@ -51,6 +51,11 @@
   positivity_scan.agda
   positivity_walk.agda
   pragmas.agda
+  builtin_signatures.agda
+  intrinsic_bindings.agda
+  builtin_datatypes.agda
+  reflection_builtins.agda
+  builtin_bindings.agda
   records.agda
   resolutions.agda
   session.agda

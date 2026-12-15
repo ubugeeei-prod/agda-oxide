@@ -126,7 +126,19 @@
 (library
  (name pragmas)
  (public_name agx-semantics.pragmas)
- (modules pragmas)
+ (modules
+  pragmas
+  builtin_signatures
+  intrinsic_bindings
+  builtin_datatypes
+  reflection_builtins
+  builtin_bindings)
+ (private_modules
+  builtin_signatures
+  intrinsic_bindings
+  builtin_datatypes
+  reflection_builtins
+  builtin_bindings)
  (libraries
   agx-semantics.library
   agx-text-source
