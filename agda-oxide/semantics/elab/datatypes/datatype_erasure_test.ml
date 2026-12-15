@@ -19,6 +19,41 @@ let register it =
       rejects ~options
         (tagged ^ "make : ℕ → T\nmake n = dead n\n")
         "[DefinitionIsErased]");
+  let erased_cubical = "{-# OPTIONS --safe --erased-cubical --erasure #-}\n" in
+  let line =
+    {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I)
+data C : Set where
+|}
+  in
+  it "should preserve the quantities of a path constructor and its interval"
+    (fun () ->
+      let accepts = accepts ~options:erased_cubical ~bare:true in
+      let rejects = rejects ~options:erased_cubical ~bare:true in
+      let circle = line ^ "  pt : C\n  loop : pt ≡ pt\n" in
+      accepts (circle ^ "f : I → C\nf i = loop i\n");
+      rejects
+        (circle ^ "f : (@0 i : I) → C\nf i = loop i\n")
+        "[VariableIsErased]";
+      let ghost = line ^ "  pt : C\n  @0 loop : pt ≡ pt\n" in
+      accepts (ghost ^ "@0 p : pt ≡ pt\np = loop\n");
+      rejects (ghost ^ "f : I → C\nf i = loop i\n") "[DefinitionIsErased]";
+      let erased_point = line ^ "  @0 pt : C\n" in
+      accepts (erased_point ^ "  @0 loop : pt ≡ pt\n");
+      rejects
+        (erased_point ^ "  loop : pt ≡ pt\n")
+        "unsupported: higher inductive types");
+  it
+    "should check the target, positivity and universe of an erased cubical line"
+    (fun () ->
+      let ctor ty = line ^ "  pt : C\n  edge : " ^ ty ^ "\n" in
+      let reject ty = rejects ~options:erased_cubical ~bare:true (ctor ty) in
+      accepts ~options:erased_cubical ~bare:true (ctor "(x y : C) → x ≡ y");
+      reject "C ≡ C" "unsupported: higher inductive types";
+      reject "(C → C) → pt ≡ pt" "not strictly positive";
+      reject "(X : Set) → pt ≡ pt" "does not fit in the universe";
+      reject "(x y : C) (p q : x ≡ y) → p ≡ q"
+        "unsupported: higher inductive types");
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should generalize levels on both sides of an erased parameter arrow"
     (fun () ->

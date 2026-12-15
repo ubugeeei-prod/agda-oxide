@@ -82,7 +82,7 @@ let data (e : Session.state) ctx token name params signature constructors =
       let instance_names = instance_constructors constructors in
       let instances = ref [] in
       let outer_scope = e.scope in
-      let cubical = Options.cubical e.options = `Full in
+      let cubical = Options.cubical e.options in
       List.iter
         (fun (declaration : Parse.declaration) ->
           match declaration.decl with
@@ -110,7 +110,9 @@ let data (e : Session.state) ctx token name params signature constructors =
                     in
                     match
                       Generalization.signature ~sorts:true ~constructor:id
-                        ~compile_time:(not (Options.without_k e.options))
+                        ~compile_time:
+                          (Option.is_some erasure
+                          || not (Options.without_k e.options))
                         e inner type_
                     with
                     | result -> result
@@ -184,7 +186,7 @@ let data (e : Session.state) ctx token name params signature constructors =
                               slot >= inner.level && slot < level
                           | _ -> false
                         in
-                        if not cubical then higher_inductive ();
+                        if cubical = `None then higher_inductive ();
                         (* Positivity inspects the outer edges separately.
                            Keep the corners inside the family to saturated
                            points and rigid applications of fields. *)
@@ -233,11 +235,25 @@ let data (e : Session.state) ctx token name params signature constructors =
                           in
                           visit [] value
                         in
+                        let direct value =
+                          match Eval.force e.core value with
+                          | Term.VCon _ as point -> endpoint ~corner:false point
+                          | value -> field_endpoint value
+                        in
                         let rec open_path depth family left right =
                           let target =
                             Eval.apply e.core family (Term.VRigid (depth, []))
                           in
                           match Eval.force e.core target with
+                          (* In erased cubical mode admit one line between
+                             saturated points or constructor fields. The
+                             constructor's own quantity governs its use. *)
+                          | Term.VDef (data, _) as target
+                            when cubical = `Erased && data = id
+                                 && info.indices = 0 && direct left
+                                 && direct right ->
+                              (depth + 1, target)
+                          | _ when cubical = `Erased -> higher_inductive ()
                           | Term.VPi
                               ( {
                                   Term.visibility = Term.Explicit;
@@ -438,7 +454,7 @@ let data (e : Session.state) ctx token name params signature constructors =
                   if e.root then
                     e.session.definitions <- e.session.definitions + 1;
                   ids := constructor :: !ids;
-                  (if cubical then
+                  (if cubical <> `None then
                      (* Later path endpoints can name earlier points. Keep
                        overloads local until positivity has been checked. *)
                      let entry =
@@ -462,7 +478,7 @@ let data (e : Session.state) ctx token name params signature constructors =
               Session.fail e declaration.token
                 "only constructor signatures can appear in a datatype")
         (flatten_instances constructors);
-      if cubical then e.scope <- outer_scope;
+      if cubical <> `None then e.scope <- outer_scope;
       let ids = List.rev !ids in
       let names = List.rev !names in
       info.constructors <- Array.of_list ids;
