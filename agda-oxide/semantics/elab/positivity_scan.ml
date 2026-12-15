@@ -123,59 +123,57 @@ and scan e g owner ctx size at term =
       scan e g owner (Graph.Other :: ctx) (size + 1) at codomain
   | Core.Lam (_, body) -> scan e g owner (Graph.Other :: ctx) (size + 1) at body
   | Core.Sort _ | Core.Lit _ -> ()
-  | Core.App
-      ( Core.App
-          ( Core.App
-              (Core.App (Core.App (Core.App (Core.Def id, _), _), left), right),
-            path ),
-        point )
-    when (Core.global e.core id).Core.definition
-         = Core.Primitive Core.Path_apply
-         && constructor_head path ->
-      (* Agda represents this as IApply on the constructor. The hidden
-         level and family annotate the elimination. Inspect the constructor
-         arguments, both endpoints and the interval at the current polarity. *)
-      scan e g owner ctx size at path;
-      scan e g owner ctx size at left;
-      scan e g owner ctx size at right;
-      scan e g owner ctx size at point
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.App _
-  | Core.Proj _ ->
-      let head, arguments = Core.spine_view [] term in
-      let missing =
-        if at.site < 0 then 0 else missing_clause_binders e g head arguments
-      in
-      if missing > 0 then (
-        let depth = Core.depth e.core in
-        Core.enter e.core;
-        Fun.protect
-          ~finally:(fun () -> Core.restore_depth e.core depth)
-          (fun () ->
-            let env =
-              List.init size (fun i ->
-                  Core.tick e.core;
-                  { Core.operand_raw = Core.VRigid (size - i - 1, []) })
-            in
-            (* Supply the whole suffix at once so the evaluator never
-               replays a growing prefix of the same stuck application. *)
-            let rest =
-              List.init (missing - 1) (fun i ->
-                  Core.enter e.core;
-                  Core.VRigid (size + i + 1, []))
-            in
-            let body =
-              Core.eval_application e.core env term
-                (Core.VRigid (size, []))
-                rest
-            in
-            let ctx =
-              List.fold_left
-                (fun ctx _ -> Graph.Other :: ctx)
-                (Graph.Other :: ctx) rest
-            in
-            let level = size + missing in
-            scan e g owner ctx level at (Core.quote e.core level body)))
-      else spine e g owner ctx size at head arguments []
+  | Core.App (Core.App (prefix, path), point) -> (
+      match Core.spine4 prefix with
+      | Core.Applied4 (Core.Def id, _, _, left, right)
+        when (Core.global e.core id).Core.definition
+             = Core.Primitive Core.Path_apply
+             && constructor_head path ->
+          (* Agda's IApply keeps the constructor, endpoints and coordinate at
+             the enclosing polarity. The level and family are annotations. *)
+          scan e g owner ctx size at path;
+          scan e g owner ctx size at left;
+          scan e g owner ctx size at right;
+          scan e g owner ctx size at point
+      | _ -> scan_application e g owner ctx size at term)
+  | Core.App _ -> scan_application e g owner ctx size at term
+  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Proj _ ->
+      spine e g owner ctx size at term [] []
+
+and scan_application e g owner ctx size at term =
+  let head, arguments = Core.spine_view [] term in
+  let missing =
+    if at.site < 0 then 0 else missing_clause_binders e g head arguments
+  in
+  if missing > 0 then (
+    let depth = Core.depth e.core in
+    Core.enter e.core;
+    Fun.protect
+      ~finally:(fun () -> Core.restore_depth e.core depth)
+      (fun () ->
+        let env =
+          List.init size (fun i ->
+              Core.tick e.core;
+              { Core.operand_raw = Core.VRigid (size - i - 1, []) })
+        in
+        (* Supply the whole suffix at once so the evaluator never
+           replays a growing prefix of the same stuck application. *)
+        let rest =
+          List.init (missing - 1) (fun i ->
+              Core.enter e.core;
+              Core.VRigid (size + i + 1, []))
+        in
+        let body =
+          Core.eval_application e.core env term (Core.VRigid (size, [])) rest
+        in
+        let ctx =
+          List.fold_left
+            (fun ctx _ -> Graph.Other :: ctx)
+            (Graph.Other :: ctx) rest
+        in
+        let level = size + missing in
+        scan e g owner ctx level at (Core.quote e.core level body)))
+  else spine e g owner ctx size at head arguments []
 
 and occur e g owner at = function
   | Graph.Argument position -> emit e g (node g (owner, position)) at

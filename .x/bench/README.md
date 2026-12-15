@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Applied path positivity](history/2026_12_15_positivity_paths/README.md) saves 24 bytes per bare head and reduces median paired instructions by 5.40% on three scanner workloads.
+
 [Size comparison modules](history/2026_12_15_size_comparison_modules/README.md) preserve results for six sized standard-library files in all four modes. Median paired user CPU time was unchanged, and retired instructions rose 0.37% on Colist properties and 0.04% on Delay bisimilarity.
 
 [Metavariable modules](history/2026_12_15_metavariable_modules/README.md) keep the PS-Lenses results. Median paired retired instructions rose 0.59% on FilterExample and 0.08% on Grothendieck, with user CPU time down 1.27% and 0.41%.
