@@ -102,7 +102,10 @@ format-correct (boolean rest) prefix (boolean-value b vs) =
 retry-status : Nat → Bool → String
 retry-status = printf "retry %n: %b"
 
-first-retry : retry-status 1 false ≡ "retry 1: false"
+first-retry-message : String
+first-retry-message = retry-status 1 false
+
+first-retry : first-retry-message ≡ "retry 1: false"
 first-retry = refl
 
 last-retry : retry-status 42 true ≡ "retry 42: true"

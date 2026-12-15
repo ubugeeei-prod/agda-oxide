@@ -21,3 +21,7 @@ it in all four evaluator modes with the browser step budget. Both
 checkers rejected a scratch version that passed a Boolean into the
 natural slot. The playground's native alias and its catalogue and budget
 tests passed.
+
+The first retry message is a closed string with a reflexivity witness. The
+JavaScript and WebAssembly fixture runs compare its emitted value with the
+evaluator and retain the result in the conformance snapshot.
