@@ -449,6 +449,12 @@ and spine e g owner ctx size at head terms extra =
     | _ -> None
   in
   match expanded with
+  | Some (Core.Lam (_, Core.App ((Core.Def _ as fn), Core.Var 0)), terms) ->
+      (* In [fun x -> F x], the global F cannot capture x. Forward the
+         operand once, retaining any trailing arguments. Charge the lambda,
+         application and variable that the ordinary scan would visit. *)
+      Core.charge e.core 3;
+      spine e g owner ctx size at fn terms extra
   | Some (Core.Lam (_, body), [ (Core.Def id as operand) ])
     when extra = [] && id >= 0
          &&

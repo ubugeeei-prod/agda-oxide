@@ -741,6 +741,13 @@ data D where
       let through = apply ^ inline ^ declarations in
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       accepts ~options (through ^ "Ds = apply (λ X → Box X) D\n");
+      accepts ~options (through ^ "Ds = apply (λ X → Box X) (Box D)\n");
+      rejects ~options
+        (through ^ "Ds = apply (λ X → Bad X) (Box D)\n")
+        "in the first argument of Box in the first argument of Bad";
+      rejects ~options
+        (through ^ "Ds = apply (λ X → Box X) (Bad D)\n")
+        "in the first argument of Bad in the first argument of Box";
       accepts ~options (through ^ "Ds = apply (λ X → ℕ) D\n");
       rejects ~options
         (through ^ "Ds = apply (λ X → Bad X) D\n")
@@ -750,7 +757,7 @@ data D where
         "in the first argument of Bad in the second argument of Pair";
       rejects ~options
         (through ^ "Ds = apply (λ X → Pair X) ℕ (Bad D)\n")
-        "in the first argument of Bad";
+        "in the first argument of Bad in the second argument of Pair";
       rejects ~options
         (through ^ "Ds = apply (λ X → X → ℕ) D\n")
         "to the left of an arrow in the definition of Ds";
@@ -764,7 +771,11 @@ data D where
         ^ declarations
       in
       accepts (pipe ^ "Ds = apply D Box\n");
+      accepts ~options (pipe ^ "Ds = apply (Box D) (λ X → Box X)\n");
       rejects (pipe ^ "Ds = apply D Bad\n") "in the first argument of Bad";
+      rejects ~options
+        (apply ^ declarations ^ "Ds = apply (λ X → Box X) (Box D)\n")
+        "in the first argument of Box in the 4th argument of apply";
       let use = declarations ^ "Ds = apply Box D\n" in
       rejects (apply ^ use) "in the 4th argument of apply";
       rejects
@@ -773,6 +784,33 @@ data D where
          \  apply f x = f x\n\
          \  " ^ inline ^ use)
         "in the 4th argument of apply");
+  it "should charge nested INLINE applications to the step budget" (fun () ->
+      let depth = 32 in
+      let source =
+        Source.of_string
+          ({|{-# OPTIONS --safe --without-K #-}
+module Demo where
+data Box (A : Set) : Set where
+  box : A → Box A
+apply : {A B : Set₁} → (A → B) → A → B
+apply f x = f x
+{-# INLINE apply #-}
+data D : Set
+Ds : Set
+data D where
+  node : Ds → D
+Ds = |}
+          ^ String.concat ""
+              (List.init depth (fun _ -> "apply (λ X → Box X) ("))
+          ^ "Box D" ^ String.make depth ')' ^ "\n")
+      in
+      let check max_steps = Check.run ~max_steps source in
+      let steps =
+        10_000 - Check.remaining_steps (Result.get_ok (check 10_000))
+      in
+      ignore (Result.get_ok (check steps));
+      assert_eq ~expected:Check.Resource
+        (Result.get_error (check (steps - 1))).kind);
   it "should follow occurrences through functions of the group" (fun () ->
       rejects {|
 data D : Set
