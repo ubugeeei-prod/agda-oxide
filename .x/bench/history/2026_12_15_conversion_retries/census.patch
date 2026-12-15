@@ -1,0 +1,398 @@
+diff --git a/agda-oxide/semantics/core/term.ml b/agda-oxide/semantics/core/term.ml
+index a2188f0..f395a4a 100644
+--- a/agda-oxide/semantics/core/term.ml
++++ b/agda-oxide/semantics/core/term.ml
+@@ -904,6 +904,7 @@ type watch = Idle | Watching | Tainted
+
+ type t = {
+   mutable trace : trace or_null;
++  mutable retry_trace : trace or_null;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+   mutable depth_mark : int;
+@@ -1073,6 +1074,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     {
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
++      retry_trace = Null;
+       watch = Idle;
+       prefix_watch = Idle;
+       depth_mark = max_depth;
+@@ -1179,6 +1181,7 @@ let fork st ~fuel =
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
++    retry_trace = Null;
+     watch = Idle;
+     prefix_watch = Idle;
+     depth_mark = st.max_depth;
+diff --git a/agda-oxide/semantics/core/unify.ml b/agda-oxide/semantics/core/unify.ml
+index d02f9dd..4f3b928 100644
+--- a/agda-oxide/semantics/core/unify.ml
++++ b/agda-oxide/semantics/core/unify.ml
+@@ -1,5 +1,20 @@
+ let cutoff = int_of_string (Option.value ~default:"-1" (Sys.getenv_opt "CUT"))
+
++(* Locate the corresponding pair of installs after changes in elaboration. *)
++module Target = struct
++  let number key fallback =
++    match Sys.getenv_opt key with None -> fallback | Some n -> int_of_string n
++  let origin = number "AT_ORIGIN" 11459
++  let metas = number "AT_METAS" 68925
++  let meta = number "AT_META" 68857
++  let locate = Sys.getenv_opt "LOCATE" = Some "1"
++  let reported = Atomic.make 0
++  let note (st : Term.t) m =
++    if locate && st.meta_count > 68000 && Atomic.fetch_and_add reported 1 < 4096 then
++      Printf.eprintf "install %d %d %d %d %d %d\n%!" st.solved st.origin m
++        st.meta_count (List.length st.postponed) st.fuel
++end
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+   (match st.solution_trail with
+@@ -886,6 +901,47 @@ let may_be_projection_like st id = Option.is_some (projection_position st id)
+ (* Roll back assignments, new metavariables, and delayed constraints unless
+    a caller commits a successful run. [run] raises [Mismatch] for a definite
+    failure. The work spent stays in the step budget. *)
++(* A one-worker diagnostic, with fuel coordinates clipped to two installs. *)
++module Window = struct
++  let first = Atomic.make (-1)
++  let last = Atomic.make (-1)
++  let lines = Atomic.make 0
++  let wakes = Atomic.make 0
++  let passes = Atomic.make 0
++  let inversions = Atomic.make 0
++  let count counter =
++    if Atomic.get first >= 0 && Atomic.get last < 0 then Atomic.incr counter
++  let globals (st : Term.t) =
++    List.iter (fun id ->
++        if id >= 0 && id < st.global_count then
++          Printf.eprintf "global %d %s\n" id (Term.global st id).Term.name)
++      [29; 30; 156; 1413; 1948; 2526; 2532; 3700; 4849; 4852; 4890]
++  let describe = function
++    | Term.VRigid (i, _) -> "R", i
++    | Term.VFlex (i, _) -> "M", i
++    | Term.VDef (i, _) -> "D", i
++    | Term.VBlocked (i, _, _) -> "B", i
++    | Term.VCall (i, _, _) -> "C", i
++    | Term.VCon (i, _) -> "K", i
++    | Term.VLam _ -> "L", 0 | Term.VPi _ -> "P", 0
++    | Term.VSort _ -> "S", 0 | Term.VLit _ -> "I", 0
++    | Term.VLevel _ -> "U", 0 | Term.VField_transport (i,_) -> "F", i
++
++  let show v =
++    let tag,i = describe v in
++    Printf.sprintf "%s%d/%d" tag i (Hashtbl.hash_param 32 64 v)
++
++  let record st operation outcome start depth level origin queue left right =
++    let first = Atomic.get first and last = Atomic.get last in
++    let a = max 0 (first-start) and b = first - max last st.Term.fuel in
++    if first >= 0 && b > a
++       && ((b-a >= 4096 && operation = "solve") || operation = "attempt" || operation = "pass")
++       && Atomic.fetch_and_add lines 1 < 60000 then (
++      Printf.eprintf "span %d %d %d %d %d %d %d %d %s %s %s %s\n%!"
++        a b (b-a) depth level origin st.solved (if queue == st.postponed then 1 else 0)
++        operation outcome (show left) (show right))
++end
++
+ type trial = Fits | Different | Waits
+
+ let trial ~commit st run =
+@@ -1685,6 +1741,7 @@ type comparison =
+   | Read
+   | Solve
+   | Inspect of {
++      ticket : int;
+       mutable replay : bool;
+       mutable after : int;
+       mutable lambdas : lambda_read option array;
+@@ -1692,12 +1749,18 @@ type comparison =
+       mutable warmup : Prefix.Warmup.t;
+     }
+
++let phase (mode @ local) =
++  match mode with
++  | Read -> "read" | Solve -> "solve"
++  | Inspect p -> if p.replay then "replay" else "inspect"
++
+ (* Direct Glue reductions shorten repeated inspections. Admit a completed
+    body after 192 steps, keeping the initial delay, table size and probe
+    backoff independent of the admission cost. *)
++let tickets = Atomic.make 0
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { ticket = Atomic.fetch_and_add tickets 1; replay = false; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold }
+   else Read
+
+@@ -1814,6 +1877,145 @@ let matching_captures st budget (left : Term.closure) (right : Term.closure) =
+
+   closure (min 256 (st.max_depth - st.depth)) left right
+
++module Census = struct
++  let limit = int_of_string (Option.value ~default:"4096" (Sys.getenv_opt "MINIMUM"))
++  let budget = int_of_string (Option.value ~default:"512" (Sys.getenv_opt "BUDGET"))
++  let ways = 16
++  let bool = Bool.to_int
++  type entry = {
++    left : Term.value; right : Term.value;
++    start : int; stop : int; id : int; kind : int; owner : int;
++    origin : int; level : int; depth : int; arg : int; inv : int;
++    queue : Term.postponed list; solved : int; metas : int;
++  }
++  type t = {
++    clone : Term.t;
++    table : entry list array;
++    calls : int array;
++    spent : int array;
++    mutable previous : int;
++    mutable mode : int;
++    mutable serial : int;
++    mutable seen : Term.postponed list;
++    mutable replay : int;
++    mutable lost : int;
++  }
++  type Term.trace += Survey of t
++
++  let begin_window (st:Term.t) =
++    let clone = { st with scope = Term.evaluation_scope (); retry_trace = Null } in
++    st.retry_trace <- This (Survey {
++      clone; table = Array.make 4096 []; calls = Array.make 4 0; spent = Array.make 4 0;
++      previous = st.fuel; mode = 0; serial = 0; seen = []; replay = 0; lost = 0 })
++
++  let switch t fuel mode =
++    let m = t.mode in
++    t.spent.(m) <- t.spent.(m) + t.previous - fuel;
++    t.previous <- fuel;
++    t.mode <- mode;
++    m
++
++  let finish (st:Term.t) =
++    match st.retry_trace with
++    | This (Survey t) ->
++        ignore (switch t st.fuel 0);
++        Array.iteri (fun i n -> Printf.eprintf "mode %d %d %d\n" i n t.spent.(i)) t.calls;
++        Printf.eprintf "totals %d %d %d\n%!" t.serial t.replay t.lost;
++        st.retry_trace <- Null
++    | _ -> ()
++
++  let kind (mode @ local) = match mode with Read -> 1 | Inspect _ -> 2 | Solve -> 3
++  let owner (mode @ local) = match mode with Inspect p -> p.ticket | _ -> 0
++  let enter (st:Term.t) (mode @ local) =
++    match st.retry_trace with
++    | This (Survey t) ->
++        let k = kind mode in
++        t.calls.(k) <- t.calls.(k) + 1;
++        switch t st.fuel k
++    | _ -> -1
++
++  (* Use disposable capture scratch for each pair. A negative result
++     reports an inconclusive match, including a spent comparison budget. *)
++  let graph t budget a b =
++    if a == b then 0 else (
++      let clone = t.clone in
++      clone.fuel <- budget + 1;
++      clone.scope.captures <- [||];
++      let wrap v = { Term.body = Term.Var 0; env = [ { Term.operand_raw = v } ] } in
++      let matched = matching_captures clone budget (wrap a) (wrap b) in
++      let spent = budget + 1 - clone.fuel in
++      if matched then spent else -spent)
++
++  let retry (st:Term.t) cursor (eq:Term.postponed) =
++    match st.retry_trace with
++    | This (Survey t) ->
++        let id = List.length t.seen in
++        Printf.eprintf "queue %d %d %d %d %d %d %d %d %d %d\n%!" id
++          (Atomic.get Window.first - st.fuel) cursor (bool eq.guarded)
++          eq.origin eq.level eq.inversion eq.arguments st.solved (List.length st.postponed);
++        List.iteri (fun n (p:Term.postponed) ->
++            Printf.eprintf "raw %d %d %d %d %d %d\n%!" id (id-n-1)
++              (bool (eq.left == p.left)) (bool (eq.right == p.right))
++              (graph t 32768 p.left eq.left) (graph t 32768 p.right eq.right))
++          t.seen;
++        if id < 32 then t.seen <- eq :: t.seen
++    | _ -> ()
++
++  let record (st:Term.t) t (mode @ local) start depth level origin left right =
++    t.serial <- t.serial + 1;
++    if t.serial > 250000 then failwith "too many spans";
++    let first = Atomic.get Window.first in
++    let e = { left; right; start = first - start; stop = first - st.fuel;
++              id = t.serial; kind = kind mode; owner = owner mode; origin; level; depth;
++              arg = st.argument_depth; inv = st.inversion_depth;
++              queue = st.postponed; solved = st.solved; metas = st.meta_count } in
++    let key = Hashtbl.hash_param 32 64 left lxor (Hashtbl.hash_param 32 64 right * 31) in
++    let bucket = (key lxor (level * 17)) land 4095 in
++    let seen = t.table.(bucket) in
++    let flags = ref 0 and cost = ref 0 and exact = ref (-1) and prev = ref 0 in
++    List.iter (fun p ->
++        if p.stop <= e.start && p.level = level && p.solved = st.solved
++           && p.metas = st.meta_count && p.queue == st.postponed then (
++          flags := !flags lor 1;
++          let x = graph t budget left p.left in
++          let y = if x >= 0 then graph t budget right p.right else 0 in
++          cost := !cost + abs x + abs y;
++          if x >= 0 && y >= 0 then (
++            flags := !flags lor 2;
++            if p.kind = e.kind && p.origin = e.origin && p.inv = e.inv && p.arg = e.arg then (
++              flags := !flags lor 4;
++              if e.depth <= p.depth then (
++                flags := !flags lor 8;
++                if e.owner = p.owner then (
++                  flags := !flags lor 16;
++                  if x + y = 0 then flags := !flags lor 32;
++                  if !exact < 0 then (exact := x+y; prev := p.id))))))) seen;
++    let direct = graph t budget left right in
++    let name,_ = Window.describe left in
++    Printf.eprintf "pair %d %d %d %d %d %d %d %d %d %d %d %d %d %s\n"
++      e.id e.start e.stop e.kind e.owner e.depth e.level e.arg !flags direct !cost !exact !prev name;
++    if List.length seen >= ways then t.lost <- t.lost + 1;
++    t.table.(bucket) <- e :: List.take (ways-1) seen
++
++  let leave (st:Term.t) old (mode @ local) start depth level origin queue left right ok =
++    if old >= 0 then
++      match st.retry_trace with
++      | This (Survey t) ->
++          ignore (switch t st.fuel old);
++          if ok && start - st.fuel >= limit && queue == st.postponed
++             && st.solved = cutoff - 1 && st.meta_count = Target.metas then
++            record st t mode start depth level origin left right
++      | _ -> ()
++
++  let spine (st:Term.t) (mode @ local) start level ok =
++    match st.retry_trace with
++    | This (Survey t) ->
++        (match mode with Inspect {replay=true;_} -> t.replay <- t.replay + 1 | _ -> ());
++        Printf.eprintf "owner %d %d %d %d %d %s\n" (owner mode) (Atomic.get Window.first - start)
++           (start-st.fuel) level (bool ok) (phase mode)
++    | _ -> ()
++end
++
+ let same_captures st left right =
+   let equal = matching_captures st 65_536 left right in
+   if not equal then st.Term.scope.capture_after <- st.fuel - 256;
+@@ -2279,6 +2481,19 @@ and same_field_transport st level left right =
+   | _ -> false
+
+ and unify st (mode @ local) level left right =
++  let start = st.Term.fuel and depth = st.depth and origin = st.origin and queue = st.postponed in
++  let old = Census.enter st mode in
++  match unify_inner st mode level left right with
++  | result ->
++      Census.leave st old mode start depth level origin queue left right true;
++      Window.record st (phase mode) "ok" start depth level origin queue left right;
++      result
++  | exception exn ->
++      Census.leave st old mode start depth level origin queue left right false;
++      Window.record st (phase mode) (match exn with Term.Mismatch -> "mismatch" | _ -> "interrupted") start depth level origin queue left right;
++      raise exn
++
++and unify_inner st (mode @ local) level left right =
+   if
+     left != right
+     && (not (same_field_transport st level left right))
+@@ -4333,6 +4548,7 @@ and value_head st value =
+ (* Upstream [useInjectivity] for [f us = v] with [f us] blocked on a
+    metavariable and [v] not. Returns whether the equation was handled. *)
+ and use_injectivity st level id spine blocker other =
++  Window.count Window.inversions;
+   (* Agda makes a function with rewrite rules not injective. *)
+   if Term.rewrite_uninvertible st id then false
+   else
+@@ -4784,7 +5000,10 @@ and compare_partial_spine st (mode @ local) level left right =
+   | Read | Inspect _ -> check_spine st mode level left right
+   | Solve ->
+       let read = inspect st in
+-      if not (check_spine st read level left right) then false
++      let mark = st.fuel in
++      let ok = check_spine st read level left right in
++      Census.spine st read mark level ok;
++      if not ok then false
+       else (
+         (match read with
+         | Inspect { replay = false; _ } -> ()
+@@ -5815,7 +6034,18 @@ and install st meta domain body =
+     else wrap (count - 1) (Term.Lam (solution_binder, term))
+   in
+   set_solution st meta (Eval.eval st [] (wrap domain body));
+-  if st.solved = cutoff && st.meta_count = 68925 && st.origin = 11459 then (
++  Target.note st meta;
++  if st.solved = cutoff - 1 && st.meta_count = Target.metas
++     && st.origin = Target.origin && meta = Target.meta then (
++    Atomic.set Window.first st.fuel;
++    Census.begin_window st;
++    Window.globals st;
++    Printf.eprintf "first %d %d %d %d %d\n%!" st.fuel st.depth st.origin st.solved (List.length st.postponed));
++  if st.solved = cutoff && st.meta_count = Target.metas && st.origin = Target.origin then (
++    Census.finish st;
++    Printf.eprintf "events %d %d %d\n%!" (Atomic.get Window.wakes)
++      (Atomic.get Window.passes) (Atomic.get Window.inversions);
++    Atomic.set Window.last st.fuel;
+     Printf.eprintf "stop %d %d %d %d %d %d\n%!" st.origin st.solved st.meta_count
+       (List.length st.postponed) st.fuel meta;
+     Term.charge st (st.fuel + 1));
+@@ -6364,7 +6594,17 @@ let equate_types st ~(variable_type @ local) level left right =
+    stuck on variables, have the head's type: when the untyped comparison
+    fails, their arguments are compared at the head's domains, as
+    [equate_argument] does. A variable head has no recorded type here. *)
+-let equate_retried st (equation : Term.postponed) =
++let rec equate_retried st (equation : Term.postponed) =
++  let start = st.Term.fuel and depth = st.depth and origin = st.origin and queue = st.postponed in
++  match equate_retried_inner st equation with
++  | result ->
++      Window.record st "attempt" "ok" start depth equation.level origin queue equation.left equation.right;
++      result
++  | exception exn ->
++      Window.record st "attempt" (match exn with Term.Mismatch -> "mismatch" | _ -> "interrupted") start depth equation.level origin queue equation.left equation.right;
++      raise exn
++
++and equate_retried_inner st (equation : Term.postponed) =
+   let level = equation.Term.level in
+   match equate st level equation.left equation.right with
+   | () -> ()
+@@ -6434,6 +6674,7 @@ let waits_on_path st (equation : Term.postponed) =
+    metavariable is solved. What a retried equation solves is kept with the
+    trial; an equation that still waits is left as it was. *)
+ let wake ?(awake = fun _ -> true) st =
++  Window.count Window.wakes;
+   List.iter
+     (fun (equation : Term.postponed) ->
+       Term.tick st;
+@@ -6451,7 +6692,18 @@ let wake ?(awake = fun _ -> true) st =
+
+ (* Retry postponed equations until none makes progress. A definite failure
+    returns the offending equation; undecided ones stay postponed. *)
+-let retry st =
++let rec retry st =
++  let start = st.Term.fuel and depth = st.depth and origin = st.origin and queue = st.postponed in
++  let dummy = Term.VRigid (-1, []) in
++  match retry_inner st with
++  | result ->
++      Window.record st "pass" "ok" start depth 0 origin queue dummy dummy;
++      result
++  | exception exn ->
++      Window.record st "pass" (match exn with Term.Mismatch -> "mismatch" | _ -> "interrupted") start depth 0 origin queue dummy dummy;
++      raise exn
++
++and retry_inner st =
+   let failed = ref None in
+   let progress = ref true in
+   (* The entries belong to one pass. Each intervening comparison must
+@@ -6471,6 +6723,7 @@ let retry st =
+   let rec pass completed cursor = function
+     | [] -> ()
+     | (equation : Term.postponed) :: rest ->
++        Census.retry st cursor equation;
+         if waits_on_guard st equation then (
+           st.postponed <- equation :: st.postponed;
+           pass completed 0 rest)
+@@ -6510,6 +6763,7 @@ let retry st =
+             pass completed (cursor + 1) rest
+   in
+   while !progress && !failed = None && st.Term.postponed <> [] do
++    Window.count Window.passes;
+     let pending = List.rev st.postponed in
+     let solved = st.solved in
+     st.postponed <- [];

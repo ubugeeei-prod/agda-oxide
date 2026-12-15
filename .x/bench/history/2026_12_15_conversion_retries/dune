@@ -1,0 +1,17 @@
+(executable
+ (name aggregate)
+ (modules aggregate)
+ (modes native))
+
+(rule
+ (target nested.csv)
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{exe:aggregate.exe} 1 512 %{dep:nested.txt}))))
+
+(test
+ (name aggregate_test)
+ (modules aggregate_test)
+ (deps nested.csv duplicates.csv inspections.csv)
+ (libraries agx-test))
