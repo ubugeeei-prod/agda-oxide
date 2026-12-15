@@ -1,0 +1,379 @@
+let max_polarity_arguments = Sys.int_size - 1
+
+let rec application_head = function
+  | Term.App (fn, _) -> application_head fn
+  | head -> head
+
+let read_solution st size term =
+  let env =
+    List.init size (fun index ->
+        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
+  in
+  Eval.quote st size (Eval.eval st env term)
+
+(* [term] under [size] variables, with each solved metavariable replaced by
+   its solution. Every prefix of a call has the same head, so inspect it
+   once. Only arguments and other subterms can introduce new heads. *)
+let rec instantiate_solved st size term =
+  match application_head term with
+  | Term.Meta meta when Term.meta_solved st meta -> read_solution st size term
+  | _ -> instantiate_arguments st size term
+
+and instantiate_arguments st size term =
+  match term with
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+      term
+  | Term.Lam (binder, body) ->
+      Term.Lam (binder, instantiate_solved st (size + 1) body)
+  | Term.Pi (binder, domain, body) ->
+      Term.Pi
+        ( Term.map_binder_terms (instantiate_solved st size) binder,
+          instantiate_solved st size domain,
+          instantiate_solved st (size + 1) body )
+  | Term.App (fn, argument) ->
+      let argument' = instantiate_solved st size argument in
+      let fn' = instantiate_arguments st size fn in
+      if fn' == fn && argument' == argument then term
+      else Term.App (fn', argument')
+  | Term.Proj (record, field, projection) ->
+      Term.Proj (instantiate_solved st size record, field, projection)
+  | Term.Sort (Term.Universe level) ->
+      Term.Sort (Term.Universe (instantiate_solved st size level))
+  | Term.Sort (Term.Proposition level) ->
+      Term.Sort (Term.Proposition (instantiate_solved st size level))
+  | Term.Sort (Term.Strict level) ->
+      Term.Sort (Term.Strict (instantiate_solved st size level))
+
+(* A function with one clause and no match only renames its result; upstream
+   [reduceHead] unfolds such aliases. *)
+let rec alias_body arity = function
+  | Term.Bind rest -> alias_body (arity + 1) rest
+  | Term.Body body -> Some (arity, body)
+  | _ -> None
+
+(* An alias can bind parameters in the clause or in its right-hand side. *)
+let rec alias_parameters count = function
+  | Term.Lam (_, body) -> alias_parameters (count + 1) body
+  | body -> (count, body)
+
+(* A lifted let is applied to its entire context. Follow one plain
+   alias only when every parameter has a corresponding argument. *)
+let alias_arguments st callee call =
+  let rec collect count arguments tree call =
+    Term.tick st;
+    match (tree, call) with
+    | Term.Bind rest, Term.App (fn, argument)
+      when count < max_polarity_arguments ->
+        collect (count + 1) (argument :: arguments) rest fn
+    | Term.Body _, Term.Def _ -> Some arguments
+    | _ -> None
+  in
+  match Term.global st callee with
+  | {
+   Term.sealed = false;
+   Term.definition =
+     Term.Function
+       { Term.tree = Some (Term.Bind _ as tree); Term.builtin = None; _ };
+   _;
+  }
+    when Term.rewrite_rules_for st callee = [] ->
+      collect 0 [] tree call
+  | _ -> None
+
+(* The arguments of a function that no clause matches on or mentions, as a
+   bit set over the first [max_polarity_arguments] positions. Upstream calls
+   them [Nonvariant] ([Agda.TypeChecking.Polarity.computePolarity]): their
+   occurrences are [Unused], and no later used argument nor the result type
+   depends on them. Matching on an eta record is not a proper match there;
+   only uses of its fields count. A value computed from arguments uses them
+   when it is used. Arguments beyond a clause's patterns are used. *)
+let rec compute_nonvariant ~aliases st id =
+  match (Term.global st id).Term.definition with
+  | Term.Function { Term.tree = Some tree; Term.builtin = None; _ } ->
+      let used = ref 0 and patterns = ref max_int in
+      let mark mask = used := !used lor mask in
+      (* Every argument counts for a slot the tree does not bind. *)
+      let slot slots index =
+        match List.nth_opt slots index with Some mask -> mask | None -> -1
+      in
+      let rec mentions slots depth mask = function
+        | Term.Var index ->
+            if index >= depth then mask lor slot slots (index - depth) else mask
+        | Term.Def _ | Term.Con _ | Term.Lit _
+        | Term.Sort
+            ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+            | Term.Interval_universe | Term.Level_universe | Term.Size_universe
+              ) ->
+            mask
+        | Term.Meta meta as term ->
+            if Term.meta_solved st meta then solved slots depth mask term
+            else mask
+        | Term.Lam (_, body) -> mentions slots (depth + 1) mask body
+        | Term.Pi (_, domain, body) ->
+            mentions slots (depth + 1) (mentions slots depth mask domain) body
+        | Term.App _ as call -> (
+            (* Only recursion and saturated aliases need argument positions. *)
+            match application_head call with
+            | Term.Def callee when callee = id ->
+                recursive slots depth mask 0 (snd (Term.spine_view [] call))
+            | Term.Def callee when aliases && callee >= 0 -> (
+                match alias_arguments st callee call with
+                | Some arguments ->
+                    let unused = compute_nonvariant ~aliases:false st callee in
+                    forwarded slots depth mask unused arguments
+                | None -> mentions_spine slots depth mask call)
+            | Term.Meta meta when Term.meta_solved st meta ->
+                solved slots depth mask call
+            | _ -> mentions_spine slots depth mask call)
+        | Term.Proj (record, _, _)
+        | Term.Sort
+            (Term.Universe record | Term.Proposition record | Term.Strict record)
+          ->
+            mentions slots depth mask record
+      (* A clause keeps the metavariables solved after it was checked, and
+         each is applied to every variable in scope. Upstream instantiates
+         them before it computes polarity, so their solutions count. *)
+      and solved slots depth mask term =
+        mentions slots depth mask
+          (read_solution st (List.length slots + depth) term)
+      and forwarded slots depth mask unused = function
+        | [] -> mask
+        | argument :: rest ->
+            let mask =
+              if unused land 1 = 0 then mentions slots depth mask argument
+              else mask
+            in
+            forwarded slots depth mask (unused lsr 1) rest
+      and mentions_spine slots depth mask = function
+        | Term.App (fn, argument) ->
+            mentions slots depth (mentions_spine slots depth mask fn) argument
+        | head -> mentions slots depth mask head
+      (* A recursive call that passes an argument on in its own position does
+         not use it. Upstream's occurrence graph reaches the same fixpoint:
+         the edge from the argument back to itself adds no occurrence. *)
+      and recursive slots depth mask position = function
+        | [] -> mask
+        | (Term.Var index as argument) :: rest ->
+            let own =
+              index >= depth
+              && position < max_polarity_arguments
+              && slot slots (index - depth) = 1 lsl position
+            in
+            let mask =
+              if own then mask else mentions slots depth mask argument
+            in
+            recursive slots depth mask (position + 1) rest
+        | argument :: rest ->
+            recursive slots depth
+              (mentions slots depth mask argument)
+              (position + 1) rest
+      in
+      (* A reachable clause bounds the arity from above. Later clauses
+         can only lower that bound and add uses. Once every bit in the
+         remaining prefix is used, no sibling can make one nonvariant. *)
+      let rec walk slots bound = function
+        | Term.Body body ->
+            Term.tick st;
+            mark (mentions slots 0 0 body);
+            patterns := min !patterns bound;
+            let arity = min !patterns max_polarity_arguments in
+            lnot !used land ((1 lsl arity) - 1) = 0
+        | Term.Bind rest ->
+            let mask =
+              if bound < max_polarity_arguments then 1 lsl bound else 0
+            in
+            walk (mask :: slots) (bound + 1) rest
+        | Term.Bound (term, rest) ->
+            walk (mentions slots 0 0 term :: slots) bound rest
+        | Term.Unreachable -> false
+        | Term.Copattern _ ->
+            (* The field functions take the same arguments. *)
+            mark (-1);
+            patterns := min !patterns bound;
+            true
+        | Term.Split_literal { slot = position; cases; fallback } ->
+            mark (slot slots (List.length slots - 1 - position));
+            walk slots bound fallback
+            || Iarray.exists
+                 (fun (_, subtree) -> walk slots bound subtree)
+                 cases
+        | Term.Split { slot = position; data; branches; _ } ->
+            let mask = slot slots (List.length slots - 1 - position) in
+            (* Opening an eta record exposes its fields. A split with no
+               live branches refutes the argument and counts as a use. *)
+            if
+              (not (Term.eta_record st data))
+              || Iarray.for_all Option.is_none branches
+            then mark mask;
+            Iarray.exists
+              (function
+                | None -> false
+                | Some (count, subtree) ->
+                    walk (List.init count (fun _ -> mask) @ slots) bound subtree)
+              branches
+      in
+      ignore (walk [] 0 tree);
+      (* Without a reachable clause there is nothing to compare. *)
+      let arity =
+        if !patterns = max_int then 0 else min !patterns max_polarity_arguments
+      in
+      if arity = 0 then 0
+      else
+        let unused = lnot !used land ((1 lsl arity) - 1) in
+        if unused = 0 then 0
+        else
+          (* A slot records which original arguments its variable depends
+             on. Crossing an alias maps its parameters to these masks, so
+             no substitution or normalization under binders is needed. *)
+          let dependencies slots term =
+            let rec collect index mask = function
+              | [] -> mask
+              | bits :: rest ->
+                  let mask =
+                    if bits land lnot mask <> 0 && Term.free_in index term then
+                      mask lor bits
+                    else mask
+                  in
+                  collect (index + 1) mask rest
+            in
+            collect 0 0 slots
+          in
+          (* Upstream [dependentPolarity]: an argument that the type of a
+             later used argument or the result mentions is used. A blocked
+             telescope conservatively requires every argument. *)
+          let rec telescope position slots type_ =
+            if position = arity then !used lor dependencies slots type_
+            else
+              match type_ with
+              | Term.Pi (_, domain, body) ->
+                  let bit = 1 lsl position in
+                  let needed =
+                    telescope (position + 1) ((bit land unused) :: slots) body
+                  in
+                  if needed land bit = 0 then needed
+                  else needed lor dependencies slots domain
+              | _ -> (
+                  match Term.spine_view [] type_ with
+                  | Term.Def id, arguments -> unfold position slots id arguments
+                  | _ -> -1)
+          and unfold position slots id arguments =
+            let alias = Term.global st id in
+            match alias.Term.definition with
+            | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
+              when not alias.sealed -> (
+                Term.tick st;
+                match alias_body 0 tree with
+                | Some (count, body) ->
+                    let count, body = alias_parameters count body in
+                    if
+                      count > max_polarity_arguments
+                      || count <> List.length arguments
+                    then -1
+                    else (
+                      Term.charge st count;
+                      Term.enter st;
+                      let parameters =
+                        List.rev_map (dependencies slots) arguments
+                      in
+                      let needed =
+                        telescope position parameters
+                          (instantiate_solved st count body)
+                      in
+                      st.Term.depth <- st.depth - 1;
+                      needed)
+                | None -> -1)
+            | _ -> -1
+          in
+          let type_ = instantiate_solved st 0 (Term.global st id).Term.type_ in
+          unused land lnot (telescope 0 [] type_)
+  | _ -> 0
+
+let nonvariant_slots = 64
+
+(* A shared parameter is unused only if neither field observes it.
+   Keep later arguments local to the selected field. Inspect one sibling
+   directly so the two helpers never ask each other for a joint mask. *)
+let field_nonvariant st id =
+  let mask = compute_nonvariant ~aliases:true st id in
+  let field = Term.global st id in
+  match (field.Term.call_plan, field.definition) with
+  | ( Term.Pair_member member,
+      Term.Function { Term.tree = Some tree; Term.builtin = None; _ } )
+    when mask <> 0 && tree == member.source && not field.sealed -> (
+      let owner = Term.global st member.owner in
+      match (owner.Term.call_plan, owner.definition) with
+      | ( Term.Pair_call pair,
+          Term.Function { Term.tree = Some source; Term.builtin = None; _ } )
+        when source == pair.source && (not owner.sealed)
+             && (id = pair.first || id = pair.second)
+             && not (Term.global st pair.record).Term.sealed -> (
+          let other = if id = pair.first then pair.second else pair.first in
+          let shared = (1 lsl min max_polarity_arguments pair.arity) - 1 in
+          match Term.global st other with
+          | {
+           Term.sealed = false;
+           Term.definition =
+             Term.Function { Term.tree = Some body; Term.builtin = None; _ };
+           _;
+          }
+            when body == member.sibling && mask land shared <> 0 ->
+              mask
+              land (lnot shared lor compute_nonvariant ~aliases:true st other)
+          | _ -> mask)
+      | _ -> mask)
+  | _ -> mask
+
+(* A conversion fixes visible definitions, their types and aliases.
+   Reuse only at the entry solutions. Alias recursion has different
+   semantics and never consults or populates these slots. *)
+let nonvariant_arguments st id =
+  let cache = st.Term.scope in
+  match Term.global st id with
+  | {
+   Term.sealed = false;
+   Term.definition =
+     Term.Function { Term.tree = Some tree; Term.builtin = None; _ };
+   _;
+  }
+    when Eval.can_reuse_opening st -> (
+      let slot = id land (nonvariant_slots - 1) in
+      match
+        if Array.length cache.Term.nonvariant = 0 then None
+        else cache.nonvariant.(slot)
+      with
+      | Some (head, source, mask) when head = id && source == tree ->
+          Term.tick st;
+          mask
+      | _ ->
+          let before = st.fuel in
+          let mask = field_nonvariant st id in
+          (* A hit costs one step. Skip cheaper or incomplete analyses. *)
+          if before - st.fuel > 1 then (
+            if Array.length cache.nonvariant = 0 then
+              cache.nonvariant <- Array.make nonvariant_slots None;
+            cache.nonvariant.(slot) <- Some (id, tree, mask));
+          mask)
+  | _ -> field_nonvariant st id
+
+(* A sealed function waits for clauses it is not shown here, which no
+   equation can supply: its applications are stuck for good. *)
+let[@inline] settled st blocker =
+  if
+    Term.is_undefined blocker
+    && (Term.global st (Term.undefined_function blocker)).Term.sealed
+  then Term.rigid
+  else blocker
+
+(* A frozen metavariable stands for a generalized variable, which upstream
+   substitutes before retrying the equations that wait on it. Two calls
+   stuck on it are then stuck on the same variable, so their arguments can
+   be compared. Only that comparison treats it as fixed: agx may still meet
+   the metavariable itself, and nothing else may fail on it. The same
+   spine test applies to a missing clause both before and during
+   inversion, when the opposite call waits for a metavariable. *)
+let[@inline] fixed_for_spine st blocker =
+  Term.is_undefined blocker || blocker = Term.rigid
+  || (blocker >= 0 && st.Term.metas.(blocker).Term.frozen)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Unification clause analysis](history/2026_12_15_unify_clause_analysis/README.md) preserves work and allocation for argument variance and clause inversion.
+
 [Face restriction modules](history/2026_12_15_unify_faces/README.md) preserve comparison output and resource usage for face readback and transport lines.
 
 [Interval unification modules](history/2026_12_15_unify_interval/README.md) preserve the native test output, fuel and measured allocation for three interval operations.

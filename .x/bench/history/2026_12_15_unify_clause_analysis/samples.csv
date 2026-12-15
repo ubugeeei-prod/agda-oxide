@@ -1,0 +1,9 @@
+variant,repeat,workload,iterations,checksum,fuel,allocated_bytes,cpu_seconds
+reference,1,variance_mask,120000,120000,120000,51840080,0.010550
+reference,1,clause_inverse,120000,1440000,180000,105600080,0.009856
+candidate,1,variance_mask,120000,120000,120000,51840080,0.010510
+candidate,1,clause_inverse,120000,1440000,180000,105600080,0.010599
+candidate,2,variance_mask,120000,120000,120000,51840080,0.009860
+candidate,2,clause_inverse,120000,1440000,180000,105600080,0.010137
+reference,2,variance_mask,120000,120000,120000,51840080,0.010259
+reference,2,clause_inverse,120000,1440000,180000,105600080,0.009942

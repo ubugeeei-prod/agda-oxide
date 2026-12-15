@@ -8,7 +8,7 @@ agda-oxide/semantics/core/eval.ml	8234
 agda-oxide/semantics/core/rename_test.ml	851
 agda-oxide/semantics/core/term.ml	1747
 agda-oxide/semantics/core/term_test.ml	685
-agda-oxide/semantics/core/unify.ml	6746
+agda-oxide/semantics/core/unify.ml	5986
 agda-oxide/semantics/dump/hir_dump.ml	751
 agda-oxide/semantics/dump/hir_dump_test.ml	669
 agda-oxide/semantics/elab/abstraction.ml	792
