@@ -4,38 +4,38 @@ let before_field = Records_fields.before_field
    Expanding that value can duplicate an entire hierarchy of projections. *)
 let compact_record e term value =
   e.Session.core.operand_capture = None
-  && (not (Core.rewriting_active e.core))
+  && (not (Eval.rewriting_active e.core))
   &&
-  match Core.observed e.Session.core value with
-  | Core.VDef (id, spine)
+  match Eval.observed e.Session.core value with
+  | Term.VDef (id, spine)
     when List.exists
            (function
-             | Core.EApp { Core.operand_raw = Core.VCon (_, _ :: _) } -> true
+             | Term.EApp { Term.operand_raw = Term.VCon (_, _ :: _) } -> true
              | _ -> false)
            spine -> (
-      match Core.spine_view [] term with
-      | Core.Def head, _ when head = id ->
+      match Term.spine_view [] term with
+      | Term.Def head, _ when head = id ->
           Option.fold ~none:false
-            ~some:(fun info -> info.Core.record)
+            ~some:(fun info -> info.Term.record)
             (Session.datatype_of e id)
       | _ -> false)
   | _ -> false
 
 let rec mentions_global id = function
-  | Core.Def other | Core.Con other -> other = id
-  | Core.Var _ | Core.Meta _ | Core.Lit _ -> false
-  | Core.Lam (_, body) -> mentions_global id body
-  | Core.Pi (_, domain, body) ->
+  | Term.Def other | Term.Con other -> other = id
+  | Term.Var _ | Term.Meta _ | Term.Lit _ -> false
+  | Term.Lam (_, body) -> mentions_global id body
+  | Term.Pi (_, domain, body) ->
       mentions_global id domain || mentions_global id body
-  | Core.App (fn, argument) ->
+  | Term.App (fn, argument) ->
       mentions_global id fn || mentions_global id argument
-  | Core.Proj (record, _, _) -> mentions_global id record
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Proj (record, _, _) -> mentions_global id record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       mentions_global id level
-  | Core.Sort
-      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       false
 
 (* [body] elaborates the declarations that follow the fields: the body of the
@@ -70,7 +70,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
   | Some body ->
       e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
       let info = Option.get (Session.datatype_of e id) in
-      if not info.Core.record then
+      if not info.Term.record then
         Session.fail e name "a datatype cannot be defined as a record";
       let outer_fixities = e.fixities and outer_notations = e.field_notations in
       let record_fixities =
@@ -88,7 +88,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
          [leqSort] compares an open sort to it by equality. *)
       let fixes_open_sort =
         match sort with
-        | Core.VUniverse (Core.VLevel (0, [])) -> not (Options.prop e.options)
+        | Term.VUniverse (Term.VLevel (0, [])) -> not (Options.prop e.options)
         | _ -> false
       in
       let constructor_info = ref None in
@@ -203,7 +203,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                               ("duplicate definition of " ^ spelling
                              ^ ": it is a variable bound here");
                           Session.fresh e field_name spelling Session.Field;
-                          let mark = Core.meta_count e.core in
+                          let mark = Term.meta_count e.core in
                           (* The field's tactic solves the argument of the
                              constructor when it is omitted. *)
                           let tactic =
@@ -237,7 +237,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                           (* Upstream checks the universe while it checks
                              the field's type, so the check may solve
                              levels. *)
-                          Core.solve_sort_leq
+                          Unify.solve_sort_leq
                             ~open_sort:(fun meta ->
                               (not fixes_open_sort)
                               && Sizes.open_sort_level e ~first:mark meta)
@@ -250,19 +250,19 @@ let record ~body:elaborate ~between e ctx token name params signature body =
                             irrelevant
                             ||
                             match field_sort with
-                            | Core.VProposition _ | Core.VProposition_omega _ ->
+                            | Term.VProposition _ | Term.VProposition_omega _ ->
                                 true
                             | _ -> false
                           in
                           let binder =
                             {
-                              Core.name = spelling;
-                              Core.visibility =
+                              Term.name = spelling;
+                              Term.visibility =
                                 Operators.visibility_of visibility;
-                              Core.irrelevant;
-                              Core.erased = Option.is_some erasure;
-                              Core.tactic;
-                              Core.transport_levels = Core.Unknown_levels;
+                              Term.irrelevant;
+                              Term.erased = Option.is_some erasure;
+                              Term.tactic;
+                              Term.transport_levels = Term.Unknown_levels;
                             }
                           in
                           Metas.refuse_tactic_binder e field_name binder;
@@ -309,29 +309,29 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           let fits =
             match (sort, field_sort) with
             (* A size field fits in any record (Agda's [fitsIn]). *)
-            | _, Core.VSize_universe -> true
+            | _, Term.VSize_universe -> true
             (* Setω bounds every finite Set level, including levels
                computed from fields. Compare in the field's own context
                so the sort family and any omega index are still checked. *)
-            | Core.VOmega _, _ -> Core.sort_leq e.core level field_sort sort
+            | Term.VOmega _, _ -> Unify.sort_leq e.core level field_sort sort
             | ( _,
-                ( Core.VUniverse (Core.VLevel (_, []))
-                | Core.VProposition (Core.VLevel (_, []))
-                | Core.VOmega _ | Core.VStrict_omega _
-                | Core.VProposition_omega _ | Core.VInterval_universe
-                | Core.VLevel_universe ) ) ->
-                Core.sort_leq e.core inner.level field_sort sort
+                ( Term.VUniverse (Term.VLevel (_, []))
+                | Term.VProposition (Term.VLevel (_, []))
+                | Term.VOmega _ | Term.VStrict_omega _
+                | Term.VProposition_omega _ | Term.VInterval_universe
+                | Term.VLevel_universe ) ) ->
+                Unify.sort_leq e.core inner.level field_sort sort
             | _ -> (
-                let term = Core.quote e.core level (Core.VSort field_sort) in
-                if Core.free_in_prefix (level - inner.Context.level) term then
+                let term = Eval.quote e.core level (Term.VSort field_sort) in
+                if Term.free_in_prefix (level - inner.Context.level) term then
                   Session.fail e token
                     "a field's universe cannot depend on earlier fields";
                 (* The extra entries are never read, so reuse the existing
                    environment to interpret the outer indices. *)
-                match Core.eval e.core env term with
-                | Core.VSort strengthened ->
-                    Core.sort_leq e.core inner.level strengthened sort
-                | _ -> raise (Core.Internal "field sort"))
+                match Eval.eval e.core env term with
+                | Term.VSort strengthened ->
+                    Unify.sort_leq e.core inner.level strengthened sort
+                | _ -> raise (Term.Internal "field sort"))
           in
           if not fits then
             Session.fail e token
@@ -344,14 +344,14 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           if slot = inner.level then term
           else
             apply
-              (Core.App (term, Core.Var (inner.level + count - 1 - slot)))
+              (Term.App (term, Term.Var (inner.level + count - 1 - slot)))
               (slot + 1)
         in
-        apply (Core.Def id) 0
+        apply (Term.Def id) 0
       in
       let constructor_type =
         List.fold_right
-          (fun (_, binder, term) body -> Core.Pi (binder, term, body))
+          (fun (_, binder, term) body -> Term.Pi (binder, term, body))
           fields target
       in
       let closed = Context.close_hidden inner constructor_type in
@@ -361,17 +361,17 @@ let record ~body:elaborate ~between e ctx token name params signature body =
         | None -> Session.text e name ^ ".constructor"
       in
       let constructor =
-        Core.add_global e.core
+        Term.add_global e.core
           ~name:(Session.qualified e display)
           ~type_:closed
-          ~type_value:(Core.eval e.core [] closed)
-          (Core.Constructor
+          ~type_value:(Eval.eval e.core [] closed)
+          (Term.Constructor
              {
-               Core.datatype = id;
-               Core.ordinal = 0;
-               Core.parameters = inner.level;
-               Core.fields = count;
-               Core.index_fields = None;
+               Term.datatype = id;
+               Term.ordinal = 0;
+               Term.parameters = inner.level;
+               Term.fields = count;
+               Term.index_fields = None;
              })
       in
       if e.root then e.session.definitions <- e.session.definitions + 1;
@@ -384,30 +384,30 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           if slot = inner.level then value
           else
             apply
-              (Core.apply e.core value
+              (Eval.apply e.core value
                  (Context.slot_value e.Session.core inner slot))
               (slot + 1)
         in
-        apply (Core.eval e.core [] (Core.Def id)) 0
+        apply (Eval.eval e.core [] (Term.Def id)) 0
       in
       let with_record =
-        Session.bind e inner "" (Core.explicit "r") record_type
+        Session.bind e inner "" (Term.explicit "r") record_type
       in
-      let record_value = Core.VRigid (inner.level, []) in
+      let record_value = Term.VRigid (inner.level, []) in
       let projections = Array.make count 0 in
       let transport_parameters =
         if
           Options.cubical_compatible e.options
           && (not !coinductive) && inner.level > 0
-          && (match sort with Core.VUniverse _ -> true | _ -> false)
+          && (match sort with Term.VUniverse _ -> true | _ -> false)
           && List.for_all
-               (function Core.VUniverse _, _, _ -> true | _ -> false)
+               (function Term.VUniverse _, _, _ -> true | _ -> false)
                !sorts
           && List.for_all
-               (fun (_, (b : Core.binder), _) ->
-                 not (b.Core.irrelevant || b.erased))
+               (fun (_, (b : Term.binder), _) ->
+                 not (b.Term.irrelevant || b.erased))
                fields
-        then Array.make count Core.Needs_filler
+        then Array.make count Term.Needs_filler
         else [||]
       in
       let field_sorts =
@@ -417,8 +417,8 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       let projection_env = ref inner.env in
       let space = ref (Scope.empty ()) in
       List.iteri
-        (fun index (spelling, (binder : Core.binder), term) ->
-          let field_type = Core.eval e.core !projection_env term in
+        (fun index (spelling, (binder : Term.binder), term) ->
+          let field_type = Eval.eval e.core !projection_env term in
           let field_term =
             if
               index = 0
@@ -426,78 +426,78 @@ let record ~body:elaborate ~between e ctx token name params signature body =
               && Array.length transport_parameters = 0
             then
               Quotation.map_variables ~lambda_annotations:true e.core
-                (fun n i -> Core.Var (n + i + 1))
+                (fun n i -> Term.Var (n + i + 1))
                 term
             else Session.quote e with_record field_type
           in
           (match field_term with
-          | Core.App (Core.Var slot, Core.Proj (Core.Var 0, 0, first))
+          | Term.App (Term.Var slot, Term.Proj (Term.Var 0, 0, first))
             when index = 1
                  && first = projections.(0)
                  && slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 -> (
               let position = inner.level - slot in
               match (transport_parameters.(0), field_sorts.(count - 1)) with
-              | Core.Type_parameter _, (Core.VUniverse level, _, _) ->
+              | Term.Type_parameter _, (Term.VUniverse level, _, _) ->
                   transport_parameters.(index) <-
-                    Core.Family_parameter
+                    Term.Family_parameter
                       { position; first_level = Session.quote e inner level }
               | _ ->
-                  transport_parameters.(index) <- Core.Type_parameter position)
-          | Core.Var slot
-          | Core.App (Core.Var slot, Core.Proj (Core.Var 0, _, _))
+                  transport_parameters.(index) <- Term.Type_parameter position)
+          | Term.Var slot
+          | Term.App (Term.Var slot, Term.Proj (Term.Var 0, _, _))
             when slot > 0 && slot <= inner.level
                  && Array.length transport_parameters > 0 ->
               transport_parameters.(index) <-
-                Core.Type_parameter (inner.level - slot)
-          | Core.Pi _
+                Term.Type_parameter (inner.level - slot)
+          | Term.Pi _
             when !eta = Some false && (not !pattern)
                  && Array.length transport_parameters > 0
-                 && not (Core.free_in 0 field_term) -> (
+                 && not (Term.free_in 0 field_term) -> (
               match field_sorts.(count - index - 1) with
-              | Core.VUniverse level, _, _ ->
+              | Term.VUniverse level, _, _ ->
                   let level = Session.quote e with_record level in
                   transport_parameters.(index) <-
-                    Core.Function_field { level; domain = field_term }
+                    Term.Function_field { level; domain = field_term }
               | _ -> ())
-          | (Core.App _ | Core.Proj _ | Core.Pi _)
+          | (Term.App _ | Term.Proj _ | Term.Pi _)
             when Array.length transport_parameters > 0
-                 && not (Core.free_in 0 field_term) -> (
+                 && not (Term.free_in 0 field_term) -> (
               match field_sorts.(count - index - 1) with
-              | Core.VUniverse level, _, _ ->
+              | Term.VUniverse level, _, _ ->
                   let level = Session.quote e with_record level in
                   transport_parameters.(index) <-
-                    Core.Independent_field { level; domain = field_term }
+                    Term.Independent_field { level; domain = field_term }
               | _ -> ())
           | _ -> ());
           let closed =
             Context.close_hidden inner
-              (Core.Pi
-                 ( Core.explicit "r",
+              (Term.Pi
+                 ( Term.explicit "r",
                    Session.quote e inner record_type,
                    field_term ))
           in
           let projection =
-            Core.add_global e.core
+            Term.add_global e.core
               ~name:(Session.qualified e (Session.text e name ^ "." ^ spelling))
               ~type_:closed
-              ~type_value:(Core.eval e.core [] closed)
-              (Core.Function
-                 { Core.tree = None; Core.constant = None; Core.builtin = None })
+              ~type_value:(Eval.eval e.core [] closed)
+              (Term.Function
+                 { Term.tree = None; Term.constant = None; Term.builtin = None })
           in
           if e.root then e.session.definitions <- e.session.definitions + 1;
           Session.note_declaration e
             ~module_name:(Session.qualified e (Session.text e name))
             spelling projection;
-          (Core.global e.core projection).Core.declared_fixity <-
+          (Term.global e.core projection).Term.declared_fixity <-
             Option.map Session.reflected_fixity
               (Session.Names.find_opt spelling record_fixities);
           projections.(index) <- projection;
           (* Proper projections retain their status even when projection-like
              optimisation is disabled. Irrelevant projections keep parameters. *)
-          if not binder.Core.irrelevant then
-            (Core.global e.core projection).Core.projection_status <-
-              Core.Projection_at inner.level;
+          if not binder.Term.irrelevant then
+            (Term.global e.core projection).Term.projection_status <-
+              Term.Projection_at inner.level;
           if List.mem spelling !instances then
             Session.Ids.replace e.session.instance_projections projection ();
           if List.mem spelling !overlapping then
@@ -515,15 +515,15 @@ let record ~body:elaborate ~between e ctx token name params signature body =
           if binder.erased || e.compile_time > 0 then
             Session.Ids.replace e.session.erased projection ();
           let rec wrap count tree =
-            if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
+            if count = 0 then tree else wrap (count - 1) (Term.Bind tree)
           in
           Session.install e projection
             (wrap (inner.level + 1)
-               (Core.Body (Core.Proj (Core.Var 0, index, projection))));
+               (Term.Body (Term.Proj (Term.Var 0, index, projection))));
           projection_env :=
             {
-              Core.operand_raw =
-                Core.project e.core record_value index projection;
+              Term.operand_raw =
+                Eval.project e.core record_value index projection;
             }
             :: !projection_env;
           space :=
@@ -538,7 +538,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
       info.irrelevant <-
         Array.of_list
           (List.map
-             (fun (_, (binder : Core.binder), _) -> binder.Core.irrelevant)
+             (fun (_, (binder : Term.binder), _) -> binder.Term.irrelevant)
              fields);
       (* A coinductive record is declared recursive as well. *)
       Positivity.complete
@@ -576,7 +576,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
        in
        e.deferred <- others;
        if own <> [] then
-         Metas.finish_declaration e (Core.meta_count e.core)
+         Metas.finish_declaration e (Term.meta_count e.core)
            ~also:(List.map (fun (_, first, last) -> (first, last)) own));
       (* What follows the fields is the rest of the record's module. It is
          elaborated over the parameters, hidden as they are for a projection,
@@ -591,7 +591,7 @@ let record ~body:elaborate ~between e ctx token name params signature body =
               Context.binders = List.map Context.hide_parameter inner.binders;
             }
           in
-          let over = Session.bind e hidden "" (Core.explicit "r") record_type in
+          let over = Session.bind e hidden "" (Term.explicit "r") record_type in
           let prepare () =
             List.iteri
               (fun index (spelling, _, _) ->

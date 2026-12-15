@@ -7,7 +7,7 @@
 (* The shape ignores constructor names and compares parameters by position.
    Merge constructor candidates at each corresponding position. *)
 let resolve e token = function
-  | [] -> raise (Core.Internal "empty pattern synonym overload")
+  | [] -> raise (Term.Internal "empty pattern synonym overload")
   | first :: alternatives ->
       let different () =
         Session.fail e token
@@ -22,13 +22,13 @@ let resolve e token = function
         let renames =
           List.map2
             (fun (name, visibility) (other, other_visibility) ->
-              Core.tick e.Session.core;
+              Term.tick e.Session.core;
               if visibility <> other_visibility then different ();
               (other, name))
             synonym.parameters candidate.parameters
         in
         let rec patterns left right =
-          Core.tick e.core;
+          Term.tick e.core;
           match (left, right) with
           | Session.P_var (name, _), Session.P_var (other, _)
             when List.assoc_opt other renames = Some name ->
@@ -37,13 +37,13 @@ let resolve e token = function
           | Session.P_absurd _, Session.P_absurd _ ->
               left
           | Session.P_literal (left_atom, _), Session.P_literal (right_atom, _)
-            when Core.equal_literals left_atom right_atom ->
+            when Term.equal_literals left_atom right_atom ->
               left
           | ( Session.P_con (ids, arguments, origin),
               Session.P_con (others, rest, _) )
             when List.length arguments = List.length rest ->
-              let depth = Core.depth e.core in
-              Core.enter e.core;
+              let depth = Term.depth e.core in
+              Term.enter e.core;
               let arguments =
                 List.map2
                   (fun (left : Session.arg_pattern)
@@ -58,9 +58,9 @@ let resolve e token = function
                     })
                   arguments rest
               in
-              Core.restore_depth e.core depth;
+              Term.restore_depth e.core depth;
               let constructors = ids @ others in
-              List.iter (fun _ -> Core.tick e.core) constructors;
+              List.iter (fun _ -> Term.tick e.core) constructors;
               Session.P_con
                 (List.sort_uniq Int.compare constructors, arguments, origin)
           | _ -> different ()
@@ -91,7 +91,7 @@ let align ~visibility ~name (synonym : Session.synonym) arguments =
           (fun (given, missing) ->
             ((parameter, Some argument) :: given, missing))
           (go parameters rest)
-    | (parameter, wanted) :: parameters, _ when wanted <> Core.Explicit ->
+    | (parameter, wanted) :: parameters, _ when wanted <> Term.Explicit ->
         Result.map
           (fun (given, missing) -> ((parameter, None) :: given, missing))
           (go parameters arguments)

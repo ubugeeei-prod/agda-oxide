@@ -59,7 +59,7 @@ let check ?(captures = []) e members =
      restore ();
      raise
        (match error with
-       | Size_change.Resource_exhausted -> Core.Resource_exhausted Core.Steps
+       | Size_change.Resource_exhausted -> Term.Resource_exhausted Term.Steps
        | error -> error));
   restore ();
   match !failing with
@@ -85,4 +85,4 @@ let check ?(captures = []) e members =
         (Printf.sprintf
            "termination checking failed for %s: a recursive call does not \
             decrease any argument"
-           (Core.short_name (Core.global core caller).Core.name))
+           (Term.short_name (Term.global core caller).Term.name))

@@ -21,7 +21,7 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
         Mixfix.Leaf name :: arguments )
     when Session.text e keyword.first = "quote" ->
       let literal, type_ = Heads.name_literal e ctx keyword.first name in
-      ( Heads.Head_term (Core.Lit literal, type_),
+      ( Heads.Head_term (Term.Lit literal, type_),
         List.map (Operators.argument_of e) arguments )
   | Mixfix.Apply
       (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), quoted :: arguments)
@@ -54,8 +54,8 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
       (head, earlier @ List.map (Operators.argument_of e) arguments)
   | Mixfix.Section_ends (name, left, right, arguments) ->
       (* Agda names the binders of a section [section]. *)
-      let left_binder = Core.explicit "section"
-      and right_binder = Core.explicit "section" in
+      let left_binder = Term.explicit "section"
+      and right_binder = Term.explicit "section" in
       let left_type = Session.eval e ctx (Session.fresh_meta e ctx) in
       let left_ctx = Session.bind e ctx "" left_binder left_type in
       let right_type =
@@ -70,21 +70,21 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
                Operators.section_ends_operands ctx.level left right arguments ))
       in
       let codomain =
-        Core.Pi
+        Term.Pi
           ( right_binder,
             Session.quote e left_ctx right_type,
             Session.quote e inner body_type )
       in
       ( Heads.Head_term
-          ( Core.Lam (left_binder, Core.Lam (right_binder, body)),
-            Core.VPi
+          ( Term.Lam (left_binder, Term.Lam (right_binder, body)),
+            Term.VPi
               ( left_binder,
                 left_type,
-                { Core.env = ctx.env; Core.body = codomain } ) ),
+                { Term.env = ctx.env; Term.body = codomain } ) ),
         [] )
   | Mixfix.Section_holes (name, origin, holes, arguments) ->
       (* [C [_≈_]]: bind the open holes from left to right. *)
-      let binder = Core.explicit "section" in
+      let binder = Term.explicit "section" in
       let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
       let inner = Session.bind e ctx "" binder domain in
       let body, body_type =
@@ -92,20 +92,20 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
           (Operators.section_first_hole ctx.level name origin holes arguments)
       in
       ( Heads.Head_term
-          ( Core.Lam (binder, body),
-            Core.VPi
+          ( Term.Lam (binder, body),
+            Term.VPi
               ( binder,
                 domain,
                 {
-                  Core.env = ctx.env;
-                  Core.body = Session.quote e inner body_type;
+                  Term.env = ctx.env;
+                  Term.body = Session.quote e inner body_type;
                 } ) ),
         [] )
   | Mixfix.Section
       (((Mixfix.Before | Mixfix.Within _) as side), name, origin, arguments) ->
       (* [(_∙ e)] and [[ e ,_]]: bind the missing operand without bringing
          a source name into scope. As Agda, the binder is named [section]. *)
-      let binder = Core.explicit "section" in
+      let binder = Term.explicit "section" in
       let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
       let inner = Session.bind e ctx "" binder domain in
       let body, body_type =
@@ -116,13 +116,13 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
                Operators.section_operands ctx.level side origin arguments ))
       in
       ( Heads.Head_term
-          ( Core.Lam (binder, body),
-            Core.VPi
+          ( Term.Lam (binder, body),
+            Term.VPi
               ( binder,
                 domain,
                 {
-                  Core.env = ctx.env;
-                  Core.body = Session.quote e inner body_type;
+                  Term.env = ctx.env;
+                  Term.body = Session.quote e inner body_type;
                 } ) ),
         [] )
   | Mixfix.Operator (name, origin, arguments)
@@ -176,7 +176,7 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
                   Operators.arg_checker = None;
                 })
               notation.plan )
-      | _ -> raise (Core.Internal "not a notation"))
+      | _ -> raise (Term.Internal "not a notation"))
   | Mixfix.Operator (name, origin, arguments)
   | Mixfix.Section (Mixfix.After, name, origin, arguments) ->
       (* With the last operand missing, [(e ∙_)], this is the operator applied
@@ -196,7 +196,7 @@ let rec head_of_tree (rules : Expression_context.checker) e ctx
         List.map
           (fun tree ->
             {
-              Operators.arg_visibility = Core.Explicit;
+              Operators.arg_visibility = Term.Explicit;
               Operators.arg_name = None;
               Operators.arg_tree = tree;
               Operators.arg_binders = [];
@@ -215,7 +215,7 @@ and check_written_argument (rules : Expression_context.checker) e ctx
     (argument : Operators.argument) expected =
   match argument.Operators.arg_binders with
   | [] ->
-      let first_meta = Core.meta_count e.Session.core in
+      let first_meta = Term.meta_count e.Session.core in
       let checked =
         rules.check_tree ~as_operand:true e ctx argument.arg_tree expected
       in
@@ -239,7 +239,7 @@ and check_written_argument (rules : Expression_context.checker) e ctx
             in
             ( atom.first,
               spelling,
-              Core.Explicit,
+              Term.Explicit,
               None,
               false,
               false,
@@ -273,7 +273,7 @@ and select_postfix_projection (rules : Expression_context.checker) e ctx
           | None ->
               let record =
                 {
-                  Operators.arg_visibility = Core.Explicit;
+                  Operators.arg_visibility = Term.Explicit;
                   Operators.arg_name = None;
                   Operators.arg_tree = Mixfix.Leaf field;
                   Operators.arg_binders = [];
@@ -286,14 +286,14 @@ and select_postfix_projection (rules : Expression_context.checker) e ctx
               in
               rules.apply_arguments e ctx field.first projection projection_type
                 [ record ])
-      | _ -> raise (Core.Internal "an overloaded projection names a definition")
+      | _ -> raise (Term.Internal "an overloaded projection names a definition")
       )
 
 and postpone_projection e ctx (field : Parse.expr) candidates receiver
     receiver_type =
-  Core.set_origin e.Session.core field.first;
+  Term.set_origin e.Session.core field.first;
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
-  let constructor_meta = Core.meta_count e.core in
+  let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx field.first type_ in
   e.constructor_obligations <-
     {
@@ -319,7 +319,7 @@ and postpone_projection e ctx (field : Parse.expr) candidates receiver
 
 and apply_arguments (rules : Expression_context.checker) e ctx token term type_
     arguments =
-  let uses = Core.telescope_uses type_ arguments in
+  let uses = Term.telescope_uses type_ arguments in
   apply_with_instances rules e ctx token uses [] term type_ arguments
 
 and apply_with_instances (rules : Expression_context.checker) e ctx token uses
@@ -332,7 +332,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
         (List.rev pending);
       (term, type_)
   | {
-      Operators.arg_visibility = Core.Explicit;
+      Operators.arg_visibility = Term.Explicit;
       Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
@@ -343,7 +343,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       let candidates = Option.get (Session.overloaded_field e ctx field) in
       let term, type_ =
         match type_ with
-        | Core.VFlex _
+        | Term.VFlex _
           when List.for_all
                  (function
                    | Session.Global { id; _ } ->
@@ -358,7 +358,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       in
       apply_with_instances rules e ctx token uses pending term type_ rest
   | {
-      Operators.arg_visibility = Core.Explicit;
+      Operators.arg_visibility = Term.Explicit;
       Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
@@ -375,7 +375,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       in
       apply_with_instances rules e ctx token uses pending term type_ rest
   | {
-      Operators.arg_visibility = Core.Explicit;
+      Operators.arg_visibility = Term.Explicit;
       Operators.arg_tree = Mixfix.Leaf { form = Parse.Dot field; _ };
       _;
     }
@@ -406,10 +406,10 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
       apply_with_instances rules e ctx token uses pending term type_ rest
   | argument :: rest -> (
       let argument_token = Operators.tree_token e argument.Operators.arg_tree in
-      match Core.force e.core type_ with
-      | Core.VPi (binder, domain, closure) ->
+      match Eval.force e.core type_ with
+      | Term.VPi (binder, domain, closure) ->
           let matches =
-            binder.Core.visibility = argument.arg_visibility
+            binder.Term.visibility = argument.arg_visibility
             &&
             match argument.arg_name with
             | None -> true
@@ -424,18 +424,18 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
                   check_argument rules e ctx argument domain)
             in
             e.erasing <- e.erasing - 1;
-            let erased = Core.App (Core.Def Core.erased, proof) in
+            let erased = Term.App (Term.Def Term.erased, proof) in
             let argument_value =
-              if Core.uses_argument uses closure.Core.body then
+              if Term.uses_argument uses closure.Term.body then
                 Session.eval e ctx erased
-              else Core.VDef (Core.erased, [])
+              else Term.VDef (Term.erased, [])
             in
             apply_with_instances rules e ctx token uses pending
-              (Core.App (term, erased))
-              (Core.instantiate e.core closure argument_value)
+              (Term.App (term, erased))
+              (Eval.instantiate e.core closure argument_value)
               rest)
           else if matches then (
-            let first_meta = Core.meta_count e.core in
+            let first_meta = Term.meta_count e.core in
             let value =
               Session.erased_position e binder.erased (fun () ->
                   check_argument rules e ctx argument domain)
@@ -446,12 +446,12 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
             let argument_value =
-              if Core.codomain_needs_argument ?uses e.core closure then
+              if Term.codomain_needs_argument ?uses e.core closure then
                 Session.argument_value e ctx value
-              else Core.VDef (Core.erased, [])
+              else Term.VDef (Term.erased, [])
             in
-            let applied = Core.App (term, value) in
-            let output = Core.instantiate e.core closure argument_value in
+            let applied = Term.App (term, value) in
+            let output = Eval.instantiate e.core closure argument_value in
             match (empty_implicit, rest) with
             | None, _ | Some _, [] ->
                 apply_with_instances rules e ctx token uses pending applied
@@ -459,10 +459,10 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
             | Some proof, _ :: _ ->
                 (* A following operand can determine the environment of this
                    proof. Keep the pending check within this application. *)
-                let depth = Core.depth e.core in
-                Core.enter e.core;
+                let depth = Term.depth e.core in
+                Term.enter e.core;
                 Fun.protect
-                  ~finally:(fun () -> Core.restore_depth e.core depth)
+                  ~finally:(fun () -> Term.restore_depth e.core depth)
                   (fun () ->
                     let checked =
                       apply_with_instances rules e ctx token uses pending
@@ -471,33 +471,33 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
                     Metas.retry_equations e;
                     complete_empty_implicit e proof;
                     checked))
-          else if binder.visibility = Core.Implicit && binder.irrelevant then (
-            Core.set_origin e.core token;
+          else if binder.visibility = Term.Implicit && binder.irrelevant then (
+            Term.set_origin e.core token;
             let evidence =
               Metas.irrelevant_meta e ctx token ~erased:binder.erased domain
             in
             apply_with_instances rules e ctx token uses pending
-              (Core.App (term, evidence))
-              (Core.instantiate e.core closure (Session.eval e ctx evidence))
+              (Term.App (term, evidence))
+              (Eval.instantiate e.core closure (Session.eval e ctx evidence))
               arguments)
-          else if binder.visibility = Core.Implicit then (
-            Core.set_origin e.core token;
+          else if binder.visibility = Term.Implicit then (
+            Term.set_origin e.core token;
             let meta = Metas.omitted_meta e ctx token binder closure domain in
             apply_with_instances rules e ctx token uses pending
-              (Core.App (term, meta))
-              (Core.instantiate e.core closure (Session.eval e ctx meta))
+              (Term.App (term, meta))
+              (Eval.instantiate e.core closure (Session.eval e ctx meta))
               arguments)
-          else if binder.visibility = Core.Instance && binder.irrelevant then
+          else if binder.visibility = Term.Instance && binder.irrelevant then
             (* The value is erased, but its type can depend on operands that
                come later. Require evidence after checking those operands. *)
             let evidence = Instances.irrelevant_evidence e ctx argument_token in
-            let argument = Core.App (Core.Def Core.erased, evidence) in
+            let argument = Term.App (Term.Def Term.erased, evidence) in
             apply_with_instances rules e ctx token uses
               ((argument_token, binder, domain, evidence) :: pending)
-              (Core.App (term, argument))
-              (Core.instantiate e.core closure (Session.eval e ctx argument))
+              (Term.App (term, argument))
+              (Eval.instantiate e.core closure (Session.eval e ctx argument))
               arguments
-          else if binder.visibility = Core.Instance then
+          else if binder.visibility = Term.Instance then
             let term, type_ =
               Heads.insert_instance e ctx argument_token term binder domain
                 closure
@@ -505,12 +505,12 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
             apply_with_instances rules e ctx token uses pending term type_
               arguments
           else Session.fail e argument_token "unexpected hidden argument"
-      | Core.VFlex (meta, _)
-        when argument.arg_visibility = Core.Explicit
+      | Term.VFlex (meta, _)
+        when argument.arg_visibility = Term.Explicit
              && Options.cubical e.options <> `None
              && List.exists
                   (fun obligation ->
-                    Core.tick e.core;
+                    Term.tick e.core;
                     obligation.Session.constructor_meta = meta
                     &&
                     match obligation.constructor_operands with
@@ -518,7 +518,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
                     | _ -> false)
                   e.constructor_obligations
              && Metas.settle_constructors e
-             && Core.meta_solved e.core meta ->
+             && Term.meta_solved e.core meta ->
           (* Later operands may have fixed the domain of a delayed motive.
              Its result can be a path, so inspect the checked motive before
              committing to a Pi for the next argument. *)
@@ -526,44 +526,44 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
             arguments
       (* An earlier equation can determine that the result at a
          point is itself a path. Retry it before refining to a Pi. *)
-      | Core.VFlex (meta, _)
-        when argument.arg_visibility = Core.Explicit
+      | Term.VFlex (meta, _)
+        when argument.arg_visibility = Term.Explicit
              && Options.cubical e.options <> `None
-             && (match Core.spine_view [] term with
-                | Core.Def id, _ -> Session.builtin e "PATHAPPLY" = Some id
+             && (match Term.spine_view [] term with
+                | Term.Def id, _ -> Session.builtin e "PATHAPPLY" = Some id
                 | _ -> false)
-             && Core.postponed e.core <> []
+             && Term.postponed e.core <> []
              &&
              (Metas.retry_equations e;
-              Core.meta_solved e.core meta) ->
+              Term.meta_solved e.core meta) ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments
-      | Core.VFlex (meta, _)
-        when argument.arg_visibility <> Core.Explicit
+      | Term.VFlex (meta, _)
+        when argument.arg_visibility <> Term.Explicit
              && argument.arg_name <> None
-             && (match term with Core.Var _ -> true | _ -> false)
-             && Core.postponed e.core <> []
+             && (match term with Term.Var _ -> true | _ -> false)
+             && Term.postponed e.core <> []
              &&
              (Metas.settle_pending ~defer:true e;
-              Core.meta_solved e.core meta) ->
+              Term.meta_solved e.core meta) ->
           (* The action of a do bind can determine the hidden telescope of
              its result only after the monad instances agree. Lookup needs
              the actual binder names. Retry only after solving the head. *)
           apply_with_instances rules e ctx token uses pending term type_
             arguments
-      | Core.VFlex _ as flexible
-        when argument.arg_visibility = Core.Explicit
-             || argument.arg_visibility = Core.Implicit
+      | Term.VFlex _ as flexible
+        when argument.arg_visibility = Term.Explicit
+             || argument.arg_visibility = Term.Implicit
                 && argument.arg_name = None && argument.arg_binders = []
                 && argument.arg_checker = None
-                && match term with Core.Var _ -> true | _ -> false -> (
+                && match term with Term.Var _ -> true | _ -> false -> (
           (* For [λ f → f {x}], keep the written visibility in the guarded
              equation. Another constraint must still determine the type of
              [f]. Named arguments need the actual telescope for lookup. *)
           let binder =
             {
-              (Core.explicit "_") with
-              Core.visibility = argument.arg_visibility;
+              (Term.explicit "_") with
+              Term.visibility = argument.arg_visibility;
             }
           in
           match
@@ -575,7 +575,7 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
                 arguments
           | None -> not_a_function e ctx argument_token flexible)
       | other
-        when argument.arg_visibility = Core.Explicit
+        when argument.arg_visibility = Term.Explicit
              && argument.arg_name = None
              && Session.path_type e other <> None ->
           (* [p r] for [p : PathP A x y] is [p @ r : A r]. *)
@@ -590,9 +590,9 @@ and apply_with_instances (rules : Expression_context.checker) e ctx token uses
               term point
           in
           apply_with_instances rules e ctx token uses pending term
-            (Core.apply e.core family (Session.eval e ctx point))
+            (Eval.apply e.core family (Session.eval e ctx point))
             rest
-      | Core.VBlocked (_, _, blocker)
+      | Term.VBlocked (_, _, blocker)
         when blocker >= 0 && Instances.resolve_blocker e blocker ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments

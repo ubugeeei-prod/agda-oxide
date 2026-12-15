@@ -5,39 +5,39 @@ let run () =
   describe "termination term visits" @@ fun it ->
   it "should count a shared solved argument once without losing later calls"
     (fun () ->
-      let core = Core.create ~max_steps:256 () in
+      let core = Term.create ~max_steps:256 () in
       let rec repeat n =
-        if n = 0 then Core.Def 7
+        if n = 0 then Term.Def 7
         else
           let child = repeat (n - 1) in
-          Core.App (child, child)
+          Term.App (child, child)
       in
       let functions = [ (7, (), (), ()); (9, (), (), ()) ] in
       let shared = repeat 28 in
-      let clause = Core.App (shared, Core.App (shared, Core.Def 9)) in
+      let clause = Term.App (shared, Term.App (shared, Term.Def 9)) in
       Test.assert_eq ~expected:[ 9; 7 ]
         (Termination.mentioned_members core functions [] clause);
       Test.assert_eq ~expected:[ 7 ]
         (Termination.mentioned_members core functions [] shared));
   it "should bound table work on a tree of distinct applications" (fun () ->
       let rec tree depth start =
-        if depth = 0 then Core.Def start
+        if depth = 0 then Term.Def start
         else
           let half = 1 lsl (depth - 1) in
-          Core.App (tree (depth - 1) start, tree (depth - 1) (start + half))
+          Term.App (tree (depth - 1) start, tree (depth - 1) (start + half))
       in
       let depth = 17 in
       let last = (1 lsl depth) - 1 in
       let functions = [ (0, (), (), ()); (last, (), (), ()) ] in
       let term = tree depth 0 in
       let scan max_steps =
-        let core = Core.create ~max_steps () in
+        let core = Term.create ~max_steps () in
         Termination.mentioned_members core functions [] term
       in
       Test.assert_eq ~expected:[ last; 0 ] (scan 4096);
       Test.raises ~expected:"step budget"
         ~matches:(function
-          | Core.Resource_exhausted Core.Steps -> true | _ -> false)
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (scan 128)));
   it "should check recursive lets inside postponed constructor arguments"
     (fun () ->

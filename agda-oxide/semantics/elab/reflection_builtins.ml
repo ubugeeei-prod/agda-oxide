@@ -179,18 +179,18 @@ let reflection_operations =
 
 (* Reflected arguments and abstractions store one closed annotation before
    the payload. The constructor quantifies both parameters implicitly. *)
-let reflection_container e token builtin id (info : Core.datatype) annotation =
+let reflection_container e token builtin id (info : Term.datatype) annotation =
   let field =
     match Session.builtin e annotation with
-    | Some id -> Core.Def id
+    | Some id -> Term.Def id
     | None -> Session.fail e token (builtin ^ " needs " ^ annotation)
   in
-  let arrow domain body = Core.Pi (Core.explicit "_", domain, body) in
+  let arrow domain body = Term.Pi (Term.explicit "_", domain, body) in
   if
     not
       (info.defined && info.parameters = 2
       && Builtin_datatypes.element_container e id info info.constructors
-           [ (fun applied -> arrow field (arrow (Core.Var 1) (applied 2))) ])
+           [ (fun applied -> arrow field (arrow (Term.Var 1) (applied 2))) ])
   then
     Session.fail e token
       (builtin ^ " needs a universe-polymorphic wrapper with a " ^ annotation
@@ -202,25 +202,25 @@ let reflection_field e token builtin field =
     | Some id -> id
     | None -> Session.fail e token (builtin ^ " needs " ^ name)
   in
-  let zero = Core.Def Core.level_zero in
+  let zero = Term.Def Term.level_zero in
   let rec resolve = function
-    | Builtin name -> Core.Def (known name)
+    | Builtin name -> Term.Def (known name)
     | Container (name, item) ->
         let id = known name in
         (* LIST also admits a monomorphic declaration. *)
         let head =
-          if (Core.datatype_info e.Session.core id).Core.parameters = 1 then
-            Core.Def id
-          else Core.App (Core.Def id, zero)
+          if (Term.datatype_info e.Session.core id).Term.parameters = 1 then
+            Term.Def id
+          else Term.App (Term.Def id, zero)
         in
-        Core.App (head, resolve item)
+        Term.App (head, resolve item)
     | Pair (left, right) ->
         let sigma =
-          Core.App (Core.App (Core.Def (known "SIGMA"), zero), zero)
+          Term.App (Term.App (Term.Def (known "SIGMA"), zero), zero)
         in
-        Core.App
-          ( Core.App (sigma, resolve left),
-            Core.Lam (Core.explicit "_", resolve right) )
+        Term.App
+          ( Term.App (sigma, resolve left),
+            Term.Lam (Term.explicit "_", resolve right) )
   in
   resolve field
 
@@ -236,20 +236,20 @@ let reflection_operation e token builtin =
   let errors = list (Builtin "AGDAERRORPART") in
   let telescope = list (Pair (string, arg term)) in
   let reduce_defs = Pair (bool, list name) in
-  let level = Core.Def Core.level_type and zero = Core.Def Core.level_zero in
-  let var n = Core.Var n in
-  let set n = Core.Sort (Core.Universe (var n)) in
+  let level = Term.Def Term.level_type and zero = Term.Def Term.level_zero in
+  let var n = Term.Var n in
+  let set n = Term.Sort (Term.Universe (var n)) in
   let hidden domain body =
-    Core.Pi
-      ( { (Core.explicit "_") with Core.visibility = Core.Implicit },
+    Term.Pi
+      ( { (Term.explicit "_") with Term.visibility = Term.Implicit },
         domain,
         body )
   in
-  let arrow domain body = Core.Pi (Core.explicit "_", domain, body) in
+  let arrow domain body = Term.Pi (Term.explicit "_", domain, body) in
   let args fields body =
     List.fold_right (fun item body -> arrow (field item) body) fields body
   in
-  let tc l a = Core.App (Core.App (field (Builtin "AGDATCM"), l), a) in
+  let tc l a = Term.App (Term.App (field (Builtin "AGDATCM"), l), a) in
   let plain fields result = args fields (tc zero (field result)) in
   (* Under {a : Level} {A : Set a} and [n] further binders. *)
   let poly body = hidden level (hidden (set 0) body) in
@@ -279,7 +279,7 @@ let reflection_operation e token builtin =
   | "AGDATCMQUOTETERM" -> poly (arrow (var 0) (plain [] term))
   | "AGDATCMUNQUOTETERM" -> poly (arrow (field term) (action 1))
   | "AGDATCMQUOTEOMEGATERM" ->
-      hidden (Core.Sort (Core.Omega 0)) (arrow (var 0) (plain [] term))
+      hidden (Term.Sort (Term.Omega 0)) (arrow (var 0) (plain [] term))
   | "AGDATCMGETCONTEXT" -> plain [] telescope
   | "AGDATCMEXTENDCONTEXT" -> under [ string; arg term ]
   | "AGDATCMINCONTEXT" -> under [ telescope ]
@@ -309,10 +309,10 @@ let reflection_operation e token builtin =
   | "AGDATCMDEBUGPRINT" -> plain [ string; nat; errors ] unit
   | "AGDATCMNOCONSTRAINTS" | "AGDATCMWORKONTYPES" -> under []
   | "AGDATCMRUNSPECULATIVE" ->
-      let sigma = Core.App (Core.App (field (Builtin "SIGMA"), var 1), zero) in
+      let sigma = Term.App (Term.App (field (Builtin "SIGMA"), var 1), zero) in
       let pair =
-        Core.App
-          (Core.App (sigma, var 0), Core.Lam (Core.explicit "_", field bool))
+        Term.App
+          (Term.App (sigma, var 0), Term.Lam (Term.explicit "_", field bool))
       in
       poly (arrow (tc (var 1) pair) (action 1))
   | "AGDATCMGETINSTANCES" -> plain [ Builtin "AGDAMETA" ] (list term)

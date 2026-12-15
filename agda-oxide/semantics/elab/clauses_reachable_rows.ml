@@ -12,11 +12,11 @@ let check_dots e ctx (row : Session.row) =
       | Parse.Underscore -> ()
       | _ -> (
           let term = Expression.check e ctx expr (Context.slot_type ctx slot) in
-          Core.set_origin e.Session.core expr.first;
+          Term.set_origin e.Session.core expr.first;
           try
-            Core.equate e.core ctx.Context.level (Session.eval e ctx term)
+            Unify.equate e.core ctx.Context.level (Session.eval e ctx term)
               (Context.slot_value e.Session.core ctx slot)
-          with Core.Mismatch ->
+          with Term.Mismatch ->
             Session.fail e expr.first
               (Printf.sprintf
                  "this dot pattern is %s, but the position is forced to be %s"
@@ -35,84 +35,84 @@ exception Unmatched
    context, such as the one quotation gives an escaping variable. Bound
    variables are kept and replacements move under them. An unchanged
    subterm is shared. *)
-let substitute_slots ?(depth = 0) count (image : int -> Core.term) term =
+let substitute_slots ?(depth = 0) count (image : int -> Term.term) term =
   let rec shift cutoff amount term =
     match term with
-    | Core.Var index when index >= cutoff -> Core.Var (index + amount)
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var index when index >= cutoff -> Term.Var (index + amount)
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
-    | Core.Lam (binder, body) ->
-        let binder' = Core.map_binder_terms (shift cutoff amount) binder
+    | Term.Lam (binder, body) ->
+        let binder' = Term.map_binder_terms (shift cutoff amount) binder
         and body' = shift (cutoff + 1) amount body in
         if binder' == binder && body' == body then term
-        else Core.Lam (binder', body')
-    | Core.Pi (binder, domain, body) ->
-        let binder' = Core.map_binder_terms (shift cutoff amount) binder
+        else Term.Lam (binder', body')
+    | Term.Pi (binder, domain, body) ->
+        let binder' = Term.map_binder_terms (shift cutoff amount) binder
         and domain' = shift cutoff amount domain
         and body' = shift (cutoff + 1) amount body in
         if binder' == binder && domain' == domain && body' == body then term
-        else Core.Pi (binder', domain', body')
-    | Core.App (fn, argument) ->
+        else Term.Pi (binder', domain', body')
+    | Term.App (fn, argument) ->
         let fn' = shift cutoff amount fn
         and argument' = shift cutoff amount argument in
         if fn' == fn && argument' == argument then term
-        else Core.App (fn', argument')
-    | Core.Proj (record, field, projection) ->
+        else Term.App (fn', argument')
+    | Term.Proj (record, field, projection) ->
         let record' = shift cutoff amount record in
         if record' == record then term
-        else Core.Proj (record', field, projection)
-    | Core.Sort (Core.Universe level) ->
+        else Term.Proj (record', field, projection)
+    | Term.Sort (Term.Universe level) ->
         let level' = shift cutoff amount level in
-        if level' == level then term else Core.Sort (Core.Universe level')
-    | Core.Sort (Core.Proposition level) ->
+        if level' == level then term else Term.Sort (Term.Universe level')
+    | Term.Sort (Term.Proposition level) ->
         let level' = shift cutoff amount level in
-        if level' == level then term else Core.Sort (Core.Proposition level')
-    | Core.Sort (Core.Strict level) ->
+        if level' == level then term else Term.Sort (Term.Proposition level')
+    | Term.Sort (Term.Strict level) ->
         let level' = shift cutoff amount level in
-        if level' == level then term else Core.Sort (Core.Strict level')
+        if level' == level then term else Term.Sort (Term.Strict level')
   in
   let rec go depth term =
     match term with
-    | Core.Var index when index < depth -> term
-    | Core.Var index ->
+    | Term.Var index when index < depth -> term
+    | Term.Var index ->
         let replacement = image (count - 1 - (index - depth)) in
         if depth = 0 then replacement else shift 0 depth replacement
-    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
-    | Core.Lam (binder, body) ->
-        let binder' = Core.map_binder_terms (go depth) binder
+    | Term.Lam (binder, body) ->
+        let binder' = Term.map_binder_terms (go depth) binder
         and body' = go (depth + 1) body in
         if binder' == binder && body' == body then term
-        else Core.Lam (binder', body')
-    | Core.Pi (binder, domain, body) ->
-        let binder' = Core.map_binder_terms (go depth) binder
+        else Term.Lam (binder', body')
+    | Term.Pi (binder, domain, body) ->
+        let binder' = Term.map_binder_terms (go depth) binder
         and domain' = go depth domain
         and body' = go (depth + 1) body in
         if binder' == binder && domain' == domain && body' == body then term
-        else Core.Pi (binder', domain', body')
-    | Core.App (fn, argument) ->
+        else Term.Pi (binder', domain', body')
+    | Term.App (fn, argument) ->
         let fn' = go depth fn and argument' = go depth argument in
         if fn' == fn && argument' == argument then term
-        else Core.App (fn', argument')
-    | Core.Proj (record, field, projection) ->
+        else Term.App (fn', argument')
+    | Term.Proj (record, field, projection) ->
         let record' = go depth record in
         if record' == record then term
-        else Core.Proj (record', field, projection)
-    | Core.Sort (Core.Universe level) ->
+        else Term.Proj (record', field, projection)
+    | Term.Sort (Term.Universe level) ->
         let level' = go depth level in
-        if level' == level then term else Core.Sort (Core.Universe level')
-    | Core.Sort (Core.Proposition level) ->
+        if level' == level then term else Term.Sort (Term.Universe level')
+    | Term.Sort (Term.Proposition level) ->
         let level' = go depth level in
-        if level' == level then term else Core.Sort (Core.Proposition level')
-    | Core.Sort (Core.Strict level) ->
+        if level' == level then term else Term.Sort (Term.Proposition level')
+    | Term.Sort (Term.Strict level) ->
         let level' = go depth level in
-        if level' == level then term else Core.Sort (Core.Strict level')
+        if level' == level then term else Term.Sort (Term.Strict level')
   in
   go depth term
 
@@ -130,13 +130,13 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
   let base = checked.checked_base in
   if level < base || own_level < base then raise Unmatched;
   let own_values =
-    Array.of_list (Core.rev_values e.Session.core own.Context.env [])
+    Array.of_list (Eval.rev_values e.Session.core own.Context.env [])
   and own_bound = Array.of_list (List.rev own.Context.bound)
   and values =
-    Array.of_list (Core.rev_values e.Session.core leaf.Context.env [])
+    Array.of_list (Eval.rev_values e.Session.core leaf.Context.env [])
   in
   let bound_image = Array.make own_level Null in
-  let var slot = Core.Var (level - 1 - slot) in
+  let var slot = Term.Var (level - 1 - slot) in
   (* The arguments of the clause correspond in telescope order. *)
   let arguments exposed count =
     let rec drop count list =
@@ -167,21 +167,21 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
     match bound_image.(slot) with Null -> true | This _ -> false
   in
   let rec match_value own value =
-    Core.tick core;
-    match Core.force core own with
-    | Core.VRigid (slot, [])
+    Term.tick core;
+    match Eval.force core own with
+    | Term.VRigid (slot, [])
       when slot >= 0 && slot < own_level && own_bound.(slot) ->
         if unset slot then
-          bound_image.(slot) <- This (Core.quote core level value)
-    | Core.VCon (constructor, own_fields) -> (
-        match Core.force core value with
-        | Core.VCon (other, fields)
+          bound_image.(slot) <- This (Eval.quote core level value)
+    | Term.VCon (constructor, own_fields) -> (
+        match Eval.force core value with
+        | Term.VCon (other, fields)
           when other = constructor && List.compare_lengths own_fields fields = 0
           ->
             List.iter2
               (fun own value ->
-                let own = Core.force_operand e.Session.core own in
-                let value = Core.force_operand e.Session.core value in
+                let own = Eval.force_operand e.Session.core own in
+                let value = Eval.force_operand e.Session.core value in
                 match_value own value)
               own_fields fields
         | _ -> ())
@@ -189,8 +189,8 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
   in
   List.iter
     (fun (own_slot, slot) ->
-      match Core.force core own_values.(own_slot) with
-      | Core.VRigid (bound, [])
+      match Eval.force core own_values.(own_slot) with
+      | Term.VRigid (bound, [])
         when bound >= 0 && bound < own_level && own_bound.(bound) ->
           if unset bound then bound_image.(bound) <- This (var slot)
       | own -> match_value own values.(slot))
@@ -233,37 +233,37 @@ let instantiate_checked e (p : Session.problem) (leaf : Session.ctx) ~expected
             if own_bound.(slot) then image_of_bound slot
             else
               substitute_slots own_level image_of_bound
-                (Core.quote core own_level own_values.(slot))
+                (Eval.quote core own_level own_values.(slot))
           in
           images.(slot) <- This term;
           term
   in
   let instantiate value =
-    Core.eval core leaf.Context.env
-      (substitute_slots own_level image (Core.quote core own_level value))
+    Eval.eval core leaf.Context.env
+      (substitute_slots own_level image (Eval.quote core own_level value))
   in
   (* A defined slot's value never mentions the slot itself. *)
   List.iter
     (fun (own_slot, slot) ->
       if
         not
-          (Core.convertible core level
+          (Unify.convertible core level
              (instantiate own_values.(own_slot))
              values.(slot))
       then raise Unmatched)
     (pairs @ named);
   if
     not
-      (Core.convertible core level
+      (Unify.convertible core level
          (instantiate checked.checked_target)
          expected)
   then raise Unmatched;
   let rec tree depth = function
-    | Core.Body term -> Core.Body (substitute_slots ~depth own_level image term)
-    | Core.Bound (term, rest) ->
-        Core.Bound
+    | Term.Body term -> Term.Body (substitute_slots ~depth own_level image term)
+    | Term.Bound (term, rest) ->
+        Term.Bound
           (substitute_slots ~depth own_level image term, tree (depth + 1) rest)
-    | Core.Unreachable -> Core.Unreachable
+    | Term.Unreachable -> Term.Unreachable
     | _ -> raise Unmatched
   in
   (tree 0 checked.checked_tree, forwarded)
@@ -276,37 +276,37 @@ let check_boundaries e (p : Session.problem) ctx token term =
      call at a bare variable. Keep the original call if any branch
      is unavailable. Termination still sees the entire source term. *)
   let reduce_point value =
-    match (e.Session.point_split, Core.observed e.Session.core value) with
+    match (e.Session.point_split, Eval.observed e.Session.core value) with
     | ( Some { Session.owner_id; data_id; arity = 1; points },
-        Core.VBlocked
+        Term.VBlocked
           ( id,
             [
-              Core.EApp
-                { Core.operand_raw = Core.VCon (constructor, [ field ]) };
+              Term.EApp
+                { Term.operand_raw = Term.VCon (constructor, [ field ]) };
             ],
             blocker ) )
       when id = owner_id && id = p.Session.owner
-           && blocker = Core.undefined id
+           && blocker = Term.undefined id
            && e.core.operand_capture = None
-           && (not (Core.rewriting_active e.core))
+           && (not (Eval.rewriting_active e.core))
            && not (Session.Ids.mem e.session.seals id) ->
-        let field = Core.force_operand e.Session.core field in
+        let field = Eval.force_operand e.Session.core field in
         let rec descend constructor field =
-          Core.tick e.core;
+          Term.tick e.core;
           let info = Session.constructor_of e constructor in
-          if info.Core.datatype <> data_id || info.fields <> 1 then value
+          if info.Term.datatype <> data_id || info.fields <> 1 then value
           else
             match points.(info.ordinal) with
             | Some
                 ( 1,
-                  Core.Bound
-                    ( Core.Var 0,
-                      Core.Body (Core.App (Core.Def callee, Core.Var 0)) ) )
+                  Term.Bound
+                    ( Term.Var 0,
+                      Term.Body (Term.App (Term.Def callee, Term.Var 0)) ) )
               when callee = id -> (
                 match field with
-                | Core.VRigid (_, []) -> Core.apply_global e.core id [ field ]
-                | Core.VCon (next, [ arg ]) ->
-                    let arg = Core.force_operand e.Session.core arg in
+                | Term.VRigid (_, []) -> Eval.apply_global e.core id [ field ]
+                | Term.VCon (next, [ arg ]) ->
+                    let arg = Eval.force_operand e.Session.core arg in
                     descend next arg
                 | _ -> value)
             | _ -> value
@@ -321,19 +321,19 @@ let check_boundaries e (p : Session.problem) ctx token term =
         (fun (name, expected) ->
           let endpoint =
             match Session.builtin e name with
-            | Some id -> Core.VDef (id, [])
-            | None -> raise (Core.Internal "a path type without its endpoints")
+            | Some id -> Term.VDef (id, [])
+            | None -> raise (Term.Internal "a path type without its endpoints")
           in
           let at = Session.refine e ctx ~flexible:slot slot endpoint in
-          let actual = Core.eval e.Session.core at.Context.env term in
+          let actual = Eval.eval e.Session.core at.Context.env term in
           (* The endpoint is a function of the arguments that later
              patterns bind. *)
           let expected = apply_endpoint e p at boundary expected in
-          Core.set_origin e.core token;
+          Term.set_origin e.core token;
           try
-            Core.equate e.core ctx.Context.level (reduce_point actual)
+            Unify.equate e.core ctx.Context.level (reduce_point actual)
               (reduce_point expected)
-          with Core.Mismatch ->
+          with Term.Mismatch ->
             Session.fail e token
               (Printf.sprintf "%s != %s at the endpoint %s of the path"
                  (Session.show e at actual)
@@ -346,7 +346,7 @@ let rec finish e (p : Session.problem) (row : Session.row) =
   match e.Session.clause_mode with
   | Session.Check_forced owner when owner = p.Session.owner ->
       row.rhs.node.used <- true;
-      Core.Unreachable
+      Term.Unreachable
   | _ ->
       if row.Session.erased_pattern then
         Session.erased_position e true (fun () -> finish_in_scope e p row)
@@ -372,7 +372,7 @@ and finish_clause e p (row : Session.row) =
     when owner = p.Session.owner && p.boundaries <> [] ->
       (* A path clause's endpoints can run the clauses before it, which
          only the case tree compiles. It keeps leaf checking. *)
-      Core.Unreachable
+      Term.Unreachable
   | Session.Own_context (owner, own) when owner = p.Session.owner ->
       (* Only the clause's own patterns refined this context. Its dot
          patterns are checked before the body, as in Agda's left-hand
@@ -395,7 +395,7 @@ and finish_clause e p (row : Session.row) =
             Session.checked_base_exposed = 0;
             Session.checked_tree = tree;
           };
-      Core.Unreachable
+      Term.Unreachable
   | _ -> finish_leaf e p row
 
 and finish_leaf e p (row : Session.row) =
@@ -431,9 +431,9 @@ and finish_leaf e p (row : Session.row) =
           in
           used row.rhs.node;
           let add term slot =
-            Core.App (term, Core.Var (ctx.level - 1 - slot))
+            Term.App (term, Term.Var (ctx.level - 1 - slot))
           in
-          let base = ref (Core.Def helper) in
+          let base = ref (Term.Def helper) in
           for slot = 0 to parameters - 1 do
             base := add !base slot
           done;
@@ -449,7 +449,7 @@ and finish_leaf e p (row : Session.row) =
           if not (Kernel.verify e ctx call p.target) then
             Session.fail e row.rhs.node.token
               "the checked clause does not have the branch's type";
-          Core.Body call)
+          Term.Body call)
   | _ -> own_or_leaf ()
 
 (* Use the body checked under the clause's own patterns. Arguments that
@@ -480,13 +480,13 @@ and checked_leaf e p ctx (row : Session.row) checked =
         let slots = suffix [] p.exposed in
         if List.compare_length_with slots forwarded <> 0 then raise Unmatched;
         let[@tail_mod_cons] rec forward level = function
-          | Core.Body term ->
+          | Term.Body term ->
               let apply term slot =
-                Core.App (term, Core.Var (level - 1 - slot))
+                Term.App (term, Term.Var (level - 1 - slot))
               in
-              Core.Body (List.fold_left apply term slots)
-          | Core.Bound (term, next) ->
-              Core.Bound (term, forward (level + 1) next)
+              Term.Body (List.fold_left apply term slots)
+          | Term.Bound (term, next) ->
+              Term.Bound (term, forward (level + 1) next)
           | _ -> raise Unmatched
         in
         forward ctx.Context.level tree
@@ -509,13 +509,13 @@ and finish_rhs e p ctx (row : Session.row) =
       let slots, exposed = suffix [] p.Session.exposed in
       let target = Session.refresh e ctx expected in
       let[@tail_mod_cons] rec forward level = function
-        | Core.Body term ->
+        | Term.Body term ->
             let apply term slot =
-              Core.App (term, Core.Var (level - 1 - slot))
+              Term.App (term, Term.Var (level - 1 - slot))
             in
-            Core.Body (List.fold_left apply term slots)
-        | Core.Bound (term, next) -> Core.Bound (term, forward (level + 1) next)
-        | _ -> raise (Core.Internal "clause body introduced a case split")
+            Term.Body (List.fold_left apply term slots)
+        | Term.Bound (term, next) -> Term.Bound (term, forward (level + 1) next)
+        | _ -> raise (Term.Internal "clause body introduced a case split")
       in
       forward ctx.Context.level
         (body e { p with Session.target; Session.exposed } ctx row.rhs)
@@ -539,20 +539,20 @@ and body e p ctx (rhs : Session.rhs) =
           Operators.tree_of ~sections:false ~constructors:true e ctx pattern
         in
         let value = Session.eval e ctx term in
-        let base = Session.define e ctx "" (Core.explicit "") type_ value in
+        let base = Session.define e ctx "" (Term.explicit "") type_ value in
         let current = ref base in
         let definitions = ref (term :: definitions) in
         let seen = ref (Session.Spellings.of_list []) in
         let rec rebase offset = function
-          | Core.Var 0 -> Core.Var offset
-          | Core.Proj (value, field, projection) ->
-              Core.Proj (rebase offset value, field, projection)
-          | _ -> raise (Core.Internal "using projection")
+          | Term.Var 0 -> Term.Var offset
+          | Term.Proj (value, field, projection) ->
+              Term.Proj (rebase offset value, field, projection)
+          | _ -> raise (Term.Internal "using projection")
         in
         Binders.visit_pattern
           ~irrelevant_error:
             (Some "an irrelevant record field in a using binding") e base tree
-          (Core.Var 0) type_ (fun token name _ term type_ ->
+          (Term.Var 0) type_ (fun token name _ term type_ ->
             (* An instance field that is not written binds no name. *)
             if name <> "" then (
               if Session.Spellings.mem name !seen then
@@ -564,7 +564,7 @@ and body e p ctx (rhs : Session.rhs) =
               in
               let value = Session.eval e !current term in
               current :=
-                Session.define e !current name (Core.explicit name) type_ value;
+                Session.define e !current name (Term.explicit name) type_ value;
               definitions := term :: !definitions));
         (!current, !definitions)
       in
@@ -577,7 +577,7 @@ and body e p ctx (rhs : Session.rhs) =
              !names
       in
       let tree = finish_body e p ctx { rhs with Session.inline_names } in
-      List.fold_left (fun tree term -> Core.Bound (term, tree)) tree definitions
+      List.fold_left (fun tree term -> Term.Bound (term, tree)) tree definitions
 
 and finish_body e p ctx (rhs : Session.rhs) =
   let node = rhs.Session.node in
@@ -595,7 +595,7 @@ and finish_body e p ctx (rhs : Session.rhs) =
     | None
       when match e.clause_mode with Session.Absurd_rest _ -> true | _ -> false
       ->
-        Core.Unreachable
+        Term.Unreachable
     | None ->
         Session.fail e node.token
           "this clause has no right-hand side and no absurd pattern"
@@ -603,7 +603,7 @@ and finish_body e p ctx (rhs : Session.rhs) =
         let leaf ctx =
           let term = Expression.check e ctx expr p.Session.target in
           check_boundaries e p ctx expr.first term;
-          Core.Body term
+          Term.Body term
         in
         match node.where_ with
         | None -> leaf ctx

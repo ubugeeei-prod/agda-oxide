@@ -3,14 +3,14 @@ let fail = Test.fail
 
 let () =
   Test.describe "context" @@ fun it ->
-  let set = Core.VSort (Core.VUniverse Core.zero_level) in
+  let set = Term.VSort (Term.VUniverse Term.zero_level) in
 
-  let binder name = Core.explicit name in
+  let binder name = Term.explicit name in
 
   it "should resolve shadowed names through index creation and truncation"
     (fun () ->
       let lookup = Context.lookup in
-      let core = Core.create () in
+      let core = Term.create () in
       let ctx = Context.empty () in
       let outer = Context.bind core ctx "x" (binder "x") set in
       let middle =
@@ -34,7 +34,7 @@ let () =
 
   it "should display a later variable of a shared name with a subscript"
     (fun () ->
-      let core = Core.create () in
+      let core = Term.create () in
       let bind ctx name = Context.bind core ctx name (binder name) set in
       let ctx = bind (bind (bind (Context.empty ()) "A") "x") "A" in
       equal_string ~expected:"A₁ x A" (String.concat " " (Context.display ctx));
@@ -46,7 +46,7 @@ let () =
       (* A slot defined as a variable shows that variable. Another
          definition keeps its own name and reserves none. *)
       let alias =
-        Context.define core ctx "y" (binder "y") set (Core.VRigid (1, []))
+        Context.define core ctx "y" (binder "y") set (Term.VRigid (1, []))
       in
       let refined = Context.define core alias "x" (binder "x") set set in
       let fresh = bind refined "x" in
@@ -59,7 +59,7 @@ let () =
          `renamed-lookup` in context.agda: the level index and the linear
          scan both return the innermost binding, below and above the
          threshold, after `with_names`, and after binding past it. *)
-      let core = Core.create () in
+      let core = Term.create () in
       let pool = [| "a"; "b"; "c"; "d"; "e" |] in
       let rec first index name = function
         | [] -> -1
@@ -83,7 +83,7 @@ let () =
         check (Context.bind core renamed "c" (binder "c") set)
       done);
 
-  let state () = Core.create () in
+  let state () = Term.create () in
 
   (* A context of three variables x, y, z of type Set. *)
   let three core =
@@ -96,12 +96,12 @@ let () =
       let ctx = three core in
       equal_int ~expected:3 ctx.level;
       require
-        (Context.slot_value core ctx 0 = Core.VRigid (0, []))
+        (Context.slot_value core ctx 0 = Term.VRigid (0, []))
         "the outermost slot";
       require
-        (Context.slot_value core ctx 2 = Core.VRigid (2, []))
+        (Context.slot_value core ctx 2 = Term.VRigid (2, []))
         "the innermost slot";
-      equal_string ~expected:"y" (Context.slot_binder ctx 1).Core.name;
+      equal_string ~expected:"y" (Context.slot_binder ctx 1).Term.name;
       require (Context.slot_bound ctx 1) "a variable is not bound";
       equal_int ~expected:0 (Context.local 0 "z" ctx.names);
       equal_int ~expected:2 (Context.local 0 "x" ctx.names);
@@ -117,59 +117,59 @@ let () =
       equal_int ~expected:4 defined.level;
       require (not (Context.slot_bound defined 3)) "a definition is a variable";
       require
-        (Context.quote core defined (Context.eval core defined (Core.Var 0))
-        = Core.Var 3)
+        (Context.quote core defined (Context.eval core defined (Term.Var 0))
+        = Term.Var 3)
         "a defined slot does not evaluate to its value";
       (* A metavariable is applied to the variables only. *)
       require
         (Context.meta_term defined 7
-        = Core.App
-            ( Core.App (Core.App (Core.Meta 7, Core.Var 3), Core.Var 2),
-              Core.Var 1 ))
+        = Term.App
+            ( Term.App (Term.App (Term.Meta 7, Term.Var 3), Term.Var 2),
+              Term.Var 1 ))
         "a definition became an argument of a metavariable");
   it "should project the free field only for a fresh meta on the refined slot"
     (fun () ->
       let core = state () in
       let ctx = three core in
       let pair owner second =
-        let first = Core.VRigid (owner, [ Core.EProj (0, 8) ]) in
+        let first = Term.VRigid (owner, [ Term.EProj (0, 8) ]) in
         {
           ctx with
           env =
             {
-              Core.operand_raw =
-                Core.VCon
+              Term.operand_raw =
+                Term.VCon
                   ( 9,
                     [
-                      { Core.operand_raw = second };
-                      { Core.operand_raw = first };
+                      { Term.operand_raw = second };
+                      { Term.operand_raw = first };
                     ] );
             }
             :: List.tl ctx.env;
         }
       in
       let application =
-        Core.VRigid (1, [ Core.EApp { Core.operand_raw = Core.VRigid (0, []) } ])
+        Term.VRigid (1, [ Term.EApp { Term.operand_raw = Term.VRigid (0, []) } ])
       in
       let args last =
-        Core.App
-          (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
+        Term.App
+          (Term.App (Term.App (Term.Meta 7, Term.Var 2), Term.Var 1), last)
       in
-      let whole = args (Core.Var 0) in
+      let whole = args (Term.Var 0) in
       let fresh ctx = Context.fresh_meta_term core ctx 7 in
       List.iter
         (fun fields ->
-          let value = Core.VCon (10, fields) in
+          let value = Term.VCon (10, fields) in
           require
-            (fresh (pair 2 value) = args (Core.Proj (Core.Var 0, 0, 8)))
+            (fresh (pair 2 value) = args (Term.Proj (Term.Var 0, 0, 8)))
             "the constructor entered the fresh meta spine";
           require
             (Context.meta_term (pair 2 value) 7 = whole)
             "changed an existing meta";
           require (fresh (pair 0 value) = whole) "projected another slot")
-        [ []; [ { Core.operand_raw = Core.VRigid (1, []) } ] ];
+        [ []; [ { Term.operand_raw = Term.VRigid (1, []) } ] ];
       require
-        (fresh (pair 2 application) = args (Core.Proj (Core.Var 0, 0, 8)))
+        (fresh (pair 2 application) = args (Term.Proj (Term.Var 0, 0, 8)))
         "the computed field entered the fresh meta spine";
       require
         (Context.meta_term (pair 2 application) 7 = whole)
@@ -178,43 +178,43 @@ let () =
         (fresh (pair 0 application) = whole)
         "the first field came from a different slot";
       require
-        (fresh (pair 2 (Core.VRigid (1, []))) = whole)
+        (fresh (pair 2 (Term.VRigid (1, []))) = whole)
         "a bare variable was treated as an application");
   it "should keep the second field when the first is an application" (fun () ->
       let core = state () in
       let ctx = three core in
       let pair_with owner first =
-        let second = Core.VRigid (owner, [ Core.EProj (1, 9) ]) in
+        let second = Term.VRigid (owner, [ Term.EProj (1, 9) ]) in
         {
           ctx with
           env =
             {
-              Core.operand_raw =
-                Core.VCon
+              Term.operand_raw =
+                Term.VCon
                   ( 8,
                     [
-                      { Core.operand_raw = second };
-                      { Core.operand_raw = first };
+                      { Term.operand_raw = second };
+                      { Term.operand_raw = first };
                     ] );
             }
             :: List.tl ctx.env;
         }
       in
       let args last =
-        Core.App
-          (Core.App (Core.App (Core.Meta 7, Core.Var 2), Core.Var 1), last)
+        Term.App
+          (Term.App (Term.App (Term.Meta 7, Term.Var 2), Term.Var 1), last)
       in
-      let whole = args (Core.Var 0) in
-      let pair owner fields = pair_with owner (Core.VCon (10, fields)) in
+      let whole = args (Term.Var 0) in
+      let pair owner fields = pair_with owner (Term.VCon (10, fields)) in
       let fields =
         [
-          { Core.operand_raw = Core.VRigid (1, []) };
-          { Core.operand_raw = Core.VRigid (0, []) };
+          { Term.operand_raw = Term.VRigid (1, []) };
+          { Term.operand_raw = Term.VRigid (0, []) };
         ]
       in
       let fresh ctx = Context.fresh_meta_term core ctx 7 in
       require
-        (fresh (pair 2 fields) = args (Core.Proj (Core.Var 0, 1, 9)))
+        (fresh (pair 2 fields) = args (Term.Proj (Term.Var 0, 1, 9)))
         "lost the remaining free projection";
       require
         (Context.meta_term (pair 2 fields) 7 = whole)
@@ -222,10 +222,10 @@ let () =
       require (fresh (pair 0 fields) = whole) "projected a different slot";
       require (fresh (pair 2 []) = whole) "changed a nullary constructor";
       let application =
-        Core.VRigid (1, [ Core.EApp { Core.operand_raw = Core.VRigid (0, []) } ])
+        Term.VRigid (1, [ Term.EApp { Term.operand_raw = Term.VRigid (0, []) } ])
       in
       require
-        (fresh (pair_with 2 application) = args (Core.Proj (Core.Var 0, 1, 9)))
+        (fresh (pair_with 2 application) = args (Term.Proj (Term.Var 0, 1, 9)))
         "the local call entered the fresh meta spine";
       require
         (Context.meta_term (pair_with 2 application) 7 = whole)
@@ -234,7 +234,7 @@ let () =
         (fresh (pair_with 0 application) = whole)
         "the witness came from another slot";
       require
-        (fresh (pair_with 2 (Core.VRigid (1, []))) = whole)
+        (fresh (pair_with 2 (Term.VRigid (1, []))) = whole)
         "a variable was treated as a call");
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
@@ -252,17 +252,17 @@ let () =
         (not (Context.slot_bound refined 1))
         "the refined slot is still a variable";
       require
-        (Context.slot_value core refined 1 = Core.VRigid (0, []))
+        (Context.slot_value core refined 1 = Term.VRigid (0, []))
         "the slot's own value";
       require
-        (Context.slot_value core refined 3 = Core.VRigid (0, []))
+        (Context.slot_value core refined 3 = Term.VRigid (0, []))
         "a dependent definition";
       require
-        (Context.slot_value core refined 2 = Core.VRigid (2, []))
+        (Context.slot_value core refined 2 = Term.VRigid (2, []))
         "an unrelated slot";
       require
-        (Context.refresh core refined (Core.VRigid (1, []))
-        = Core.VRigid (0, []))
+        (Context.refresh core refined (Term.VRigid (1, []))
+        = Term.VRigid (0, []))
         "a stale value was not refreshed";
       require
         (Context.mentions core ctx 1 (Context.slot_value core ctx 3))
@@ -297,18 +297,18 @@ let () =
     (fun () ->
       let core = state () in
       let ctx = three core in
-      let universe = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
-      (match Context.close ctx (Core.Var 0) with
-      | Core.Pi (x, _, Core.Pi (y, _, Core.Pi (z, _, Core.Var 0))) ->
+      let universe = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      (match Context.close ctx (Term.Var 0) with
+      | Term.Pi (x, _, Term.Pi (y, _, Term.Pi (z, _, Term.Var 0))) ->
           require
-            ((x.Core.name, y.Core.name, z.Core.name) = ("x", "y", "z"))
+            ((x.Term.name, y.Term.name, z.Term.name) = ("x", "y", "z"))
             "binder order";
-          require (x.visibility = Core.Explicit) "visibility changed"
+          require (x.visibility = Term.Explicit) "visibility changed"
       | _ -> fail "the context was not abstracted");
       (match Context.close_hidden ctx universe with
-      | Core.Pi (x, _, Core.Pi (_, _, Core.Pi (_, _, _))) ->
+      | Term.Pi (x, _, Term.Pi (_, _, Term.Pi (_, _, _))) ->
           require
-            (x.Core.visibility = Core.Implicit)
+            (x.Term.visibility = Term.Implicit)
             "a hidden closing left a visible binder"
       | _ -> fail "the context was not abstracted");
       require

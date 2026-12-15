@@ -11,7 +11,7 @@ let mark_inexact, erased_split, aliases, refresh_target =
 module Split = Clauses_proof_elimination
 
 type compiler =
-  ?before_index:bool -> Session.state -> Session.problem -> Core.tree
+  ?before_index:bool -> Session.state -> Session.problem -> Term.tree
 
 let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
   (* Agda does not track the literals that a dot pattern excludes, so its
@@ -27,30 +27,30 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
     Session.fail e token
       "cannot match on a variable that is bound outside this definition";
   if
-    (Context.slot_binder p.ctx variable).Core.irrelevant
+    (Context.slot_binder p.ctx variable).Term.irrelevant
     && e.Session.erasing = 0
   then Session.fail e token "cannot match on an irrelevant argument";
   if
-    (Context.slot_binder p.ctx variable).Core.erased && e.compile_time = 0
+    (Context.slot_binder p.ctx variable).Term.erased && e.compile_time = 0
     && not (erased_split e p variable)
   then Session.unsupported e token "a match on an erased argument";
   let owns = aliases e p variable in
   let rec key = function
     | [] -> None
     | (Session.P_literal (literal, token), slot) :: rest ->
-        Core.tick e.core;
+        Term.tick e.core;
         if owns slot then (
           require_literal_type e p.ctx slot literal token;
           Some literal)
         else key rest
     | _ :: rest ->
-        Core.tick e.core;
+        Term.tick e.core;
         key rest
   in
   let cases = ref (Literal_cases.of_list []) and fallback = ref [] in
   List.iteri
     (fun index row ->
-      Core.tick e.core;
+      Term.tick e.core;
       let entry = (index, row) in
       match key row.Session.active with
       | None -> fallback := entry :: !fallback
@@ -63,15 +63,15 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
     p.rows;
   let fallback = List.rev !fallback in
   let order (left, _) (right, _) =
-    Core.tick e.core;
+    Term.tick e.core;
     Int.compare left right
   in
   let branch (literal, rows) =
-    Core.tick e.core;
+    Term.tick e.core;
     let rows = List.map snd (List.merge order (List.rev rows) fallback) in
     let rows = mark_inexact e p.ctx variable rows in
     let ctx =
-      Session.refine e p.ctx ~flexible:p.flexible variable (Core.VLit literal)
+      Session.refine e p.ctx ~flexible:p.flexible variable (Term.VLit literal)
     in
     let target = refresh_target e ctx p.target in
     (literal, compile e { p with Session.ctx; Session.rows; Session.target })
@@ -80,13 +80,13 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
     Iarray.of_list (List.map branch (Literal_cases.bindings !cases))
   in
   let fallback = compile e { p with Session.rows = List.map snd fallback } in
-  Core.Split_literal { slot = variable; cases; fallback }
+  Term.Split_literal { slot = variable; cases; fallback }
 
 let rec introduce ~(compile : compiler) ?(before_index = false) e
     (p : Session.problem) (first : Session.row) =
   let target =
-    match Core.force e.Session.core p.Session.target with
-    | Core.VFlex _ as target when first.Session.trailing = Session.Let_binding
+    match Eval.force e.Session.core p.Session.target with
+    | Term.VFlex _ as target when first.Session.trailing = Session.Let_binding
       -> (
         (* Let arguments are lambda binders. As for a checked lambda,
            the next unnamed argument can determine a missing Pi. *)
@@ -101,7 +101,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
             let name =
               match pattern with Session.P_var (name, _) -> name | _ -> "_"
             in
-            let binder = { (Core.explicit name) with Core.visibility } in
+            let binder = { (Term.explicit name) with Term.visibility } in
             Option.value
               (Metas.refine_to_function e p.ctx origin binder target)
               ~default:target
@@ -109,18 +109,18 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
     | target -> target
   in
   match target with
-  | Core.VBlocked (_, _, blocker)
+  | Term.VBlocked (_, _, blocker)
     when blocker >= 0 && Instances.resolve_blocker e blocker ->
       (* An instance can compute the next binder of a pattern lambda.
          The expected result may determine the selected instance's fresh
          parameters. Replay its equations before inspecting the pattern. *)
-      Core.tick e.core;
-      if Core.postponed e.core <> [] then Metas.retry_equations e;
+      Term.tick e.core;
+      if Term.postponed e.core <> [] then Metas.retry_equations e;
       introduce ~compile e p first
-  | Core.VPi (binder, domain, closure) ->
+  | Term.VPi (binder, domain, closure) ->
       let slot = p.ctx.level in
       let ctx = Session.bind e p.ctx "" binder domain in
-      let target = Core.instantiate e.core closure (Core.VRigid (slot, [])) in
+      let target = Eval.instantiate e.core closure (Term.VRigid (slot, [])) in
       let rows =
         List.map
           (fun row ->
@@ -129,7 +129,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
               when Patterns.matches_argument binder pattern.Session.visibility
                      pattern.argument ->
                 Patterns.absorb { row with Session.rest } (pattern.pattern, slot)
-            | _ when binder.Core.visibility <> Core.Explicit -> row
+            | _ when binder.Term.visibility <> Term.Explicit -> row
             | [] -> (
                 match row.trailing with
                 | Session.As_written | Session.Let_binding ->
@@ -152,7 +152,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
           Session.exposed_name = binder.name;
         }
       in
-      Core.Bind
+      Term.Bind
         (compile ~before_index e
            {
              p with
@@ -172,7 +172,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
       | None -> (
           match first.rest with
           | {
-              Session.visibility = Core.Implicit | Core.Instance;
+              Session.visibility = Term.Implicit | Term.Instance;
               Session.argument = Some _;
               _;
             }
@@ -194,7 +194,7 @@ and path_slot ~(compile : compiler) e p token family x y =
       (fun (row : Session.row) ->
         match row.Session.rest with
         | pattern :: rest
-          when pattern.Session.visibility = Core.Explicit
+          when pattern.Session.visibility = Term.Explicit
                && pattern.argument = None ->
             Patterns.absorb { row with Session.rest } (pattern.pattern, slot)
         | _ ->
@@ -203,21 +203,21 @@ and path_slot ~(compile : compiler) e p token family x y =
                variable")
       p.rows
   in
-  let ctx = Session.bind e p.ctx "" (Core.explicit "") interval in
+  let ctx = Session.bind e p.ctx "" (Term.explicit "") interval in
   let exposed =
     {
       Session.exposed_slot = slot;
-      Session.exposed_visibility = Core.Explicit;
+      Session.exposed_visibility = Term.Explicit;
       Session.exposed_name = "";
     }
   in
-  Core.Bind
+  Term.Bind
     (compile e
        {
          p with
          Session.ctx;
          Session.target =
-           Core.apply e.Session.core family (Core.VRigid (slot, []));
+           Eval.apply e.Session.core family (Term.VRigid (slot, []));
          Session.rows;
          Session.exposed = exposed :: p.exposed;
          Session.boundaries = Split.path_boundary slot x y :: p.boundaries;
@@ -277,7 +277,7 @@ let rec absurd_field ~(compile : compiler) e (p : Session.problem)
            ^ Session.show e p.Session.ctx (Context.slot_type p.ctx slot)
            ^ " is not known to be empty" ));
   other_absurd_patterns ~compile e p row token;
-  Core.Unreachable
+  Term.Unreachable
 
 (* Agda checks every pattern of an absurd clause on its own: each absurd
    pattern needs an empty type and each constructor pattern a possible case.
@@ -325,47 +325,47 @@ and other_absurd_patterns ~(compile : compiler) e p (row : Session.row) token =
    before checking the equality. Prefer the longer projection chain.
    The split replaces one neutral source by its constructor. *)
 let projection_source e (p : Session.problem) variable =
-  match Core.force e.Session.core (Context.slot_type p.ctx variable) with
-  | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+  match Eval.force e.Session.core (Context.slot_type p.ctx variable) with
+  | Term.VDef (id, Term.EApp right :: Term.EApp left :: _)
     when Session.builtin e "EQUALITY" = Some id -> (
       let available slot =
         slot >= p.flexible && slot < p.ctx.level && slot <> variable
         &&
         let binder = Context.slot_binder p.ctx slot in
-        (not (binder.Core.irrelevant || binder.erased))
+        (not (binder.Term.irrelevant || binder.erased))
         &&
         match
-          ( Core.force e.core (Context.slot_value e.core p.ctx slot),
-            Core.force e.core (Context.slot_type p.ctx slot) )
+          ( Eval.force e.core (Context.slot_value e.core p.ctx slot),
+            Eval.force e.core (Context.slot_type p.ctx slot) )
         with
-        | Core.VRigid (i, []), Core.VDef (data, _) when i = slot && data >= 0
+        | Term.VRigid (i, []), Term.VDef (data, _) when i = slot && data >= 0
           -> (
             match Session.datatype_of e data with
             | Some
                 {
-                  Core.record = true;
+                  Term.record = true;
                   eta = true;
                   defined = true;
                   projections = [| _; _ |];
                   irrelevant = [| false; false |];
                   _;
                 } ->
-                not (Core.global e.core data).Core.sealed
+                not (Term.global e.core data).Term.sealed
             | _ -> false)
         | _ -> false
       in
       let read operand =
-        Core.force e.core (Core.force_operand e.core operand)
+        Eval.force e.core (Eval.force_operand e.core operand)
       in
       let projected = function
-        | [ Core.EProj _ ]
-        | [ Core.EProj _; Core.EProj _ ]
-        | [ Core.EProj _; Core.EProj _; Core.EProj _ ] ->
+        | [ Term.EProj _ ]
+        | [ Term.EProj _; Term.EProj _ ]
+        | [ Term.EProj _; Term.EProj _; Term.EProj _ ] ->
             true
         | _ -> false
       in
       match (read left, read right) with
-      | Core.VRigid (x, xs), Core.VRigid (y, ys)
+      | Term.VRigid (x, xs), Term.VRigid (y, ys)
         when x <> y && projected xs && projected ys ->
           let a, b =
             if List.length xs > List.length ys then (x, y) else (y, x)
@@ -385,7 +385,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
        match source with
        | Some slot when slot >= p.flexible && aliases e p variable slot ->
            let binder = Context.slot_binder p.ctx slot in
-           not (binder.Core.irrelevant || binder.erased)
+           not (binder.Term.irrelevant || binder.erased)
        | _ -> false
      in
      if not local_field then
@@ -397,12 +397,12 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
      argument may be matched there as any other. A proof follows the rule
      for Prop below instead. *)
   if
-    (Context.slot_binder p.ctx variable).Core.irrelevant && (not absurd)
+    (Context.slot_binder p.ctx variable).Term.irrelevant && (not absurd)
     && e.erasing = 0
     && not (Session.proposition e p.ctx (Context.slot_type p.ctx variable))
   then Session.fail e token "cannot match on an irrelevant argument";
   let erased_scrutinee =
-    (Context.slot_binder p.ctx variable).Core.erased && (not absurd)
+    (Context.slot_binder p.ctx variable).Term.erased && (not absurd)
     && e.compile_time = 0
     && not (erased_split e p variable)
   in
@@ -415,7 +415,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
   | None
     when absurd && Indices.is_one_empty e (Context.slot_type p.ctx variable) ->
       other_absurd_patterns ~compile e p row token;
-      Core.Unreachable
+      Term.Unreachable
   | None -> (
       let message =
         "cannot match on a value of type "
@@ -424,25 +424,25 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
       in
       (* A type that a stuck call computes, such as [Levels n], may become
          a datatype once another split refines [n]. *)
-      match Core.force e.core (Context.slot_type p.ctx variable) with
-      | Core.VDef (data, _) when Session.Ids.mem e.session.higher_inductive data
+      match Eval.force e.core (Context.slot_type p.ctx variable) with
+      | Term.VDef (data, _) when Session.Ids.mem e.session.higher_inductive data
         ->
           Session.unsupported e token
             "pattern matching on higher inductive types"
-      | Core.VBlocked _ | Core.VFlex _ ->
+      | Term.VBlocked _ | Term.VFlex _ ->
           raise (Undecided_split (token, message))
       | _ -> Session.fail e token message)
-  | Some (data, _) when (Core.global e.core data).Core.sealed ->
+  | Some (data, _) when (Term.global e.core data).Term.sealed ->
       Session.fail e token
         ("cannot split on abstract data type "
-        ^ Core.short_name (Core.global e.core data).Core.name)
+        ^ Term.short_name (Term.global e.core data).Term.name)
   | Some (data, _) when Session.Ids.mem e.session.coinductive data ->
       Session.fail e token
         "pattern matching on coinductive types is not allowed"
   | Some (data, _)
     when (not absurd)
          && (match Session.datatype_of e data with
-            | Some { Core.record = true; _ } ->
+            | Some { Term.record = true; _ } ->
                 Session.Ids.mem e.session.inductive_records data
             | _ -> true)
          && Split.proposition_datatype e data
@@ -458,12 +458,12 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
     when (not absurd) && Session.Ids.mem e.session.unmatchable data ->
       Session.fail e token
         ("cannot match on the record "
-        ^ Core.short_name (Core.global e.core data).Core.name
+        ^ Term.short_name (Term.global e.core data).Term.name
         ^ ": it has no eta-equality and no pattern directive")
   | Some (data, cases) ->
       if not absurd then Split.check_fibrant_split e p variable data token;
       let name constructor =
-        Core.short_name (Core.global e.core constructor).Core.name
+        Term.short_name (Term.global e.core constructor).Term.name
       in
       (* Decide every constructor before compiling any branch, so an
          undecided split leaves no trace. *)
@@ -490,7 +490,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
       if erased_scrutinee then erased_match_cases e p variable token data cases;
       let indexed =
         match Session.datatype_of e data with
-        | Some { Core.indices; _ } -> indices > 0 && not absurd
+        | Some { Term.indices; _ } -> indices > 0 && not absurd
         | None -> false
       in
       if indexed then Split.check_prop_transport e p row variable data cases;
@@ -540,66 +540,66 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
                 (* Agda splits a record with eta lazily. *)
                 let rows =
                   match Session.datatype_of e data with
-                  | Some { Core.record = true; Core.eta = true; _ } -> p.rows
+                  | Some { Term.record = true; Term.eta = true; _ } -> p.rows
                   | _ -> mark_inexact e p.ctx variable p.rows
                 in
                 let boundaries =
                   let recursive slot =
                     Split.recursive_boundary e p ctx fields slot (fun env ->
-                        Core.apply_global e.core p.owner
+                        Eval.apply_global e.core p.owner
                           (Split.owner_arguments e p env))
                   in
                   let call env =
                     Split.boundary_call e p token data points variable env
                   in
-                  match Core.path_constructor e.core value with
-                  | Some (id, _, Core.Higher_faces coordinates) ->
+                  match Eval.path_constructor e.core value with
+                  | Some (id, _, Eval.Higher_faces coordinates) ->
                       let boundary =
-                        if (Session.constructor_of e id).Core.fields = 0 then
+                        if (Session.constructor_of e id).Term.fields = 0 then
                           fun slot ->
                           Split.recursive_boundary e p ctx fields slot call
                         else recursive
                       in
                       List.fold_left
                         (fun boundaries -> function
-                          | { Core.operand_raw = Core.VRigid (slot, []) } ->
+                          | { Term.operand_raw = Term.VRigid (slot, []) } ->
                               boundary slot :: boundaries
                           | _ ->
                               raise
-                                (Core.Internal
+                                (Term.Internal
                                    "path split without a fresh interval"))
                         p.boundaries
                         (List.rev
-                           (Core.observed_fields e.Session.core coordinates))
+                           (Eval.observed_fields e.Session.core coordinates))
                   | Some
                       ( _,
                         _,
-                        Core.Square_faces
-                          (Core.VRigid (i, []), Core.VRigid (j, [])) ) ->
+                        Eval.Square_faces
+                          (Term.VRigid (i, []), Term.VRigid (j, [])) ) ->
                       Split.recursive_boundary e p ctx fields i call
                       :: Split.recursive_boundary e p ctx fields j call
                       :: p.boundaries
                   | Some
                       ( _,
                         _,
-                        Core.Line_faces
-                          (Core.VRigid (slot, []), Core.VCon _, Core.VCon _) )
+                        Eval.Line_faces
+                          (Term.VRigid (slot, []), Term.VCon _, Term.VCon _) )
                     when not (Indices.direct_argument p variable) ->
                       Split.recursive_boundary e p ctx fields slot call
                       :: p.boundaries
-                  | Some (_, _, Core.Line_faces (Core.VRigid (slot, []), _, _))
+                  | Some (_, _, Eval.Line_faces (Term.VRigid (slot, []), _, _))
                     when not (Indices.direct_argument p variable) ->
                       recursive slot :: p.boundaries
-                  | Some (_, _, Core.Line_faces (Core.VRigid (slot, []), x, y))
+                  | Some (_, _, Eval.Line_faces (Term.VRigid (slot, []), x, y))
                     ->
                       let endpoint point =
-                        call ({ Core.operand_raw = point } :: List.tl p.ctx.env)
+                        call ({ Term.operand_raw = point } :: List.tl p.ctx.env)
                       in
                       Split.path_boundary slot (endpoint x) (endpoint y)
                       :: p.boundaries
                   | Some _ ->
                       raise
-                        (Core.Internal "path split without a fresh interval")
+                        (Term.Internal "path split without a fresh interval")
                   | None -> p.boundaries
                 in
                 let branch =
@@ -635,7 +635,7 @@ let split ~(compile : compiler) ?source e (p : Session.problem)
                 branch)
       in
       if absurd then other_absurd_patterns ~compile e p row token;
-      Core.Split
+      Term.Split
         {
           slot = variable;
           data;

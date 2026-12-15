@@ -52,9 +52,9 @@ let entry_names (entry : entity Scope.entry) =
   | _ :: _ as names -> names
   | [] -> (
       match alias_target entry.entity with
-      | Global { id; _ } -> [ Core.Defined_name id ]
+      | Global { id; _ } -> [ Term.Defined_name id ]
       | Constructors uses ->
-          List.map (fun use -> Core.Defined_name use.constructor) uses
+          List.map (fun use -> Term.Defined_name use.constructor) uses
       | _ -> [])
 
 let merge_constructor_entries (left : entity Scope.entry)
@@ -70,12 +70,12 @@ let merge_constructor_entries (left : entity Scope.entry)
             (fun name ->
               not
                 (List.exists
-                   (fun other -> Core.compare_names name other = 0)
+                   (fun other -> Term.compare_names name other = 0)
                    existing))
             (entry_names right)
       in
       let use name =
-        let id = Core.name_target name in
+        let id = Term.name_target name in
         match
           List.find_opt (fun use -> use.constructor = id) (before @ after)
         with
@@ -162,7 +162,7 @@ let ambiguous e token candidates =
       (fun entity ->
         match alias_target entity with
         | Global { id; _ } | Constructors ({ constructor = id; _ } :: _) ->
-            Some (Core.global e.core id).Core.name
+            Some (Term.global e.core id).Term.name
         | _ -> None)
       candidates
   in
@@ -266,9 +266,9 @@ let add_overloads (entry : entity Scope.entry) previous =
 let reflected_fixity (fixity : Mixfix.fixity) =
   let assoc =
     match fixity.associativity with
-    | Mixfix.Left -> Core.Left_assoc
-    | Mixfix.Right -> Core.Right_assoc
-    | Mixfix.Non -> Core.Non_assoc
+    | Mixfix.Left -> Term.Left_assoc
+    | Mixfix.Right -> Term.Right_assoc
+    | Mixfix.Non -> Term.Non_assoc
   in
   (assoc, fixity.level)
 
@@ -282,7 +282,7 @@ let declare ?(hide = true) e name entity =
   | Some fixity -> (
       let recorded = Some (reflected_fixity fixity) in
       let record id =
-        (Core.global e.core id).Core.declared_fixity <- recorded
+        (Term.global e.core id).Term.declared_fixity <- recorded
       in
       match entity with
       | Global { id; _ } -> record id
@@ -346,7 +346,7 @@ let projection_site e id =
   match Ids.find_opt e.session.fields id with
   | Some (record, _) ->
       Option.map
-        (fun (info : Core.datatype) -> (id, info.Core.parameters))
+        (fun (info : Term.datatype) -> (id, info.Term.parameters))
         (datatype_of e record)
   | None -> Ids.find_opt e.session.field_origins id
 
@@ -481,13 +481,13 @@ let copied_field e ctx atom =
    from the closed telescope, before the context supplies its prefix. *)
 let copied_field_visibility e id prefix =
   let rec principal position = function
-    | Core.Pi (binder, _, _) when position = 0 -> binder.Core.visibility
-    | Core.Pi (_, _, rest) ->
-        Core.tick e.core;
+    | Term.Pi (binder, _, _) when position = 0 -> binder.Term.visibility
+    | Term.Pi (_, _, rest) ->
+        Term.tick e.core;
         principal (position - 1) rest
-    | _ -> Core.Explicit
+    | _ -> Term.Explicit
   in
   match Ids.find_opt e.session.field_origins id with
   | Some (_, position) when position >= prefix ->
-      principal position (Core.global e.core id).Core.type_
-  | _ -> Core.Explicit
+      principal position (Term.global e.core id).Term.type_
+  | _ -> Term.Explicit

@@ -55,24 +55,24 @@ let has_clauses = function
 let constrain_function_domain (e : Session.state) (ctx : Context.t) token
     expected result =
   match (result, expected) with
-  | Core.VPi (given, input, _), Core.VPi (wanted, expected_input, _)
-    when given.Core.visibility = Core.Explicit
-         && wanted.Core.visibility = Core.Explicit
+  | Term.VPi (given, input, _), Term.VPi (wanted, expected_input, _)
+    when given.Term.visibility = Term.Explicit
+         && wanted.Term.visibility = Term.Explicit
          && given.irrelevant = wanted.irrelevant -> (
-      match (Core.force e.core input, Core.force e.core expected_input) with
-      | ( (Core.VDef (id, _) as input),
-          (Core.VDef (expected_id, _) as expected_input) )
+      match (Eval.force e.core input, Eval.force e.core expected_input) with
+      | ( (Term.VDef (id, _) as input),
+          (Term.VDef (expected_id, _) as expected_input) )
         when id = expected_id && Session.datatype_of e id <> None ->
           Session.unify e ctx token input expected_input
       | _ -> ())
   | _ -> ()
 
 let rec returns_type (e : Session.state) level type_ =
-  match Core.force e.core type_ with
-  | Core.VPi (_, _, closure) ->
+  match Eval.force e.core type_ with
+  | Term.VPi (_, _, closure) ->
       returns_type e (level + 1)
-        (Core.instantiate e.core closure (Core.VRigid (level, [])))
-  | Core.VSort _ -> true
+        (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+  | Term.VSort _ -> true
   | _ -> false
 
 (* A record can witness a path between maps. If the first field
@@ -81,7 +81,7 @@ let rec returns_type (e : Session.state) level type_ =
 let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
   match atom.form with
   | Parse.Paren inner ->
-      Core.tick e.core;
+      Term.tick e.core;
       path_witness e expected inner
   | Parse.Record_expr
       (( _,
@@ -107,10 +107,10 @@ let record_law (e : Session.state) expected (atom : Parse.expr) =
   | Parse.Record_expr _ -> true
   | _ -> Head_operands.written_function atom)
   &&
-  match Core.force e.core expected with
-  | Core.VDef (data, _) -> (
+  match Eval.force e.core expected with
+  | Term.VDef (data, _) -> (
       match Session.datatype_of e data with
-      | Some { Core.record = true; defined = true; _ } -> true
+      | Some { Term.record = true; defined = true; _ } -> true
       | _ -> false)
   | _ -> false
 
@@ -121,7 +121,7 @@ let map_before_proof (e : Session.state) expected arguments =
   match arguments with
   | {
       Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
-      Operators.arg_visibility = Core.Explicit;
+      Operators.arg_visibility = Term.Explicit;
       Operators.arg_checker = None;
       _;
     }
@@ -131,14 +131,14 @@ let map_before_proof (e : Session.state) expected arguments =
         | [ argument ] ->
             argument.Operators.arg_checker = None
             && (Head_operands.clausal_operand argument.arg_tree
-               || argument.arg_visibility = Core.Explicit
+               || argument.arg_visibility = Term.Explicit
                   &&
                   match argument.arg_tree with
                   | Mixfix.Leaf atom ->
                       path_witness e expected atom || record_law e expected atom
                   | _ -> false)
         | _ :: tail ->
-            Core.tick e.core;
+            Term.tick e.core;
             last tail
       in
       last rest
@@ -148,16 +148,16 @@ let map_before_proof (e : Session.state) expected arguments =
    following lambda. Avoid specializing that lambda while consuming an
    explicit index which precedes the hidden family. *)
 let index_before_family (e : Session.state) function_result
-    (argument : Operators.argument) (closure : Core.closure) =
+    (argument : Operators.argument) (closure : Term.closure) =
   match argument.Operators.arg_tree with
   | Mixfix.Leaf { form = Parse.Underscore; _ }
     when function_result && Options.cubical e.options <> `None -> (
-      match closure.Core.body with
-      | Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _)
-      | Core.Pi
-          ( { Core.visibility = Core.Explicit; _ },
+      match closure.Term.body with
+      | Term.Pi ({ Term.visibility = Term.Implicit; _ }, Term.Pi _, _)
+      | Term.Pi
+          ( { Term.visibility = Term.Explicit; _ },
             _,
-            Core.Pi ({ Core.visibility = Core.Implicit; _ }, Core.Pi _, _) ) ->
+            Term.Pi ({ Term.visibility = Term.Implicit; _ }, Term.Pi _, _) ) ->
           true
       | _ -> false)
   | _ -> false
@@ -179,22 +179,22 @@ let absurd_later arguments =
    first would specialize [B] at its own hidden indices. *)
 let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
   let rec relation visibility level type_ =
-    match Core.observed e.core (Core.force e.core type_) with
-    | Core.VPi (binder, _, body)
-      when binder.Core.visibility = visibility && level < ctx.level + 2 ->
+    match Eval.observed e.core (Eval.force e.core type_) with
+    | Term.VPi (binder, _, body)
+      when binder.Term.visibility = visibility && level < ctx.level + 2 ->
         relation visibility (level + 1)
-          (Core.instantiate e.core body (Core.VRigid (level, [])))
-    | Core.VPi (binder, domain, _)
-      when visibility = Core.Implicit
-           && binder.Core.visibility = Core.Explicit
+          (Eval.instantiate e.core body (Term.VRigid (level, [])))
+    | Term.VPi (binder, domain, _)
+      when visibility = Term.Implicit
+           && binder.Term.visibility = Term.Explicit
            && level = ctx.level + 2 ->
-        relation Core.Explicit level domain
-    | Core.VFlex
+        relation Term.Explicit level domain
+    | Term.VFlex
         ( id,
-          Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
-          :: Core.EApp { Core.operand_raw = Core.VRigid (x, []) }
+          Term.EApp { Term.operand_raw = Term.VRigid (y, []) }
+          :: Term.EApp { Term.operand_raw = Term.VRigid (x, []) }
           :: _ )
-      when visibility = Core.Explicit
+      when visibility = Term.Explicit
            && level = ctx.level + 2
            && x = ctx.level
            && y = ctx.level + 1 ->
@@ -204,12 +204,12 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
   match operands with
   | Waiting
       ( { Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
-        (Core.VPi ({ Core.visibility = Core.Implicit; _ }, _, _) as consumer),
+        (Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, _) as consumer),
         false,
         false )
     :: _ ->
-      let family = relation Core.Implicit ctx.level consumer in
-      family >= 0 && relation Core.Explicit ctx.level producer = family
+      let family = relation Term.Implicit ctx.level consumer in
+      family >= 0 && relation Term.Explicit ctx.level producer = family
   | _ -> false
 
 (* In [whisker (proof p x) f], the proof is checked under an inserted
@@ -226,14 +226,14 @@ let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
             Operators.arg_binders = [];
             _;
           },
-          Core.VPi ({ Core.visibility = Core.Implicit; _ }, hidden, _),
+          Term.VPi ({ Term.visibility = Term.Implicit; _ }, hidden, _),
           false,
           false )
       :: _,
-      Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ) -> (
-      match (Core.force e.core hidden, Core.force e.core input) with
-      | Core.VFlex (a, _), Core.VFlex (b, _) when a = b ->
-          Core.convertible e.core ctx.level hidden input
+      Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) -> (
+      match (Eval.force e.core hidden, Eval.force e.core input) with
+      | Term.VFlex (a, _), Term.VFlex (b, _) when a = b ->
+          Unify.convertible e.core ctx.level hidden input
       | _ -> false)
   | _ -> false
 
@@ -241,36 +241,36 @@ let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
    carrier. A projection of that element can itself be a path.
    Compare at a fresh point without solving the unknown domain. *)
 let supplies_domain (e : Session.state) (ctx : Context.t) domain family =
-  match Core.force e.core domain with
-  | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
-      let point = Core.VRigid (ctx.level + 1, []) in
-      Core.convertible e.core (ctx.level + 2) input
-        (Core.apply e.core family point)
+  match Eval.force e.core domain with
+  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ->
+      let point = Term.VRigid (ctx.level + 1, []) in
+      Unify.convertible e.core (ctx.level + 2) input
+        (Eval.apply e.core family point)
   | _ -> false
 
 (* In [cong f (trans p q)] comparing [f x ≡ f y] with the goal
    can fix the endpoints needed inside [p]. Check [f] and continue
    planning through [{x y} → x ≡ y → f x ≡ f y]. *)
-let congruence (e : Session.state) expected (closure : Core.closure) rest =
+let congruence (e : Session.state) expected (closure : Term.closure) rest =
   let equality id = function
-    | Core.App (Core.App (Core.Def head, _), _) -> head = id
+    | Term.App (Term.App (Term.Def head, _), _) -> head = id
     | _ -> false
   in
   match (expected, rest, closure.body) with
-  | ( Core.VDef (id, _),
-      [ { Operators.arg_visibility = Core.Explicit; _ } ],
-      Core.Pi
-        ( { visibility = Core.Implicit; _ },
+  | ( Term.VDef (id, _),
+      [ { Operators.arg_visibility = Term.Explicit; _ } ],
+      Term.Pi
+        ( { visibility = Term.Implicit; _ },
           _,
-          Core.Pi
-            ( { visibility = Core.Implicit; _ },
+          Term.Pi
+            ( { visibility = Term.Implicit; _ },
               _,
-              Core.Pi
-                ( { visibility = Core.Explicit; _ },
-                  Core.App (Core.App (input, Core.Var 1), Core.Var 0),
-                  Core.App
-                    ( Core.App (output, Core.App (Core.Var 3, Core.Var 2)),
-                      Core.App (Core.Var 3, Core.Var 1) ) ) ) ) ) ->
+              Term.Pi
+                ( { visibility = Term.Explicit; _ },
+                  Term.App (Term.App (input, Term.Var 1), Term.Var 0),
+                  Term.App
+                    ( Term.App (output, Term.App (Term.Var 3, Term.Var 2)),
+                      Term.App (Term.Var 3, Term.Var 1) ) ) ) ) ) ->
       equality id input && equality id output
       && Session.builtin e "EQUALITY" = Some id
   | _ -> false

@@ -153,7 +153,7 @@ let warn_user e token message =
     let reported = Option.value (Ids.find_opt sites token) ~default:[] in
     if not (List.mem message reported) then (
       (* A single message can be emitted at many source positions. *)
-      Core.charge e.core (String.length message + 1);
+      Term.charge e.core (String.length message + 1);
       if Warnings.fatal mode UserWarning then
         fail_warning e token UserWarning message;
       Ids.replace sites token (message :: reported);
@@ -176,7 +176,7 @@ let warn_overloaded_constructor e token ids id =
   | _ :: _ :: _
     when e.has_imports_or_pragmas
          && Warnings.enabled (Options.warning_mode e.options) UserWarning ->
-      Core.tick e.core;
+      Term.tick e.core;
       e.deferred_usages <- (token, id) :: e.deferred_usages
   | _ -> ()
 
@@ -203,10 +203,11 @@ let eval e ctx term = Context.eval e.core ctx term
 let quote e ctx value = Context.quote e.core ctx value
 
 let render_term e names term =
-  let projections : Core.projection_style =
-    if Options.postfix_projections e.options then Core.Postfix else Core.Prefix
+  let projections : Print.projection_style =
+    if Options.postfix_projections e.options then Print.Postfix
+    else Print.Prefix
   in
-  Core.print ~projections
+  Print.print ~projections
     ~meta_name:(fun meta ->
       (* Agda shows a variable that another one's type brought by its own
          name: [A] for the [xs.A] of [xs : List A]. *)
@@ -239,9 +240,9 @@ let erased_position e erased f =
    A projection path crosses every intermediate field. The arguments
    of a section reference are checked under their own modalities. *)
 let rec erased_reference e = function
-  | Core.Def id | Core.Con id -> Ids.mem e.session.erased id
-  | Core.App (fn, _) -> erased_reference e fn
-  | Core.Proj (record, _, id) ->
+  | Term.Def id | Term.Con id -> Ids.mem e.session.erased id
+  | Term.App (fn, _) -> erased_reference e fn
+  | Term.Proj (record, _, id) ->
       Ids.mem e.session.erased id || erased_reference e record
   | _ -> false
 
@@ -254,16 +255,16 @@ let mentions e ctx slot value = Context.mentions e.core ctx slot value
 
 let rec reverse_arguments e values = function
   | [] -> values
-  | Core.EApp value :: spine ->
-      reverse_arguments e (Core.force_operand e.core value :: values) spine
-  | Core.EProj _ :: _ -> raise (Core.Internal "projection")
+  | Term.EApp value :: spine ->
+      reverse_arguments e (Eval.force_operand e.core value :: values) spine
+  | Term.EProj _ :: _ -> raise (Term.Internal "projection")
 
 let arguments_of_spine e spine = reverse_arguments e [] spine
 
 let instantiate_pi e type_ argument =
-  match Core.force e.core type_ with
-  | Core.VPi (_, _, closure) -> Core.instantiate e.core closure argument
-  | _ -> raise (Core.Internal "expected a function type")
+  match Eval.force e.core type_ with
+  | Term.VPi (_, _, closure) -> Eval.instantiate e.core closure argument
+  | _ -> raise (Term.Internal "expected a function type")
 
 let capture_reference g id =
   let references =
@@ -286,10 +287,10 @@ let capture_let_value e id =
 
 let reference_with_type e ctx id prefix type_value =
   let prefix = min prefix ctx.Context.level in
-  let term = ref (Core.Def id) in
+  let term = ref (Term.Def id) in
   let type_ = ref type_value in
   for slot = 0 to prefix - 1 do
-    term := Core.App (!term, Core.Var (ctx.level - 1 - slot));
+    term := Term.App (!term, Term.Var (ctx.level - 1 - slot));
     type_ := instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
   done;
   let term =
@@ -304,18 +305,18 @@ let reference_with_type e ctx id prefix type_value =
   (term, !type_)
 
 let global_reference e ctx id prefix =
-  reference_with_type e ctx id prefix (Core.global e.core id).Core.type_value
+  reference_with_type e ctx id prefix (Term.global e.core id).Term.type_value
 
 (* A lifted helper takes the section's parameters, then generalized
    arguments from its signature, then the local variables. *)
 let signature_reference e ctx id prefix arguments =
   let reference = fst (global_reference e ctx id prefix) in
   let applied =
-    List.fold_left (fun fn arg -> Core.App (fn, arg)) reference arguments
+    List.fold_left (fun fn arg -> Term.App (fn, arg)) reference arguments
   in
   let rec locals fn count =
     if count = 0 then fn
-    else locals (Core.App (fn, Core.Var (count - 1))) (count - 1)
+    else locals (Term.App (fn, Term.Var (count - 1))) (count - 1)
   in
   locals applied (ctx.Context.level - prefix)
 
@@ -324,7 +325,7 @@ let signature_reference e ctx id prefix arguments =
 let section_reference e ctx id prefix =
   match Ids.find_opt e.session.section_types id with
   | Some closed ->
-      reference_with_type e ctx id prefix (Core.eval e.core [] closed)
+      reference_with_type e ctx id prefix (Eval.eval e.core [] closed)
   | None -> global_reference e ctx id prefix
 
 let close_section e ctx ~prefix body =
@@ -339,20 +340,20 @@ let declared_section e ctx ~prefix contents =
   Scope.with_telescope contents
     (Some
        (close_section e ctx ~prefix
-          (Core.Sort (Core.Universe (Core.Def Core.level_zero)))))
+          (Term.Sort (Term.Universe (Term.Def Term.level_zero)))))
 
 let datatype_of e id =
-  match (Core.global e.core id).Core.definition with
-  | Core.Datatype info -> Some info
+  match (Term.global e.core id).Term.definition with
+  | Term.Datatype info -> Some info
   | _ -> None
 
 let record_origin e id =
-  match (Core.global e.core id).Core.definition with
-  | Core.Datatype { Core.record = true; Core.defined = true; _ } -> Some id
-  | Core.Function _ -> Ids.find_opt e.session.applied_records id
+  match (Term.global e.core id).Term.definition with
+  | Term.Datatype { Term.record = true; Term.defined = true; _ } -> Some id
+  | Term.Function _ -> Ids.find_opt e.session.applied_records id
   | _ -> None
 
 let constructor_of e id =
-  match (Core.global e.core id).Core.definition with
-  | Core.Constructor info -> info
-  | _ -> raise (Core.Internal "expected a constructor")
+  match (Term.global e.core id).Term.definition with
+  | Term.Constructor info -> info
+  | _ -> raise (Term.Internal "expected a constructor")

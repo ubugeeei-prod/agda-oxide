@@ -7,25 +7,25 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
   (* A postponed argument can determine the head of the left endpoint.
      Retry before abstracting occurrences into the helper telescope.
      Final checks for unresolved goals still belong to the declaration. *)
-  if Core.postponed e.Session.core <> [] then Metas.settle_pending ~defer:true e;
-  match Core.force e.core type_ with
-  | Core.VDef (id, spine) when id = equality -> (
+  if Term.postponed e.Session.core <> [] then Metas.settle_pending ~defer:true e;
+  match Eval.force e.core type_ with
+  | Term.VDef (id, spine) when id = equality -> (
       let spine = Session.arguments_of_spine e spine in
       let spine =
-        if (Core.datatype_info e.core equality).parameters = 2 then
-          Core.zero_level :: spine
+        if (Term.datatype_info e.core equality).parameters = 2 then
+          Term.zero_level :: spine
         else spine
       in
       match spine with
       | [ level; carrier; left; right ] ->
           let size = ctx.Context.level in
-          let reflexive = Core.convertible e.core size left right in
+          let reflexive = Unify.convertible e.core size left right in
           let item =
             if reflexive then
               (* A reflexive rewrite matches the proof directly, so it still
                  requires K if the equality cannot be eliminated without it. *)
               {
-                Abstraction.item_binder = Core.explicit "w";
+                Abstraction.item_binder = Term.explicit "w";
                 Abstraction.item_term = term;
                 Abstraction.item_value = Session.eval e ctx term;
                 Abstraction.item_type = type_;
@@ -33,22 +33,22 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
               }
             else
               {
-                Abstraction.item_binder = Core.explicit "w";
-                Abstraction.item_term = Core.quote e.core size left;
+                Abstraction.item_binder = Term.explicit "w";
+                Abstraction.item_term = Eval.quote e.core size left;
                 Abstraction.item_value = left;
                 Abstraction.item_type = carrier;
                 Abstraction.item_equation =
                   Abstraction.Rewrite_equation
                     ( term,
-                      Core.quote e.core size level,
-                      Core.quote e.core size right );
+                      Eval.quote e.core size level,
+                      Eval.quote e.core size right );
               }
           in
           let inline_count = if reflexive then 1 else 0 in
           let rec returned_capture (expr : Parse.expr) =
             match expr.form with
             | Parse.Paren inner ->
-                Core.tick e.core;
+                Term.tick e.core;
                 returned_capture inner
             | Parse.Ident when expr.first = expr.last ->
                 let name = Session.text e expr.first in
@@ -78,7 +78,7 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
               let refl =
                 match Session.builtin e "REFL" with
                 | Some refl -> refl
-                | None -> raise (Core.Internal "REFL builtin")
+                | None -> raise (Term.Internal "REFL builtin")
               in
               let proof_slot =
                 if reflexive then value_slots.(0) else equation_slots.(0)
@@ -109,7 +109,7 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
                   Session.trailing = Session.As_written;
                 };
               ])
-      | _ -> raise (Core.Internal "equality arguments"))
+      | _ -> raise (Term.Internal "equality arguments"))
   | other ->
       Session.fail e token
         ("rewrite needs a proof of an equation, but this has type "
@@ -119,18 +119,18 @@ let infer_with_expression e ctx expr =
   let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
   let core = e.Session.core in
   let rec returns_datatype level = function
-    | Core.VPi (binder, _, closure) when binder.Core.visibility <> Core.Explicit
+    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
       ->
-        Core.tick core;
+        Term.tick core;
         returns_datatype (level + 1)
-          (Core.force core
-             (Core.instantiate core closure (Core.VRigid (level, []))))
-    | Core.VDef (id, _) -> Option.is_some (Session.datatype_of e id)
+          (Eval.force core
+             (Eval.instantiate core closure (Term.VRigid (level, []))))
+    | Term.VDef (id, _) -> Option.is_some (Session.datatype_of e id)
     | _ -> false
   in
-  match Core.force core type_ with
-  | Core.VPi (binder, _, _) as hidden
-    when binder.Core.visibility <> Core.Explicit ->
+  match Eval.force core type_ with
+  | Term.VPi (binder, _, _) as hidden
+    when binder.Term.visibility <> Term.Explicit ->
       (* Agda's inferExprForWith inserts hidden arguments only for an
          eventual data or record result. A branch can use a function
          scrutinee at several different hidden arguments. *)
@@ -142,7 +142,7 @@ let infer_with_expression e ctx expr =
 let with_item e ctx ~prefix (with_ : Parse.with_expr) =
   let visibility, irrelevant, expr = Patterns.with_argument with_.expression in
   if
-    (irrelevant || visibility <> Core.Explicit)
+    (irrelevant || visibility <> Term.Explicit)
     && (with_.binder <> None || with_.inversion <> None)
   then
     Session.unsupported e expr.first
@@ -159,38 +159,38 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
   (* As for rewrite, settle blocked implicit arguments before the
      abstraction compares this scrutinee with occurrences in later
      types. Fresh goals are still checked at the declaration boundary. *)
-  if Core.postponed e.core <> [] then Metas.settle_pending ~defer:true e;
+  if Term.postponed e.core <> [] then Metas.settle_pending ~defer:true e;
   let equation =
     match with_.binder with
     | None -> Abstraction.Plain
     | Some binder -> (
         let equality = Abstraction.equality_type e binder in
-        match Option.map (Core.force e.core) (Session.type_of e ctx type_) with
-        | Some (Core.VSort (Core.VUniverse level)) ->
+        match Option.map (Eval.force e.core) (Session.type_of e ctx type_) with
+        | Some (Term.VSort (Term.VUniverse level)) ->
             if
-              (Core.datatype_info e.core equality).parameters = 2
+              (Term.datatype_info e.core equality).parameters = 2
               && not
-                   (Core.convertible e.core ctx.Context.level level
-                      Core.zero_level)
+                   (Unify.convertible e.core ctx.Context.level level
+                      Term.zero_level)
             then
               Session.fail e expr.first
                 "this equality requires a carrier in Set";
             Abstraction.Bound_equation
-              (binder, Core.quote e.core ctx.Context.level level)
+              (binder, Eval.quote e.core ctx.Context.level level)
         | _ ->
             Session.fail e expr.first
               "cannot determine the universe of this with-expression")
   in
   let value = Session.eval e ctx term in
   (if prefix <> 0 then
-     match Core.force e.core value with
-     | Core.VRigid (slot, []) when slot < prefix ->
+     match Eval.force e.core value with
+     | Term.VRigid (slot, []) when slot < prefix ->
          Session.fail e expr.first
            "cannot with on a variable bound outside this definition"
      | _ -> ());
   {
     Abstraction.item_binder =
-      { (Core.explicit "w") with Core.visibility; Core.irrelevant };
+      { (Term.explicit "w") with Term.visibility; Term.irrelevant };
     Abstraction.item_term = term;
     Abstraction.item_value = value;
     Abstraction.item_type = type_;
@@ -198,7 +198,7 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
   }
 
 let rec inline_names e names pattern =
-  Core.tick e.Session.core;
+  Term.tick e.Session.core;
   match pattern with
   | Session.P_var (name, token) -> (name, token) :: names
   | Session.P_as (name, token, pattern) ->
@@ -212,14 +212,14 @@ let rec inline_names e names pattern =
       names
 
 let closed_head core value =
-  match Core.force core value with Core.VDef (_, []) -> true | _ -> false
+  match Eval.force core value with Term.VDef (_, []) -> true | _ -> false
 
-let visible (binder : Core.binder) =
-  binder.visibility = Core.Explicit && not (binder.erased || binder.irrelevant)
+let visible (binder : Term.binder) =
+  binder.visibility = Term.Explicit && not (binder.erased || binder.irrelevant)
 
 let tag_pattern id child =
   let ordinary (arg : Session.arg_pattern) =
-    arg.visibility = Core.Explicit && arg.argument = None
+    arg.visibility = Term.Explicit && arg.argument = None
   in
   match child.Session.with_patterns with
   | [ Session.P_con ([ head ], [ first; second ], _) ]
@@ -236,18 +236,18 @@ let project_first e pair id args fst =
   let core = e.Session.core in
   let fields =
     List.fold_left (Session.instantiate_pi e)
-      (Core.global core id).Core.type_value
+      (Term.global core id).Term.type_value
       (Session.arguments_of_spine e args)
   in
   match
-    (Core.force core pair.Abstraction.item_value, Core.force core fields)
+    (Eval.force core pair.Abstraction.item_value, Eval.force core fields)
   with
-  | Core.VCon (ctor, [ _; _ ]), Core.VPi (binder, carrier, body)
+  | Term.VCon (ctor, [ _; _ ]), Term.VPi (binder, carrier, body)
     when ctor = id && visible binder && closed_head core carrier -> (
-      let value = Core.project core pair.item_value 0 fst in
-      match Core.force core (Core.instantiate core body value) with
-      | Core.VPi (second, _, _) when visible second ->
-          let term = Core.Proj (pair.item_term, 0, fst) in
+      let value = Eval.project core pair.item_value 0 fst in
+      match Eval.force core (Eval.instantiate core body value) with
+      | Term.VPi (second, _, _) when visible second ->
+          let term = Term.Proj (pair.item_term, 0, fst) in
           Some
             {
               pair with
@@ -272,10 +272,10 @@ let project_tag e (p : Session.problem) ctx children items =
     when pair.Abstraction.item_equation = Abstraction.Plain
          && visible pair.item_binder && p.boundaries = [] && children <> []
          && Options.cubical e.options <> `None -> (
-      match Core.force e.core pair.item_type with
-      | Core.VDef (sigma, ([ _; _; _; _ ] as args))
+      match Eval.force e.core pair.item_type with
+      | Term.VDef (sigma, ([ _; _; _; _ ] as args))
         when Session.builtin e "SIGMA" = Some sigma -> (
-          let data = Core.datatype_info e.core sigma in
+          let data = Term.datatype_info e.core sigma in
           match (data.constructors, data.projections) with
           | [| id |], [| fst; _ |]
             when data.eta && data.record && data.defined
@@ -346,13 +346,13 @@ let with_ e p ctx (rhs : Session.rhs) =
           List.iteri
             (fun index name ->
               let level = ctx.level - 1 - index in
-              Core.tick e.Session.core;
+              Term.tick e.Session.core;
               if
                 level >= p.flexible && name <> ""
                 && not
                      (List.exists
                         (fun (binding : Session.binding) ->
-                          Core.tick e.core;
+                          Term.tick e.core;
                           String.equal binding.Session.name name)
                         inherited)
               then
@@ -412,7 +412,7 @@ let with_ e p ctx (rhs : Session.rhs) =
                 @ List.map
                     (fun pattern ->
                       {
-                        Session.visibility = Core.Explicit;
+                        Session.visibility = Term.Explicit;
                         Session.argument = None;
                         Session.pattern;
                         Session.origin = child.token;
@@ -455,7 +455,7 @@ let with_ e p ctx (rhs : Session.rhs) =
                          (pattern.pattern, argument.exposed_slot))
                       exposed rest
                 | argument :: exposed, _
-                  when argument.Session.exposed_visibility <> Core.Explicit ->
+                  when argument.Session.exposed_visibility <> Term.Explicit ->
                     align row exposed patterns
                 | _ :: _, [] ->
                     Session.fail e child.token

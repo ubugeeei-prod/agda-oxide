@@ -58,7 +58,7 @@ let module_alias e ctx token ~opened ~name ~params ~(target : Parse.expr)
         | _ ->
             (* The arguments of [M] may refer to this alias's own
                parameters, which its members take first. *)
-            let mark = Core.meta_count e.core in
+            let mark = Term.meta_count e.core in
             let scope = e.scope and exports = e.exports in
             let declared = e.declared in
             let inner =
@@ -177,7 +177,7 @@ let export_clause_module e ~outer original token contents =
     let positions = ref (List.init outer (fun slot -> (slot, slot))) in
     let rename value =
       try
-        Core.rename e.Session.core (-1) !selected.Context.level original.level
+        Rename.rename e.Session.core (-1) !selected.Context.level original.level
           !positions value
       with Exit ->
         Session.unsupported e token
@@ -197,34 +197,34 @@ let export_clause_module e ~outer original token contents =
         let binder = Context.slot_binder original slot in
         let current = !selected in
         let type_ =
-          Core.eval e.core current.Context.env
+          Eval.eval e.core current.Context.env
             (rename (Context.slot_type original slot))
         in
         (* This telescope becomes the public signature of the helper.
            Keep the same family calls as in the refined slot types. *)
         selected :=
-          Context.bind ~quote:Core.quote_signature e.core current
-            binder.Core.name binder type_;
+          Context.bind ~quote:Eval.quote_signature e.core current
+            binder.Term.name binder type_;
         positions := (slot, current.level) :: !positions)
     in
     let rec visit = function
       | [] -> ()
       | value :: rest -> (
-          let value = Core.force_operand e.Session.core value in
-          Core.tick e.core;
+          let value = Eval.force_operand e.Session.core value in
+          Term.tick e.core;
           match value with
-          | Core.VRigid (slot, []) ->
+          | Term.VRigid (slot, []) ->
               bind_slot slot;
               visit rest
-          | Core.VCon (_, fields) -> visit (List.rev_append fields rest)
+          | Term.VCon (_, fields) -> visit (List.rev_append fields rest)
           | _ -> visit rest)
     in
     for slot = outer to original.level - 1 do
-      Core.tick e.core;
+      Term.tick e.core;
       if Context.slot_bound original slot then bind_slot slot
       else
         match Context.slot_value e.Session.core original slot with
-        | Core.VCon (_, fields) -> visit (List.rev fields)
+        | Term.VCon (_, fields) -> visit (List.rev fields)
         | _ -> ()
     done;
     let selected = !selected in
@@ -233,14 +233,14 @@ let export_clause_module e ~outer original token contents =
           rename (Context.slot_value e.Session.core original (outer + offset)))
     in
     let rec wrap count body =
-      if count = 0 then body else wrap (count - 1) (Core.Bind body)
+      if count = 0 then body else wrap (count - 1) (Term.Bind body)
     in
     let rec entity = function
       | Session.Global ({ id; prefix; parameters; reexported = false } as entry)
         when prefix = original.level ->
-          let original = Core.global e.core id in
-          (match original.Core.definition with
-          | Core.Function _ -> ()
+          let original = Term.global e.core id in
+          (match original.Term.definition with
+          | Term.Function _ -> ()
           | _ ->
               Session.unsupported e token
                 "a named where module exporting a non-function declaration \
@@ -249,21 +249,21 @@ let export_clause_module e ~outer original token contents =
           let body, type_ =
             List.fold_left
               (fun (head, type_) argument ->
-                ( Core.App (head, argument),
+                ( Term.App (head, argument),
                   Session.instantiate_pi e type_
                     (Session.eval e selected argument) ))
               (head, type_) arguments
           in
           let type_ = Context.close selected (Session.quote e selected type_) in
           let wrapper =
-            Core.add_global e.core ~name:original.name ~type_
-              ~type_value:(Core.eval e.core [] type_)
-              (Core.Function
+            Term.add_global e.core ~name:original.name ~type_
+              ~type_value:(Eval.eval e.core [] type_)
+              (Term.Function
                  {
-                   Core.tree =
-                     Some (wrap selected.Context.level (Core.Body body));
-                   Core.constant = None;
-                   Core.builtin = None;
+                   Term.tree =
+                     Some (wrap selected.Context.level (Term.Body body));
+                   Term.constant = None;
+                   Term.builtin = None;
                  })
           in
           Session.Global

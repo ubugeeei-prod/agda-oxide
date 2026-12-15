@@ -14,20 +14,20 @@ let bind_builtin e token builtin name =
     | Some m -> Resolutions.pragma_name m token name (Resolutions.Global id));
     Session.happened e (Interface.Bound (builtin, id))
   in
-  let set_zero = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
-  let arrow domain codomain = Core.Pi (Core.explicit "_", domain, codomain) in
+  let set_zero = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+  let arrow domain codomain = Term.Pi (Term.explicit "_", domain, codomain) in
   let has_type id expected =
-    Core.convertible core 0 (Core.global core id).Core.type_value
-      (Core.eval core [] expected)
+    Unify.convertible core 0 (Term.global core id).Term.type_value
+      (Eval.eval core [] expected)
   in
   let function_ kind =
     match Scope.find e.scope name with
     | Some { entity = Session.Global { id; _ }; _ } -> (
-        match (Core.global core id).Core.definition with
-        | Core.Function fn ->
+        match (Term.global core id).Term.definition with
+        | Term.Function fn ->
             Builtin_signatures.verify_builtin e token kind id;
             bind builtin id;
-            fn.Core.builtin <- Some kind
+            fn.Term.builtin <- Some kind
         | _ -> Session.fail e token "this builtin must be a defined function")
     | _ -> Session.fail e token ("not in scope: " ^ name)
   in
@@ -50,20 +50,20 @@ let bind_builtin e token builtin name =
      numbers of fields before giving them their roles. *)
   let data count =
     let id, info = datatype () in
-    if info.Core.record || Array.length info.constructors <> count then
+    if info.Term.record || Array.length info.constructors <> count then
       Session.fail e token
         (Printf.sprintf "%s needs exactly %s constructors" builtin
            (if count = 2 then "two" else string_of_int count));
     let constructors = Array.copy info.constructors in
     Array.stable_sort
       (fun left right ->
-        Int.compare (Session.constructor_of e left).Core.fields
-          (Session.constructor_of e right).Core.fields)
+        Int.compare (Session.constructor_of e left).Term.fields
+          (Session.constructor_of e right).Term.fields)
       constructors;
     (id, info, constructors)
   in
-  let closed (info : Core.datatype) id =
-    info.Core.parameters = 0 && info.indices = 0 && has_type id set_zero
+  let closed (info : Term.datatype) id =
+    info.Term.parameters = 0 && info.indices = 0 && has_type id set_zero
   in
   (* Agda's inductiveCheck inspects the reduced head of a type
      synonym. Keep the original name for INTEGER. Its representation
@@ -71,32 +71,32 @@ let bind_builtin e token builtin name =
   let integer_alias () =
     match Scope.find e.scope name with
     | Some { entity = Session.Global { id; prefix = 0; parameters = 0; _ }; _ }
-      when (match Core.global core id with
+      when (match Term.global core id with
            | {
-            Core.definition =
-              Core.Function { Core.tree = Some _; Core.builtin = None; _ };
-            Core.sealed = false;
+            Term.definition =
+              Term.Function { Term.tree = Some _; Term.builtin = None; _ };
+            Term.sealed = false;
             _;
            } ->
                true
            | _ -> false)
            && has_type id set_zero -> (
-        match Core.force core (Core.eval core [] (Core.Def id)) with
-        | Core.VDef (data, spine) when not (Core.global core data).Core.sealed
+        match Eval.force core (Eval.eval core [] (Term.Def id)) with
+        | Term.VDef (data, spine) when not (Term.global core data).Term.sealed
           -> (
             match Session.datatype_of e data with
             | Some
                 {
-                  Core.defined = true;
-                  Core.record = false;
-                  Core.constructors = [| _; _ |];
-                  Core.parameters;
-                  Core.indices;
+                  Term.defined = true;
+                  Term.record = false;
+                  Term.constructors = [| _; _ |];
+                  Term.parameters;
+                  Term.indices;
                   _;
                 }
               when List.compare_length_with spine (parameters + indices) = 0
                    && List.for_all
-                        (function Core.EApp _ -> true | Core.EProj _ -> false)
+                        (function Term.EApp _ -> true | Term.EProj _ -> false)
                         spine ->
                 Some id
             | _ -> None)
@@ -148,7 +148,7 @@ let bind_builtin e token builtin name =
   | "NATURAL" ->
       let id, info, constructors = data 2 in
       let zero = constructors.(0) and suc = constructors.(1) in
-      let nat = Core.Def id in
+      let nat = Term.Def id in
       if
         not (closed info id && has_type zero nat && has_type suc (arrow nat nat))
       then
@@ -157,15 +157,15 @@ let bind_builtin e token builtin name =
       bind "NATURAL" id;
       bind "ZERO" zero;
       bind "SUC" suc;
-      Core.bind_naturals core ~zero ~suc;
+      Term.bind_naturals core ~zero ~suc;
       Session.happened e (Interface.Naturals { zero; suc })
-  | "NATPLUS" -> function_ Core.Nat_plus
-  | "NATMINUS" -> function_ Core.Nat_minus
-  | "NATTIMES" -> function_ Core.Nat_times
-  | "NATEQUALS" -> function_ Core.Nat_equal
-  | "NATLESS" -> function_ Core.Nat_less
-  | "NATDIVSUCAUX" -> function_ Core.Nat_div_helper
-  | "NATMODSUCAUX" -> function_ Core.Nat_mod_helper
+  | "NATPLUS" -> function_ Term.Nat_plus
+  | "NATMINUS" -> function_ Term.Nat_minus
+  | "NATTIMES" -> function_ Term.Nat_times
+  | "NATEQUALS" -> function_ Term.Nat_equal
+  | "NATLESS" -> function_ Term.Nat_less
+  | "NATDIVSUCAUX" -> function_ Term.Nat_div_helper
+  | "NATMODSUCAUX" -> function_ Term.Nat_mod_helper
   | "INTEGER" -> (
       match integer_alias () with
       | Some id -> bind builtin id
@@ -177,13 +177,13 @@ let bind_builtin e token builtin name =
             | None -> Session.fail e token "INTEGER needs the NATURAL builtin"
           in
           if
-            info.Core.parameters <> 0 || info.indices <> 0 || info.record
+            info.Term.parameters <> 0 || info.indices <> 0 || info.record
             || Array.length info.constructors <> 2
             || (not (has_type id set_zero))
             || not
                  (Array.for_all
                     (fun constructor ->
-                      has_type constructor (arrow (Core.Def nat) (Core.Def id)))
+                      has_type constructor (arrow (Term.Def nat) (Term.Def id)))
                     info.constructors)
           then
             Session.fail e token "INTEGER needs two constructors from NATURAL";
@@ -191,7 +191,7 @@ let bind_builtin e token builtin name =
   | "INTEGERPOS" | "INTEGERNEGSUC" ->
       let id = constructor () in
       (match Session.builtin e "INTEGER" with
-      | Some integer when (Session.constructor_of e id).Core.datatype = integer
+      | Some integer when (Session.constructor_of e id).Term.datatype = integer
         ->
           ()
       | _ -> Session.fail e token (builtin ^ " needs a constructor of INTEGER"));
@@ -204,19 +204,19 @@ let bind_builtin e token builtin name =
       bind builtin id
   | "CHAR" | "STRING" | "WORD64" -> (
       let primitive =
-        if builtin = "WORD64" then Core.Word_type
+        if builtin = "WORD64" then Term.Word_type
         else
-          Core.Text_type
-            (if builtin = "CHAR" then Core.Character_type else Core.String_type)
+          Term.Text_type
+            (if builtin = "CHAR" then Term.Character_type else Term.String_type)
       in
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ } -> (
-          match Core.force core (Core.eval core [] (Core.Def id)) with
-          | Core.VDef (id, [])
-            when (Core.global core id).Core.definition
-                 = Core.Primitive primitive ->
+          match Eval.force core (Eval.eval core [] (Term.Def id)) with
+          | Term.VDef (id, [])
+            when (Term.global core id).Term.definition
+                 = Term.Primitive primitive ->
               bind builtin id
-          | _ when (Core.global core id).Core.definition = Core.Axiom ->
+          | _ when (Term.global core id).Term.definition = Term.Axiom ->
               if not (has_type id set_zero) then
                 Session.fail e token (builtin ^ " needs a postulate of type Set");
               bind builtin id
@@ -228,7 +228,7 @@ let bind_builtin e token builtin name =
         not
           (closed info id
           && Array.for_all
-               (fun constructor -> has_type constructor (Core.Def id))
+               (fun constructor -> has_type constructor (Term.Def id))
                constructors)
       then
         Session.fail e token
@@ -238,17 +238,17 @@ let bind_builtin e token builtin name =
       let id = constructor () in
       let other = if builtin = "TRUE" then "FALSE" else "TRUE" in
       (match Session.builtin e "BOOL" with
-      | Some bool when (Session.constructor_of e id).Core.datatype = bool -> ()
+      | Some bool when (Session.constructor_of e id).Term.datatype = bool -> ()
       | _ -> Session.fail e token (builtin ^ " needs a constructor of BOOL"));
       if Session.builtin e other = Some id then
         Session.fail e token "TRUE and FALSE need different constructors";
       bind builtin id;
       let value = builtin = "TRUE" in
-      Core.bind_boolean core ~value id;
+      Term.bind_boolean core ~value id;
       Session.happened e (Interface.Boolean { value; constructor = id })
   | "LIST" ->
       let id, info, constructors = data 2 in
-      let element = Core.Var 0 in
+      let element = Term.Var 0 in
       if
         not
           (Builtin_datatypes.element_container e id info constructors
@@ -268,7 +268,7 @@ let bind_builtin e token builtin name =
           (Builtin_datatypes.element_container e id info constructors
              [
                (fun applied -> applied 0);
-               (fun applied -> arrow (Core.Var 0) (applied 1));
+               (fun applied -> arrow (Term.Var 0) (applied 1));
              ])
       then
         Session.fail e token
@@ -277,10 +277,10 @@ let bind_builtin e token builtin name =
       bind builtin id
   | "UNIT" ->
       let id, info = datatype () in
-      (match info.Core.constructors with
+      (match info.Term.constructors with
       | [| unit |]
         when info.record && closed info id
-             && (Session.constructor_of e unit).Core.fields = 0 ->
+             && (Session.constructor_of e unit).Term.fields = 0 ->
           ()
       | _ ->
           Session.fail e token "UNIT needs a record type in Set with no fields");
@@ -288,32 +288,32 @@ let bind_builtin e token builtin name =
   | "SIGMA" ->
       let id, info = datatype () in
       let hidden name domain body =
-        Core.Pi
-          ( { (Core.explicit name) with Core.visibility = Core.Implicit },
+        Term.Pi
+          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
             domain,
             body )
       in
-      let level = Core.Def Core.level_type in
-      let set index = Core.Sort (Core.Universe (Core.Var index)) in
+      let level = Term.Def Term.level_type in
+      let set index = Term.Sort (Term.Universe (Term.Var index)) in
       let sigma_type =
         hidden "a" level
           (hidden "b" level
-             (Core.Pi
-                ( Core.explicit "A",
+             (Term.Pi
+                ( Term.explicit "A",
                   set 1,
-                  Core.Pi
-                    ( Core.explicit "B",
-                      arrow (Core.Var 0) (set 2),
-                      Core.Sort
-                        (Core.Universe
-                           (Core.App
-                              ( Core.App (Core.Def Core.level_max, Core.Var 3),
-                                Core.Var 2 ))) ) )))
+                  Term.Pi
+                    ( Term.explicit "B",
+                      arrow (Term.Var 0) (set 2),
+                      Term.Sort
+                        (Term.Universe
+                           (Term.App
+                              ( Term.App (Term.Def Term.level_max, Term.Var 3),
+                                Term.Var 2 ))) ) )))
       in
-      (match info.Core.constructors with
+      (match info.Term.constructors with
       | [| pair |]
         when info.record && info.parameters = 4 && info.indices = 0
-             && (Session.constructor_of e pair).Core.fields = 2
+             && (Session.constructor_of e pair).Term.fields = 2
              && has_type id sigma_type ->
           ()
       | _ ->
@@ -323,7 +323,7 @@ let bind_builtin e token builtin name =
       bind builtin id
   | "EQUALITY" -> (
       let id, info = datatype () in
-      if Array.length info.Core.constructors <> 1 then
+      if Array.length info.Term.constructors <> 1 then
         Session.fail e token
           "EQUALITY needs a datatype with exactly one constructor";
       match Builtin_datatypes.equality_problem e id info with
@@ -339,22 +339,22 @@ let bind_builtin e token builtin name =
          behaviour here: binding it only records which one it is. Agda
          checks the name against [Set → Set] after inserting its hidden
          arguments, so a level-polymorphic postulate is accepted too. *)
-      let set level = Core.Sort (Core.Universe level) in
+      let set level = Term.Sort (Term.Universe level) in
       let monomorphic =
-        Core.Pi
-          ( Core.explicit "_",
-            set (Core.Def Core.level_zero),
-            set (Core.Def Core.level_zero) )
+        Term.Pi
+          ( Term.explicit "_",
+            set (Term.Def Term.level_zero),
+            set (Term.Def Term.level_zero) )
       in
       let polymorphic =
-        Core.Pi
-          ( { (Core.explicit "a") with Core.visibility = Core.Implicit },
-            Core.Def Core.level_type,
-            Core.Pi (Core.explicit "_", set (Core.Var 0), set (Core.Var 1)) )
+        Term.Pi
+          ( { (Term.explicit "a") with Term.visibility = Term.Implicit },
+            Term.Def Term.level_type,
+            Term.Pi (Term.explicit "_", set (Term.Var 0), set (Term.Var 1)) )
       in
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ }
-        when (Core.global core id).Core.definition = Core.Axiom ->
+        when (Term.global core id).Term.definition = Term.Axiom ->
           if not (has_type id monomorphic || has_type id polymorphic) then
             Session.fail e token "IO needs a postulate of type Set → Set";
           bind builtin id
@@ -370,7 +370,7 @@ let bind_builtin e token builtin name =
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ } ->
           bind builtin id;
-          if builtin = "TRANSPPROOF" then core.Core.transp_proof <- true
+          if builtin = "TRANSPPROOF" then core.Term.transp_proof <- true
       | _ -> Session.fail e token ("not in scope: " ^ name))
   | "PATH" -> (
       (* Agda.Builtin.Cubical.Path, embedded verbatim, defines [_≡_] as
@@ -392,7 +392,7 @@ let bind_builtin e token builtin name =
         | Reflection_builtins.Wrapper _ -> 1
         | Reflection_builtins.Closed roles -> List.length roles
       in
-      if info.Core.record || Array.length info.constructors <> count then
+      if info.Term.record || Array.length info.constructors <> count then
         Session.fail e token
           (Printf.sprintf "%s needs a datatype with exactly %d constructors"
              builtin count);
@@ -406,7 +406,7 @@ let bind_builtin e token builtin name =
                Session.fail e token (builtin ^ " needs a closed datatype in Set");
              let arities =
                Array.to_list info.constructors
-               |> List.map (fun c -> (Session.constructor_of e c).Core.fields)
+               |> List.map (fun c -> (Session.constructor_of e c).Term.fields)
              in
              let expected =
                List.map (fun (_, fields) -> List.length fields) roles
@@ -429,7 +429,7 @@ let bind_builtin e token builtin name =
       match
         List.filter
           (fun id ->
-            Some (Session.constructor_of e id).Core.datatype
+            Some (Session.constructor_of e id).Term.datatype
             = Session.builtin e parent)
           candidates
       with
@@ -446,7 +446,7 @@ let bind_builtin e token builtin name =
                 info.fields <> List.length fields
                 || not
                      (has_type id
-                        (List.fold_right arrow fields (Core.Def info.datatype)))
+                        (List.fold_right arrow fields (Term.Def info.datatype)))
               then
                 Session.fail e token
                   (builtin ^ " needs its declared constructor type")
@@ -459,7 +459,7 @@ let bind_builtin e token builtin name =
   | "QNAME" | "AGDAMETA" | "FLOAT" -> (
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ }
-        when (Core.global core id).Core.definition = Core.Axiom
+        when (Term.global core id).Term.definition = Term.Axiom
              && has_type id set_zero ->
           bind builtin id
       | _ -> Session.fail e token (builtin ^ " needs a postulate of type Set"))
@@ -468,7 +468,7 @@ let bind_builtin e token builtin name =
          || List.mem builtin Reflection_builtins.reflection_operations -> (
       match Scope.find e.scope name with
       | Some { entity = Session.Global { id; _ }; _ }
-        when (Core.global core id).Core.definition = Core.Axiom ->
+        when (Term.global core id).Term.definition = Term.Axiom ->
           if
             not
               (has_type id

@@ -3,12 +3,12 @@ module Plan = struct
      that is already a term, or one that waits to be checked against the
      domain it was matched with. *)
   type operand =
-    | Ready of Core.term
-    | Waiting of Operators.argument * Core.value * bool * bool
+    | Ready of Term.term
+    | Waiting of Operators.argument * Term.value * bool * bool
         (** the domain, irrelevance, and erasure *)
-    | Constrained of Operators.argument * Core.value * Core.value
+    | Constrained of Operators.argument * Term.value * Term.value
         (** the domain and placeholder *)
-    | Erased_instance of int * Core.binder * Core.value * Core.term
+    | Erased_instance of int * Term.binder * Term.value * Term.term
         (** the call site, instance domain, and evidence metavariable *)
 
   type prepared_operands =
@@ -16,7 +16,7 @@ module Plan = struct
     | Prepared of {
         operand : operand @@ global;
         mutable delayed : bool;
-        mutable checked : Core.term or_null;
+        mutable checked : Term.term or_null;
         rest : prepared_operands;
       }
 
@@ -47,14 +47,14 @@ include Plan
    [v] takes a hidden argument first. The other arguments may settle
    that, so such a function waits for them. *)
 let rec unknown_domain (e : Session.state) level type_ =
-  match Core.force e.Session.core type_ with
-  | Core.VFlex _ -> true
-  | Core.VPi (binder, domain, closure) ->
-      if binder.Core.visibility = Core.Explicit then
-        match Core.force e.core domain with Core.VFlex _ -> true | _ -> false
+  match Eval.force e.Session.core type_ with
+  | Term.VFlex _ -> true
+  | Term.VPi (binder, domain, closure) ->
+      if binder.Term.visibility = Term.Explicit then
+        match Eval.force e.core domain with Term.VFlex _ -> true | _ -> false
       else
         unknown_domain e (level + 1)
-          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
   | _ -> false
 
 let rec written_function (expr : Parse.expr) =
@@ -72,14 +72,14 @@ let rec applied_lambda (expr : Parse.expr) =
   | _ -> false
 
 let rec unknown_result (e : Session.state) ~through_explicit level type_ =
-  match Core.force e.core type_ with
-  | Core.VFlex _ -> true
-  | Core.VPi (binder, _, closure) -> (
-      let result = Core.instantiate e.core closure (Core.VRigid (level, [])) in
-      if through_explicit || binder.Core.visibility <> Core.Explicit then
+  match Eval.force e.core type_ with
+  | Term.VFlex _ -> true
+  | Term.VPi (binder, _, closure) -> (
+      let result = Eval.instantiate e.core closure (Term.VRigid (level, [])) in
+      if through_explicit || binder.Term.visibility <> Term.Explicit then
         unknown_result e ~through_explicit (level + 1) result
       else
-        match Core.force e.core result with Core.VFlex _ -> true | _ -> false)
+        match Eval.force e.core result with Term.VFlex _ -> true | _ -> false)
   | _ -> false
 
 (* An absurd function needs its domain to be decidably empty. A
@@ -92,16 +92,16 @@ let rec absurd_function (expr : Parse.expr) =
   | _ -> false
 
 let rec has_meta = function
-  | Core.Meta _ -> true
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-  | Core.Sort
-      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+  | Term.Meta _ -> true
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       false
-  | Core.Lam (_, body) | Core.Proj (body, _, _) -> has_meta body
-  | Core.Pi (_, domain, body) | Core.App (domain, body) ->
+  | Term.Lam (_, body) | Term.Proj (body, _, _) -> has_meta body
+  | Term.Pi (_, domain, body) | Term.App (domain, body) ->
       has_meta domain || has_meta body
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       has_meta level
 
@@ -156,7 +156,7 @@ let rec needs_operand_type (e : Session.state) (ctx : Context.t)
     (atom : Parse.expr) =
   match atom.form with
   | Parse.Paren inner ->
-      Core.tick e.core;
+      Term.tick e.core;
       needs_operand_type e ctx inner
   | Parse.Raw_app (head :: _) -> overloaded_synonym (operand_entity e ctx head)
   | _ ->
@@ -169,7 +169,7 @@ let rec needs_operand_type (e : Session.state) (ctx : Context.t)
 let rec hidden_application (e : Session.state) (atom : Parse.expr) =
   match atom.form with
   | Parse.Paren inner ->
-      Core.tick e.core;
+      Term.tick e.core;
       hidden_application e inner
   | Parse.Lambda
       ( [
@@ -195,9 +195,9 @@ let rec hidden_application (e : Session.state) (atom : Parse.expr) =
 let needs_hidden_domain (e : Session.state) tree domain =
   match tree with
   | Mixfix.Leaf atom when hidden_application e atom -> (
-      match Core.force e.core domain with
-      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) -> (
-          match Core.force e.core input with Core.VFlex _ -> true | _ -> false)
+      match Eval.force e.core domain with
+      | Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) -> (
+          match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
       | _ -> false)
   | _ -> false
 
@@ -209,7 +209,7 @@ let returns_clauses (e : Session.state) = function
         match expr.form with
         | Parse.Lambda (_, body) -> clause_lambda body
         | Parse.Paren inner ->
-            Core.tick e.core;
+            Term.tick e.core;
             nested inner
         | _ -> false
       in
@@ -237,7 +237,7 @@ let rec operand_kind (e : Session.state) (ctx : Context.t) = function
     ->
       `Clauses
   | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
-      Core.tick e.core;
+      Term.tick e.core;
       operand_kind e ctx (Operators.tree_of e ctx inner)
   | _ -> `Other
 
@@ -246,33 +246,33 @@ let rec operand_kind (e : Session.state) (ctx : Context.t) = function
    implicit arguments, so they can refer to those binders. *)
 let delayed_base (e : Session.state) (ctx : Context.t) expected tree domain =
   let rec hidden_result = function
-    | Core.Pi (binder, _, body) ->
-        Core.tick e.core;
-        binder.Core.visibility = Core.Implicit
-        || (binder.visibility = Core.Explicit && hidden_result body)
+    | Term.Pi (binder, _, body) ->
+        Term.tick e.core;
+        binder.Term.visibility = Term.Implicit
+        || (binder.visibility = Term.Explicit && hidden_result body)
     | _ -> false
   in
   let rec base (atom : Parse.expr) =
     match atom.form with
     | Parse.Paren inner ->
-        Core.tick e.core;
+        Term.tick e.core;
         base inner
     | Parse.Raw_app (_ :: _ :: _) -> true
     | Parse.Ident -> (
         match operand_entity e ctx atom with
         | Some (Session.Global { id; _ }) -> (
-            match (Core.global e.core id).Core.type_ with
-            | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, _) -> true
+            match (Term.global e.core id).Term.type_ with
+            | Term.Pi ({ Term.visibility = Term.Implicit; _ }, _, _) -> true
             | _ -> false)
         | _ -> false)
     | _ -> false
   in
   match (domain, expected) with
-  | Core.VFlex _, Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, closure)
-    when Options.cubical e.options <> `None && hidden_result closure.Core.body
+  | Term.VFlex _, Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, closure)
+    when Options.cubical e.options <> `None && hidden_result closure.Term.body
     -> (
-      match Core.force e.core domain with
-      | Core.VFlex (_, _ :: _) -> (
+      match Eval.force e.core domain with
+      | Term.VFlex (_, _ :: _) -> (
           (* A partially applied base can still take implicit arguments.
              Nested eliminators need the outer motive for the same reason. *)
           match tree with
@@ -286,10 +286,10 @@ let delayed_base (e : Session.state) (ctx : Context.t) expected tree domain =
    inside the first operand. Check it before matching on an argument
    with a still unknown type in the body of [f]. *)
 let wrapped_function (e : Session.state) = function
-  | Core.VDef (_, Core.EApp payload :: _) -> (
-      match payload.Core.operand_raw with
-      | Core.VPi ({ visibility = Core.Explicit; _ }, input, _) -> (
-          match Core.force e.core input with Core.VFlex _ -> true | _ -> false)
+  | Term.VDef (_, Term.EApp payload :: _) -> (
+      match payload.Term.operand_raw with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, input, _) -> (
+          match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
       | _ -> false)
   | _ -> false
 
@@ -347,20 +347,20 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       written_function atom
       && (unknown_domain e ctx.level domain
          ||
-         match Core.force e.core domain with
-         | Core.VPi ({ Core.visibility = Core.Implicit; _ }, input, _) -> (
-             match Core.force e.core input with
-             | Core.VFlex _ -> true
+         match Eval.force e.core domain with
+         | Term.VPi ({ Term.visibility = Term.Implicit; _ }, input, _) -> (
+             match Eval.force e.core input with
+             | Term.VFlex _ -> true
              | _ -> false)
          | _ -> false)
       || (match domain with
-         | Core.VPi _ | Core.VFlex _ ->
+         | Term.VPi _ | Term.VFlex _ ->
              unknown_domain e ctx.level domain && needs_operand_type e ctx atom
          | _ -> false)
       || (applied_lambda atom
          &&
-         match Core.force e.core domain with
-         | Core.VPi _ -> unknown_domain e ctx.level domain
+         match Eval.force e.core domain with
+         | Term.VPi _ -> unknown_domain e ctx.level domain
          | _ -> false)
       || clause_lambda atom
          && (unknown_domain e ctx.level domain
@@ -392,8 +392,8 @@ let singleton_lambda (e : Session.state) (ctx : Context.t) = function
         false,
         false )
     when written_function atom -> (
-      match Core.force e.core domain with
-      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, input, _) ->
-          Core.eta_unit_type e.core ctx.level input
+      match Eval.force e.core domain with
+      | Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ->
+          Unify.eta_unit_type e.core ctx.level input
       | _ -> false)
   | _ -> false

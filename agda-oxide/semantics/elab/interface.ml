@@ -37,7 +37,7 @@ and 'scope event =
 type 'scope view = {
   builtins : (string, int) Hashtbl.t;
   instances : int list Ids.t;
-  mutable inference_marks : Core.Inference_ids.t;
+  mutable inference_marks : Term.Inference_ids.t;
   (* Global ids are dense. Nested imports allocate disjoint intervals
      inside the id range of the module being checked. *)
   mutable imported_ranges : (int * int) list;
@@ -67,7 +67,7 @@ let view () =
   {
     builtins = Hashtbl.create 16;
     instances = Ids.create 8;
-    inference_marks = Core.Inference_ids.of_list [];
+    inference_marks = Term.Inference_ids.of_list [];
     imported_ranges = [];
     rewrite_relations = [];
     rewrite_rules = [];
@@ -153,7 +153,7 @@ let rec apply : type scope. scope view -> scope event -> unit =
         (candidate
         :: Option.value (Ids.find_opt view.instances head) ~default:[])
   | Inference_mark id ->
-      view.inference_marks <- Core.Inference_ids.add id view.inference_marks
+      view.inference_marks <- Term.Inference_ids.add id view.inference_marks
   | Rewrite_relation id ->
       if not (List.mem id view.rewrite_relations) then
         view.rewrite_relations <- id :: view.rewrite_relations
@@ -192,7 +192,7 @@ let mark_for_inference core ~loaded view id =
   if
     List.exists
       (fun (first, limit) ->
-        Core.tick core;
+        Term.tick core;
         first <= id && id < limit)
       view.imported_ranges
   then apply view event

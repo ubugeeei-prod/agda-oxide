@@ -28,7 +28,7 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
         | Session.Check_forced owner
         | Session.Own_context (owner, _)
           when owner = normalized.owner ->
-            Core.Unreachable
+            Term.Unreachable
         | _ ->
             let patterns =
               match p.Session.rows with
@@ -38,7 +38,7 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
             cover_missing e normalized patterns)
     | row :: _ -> compile_normal ~before_index e normalized row
   in
-  List.fold_right (fun term tree -> Core.Bound (term, tree)) bounds tree
+  List.fold_right (fun term tree -> Term.Bound (term, tree)) bounds tree
 
 (* Upstream reports a missing case unless a type in its telescope, the
    trailing arguments included, has no constructor (decision 0615). *)
@@ -57,11 +57,11 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
         let exposed =
           {
             Session.exposed_slot = slot;
-            Session.exposed_visibility = binder.Core.visibility;
+            Session.exposed_visibility = binder.Term.visibility;
             Session.exposed_name = binder.name;
           }
         in
-        Core.Bind
+        Term.Bind
           (cover_missing e
              {
                p with
@@ -85,19 +85,19 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
           ^ String.concat " "
               (List.map (fun text -> "(" ^ text ^ ")") arguments))
       in
-      match Core.force e.core p.target with
-      | Core.VPi (binder, domain, closure) ->
+      match Eval.force e.core p.target with
+      | Term.VPi (binder, domain, closure) ->
           let rest =
             match patterns with
             | arg :: rest
               when Patterns.matches_argument binder arg.Session.visibility
                      arg.argument ->
                 rest
-            | _ when binder.Core.visibility <> Core.Explicit -> patterns
+            | _ when binder.Term.visibility <> Term.Explicit -> patterns
             | _ -> []
           in
           let target =
-            Core.instantiate e.core closure (Core.VRigid (p.ctx.level, []))
+            Eval.instantiate e.core closure (Term.VRigid (p.ctx.level, []))
           in
           bind_missing binder domain target rest
       | other -> (
@@ -105,7 +105,7 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
              telescope. A lambda on the right does not add a pattern. *)
           match patterns with
           | {
-              Session.visibility = Core.Explicit;
+              Session.visibility = Term.Explicit;
               Session.argument = None;
               Session.pattern = Session.P_var _ | Session.P_wild;
               Session.origin;
@@ -115,9 +115,9 @@ and cover_missing e p (patterns : Session.arg_pattern list) =
               match Session.path_type e other with
               | Some (_, family, _, _) when declared_path_argument e p ->
                   let target =
-                    Core.apply e.core family (Core.VRigid (p.ctx.level, []))
+                    Eval.apply e.core family (Term.VRigid (p.ctx.level, []))
                   in
-                  bind_missing (Core.explicit "")
+                  bind_missing (Term.explicit "")
                     (Session.interval_type e origin)
                     target rest
               | _ -> missing ())
@@ -134,8 +134,8 @@ and compile_normal ~before_index e p row =
              its body cannot bind them again with a hidden lambda. *)
           row.trailing = Session.As_written
           &&
-          match Core.force e.Session.core p.Session.target with
-          | Core.VPi (binder, _, _) -> binder.Core.visibility <> Core.Explicit
+          match Eval.force e.Session.core p.Session.target with
+          | Term.VPi (binder, _, _) -> binder.Term.visibility <> Term.Explicit
           | _ -> false
         in
         if needs_hidden then introduce ~compile e p row else finish e p row
@@ -151,7 +151,7 @@ and compile_normal ~before_index e p row =
       let pending () =
         row.rest <> []
         &&
-        match Core.force e.core p.target with Core.VPi _ -> true | _ -> false
+        match Eval.force e.core p.target with Term.VPi _ -> true | _ -> false
       in
       let rec attempt ~checked ~skipped first = function
         | [] when skipped ->
@@ -174,7 +174,7 @@ and compile_normal ~before_index e p row =
             | Some (token, message) ->
                 if pending () then introduce ~compile e p row
                 else raise (Stuck_split (token, message))
-            | None -> raise (Core.Internal "no split to attempt"))
+            | None -> raise (Term.Internal "no split to attempt"))
         | (pattern, slot) :: rest -> (
             let token, absurd =
               match pattern with
@@ -186,9 +186,9 @@ and compile_normal ~before_index e p row =
             in
             if absurd then absurd_shadowing e p.ctx row token;
             match
-              Core.force e.core (Context.slot_value e.Session.core p.ctx slot)
+              Eval.force e.core (Context.slot_value e.Session.core p.ctx slot)
             with
-            | Core.VRigid (variable, [])
+            | Term.VRigid (variable, [])
               when checked
                    && (match pattern with
                       | Session.P_con _ -> true
@@ -199,16 +199,16 @@ and compile_normal ~before_index e p row =
                 (* As upstream's [split'] without partial covering, leave
                    this variable for a later one. *)
                 attempt ~checked ~skipped:true first rest
-            | Core.VRigid (variable, []) -> (
+            | Term.VRigid (variable, []) -> (
                 match
                   match pattern with
                   | Session.P_literal _ ->
                       split_literal ~compile e p variable token
                   | Session.P_forced _ -> (
                       match
-                        Core.force e.core (Context.slot_type p.ctx variable)
+                        Eval.force e.core (Context.slot_type p.ctx variable)
                       with
-                      | Core.VDef (data, _) when Core.eta_record e.core data ->
+                      | Term.VDef (data, _) when Term.eta_record e.core data ->
                           split ~compile e p row variable false token
                       | _ ->
                           raise
@@ -225,12 +225,12 @@ and compile_normal ~before_index e p row =
                     attempt ~checked ~skipped
                       (if first = None then Some (token, message) else first)
                       rest)
-            | Core.VLit literal
+            | Term.VLit literal
               when match pattern with Session.P_literal _ -> true | _ -> false
               ->
                 compile e
                   { p with Session.rows = select_literal e p slot literal }
-            | Core.VDef _ when absurd && erased_field e p slot -> (
+            | Term.VDef _ when absurd && erased_field e p slot -> (
                 (* An irrelevant constructor field has no variable to split,
                    but an absurd pattern only needs its type to be empty.
                    Another split may still refine that type. *)
@@ -269,7 +269,7 @@ and blocks_later e (row : Session.row) rest =
      when it is the only one left, every pattern is tried again. *)
   List.exists
     (fun (pattern, _) ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       constrains pattern)
     rest
   || List.exists
@@ -298,7 +298,7 @@ and precomputed_cover e p variable =
         match
           List.find_map
             (fun (pattern, slot) ->
-              Core.tick e.Session.core;
+              Term.tick e.Session.core;
               if owns slot then constructors pattern else None)
             row.Session.active
         with
@@ -313,7 +313,7 @@ and precomputed_cover e p variable =
       | Some (_, cases) ->
           Array.for_all
             (fun (constructor, _, outcome) ->
-              Core.tick e.core;
+              Term.tick e.core;
               List.mem constructor used
               ||
               match outcome with
@@ -336,11 +336,11 @@ and precomputed_cover e p variable =
 and empty_telescope e (p : Session.problem) =
   Option.is_some (empty_argument e p)
   ||
-  match Core.force e.Session.core p.Session.target with
-  | Core.VPi (binder, domain, closure) ->
+  match Eval.force e.Session.core p.Session.target with
+  | Term.VPi (binder, domain, closure) ->
       let slot = p.ctx.level in
       let ctx = Session.bind e p.ctx "" binder domain in
-      let target = Core.instantiate e.core closure (Core.VRigid (slot, [])) in
+      let target = Eval.instantiate e.core closure (Term.VRigid (slot, [])) in
       empty_telescope e { p with Session.ctx; Session.target }
   | _ -> false
 
@@ -379,7 +379,7 @@ let check_forced e (p : Session.problem) (row : Session.row) =
    be aligned, assume that it can. *)
 let may_refine e (earlier : Session.row) (later : Session.row) =
   let rec pattern earlier later =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match (earlier, later) with
     | Session.P_as (_, _, earlier), _ -> pattern earlier later
     | _, Session.P_as (_, _, later) -> pattern earlier later
@@ -451,7 +451,7 @@ let own_contexts e (p : Session.problem) =
          without the trail: instance search only keeps what it found for
          termination when no trial can undo it. *)
       let core = e.core in
-      let outer_trail = core.Core.solution_trail in
+      let outer_trail = core.Term.solution_trail in
       let count = core.meta_count and solved = core.solved in
       let postponed = core.postponed
       and depth = core.depth
@@ -484,11 +484,11 @@ let own_contexts e (p : Session.problem) =
         if not own.own_reached then (
           List.iter
             (fun (meta, previous) ->
-              core.metas.(meta).Core.solution <- previous)
+              core.metas.(meta).Term.solution <- previous)
             (Option.value core.solution_trail ~default:[]);
           if core.meta_count > count then
             Array.fill core.metas count (core.meta_count - count)
-              (Core.dummy_meta ());
+              (Term.dummy_meta ());
           core.meta_count <- count;
           core.solved <- solved;
           core.postponed <- postponed;
@@ -521,8 +521,8 @@ let own_contexts e (p : Session.problem) =
                 }
           | None -> None)
       | exception
-          ( Session.Error _ | Stuck_split _ | Undecided_split _ | Core.Mismatch
-          | Core.Internal _ )
+          ( Session.Error _ | Stuck_split _ | Undecided_split _ | Term.Mismatch
+          | Term.Internal _ )
         when not own.own_reached ->
           restore ();
           None

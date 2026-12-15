@@ -24,12 +24,12 @@ val reflection_roles : (string * (string * reflection_field list option)) list
 val reflection_operations : string list
 
 val reflection_container :
-  Session.state -> int -> string -> int -> Core.datatype -> string -> unit
+  Session.state -> int -> string -> int -> Term.datatype -> string -> unit
 
 val reflection_field :
-  Session.state -> int -> string -> reflection_field -> Core.term
+  Session.state -> int -> string -> reflection_field -> Term.term
 
-val reflection_operation : Session.state -> int -> string -> Core.term
+val reflection_operation : Session.state -> int -> string -> Term.term
 
 include module type of Builtin_bindings
 

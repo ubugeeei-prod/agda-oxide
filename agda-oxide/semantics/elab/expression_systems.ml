@@ -5,22 +5,22 @@ let rec path_boundary e ctx token family body x y =
     (fun (name, expected) ->
       let endpoint =
         match Session.builtin e name with
-        | Some id -> Core.VDef (id, [])
+        | Some id -> Term.VDef (id, [])
         | None -> Session.fail e token ("a path needs the " ^ name ^ " builtin")
       in
       let actual =
-        Core.eval e.Session.core
-          ({ Core.operand_raw = endpoint } :: ctx.Context.env)
+        Eval.eval e.Session.core
+          ({ Term.operand_raw = endpoint } :: ctx.Context.env)
           body
       in
-      Core.set_origin e.core token;
-      try Core.equate e.core ctx.level actual expected
-      with Core.Mismatch ->
+      Term.set_origin e.core token;
+      try Unify.equate e.core ctx.level actual expected
+      with Term.Mismatch ->
         Session.fail e token
           (Printf.sprintf "%s != %s of type %s"
              (Session.show e ctx actual)
              (Session.show e ctx expected)
-             (Session.show e ctx (Core.apply e.core family endpoint))))
+             (Session.show e ctx (Eval.apply e.core family endpoint))))
     [ ("IZERO", x); ("IONE", y) ]
 
 (* Upstream's [checkPrimTrans]. [primTransp {ℓ} A φ] must be applied at
@@ -31,50 +31,50 @@ let rec path_boundary e ctx token family body x y =
 and check_kan_application e ctx token term =
   let rec spine term arguments =
     match term with
-    | Core.App (fn, argument) -> spine fn (argument :: arguments)
+    | Term.App (fn, argument) -> spine fn (argument :: arguments)
     | head -> (head, arguments)
   in
   match spine term [] with
-  | Core.Def id, arguments -> (
-      match (Core.global e.Session.core id).Core.definition with
-      | Core.Primitive (Core.Kan (Core.Glue equiv_fun, names)) -> (
+  | Term.Def id, arguments -> (
+      match (Term.global e.Session.core id).Term.definition with
+      | Term.Primitive (Term.Kan (Term.Glue equiv_fun, names)) -> (
           match arguments with
           | la :: lt :: type_ :: face :: family :: equiv :: side :: base :: _ ->
               glue_boundary e ctx token names face side base (fun at value ->
-                  Core.glue_image e.core equiv_fun (at la) (at lt) (at type_)
+                  Eval.glue_image e.core equiv_fun (at la) (at lt) (at type_)
                     (at family) (at equiv) value)
           | _ ->
               Session.fail e token
                 (Session.text e token ^ " must be fully applied"))
-      | Core.Primitive (Core.Kan (Core.Glue_universe transport, names)) -> (
+      | Term.Primitive (Term.Kan (Term.Glue_universe transport, names)) -> (
           match arguments with
           | level :: face :: family :: _ :: side :: base :: _ ->
               glue_boundary e ctx token names face side base (fun at value ->
-                  Core.transport_back e.core names transport (at level)
+                  Eval.transport_back e.core names transport (at level)
                     (at family) value)
           | _ ->
               Session.fail e token
                 (Session.text e token ^ " must be fully applied"))
-      | Core.Primitive (Core.Kan (Core.Transport, names)) -> (
+      | Term.Primitive (Term.Kan (Term.Transport, names)) -> (
           match arguments with
           | level :: family :: face :: _ ->
               transport_side_condition e ctx token names level family face
           | _ ->
               Session.fail e token
                 (Session.text e token ^ " must be fully applied"))
-      | Core.Primitive (Core.Kan (Core.Homogeneous_composition, names)) -> (
+      | Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)) -> (
           match arguments with
           | _ :: type_ :: face :: sides :: base :: _ ->
               composition_base_condition e ctx token names type_ face sides base
           | _ ->
               Session.fail e token
                 (Session.text e token ^ " must be fully applied"))
-      | Core.Primitive (Core.Kan (Core.Composition _, names)) -> (
+      | Term.Primitive (Term.Kan (Term.Composition _, names)) -> (
           (* Upstream's [checkPrimComp]: the same condition at [A i0]. *)
           match arguments with
           | _ :: family :: face :: sides :: base :: _ ->
               let type_ =
-                Core.App (family, Core.Def names.Core.endpoints.zero)
+                Term.App (family, Term.Def names.Term.endpoints.zero)
               in
               composition_base_condition e ctx token names type_ face sides base
           | _ ->
@@ -86,13 +86,13 @@ and check_kan_application e ctx token term =
 and glue_boundary e ctx token names face side base image =
   List.iter
     (fun restricted ->
-      let at term = Core.eval e.Session.core restricted.Context.env term in
-      let value = Core.apply e.core (at side) (Core.VDef (Core.erased, [])) in
+      let at term = Eval.eval e.Session.core restricted.Context.env term in
+      let value = Eval.apply e.core (at side) (Term.VDef (Term.erased, [])) in
       let back = image at value in
       let base = at base in
-      Core.set_origin e.core token;
-      try Core.equate e.core ctx.Context.level base back
-      with Core.Mismatch ->
+      Term.set_origin e.core token;
+      try Unify.equate e.core ctx.Context.level base back
+      with Term.Mismatch ->
         Session.fail e token
           (Printf.sprintf "%s != %s on the glue face"
              (Session.show e restricted base)
@@ -103,21 +103,21 @@ and transport_side_condition e ctx token names level family face =
   let core = e.Session.core in
   List.iter
     (fun restricted ->
-      let line = Core.eval core restricted.Context.env family in
-      let fresh = Core.VRigid (ctx.Context.level, []) in
-      let left = Core.apply core line fresh in
-      let right = Core.apply core line (endpoint names false) in
-      Core.set_origin core token;
-      try Core.equate core (ctx.level + 1) left right
-      with Core.Mismatch ->
+      let line = Eval.eval core restricted.Context.env family in
+      let fresh = Term.VRigid (ctx.Context.level, []) in
+      let left = Eval.apply core line fresh in
+      let right = Eval.apply core line (endpoint names false) in
+      Term.set_origin core token;
+      try Unify.equate core (ctx.level + 1) left right
+      with Term.Mismatch ->
         let inner =
-          Session.bind e restricted "i" (Core.explicit "i")
+          Session.bind e restricted "i" (Term.explicit "i")
             (Session.interval_type e token)
         in
         let sort =
-          Core.VSort
-            (Core.VUniverse
-               (Core.apply core (Core.eval core restricted.env level) fresh))
+          Term.VSort
+            (Term.VUniverse
+               (Eval.apply core (Eval.eval core restricted.env level) fresh))
         in
         Session.fail e token
           (Printf.sprintf "%s != %s of type %s"
@@ -132,16 +132,16 @@ and composition_base_condition e ctx token names type_ face sides base =
   let core = e.Session.core in
   List.iter
     (fun restricted ->
-      let at term = Core.eval core restricted.Context.env term in
+      let at term = Eval.eval core restricted.Context.env term in
       let side =
-        Core.apply core
-          (Core.apply core (at sides) (endpoint names false))
-          (Core.VDef (Core.erased, []))
+        Eval.apply core
+          (Eval.apply core (at sides) (endpoint names false))
+          (Term.VDef (Term.erased, []))
       in
       let base = at base in
-      Core.set_origin core token;
-      try Core.equate core ctx.Context.level base side
-      with Core.Mismatch ->
+      Term.set_origin core token;
+      try Unify.equate core ctx.Context.level base side
+      with Term.Mismatch ->
         Session.fail e token
           (Printf.sprintf "%s != %s of type %s"
              (Session.show e restricted base)
@@ -150,8 +150,8 @@ and composition_base_condition e ctx token names type_ face sides base =
     (face_contexts e ctx token names face)
 
 and endpoint names positive =
-  Core.VDef
-    ((if positive then names.Core.endpoints.one else names.endpoints.zero), [])
+  Term.VDef
+    ((if positive then names.Term.endpoints.one else names.endpoints.zero), [])
 
 (* A constructor pattern may refine an earlier slot with a term
    containing a later interval coordinate. Refresh from the first
@@ -160,12 +160,12 @@ and refine_face e (ctx : Session.ctx) slot value =
   let rec earliest lower level = function
     | [] -> lower
     | item :: rest ->
-        let item = Core.force_operand e.Session.core item in
-        Core.tick e.Session.core;
+        let item = Eval.force_operand e.Session.core item in
+        Term.tick e.Session.core;
         let lower =
           match item with
-          | Core.VRigid (i, []) when i <> slot -> lower
-          | Core.VDef (_, []) | Core.VCon (_, []) | Core.VLit _ -> lower
+          | Term.VRigid (i, []) when i <> slot -> lower
+          | Term.VDef (_, []) | Term.VCon (_, []) | Term.VLit _ -> lower
           | _ when level < lower && Session.mentions e ctx slot item -> level
           | _ -> lower
         in
@@ -183,21 +183,21 @@ and face_contexts e ctx token names face =
   (* The sides can be a postponed system. Its expected type now fixes
      the leading binder and checking its clauses determines the face. *)
   let formula = Session.eval e ctx face in
-  (match Core.force core formula with
-  | (Core.VFlex _ | Core.VBlocked _) when e.constructor_obligations <> [] ->
+  (match Eval.force core formula with
+  | (Term.VFlex _ | Term.VBlocked _) when e.constructor_obligations <> [] ->
       Metas.settle e;
       ignore (Metas.settle_constructors e)
   | _ -> ());
   let inspect atom =
-    match Core.force core atom with
-    | Core.VFlex _ | Core.VBlocked _ ->
+    match Eval.force core atom with
+    | Term.VFlex _ | Term.VBlocked _ ->
         Session.unsupported e token
           (Session.text e token ^ ": a formula that waits for a metavariable")
     | atom -> atom
   in
   List.filter_map
-    (fun clause -> Core.face_assignment core inspect clause)
-    (Core.interval_form core formula)
+    (fun clause -> Unify.face_assignment core inspect clause)
+    (Unify.interval_form core formula)
   |> List.map
        (List.fold_left
           (fun ctx (slot, positive) ->
@@ -236,10 +236,10 @@ and leading_variable e (clauses : Parse.lam_clause list) =
 and check_variable_then_system ~check e ctx (expr : Parse.expr) clauses expected
     =
   let name = Option.get (leading_variable e clauses) in
-  match Core.force e.Session.core expected with
-  | Core.VPi (binder, domain, closure)
-    when binder.Core.visibility = Core.Explicit ->
-      let binder = { binder with Core.name } in
+  match Eval.force e.Session.core expected with
+  | Term.VPi (binder, domain, closure)
+    when binder.Term.visibility = Term.Explicit ->
+      let binder = { binder with Term.name } in
       let inner =
         Session.bind e ctx (if name = "_" then "" else name) binder domain
       in
@@ -252,10 +252,10 @@ and check_variable_then_system ~check e ctx (expr : Parse.expr) clauses expected
       let body =
         check e inner
           { expr with form = Parse.Ext_lambda (None, rest) }
-          (Core.instantiate e.core closure
-             (Core.VRigid (ctx.Context.level, [])))
+          (Eval.instantiate e.core closure
+             (Term.VRigid (ctx.Context.level, [])))
       in
-      Core.Lam (binder, body)
+      Term.Lam (binder, body)
   | _ -> e.hooks.extended_lambda e ctx expr expected
 
 (* A clause of a system: only face constraints, such as [(i = i0) (j = i1)]. *)
@@ -296,12 +296,12 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
   in
   let interval = known "INTERVAL" in
   let binder, domain, face, closure =
-    match Core.force core expected with
-    | Core.VPi (binder, domain, closure)
-      when binder.Core.irrelevant && binder.visibility = Core.Explicit -> (
-        match Core.force core domain with
-        | Core.VDef (id, [ Core.EApp face ]) when id = is_one ->
-            let face = Core.force_operand e.Session.core face in
+    match Eval.force core expected with
+    | Term.VPi (binder, domain, closure)
+      when binder.Term.irrelevant && binder.visibility = Term.Explicit -> (
+        match Eval.force core domain with
+        | Term.VDef (id, [ Term.EApp face ]) when id = is_one ->
+            let face = Eval.force_operand e.Session.core face in
             (binder, domain, face, closure)
         | _ ->
             Session.fail e token
@@ -323,12 +323,12 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
           | _ -> -1
         in
         let value =
-          Session.eval e ctx (check e ctx endpoint (Core.VDef (interval, [])))
+          Session.eval e ctx (check e ctx endpoint (Term.VDef (interval, [])))
         in
         let positive =
-          match Core.force core value with
-          | Core.VDef (id, []) when id = one -> true
-          | Core.VDef (id, []) when id = zero -> false
+          match Eval.force core value with
+          | Term.VDef (id, []) when id = one -> true
+          | Term.VDef (id, []) when id = zero -> false
           | _ ->
               Session.unsupported e endpoint.first
                 "a face constraint whose endpoint is not i0 or i1"
@@ -336,23 +336,23 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
         if index < 0 then
           (* Setting a join to zero, for example, fixes both operands.
              A disjunction cannot describe a single clause context. *)
-          let term = check e ctx variable (Core.VDef (interval, [])) in
+          let term = check e ctx variable (Term.VDef (interval, [])) in
           let face =
             if positive then term
-            else Core.App (Core.Def (known "primINeg"), term)
+            else Term.App (Term.Def (known "primINeg"), term)
           in
           let refuse () =
             Session.unsupported e variable.first
               "a face constraint that is not a single conjunction of interval \
                variables"
           in
-          match Core.interval_form core (Session.eval e ctx face) with
+          match Unify.interval_form core (Session.eval e ctx face) with
           | [ (_ :: _ as atoms) ] ->
               List.map
                 (fun (atom, polarity) ->
-                  Core.tick core;
-                  match Core.force core atom with
-                  | Core.VRigid (slot, [])
+                  Term.tick core;
+                  match Eval.force core atom with
+                  | Term.VRigid (slot, [])
                     when slot >= 0 && slot < ctx.Context.level
                          && Context.slot_bound ctx slot ->
                       (slot, polarity)
@@ -366,33 +366,33 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
            occurrence of it sees the same endpoint. *)
           let coordinate =
             match
-              Core.force_operand e.Session.core (List.nth ctx.env index)
+              Eval.force_operand e.Session.core (List.nth ctx.env index)
             with
-            | Core.VRigid (level, [])
+            | Term.VRigid (level, [])
               when level >= 0 && level < slot
                    && Context.slot_bound ctx level
                    &&
                    match Context.slot_value e.Session.core ctx level with
-                   | Core.VRigid (actual, []) -> actual = level
+                   | Term.VRigid (actual, []) -> actual = level
                    | _ -> false ->
                 level
             | value -> (
-                match Core.force core value with
-                | Core.VRigid (level, []) when level = slot -> slot
+                match Eval.force core value with
+                | Term.VRigid (level, []) when level = slot -> slot
                 | _ ->
                     Session.unsupported e variable.first
                       "a face constraint on a variable that already has a value"
                 )
           in
-          (match Core.force core (Context.slot_type ctx slot) with
-          | Core.VDef (id, []) when id = interval -> ()
+          (match Eval.force core (Context.slot_type ctx slot) with
+          | Term.VDef (id, []) when id = interval -> ()
           | other ->
               Session.fail e variable.first
                 (Printf.sprintf "%s is not of type I, but of type %s"
                    (Session.text e variable.first)
                    (Session.show e ctx other)));
           [ (coordinate, positive) ]
-    | _ -> raise (Core.Internal "face constraint")
+    | _ -> raise (Term.Internal "face constraint")
   in
   (* A face as a sorted list of literals, or [None] when it is empty. *)
   let merge left right =
@@ -411,7 +411,7 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
     List.fold_left
       (fun ctx (slot, positive) ->
         refine_face e ctx slot
-          (Core.VDef ((if positive then one else zero), [])))
+          (Term.VDef ((if positive then one else zero), [])))
       ctx literals
   in
   let checked =
@@ -430,11 +430,11 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
           | Some body -> body
           | None ->
               (* Only a clause with an absurd pattern has no body. *)
-              raise (Core.Internal "a face clause without a body")
+              raise (Term.Internal "a face clause without a body")
         in
         let inner = restrict literals in
         let proof =
-          Core.instantiate core closure (Core.VDef (Core.erased, []))
+          Eval.instantiate core closure (Term.VDef (Term.erased, []))
         in
         let inner =
           Session.bind e inner "" binder (Session.refresh e inner domain)
@@ -443,31 +443,31 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
         (literals, term))
       clauses
   in
-  let variable slot = Core.Var (ctx.level - 1 - slot) in
+  let variable slot = Term.Var (ctx.level - 1 - slot) in
   let operation id left right =
-    Core.App (Core.App (Core.Def id, left), right)
+    Term.App (Term.App (Term.Def id, left), right)
   in
   let formula literals =
     match
       List.map
         (fun (slot, positive) ->
           if positive then variable slot
-          else Core.App (Core.Def (known "primINeg"), variable slot))
+          else Term.App (Term.Def (known "primINeg"), variable slot))
         literals
     with
     | first :: rest -> List.fold_left (operation (known "primIMin")) first rest
-    | [] -> raise (Core.Internal "empty face")
+    | [] -> raise (Term.Internal "empty face")
   in
   let faces = List.map (fun (literals, _) -> formula literals) checked in
   let join = known "primIMax" in
   let covered =
     match faces with
     | first :: rest -> List.fold_left (operation join) first rest
-    | [] -> raise (Core.Internal "empty system")
+    | [] -> raise (Term.Internal "empty system")
   in
-  (match Core.equate core ctx.level face (Session.eval e ctx covered) with
+  (match Unify.equate core ctx.level face (Session.eval e ctx covered) with
   | () -> ()
-  | exception Core.Mismatch ->
+  | exception Term.Mismatch ->
       Session.fail e token
         (Printf.sprintf "%s != %s of type I" (Session.show e ctx face)
            (Session.show_term e ctx covered)));
@@ -483,26 +483,26 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
             | Some both -> (
                 let shared = restrict both in
                 let at term =
-                  Core.eval core
-                    ({ Core.operand_raw = Core.VDef (Core.erased, []) }
+                  Eval.eval core
+                    ({ Term.operand_raw = Term.VDef (Term.erased, []) }
                     :: shared.Context.env)
                     term
                 in
                 let left = at term and right = at other in
-                Core.set_origin core token;
-                try Core.equate core ctx.level left right
-                with Core.Mismatch -> (
+                Term.set_origin core token;
+                try Unify.equate core ctx.level left right
+                with Term.Mismatch -> (
                   let type_ =
                     Session.refresh e shared
-                      (Core.instantiate core closure
-                         (Core.VDef (Core.erased, [])))
+                      (Eval.instantiate core closure
+                         (Term.VDef (Term.erased, [])))
                   in
                   try
-                    Core.equate_argument core
+                    Unify.equate_argument core
                       ~variable_type:(stack_ fun slot ->
                         Context.slot_type shared slot)
                       ctx.level type_ left right
-                  with Core.Mismatch ->
+                  with Term.Mismatch ->
                     Session.fail e token
                       (Printf.sprintf "%s != %s of type %s"
                          (Session.show e shared left)
@@ -512,35 +512,35 @@ and check_system ~check e ctx token (clauses : Parse.lam_clause list) expected =
         agree rest
   in
   agree checked;
-  let erased = Core.Def Core.erased in
+  let erased = Term.Def Term.erased in
   (* The kernel rechecks a postponed solution. Keep the result family
      of primPOr available for inferring its type in that check. *)
   let family =
     lazy
-      (Core.Lam
+      (Term.Lam
          ( binder,
-           Core.quote core (ctx.level + 1)
-             (Core.instantiate core closure (Core.VRigid (ctx.level, []))) ))
+           Eval.quote core (ctx.level + 1)
+             (Eval.instantiate core closure (Term.VRigid (ctx.level, []))) ))
   in
   let rec system = function
-    | [ ((_, term), _) ] -> Core.Lam (binder, term)
+    | [ ((_, term), _) ] -> Term.Lam (binder, term)
     | ((_, term), face) :: rest ->
         let others =
           match List.map snd rest with
           | first :: more -> List.fold_left (operation join) first more
-          | [] -> raise (Core.Internal "empty system")
+          | [] -> raise (Term.Internal "empty system")
         in
         List.fold_left
-          (fun fn argument -> Core.App (fn, argument))
-          (Core.Def (known "primPOr"))
+          (fun fn argument -> Term.App (fn, argument))
+          (Term.Def (known "primPOr"))
           [
             erased;
             face;
             others;
             Lazy.force family;
-            Core.Lam (binder, term);
+            Term.Lam (binder, term);
             system rest;
           ]
-    | [] -> raise (Core.Internal "empty system")
+    | [] -> raise (Term.Internal "empty system")
   in
   system (List.combine checked faces)

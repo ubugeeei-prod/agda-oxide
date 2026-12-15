@@ -16,24 +16,24 @@ let ( irrelevant_meta,
    how [λ x → B x] tells the level of [B]. [false] when nothing could be
    read. *)
 let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
-  match Core.force e.Session.core solution with
-  | Core.VLam _ as solution -> (
-      match Core.force e.core expected with
-      | Core.VPi (binder, domain, closure)
-        when binder.Core.irrelevant && e.core.faces.is_one >= 0
-             && Option.is_some (Core.is_one_type e.core domain)
+  match Eval.force e.Session.core solution with
+  | Term.VLam _ as solution -> (
+      match Eval.force e.core expected with
+      | Term.VPi (binder, domain, closure)
+        when binder.Term.irrelevant && e.core.faces.is_one >= 0
+             && Option.is_some (Unify.is_one_type e.core domain)
              && Option.is_some
                   (Session.path_type e
-                     (Core.instantiate e.core closure
-                        (Core.VDef (Core.erased, [])))) ->
+                     (Eval.instantiate e.core closure
+                        (Term.VDef (Term.erased, [])))) ->
           (* A solution taken from a subtype can be well typed only where
              its face holds. Specialize both the body and its expected
              type, just as conversion specializes partial elements. *)
-          let face = Option.get (Core.is_one_type e.core domain) in
-          let proof = Core.VDef (Core.erased, []) in
+          let face = Option.get (Unify.is_one_type e.core domain) in
+          let proof = Term.VDef (Term.erased, []) in
           let endpoints = e.core.faces.endpoints in
           let maps =
-            Option.value ~default:[ [] ] (Core.face_maps e.core face)
+            Option.value ~default:[ [] ] (Unify.face_maps e.core face)
           in
           List.fold_left
             (fun checked map ->
@@ -41,26 +41,26 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
                 List.fold_left
                   (fun ctx (slot, positive) ->
                     let point =
-                      if positive then endpoints.Core.one else endpoints.zero
+                      if positive then endpoints.Term.one else endpoints.zero
                     in
                     Session.refine e ctx ~flexible:slot slot
-                      (Core.VDef (point, [])))
+                      (Term.VDef (point, [])))
                   ctx map
               in
               conform e restricted token
                 (Session.refresh e restricted
-                   (Core.apply e.core solution proof))
+                   (Eval.apply e.core solution proof))
                 (Session.refresh e restricted
-                   (Core.instantiate e.core closure proof))
+                   (Eval.instantiate e.core closure proof))
               && checked)
             true maps
-      | Core.VPi (binder, domain, closure) ->
-          let variable = Core.VRigid (ctx.Context.level, []) in
+      | Term.VPi (binder, domain, closure) ->
+          let variable = Term.VRigid (ctx.Context.level, []) in
           conform e
             (Session.bind e ctx "" binder domain)
             token
-            (Core.apply e.core solution variable)
-            (Core.instantiate e.core closure variable)
+            (Eval.apply e.core solution variable)
+            (Eval.instantiate e.core closure variable)
       (* An inferred path lambda can fix omitted endpoints, even when its
          original equation only exposed a face of the surrounding square. *)
       | expected -> (
@@ -70,7 +70,7 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
               if ends.zero >= 0 && ends.one >= 0 then (
                 let check point endpoint =
                   Session.unify e ctx token
-                    (Core.apply e.core solution (Core.VDef (point, [])))
+                    (Eval.apply e.core solution (Term.VDef (point, [])))
                     endpoint
                 in
                 check ends.zero left;
@@ -90,10 +90,10 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
              infer. Close the unused placeholder without equating the
              domain's actual sort with a finite universe. *)
           (match (inferred, expected) with
-          | ( Core.VSort (Core.VOmega _),
-              Core.VSort (Core.VUniverse (Core.VFlex (meta, _) as level)) )
-            when unused_domain_sort && not (Core.meta_solved e.core meta) ->
-              Session.unify e ctx token level Core.zero_level
+          | ( Term.VSort (Term.VOmega _),
+              Term.VSort (Term.VUniverse (Term.VFlex (meta, _) as level)) )
+            when unused_domain_sort && not (Term.meta_solved e.core meta) ->
+              Session.unify e ctx token level Term.zero_level
           | _ ->
               if not (Sizes.size_sort e ctx inferred expected) then
                 if Options.cumulativity e.options then
@@ -111,33 +111,33 @@ let expand_eta e meta obligation =
   let ctx = obligation.Session.obligation_ctx in
   let token = obligation.obligation_token in
   let eta_record type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VDef (data, spine) -> (
+    match Eval.force e.Session.core type_ with
+    | Term.VDef (data, spine) -> (
         match Session.datatype_of e data with
         | Some
-            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+            ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
              info) ->
             Some (info, spine)
         | _ -> None)
     | _ -> None
   in
   (* The record's constructor applied to a fresh metavariable per field. *)
-  let record_value inner (info : Core.datatype) spine =
-    Core.tick e.core;
-    let constructor = info.Core.constructors.(0) in
+  let record_value inner (info : Term.datatype) spine =
+    Term.tick e.core;
+    let constructor = info.Term.constructors.(0) in
     let type_ =
       ref
         (List.fold_left (Session.instantiate_pi e)
-           (Core.global e.core constructor).Core.type_value
+           (Term.global e.core constructor).Term.type_value
            (Context.take info.parameters (Session.arguments_of_spine e spine)))
     in
-    let term = ref (Core.Con constructor) in
-    for _ = 1 to (Session.constructor_of e constructor).Core.fields do
-      match Core.force e.core !type_ with
-      | Core.VPi (binder, domain, closure) ->
+    let term = ref (Term.Con constructor) in
+    for _ = 1 to (Session.constructor_of e constructor).Term.fields do
+      match Eval.force e.core !type_ with
+      | Term.VPi (binder, domain, closure) ->
           let field =
             let erased =
-              binder.Core.erased
+              binder.Term.erased
               || obligation.obligation_mode = Session.Compile_time
             in
             if binder.irrelevant then
@@ -146,22 +146,22 @@ let expand_eta e meta obligation =
               Session.erased_position e erased (fun () ->
                   typed_meta e inner token domain)
           in
-          term := Core.App (!term, field);
-          type_ := Core.instantiate e.core closure (Session.eval e inner field)
-      | _ -> raise (Core.Internal "record constructor arity")
+          term := Term.App (!term, field);
+          type_ := Eval.instantiate e.core closure (Session.eval e inner field)
+      | _ -> raise (Term.Internal "record constructor arity")
     done;
     !term
   in
-  let first = Core.meta_count e.core in
+  let first = Term.meta_count e.core in
   (* The field metavariables stand in for [meta]: the declaration that owns
      [meta] owns them too. *)
   let equate solution =
-    let depth = Core.depth e.core in
+    let depth = Term.depth e.core in
     (try
-       Core.equate e.core ctx.Context.level obligation.obligation_meta
+       Unify.equate e.core ctx.Context.level obligation.obligation_meta
          (Session.eval e ctx solution)
-     with Core.Mismatch -> Core.restore_depth e.core depth);
-    Core.adopt_metas e.core ~first meta
+     with Term.Mismatch -> Term.restore_depth e.core depth);
+    Term.adopt_metas e.core ~first meta
   in
   (* A function into an eta record is a function to the constructor applied
      to fields that are functions of the same arguments. Upstream expands a
@@ -169,46 +169,46 @@ let expand_eta e meta obligation =
      it, as [?f x .π = t] does, so only such a metavariable is expanded. *)
   let projected () =
     List.exists
-      (fun (equation : Core.postponed) ->
-        Core.tick e.core;
+      (fun (equation : Term.postponed) ->
+        Term.tick e.core;
         let projects value =
-          match Core.force e.core value with
-          | Core.VFlex (found, spine) ->
+          match Eval.force e.core value with
+          | Term.VFlex (found, spine) ->
               Int.equal found meta
               && List.exists
-                   (function Core.EProj _ -> true | Core.EApp _ -> false)
+                   (function Term.EProj _ -> true | Term.EApp _ -> false)
                    spine
           | _ -> false
         in
-        projects equation.Core.left || projects equation.right)
-      (Core.postponed e.core)
+        projects equation.Term.left || projects equation.right)
+      (Term.postponed e.core)
   in
   let rec function_value inner binders type_ =
-    match Core.force e.core type_ with
-    | Core.VPi (binder, domain, closure) ->
-        let variable = Core.VRigid (inner.Context.level, []) in
+    match Eval.force e.core type_ with
+    | Term.VPi (binder, domain, closure) ->
+        let variable = Term.VRigid (inner.Context.level, []) in
         function_value
-          (Session.bind e inner binder.Core.name binder domain)
+          (Session.bind e inner binder.Term.name binder domain)
           (binder :: binders)
-          (Core.instantiate e.core closure variable)
+          (Eval.instantiate e.core closure variable)
     | result -> (
         match eta_record result with
         | Some (info, spine) ->
             let body = record_value inner info spine in
             Some
               (List.fold_left
-                 (fun body binder -> Core.Lam (binder, body))
+                 (fun body binder -> Term.Lam (binder, body))
                  body binders)
         | None -> None)
   in
   if not (Session.Ids.mem e.session.kept_types meta) then
-    match Core.force e.core obligation.obligation_type with
-    | Core.VDef _ as type_ -> (
+    match Eval.force e.core obligation.obligation_type with
+    | Term.VDef _ as type_ -> (
         match eta_record type_ with
         | Some (info, spine) -> equate (record_value ctx info spine)
         | None -> ())
-    | Core.VPi _ as type_ -> (
-        match Core.singleton_term e.core ctx.level type_ with
+    | Term.VPi _ as type_ -> (
+        match Unify.singleton_term e.core ctx.level type_ with
         | Some solution -> equate solution
         | None when projected () -> (
             match function_value ctx [] type_ with
@@ -231,9 +231,9 @@ let adopt_record_fields e ~covered obligation solution =
   let added = ref false in
   let known meta = Hashtbl.mem covered meta in
   let rec adopt value expected =
-    Core.tick e.Session.core;
-    match (Core.force e.core value, Core.force e.core expected) with
-    | Core.VFlex (meta, _), _ when not (known meta) ->
+    Term.tick e.Session.core;
+    match (Eval.force e.core value, Eval.force e.core expected) with
+    | Term.VFlex (meta, _), _ when not (known meta) ->
         let adopted =
           {
             obligation with
@@ -245,29 +245,29 @@ let adopt_record_fields e ~covered obligation solution =
         Hashtbl.replace covered meta adopted;
         e.obligations <- adopted :: e.obligations;
         added := true
-    | Core.VCon (constructor, fields), Core.VDef (data, spine)
-      when (Session.constructor_of e constructor).Core.datatype = data -> (
+    | Term.VCon (constructor, fields), Term.VDef (data, spine)
+      when (Session.constructor_of e constructor).Term.datatype = data -> (
         match Session.datatype_of e data with
         | Some
-            ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+            ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
              info) ->
             let type_ =
               ref
                 (List.fold_left (Session.instantiate_pi e)
-                   (Core.global e.core constructor).Core.type_value
-                   (Context.take info.Core.parameters
+                   (Term.global e.core constructor).Term.type_value
+                   (Context.take info.Term.parameters
                       (Session.arguments_of_spine e spine)))
             in
             List.iter
               (fun field ->
-                match Core.force e.core !type_ with
-                | Core.VPi (_, domain, closure) ->
+                match Eval.force e.core !type_ with
+                | Term.VPi (_, domain, closure) ->
                     adopt field domain;
-                    type_ := Core.instantiate e.core closure field
-                | _ -> raise (Core.Internal "record constructor arity"))
-              (Core.rev_values e.Session.core fields [])
+                    type_ := Eval.instantiate e.core closure field
+                | _ -> raise (Term.Internal "record constructor arity"))
+              (Eval.rev_values e.Session.core fields [])
         | _ -> ())
-    | Core.VFlex (meta, _), _ -> (
+    | Term.VFlex (meta, _), _ -> (
         (* A metavariable with an obligation already has a type, such as
            the [Set a] of a generalized [A]. That obligation may come from
            an enclosing context, as a generalized variable's comes from
@@ -279,13 +279,13 @@ let adopt_record_fields e ~covered obligation solution =
                <= obligation.Session.obligation_ctx.level
                &&
                let level = obligation.obligation_ctx.level in
-               Core.equal_terms
-                 (Core.quote e.core level value)
-                 (Core.quote e.core level other.obligation_meta) ->
+               Term.equal_terms
+                 (Eval.quote e.core level value)
+                 (Eval.quote e.core level other.obligation_meta) ->
             Session.unify e obligation.obligation_ctx
               obligation.obligation_token other.obligation_type expected
         | _ -> ())
-    | Core.VCon _, _ -> ()
+    | Term.VCon _, _ -> ()
     | _ ->
         (* A pattern variable stood for this part, so its type was never
            compared with the field's: that fixes levels such as the [l] of
@@ -294,8 +294,8 @@ let adopt_record_fields e ~covered obligation solution =
           (conform e obligation.obligation_ctx obligation.obligation_token value
              expected)
   in
-  (match Core.force e.core solution with
-  | Core.VCon _ -> adopt solution obligation.obligation_type
+  (match Eval.force e.core solution with
+  | Term.VCon _ -> adopt solution obligation.obligation_type
   | _ -> ());
   !added
 
@@ -303,56 +303,56 @@ let adopt_record_fields e ~covered obligation solution =
    Its type can become known later. For an empty eta record the unique
    constructor needs no new fields in the smaller context. *)
 let pruned_unit e original found type_ =
-  Core.meta_birth e.Session.core found = original
+  Term.meta_birth e.Session.core found = original
   && (not (Session.Ids.mem e.session.kept_types original))
   &&
-  match Core.force e.core type_ with
-  | Core.VDef (data, _) -> (
+  match Eval.force e.core type_ with
+  | Term.VDef (data, _) -> (
       match Session.datatype_of e data with
       | Some
           {
-            Core.record = true;
-            Core.defined = true;
-            Core.eta = true;
-            Core.constructors = [| id |];
+            Term.record = true;
+            Term.defined = true;
+            Term.eta = true;
+            Term.constructors = [| id |];
             _;
           } ->
-          (Session.constructor_of e id).Core.fields = 0
+          (Session.constructor_of e id).Term.fields = 0
       | _ -> false)
   | _ -> false
 
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =
-  if e.Session.core.operand_capture = None && not (Core.rewriting_active e.core)
+  if e.Session.core.operand_capture = None && not (Eval.rewriting_active e.core)
   then
-    Core.readback_has_meta e.core level
+    Eval.readback_has_meta e.core level
       (fun id -> not (Session.Ids.mem e.session.kept_types id))
       solution
-  else Session.term_has_meta e (Core.quote e.core level solution)
+  else Session.term_has_meta e (Eval.quote e.core level solution)
 
 let settle e =
   let progress = ref true in
   while !progress do
     let adopted = ref false in
-    let solved = Core.solved_count e.Session.core in
+    let solved = Term.solved_count e.Session.core in
     let pending = List.rev e.obligations in
     (* The unsolved metavariables that an obligation already covers. *)
     let covered = Hashtbl.create 16 in
     List.iter
       (fun obligation ->
-        match Core.force e.core obligation.Session.obligation_meta with
-        | Core.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
+        match Eval.force e.core obligation.Session.obligation_meta with
+        | Term.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
         | _ -> ())
       pending;
     e.obligations <- [];
     List.iter
       (fun obligation ->
         match
-          ( Core.force e.core obligation.Session.obligation_meta,
+          ( Eval.force e.core obligation.Session.obligation_meta,
             obligation.obligation_meta )
         with
-        | Core.VFlex (found, _), Core.VFlex (original, _)
+        | Term.VFlex (found, _), Term.VFlex (original, _)
           when Int.equal found original
                || pruned_unit e original found obligation.obligation_type ->
             expand_eta e found obligation;
@@ -370,16 +370,16 @@ let settle e =
               && Options.cubical e.options <> `None
               &&
               match
-                (Core.force e.core solution, obligation.obligation_type)
+                (Eval.force e.core solution, obligation.obligation_type)
               with
-              | Core.VDef (id, []), Core.VSort (Core.VUniverse level)
-                when (Core.global e.core id).Core.definition
-                     = Core.Primitive Core.Interval_type -> (
+              | Term.VDef (id, []), Term.VSort (Term.VUniverse level)
+                when (Term.global e.core id).Term.definition
+                     = Term.Primitive Term.Interval_type -> (
                   try
-                    Core.equate e.core obligation.obligation_ctx.level level
-                      Core.zero_level;
+                    Unify.equate e.core obligation.obligation_ctx.level level
+                      Term.zero_level;
                     true
-                  with Core.Mismatch -> false)
+                  with Term.Mismatch -> false)
               | _ -> false
             in
             if interval then ()
@@ -403,8 +403,8 @@ let settle e =
                    sort of such a solution when it solves the type. *)
                 && (solution_has_meta e obligation.obligation_ctx.level solution
                    ||
-                   match Core.force e.core solution with
-                   | Core.VPi _ -> true
+                   match Eval.force e.core solution with
+                   | Term.VPi _ -> true
                    | _ -> false)
                 || waiting_for_erasure
               then e.obligations <- obligation :: e.obligations;
@@ -412,7 +412,7 @@ let settle e =
                 adopted := true)
       pending;
     progress :=
-      (Core.solved_count e.core <> solved || !adopted) && e.obligations <> []
+      (Term.solved_count e.core <> solved || !adopted) && e.obligations <> []
   done
 
 (* Expand the unsolved metavariables of a record type with eta that
@@ -422,43 +422,43 @@ let settle e =
 let expand_projected e ctx left right =
   let projected = ref [] in
   let rec visit = function
-    | Core.Proj (record, _, _) ->
-        (match fst (Core.spine_view [] record) with
-        | Core.Meta meta when not (List.mem meta !projected) ->
+    | Term.Proj (record, _, _) ->
+        (match fst (Term.spine_view [] record) with
+        | Term.Meta meta when not (List.mem meta !projected) ->
             projected := meta :: !projected
         | _ -> ());
         visit record
-    | Core.App (fn, argument) | Core.Pi (_, fn, argument) ->
+    | Term.App (fn, argument) | Term.Pi (_, fn, argument) ->
         visit fn;
         visit argument
-    | Core.Lam (_, body)
-    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+    | Term.Lam (_, body)
+    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
       ->
         visit body
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         ()
   in
-  visit (Core.quote e.Session.core ctx.Context.level left);
-  visit (Core.quote e.core ctx.level right);
+  visit (Eval.quote e.Session.core ctx.Context.level left);
+  visit (Eval.quote e.core ctx.level right);
   match !projected with
   | [] -> false
   | metas ->
-      let solved = Core.solved_count e.core in
+      let solved = Term.solved_count e.core in
       List.iter
         (fun obligation ->
           match
-            ( Core.force e.core obligation.Session.obligation_meta,
+            ( Eval.force e.core obligation.Session.obligation_meta,
               obligation.obligation_meta )
           with
-          | Core.VFlex (found, _), Core.VFlex (original, _)
+          | Term.VFlex (found, _), Term.VFlex (original, _)
             when Int.equal found original && List.mem found metas ->
               expand_eta e found obligation
           | _ -> ())
         e.obligations;
-      Core.solved_count e.core <> solved
+      Term.solved_count e.core <> solved
 
 (* The sort of a function type. A codomain level that still has a
    metavariable is first given the chance to be known: a binder written
@@ -474,56 +474,56 @@ let used_function_sort e ctx domain codomain =
      metavariable's arguments. A maximum containing the bound level as
      an atom cannot be strengthened, even if another atom is still open. *)
   let rigid_summand level =
-    match Core.force core level with
-    | Core.VLevel (_, atoms) ->
+    match Eval.force core level with
+    | Term.VLevel (_, atoms) ->
         List.exists
           (fun (atom, _) ->
-            Core.tick core;
+            Term.tick core;
             match atom with
-            | Core.VRigid (slot, []) -> slot = ctx.level
+            | Term.VRigid (slot, []) -> slot = ctx.level
             | _ -> false)
           atoms
     | _ -> false
   in
   let codomain =
     match codomain with
-    | (Core.VUniverse level | Core.VProposition level)
+    | (Term.VUniverse level | Term.VProposition level)
       when Session.open_codomain_level e ctx codomain
            && not (rigid_summand level) -> (
         let outer = fresh_universe_level e ctx in
         (* The outer level replaces the codomain's. When that is the level
            of a sort left to be inferred, so is the outer one. *)
-        (match (Core.force core level, outer) with
-        | Core.VFlex (meta, _), Core.VFlex (replacement, _)
+        (match (Eval.force core level, outer) with
+        | Term.VFlex (meta, _), Term.VFlex (replacement, _)
           when Sizes.is_open_sort e meta ->
             Session.Ids.replace e.session.open_sorts replacement ()
         | _ -> ());
-        let depth = Core.depth core in
-        match Core.equate core (ctx.level + 1) level outer with
+        let depth = Term.depth core in
+        match Unify.equate core (ctx.level + 1) level outer with
         | () -> (
             match codomain with
-            | Core.VProposition _ -> Core.VProposition outer
-            | _ -> Core.VUniverse outer)
-        | exception Core.Mismatch ->
-            Core.restore_depth core depth;
+            | Term.VProposition _ -> Term.VProposition outer
+            | _ -> Term.VUniverse outer)
+        | exception Term.Mismatch ->
+            Term.restore_depth core depth;
             codomain)
     | codomain -> codomain
   in
-  Core.pi_sort core ctx.level domain codomain
+  Unify.pi_sort core ctx.level domain codomain
 
 (* The sort of a signature is unused. Its level can depend on any argument,
    including the index of a type family. Leave that level unconstrained. *)
 let function_sort_error e ctx domain codomain =
   Printf.sprintf "funSort %s %s is not a valid sort"
-    (Session.show e ctx (Core.VSort domain))
-    (Session.show e ctx (Core.VSort codomain))
+    (Session.show e ctx (Term.VSort domain))
+    (Session.show e ctx (Term.VSort codomain))
 
 let function_sort e ctx token domain codomain =
-  if e.Session.sorts_unused && not e.core.level_universe then Core.VOmega 0
+  if e.Session.sorts_unused && not e.core.level_universe then Term.VOmega 0
   else
     try
       if e.sorts_unused then
-        Core.pi_sort e.core ctx.Context.level domain codomain
+        Unify.pi_sort e.core ctx.Context.level domain codomain
       else used_function_sort e ctx domain codomain
-    with Core.Invalid_function_sort ->
+    with Term.Invalid_function_sort ->
       Session.fail e token (function_sort_error e ctx domain codomain)

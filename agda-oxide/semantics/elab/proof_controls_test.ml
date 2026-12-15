@@ -20,7 +20,7 @@ let () =
       (fun (name, eval_mode) ->
         inspect name
           (Check.from_syntax ~load ~eval_mode ~safe:true ~path syntax))
-      Core.
+      Term.
         [
           ("reference", Reference);
           ("cached", Cached);

@@ -134,20 +134,20 @@ let check session ~load ?solve ?observe ?navigation ?(library = No_library)
 
 (* What kind of definition a global is, for navigation and highlighting. *)
 let global_kind (session : session) id =
-  let global = Core.global session.Session.core id in
+  let global = Term.global session.Session.core id in
   if id = session.set_id then Navigation.Sort
   else if Session.Ids.mem session.macros id then Navigation.Macro
   else if
     Session.Ids.mem session.fields id || Session.Ids.mem session.field_names id
   then Navigation.Field
   else
-    match global.Core.definition with
-    | Core.Axiom -> Navigation.Postulate
-    | Core.Function _ -> Navigation.Function
-    | Core.Datatype info ->
-        if info.Core.record then Navigation.Record else Navigation.Datatype
-    | Core.Constructor _ -> Navigation.Constructor
-    | Core.Primitive _ -> Navigation.Primitive
+    match global.Term.definition with
+    | Term.Axiom -> Navigation.Postulate
+    | Term.Function _ -> Navigation.Function
+    | Term.Datatype info ->
+        if info.Term.record then Navigation.Record else Navigation.Datatype
+    | Term.Constructor _ -> Navigation.Constructor
+    | Term.Primitive _ -> Navigation.Primitive
 
 (* The kind of each recorded occurrence, without printing anything: what a
    highlighter needs after every check. A name is from the library when an
@@ -212,7 +212,7 @@ let highlights (session : session) (recorder : Resolutions.t) =
    is bounded per symbol and in all. *)
 let navigation (session : session) (recorder : Resolutions.t) =
   let core = session.Session.core in
-  let fuel = core.Core.fuel and depth = core.depth in
+  let fuel = core.Term.fuel and depth = core.depth in
   let remaining = ref (4 * 1024 * 1024) in
   let truncated = ref recorder.Resolutions.truncated in
   let bounded text =
@@ -229,13 +229,13 @@ let navigation (session : session) (recorder : Resolutions.t) =
   in
   let print names term =
     match
-      Core.print
+      Print.print
         ~meta_name:(fun meta -> Session.Ids.find_opt session.meta_names meta)
         core names term
     with
     | text -> bounded text
     | exception
-        ( Core.Resource_exhausted _ | Core.Internal _ | Invalid_argument _
+        ( Term.Resource_exhausted _ | Term.Internal _ | Invalid_argument _
         | Not_found | Failure _ | Stack_overflow ) ->
         None
   in
@@ -271,20 +271,20 @@ let navigation (session : session) (recorder : Resolutions.t) =
     match Resolutions.Ints.find_opt globals id with
     | Some symbol -> symbol
     | None ->
-        let entry = Core.global core id in
+        let entry = Term.global core id in
         let site = Resolutions.Ints.find_opt recorder.sites id in
         let symbol =
           {
-            Navigation.name = Core.short_name entry.Core.name;
+            Navigation.name = Term.short_name entry.Term.name;
             qualified = shown entry.name;
             kind = kind id;
             type_ =
               (* Read back the value, so that solved metavariables of the
                  signature show their solutions. *)
-              (match Core.quote core 0 entry.type_value with
+              (match Eval.quote core 0 entry.type_value with
               | term -> print [] term
               | exception
-                  ( Core.Resource_exhausted _ | Core.Internal _
+                  ( Term.Resource_exhausted _ | Term.Internal _
                   | Invalid_argument _ | Not_found | Failure _ | Stack_overflow
                     ) ->
                   print [] entry.type_);
@@ -335,15 +335,15 @@ let navigation (session : session) (recorder : Resolutions.t) =
     | Some (_, text) -> text
     | None ->
         let text =
-          match Core.quote core local.level local.type_ with
+          match Eval.quote core local.level local.type_ with
           | term ->
               print
                 (List.map
-                   (fun (binder : Core.binder) -> binder.Core.name)
+                   (fun (binder : Term.binder) -> binder.Term.name)
                    local.binders)
                 term
           | exception
-              ( Core.Resource_exhausted _ | Core.Internal _ | Invalid_argument _
+              ( Term.Resource_exhausted _ | Term.Internal _ | Invalid_argument _
               | Not_found | Failure _ | Stack_overflow ) ->
               None
         in
@@ -412,7 +412,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
         }
     | Resolutions.Module name ->
         {
-          Navigation.name = Core.short_name name;
+          Navigation.name = Term.short_name name;
           qualified = name;
           kind = Navigation.Module;
           type_ = None;

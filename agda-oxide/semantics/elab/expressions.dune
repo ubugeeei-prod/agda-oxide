@@ -2,7 +2,11 @@
  (name context)
  (public_name agx-semantics.context)
  (modules context)
- (libraries agx-semantics.core agx-semantics.scope)
+ (libraries
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.print
+  agx-semantics.scope)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -12,7 +16,7 @@
  (modules resolutions)
  (libraries
   agx-syntax.lex
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.context
   agx-semantics.navigation)
  (ocamlopt_flags
@@ -48,7 +52,7 @@
  (libraries
   agx-semantics.warnings
   agx-semantics.options
-  agx-semantics.core
+  agx-semantics.term
   agx-text-source)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -56,7 +60,12 @@
 (library
  (name session)
  (public_name agx-semantics.session)
- (modules session_entities session_state session_context session_scope session)
+ (modules
+  session_entities
+  session_state
+  session_context
+  session_scope
+  session)
  (libraries
   agx-semantics.warnings
   agx-semantics.options
@@ -64,7 +73,10 @@
   agx-syntax.lex
   agx-syntax.parse
   agx-semantics.interface
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.print
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.resolutions)
@@ -80,7 +92,7 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session)
@@ -95,7 +107,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.options
@@ -113,7 +127,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -130,7 +146,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -146,7 +164,9 @@
  (modules instances instances_candidates instances_trials)
  (libraries
   agx-semantics.interface
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -158,7 +178,12 @@
  (name quotation)
  (public_name agx-semantics.quotation)
  (modules quotation quotation_context quotation_kit)
- (libraries agx-semantics.core agx-semantics.context agx-semantics.session)
+ (libraries
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.context
+  agx-semantics.session)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -183,7 +208,9 @@
  (libraries
   agx-mixfix
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.context
   agx-semantics.session
   agx-semantics.operators
@@ -218,7 +245,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -238,7 +267,8 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -257,7 +287,8 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -285,7 +316,10 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.rename
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -311,7 +345,7 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session)
@@ -326,7 +360,8 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -339,21 +374,16 @@
 (library
  (name indices)
  (public_name agx-semantics.indices)
- (modules
-  indices
-  index_fields
-  index_unification
-  index_equations)
- (private_modules
-  index_fields
-  index_unification
-  index_equations)
+ (modules indices index_fields index_unification index_equations)
+ (private_modules index_fields index_unification index_equations)
  (libraries
   agx-semantics.metas
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -375,7 +405,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -399,7 +431,9 @@
   agx-semantics.sizes
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session)
@@ -432,7 +466,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -449,7 +485,9 @@
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session
@@ -462,16 +500,16 @@
 (library
  (name generalization)
  (public_name agx-semantics.generalization)
- (modules
-  generalization
-  generalized_dependencies)
- (private_modules
-  generalized_dependencies)
+ (modules generalization generalized_dependencies)
+ (private_modules generalized_dependencies)
  (libraries
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.rename
+  agx-semantics.unify
   agx-semantics.scope
   agx-semantics.context
   agx-semantics.session

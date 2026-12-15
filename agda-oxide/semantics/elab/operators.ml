@@ -16,7 +16,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
     match atoms with
     | [] -> []
     | first :: _ ->
-        List.iter (fun _ -> Core.tick e.Session.core) atoms;
+        List.iter (fun _ -> Term.tick e.Session.core) atoms;
         let head =
           { Parse.first = first.first; last = first.first; form = Underscore }
         in
@@ -87,7 +87,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
         choose selected
           (Operator_notations.readings ~constructors:true ~tails ~sections:false
              e ctx atoms)
-  with Mixfix.Resource_exhausted -> raise (Core.Resource_exhausted Core.Steps)
+  with Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
 let rec first_token e = function
   | Mixfix.Leaf (atom : Parse.expr) | Mixfix.Section_operand (atom, _) ->
@@ -118,7 +118,7 @@ let tree_token e (tree : Parse.expr Mixfix.tree) = first_token e tree
 
 let nat_literal e token =
   let number = Lex.natural e.Session.tokens token in
-  if number >= 0 then Core.Nat number
+  if number >= 0 then Term.Nat number
   else
     let s = Session.text e token in
     let start = if Lex.kind e.tokens token = Lex.Negative then 1 else 0 in
@@ -133,10 +133,10 @@ let nat_literal e token =
     let digits =
       if first = 0 then s else String.sub s first (String.length s - first)
     in
-    Core.natural_result (Core.Wide.of_digits ~radix digits)
+    Term.natural_result (Term.Wide.of_digits ~radix digits)
 
 type argument = {
-  arg_visibility : Core.visibility;
+  arg_visibility : Term.visibility;
   arg_name : string option;
   arg_tree : Parse.expr Mixfix.tree;
   (* Names that a notation binds in this argument, outermost first. *)
@@ -144,7 +144,7 @@ type argument = {
   (* An argument that is no syntax of this source, such as a part of a
      pattern synonym: how to check it against a type. [arg_tree] then only
      says where it stands. *)
-  arg_checker : (Session.ctx -> Core.value -> Core.term) option;
+  arg_checker : (Session.ctx -> Term.value -> Term.term) option;
 }
 
 let argument_of e (tree : Parse.expr Mixfix.tree) =
@@ -153,7 +153,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
       match inner.form with
       | Parse.Named (name, value) ->
           {
-            arg_visibility = Core.Implicit;
+            arg_visibility = Term.Implicit;
             arg_name = Some (Session.text e name);
             arg_tree = Mixfix.Leaf value;
             arg_binders = [];
@@ -161,7 +161,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
           }
       | _ ->
           {
-            arg_visibility = Core.Implicit;
+            arg_visibility = Term.Implicit;
             arg_name = None;
             arg_tree = Mixfix.Leaf inner;
             arg_binders = [];
@@ -171,7 +171,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
       match inner.form with
       | Parse.Named (name, value) ->
           {
-            arg_visibility = Core.Instance;
+            arg_visibility = Term.Instance;
             arg_name = Some (Session.text e name);
             arg_tree = Mixfix.Leaf value;
             arg_binders = [];
@@ -179,7 +179,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
           }
       | _ ->
           {
-            arg_visibility = Core.Instance;
+            arg_visibility = Term.Instance;
             arg_name = None;
             arg_tree = Mixfix.Leaf inner;
             arg_binders = [];
@@ -187,7 +187,7 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
           })
   | _ ->
       {
-        arg_visibility = Core.Explicit;
+        arg_visibility = Term.Explicit;
         arg_name = None;
         arg_tree = tree;
         arg_binders = [];
@@ -197,11 +197,11 @@ let argument_of e (tree : Parse.expr Mixfix.tree) =
 let closed_level_term level =
   let rec go term count =
     if count = 0 then term
-    else go (Core.App (Core.Def Core.level_suc, term)) (count - 1)
+    else go (Term.App (Term.Def Term.level_suc, term)) (count - 1)
   in
-  go (Core.Def Core.level_zero) level
+  go (Term.Def Term.level_zero) level
 
-let closed_level level = Core.VLevel (level, [])
+let closed_level level = Term.VLevel (level, [])
 
 (* One binder for every name of every binding: its token, its spelling, its
    visibility, its type when written, whether it is irrelevant, and for
@@ -248,9 +248,9 @@ let lambda_names e (bindings : Parse.binding list) =
        ->
          let visibility =
            match visibility with
-           | Parse.Explicit -> Core.Explicit
-           | Parse.Implicit -> Core.Implicit
-           | Parse.Instance -> Core.Instance
+           | Parse.Explicit -> Term.Explicit
+           | Parse.Implicit -> Term.Implicit
+           | Parse.Instance -> Term.Instance
          in
          let spelling =
            if
@@ -262,9 +262,9 @@ let lambda_names e (bindings : Parse.binding list) =
          (name, spelling, visibility, type_, irrelevant, erased, pattern, tactic))
 
 let visibility_of = function
-  | Parse.Explicit -> Core.Explicit
-  | Parse.Implicit -> Core.Implicit
-  | Parse.Instance -> Core.Instance
+  | Parse.Explicit -> Term.Explicit
+  | Parse.Implicit -> Term.Implicit
+  | Parse.Instance -> Term.Instance
 
 let binder_spelling e name =
   if (Lex.token e.Session.tokens name).#kind = Lex.Underscore then "_"
@@ -281,7 +281,7 @@ let idiom e ctx (origin : Parse.expr) alternatives =
   in
   let call name arguments = Mixfix.Operator (name, origin, arguments) in
   let lift (branch : Parse.expr) =
-    Core.tick e.core;
+    Term.tick e.core;
     let head, arguments =
       match tree_of e ctx branch with
       | Mixfix.Apply (head, arguments) -> (head, arguments)
@@ -355,7 +355,7 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
   let ident token = atom token token Parse.Ident in
   let leaf expr = Mixfix.Leaf expr in
   let call token name arguments =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     if Context.lookup ctx name < 0 && Scope.find e.Session.scope name = None
     then Session.fail e token (name ^ " must be in scope to use html syntax");
     Mixfix.Operator (name, ident token, arguments)
@@ -542,5 +542,5 @@ let html e ctx (origin : Parse.expr) (root : Parse.markup) =
     in
     call markup.Parse.markup_first "nested" [ applied ]
   in
-  Core.set_origin e.core origin.first;
+  Term.set_origin e.core origin.first;
   node root

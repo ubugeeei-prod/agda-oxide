@@ -5,25 +5,25 @@ let builtin e name =
 
 let interval_type e token =
   match builtin e "INTERVAL" with
-  | Some id -> Core.VDef (id, [])
+  | Some id -> Term.VDef (id, [])
   | None -> fail e token "this needs the INTERVAL builtin"
 
 (* Recover the substitution for a completed point branch. A further split
    or a field count mismatch leaves the application neutral. *)
 let point_leaf e data branch args =
   let rec leaf env = function
-    | Core.Bound (Core.Var i, rest) ->
-        Core.tick e.core;
+    | Term.Bound (Term.Var i, rest) ->
+        Term.tick e.core;
         leaf (List.nth env i :: env) rest
-    | Core.Body term -> Some (env, term)
+    | Term.Body term -> Some (env, term)
     | _ -> None
   in
   match args with
   | value :: _ -> (
-      match Core.spine_view [] value with
-      | Core.Con id, fields -> (
-          let info = Core.constructor_info e.core id in
-          if info.Core.datatype <> data then None
+      match Term.spine_view [] value with
+      | Term.Con id, fields -> (
+          let info = Term.constructor_info e.core id in
+          if info.Term.datatype <> data then None
           else
             match branch info.ordinal with
             | Some (n, tree) when n = info.fields && List.length fields = n ->
@@ -37,8 +37,8 @@ let point_leaf e data branch args =
 let point_with e owner data branch args =
   match point_leaf e data branch args with
   | Some (_, term) as leaf -> (
-      match Core.spine_view [] term with
-      | Core.Def helper, _ when Ids.find_opt e.with_parents helper = Some owner
+      match Term.spine_view [] term with
+      | Term.Def helper, _ when Ids.find_opt e.with_parents helper = Some owner
         ->
           leaf
       | _ -> None)
@@ -52,17 +52,17 @@ let argument_value e ctx term =
   match e.point_split with
   | None -> eval e ctx term
   | Some { owner_id; data_id; arity; points } -> (
-      match Core.spine_view [] term with
-      | Core.Def id, args
+      match Term.spine_view [] term with
+      | Term.Def id, args
         when id = owner_id
              && List.compare_length_with args arity = 0
              && not (Ids.mem e.session.seals id) -> (
-          Core.charge e.core arity;
+          Term.charge e.core arity;
           match point_leaf e data_id (Array.get points) (List.rev args) with
           | Some (env, body) ->
-              Core.eval e.core
+              Eval.eval e.core
                 (List.map
-                   (fun term -> { Core.operand_raw = eval e ctx term })
+                   (fun term -> { Term.operand_raw = eval e ctx term })
                    env)
                 body
           | None -> eval e ctx term)
@@ -70,14 +70,14 @@ let argument_value e ctx term =
 
 (* [PathP A x y] as its arguments [(ℓ, A, x, y)]. *)
 let path_type e value =
-  match Core.force e.core value with
-  | Core.VDef
-      (id, [ Core.EApp y; Core.EApp x; Core.EApp family; Core.EApp level ])
+  match Eval.force e.core value with
+  | Term.VDef
+      (id, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp level ])
     when builtin e "PATHP" = Some id ->
-      let y = Core.force_operand e.core y in
-      let x = Core.force_operand e.core x in
-      let family = Core.force_operand e.core family in
-      let level = Core.force_operand e.core level in
+      let y = Eval.force_operand e.core y in
+      let x = Eval.force_operand e.core x in
+      let family = Eval.force_operand e.core family in
+      let level = Eval.force_operand e.core level in
       Some (level, family, x, y)
   | _ -> None
 
@@ -87,8 +87,8 @@ let path_application e token (level, family, x, y) path point =
   match builtin e "PATHAPPLY" with
   | Some id ->
       List.fold_left
-        (fun fn argument -> Core.App (fn, argument))
-        (Core.Def id)
+        (fun fn argument -> Term.App (fn, argument))
+        (Term.Def id)
         [ level; family; x; y; path; point ]
   | None -> fail e token "path application needs the PATHP builtin"
 
@@ -107,40 +107,40 @@ let standard_equality e =
   | Some equality, Some refl ->
       let core = e.core in
       let hidden name domain body =
-        Core.Pi
-          ( { (Core.explicit name) with Core.visibility = Core.Implicit },
+        Term.Pi
+          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
             domain,
             body )
       in
-      let set index = Core.Sort (Core.Universe (Core.Var index)) in
-      let level = Core.Def Core.level_type in
+      let set index = Term.Sort (Term.Universe (Term.Var index)) in
+      let level = Term.Def Term.level_type in
       let equality_type =
         hidden "a" level
           (hidden "A" (set 0)
-             (Core.Pi
-                ( Core.explicit "x",
-                  Core.Var 0,
-                  Core.Pi (Core.explicit "y", Core.Var 1, set 3) )))
+             (Term.Pi
+                ( Term.explicit "x",
+                  Term.Var 0,
+                  Term.Pi (Term.explicit "y", Term.Var 1, set 3) )))
       in
       let refl_type =
         hidden "a" level
           (hidden "A" (set 0)
-             (hidden "x" (Core.Var 0)
+             (hidden "x" (Term.Var 0)
                 (List.fold_left
-                   (fun fn arg -> Core.App (fn, arg))
-                   (Core.Def equality)
-                   [ Core.Var 2; Core.Var 1; Core.Var 0; Core.Var 0 ])))
+                   (fun fn arg -> Term.App (fn, arg))
+                   (Term.Def equality)
+                   [ Term.Var 2; Term.Var 1; Term.Var 0; Term.Var 0 ])))
       in
       let has_type id expected =
-        Core.convertible core 0 (Core.global core id).Core.type_value
-          (Core.eval core [] expected)
+        Unify.convertible core 0 (Term.global core id).Term.type_value
+          (Eval.eval core [] expected)
       in
-      let data = Core.datatype_info core equality in
-      let info = Core.constructor_info core refl in
+      let data = Term.datatype_info core equality in
+      let info = Term.constructor_info core refl in
       if
-        (not data.Core.record) && data.parameters = 3 && data.indices = 1
+        (not data.Term.record) && data.parameters = 3 && data.indices = 1
         && data.constructors = [| refl |]
-        && info.Core.datatype = equality
+        && info.Term.datatype = equality
         && info.fields = 0
         && has_type equality equality_type
         && has_type refl refl_type
@@ -164,7 +164,7 @@ let literal_converter e kind =
     | Some names
       when Spellings.exists
              (fun name ->
-               Core.tick e.core;
+               Term.tick e.core;
                match Scope.find e.scope name with
                | Some { entity = Global { id = found; _ }; _ } -> found = id
                | _ -> false)
@@ -175,12 +175,12 @@ let literal_converter e kind =
 let update_call_inference e =
   let ids = Interface.inference_marks e.session.view in
   e.core.call_inference <-
-    (if Options.lossy_unification e.options then Core.Lossy
+    (if Options.lossy_unification e.options then Term.Lossy
      else if
        Options.require_unique_meta_solutions e.options
-       || Core.Inference_ids.is_empty ids
-     then Core.Unique
-     else Core.Marked ids)
+       || Term.Inference_ids.is_empty ids
+     then Term.Unique
+     else Term.Marked ids)
 
 let happened e event =
   (match (event, e.navigation) with
@@ -196,7 +196,7 @@ let happened e event =
      those of its imports, transitively, as Agda's signature holds them. *)
   let after = Interface.rewrite_rules view in
   if before != after then
-    Core.extend_rewrite_rules e.core ~previous:before after
+    Term.extend_rewrite_rules e.core ~previous:before after
 
 let add_rewrite_rules e = function
   | [] -> ()
@@ -205,10 +205,10 @@ let add_rewrite_rules e = function
       let before = Interface.rewrite_rules view in
       List.iter
         (fun rule ->
-          let number = Core.add_rewrite_rule e.core rule in
+          let number = Term.add_rewrite_rule e.core rule in
           Interface.happened ~loaded:e.session.loaded view (Rewrite_rule number))
         rules;
-      Core.extend_rewrite_rules e.core ~previous:before
+      Term.extend_rewrite_rules e.core ~previous:before
         (Interface.rewrite_rules view)
 
 (* Checked equality with an Agda-style mismatch report. *)
@@ -216,23 +216,23 @@ let add_rewrite_rules e = function
    compares a projection of it by expanding it, so a comparison that fails
    on one is tried again once it is expanded. *)
 let unify e ctx token inferred expected =
-  Core.set_origin e.core token;
+  Term.set_origin e.core token;
   let mismatch () =
     fail e token
       (Printf.sprintf "%s !=< %s" (show e ctx inferred) (show e ctx expected))
   in
   try
-    Core.equate_types e.core
+    Unify.equate_types e.core
       ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
       ctx.Context.level inferred expected
-  with Core.Mismatch -> (
+  with Term.Mismatch -> (
     if not (e.hooks.expand_projected e ctx inferred expected) then mismatch ()
     else
       try
-        Core.equate_types e.core
+        Unify.equate_types e.core
           ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
           ctx.level inferred expected
-      with Core.Mismatch -> mismatch ())
+      with Term.Mismatch -> mismatch ())
 
 (* Abstract and opaque definitions. Outside the scope that may unfold it, a
    sealed function withholds its case tree and a sealed record its
@@ -264,24 +264,24 @@ let shows e (seal : seal) =
       | None -> false)
 
 let withhold e id (seal : seal) =
-  let global = Core.global e.core id in
-  if not global.Core.sealed then (
+  let global = Term.global e.core id in
+  if not global.Term.sealed then (
     (match global.definition with
-    | Core.Function fn ->
-        Ids.replace e.session.seals id { seal with withheld = fn.Core.tree };
+    | Term.Function fn ->
+        Ids.replace e.session.seals id { seal with withheld = fn.Term.tree };
         fn.tree <- None
-    | Core.Datatype info ->
-        Ids.replace e.session.seals id { seal with eta = info.Core.eta };
+    | Term.Datatype info ->
+        Ids.replace e.session.seals id { seal with eta = info.Term.eta };
         info.eta <- false
     | _ -> ());
     global.sealed <- true)
 
 let disclose e id (seal : seal) =
-  let global = Core.global e.core id in
-  if global.Core.sealed then (
+  let global = Term.global e.core id in
+  if global.Term.sealed then (
     (match global.definition with
-    | Core.Function fn -> fn.Core.tree <- seal.withheld
-    | Core.Datatype info -> info.Core.eta <- seal.eta
+    | Term.Function fn -> fn.Term.tree <- seal.withheld
+    | Term.Datatype info -> info.Term.eta <- seal.eta
     | _ -> ());
     Ids.replace e.session.seals id { seal with withheld = None };
     global.sealed <- false)
@@ -311,7 +311,7 @@ let reveal e =
     let found =
       Ids.fold
         (fun id seal found ->
-          if (Core.global e.core id).Core.sealed && shows e seal then
+          if (Term.global e.core id).Term.sealed && shows e seal then
             (id, seal) :: found
           else found)
         session.seals []
@@ -364,24 +364,24 @@ let copied_from session id =
   else -1
 
 let install e id tree =
-  let global = Core.global e.core id in
-  match global.Core.definition with
-  | Core.Function fn ->
+  let global = Term.global e.core id in
+  match global.Term.definition with
+  | Term.Function fn ->
       if global.sealed then
         let seal = Ids.find e.session.seals id in
         Ids.replace e.session.seals id { seal with withheld = Some tree }
       else (
-        fn.Core.tree <- Some tree;
-        global.call_plan <- Core.compile_call tree)
-  | _ -> raise (Core.Internal "installing a tree on a non-function")
+        fn.Term.tree <- Some tree;
+        global.call_plan <- Term.compile_call tree)
+  | _ -> raise (Term.Internal "installing a tree on a non-function")
 
 (* A function of the type [closed], already closed over the context. *)
 let add_closed_function e name closed =
   let id =
-    Core.add_global e.core ~name:(qualified e name) ~type_:closed
-      ~type_value:(Core.eval e.core [] closed)
-      (Core.Function
-         { Core.tree = None; Core.constant = None; Core.builtin = None })
+    Term.add_global e.core ~name:(qualified e name) ~type_:closed
+      ~type_value:(Eval.eval e.core [] closed)
+      (Term.Function
+         { Term.tree = None; Term.constant = None; Term.builtin = None })
   in
   if e.root then e.session.definitions <- e.session.definitions + 1;
   seal e id;
@@ -394,141 +394,141 @@ let add_function e ctx name type_ =
 (* Whether a term has a metavariable that is still to be solved. One that
    stands for a generalizable variable is not: it is what it will stay. *)
 let rec term_has_meta e = function
-  | Core.Meta meta -> not (Ids.mem e.session.kept_types meta)
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-  | Core.Sort
-      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+  | Term.Meta meta -> not (Ids.mem e.session.kept_types meta)
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       false
-  | Core.Lam (_, body) -> term_has_meta e body
-  | Core.Pi (_, domain, body) -> term_has_meta e domain || term_has_meta e body
-  | Core.App (fn, argument) -> term_has_meta e fn || term_has_meta e argument
-  | Core.Proj (record, _, _) -> term_has_meta e record
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Lam (_, body) -> term_has_meta e body
+  | Term.Pi (_, domain, body) -> term_has_meta e domain || term_has_meta e body
+  | Term.App (fn, argument) -> term_has_meta e fn || term_has_meta e argument
+  | Term.Proj (record, _, _) -> term_has_meta e record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       term_has_meta e level
 
 let sort_has_meta e level = function
-  | Core.VUniverse value | Core.VProposition value | Core.VStrict value ->
-      term_has_meta e (Core.quote e.core level value)
-  | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
-  | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
+  | Term.VUniverse value | Term.VProposition value | Term.VStrict value ->
+      term_has_meta e (Eval.quote e.core level value)
+  | Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+  | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe ->
       false
 
 (* A level metavariable created outside a function binder cannot acquire
    a dependency on it. Keep the level equation available to inference in
    that case. A term mentioning the binder may still become independent. *)
 let open_codomain_level e ctx = function
-  | Core.VUniverse level | Core.VProposition level | Core.VStrict level ->
-      let term = Core.quote e.core (ctx.Context.level + 1) level in
-      term_has_meta e term && Core.free_in 0 term
-  | Core.VOmega _ | Core.VStrict_omega _ | Core.VProposition_omega _
-  | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
+  | Term.VUniverse level | Term.VProposition level | Term.VStrict level ->
+      let term = Eval.quote e.core (ctx.Context.level + 1) level in
+      term_has_meta e term && Term.free_in 0 term
+  | Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+  | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe ->
       false
 
 (* The type of a neutral value, read from its head and eliminations. Lambdas
    and constructors have no inferable type here. *)
 let rec type_of e ctx value =
-  match Core.force e.core value with
-  | Core.VRigid (variable, spine) -> (
+  match Eval.force e.core value with
+  | Term.VRigid (variable, spine) -> (
       if variable >= ctx.Context.level then None
       else
         let type_ = Context.slot_type ctx variable in
         match List.rev spine with
         | [] -> Some type_
-        | Core.EProj _ :: _ as fields ->
+        | Term.EProj _ :: _ as fields ->
             (* A partial record refinement keeps unsolved fields neutral.
                Their types still depend on the solved fields of this slot. *)
             spine_type e type_ (Context.slot_value e.core ctx variable) fields
-        | arguments -> spine_type e type_ (Core.VRigid (variable, [])) arguments
+        | arguments -> spine_type e type_ (Term.VRigid (variable, [])) arguments
       )
-  | Core.VDef (id, _) when id = Core.erased -> None
-  | Core.VDef (id, spine) | Core.VBlocked (id, spine, _) ->
-      spine_type e (Core.global e.core id).Core.type_value
-        (Core.eval e.core [] (Core.Def id))
+  | Term.VDef (id, _) when id = Term.erased -> None
+  | Term.VDef (id, spine) | Term.VBlocked (id, spine, _) ->
+      spine_type e (Term.global e.core id).Term.type_value
+        (Eval.eval e.core [] (Term.Def id))
         (List.rev spine)
-  | Core.VSort sort -> Some (Core.VSort (Core.successor_sort e.core sort))
-  | Core.VLevel _ -> Some (Core.VDef (Core.level_type, []))
-  | Core.VLit (Core.Nat _ | Core.Wide_nat _) ->
-      Option.map (fun nat -> Core.VDef (nat, [])) (builtin e "NATURAL")
-  | Core.VLit (Core.Text _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "STRING")
-  | Core.VLit (Core.Character _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "CHAR")
-  | Core.VLit (Core.Word _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "WORD64")
-  | Core.VLit (Core.Float _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "FLOAT")
-  | Core.VLit (Core.Name _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "QNAME")
-  | Core.VLit (Core.Metavariable _) ->
-      Option.map (fun id -> Core.VDef (id, [])) (builtin e "AGDAMETA")
-  | Core.VPi (binder, domain, closure) -> (
-      match Option.map (Core.force e.core) (type_of e ctx domain) with
-      | Some (Core.VSort domain_sort) -> (
+  | Term.VSort sort -> Some (Term.VSort (Unify.successor_sort e.core sort))
+  | Term.VLevel _ -> Some (Term.VDef (Term.level_type, []))
+  | Term.VLit (Term.Nat _ | Term.Wide_nat _) ->
+      Option.map (fun nat -> Term.VDef (nat, [])) (builtin e "NATURAL")
+  | Term.VLit (Term.Text _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "STRING")
+  | Term.VLit (Term.Character _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "CHAR")
+  | Term.VLit (Term.Word _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "WORD64")
+  | Term.VLit (Term.Float _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "FLOAT")
+  | Term.VLit (Term.Name _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "QNAME")
+  | Term.VLit (Term.Metavariable _) ->
+      Option.map (fun id -> Term.VDef (id, [])) (builtin e "AGDAMETA")
+  | Term.VPi (binder, domain, closure) -> (
+      match Option.map (Eval.force e.core) (type_of e ctx domain) with
+      | Some (Term.VSort domain_sort) -> (
           let inner = bind e ctx "" binder domain in
           let codomain =
-            Core.instantiate e.core closure (Core.VRigid (ctx.level, []))
+            Eval.instantiate e.core closure (Term.VRigid (ctx.level, []))
           in
-          match Option.map (Core.force e.core) (type_of e inner codomain) with
-          | Some (Core.VSort codomain_sort)
+          match Option.map (Eval.force e.core) (type_of e inner codomain) with
+          | Some (Term.VSort codomain_sort)
             when open_codomain_level e ctx codomain_sort ->
               None
-          | Some (Core.VSort codomain_sort) -> (
+          | Some (Term.VSort codomain_sort) -> (
               try
                 Some
-                  (Core.VSort
-                     (Core.pi_sort e.core ctx.level domain_sort codomain_sort))
-              with Core.Invalid_function_sort -> None)
+                  (Term.VSort
+                     (Unify.pi_sort e.core ctx.level domain_sort codomain_sort))
+              with Term.Invalid_function_sort -> None)
           | _ -> None)
       | _ -> None)
-  | Core.VFlex (meta, spine) -> (
+  | Term.VFlex (meta, spine) -> (
       match Ids.find_opt e.session.kept_types meta with
       | Some (arity, type_) when List.length spine >= arity ->
           (* The metavariable over the variables it was made over, then
              whatever it is applied to beyond those. *)
           let own = List.rev spine in
           spine_type e type_
-            (Core.VFlex (meta, List.rev (Context.take arity own)))
+            (Term.VFlex (meta, List.rev (Context.take arity own)))
             (Context.drop arity own)
       | _ -> None)
-  | Core.VCall _ | Core.VField_transport _ -> assert false
-  | Core.VLam _ | Core.VCon _ -> None
+  | Term.VCall _ | Term.VField_transport _ -> assert false
+  | Term.VLam _ | Term.VCon _ -> None
 
 and spine_type e type_ head = function
   | [] -> Some type_
-  | Core.EApp argument :: rest -> (
-      let argument = Core.force_operand e.core argument in
-      match Core.force e.core type_ with
-      | Core.VPi (_, _, closure) ->
+  | Term.EApp argument :: rest -> (
+      let argument = Eval.force_operand e.core argument in
+      match Eval.force e.core type_ with
+      | Term.VPi (_, _, closure) ->
           spine_type e
-            (Core.instantiate e.core closure argument)
-            (Core.apply e.core head argument)
+            (Eval.instantiate e.core closure argument)
+            (Eval.apply e.core head argument)
             rest
       | _ -> None)
-  | Core.EProj (field, projection) :: rest -> (
-      match Core.force e.core type_ with
-      | Core.VDef (data, spine) -> (
+  | Term.EProj (field, projection) :: rest -> (
+      match Eval.force e.core type_ with
+      | Term.VDef (data, spine) -> (
           match datatype_of e data with
-          | Some ({ Core.record = true; _ } as info) -> (
+          | Some ({ Term.record = true; _ } as info) -> (
               let parameters =
-                Context.take info.Core.parameters (arguments_of_spine e spine)
+                Context.take info.Term.parameters (arguments_of_spine e spine)
               in
               let constructor =
                 ref
                   (List.fold_left (instantiate_pi e)
-                     (Core.global e.core info.constructors.(0)).Core.type_value
+                     (Term.global e.core info.constructors.(0)).Term.type_value
                      parameters)
               in
               for index = 0 to field - 1 do
                 constructor :=
                   instantiate_pi e !constructor
-                    (Core.project e.core head index info.projections.(index))
+                    (Eval.project e.core head index info.projections.(index))
               done;
-              match Core.force e.core !constructor with
-              | Core.VPi (_, domain, _) ->
+              match Eval.force e.core !constructor with
+              | Term.VPi (_, domain, _) ->
                   spine_type e domain
-                    (Core.project e.core head field projection)
+                    (Eval.project e.core head field projection)
                     rest
               | _ -> None)
           | _ -> None)
@@ -538,14 +538,14 @@ and spine_type e type_ head = function
    kind of its codomain's sort, and the sort of any other type is read from
    the type of its head. An unknown sort is not Prop. *)
 let rec proposition e ctx type_ =
-  match Core.force e.core type_ with
-  | Core.VPi (binder, domain, closure) ->
+  match Eval.force e.core type_ with
+  | Term.VPi (binder, domain, closure) ->
       proposition e
         (bind e ctx "" binder domain)
-        (Core.instantiate e.core closure (Core.VRigid (ctx.Context.level, [])))
+        (Eval.instantiate e.core closure (Term.VRigid (ctx.Context.level, [])))
   | value -> (
-      match Option.map (Core.force e.core) (type_of e ctx value) with
-      | Some (Core.VSort (Core.VProposition _ | Core.VProposition_omega _)) ->
+      match Option.map (Eval.force e.core) (type_of e ctx value) with
+      | Some (Term.VSort (Term.VProposition _ | Term.VProposition_omega _)) ->
           true
       | _ -> false)
 
@@ -554,8 +554,8 @@ let rec proposition e ctx type_ =
    not computed, so that of a function domain is read from the type. *)
 let proposition_domain e ctx sort domain =
   match sort with
-  | Core.VProposition _ | Core.VProposition_omega _ -> true
-  | Core.VUniverse _ | Core.VStrict _ | Core.VStrict_omega _
-  | Core.VInterval_universe | Core.VLevel_universe | Core.VSize_universe ->
+  | Term.VProposition _ | Term.VProposition_omega _ -> true
+  | Term.VUniverse _ | Term.VStrict _ | Term.VStrict_omega _
+  | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe ->
       false
-  | Core.VOmega _ -> e.sorts_unused && proposition e ctx domain
+  | Term.VOmega _ -> e.sorts_unused && proposition e ctx domain

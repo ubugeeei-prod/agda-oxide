@@ -142,7 +142,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
       Session.checked_clauses = [];
       Session.defer_local_types = false;
       Session.headers = [];
-      Session.positivity_start = Core.global_count session.core;
+      Session.positivity_start = Term.global_count session.core;
       Session.positivity_group = [];
       Session.positivity_hold = 0;
       Session.shadowing = false;
@@ -207,7 +207,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
   let ctx =
     match Parse.header file with
     | Some (_, params) ->
-        let mark = Core.meta_count e.core in
+        let mark = Term.meta_count e.core in
         let ctx =
           Telescopes.bind_parameters ~generalize:true ~infer_generalized:true
             ~patterns:true
@@ -218,7 +218,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
            type from the body: what the telescope leaves open is due when
            the module ends, as for a module declared inside a file. *)
         Metas.finish_declaration ~defer:true e mark;
-        let limit = Core.meta_count e.core in
+        let limit = Term.meta_count e.core in
         if limit > mark then
           e.deferred <- (-(mark + 2), mark, limit) :: e.deferred;
         ctx
@@ -253,7 +253,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
   | [] -> ()
   | deferred ->
       e.deferred <- [];
-      Metas.finish_declaration e (Core.meta_count e.core)
+      Metas.finish_declaration e (Term.meta_count e.core)
         ~also:(List.map (fun (_, first, last) -> (first, last)) deferred));
   (match e.pending with
   | (_, missing) :: _ ->
@@ -268,10 +268,10 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
     || !(e.size_domain_checks) <> []
     || List.exists Metas.needs_erasure_check e.obligations
   then (
-    Metas.finish_declaration e (Core.meta_count e.core);
+    Metas.finish_declaration e (Term.meta_count e.core);
     match e.instance_obligations with
     | [] -> ()
-    | _ -> raise (Core.Internal "unverified instances at module exit"));
+    | _ -> raise (Term.Internal "unverified instances at module exit"));
   (* Agda's [applyFlagsToTCWarnings]: only the warnings that the final
      options enable are shown. *)
   List.iter
@@ -292,22 +292,22 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
 and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
     ~name tokens file =
   let outer = session.Session.view in
-  let first = Core.global_count session.core in
+  let first = Term.global_count session.core in
   let view = Interface.view () in
   Interface.imported_globals view ~first:0 ~limit:first;
   let core = session.core in
-  let before = Core.remaining_steps core in
-  let pending = Core.postponed core in
-  let origin = Core.origin core in
+  let before = Term.remaining_steps core in
+  let pending = Term.postponed core in
+  let origin = Term.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
-  let level_universe = core.Core.level_universe in
+  let level_universe = core.Term.level_universe in
   let omega_in_omega = core.omega_in_omega in
   let call_inference = core.call_inference in
   let rewriting = core.rewriting in
-  core.rewriting <- Core.no_rewriting;
+  core.rewriting <- Term.no_rewriting;
   let max_inversion_depth = core.max_inversion_depth in
   core.postponed <- [];
-  Core.set_origin core 0;
+  Term.set_origin core 0;
   session.view <- view;
   let scope, options, warnings =
     Fun.protect
@@ -316,11 +316,11 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
           check_source session ~load ~solve ~observe ~navigation ~root ~library
             ~path ~name tokens file
         in
-        (match Core.postponed core with
+        (match Term.postponed core with
         | [] -> ()
         | equation :: _ ->
             raise
-              (source_error path tokens equation.Core.origin
+              (source_error path tokens equation.Term.origin
                  "unsolved module equation"));
         checked)
       ~finally:(fun () ->
@@ -333,11 +333,11 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
           core.call_inference <- call_inference;
           core.rewriting <- rewriting);
         core.max_inversion_depth <- max_inversion_depth;
-        Core.set_origin core origin)
+        Term.set_origin core origin)
   in
-  let steps = before - Core.remaining_steps core in
+  let steps = before - Term.remaining_steps core in
   if not root then
-    Interface.imported_globals outer ~first ~limit:(Core.global_count core);
+    Interface.imported_globals outer ~first ~limit:(Term.global_count core);
   Interface.spend outer steps;
   let id = session.interfaces in
   session.interfaces <- id + 1;
@@ -433,5 +433,5 @@ and load_module ~load ~solve ~observe ~navigation e token ~warning_token name =
             (* What the imported module defined belongs to no group of this
                one. *)
             if e.positivity_group = [] then
-              e.positivity_start <- Core.global_count session.core;
+              e.positivity_start <- Term.global_count session.core;
             import interface)

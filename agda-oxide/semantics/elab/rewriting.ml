@@ -31,12 +31,12 @@ let resolve e name =
    instantiated by a fresh variable of the context. *)
 let telescope e type_ =
   let rec walk ctx type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi (binder, domain, closure) ->
-        let variable = Core.VRigid (ctx.Context.level, []) in
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (binder, domain, closure) ->
+        let variable = Term.VRigid (ctx.Context.level, []) in
         walk
-          (Session.bind e ctx binder.Core.name binder domain)
-          (Core.instantiate e.core closure variable)
+          (Session.bind e ctx binder.Term.name binder domain)
+          (Eval.instantiate e.core closure variable)
     | core -> (ctx, core)
   in
   walk (Context.empty ()) type_
@@ -51,18 +51,18 @@ let relation_problem e token name reason =
    Fresh arguments leave a case split stuck but let a relation that returns
    one of its arguments reduce to a variable. *)
 let reduced_relation_head core id (ctx : Context.t) =
-  let arguments = List.rev_map (Core.force_operand core) ctx.env in
-  let relation = Core.force core (Core.apply_global core id arguments) in
+  let arguments = List.rev_map (Eval.force_operand core) ctx.env in
+  let relation = Eval.force core (Eval.apply_global core id arguments) in
   (* The newest postfix projection is the application's outer head, as
      in Agda's [unSpine]. *)
   let rec head name = function
-    | Core.EProj (_, projection) :: _ -> Some projection
-    | Core.EApp _ :: rest -> head name rest
+    | Term.EProj (_, projection) :: _ -> Some projection
+    | Term.EApp _ :: rest -> head name rest
     | [] -> name
   in
   match relation with
-  | Core.VDef (id, spine) | Core.VBlocked (id, spine, _) -> head (Some id) spine
-  | Core.VRigid (_, spine) | Core.VFlex (_, spine) -> head None spine
+  | Term.VDef (id, spine) | Term.VBlocked (id, spine, _) -> head (Some id) spine
+  | Term.VRigid (_, spine) | Term.VFlex (_, spine) -> head None spine
   | _ -> None
 
 (* Agda's [verifyBuiltinRewrite]: the relation takes at least two arguments,
@@ -77,18 +77,18 @@ let bind_relation e token name =
           "a rewrite relation that is not a definition"
     | None -> Session.fail e token ("not in scope: " ^ name)
   in
-  let ctx, core = telescope e (Core.global e.Session.core id).Core.type_value in
+  let ctx, core = telescope e (Term.global e.Session.core id).Term.type_value in
   (match ctx.binders with
   | last :: before :: _ ->
       if
-        last.Core.visibility <> Core.Explicit
-        || before.Core.visibility <> Core.Explicit
+        last.Term.visibility <> Term.Explicit
+        || before.Term.visibility <> Term.Explicit
       then
         relation_problem e token name
           "its two final arguments are not both visible."
   | _ -> relation_problem e token name "it should accept at least two arguments");
   (match core with
-  | Core.VSort _ -> ()
+  | Term.VSort _ -> ()
   | core ->
       relation_problem e token name
         ("its type does not end in a sort, but in " ^ Session.show e ctx core));
@@ -105,14 +105,14 @@ exception Ignored
 let projection_like_candidate e id =
   let rec candidate count term =
     match term with
-    | Core.Pi (_, domain, body) ->
+    | Term.Pi (_, domain, body) ->
         (count > 0
         &&
-        match Core.spine_view [] domain with
-        | Core.Def _, arguments ->
+        match Term.spine_view [] domain with
+        | Term.Def _, arguments ->
             List.length arguments = count
             && List.for_all2
-                 (fun argument index -> argument = Core.Var index)
+                 (fun argument index -> argument = Term.Var index)
                  arguments
                  (List.init count (fun index -> count - 1 - index))
         | _ -> false)
@@ -121,73 +121,73 @@ let projection_like_candidate e id =
   in
   Options.projection_like e.Session.options
   && (not (Session.Ids.mem e.session.not_projection_like id))
-  && candidate 0 (Core.global e.core id).Core.type_
+  && candidate 0 (Term.global e.core id).Term.type_
 
 (* Agda's [instantiateFull]: a solved metavariable applied to arguments is
    replaced by its solution, with the application reduced. *)
 let rec instantiate_metas e depth term =
   let under = instantiate_metas e in
   match term with
-  | Core.App _ | Core.Meta _ -> (
-      match Core.spine_view [] term with
-      | Core.Meta meta, _ when Core.meta_solved e.Session.core meta ->
+  | Term.App _ | Term.Meta _ -> (
+      match Term.spine_view [] term with
+      | Term.Meta meta, _ when Term.meta_solved e.Session.core meta ->
           let env =
             List.init depth (fun index ->
-                { Core.operand_raw = Core.VRigid (depth - 1 - index, []) })
+                { Term.operand_raw = Term.VRigid (depth - 1 - index, []) })
           in
-          Core.quote e.core depth (Core.eval e.core env term)
+          Eval.quote e.core depth (Eval.eval e.core env term)
       | _ -> (
           match term with
-          | Core.App (fn, argument) ->
-              Core.App (under depth fn, under depth argument)
+          | Term.App (fn, argument) ->
+              Term.App (under depth fn, under depth argument)
           | term -> term))
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ -> term
-  | Core.Lam (binder, body) -> Core.Lam (binder, under (depth + 1) body)
-  | Core.Pi (binder, domain, body) ->
-      Core.Pi (binder, under depth domain, under (depth + 1) body)
-  | Core.Proj (record, field, projection) ->
-      Core.Proj (under depth record, field, projection)
-  | Core.Sort (Core.Universe level) ->
-      Core.Sort (Core.Universe (under depth level))
-  | Core.Sort (Core.Proposition level) ->
-      Core.Sort (Core.Proposition (under depth level))
-  | Core.Sort (Core.Strict level) -> Core.Sort (Core.Strict (under depth level))
-  | Core.Sort _ -> term
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ -> term
+  | Term.Lam (binder, body) -> Term.Lam (binder, under (depth + 1) body)
+  | Term.Pi (binder, domain, body) ->
+      Term.Pi (binder, under depth domain, under (depth + 1) body)
+  | Term.Proj (record, field, projection) ->
+      Term.Proj (under depth record, field, projection)
+  | Term.Sort (Term.Universe level) ->
+      Term.Sort (Term.Universe (under depth level))
+  | Term.Sort (Term.Proposition level) ->
+      Term.Sort (Term.Proposition (under depth level))
+  | Term.Sort (Term.Strict level) -> Term.Sort (Term.Strict (under depth level))
+  | Term.Sort _ -> term
 
 let rec contains_meta = function
-  | Core.Meta _ -> true
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ -> false
-  | Core.Lam (_, body) -> contains_meta body
-  | Core.Pi (_, domain, body) -> contains_meta domain || contains_meta body
-  | Core.App (fn, argument) -> contains_meta fn || contains_meta argument
-  | Core.Proj (record, _, _) -> contains_meta record
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Meta _ -> true
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ -> false
+  | Term.Lam (_, body) -> contains_meta body
+  | Term.Pi (_, domain, body) -> contains_meta domain || contains_meta body
+  | Term.App (fn, argument) -> contains_meta fn || contains_meta argument
+  | Term.Proj (record, _, _) -> contains_meta record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       contains_meta level
-  | Core.Sort _ -> false
+  | Term.Sort _ -> false
 
 (* The variables of a term below [depth] binders, as de Bruijn indices of
    the outermost context. *)
 let free_variables depth term =
   let found = ref [] in
   let rec go under = function
-    | Core.Var index ->
+    | Term.Var index ->
         if index >= under && index - under < depth then
           let index = index - under in
           if not (List.mem index !found) then found := index :: !found
-    | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _ -> ()
-    | Core.Lam (_, body) -> go (under + 1) body
-    | Core.Pi (_, domain, body) ->
+    | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> ()
+    | Term.Lam (_, body) -> go (under + 1) body
+    | Term.Pi (_, domain, body) ->
         go under domain;
         go (under + 1) body
-    | Core.App (fn, argument) ->
+    | Term.App (fn, argument) ->
         go under fn;
         go under argument
-    | Core.Proj (record, _, _) -> go under record
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+    | Term.Proj (record, _, _) -> go under record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         go under level
-    | Core.Sort _ -> ()
+    | Term.Sort _ -> ()
   in
   go 0 term;
   List.sort Int.compare !found
@@ -199,33 +199,33 @@ let free_variables depth term =
 let constructor_field_type core ~missing constructor parameters =
   List.fold_left
     (fun type_ parameter ->
-      match Core.force core type_ with
-      | Core.VPi (_, _, closure) -> Core.instantiate core closure parameter
+      match Eval.force core type_ with
+      | Term.VPi (_, _, closure) -> Eval.instantiate core closure parameter
       | _ -> missing ())
-    (Core.global core constructor).Core.type_value parameters
+    (Term.global core constructor).Term.type_value parameters
 
-let constructor_parameters core (info : Core.constructor) relation
+let constructor_parameters core (info : Term.constructor) relation
     relation_spine =
   let rec lhs_type type_ arguments =
-    match (Core.force core type_, arguments) with
-    | Core.VPi (_, domain, _), [ _; _ ] -> Some (Core.force core domain)
-    | Core.VPi (_, _, closure), argument :: rest ->
-        lhs_type (Core.instantiate core closure argument) rest
+    match (Eval.force core type_, arguments) with
+    | Term.VPi (_, domain, _), [ _; _ ] -> Some (Eval.force core domain)
+    | Term.VPi (_, _, closure), argument :: rest ->
+        lhs_type (Eval.instantiate core closure argument) rest
     | _ -> None
   in
   match
-    lhs_type (Core.global core relation).Core.type_value
-      (Core.arguments_of core relation_spine)
+    lhs_type (Term.global core relation).Term.type_value
+      (Eval.arguments_of core relation_spine)
   with
-  | Some (Core.VDef (data, spine))
-    when data = info.Core.datatype
+  | Some (Term.VDef (data, spine))
+    when data = info.Term.datatype
          && List.for_all
-              (function Core.EApp _ -> true | Core.EProj _ -> false)
+              (function Term.EApp _ -> true | Term.EProj _ -> false)
               spine ->
       let parameters =
         List.filteri
           (fun index _ -> index < info.parameters)
-          (Core.arguments_of core spine)
+          (Eval.arguments_of core spine)
       in
       if List.length parameters = info.parameters then Some parameters else None
   | _ -> None
@@ -241,75 +241,75 @@ let patterns e token ~bound head_type arguments =
     if List.mem level !bound then
       let first_order =
         match type_ with
-        | Core.VDef (data, _) -> (
-            match (Core.global core data).Core.definition with
-            | Core.Datatype _ -> not (Core.eta_record core data)
+        | Term.VDef (data, _) -> (
+            match (Term.global core data).Term.definition with
+            | Term.Datatype _ -> not (Term.eta_record core data)
             | _ -> false)
         | _ -> false
       in
-      Core.Rewrite_repeat (level, first_order)
+      Term.Rewrite_repeat (level, first_order)
     else (
       bound := level :: !bound;
-      Core.Rewrite_variable level)
+      Term.Rewrite_variable level)
   in
   let rec pattern type_ value =
-    let type_ = Core.force core type_ in
-    let value = Core.force core value in
+    let type_ = Eval.force core type_ in
+    let value = Eval.force core value in
     let waiting = function
-      | Core.VFlex _ -> true
-      | Core.VBlocked (_, _, blocker) -> blocker <> Core.rigid
+      | Term.VFlex _ -> true
+      | Term.VBlocked (_, _, blocker) -> blocker <> Term.rigid
       | _ -> false
     in
     (* Agda's [abortIfBlocked]: a pattern is built from a stuck term. *)
     if waiting type_ || waiting value then
       refuse "whose left-hand side waits for a definition or metavariable";
     match (type_, value) with
-    | _, Core.VRigid (level, []) -> variable type_ level
-    | Core.VPi _, _ -> refuse "that matches a function"
-    | _, Core.VLit literal -> Core.Rewrite_literal literal
-    | _, Core.VCon (constructor, fields) ->
-        let info = Core.constructor_info core constructor in
+    | _, Term.VRigid (level, []) -> variable type_ level
+    | Term.VPi _, _ -> refuse "that matches a function"
+    | _, Term.VLit literal -> Term.Rewrite_literal literal
+    | _, Term.VCon (constructor, fields) ->
+        let info = Term.constructor_info core constructor in
         let parameters =
           match type_ with
-          | Core.VDef (data, spine) when data = info.Core.datatype ->
+          | Term.VDef (data, spine) when data = info.Term.datatype ->
               List.filteri
                 (fun index _ -> index < info.parameters)
-                (Core.arguments_of core spine)
+                (Eval.arguments_of core spine)
           | _ -> refuse "that matches a constructor at another type"
         in
         let constructor_type =
           constructor_field_type core constructor parameters ~missing:(fun () ->
               refuse "that matches a constructor with missing parameters")
         in
-        Core.Rewrite_application
+        Term.Rewrite_application
           ( constructor,
-            applied constructor_type (Core.rev_values e.Session.core fields [])
+            applied constructor_type (Eval.rev_values e.Session.core fields [])
           )
-    | ( Core.VDef (data, _),
-        (Core.VDef (other, spine) | Core.VBlocked (other, spine, _)) )
-      when Core.eta_record core data && other <> Core.erased ->
+    | ( Term.VDef (data, _),
+        (Term.VDef (other, spine) | Term.VBlocked (other, spine, _)) )
+      when Term.eta_record core data && other <> Term.erased ->
         ignore spine;
         refuse "that matches a record with eta by its projections"
-    | _, (Core.VDef (other, spine) | Core.VBlocked (other, spine, _))
-      when other <> Core.erased
+    | _, (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
+      when other <> Term.erased
            && List.for_all
-                (function Core.EApp _ -> true | Core.EProj _ -> false)
+                (function Term.EApp _ -> true | Term.EProj _ -> false)
                 spine ->
-        Core.Rewrite_application
+        Term.Rewrite_application
           ( other,
-            applied (Core.global core other).Core.type_value
-              (Core.arguments_of core spine) )
+            applied (Term.global core other).Term.type_value
+              (Eval.arguments_of core spine) )
     | _ -> refuse "with this left-hand side pattern"
   and applied type_ arguments =
     match arguments with
     | [] -> []
     | argument :: rest -> (
-        match Core.force core type_ with
-        | Core.VPi (binder, domain, closure) ->
-            if binder.Core.irrelevant then
+        match Eval.force core type_ with
+        | Term.VPi (binder, domain, closure) ->
+            if binder.Term.irrelevant then
               refuse "that matches an irrelevant argument";
             let first = pattern domain argument in
-            first :: applied (Core.instantiate core closure argument) rest
+            first :: applied (Eval.instantiate core closure argument) rest
         | _ -> refuse "whose head has fewer arguments")
   in
   applied head_type arguments
@@ -318,7 +318,7 @@ let patterns e token ~bound head_type arguments =
    left out. *)
 let check_rule e token written id =
   let core = e.Session.core in
-  let global = Core.global core id in
+  let global = Term.global core id in
   let illegal warning message =
     Session.warn e token warning message;
     raise Ignored
@@ -326,8 +326,8 @@ let check_rule e token written id =
   let not_legal reason =
     written ^ " is not a legal rewrite rule, since " ^ reason
   in
-  (match global.Core.definition with
-  | Core.Function { Core.tree = None; _ } ->
+  (match global.Term.definition with
+  | Term.Function { Term.tree = None; _ } ->
       illegal RewriteBeforeFunctionDefinition
         ("Rewrite rule from function " ^ written
        ^ " cannot be added before the function definition")
@@ -341,10 +341,10 @@ let check_rule e token written id =
   let relations = Interface.rewrite_relations e.session.view in
   let relation, relation_spine =
     match target with
-    | Core.VDef (relation, (_ :: _ :: _ as spine))
+    | Term.VDef (relation, (_ :: _ :: _ as spine))
       when List.mem relation relations
            && List.for_all
-                (function Core.EApp _ -> true | Core.EProj _ -> false)
+                (function Term.EApp _ -> true | Term.EProj _ -> false)
                 spine ->
         (relation, spine)
     | _ ->
@@ -354,18 +354,18 @@ let check_rule e token written id =
   let count = List.length relation_spine in
   (* The rule's sides as written: the codomain below the telescope. *)
   let rec codomain depth = function
-    | Core.Pi (_, _, body) when depth < size -> codomain (depth + 1) body
+    | Term.Pi (_, _, body) when depth < size -> codomain (depth + 1) body
     | term when depth = size -> term
     | _ ->
         Session.unsupported e token "a rewrite rule whose telescope is computed"
   in
   let lhs, rhs =
-    match Core.spine_view [] (codomain 0 global.type_) with
-    | Core.Def written_relation, arguments
+    match Term.spine_view [] (codomain 0 global.type_) with
+    | Term.Def written_relation, arguments
       when written_relation = relation && List.length arguments = count -> (
         match List.rev arguments with
         | rhs :: lhs :: _ -> (lhs, rhs)
-        | _ -> raise (Core.Internal "rewrite relation without two arguments"))
+        | _ -> raise (Term.Internal "rewrite relation without two arguments"))
     | _ ->
         Session.unsupported e token "a rewrite rule whose relation is computed"
   in
@@ -374,13 +374,13 @@ let check_rule e token written id =
   if contains_meta lhs || contains_meta rhs then
     Session.unsupported e token "a rewrite rule with metavariables";
   let rec natural_literal = function
-    | Core.Lit (Core.Nat _ | Core.Wide_nat _) -> true
-    | Core.Con id -> id = core.Core.nat_zero
-    | Core.App (Core.Con id, argument) when id = core.nat_suc ->
+    | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> true
+    | Term.Con id -> id = core.Term.nat_zero
+    | Term.App (Term.Con id, argument) when id = core.nat_suc ->
         natural_literal argument
     | _ -> false
   in
-  let written_head, written_arguments = Core.spine_view [] lhs in
+  let written_head, written_arguments = Term.spine_view [] lhs in
   let no_head () =
     illegal RewriteLHSNotDefinitionOrConstructor
       (not_legal
@@ -388,10 +388,10 @@ let check_rule e token written id =
   in
   let head, constructor =
     match written_head with
-    | Core.Def head -> (
-        match (Core.global core head).Core.definition with
-        | Core.Axiom -> (head, None)
-        | Core.Function _ ->
+    | Term.Def head -> (
+        match (Term.global core head).Term.definition with
+        | Term.Axiom -> (head, None)
+        | Term.Function _ ->
             if
               Session.Ids.mem e.session.inline head
               || Session.copied_from e.session head >= 0
@@ -401,21 +401,21 @@ let check_rule e token written id =
               Session.unsupported e token
                 "a rewrite rule whose head may be projection-like";
             (head, None)
-        | Core.Datatype _ ->
+        | Term.Datatype _ ->
             illegal RewriteHeadSymbolIsTypeConstructor
               (not_legal
                  ("the head symbol "
-                 ^ Core.short_name (Core.global core head).Core.name
+                 ^ Term.short_name (Term.global core head).Term.name
                  ^ " is a type constructor."))
-        | Core.Primitive _ ->
+        | Term.Primitive _ ->
             Session.unsupported e token "a rewrite rule for a primitive"
-        | Core.Constructor _ ->
+        | Term.Constructor _ ->
             Session.unsupported e token "a rewrite rule for a constructor")
-    | Core.Con _ when natural_literal lhs -> no_head ()
-    | Core.Con head ->
-        let info = Core.constructor_info core head in
+    | Term.Con _ when natural_literal lhs -> no_head ()
+    | Term.Con head ->
+        let info = Term.constructor_info core head in
         if
-          (Core.datatype_info core info.Core.datatype).Core.record
+          (Term.datatype_info core info.Term.datatype).Term.record
           || List.length written_arguments <> info.fields
         then Session.unsupported e token "a rewrite rule for this constructor";
         (head, Some info)
@@ -427,7 +427,7 @@ let check_rule e token written id =
   in
   let parameters =
     match constructor with
-    | Some info when info.Core.parameters > 0 -> (
+    | Some info when info.Term.parameters > 0 -> (
         match constructor_parameters core info relation relation_spine with
         | Some parameters -> parameters
         | None -> missing_parameters ())
@@ -436,7 +436,7 @@ let check_rule e token written id =
   let parameter_levels =
     let rec distinct levels = function
       | [] -> levels
-      | Core.VRigid (level, []) :: rest
+      | Term.VRigid (level, []) :: rest
         when level >= 0 && level < size && not (List.mem level levels) ->
           distinct (level :: levels) rest
       | _ ->
@@ -444,7 +444,7 @@ let check_rule e token written id =
             (not_legal
                ("the constructor parameters are not fully general:\n\
                 \  Constructor: "
-               ^ Core.short_name (Core.global core head).Core.name
+               ^ Term.short_name (Term.global core head).Term.name
                ^ "\n  Parameters: ["
                ^ String.concat ", " (List.map (Session.show e ctx) parameters)
                ^ "]"))
@@ -453,15 +453,15 @@ let check_rule e token written id =
   in
   if
     List.exists
-      (fun (rule : Core.rewrite_rule) -> rule.Core.proof = id)
-      (Core.rewrite_rules_for core head)
+      (fun (rule : Term.rewrite_rule) -> rule.Term.proof = id)
+      (Term.rewrite_rules_for core head)
   then
     illegal DuplicateRewriteRule
       ("Rewrite rule " ^ written ^ " has already been added");
   (* Agda's [checkNoLhsReduction]: the left-hand side must be stuck, with
      arguments convertible with those written. A clause can return another
      application of the head, as [g zero (g x zero)] reduces to [g x zero]. *)
-  let value = Core.force core (Session.eval e ctx lhs) in
+  let value = Eval.force core (Session.eval e ctx lhs) in
   let reduces reduct =
     illegal RewriteLHSReduces
       (not_legal
@@ -471,18 +471,18 @@ let check_rule e token written id =
   in
   let arguments =
     match value with
-    | (Core.VDef (other, spine) | Core.VBlocked (other, spine, _))
+    | (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
       when other = head ->
         if
           List.exists
-            (function Core.EProj _ -> true | Core.EApp _ -> false)
+            (function Term.EProj _ -> true | Term.EApp _ -> false)
             spine
         then
           Session.unsupported e token "a rewrite rule that matches a projection";
-        Core.arguments_of e.Session.core spine
-    | Core.VCon (other, fields) when Option.is_some constructor && other = head
+        Eval.arguments_of e.Session.core spine
+    | Term.VCon (other, fields) when Option.is_some constructor && other = head
       ->
-        Core.rev_values e.Session.core fields []
+        Eval.rev_values e.Session.core fields []
     | reduct -> reduces reduct
   in
   let written = List.map (Session.eval e ctx) written_arguments in
@@ -492,7 +492,7 @@ let check_rule e token written id =
          (List.for_all2
             (fun written argument ->
               written == argument
-              || Core.convertible core ctx.level written argument)
+              || Unify.convertible core ctx.level written argument)
             written arguments)
   then reduces value;
   let bound = ref [] in
@@ -504,7 +504,7 @@ let check_rule e token written id =
     Option.is_some constructor && head <> core.nat_suc
     && not
          (List.for_all
-            (function Core.Rewrite_variable _ -> true | _ -> false)
+            (function Term.Rewrite_variable _ -> true | _ -> false)
             patterns)
   then
     Session.unsupported e token
@@ -532,7 +532,7 @@ let check_rule e token written id =
   | [] -> ()
   | indices -> (
       match global.definition with
-      | Core.Function _ ->
+      | Term.Function _ ->
           (* Agda requires only the arguments that the function uses. *)
           Session.unsupported e token
             "a rewrite rule from a function with unused arguments"
@@ -551,15 +551,15 @@ let check_rule e token written id =
            ^ ". Perhaps you can use a postulate instead of a constructor as \
               the head symbol?")));
   {
-    Core.proof = id;
-    Core.head;
-    Core.uninvertible =
+    Term.proof = id;
+    Term.head;
+    Term.uninvertible =
       String.starts_with ~prefix:(e.qualifier ^ ".")
-        (Core.global core head).Core.name;
-    Core.patterns;
-    Core.arity = List.length patterns;
-    Core.variables = size;
-    Core.rhs;
+        (Term.global core head).Term.name;
+    Term.patterns;
+    Term.arity = List.length patterns;
+    Term.variables = size;
+    Term.rhs;
   }
 
 (* A [REWRITE] pragma: Agda resolves its names when it checks scope, and

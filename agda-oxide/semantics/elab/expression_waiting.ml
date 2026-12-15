@@ -1,5 +1,5 @@
 let explicit_operand a =
-  a.Operators.arg_visibility = Core.Explicit
+  a.Operators.arg_visibility = Term.Explicit
   && a.arg_name = None && a.arg_checker = None && a.arg_binders = []
 
 (* Only direct references to a closed signature. Leave notation,
@@ -28,30 +28,30 @@ let global_application e ctx expr =
    whose source and target use the same binary datatype. *)
 let binary_map e data id =
   let rec head = function
-    | Core.App (fn, _) ->
-        Core.tick e.Session.core;
+    | Term.App (fn, _) ->
+        Term.tick e.Session.core;
         head fn
-    | Core.Def owner -> owner = data
+    | Term.Def owner -> owner = data
     | _ -> false
   in
   let rec signature = function
-    | Core.Pi ({ visibility = Core.Implicit; _ }, _, body) ->
-        Core.tick e.core;
+    | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
+        Term.tick e.core;
         signature body
-    | Core.Pi
-        ( { visibility = Core.Explicit; _ },
-          Core.Pi _,
-          Core.Pi
-            ( { visibility = Core.Explicit; _ },
-              Core.Pi _,
-              Core.Pi
-                ( { visibility = Core.Explicit; _ },
-                  Core.App (Core.App (input, _), _),
-                  Core.App (Core.App (output, _), _) ) ) ) ->
+    | Term.Pi
+        ( { visibility = Term.Explicit; _ },
+          Term.Pi _,
+          Term.Pi
+            ( { visibility = Term.Explicit; _ },
+              Term.Pi _,
+              Term.Pi
+                ( { visibility = Term.Explicit; _ },
+                  Term.App (Term.App (input, _), _),
+                  Term.App (Term.App (output, _), _) ) ) ) ->
         head input && head output
     | _ -> false
   in
-  signature (Core.global e.core id).Core.type_
+  signature (Term.global e.core id).Term.type_
 
 (* A parenthesized map needs its source argument and an overloaded
    path constructor needs the expected datatype. Keep a resolved
@@ -60,7 +60,7 @@ let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
   let rec constructor (expr : Parse.expr) =
     match expr.form with
     | Parse.Paren inner ->
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         constructor inner
     | Parse.Raw_app (({ form = Parse.Ident; first; last } as head) :: _)
       when first = last && Context.lookup ctx (Session.text e first) < 0 -> (
@@ -78,7 +78,7 @@ let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
         ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
           ([ Mixfix.Leaf { form = (Parse.Ident | Parse.Paren _) as arg; _ } ] as
            args) ),
-      Core.VDef (data, _) )
+      Term.VDef (data, _) )
     when Option.is_some (Session.datatype_of e data) -> (
       let fallback () =
         if Options.cubical e.options = `None then tree
@@ -104,8 +104,8 @@ let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
 let waits_for_instance e expected =
   e.Session.instance_obligations <> []
   &&
-  match Core.force e.core expected with
-  | Core.VBlocked (_, _, blocker) when blocker >= 0 ->
+  match Eval.force e.core expected with
+  | Term.VBlocked (_, _, blocker) when blocker >= 0 ->
       Instances.try_blocker e blocker = `Waiting
   | _ -> false
 
@@ -115,22 +115,22 @@ let waits_for_instance e expected =
    mentioning the instance is still rigid. *)
 let waits_for_projected_index e spine =
   let projected operand =
-    match Core.force e.Session.core (Core.force_operand e.core operand) with
-    | Core.VFlex (meta, Core.EProj _ :: _)
-    | Core.VBlocked (_, Core.EProj _ :: _, meta)
+    match Eval.force e.Session.core (Eval.force_operand e.core operand) with
+    | Term.VFlex (meta, Term.EProj _ :: _)
+    | Term.VBlocked (_, Term.EProj _ :: _, meta)
       when meta >= 0 ->
         List.exists
           (fun goal ->
-            Core.tick e.core;
+            Term.tick e.core;
             Metas.instance_meta goal = meta)
           e.instance_obligations
     | _ -> false
   in
   let equality = function
-    | Core.EApp operand -> (
-        Core.tick e.core;
-        match Core.force e.core (Core.force_operand e.core operand) with
-        | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+    | Term.EApp operand -> (
+        Term.tick e.core;
+        match Eval.force e.core (Eval.force_operand e.core operand) with
+        | Term.VDef (id, Term.EApp right :: Term.EApp left :: _)
           when Session.builtin e "EQUALITY" = Some id ->
             projected left || projected right
         | _ -> false)
@@ -192,31 +192,31 @@ let rec clause_operand (expr : Parse.expr) =
    settles the type. A clause that only binds variables is checked now. *)
 and waits_for_telescope ?(record_patterns = false) e ctx expected =
   let rec domain level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VFlex _ -> true
-    | Core.VPi (binder, domain_type, closure) ->
-        if binder.Core.visibility = Core.Explicit then
-          (match Core.force e.core domain_type with
-          | Core.VFlex _ -> true
-          | Core.VDef (data, Core.EApp right :: Core.EApp left :: _)
+    match Eval.force e.Session.core type_ with
+    | Term.VFlex _ -> true
+    | Term.VPi (binder, domain_type, closure) ->
+        if binder.Term.visibility = Term.Explicit then
+          (match Eval.force e.core domain_type with
+          | Term.VFlex _ -> true
+          | Term.VDef (data, Term.EApp right :: Term.EApp left :: _)
             when record_patterns && Session.builtin e "EQUALITY" = Some data ->
               (* Matching [refl] in [{n} → ?x ≡ suc n] can depend on a
                  later use of the result. Give the use a chance
                  to determine the endpoint before splitting. *)
               let flexible operand =
-                match Core.force e.core (Core.force_operand e.core operand) with
-                | Core.VFlex _ -> true
+                match Eval.force e.core (Eval.force_operand e.core operand) with
+                | Term.VFlex _ -> true
                 | _ -> false
               in
               flexible left || flexible right
-          | Core.VDef (data, (_ :: _ as spine)) as value when record_patterns
+          | Term.VDef (data, (_ :: _ as spine)) as value when record_patterns
             -> (
               (* A known record head can hide a field whose type is still
                  open. In [(_ , refl)] a later operand can supply the
                  family of the second projection before the nested split. *)
               match Session.datatype_of e data with
-              | Some { Core.record = true; Core.defined = true; _ } ->
-                  Session.term_has_meta e (Core.quote e.core level value)
+              | Some { Term.record = true; Term.defined = true; _ } ->
+                  Session.term_has_meta e (Eval.quote e.core level value)
               | _ ->
                   e.instance_postponing > 0
                   && e.instance_obligations <> []
@@ -226,22 +226,22 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
           (* The result can depend on what the match learns, so it waits for
              the result as well. *)
           match
-            Core.force e.core
-              (Core.instantiate e.core closure (Core.VRigid (level, [])))
+            Eval.force e.core
+              (Eval.instantiate e.core closure (Term.VRigid (level, [])))
           with
-          | Core.VFlex _ -> true
-          | Core.VDef (id, Core.EApp right :: Core.EApp left :: _)
+          | Term.VFlex _ -> true
+          | Term.VDef (id, Term.EApp right :: Term.EApp left :: _)
             when record_patterns && Session.builtin e "EQUALITY" = Some id ->
               (* In [(x : I) → f x ≡ ?g x], a later proof can determine
                  [g]. Splitting [x] first replaces the pattern variable
                  with a constructor in the unknown function's spine. *)
-              let right = Core.force_operand e.Session.core right in
-              let left = Core.force_operand e.Session.core left in
+              let right = Eval.force_operand e.Session.core right in
+              let left = Eval.force_operand e.Session.core left in
               let pointwise side =
-                match Core.observed e.core (Core.force e.core side) with
-                | Core.VFlex
+                match Eval.observed e.core (Eval.force e.core side) with
+                | Term.VFlex
                     ( _,
-                      Core.EApp { Core.operand_raw = Core.VRigid (slot, []) }
+                      Term.EApp { Term.operand_raw = Term.VRigid (slot, []) }
                       :: _ ) ->
                     slot = level
                 | _ -> false
@@ -250,7 +250,7 @@ and waits_for_telescope ?(record_patterns = false) e ctx expected =
           | _ -> false
         else
           domain (level + 1)
-            (Core.instantiate e.core closure (Core.VRigid (level, [])))
+            (Eval.instantiate e.core closure (Term.VRigid (level, [])))
     | _ -> false
   in
   domain ctx.Context.level expected
@@ -286,20 +286,20 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
   let rec later split level type_ = function
     | [] -> false
     | pattern :: rest -> (
-        Core.tick e.core;
-        match Core.force e.core type_ with
-        | Core.VPi ({ visibility = Core.Explicit; _ }, domain, body) -> (
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) -> (
             let next split =
               rest <> []
               && later split (level + 1)
-                   (Core.instantiate e.core body (Core.VRigid (level, [])))
+                   (Eval.instantiate e.core body (Term.VRigid (level, [])))
                    rest
             in
             match pattern with
             | Mixfix.Leaf { Parse.form = Braces _ | Double_braces _; _ } ->
                 false
             | Mixfix.Leaf { form = Absurd; _ } ->
-                Session.term_has_meta e (Core.quote e.core level domain)
+                Session.term_has_meta e (Eval.quote e.core level domain)
             | _ when split -> next true
             | Mixfix.Leaf
                 ({ Parse.form = Parse.Ident | Parse.Underscore; _ } as atom)
@@ -308,8 +308,8 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
             | _ ->
                 (level > ctx.Context.level
                 &&
-                match Core.force e.core domain with
-                | Core.VFlex _ -> true
+                match Eval.force e.core domain with
+                | Term.VFlex _ -> true
                 | _ -> false)
                 || (List.exists is_absurd rest && next true))
         | _ -> false)
@@ -340,20 +340,20 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
   let rec hidden level type_ (patterns : Parse.expr list) =
     match patterns with
     | ({ form = Braces _ | Double_braces _; _ } as atom) :: rest -> (
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         let visibility, _, inner = Patterns.with_argument atom in
-        match Core.force e.core type_ with
-        | Core.VFlex _ -> matches inner
-        | Core.VPi (binder, domain, body)
-          when visibility = binder.Core.visibility ->
+        match Eval.force e.core type_ with
+        | Term.VFlex _ -> matches inner
+        | Term.VPi (binder, domain, body)
+          when visibility = binder.Term.visibility ->
             (matches inner
             &&
-            match Core.force e.core domain with
-            | Core.VFlex _ -> true
+            match Eval.force e.core domain with
+            | Term.VFlex _ -> true
             | _ -> false)
             || rest <> []
                && hidden (level + 1)
-                    (Core.instantiate e.core body (Core.VRigid (level, [])))
+                    (Eval.instantiate e.core body (Term.VRigid (level, [])))
                     rest
         | _ -> false)
     | _ -> false
@@ -367,8 +367,8 @@ and waits_for_domain e ctx (clauses : Parse.lam_clause list) expected =
        clauses
 
 and postpone_lambda e ctx (expr : Parse.expr) expected =
-  Core.set_origin e.Session.core expr.first;
-  let constructor_meta = Core.meta_count e.core in
+  Term.set_origin e.Session.core expr.first;
+  let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx expr.first expected in
   e.constructor_obligations <-
     {

@@ -11,7 +11,7 @@ let direct_argument (p : Session.problem) variable =
    an exposed argument, including a field of a pair or of a line. *)
 let compatible_boundaries e (p : Session.problem) variable =
   let exposed slot arg =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     arg.Session.exposed_slot = slot
     || Session.mentions e p.Session.ctx slot
          (Context.slot_value e.Session.core p.ctx arg.exposed_slot)
@@ -36,7 +36,7 @@ let compatible_boundaries e (p : Session.problem) variable =
    square corners restricted to unprojected fields. *)
 let field_access ~corner = function
   | [] -> true
-  | [ Core.EProj _ ] -> not corner
+  | [ Term.EProj _ ] -> not corner
   | _ -> false
 
 (* Check the same rigid boundary at declaration time and on a
@@ -44,59 +44,59 @@ let field_access ~corner = function
    A corner can map its argument through an earlier parameter. *)
 let applied_field e ~corner ~first ~limit slot arg =
   let field = function
-    | Core.VRigid (k, []) -> first <= k && k < limit
+    | Term.VRigid (k, []) -> first <= k && k < limit
     | _ -> false
   in
   first <= slot && slot < limit
   &&
   match arg with
-  | Core.VRigid (param, (_ :: _ as args)) when corner && param < first ->
+  | Term.VRigid (param, (_ :: _ as args)) when corner && param < first ->
       List.for_all
         (function
-          | Core.EApp v ->
-              let v = Core.force_operand e.Session.core v in
-              Core.tick e.Session.core;
+          | Term.EApp v ->
+              let v = Eval.force_operand e.Session.core v in
+              Term.tick e.Session.core;
               field v
-          | Core.EProj _ -> false)
+          | Term.EProj _ -> false)
         args
   | _ -> field arg
 
 (* A corner inside a square family may only use the fields of the
    square itself, never applications, parameters or coordinates. *)
 let square_fields e ~first ~limit args =
-  Core.for_all_values e.Session.core
+  Eval.for_all_values e.Session.core
     (fun arg ->
-      Core.tick e.Session.core;
-      match Core.force e.core arg with
-      | Core.VRigid (slot, []) -> first <= slot && slot < limit
+      Term.tick e.Session.core;
+      match Eval.force e.core arg with
+      | Term.VRigid (slot, []) -> first <= slot && slot < limit
       | _ -> false)
     args
 
 (* A moving side uses an earlier line at the fresh coordinate of
    the square, in either direction. *)
 let line_side e data ~first ~limit value =
-  match Core.path_constructor e.Session.core (Core.force e.core value) with
-  | Some (id, point :: args, Core.Line_faces _) -> (
+  match Eval.path_constructor e.Session.core (Eval.force e.core value) with
+  | Some (id, point :: args, Eval.Line_faces _) -> (
       let line = Session.constructor_of e id in
-      line.Core.datatype = data
+      line.Term.datatype = data
       && List.compare_length_with args line.fields = 0
       && square_fields e ~first ~limit args
       &&
-      match Core.force e.core (Core.force_operand e.Session.core point) with
-      | Core.VRigid (i, []) -> i = limit
+      match Eval.force e.core (Eval.force_operand e.Session.core point) with
+      | Term.VRigid (i, []) -> i = limit
       | point -> (
-          match Core.interval_view e.core point with
-          | Core.Interval_complement (Core.VRigid (i, [])) -> i = limit
+          match Eval.interval_view e.core point with
+          | Eval.Interval_complement (Term.VRigid (i, [])) -> i = limit
           | _ -> false))
   | _ -> false
 
 (* Use the same point and path arguments to build a split and to
    replay its branches at the boundary of a function-valued field. *)
 let path_cases e (outer : Session.ctx) token ~direct data spine =
-  let info = Core.datatype_info e.Session.core data in
+  let info = Term.datatype_info e.Session.core data in
   let arguments = Session.arguments_of_spine e spine in
   let parameters, indices =
-    if info.Core.indices = 0 then (arguments, [])
+    if info.Term.indices = 0 then (arguments, [])
     else
       ( Context.take info.parameters arguments,
         Context.drop info.parameters arguments )
@@ -108,8 +108,8 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
     let outcome =
       if info.indices = 0 then Refined (inner, value)
       else
-        match Core.force e.core target with
-        | Core.VDef (id, spine) when id = data -> (
+        match Eval.force e.core target with
+        | Term.VDef (id, spine) when id = data -> (
             let targets =
               Context.drop info.parameters (Session.arguments_of_spine e spine)
             in
@@ -125,19 +125,19 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
             | Session.Stuck reason | Session.Needs_generalization reason ->
                 Undecided reason
             | Session.Unified ctx -> Refined (ctx, Session.refresh e ctx value))
-        | _ -> raise (Core.Internal "indexed path target")
+        | _ -> raise (Term.Internal "indexed path target")
     in
     (constructor, inner.Context.level - outer.level, outcome)
   in
   let case constructor =
-    let fields = (Session.constructor_of e constructor).Core.fields in
+    let fields = (Session.constructor_of e constructor).Term.fields in
     let ctx, values, result = open_constructor e outer constructor parameters in
-    let value = Core.VCon (constructor, values) in
+    let value = Term.VCon (constructor, values) in
     match Session.path_type e result with
     | None -> refine_case constructor ctx value result
     | Some (level, family, x, y) -> (
         let fresh = function
-          | Core.VRigid (slot, []) ->
+          | Term.VRigid (slot, []) ->
               slot >= outer.level && slot < ctx.Context.level
           | _ -> false
         in
@@ -146,20 +146,20 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
         let closed = direct && fields = 0 && parameters = [] in
         let face value = closed || fresh value in
         let endpoint ~corner value =
-          match Core.observed e.Session.core value with
-          | Core.VCon (id, values) ->
+          match Eval.observed e.Session.core value with
+          | Term.VCon (id, values) ->
               (direct || (not corner)
               || (fields = 0 && parameters = [] && values = []))
-              && (Session.constructor_of e id).Core.datatype = data
+              && (Session.constructor_of e id).Term.datatype = data
           (* A parameter mapping a field to a nullary constructor
              can specialize a previously checked square corner. *)
-          | Core.VRigid
-              (slot, [ Core.EApp { Core.operand_raw = Core.VCon (_, []) } ])
+          | Term.VRigid
+              (slot, [ Term.EApp { Term.operand_raw = Term.VCon (_, []) } ])
             when direct && corner ->
               outer.level <= slot && slot < ctx.level
-          | Core.VRigid (slot, Core.EApp arg :: projections)
+          | Term.VRigid (slot, Term.EApp arg :: projections)
             when direct && field_access ~corner projections ->
-              let arg = Core.force_operand e.Session.core arg in
+              let arg = Eval.force_operand e.Session.core arg in
               applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
                 arg
           | value ->
@@ -174,32 +174,32 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
         let apply =
           match Session.builtin e "PATHAPPLY" with
           | Some id -> id
-          | None -> raise (Core.Internal "missing path application")
+          | None -> raise (Term.Internal "missing path application")
         in
         let open_path (ctx : Session.ctx) value level family x y =
-          let point = Core.VRigid (ctx.Context.level, []) in
+          let point = Term.VRigid (ctx.Context.level, []) in
           let ctx =
-            Session.bind e ctx "" (Core.explicit "")
+            Session.bind e ctx "" (Term.explicit "")
               (Session.interval_type e token)
           in
           let value =
-            Core.apply_global e.core apply [ level; family; x; y; value; point ]
+            Eval.apply_global e.core apply [ level; family; x; y; value; point ]
           in
-          (ctx, value, Core.force e.core (Core.apply e.core family point))
+          (ctx, value, Eval.force e.core (Eval.apply e.core family point))
         in
         let inner, value, target = open_path ctx value level family x y in
         let finish (inner : Session.ctx) value = function
-          | Core.VDef (id, _) as target when id = data ->
+          | Term.VDef (id, _) as target when id = data ->
               refine_case constructor inner value target
           | _ -> refuse ()
         in
         match target with
-        | Core.VPi (binder, domain, body) when direct ->
-            let arg = Core.VRigid (inner.Context.level, []) in
-            let ctx = Session.bind e inner binder.Core.name binder domain in
+        | Term.VPi (binder, domain, body) when direct ->
+            let arg = Term.VRigid (inner.Context.level, []) in
+            let ctx = Session.bind e inner binder.Term.name binder domain in
             finish ctx
-              (Core.apply e.core value arg)
-              (Core.force e.core (Core.instantiate e.core body arg))
+              (Eval.apply e.core value arg)
+              (Eval.force e.core (Eval.instantiate e.core body arg))
         | _ -> (
             match Session.path_type e target with
             | None ->
@@ -241,7 +241,7 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
                           refuse ();
                         (* Further faces come from fields or closed constant paths. *)
                         let rec higher inner value target =
-                          Core.tick e.core;
+                          Term.tick e.core;
                           match Session.path_type e target with
                           | None -> finish inner value target
                           | Some (level, family, c, d) ->
@@ -268,9 +268,9 @@ let path_cases e (outer : Session.ctx) token ~direct data spine =
    its face. Index unification and emptiness never use this split. *)
 let recursive_path_cases e (p : Session.problem) variable token =
   match
-    Core.force e.Session.core (Context.slot_type p.Session.ctx variable)
+    Eval.force e.Session.core (Context.slot_type p.Session.ctx variable)
   with
-  | Core.VDef (data, spine)
+  | Term.VDef (data, spine)
     when Session.Ids.mem e.session.higher_inductive data
          && Options.cubical e.options = `Full
          && compatible_boundaries e p variable
@@ -281,11 +281,11 @@ let recursive_path_cases e (p : Session.problem) variable token =
                 match
                   Context.slot_value e.Session.core p.ctx latest.exposed_slot
                 with
-                | Core.VCon _ as point ->
+                | Term.VCon _ as point ->
                     Session.mentions e p.ctx variable point
                 | value -> (
-                    match Core.path_constructor e.core value with
-                    | Some (_, _, Core.Line_faces _) ->
+                    match Eval.path_constructor e.core value with
+                    | Some (_, _, Eval.Line_faces _) ->
                         Session.mentions e p.ctx variable value
                     | _ -> false))
             | _ -> false) ->
@@ -307,11 +307,11 @@ let rec excluded ?(depth = 0) e (p : Session.problem) data (_, fields, outcome)
   | Undecided _ -> false
   | Refined (ctx, _) -> (
       match Session.datatype_of e data with
-      | Some info when info.Core.record && info.eta ->
+      | Some info when info.Term.record && info.eta ->
           (* An unfinished field search cannot refute an absurd pattern.
              A fieldless record needs no further descent. *)
           if depth >= 32 && fields > 0 then
-            raise (Core.Resource_exhausted Core.Depth);
+            raise (Term.Resource_exhausted Term.Depth);
           let rec any slot =
             slot < p.Session.ctx.level + fields
             && (uninhabited ~depth:(depth + 1) e { p with Session.ctx } slot

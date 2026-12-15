@@ -8,19 +8,19 @@ let node, factor, mixed, arity = Graph.(node, factor, mixed, arity)
    occur in this body. Both orders preserve trailing applications, and
    each step removes a call without duplicating either term. *)
 let rec forwarded_application core tree terms =
-  Core.tick core;
+  Term.tick core;
   match (tree, terms) with
-  | ( Core.Bind (Core.Bind (Core.Body (Core.App (Core.Var 1, Core.Var 0)))),
+  | ( Term.Bind (Term.Bind (Term.Body (Term.App (Term.Var 1, Term.Var 0)))),
       fn :: arg :: rest )
-  | ( Core.Bind (Core.Bind (Core.Body (Core.App (Core.Var 0, Core.Var 1)))),
+  | ( Term.Bind (Term.Bind (Term.Body (Term.App (Term.Var 0, Term.Var 1)))),
       arg :: fn :: rest ) ->
-      Some (Core.spine_view (arg :: rest) fn)
-  | Core.Bind tree, _ :: rest -> forwarded_application core tree rest
+      Some (Term.spine_view (arg :: rest) fn)
+  | Term.Bind tree, _ :: rest -> forwarded_application core tree rest
   | _ -> None
 
 let rec constructor_head = function
-  | Core.App (fn, _) -> constructor_head fn
-  | Core.Con _ -> true
+  | Term.App (fn, _) -> constructor_head fn
+  | Term.Con _ -> true
   | _ -> false
 
 (* Agda's CompiledClause.Match returns a lambda for an underapplied
@@ -31,20 +31,20 @@ let rec constructor_head = function
    before the first datatype that is absent from the dependency graph. *)
 let missing_clause_binders e (g : Graph.graph) head args =
   let rec remaining count tree args =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match (tree, args) with
-    | Core.Bind tree, _ :: rest -> remaining count tree rest
-    | Core.Bind (Core.Body _), [] -> count + 1
-    | Core.Bind tree, [] -> remaining (count + 1) tree []
+    | Term.Bind tree, _ :: rest -> remaining count tree rest
+    | Term.Bind (Term.Body _), [] -> count + 1
+    | Term.Bind tree, [] -> remaining (count + 1) tree []
     | _ -> 0
   in
   match head with
-  | Core.Def id
+  | Term.Def id
     when id >= 0 && id < g.first_open
          && List.exists constructor_head args
-         && Core.rewrite_rules_for e.core id = [] -> (
+         && Term.rewrite_rules_for e.core id = [] -> (
       match Graph.analysable_function e id with
-      | Some ({ Core.builtin = None; _ }, tree) -> remaining 0 tree args
+      | Some ({ Term.builtin = None; _ }, tree) -> remaining 0 tree args
       | _ -> 0)
   | _ -> 0
 
@@ -53,9 +53,9 @@ let missing_clause_binders e (g : Graph.graph) head args =
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
    outside its scope, uses them in arbitrary ways. *)
 let rec argument_occurrence e id i =
-  let global = Core.global e.Session.core id in
-  if global.Core.sealed then Session.Mixed
-  else if global.definition = Core.Primitive Core.Path_apply then
+  let global = Term.global e.Session.core id in
+  if global.Term.sealed then Session.Mixed
+  else if global.definition = Term.Primitive Term.Path_apply then
     (* Agda's IApply carries the endpoints and the coordinate, but no
        level or family. The path itself is the head of the application. *)
     match i with
@@ -64,7 +64,7 @@ let rec argument_occurrence e id i =
     | _ -> Session.Mixed
   else if
     match global.definition with
-    | Core.Primitive (Core.Kan (Core.Homogeneous_composition, _)) ->
+    | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)) ->
         i = 1 || i = 3 || i = 4
     | _ -> false
   then Session.Strict_pos
@@ -114,20 +114,20 @@ and emit e (g : Graph.graph) source at =
 (* The occurrences in [term], a part of the definition of [owner], under
    the variables [ctx] of which there are [size]. *)
 and scan e g owner ctx size at term =
-  Core.tick e.Session.core;
+  Term.tick e.Session.core;
   match term with
-  | Core.Pi (_, domain, codomain) ->
+  | Term.Pi (_, domain, codomain) ->
       scan e g owner ctx size
         (factor at Session.Just_neg Graph.Left_of_arrow)
         domain;
       scan e g owner (Graph.Other :: ctx) (size + 1) at codomain
-  | Core.Lam (_, body) -> scan e g owner (Graph.Other :: ctx) (size + 1) at body
-  | Core.Sort _ | Core.Lit _ -> ()
-  | Core.App (Core.App (prefix, path), point) -> (
-      match Core.spine4 prefix with
-      | Core.Applied4 (Core.Def id, _, _, left, right)
-        when (Core.global e.core id).Core.definition
-             = Core.Primitive Core.Path_apply
+  | Term.Lam (_, body) -> scan e g owner (Graph.Other :: ctx) (size + 1) at body
+  | Term.Sort _ | Term.Lit _ -> ()
+  | Term.App (Term.App (prefix, path), point) -> (
+      match Term.spine4 prefix with
+      | Term.Applied4 (Term.Def id, _, _, left, right)
+        when (Term.global e.core id).Term.definition
+             = Term.Primitive Term.Path_apply
              && constructor_head path ->
           (* Agda's IApply keeps the constructor, endpoints and coordinate at
              the enclosing polarity. The level and family are annotations. *)
@@ -136,35 +136,35 @@ and scan e g owner ctx size at term =
           scan e g owner ctx size at right;
           scan e g owner ctx size at point
       | _ -> scan_application e g owner ctx size at term)
-  | Core.App _ -> scan_application e g owner ctx size at term
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Proj _ ->
+  | Term.App _ -> scan_application e g owner ctx size at term
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Proj _ ->
       spine e g owner ctx size at term [] []
 
 and scan_application e g owner ctx size at term =
-  let head, arguments = Core.spine_view [] term in
+  let head, arguments = Term.spine_view [] term in
   let missing =
     if at.site < 0 then 0 else missing_clause_binders e g head arguments
   in
   if missing > 0 then (
-    let depth = Core.depth e.core in
-    Core.enter e.core;
+    let depth = Term.depth e.core in
+    Term.enter e.core;
     Fun.protect
-      ~finally:(fun () -> Core.restore_depth e.core depth)
+      ~finally:(fun () -> Term.restore_depth e.core depth)
       (fun () ->
         let env =
           List.init size (fun i ->
-              Core.tick e.core;
-              { Core.operand_raw = Core.VRigid (size - i - 1, []) })
+              Term.tick e.core;
+              { Term.operand_raw = Term.VRigid (size - i - 1, []) })
         in
         (* Supply the whole suffix at once so the evaluator never
            replays a growing prefix of the same stuck application. *)
         let rest =
           List.init (missing - 1) (fun i ->
-              Core.enter e.core;
-              Core.VRigid (size + i + 1, []))
+              Term.enter e.core;
+              Term.VRigid (size + i + 1, []))
         in
         let body =
-          Core.eval_application e.core env term (Core.VRigid (size, [])) rest
+          Eval.eval_application e.core env term (Term.VRigid (size, [])) rest
         in
         let ctx =
           List.fold_left
@@ -172,7 +172,7 @@ and scan_application e g owner ctx size at term =
             (Graph.Other :: ctx) rest
         in
         let level = size + missing in
-        scan e g owner ctx level at (Core.quote e.core level body)))
+        scan e g owner ctx level at (Eval.quote e.core level body)))
   else spine e g owner ctx size at head arguments []
 
 and occur e g owner at = function
@@ -189,30 +189,30 @@ and argument e g owner ctx size at = function
 and spine e g owner ctx size at head terms extra =
   let expanded =
     match (head, terms) with
-    | Core.Def id, _ :: _ :: _
+    | Term.Def id, _ :: _ :: _
       when Session.Ids.mem e.Session.session.inline id
            && (not (Hashtbl.mem g.members id))
-           && Core.rewrite_rules_for e.core id = [] ->
+           && Term.rewrite_rules_for e.core id = [] ->
         Option.bind (Graph.analysable_function e id) (fun (_, tree) ->
             forwarded_application e.core tree terms)
     | _ -> None
   in
   match expanded with
-  | Some (Core.Lam (_, Core.App ((Core.Def _ as fn), Core.Var 0)), terms) ->
+  | Some (Term.Lam (_, Term.App ((Term.Def _ as fn), Term.Var 0)), terms) ->
       (* In [fun x -> F x], the global F cannot capture x. Forward the
          operand once, retaining any trailing arguments. Charge the lambda,
          application and variable that the ordinary scan would visit. *)
-      Core.charge e.core 3;
+      Term.charge e.core 3;
       spine e g owner ctx size at fn terms extra
-  | Some (Core.Lam (_, body), [ (Core.Def id as operand) ])
+  | Some (Term.Lam (_, body), [ (Term.Def id as operand) ])
     when extra = [] && id >= 0
          &&
-         match (Core.global e.core id).Core.definition with
-         | Core.Datatype { parameters = 0; indices = 0; _ } -> true
+         match (Term.global e.core id).Term.definition with
+         | Term.Datatype { parameters = 0; indices = 0; _ } -> true
          | _ -> false ->
       (* A nullary datatype is a closed leaf. Follow it at each use of the
          binder without copying a term or unfolding a mutual definition. *)
-      Core.tick e.core;
+      Term.tick e.core;
       scan e g owner (Graph.Alias (operand, [], 0) :: ctx) (size + 1) at body
   | Some (head, terms) -> spine e g owner ctx size at head terms extra
   | None -> ordinary_spine e g owner ctx size at head terms extra
@@ -225,27 +225,27 @@ and ordinary_spine e g owner ctx size at head terms extra =
     List.iteri (fun i a -> argument e g owner ctx size (f i) a) arguments
   in
   match head with
-  | Core.Var index ->
+  | Term.Var index ->
       Option.iter (occur e g owner at) (List.nth_opt ctx index);
       arguments_at (fun i -> mixed at (Graph.Var_arg i))
-  | Core.Con _ -> arguments_at (fun _ -> at)
-  | Core.Meta meta when Core.meta_solved e.Session.core meta ->
+  | Term.Con _ -> arguments_at (fun _ -> at)
+  | Term.Meta meta when Term.meta_solved e.Session.core meta ->
       (* Upstream instantiates metavariables before it computes occurrences. *)
-      let applied = List.fold_left (fun fn a -> Core.App (fn, a)) head terms in
+      let applied = List.fold_left (fun fn a -> Term.App (fn, a)) head terms in
       let head, terms =
-        Core.spine_view [] (Core.instantiate_solved e.core size applied)
+        Term.spine_view [] (Unify.instantiate_solved e.core size applied)
       in
       spine e g owner ctx size at head terms extra
-  | Core.Meta _ -> arguments_at (fun _ -> mixed at Graph.Meta_arg)
-  | Core.Proj (record, _, projection) ->
+  | Term.Meta _ -> arguments_at (fun _ -> mixed at Graph.Meta_arg)
+  | Term.Proj (record, _, projection) ->
       definition e g owner ctx size at projection (`Term record :: arguments)
-  | Core.Def id
+  | Term.Def id
     when id >= 0
          &&
-         match ((Core.global e.core id).Core.definition, terms) with
-         | ( Core.Primitive (Core.Partial_union _),
-             [ Core.Def level; _; _; Core.Lam _; Core.Lam _; _ ] ) ->
-             level = Core.erased
+         match ((Term.global e.core id).Term.definition, terms) with
+         | ( Term.Primitive (Term.Partial_union _),
+             [ Term.Def level; _; _; Term.Lam _; Term.Lam _; _ ] ) ->
+             level = Term.erased
          | _ -> false ->
       (* A checked system stores the result family solely for kernel
          replay. Its two clause bodies retain their enclosing polarity.
@@ -259,12 +259,12 @@ and ordinary_spine e g owner ctx size at head terms extra =
           | _ ->
               argument e g owner ctx size (mixed at (Graph.Def_arg (id, i))) a)
         arguments
-  | Core.Def id -> (
+  | Term.Def id -> (
       match Graph.projection_owner e id with
       | Some owner_record ->
           (* Upstream applies a projection to its record value only. *)
           let parameters =
-            (Option.get (Session.datatype_of e owner_record)).Core.parameters
+            (Option.get (Session.datatype_of e owner_record)).Term.parameters
           in
           let rec drop count = function
             | _ :: rest when count > 0 -> drop (count - 1) rest
@@ -274,7 +274,7 @@ and ordinary_spine e g owner ctx size at head terms extra =
       | None ->
           if Hashtbl.mem g.members id then emit e g (node g (id, -1)) at;
           definition e g owner ctx size at id arguments)
-  | Core.Lam _ | Core.Pi _ | Core.Sort _ | Core.Lit _ | Core.App _ ->
+  | Term.Lam _ | Term.Pi _ | Term.Sort _ | Term.Lit _ | Term.App _ ->
       scan e g owner ctx size at head;
       arguments_at (fun i -> mixed at (Graph.Var_arg i))
 
@@ -323,10 +323,10 @@ and scan_function e g id tree =
   in
   let rec body ctx size bound term =
     match term with
-    | Core.Lam (_, rest) when bound < arity ->
+    | Term.Lam (_, rest) when bound < arity ->
         body (Graph.Argument bound :: ctx) (size + 1) (bound + 1) rest
     | _ ->
-        let head, arguments = Core.spine_view [] term in
+        let head, arguments = Term.spine_view [] term in
         let extra =
           List.init
             (max 0 (arity - bound))
@@ -335,16 +335,16 @@ and scan_function e g id tree =
         spine e g id ctx size at head arguments extra
   in
   let rec walk ctx size bound tree =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match tree with
-    | Core.Body term -> body ctx size bound term
-    | Core.Bind rest ->
+    | Term.Body term -> body ctx size bound term
+    | Term.Bind rest ->
         walk (Graph.Argument bound :: ctx) (size + 1) (bound + 1) rest
-    | Core.Bound (term, rest) ->
+    | Term.Bound (term, rest) ->
         walk (Graph.Alias (term, ctx, size) :: ctx) (size + 1) bound rest
-    | Core.Split { slot; data; branches; _ } ->
+    | Term.Split { slot; data; branches; _ } ->
         (* Matching on an eta record is not a proper match. *)
-        if not (Core.eta_record e.core data) then matched ctx size slot;
+        if not (Term.eta_record e.core data) then matched ctx size slot;
         let field = split_entry ctx size slot in
         Iarray.iter
           (function
@@ -354,18 +354,18 @@ and scan_function e g id tree =
                   (size + count) bound subtree
             | None -> ())
           branches
-    | Core.Split_literal { slot; cases; fallback } ->
+    | Term.Split_literal { slot; cases; fallback } ->
         matched ctx size slot;
         Iarray.iter (fun (_, subtree) -> walk ctx size bound subtree) cases;
         walk ctx size bound fallback
-    | Core.Unreachable -> ()
-    | Core.Copattern { fields; _ } ->
+    | Term.Unreachable -> ()
+    | Term.Copattern { fields; _ } ->
         (* Each field function takes the same arguments. *)
         let arguments = List.init bound (fun k -> Graph.Argument k) in
         Iarray.iter
           (fun field ->
-            if field <> Core.erased then
-              spine e g id ctx size at (Core.Def field) [] arguments)
+            if field <> Term.erased then
+              spine e g id ctx size at (Term.Def field) [] arguments)
           fields
   in
   walk [] 0 0 tree
@@ -407,7 +407,7 @@ and analyse e root =
   let on_stack = Hashtbl.create 16 in
   let stack = ref [] and counter = ref 0 in
   let visit id frames =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     Hashtbl.replace index id !counter;
     Hashtbl.replace low id !counter;
     incr counter;

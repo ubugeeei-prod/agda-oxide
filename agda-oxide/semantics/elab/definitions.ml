@@ -56,7 +56,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
     =
   match clause.rhs with
   | Some rhs ->
-      let mark = Core.meta_count e.Session.core in
+      let mark = Term.meta_count e.Session.core in
       let infer ctx =
         (* The inferred owner has no signature in scope while its where
            declarations are checked. Check its name in their scope too. *)
@@ -100,7 +100,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       register_definition e ctx token id;
       if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
       if not e.shadowing then remember_captures e id ctx;
-      install_function e id ctx.level (Core.Body term);
+      install_function e id ctx.level (Term.Body term);
       Session.capture_let_value e id;
       if e.shadowing && name <> "_" then register_let e id;
       if name <> "_" then
@@ -114,7 +114,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
    record with eta-equality, which cannot fail to match; the names are
    definitions that project it. *)
 let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
-  let mark = Core.meta_count e.Session.core in
+  let mark = Term.meta_count e.Session.core in
   let term, type_ = Expression.infer e ctx (Option.get clause.rhs) in
   let term, type_ = Heads.insert_implicit e ctx term type_ in
   (* The body can determine arguments of a record used in a local pattern. *)
@@ -128,9 +128,9 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
       (Session.quote e ctx type_)
   in
   let rec bound count tree =
-    if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+    if count = 0 then tree else bound (count - 1) (Term.Bind tree)
   in
-  Session.install e value (bound ctx.Context.level (Core.Body term));
+  Session.install e value (bound ctx.Context.level (Term.Body term));
   Session.capture_let_value e value;
   let before = e.defined in
   Binders.bind_pattern e ctx
@@ -142,9 +142,9 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
     | name :: rest ->
         (match Scope.find e.scope name with
         | Some { entity = Session.Global { id; _ }; _ } -> register_let e id
-        | _ -> raise (Core.Internal "let pattern variable"));
+        | _ -> raise (Term.Internal "let pattern variable"));
         register rest
-    | [] -> raise (Core.Internal "let pattern scope")
+    | [] -> raise (Term.Internal "let pattern scope")
   in
   register e.defined;
   ignore token
@@ -160,9 +160,9 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
   let split_before_projection () =
     let rec splits = function
       | Session.P_con ([ id ], children, _) ->
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           (not
-             (Core.eta_record e.core (Session.constructor_of e id).Core.datatype))
+             (Term.eta_record e.core (Session.constructor_of e id).Term.datatype))
           || List.exists
                (fun (child : Session.arg_pattern) -> splits child.pattern)
                children
@@ -176,18 +176,18 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
     match mine with
     | (_, _, Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, _)) :: _
       when List.exists possible_split args -> (
-        let target = ref (Core.global e.Session.core id).Core.type_value in
+        let target = ref (Term.global e.Session.core id).Term.type_value in
         for slot = 0 to ctx.Context.level - 1 do
           target :=
             Session.instantiate_pi e !target
               (Context.slot_value e.Session.core ctx slot)
         done;
         match Copatterns.open_result e ctx !target with
-        | _, Core.VDef (data, _) -> Copatterns.branch_fields e ctx data mine
-        | _, Core.VBlocked (family, _ :: _, blocker)
-          when blocker = Core.rigid && family >= 0 -> (
-            match Core.global e.core family with
-            | { Core.definition = Core.Function _; sealed = false; _ } ->
+        | _, Term.VDef (data, _) -> Copatterns.branch_fields e ctx data mine
+        | _, Term.VBlocked (family, _ :: _, blocker)
+          when blocker = Term.rigid && family >= 0 -> (
+            match Term.global e.core family with
+            | { Term.definition = Term.Function _; sealed = false; _ } ->
                 List.exists
                   (fun arg ->
                     possible_split arg
@@ -215,7 +215,7 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
       e ctx id head
       (Patterns.build_nodes ~allow_named e ctx name mine None))
   else
-    let mark = Core.meta_count e.core in
+    let mark = Term.meta_count e.core in
     let missing, boundaries, parts =
       Copatterns.plan ~path_field e ctx id name head mine
     in
@@ -326,7 +326,7 @@ let after_let_group e ctx before =
             if Context.lookup ctx name < 0 then hidden else name :: hidden
           in
           shadows hidden names
-      | [] -> raise (Core.Internal "let declaration scope")
+      | [] -> raise (Term.Internal "let declaration scope")
     in
     shadows [] e.defined
 
@@ -338,10 +338,10 @@ let after_let_group e ctx before =
 let let_function e ctx head (clauses : (int * Parse.clause * Patterns.lhs) list)
     =
   let record_constructor id =
-    match (Core.global e.Session.core id).Core.definition with
-    | Core.Constructor { Core.datatype; _ } -> (
+    match (Term.global e.Session.core id).Term.definition with
+    | Term.Constructor { Term.datatype; _ } -> (
         match Session.datatype_of e datatype with
-        | Some info -> info.Core.record
+        | Some info -> info.Term.record
         | None -> false)
     | _ -> false
   in
@@ -454,12 +454,12 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                  The value's own binders keep their declared relevance. *)
               let body_ctx =
                 if e.shadowing && irrelevant then (
-                  e.captured_patterns <- Core.global_count e.core;
+                  e.captured_patterns <- Term.global_count e.core;
                   let binders =
                     List.map
-                      (fun (b : Core.binder) ->
-                        if b.Core.irrelevant then
-                          { b with Core.irrelevant = false }
+                      (fun (b : Term.binder) ->
+                        if b.Term.irrelevant then
+                          { b with Term.irrelevant = false }
                         else b)
                       ctx.Context.binders
                   in
@@ -527,7 +527,7 @@ let refuse_tactic e = function
 
 let declare_signature ?(irrelevant = false) ?(erased = false)
     ?(declared = ignore) e ctx ~postulate name (type_ : Parse.expr) =
-  let mark = Core.meta_count e.Session.core in
+  let mark = Term.meta_count e.Session.core in
   (* Like upstream, what a type signature declares, such as a
      pattern-matching lambda, does not belong to an opaque block. *)
   let sealing = e.sealing in
@@ -539,7 +539,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   in
   let fresh_sizes = !(e.size_constraints) = [] in
   let term, sort, _ =
-    let outer = e.core.Core.signature_mark in
+    let outer = e.core.Term.signature_mark in
     if e.defer_local_types && sealing <> Session.Transparent && not postulate
     then e.core.signature_mark <- mark;
     Fun.protect
@@ -555,7 +555,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     if
       fresh_sizes && e.nesting = 0
       && !(e.size_constraints) <> []
-      && Core.postponed e.core = []
+      && Term.postponed e.core = []
     then Sizes.solve ~signature:mark e ~default:false;
     Sizes.default_signature e mark);
   (* A clause can determine its local assumptions as well as its own
@@ -564,9 +564,9 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   Metas.finish_declaration
     ~defer:((not postulate) || (e.defer_local_types && not check_size_postulate))
     e mark;
-  if check_size_postulate && sort = Core.VSize_universe then
+  if check_size_postulate && sort = Term.VSize_universe then
     Session.fail e name "cannot postulate a size in a parameterized module";
-  let limit = Core.meta_count e.core in
+  let limit = Term.meta_count e.core in
   let anonymous = (Lex.token e.tokens name).#kind = Lex.Underscore in
   let spelling = if anonymous then "_" else Session.text e name in
   if not anonymous then (
@@ -574,7 +574,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     Session.fresh e name spelling Session.Definition);
   if e.sealing <> Session.Transparent && (not postulate) && limit > mark then
     for meta = mark to limit - 1 do
-      if not (Core.meta_solved e.core meta || Core.meta_frozen e.core meta) then
+      if not (Term.meta_solved e.core meta || Term.meta_frozen e.core meta) then
         missing_sealed_signature e name spelling
     done;
   let id = Session.add_function e ctx spelling term in
@@ -585,7 +585,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     Session.Ids.replace e.session.erased id ();
   if postulate then (
     Session.Ids.remove e.session.seals id;
-    (Core.global e.core id).Core.definition <- Core.Axiom;
+    (Term.global e.core id).Term.definition <- Term.Axiom;
     Option.iter
       (Positivity.declare_polarities e name id ~prefix:ctx.level)
       (Session.Names.find_opt spelling e.polarity_pragmas))
@@ -619,7 +619,7 @@ let declare_variable e (ctx : Session.ctx) ~visibility ~irrelevant ~erased name
           Session.variable_names = [];
           Session.variable_telescope = [];
           Session.variable_type = type_;
-          Session.variable_binder = Core.explicit "";
+          Session.variable_binder = Term.explicit "";
         }
     in
     Array.blit session.generalizables 0 grown 0 session.generalizable_count;
@@ -637,10 +637,10 @@ let declare_variable e (ctx : Session.ctx) ~visibility ~irrelevant ~erased name
       Session.variable_type = type_;
       Session.variable_binder =
         {
-          (Core.explicit (Session.text e name)) with
-          Core.visibility;
-          Core.irrelevant;
-          Core.erased;
+          (Term.explicit (Session.text e name)) with
+          Term.visibility;
+          Term.irrelevant;
+          Term.erased;
         };
     };
   session.generalizable_count <- index + 1;

@@ -164,15 +164,15 @@ greater = refl
       let initial = Elab.session ~max_steps () in
       let core = Elab.core initial in
       let size = 2 * 1024 * 1024 in
-      let tree = Core.Body (Lit (Text (String.make size 'a', 0))) in
-      let type_ = Core.Def Core.level_type in
-      let type_value = Core.VDef (Core.level_type, []) in
+      let tree = Term.Body (Lit (Text (String.make size 'a', 0))) in
+      let type_ = Term.Def Term.level_type in
+      let type_value = Term.VDef (Term.level_type, []) in
       let id =
-        Core.add_global core ~name:"shared" ~type_ ~type_value
+        Term.add_global core ~name:"shared" ~type_ ~type_value
           (Function { tree = Some tree; constant = None; builtin = None })
       in
-      let meta = Core.fresh_meta core in
-      Core.charge core spent;
+      let meta = Term.fresh_meta core in
+      Term.charge core spent;
       require
         (Elab.Import_snapshot.capture_serial initial ~max_steps
            ~allow_large:false
@@ -197,17 +197,17 @@ greater = refl
         | None -> failf "the checkpoint could not be restored"
       in
       let function_at core =
-        match (Core.global core id).definition with
+        match (Term.global core id).definition with
         | Function function_ -> function_
         | _ -> failf "the checked function is missing"
       in
       let first = restore () in
-      Core.freeze_meta first meta;
+      Term.freeze_meta first meta;
       (function_at first).tree <- None;
-      (Core.global core id).definition <- Axiom;
+      (Term.global core id).definition <- Axiom;
       let second = restore () in
-      require (Core.remaining_steps second = 2) "charge the saved work once";
-      require (not (Core.meta_frozen second meta)) "isolate meta writes";
+      require (Term.remaining_steps second = 2) "charge the saved work once";
+      require (not (Term.meta_frozen second meta)) "isolate meta writes";
       match (function_at second).tree with
       | Some restored -> require (restored == tree) "share the immutable tree"
       | None -> failf "the saved tree was changed");

@@ -29,7 +29,7 @@ type trailing_arguments =
   (* A let binding abbreviates a lambda, so its clause binds only the
      hidden arguments before its last pattern. *)
   | Let_binding
-  | Forward of { first_slot : int; expected : Core.value }
+  | Forward of { first_slot : int; expected : Term.value }
 
 type row = {
   rhs : rhs;
@@ -47,7 +47,7 @@ type row = {
 
 type exposed = {
   exposed_slot : int;
-  exposed_visibility : Core.visibility;
+  exposed_visibility : Term.visibility;
   exposed_name : string;
 }
 
@@ -56,14 +56,14 @@ type path_boundary = {
   (* After with-abstraction the endpoint already takes every parent
      argument. Only apply arguments introduced beyond this telescope. *)
   abstracted_at : int option;
-  at_zero : Core.value;
-  at_one : Core.value;
+  at_zero : Term.value;
+  at_one : Term.value;
 }
 
 type problem = {
   ctx : ctx;
   flexible : int;
-  target : Core.value;
+  target : Term.value;
   rows : row list;
   exposed : exposed list;
   inherited : binding list;
@@ -84,11 +84,11 @@ type checked_clause = {
   checked_node : node;
   checked_ctx : ctx;
   checked_bindings : binding list;
-  checked_target : Core.value;
+  checked_target : Term.value;
   checked_exposed : exposed list;
   checked_base : int;
   checked_base_exposed : int;
-  checked_tree : Core.tree;
+  checked_tree : Term.tree;
 }
 
 (* Whether the single-row compile reached the clause's leaf, and what the
@@ -133,15 +133,15 @@ type positivity_member = {
   origins : int array;
   inductive : bool;
   eta_policy : eta_policy;
-  written : Core.term array;
+  written : Term.term array;
 }
 
 type obligation_mode = Compile_time | Run_time | Run_time_with_erasure
 
 type obligation = {
   obligation_ctx : ctx;
-  obligation_meta : Core.value;
-  obligation_type : Core.value;
+  obligation_meta : Term.value;
+  obligation_type : Term.value;
   obligation_token : int;
   obligation_mode : obligation_mode;
   obligation_irrelevant : bool;
@@ -168,8 +168,8 @@ type scoped_instance = {
 type instance_obligation = {
   instance_ctx : ctx;
   instance_token : int;
-  instance_meta : Core.value;
-  instance_goal : Core.value;
+  instance_meta : Term.value;
+  instance_goal : Term.value;
   instance_relevant : bool;
   instance_depth : int;
   instance_path : string;
@@ -184,7 +184,7 @@ type instance_obligation = {
 }
 
 type constructor_operand = {
-  constructor_visibility : Core.visibility;
+  constructor_visibility : Term.visibility;
   constructor_name : string option;
   constructor_tree : Parse.expr Mixfix.tree;
   constructor_binders : Parse.expr list;
@@ -201,7 +201,7 @@ and constructor_operands =
       operands : constructor_operand list;
       operand_scope : entity Scope.t;
       operand_fixities : Mixfix.fixity Names.t;
-      operand_notations : (Core.term Lazy.t list * Mixfix.notation) list;
+      operand_notations : (Term.term Lazy.t list * Mixfix.notation) list;
       operand_erasing : int;
       operand_compile_time : int;
       (* The instances in scope, for a candidate with an instance
@@ -214,7 +214,7 @@ and constructor_operands =
       lambda : Parse.expr;
       lambda_scope : entity Scope.t;
       lambda_fixities : Mixfix.fixity Names.t;
-      lambda_notations : (Core.term Lazy.t list * Mixfix.notation) list;
+      lambda_notations : (Term.term Lazy.t list * Mixfix.notation) list;
       lambda_erasing : int;
       lambda_compile_time : int;
     }
@@ -222,8 +222,8 @@ and constructor_operands =
      for its type, as Agda's [guessRecordType] postpones it. *)
   | Postponed_record of postponed_record
   | Postponed_projection of {
-      projection_receiver : Core.term;
-      projection_receiver_type : Core.value;
+      projection_receiver : Term.term;
+      projection_receiver_type : Term.value;
       projection_candidates : entity list;
       projection_last : int;
       projection_erasing : int;
@@ -234,7 +234,7 @@ and postponed_record = {
   record : Parse.expr;
   record_scope : entity Scope.t;
   record_fixities : Mixfix.fixity Names.t;
-  record_notations : (Core.term Lazy.t list * Mixfix.notation) list;
+  record_notations : (Term.term Lazy.t list * Mixfix.notation) list;
   record_erasing : int;
 }
 
@@ -243,8 +243,8 @@ and constructor_use = Written_use of int | Synonym_use of int
 type constructor_obligation = {
   constructor_ctx : ctx;
   constructor_meta : int;
-  constructor_placeholder : Core.value;
-  constructor_type : Core.value;
+  constructor_placeholder : Term.value;
+  constructor_type : Term.value;
   constructor_token : int;
   constructor_candidates : int list;
   constructor_operands : constructor_operands;
@@ -261,14 +261,14 @@ type generalization = {
   (* The first metavariable made for the signature. *)
   mark : int;
   (* The variables the signature, or the type now being elaborated, names. *)
-  mutable instances : (int * Core.value * Core.value) list;
+  mutable instances : (int * Term.value * Term.value) list;
   (* A parameter telescope retains the first local spelling of a renamed
      variable. The declaration's own environment still uses its old names. *)
   telescope_aliases : (int * string) list;
   (* Every metavariable made, newest first: its name and type. *)
-  mutable created : (int * string * Core.value) list;
+  mutable created : (int * string * Term.value) list;
   (* Non-default binders, keyed by the variable's own metavariable. *)
-  mutable annotated_variables : (int * Core.binder) list;
+  mutable annotated_variables : (int * Term.binder) list;
   (* The variable whose type is being elaborated, [""] for the signature. *)
   mutable owner : string;
   (* Lifted local definitions can capture this signature's metavariables. *)
@@ -318,7 +318,7 @@ type infix_pair = {
 module Generated = Map.MakePortable (Int)
 
 type generated =
-  | Generated_term of (ctx -> Core.value -> Core.term)
+  | Generated_term of (ctx -> Term.value -> Term.term)
   | Generated_pattern of pattern
 
 (* Completed branches visible while compiling a direct path clause.
@@ -327,13 +327,13 @@ type point_split = {
   owner_id : int;
   data_id : int;
   arity : int;
-  points : (int * Core.tree) option array;
+  points : (int * Term.tree) option array;
 }
 
 type state = {
   session : session;
   hooks : hooks;
-  core : Core.t;
+  core : Term.t;
   path : string;
   tokens : Lex.t;
   has_imports_or_pragmas : bool;
@@ -349,7 +349,7 @@ type state = {
   (* [syntax] declarations of this block whose target is declared later. *)
   mutable delayed_syntax : delayed_syntax list;
   (* During a record telescope, a field's notation belongs to its slot. *)
-  mutable field_notations : (Core.term Lazy.t list * Mixfix.notation) list;
+  mutable field_notations : (Term.term Lazy.t list * Mixfix.notation) list;
   mutable pending : (int * int) list;
   (* Cumulative level constraints can be solved across a mutual block. *)
   mutable cumulative_mutual : int option;
@@ -359,7 +359,7 @@ type state = {
   (* Defined slots in a lifted function's parameter prefix. These are
      substitutions in Agda's clause telescope, so they supply no size-change
      argument. Retain them only until this group is checked. *)
-  mutable termination_captures : (int * Core.value option Iarray.t) list;
+  mutable termination_captures : (int * Term.value option Iarray.t) list;
   (* The captured prefix of the current source where declarations. *)
   mutable where_prefix : int;
   mutable coinductive_faces : (int * Record_boundary.t) list;
@@ -390,7 +390,7 @@ type state = {
   mutable quoted_patterns : arg_pattern list list Ids.t option;
   (* Preserve the unreduced checked domain of module variables for
      inferType. A refined context no longer has the same binding cell. *)
-  mutable parameter_domains : (Core.operand list * Core.closure) list;
+  mutable parameter_domains : (Term.operand list * Term.closure) list;
   with_parents : int Ids.t;
   mutable point_split : point_split option;
   mutable obligations : obligation list;
@@ -414,7 +414,7 @@ type state = {
      term, and the size of its context. The core keeps a solution as a
      value, which has lost the term's form, such as [suc zero] for the
      literal [1]; quoteTerm reads the term. *)
-  mutable unquoted : (int * (Core.term * Core.term * int)) list;
+  mutable unquoted : (int * (Term.term * Term.term * int)) list;
   (* Terms and patterns indexed by their [Parse.Generated] key while
      the unquoting declaration is being checked. *)
   mutable generated : generated Generated.t;
@@ -493,14 +493,14 @@ and hooks = {
     Parse.where_module ->
     (ctx -> 'a) ->
     'a;
-  extended_lambda : state -> ctx -> Parse.expr -> Core.value -> Core.term;
+  extended_lambda : state -> ctx -> Parse.expr -> Term.value -> Term.term;
   (* Run [unquote tactic] against a type: the term it puts in its hole. *)
   unquote :
-    state -> ctx -> int -> Parse.expr Mixfix.tree -> Core.value -> Core.term;
+    state -> ctx -> int -> Parse.expr Mixfix.tree -> Term.value -> Term.term;
   (* Run a tactic, a value of type [Term → TC ⊤], on a metavariable of a
      type: Agda's [unquoteTactic]. *)
   run_tactic :
-    state -> ctx -> int -> Core.value -> Core.term -> Core.value -> unit;
+    state -> ctx -> int -> Term.value -> Term.term -> Term.value -> unit;
   (* Apply a macro to the arguments it takes, as Agda's [checkApplication]
      does: against [expected] when it is given. The term, its type, and the
      arguments that are left. *)
@@ -509,22 +509,22 @@ and hooks = {
     ctx ->
     Parse.expr ->
     Parse.expr Mixfix.tree list ->
-    Core.value option ->
-    Core.term * Core.value * Parse.expr Mixfix.tree list;
-  with_abstraction : state -> problem -> ctx -> rhs -> Core.tree;
-  rewriting : state -> problem -> ctx -> Parse.expr -> rhs -> Core.tree;
+    Term.value option ->
+    Term.term * Term.value * Parse.expr Mixfix.tree list;
+  with_abstraction : state -> problem -> ctx -> rhs -> Term.tree;
+  rewriting : state -> problem -> ctx -> Parse.expr -> rhs -> Term.tree;
   load : state -> int -> warning_token:int -> string -> entity Scope.t;
-  solve : (goal -> Parse.expr -> Core.term option) option;
+  solve : (goal -> Parse.expr -> Term.term option) option;
   (* The metavariable for a generalizable variable, and its type. *)
-  generalize : state -> int -> Core.value * Core.value;
+  generalize : state -> int -> Term.value * Term.value;
   (* Close a lifted body and its types over the current signature's
      generalizable variables. Pass these arguments after the outer slots. *)
   capture_signature :
     state ->
     ctx ->
     generalization ->
-    Core.term ->
-    Core.term * (Core.term -> Core.term) * Core.term list;
+    Term.term ->
+    Term.term * (Term.term -> Term.term) * Term.term list;
   resolve_constructor : state -> constructor_obligation -> bool;
   (* Check a postponed lambda as it stands. *)
   force_lambda : state -> constructor_obligation -> unit;
@@ -532,7 +532,7 @@ and hooks = {
   resolve_instance : state -> final:bool -> instance_obligation -> bool;
   (* Expand the record metavariables that two types project: [true] when
      one was expanded. *)
-  expand_projected : state -> ctx -> Core.value -> Core.value -> bool;
+  expand_projected : state -> ctx -> Term.value -> Term.value -> bool;
   (* Put a [syntax] declaration in scope once its target is. *)
   syntax : state -> Parse.declaration -> unit;
 }

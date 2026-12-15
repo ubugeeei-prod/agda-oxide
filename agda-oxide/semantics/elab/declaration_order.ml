@@ -10,7 +10,7 @@ let syntax e (declaration : Parse.declaration) =
         e.delayed_syntax <-
           { Session.target; Session.declaration } :: e.delayed_syntax
       else Notations.declare e declaration.token name arguments notation
-  | _ -> raise (Core.Internal "not a syntax declaration")
+  | _ -> raise (Term.Internal "not a syntax declaration")
 
 (* Consecutive clauses that differ only in their trailing face constraints,
    such as [f i (i = i0) = a] and [f i (i = i1) = b], define one system:
@@ -120,7 +120,7 @@ let interleave e (inner : Parse.declaration list) =
             (List.rev_append members (Option.value !constructors ~default:[]))
   in
   let rec target (expr : Parse.expr) =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match expr.form with
     | Parse.Arrow (_, body)
     | Parse.Pi (_, body)
@@ -156,7 +156,7 @@ let interleave e (inner : Parse.declaration list) =
   in
   List.iter
     (fun (entry : Parse.declaration) ->
-      Core.tick e.core;
+      Term.tick e.core;
       match entry.decl with
       | Parse.Signature { names; _ } ->
           List.iter
@@ -281,7 +281,7 @@ let declare_local_lambda e ctx (clause : Parse.clause) =
       let rec mentions i =
         i <= rhs.last
         &&
-        (Core.tick e.core;
+        (Term.tick e.core;
          Lex.matches e.tokens i name || mentions (i + 1))
       in
       if String.contains name '_' || mentions rhs.first then
@@ -324,14 +324,14 @@ let check
      the domain of a record pattern in a local path. *)
   let waiting_paths = ref [] in
   let local_path (ctx : Session.ctx) id =
-    let target = ref (Core.global e.core id).Core.type_value in
+    let target = ref (Term.global e.core id).Term.type_value in
     for slot = 0 to ctx.Context.level - 1 do
       target :=
         Session.instantiate_pi e !target
           (Context.slot_value e.Session.core ctx slot)
     done;
-    match Core.force e.core !target with
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, body) ->
+    match Eval.force e.core !target with
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) ->
         Definitions.pending_path_domain e ctx domain body
     | _ -> false
   in
@@ -575,6 +575,6 @@ let check
       match declaration.decl with
       | Parse.Syntax { name; _ } ->
           Session.fail e name ("not in scope: " ^ Session.text e name)
-      | _ -> raise (Core.Internal "delayed syntax declaration"))
+      | _ -> raise (Term.Internal "delayed syntax declaration"))
   | waiting -> e.delayed_syntax <- waiting @ delayed);
   (!ctx, !hidden)

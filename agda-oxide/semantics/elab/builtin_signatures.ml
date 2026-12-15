@@ -14,42 +14,42 @@ let verify_builtin e token kind id =
           ("this builtin needs the builtin " ^ name ^ " first")
   in
   let nat = need "NATURAL" in
-  let zero = Core.eval core [] (Core.Con (need "ZERO")) in
+  let zero = Eval.eval core [] (Term.Con (need "ZERO")) in
   let suc value =
-    Core.apply core (Core.eval core [] (Core.Con (need "SUC"))) value
+    Eval.apply core (Eval.eval core [] (Term.Con (need "SUC"))) value
   in
   let call id arguments =
-    List.fold_left (Core.apply core) (Core.eval core [] (Core.Def id)) arguments
+    List.fold_left (Eval.apply core) (Eval.eval core [] (Term.Def id)) arguments
   in
   let f left right = call id [ left; right ] in
-  let m = Core.VRigid (0, []) and n = Core.VRigid (1, []) in
-  let same = Core.convertible core 2 in
+  let m = Term.VRigid (0, []) and n = Term.VRigid (1, []) in
+  let same = Unify.convertible core 2 in
   (* The equations are built only once the type is known to fit: applying a
      function of another type to two arguments need not make sense. *)
   let check result satisfies_equations =
     let type_ =
-      Core.Pi
-        ( Core.explicit "_",
-          Core.Def nat,
-          Core.Pi (Core.explicit "_", Core.Def nat, Core.Def result) )
+      Term.Pi
+        ( Term.explicit "_",
+          Term.Def nat,
+          Term.Pi (Term.explicit "_", Term.Def nat, Term.Def result) )
     in
     if
       not
-        (Core.convertible core 0 (Core.global core id).Core.type_value
-           (Core.eval core [] type_))
+        (Unify.convertible core 0 (Term.global core id).Term.type_value
+           (Eval.eval core [] type_))
     then
       Session.fail e token "this function does not have the type of the builtin";
     if not (satisfies_equations ()) then
       Session.fail e token
         "this function does not satisfy the defining equations of the builtin"
   in
-  let boolean name = Core.eval core [] (Core.Con (need name)) in
+  let boolean name = Eval.eval core [] (Term.Con (need name)) in
   match kind with
-  | Core.Nat_plus ->
+  | Term.Nat_plus ->
       check nat (fun () ->
           (same (f zero n) n && same (f (suc m) n) (suc (f m n)))
           || (same (f m zero) m && same (f m (suc n)) (suc (f m n))))
-  | Core.Nat_minus ->
+  | Term.Nat_minus ->
       check nat (fun () ->
           (* If the second argument is blocked by matching on the first,
              checking the two constructor forms establishes the same base. *)
@@ -57,7 +57,7 @@ let verify_builtin e token kind id =
           || (same (f zero zero) zero && same (f (suc n) zero) (suc n)))
           && same (f zero (suc m)) zero
           && same (f (suc n) (suc m)) (f n m))
-  | Core.Nat_times ->
+  | Term.Nat_times ->
       let plus = need "NATPLUS" in
       let step result summand smaller =
         same result (call plus [ summand; smaller ])
@@ -66,37 +66,37 @@ let verify_builtin e token kind id =
       check nat (fun () ->
           (same (f zero n) zero && step (f (suc m) n) n (f m n))
           || (same (f m zero) zero && step (f m (suc n)) m (f m n)))
-  | Core.Nat_equal ->
+  | Term.Nat_equal ->
       let true_ = boolean "TRUE" and false_ = boolean "FALSE" in
       check (need "BOOL") (fun () ->
           same (f zero zero) true_
           && same (f zero (suc n)) false_
           && same (f (suc m) zero) false_
           && same (f (suc m) (suc n)) (f m n))
-  | Core.Nat_less ->
+  | Term.Nat_less ->
       let true_ = boolean "TRUE" and false_ = boolean "FALSE" in
       check (need "BOOL") (fun () ->
           same (f zero zero) false_
           && same (f (suc m) zero) false_
           && same (f zero (suc n)) true_
           && same (f (suc m) (suc n)) (f m n))
-  | Core.Nat_div_helper | Core.Nat_mod_helper ->
+  | Term.Nat_div_helper | Term.Nat_mod_helper ->
       (* On four literals the kernel divides instead of running the clauses. *)
-      let k = Core.VRigid (0, []) and m = Core.VRigid (1, []) in
-      let n = Core.VRigid (2, []) and j = Core.VRigid (3, []) in
+      let k = Term.VRigid (0, []) and m = Term.VRigid (1, []) in
+      let n = Term.VRigid (2, []) and j = Term.VRigid (3, []) in
       let g k m n j = call id [ k; m; n; j ] in
       let arrow codomain =
-        Core.Pi (Core.explicit "_", Core.Def nat, codomain)
+        Term.Pi (Term.explicit "_", Term.Def nat, codomain)
       in
       if
         not
-          (Core.convertible core 0 (Core.global core id).Core.type_value
-             (Core.eval core [] (arrow (arrow (arrow (arrow (Core.Def nat)))))))
+          (Unify.convertible core 0 (Term.global core id).Term.type_value
+             (Eval.eval core [] (arrow (arrow (arrow (arrow (Term.Def nat)))))))
       then
         Session.fail e token
           "this function does not have the type of the builtin";
       let equations =
-        if kind = Core.Nat_div_helper then
+        if kind = Term.Nat_div_helper then
           [
             (g k m zero j, k);
             (g k m (suc n) zero, g (suc k) m n m);
@@ -111,7 +111,7 @@ let verify_builtin e token kind id =
       in
       List.iter
         (fun (left, right) ->
-          if not (Core.convertible core 4 left right) then
+          if not (Unify.convertible core 4 left right) then
             Session.fail e token
               "this function does not satisfy the defining equations of the \
                builtin")
@@ -128,39 +128,39 @@ let primitive_identity e token name =
    complete dependent types. *)
 let strict_primitive e token name type_ =
   let core = e.Session.core in
-  let level = Core.Def Core.level_type in
-  let set index = Core.Sort (Core.Universe (Core.Var index)) in
+  let level = Term.Def Term.level_type in
+  let set index = Term.Sort (Term.Universe (Term.Var index)) in
   let hidden name domain body =
-    Core.Pi
-      ( { (Core.explicit name) with Core.visibility = Core.Implicit },
+    Term.Pi
+      ( { (Term.explicit name) with Term.visibility = Term.Implicit },
         domain,
         body )
   in
   let explicit_pi name domain body =
-    Core.Pi (Core.explicit name, domain, body)
+    Term.Pi (Term.explicit name, domain, body)
   in
   let apply fn arguments =
-    List.fold_left (fun fn argument -> Core.App (fn, argument)) fn arguments
+    List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
   in
   let has_type actual expected =
-    Core.convertible core 0 actual (Core.eval core [] expected)
+    Unify.convertible core 0 actual (Eval.eval core [] expected)
   in
   let dependent_function result =
     hidden "a" level
       (hidden "b" level
          (hidden "A" (set 1)
             (hidden "B"
-               (explicit_pi "y" (Core.Var 0) (set 2))
-               (explicit_pi "x" (Core.Var 1)
+               (explicit_pi "y" (Term.Var 0) (set 2))
+               (explicit_pi "x" (Term.Var 1)
                   (explicit_pi "f"
-                     (explicit_pi "y" (Core.Var 2)
-                        (Core.App (Core.Var 2, Core.Var 0)))
+                     (explicit_pi "y" (Term.Var 2)
+                        (Term.App (Term.Var 2, Term.Var 0)))
                      result)))))
   in
-  let result = Core.App (Core.Var 2, Core.Var 1) in
+  let result = Term.App (Term.Var 2, Term.Var 1) in
   let strict, expected =
     match name with
-    | "primForce" -> (Core.Force, dependent_function result)
+    | "primForce" -> (Term.Force, dependent_function result)
     | "primForceLemma" ->
         let force =
           match Scope.find e.scope "primForce" with
@@ -171,48 +171,48 @@ let strict_primitive e token name type_ =
                     { id; prefix = 0; parameters = 0; reexported = false };
                 _;
               }
-            when (Core.global core id).Core.definition
-                 = Core.Primitive (Core.Strict Core.Force) ->
-              Core.Def id
+            when (Term.global core id).Term.definition
+                 = Term.Primitive (Term.Strict Term.Force) ->
+              Term.Def id
           | _ -> Session.fail e token "primForceLemma needs primForce in scope"
         in
         let equality, refl = primitive_identity e token name in
         let lhs =
           apply force
             [
-              Core.Var 5;
-              Core.Var 4;
-              Core.Var 3;
-              Core.Var 2;
-              Core.Var 1;
-              Core.Var 0;
+              Term.Var 5;
+              Term.Var 4;
+              Term.Var 3;
+              Term.Var 2;
+              Term.Var 1;
+              Term.Var 0;
             ]
         in
-        let rhs = Core.App (Core.Var 0, Core.Var 1) in
-        ( Core.Force_lemma refl,
+        let rhs = Term.App (Term.Var 0, Term.Var 1) in
+        ( Term.Force_lemma refl,
           dependent_function
-            (apply (Core.Def equality) [ Core.Var 4; result; lhs; rhs ]) )
+            (apply (Term.Def equality) [ Term.Var 4; result; lhs; rhs ]) )
     | _ -> Session.unsupported e token ("primitive " ^ name)
   in
   if not (has_type type_ expected) then
     Session.fail e token (name ^ " does not have the type of the primitive");
-  Core.Primitive (Core.Strict strict)
+  Term.Primitive (Term.Strict strict)
 
 (* Signatures of floating-point and reflection primitives, including the
    ones which stay neutral during evaluation. *)
 let builtin_signature e token name =
   let known name =
     match Session.builtin e name with
-    | Some id -> Core.Def id
+    | Some id -> Term.Def id
     | None -> Session.fail e token ("primitive needs the " ^ name ^ " builtin")
   in
-  let arrow domain codomain = Core.Pi (Core.explicit "", domain, codomain) in
-  let zero = Core.Def Core.level_zero in
-  let maybe item = Core.App (Core.App (known "MAYBE", zero), item) in
+  let arrow domain codomain = Term.Pi (Term.explicit "", domain, codomain) in
+  let zero = Term.Def Term.level_zero in
+  let maybe item = Term.App (Term.App (known "MAYBE", zero), item) in
   let pair first second =
-    Core.App
-      ( Core.App (Core.App (Core.App (known "SIGMA", zero), zero), first),
-        Core.Lam (Core.explicit "_", second) )
+    Term.App
+      ( Term.App (Term.App (Term.App (known "SIGMA", zero), zero), first),
+        Term.Lam (Term.explicit "_", second) )
   in
   let integer () = known "INTEGER" in
   let float_function name =
@@ -274,57 +274,57 @@ let kan_type e token name =
     Session.fail e token (name ^ " is declared only by Agda.Primitive.Cubical");
   let known name =
     match Session.builtin e name with
-    | Some id -> Core.Def id
+    | Some id -> Term.Def id
     | None -> Session.fail e token ("primitive needs the " ^ name ^ " builtin")
   in
   let pi visibility name domain body =
-    Core.Pi ({ (Core.explicit name) with Core.visibility }, domain, body)
+    Term.Pi ({ (Term.explicit name) with Term.visibility }, domain, body)
   in
-  let explicit = pi Core.Explicit and implicit = pi Core.Implicit in
+  let explicit = pi Term.Explicit and implicit = pi Term.Implicit in
   let interval () = known "INTERVAL" in
   let partial level face type_ =
-    Core.App (Core.App (Core.App (known "PARTIAL", level), face), type_)
+    Term.App (Term.App (Term.App (known "PARTIAL", level), face), type_)
   in
   let family () =
     (* ℓ : I → Level and A : (i : I) → Set (ℓ i). *)
     explicit "A"
       (explicit "i" (interval ())
-         (Core.Sort (Core.Universe (Core.App (Core.Var 1, Core.Var 0)))))
+         (Term.Sort (Term.Universe (Term.App (Term.Var 1, Term.Var 0)))))
   in
   match name with
   | "primHComp" ->
       Some
-        (implicit "ℓ" (Core.Def Core.level_type)
-           (implicit "A" (Core.Sort (Core.Universe (Core.Var 0)))
+        (implicit "ℓ" (Term.Def Term.level_type)
+           (implicit "A" (Term.Sort (Term.Universe (Term.Var 0)))
               (implicit "φ" (interval ())
                  (explicit "u"
                     (explicit "i" (interval ())
-                       (partial (Core.Var 3) (Core.Var 1) (Core.Var 2)))
-                    (explicit "a" (Core.Var 2) (Core.Var 3))))))
+                       (partial (Term.Var 3) (Term.Var 1) (Term.Var 2)))
+                    (explicit "a" (Term.Var 2) (Term.Var 3))))))
   | "primTransp" ->
       Some
         (implicit "ℓ"
-           (explicit "_" (interval ()) (Core.Def Core.level_type))
+           (explicit "_" (interval ()) (Term.Def Term.level_type))
            (family ()
               (explicit "φ" (interval ())
                  (explicit "a"
-                    (Core.App (Core.Var 1, known "IZERO"))
-                    (Core.App (Core.Var 2, known "IONE"))))))
+                    (Term.App (Term.Var 1, known "IZERO"))
+                    (Term.App (Term.Var 2, known "IONE"))))))
   | "primComp" ->
       Some
         (implicit "ℓ"
-           (explicit "_" (interval ()) (Core.Def Core.level_type))
+           (explicit "_" (interval ()) (Term.Def Term.level_type))
            (family ()
               (implicit "φ" (interval ())
                  (explicit "u"
                     (explicit "i" (interval ())
                        (partial
-                          (Core.App (Core.Var 3, Core.Var 0))
-                          (Core.Var 1)
-                          (Core.App (Core.Var 2, Core.Var 0))))
+                          (Term.App (Term.Var 3, Term.Var 0))
+                          (Term.Var 1)
+                          (Term.App (Term.Var 2, Term.Var 0))))
                     (explicit "a"
-                       (Core.App (Core.Var 2, known "IZERO"))
-                       (Core.App (Core.Var 3, known "IONE")))))))
+                       (Term.App (Term.Var 2, known "IZERO"))
+                       (Term.App (Term.Var 3, known "IONE")))))))
   | _ -> None
 
 let require_embedded e token name module_name =

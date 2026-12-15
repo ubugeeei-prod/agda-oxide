@@ -10,8 +10,8 @@ let signature_open_count e id =
         for meta = first to limit - 1 do
           if
             not
-              (Core.meta_solved e.Session.core meta
-              || Core.meta_frozen e.core meta)
+              (Term.meta_solved e.Session.core meta
+              || Term.meta_frozen e.core meta)
           then incr count
         done;
         !count)
@@ -45,8 +45,8 @@ let signature_ranges e id =
               (fun (other, _) ->
                 if other = id then None
                 else
-                  match (Core.global e.core other).Core.definition with
-                  | Core.Function _ -> Some other
+                  match (Term.global e.core other).Term.definition with
+                  | Term.Function _ -> Some other
                   | _ -> None)
               pending
       in
@@ -85,7 +85,7 @@ let pending_path_domain e ctx domain body =
   Options.cubical e.Session.options = `Full
   && Option.is_some
        (Session.path_type e
-          (Core.instantiate e.core body (Core.VRigid (ctx.Context.level, []))))
+          (Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))))
   && Session.term_has_meta e (Session.quote e ctx domain)
 
 (* A local [(x , (y , z))] can expose the outer record before its
@@ -96,7 +96,7 @@ let pending_record_split e ctx domain (nodes : Session.node list) =
   | {
       Session.patterns =
         {
-          Session.visibility = Core.Explicit;
+          Session.visibility = Term.Explicit;
           Session.pattern = Session.P_con (_, fields, _);
           _;
         }
@@ -106,15 +106,15 @@ let pending_record_split e ctx domain (nodes : Session.node list) =
     :: _
     when List.exists
            (fun (field : Session.arg_pattern) ->
-             Core.tick e.Session.core;
+             Term.tick e.Session.core;
              match field.Session.pattern with
              | Session.P_con _ -> true
              | _ -> false)
            fields -> (
-      match Core.force e.core domain with
-      | Core.VDef (data, _ :: _) as record -> (
+      match Eval.force e.core domain with
+      | Term.VDef (data, _ :: _) as record -> (
           match Session.datatype_of e data with
-          | Some { Core.record = true; Core.defined = true; _ } ->
+          | Some { Term.record = true; Term.defined = true; _ } ->
               Session.term_has_meta e (Session.quote e ctx record)
           | _ -> false)
       | _ -> false)
@@ -141,9 +141,9 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
         || e.defer_local_types && (not e.shadowing) && e.compile_time = 0
            && Option.is_none field_modules
   in
-  let mark = Core.meta_count e.core in
-  let global = Core.global e.core id in
-  let target = ref global.Core.type_value in
+  let mark = Term.meta_count e.core in
+  let global = Term.global e.core id in
+  let target = ref global.Term.type_value in
   for slot = 0 to ctx.Context.level - 1 do
     target :=
       Session.instantiate_pi e !target
@@ -167,33 +167,33 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
               && Options.two_level e.options
        | [] -> false)
     &&
-    match Core.force e.core !target with
-    | Core.VFlex _ -> true
-    | Core.VDef _ as path when Options.cubical e.options = `Full -> (
+    match Eval.force e.core !target with
+    | Term.VFlex _ -> true
+    | Term.VDef _ as path when Options.cubical e.options = `Full -> (
         (* Untyped lambda endpoints leave the carrier open. A later use
            can decide whether the next pattern binds an ordinary argument
            or another interval. Retry the whole clause with its boundaries. *)
         match (nodes, Session.path_type e path) with
         | ( { Session.patterns = first :: second :: _; _ } :: _,
             Some (_, family, _, _) )
-          when first.Session.visibility = Core.Explicit
-               && second.Session.visibility = Core.Explicit -> (
-            Core.tick e.core;
+          when first.Session.visibility = Term.Explicit
+               && second.Session.visibility = Term.Explicit -> (
+            Term.tick e.core;
             let result =
-              Core.apply e.core family (Core.VRigid (ctx.level, []))
+              Eval.apply e.core family (Term.VRigid (ctx.level, []))
             in
-            match Core.force e.core result with
-            | Core.VFlex _ -> true
+            match Eval.force e.core result with
+            | Term.VFlex _ -> true
             | _ -> false)
         | _ -> false)
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, body)
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body)
       when (match nodes with
            | { Session.patterns = _ :: _ :: _; _ } :: _ -> true
            | {
                Session.patterns =
                  [
                    {
-                     Session.visibility = Core.Explicit;
+                     Session.visibility = Term.Explicit;
                      Session.pattern = Session.P_con _;
                      _;
                    };
@@ -213,10 +213,10 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
            whether an application in its body eliminates a path or a Pi.
            Let the enclosing use constrain the domain before splitting. *)
         true
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _)
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
       when pending_record_split e ctx domain nodes ->
         true
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _)
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
       when Options.cubical e.options = `Full -> (
         match nodes with
         | {
@@ -224,19 +224,19 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
             _;
           }
           :: _ -> (
-            match Core.force e.core domain with
-            | Core.VFlex _ -> true
+            match Eval.force e.core domain with
+            | Term.VFlex _ -> true
             | _ ->
                 (* A fibrant split also needs the sort of its motive.
                    The enclosing expression can supply the missing result
                    before the ordinary split and coverage checks run. *)
                 let rec pending_result level type_ =
-                  match Core.force e.core type_ with
-                  | Core.VFlex _ -> true
-                  | Core.VPi (_, _, body) ->
-                      Core.tick e.core;
+                  match Eval.force e.core type_ with
+                  | Term.VFlex _ -> true
+                  | Term.VPi (_, _, body) ->
+                      Term.tick e.core;
                       pending_result (level + 1)
-                        (Core.instantiate e.core body (Core.VRigid (level, [])))
+                        (Eval.instantiate e.core body (Term.VRigid (level, [])))
                   | _ -> false
                 in
                 Options.two_level e.options && pending_result ctx.level !target)
@@ -314,7 +314,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     and captures = e.termination_captures
     and where_prefix = e.where_prefix
     and sizes = !(e.size_constraints) in
-    match Core.undo_on_error e.core compile with
+    match Unify.undo_on_error e.core compile with
     | tree -> finish tree
     | exception Clauses.Stuck_split (stuck_token, message) ->
         e.obligations <- obligations;
@@ -360,19 +360,19 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
     match e.pending with
     | [ (owner, _) ]
       when owner = id
-           && Core.postponed e.core <> []
+           && Term.postponed e.core <> []
            && e.nesting = 0 && e.deferred = [] && defer = None
            && not (Session.Ids.mem e.session.seals id) ->
         let rec higher = function
-          | Core.Bind rest | Core.Bound (_, rest) -> higher rest
-          | Core.Split { data; branches; _ } ->
+          | Term.Bind rest | Term.Bound (_, rest) -> higher rest
+          | Term.Split { data; branches; _ } ->
               (* The coordinate may live in a record field. Its first
                  face can wait for a split on the next field. *)
               Session.Ids.mem e.session.higher_inductive data
               || Iarray.exists
                    (function
                      | Some (_, branch) ->
-                         Core.tick e.core;
+                         Term.tick e.core;
                          higher branch
                      | None -> false)
                    branches
@@ -388,7 +388,7 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
                  before the projection in the field clause. *)
               List.exists
                 (fun (pattern : Parse.expr) ->
-                  Core.tick e.core;
+                  Term.tick e.core;
                   match pattern.form with Parse.Dot _ -> true | _ -> false)
                 patterns
           | _ -> false
@@ -400,18 +400,18 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
      on [k], but it can also reduce to a constructor. Keep the equation
      until the missing clauses decide, without assuming neutrality. *)
   let pending_argument = function
-    | Core.EApp operand -> (
-        Core.tick e.core;
-        match Core.force e.core (Core.force_operand e.core operand) with
-        | Core.VBlocked (head, Core.EProj _ :: _, blocker) ->
+    | Term.EApp operand -> (
+        Term.tick e.core;
+        match Eval.force e.core (Eval.force_operand e.core operand) with
+        | Term.VBlocked (head, Term.EProj _ :: _, blocker) ->
             head >= 0 && head <> id
-            && blocker = Core.undefined head
+            && blocker = Term.undefined head
             && Session.is_pending e head
         | _ -> false)
     | _ -> false
   in
   let blocked = function
-    | Core.VFlex (_, spine) -> List.exists pending_argument spine
+    | Term.VFlex (_, spine) -> List.exists pending_argument spine
     | _ -> false
   in
   (* Only the last transparent owner can supply its own pending
@@ -424,36 +424,36 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
            && Options.cubical e.options = `None
            && not (Session.Ids.mem e.session.seals id) ->
         List.exists
-          (fun (eq : Core.postponed) ->
-            Core.tick e.core;
+          (fun (eq : Term.postponed) ->
+            Term.tick e.core;
             match (eq.left, eq.right) with
-            | Core.VBlocked (head, _, blocker), Core.VPi _ ->
-                head = id && blocker = Core.undefined id && not eq.guarded
+            | Term.VBlocked (head, _, blocker), Term.VPi _ ->
+                head = id && blocker = Term.undefined id && not eq.guarded
             | _ -> false)
-          (Core.postponed e.core)
+          (Term.postponed e.core)
     | _ -> false
   in
   if
     e.nesting = 0 && defer = None
     && Option.is_none e.cumulative_mutual
-    && Core.postponed e.core <> []
+    && Term.postponed e.core <> []
     && (waits_for_body ()
        || mutual_block_open e [ id ]
           && List.exists
-               (fun (eq : Core.postponed) ->
-                 Core.tick e.core;
+               (fun (eq : Term.postponed) ->
+                 Term.tick e.core;
                  (not eq.guarded) && (blocked eq.left || blocked eq.right))
-               (Core.postponed e.core))
+               (Term.postponed e.core))
   then (
     Metas.finish_declaration ~defer:true e mark;
     e.deferred <-
-      (id, mark, Core.meta_count e.core)
+      (id, mark, Term.meta_count e.core)
       :: List.fold_left
            (fun acc (first, limit) -> (id, first, limit) :: acc)
            e.deferred also)
   else Metas.finish_declaration ?wait_for ?defer e mark ~also;
   install_function e id ctx.Context.level tree;
-  (match tree with Core.Body _ -> Session.capture_let_value e id | _ -> ());
+  (match tree with Term.Body _ -> Session.capture_let_value e id | _ -> ());
   (match field_modules with
   | Some modules -> modules := clause_modules
   | None ->
@@ -468,11 +468,11 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
      All holes are already accounted for. Do not solve any by unfolding. *)
   if wait_for <> None then
     let rec discharge () =
-      match Core.postponed e.core with
+      match Term.postponed e.core with
       | [] -> ()
       | eq :: rest ->
-          Core.tick e.core;
-          if not (Core.convertible e.core eq.Core.level eq.left eq.right) then
+          Term.tick e.core;
+          if not (Unify.convertible e.core eq.Term.level eq.left eq.right) then
             Session.fail e eq.origin "unsolved constraint";
           e.core.postponed <- rest;
           discharge ()
@@ -571,21 +571,21 @@ let lambda_binders e ctx (arguments : Parse.expr Mixfix.tree list) =
 let check_macro_type e token id =
   let term_type = Quotation.tactic_type e token in
   let rec last level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi (binder, domain, closure) -> (
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (binder, domain, closure) -> (
         let codomain =
-          Core.instantiate e.core closure (Core.VRigid (level, []))
+          Eval.instantiate e.core closure (Term.VRigid (level, []))
         in
-        match Core.force e.core codomain with
-        | Core.VPi _ -> last (level + 1) codomain
-        | _ -> (level, Core.VPi (binder, domain, closure)))
+        match Eval.force e.core codomain with
+        | Term.VPi _ -> last (level + 1) codomain
+        | _ -> (level, Term.VPi (binder, domain, closure)))
     | other -> (level, other)
   in
-  let level, result = last 0 (Core.global e.core id).Core.type_value in
-  let expected = Core.eval e.core [] term_type in
-  match Core.equate e.core level result expected with
+  let level, result = last 0 (Term.global e.core id).Term.type_value in
+  let expected = Eval.eval e.core [] term_type in
+  match Unify.equate e.core level result expected with
   | () -> ()
-  | exception Core.Mismatch ->
+  | exception Term.Mismatch ->
       Session.fail e token "Result type of a macro must be Term → TC ⊤"
 
 (* A signature and an inferred definition both introduce a type for
@@ -608,8 +608,8 @@ let register_definition e ctx token id =
    of let values. A function matching a record stays a call. *)
 let register_let e id =
   let kind =
-    match (Core.global e.Session.core id).Core.definition with
-    | Core.Function { Core.tree = Some tree; _ } when Termination.inlinable tree
+    match (Term.global e.Session.core id).Term.definition with
+    | Term.Function { Term.tree = Some tree; _ } when Termination.inlinable tree
       ->
         Session.Ids.replace e.session.inline id ();
         Session.Inline_let

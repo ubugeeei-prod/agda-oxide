@@ -142,7 +142,7 @@ let primitives e (ctx : Session.ctx) token inner =
             (fun token ->
               let name = Session.text e token in
               Session.fresh e token name Session.Definition;
-              let mark = Core.meta_count e.core in
+              let mark = Term.meta_count e.core in
               let term =
                 (* Only the embedded Agda.Primitive.Cubical declares
                    the Kan operations, and it leaves the sort of an
@@ -158,45 +158,45 @@ let primitives e (ctx : Session.ctx) token inner =
                 Pragmas.primitive e token name (Session.eval e ctx term)
               in
               let id = Session.add_function e ctx name term in
-              (Core.global e.core id).Core.definition <- definition;
+              (Term.global e.core id).Term.definition <- definition;
               (match definition with
-              | Core.Primitive (Core.Word_operation Core.Word_to_nat) ->
+              | Term.Primitive (Term.Word_operation Term.Word_to_nat) ->
                   Session.happened e (Interface.Bound ("WORD64TONAT", id))
-              | Core.Primitive (Core.Float_operation (Core.Float_to_word _)) ->
+              | Term.Primitive (Term.Float_operation (Term.Float_to_word _)) ->
                   Session.happened e (Interface.Bound ("primFloatToWord64", id))
-              | Core.Primitive (Core.Text_operation Core.Char_to_nat) ->
+              | Term.Primitive (Term.Text_operation Term.Char_to_nat) ->
                   Session.happened e (Interface.Bound ("CHARTONAT", id))
-              | Core.Primitive (Core.Text_operation (Core.String_to_list _)) ->
+              | Term.Primitive (Term.Text_operation (Term.String_to_list _)) ->
                   Session.happened e (Interface.Bound ("STRINGTOLIST", id))
-              | Core.Primitive (Core.Text_operation (Core.String_from_list _))
+              | Term.Primitive (Term.Text_operation (Term.String_from_list _))
                 ->
                   Session.happened e (Interface.Bound ("STRINGFROMLIST", id))
               (* Negation names the connections it produces. *)
-              | Core.Primitive Core.Interval_min ->
+              | Term.Primitive Term.Interval_min ->
                   Session.happened e (Interface.Bound ("primIMin", id))
-              | Core.Primitive Core.Interval_max ->
+              | Term.Primitive Term.Interval_max ->
                   Session.happened e (Interface.Bound ("primIMax", id))
-              | Core.Primitive (Core.Interval_negation _) ->
+              | Term.Primitive (Term.Interval_negation _) ->
                   Session.happened e (Interface.Bound ("primINeg", id))
-              | Core.Primitive (Core.Partial_union _) ->
-                  e.core.faces <- { e.core.faces with Core.union = id };
+              | Term.Primitive (Term.Partial_union _) ->
+                  e.core.faces <- { e.core.faces with Term.union = id };
                   Session.happened e (Interface.Bound ("primPOr", id))
-              | Core.Primitive (Core.Kan (Core.Transport, _)) ->
-                  e.core.faces <- { e.core.faces with Core.transport = id };
+              | Term.Primitive (Term.Kan (Term.Transport, _)) ->
+                  e.core.faces <- { e.core.faces with Term.transport = id };
                   Session.happened e (Interface.Bound ("primTransp", id))
-              | Core.Primitive (Core.Kan (Core.Homogeneous_composition, names))
+              | Term.Primitive (Term.Kan (Term.Homogeneous_composition, names))
                 ->
-                  e.core.faces <- { e.core.faces with Core.hcomp = id };
+                  e.core.faces <- { e.core.faces with Term.hcomp = id };
                   Session.happened e (Interface.Bound ("primHComp", id));
                   Pragmas.complete_composition e names ~composition:id
-              | Core.Primitive
-                  (Core.Kan ((Core.Glue_universe _ | Core.Glue _), _)) ->
+              | Term.Primitive
+                  (Term.Kan ((Term.Glue_universe _ | Term.Glue _), _)) ->
                   Session.happened e (Interface.Bound (name, id))
-              | Core.Primitive Core.Unevaluated when name = "primComp" ->
+              | Term.Primitive Term.Unevaluated when name = "primComp" ->
                   Session.happened e (Interface.Bound (name, id))
               (* A property module finds the conversion it states
                  the injectivity of by its name. *)
-              | Core.Primitive Core.Unevaluated
+              | Term.Primitive Term.Unevaluated
                 when List.mem name [ "primMetaToNat"; "primQNameToWord64s" ] ->
                   Session.happened e (Interface.Bound (name, id))
               | _ -> ());
@@ -217,14 +217,14 @@ let variables e ctx inner =
           (* A variable can go unused. Check the shared type now,
              before any of the names enter scope. Each later use
              still needs fresh parameters for its dependencies. *)
-          let mark = Core.meta_count e.core in
+          let mark = Term.meta_count e.core in
           ignore (Generalization.signature ~variable:"_" e ctx type_);
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in
           let visibility =
             match visibility with
-            | Parse.Instance -> Core.Instance
-            | Explicit | Implicit -> Core.Implicit
+            | Parse.Instance -> Term.Instance
+            | Explicit | Implicit -> Term.Implicit
           in
           List.iter
             (fun name ->
@@ -251,10 +251,10 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
     | [] -> (
         match pending with [] -> [] | rest :: pending -> flatten pending rest)
     | { decl = Parse.Block (Parse.Instance_block, children); _ } :: rest ->
-        Core.tick e.core;
+        Term.tick e.core;
         flatten (rest :: pending) children
     | declaration :: rest ->
-        Core.tick e.core;
+        Term.tick e.core;
         declaration :: flatten pending rest
   in
   let inner =

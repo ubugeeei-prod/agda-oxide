@@ -32,15 +32,15 @@ let register_copy e ~member ~copy ~prefix ~consumed ~(last_variable @ local) =
     (* [copyDef] keeps a projection until its principal argument is
        consumed, including when that argument is the very last variable
        we abstract again. Otherwise consider the copy's new telescope. *)
-    (Core.global e.core copy).Core.projection_status <-
-      (match Core.projection_position e.core member with
+    (Term.global e.core copy).Term.projection_status <-
+      (match Unify.projection_position e.core member with
       | Some position
         when consumed <= position
              || (consumed = position + 1 && prefix > 0 && last_variable ()) ->
-          Core.Projection_at (prefix + position - consumed)
+          Term.Projection_at (prefix + position - consumed)
       | _ when Session.Ids.mem e.session.not_projection_like copy ->
-          Core.No_projection
-      | _ -> Core.Projection_candidate)
+          Term.No_projection
+      | _ -> Term.Projection_candidate)
 
 (* A named application puts the copy in its new namespace. Renaming changes
    the spelling in scope, while quotation shows the copied member's original
@@ -49,7 +49,7 @@ let copy_name e namespace depth spelling member =
   match namespace with
   | None -> spelling
   | Some namespace ->
-      let original = (Core.global e.Session.core member).Core.name in
+      let original = (Term.global e.Session.core member).Term.name in
       let rec start stop depth =
         match String.rindex_from_opt original stop '.' with
         | None -> 0
@@ -58,7 +58,7 @@ let copy_name e namespace depth spelling member =
       in
       let length = String.length original in
       let first = start (length - 1) depth in
-      Core.charge e.core (String.length namespace + length - first + 1);
+      Term.charge e.core (String.length namespace + length - first + 1);
       namespace ^ "." ^ String.sub original first (length - first)
 
 let copy_scope ?(section = Fun.id) entity contents =
@@ -78,7 +78,7 @@ let section_parameters (ctx : Session.ctx) (telescope : Scope.telescope) =
   (prefix, telescope.prefix + telescope.arity - prefix)
 
 let section_type e ctx prefix (telescope : Scope.telescope) =
-  let type_ = ref (Core.eval e.Session.core [] telescope.closed_type) in
+  let type_ = ref (Eval.eval e.Session.core [] telescope.closed_type) in
   for slot = 0 to prefix - 1 do
     type_ :=
       Session.instantiate_pi e !type_
@@ -110,7 +110,7 @@ let copy_sections e ctx (contents : Session.entity Scope.t) ~prefix values =
       let rec relative = function
         | [] -> None
         | here :: rest as path ->
-            Core.tick e.core;
+            Term.tick e.core;
             if path = source then Some []
             else Option.map (fun rest -> here :: rest) (relative rest)
       in
@@ -170,26 +170,26 @@ let instance_application e namespace (ctx : Session.ctx) token
               Heads.global_reference e ctx member member_prefix
             in
             let rec instance level index type_ =
-              match Core.force e.Session.core type_ with
-              | Core.VPi (binder, domain, closure) ->
-                  let binder = Core.quote_binder e.core level binder closure in
+              match Eval.force e.Session.core type_ with
+              | Term.VPi (binder, domain, closure) ->
+                  let binder = Eval.quote_binder e.core level binder closure in
                   let binder =
                     if index = count - 1 then
-                      { binder with Core.visibility = Core.Instance }
+                      { binder with Term.visibility = Term.Instance }
                     else binder
                   in
                   let rest =
                     if index = count - 1 then
-                      Core.quote e.core (level + 1)
-                        (Core.instantiate e.core closure
-                           (Core.VRigid (level, [])))
+                      Eval.quote e.core (level + 1)
+                        (Eval.instantiate e.core closure
+                           (Term.VRigid (level, [])))
                     else
                       instance (level + 1) (index + 1)
-                        (Core.instantiate e.core closure
-                           (Core.VRigid (level, [])))
+                        (Eval.instantiate e.core closure
+                           (Term.VRigid (level, [])))
                   in
-                  Core.Pi (binder, Core.quote e.core level domain, rest)
-              | _ -> raise (Core.Internal "module parameter telescope")
+                  Term.Pi (binder, Eval.quote e.core level domain, rest)
+              | _ -> raise (Term.Internal "module parameter telescope")
             in
             let name = copy_name e namespace depth name member in
             let copy =
@@ -197,9 +197,9 @@ let instance_application e namespace (ctx : Session.ctx) token
                 (instance ctx.Context.level 0 type_)
             in
             let rec bound count tree =
-              if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+              if count = 0 then tree else bound (count - 1) (Term.Bind tree)
             in
-            Session.install e copy (bound ctx.level (Core.Body term));
+            Session.install e copy (bound ctx.level (Term.Body term));
             let consumed = min member_prefix ctx.level in
             register_copy e ~member ~copy ~prefix:ctx.level ~consumed
               ~last_variable:(fun () -> ctx.level = consumed);
@@ -252,7 +252,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
       | Some telescope ->
           let prefix, count = section_parameters ctx telescope in
           Some
-            ( Core.Def Core.erased,
+            ( Term.Def Term.erased,
               section_type e ctx prefix telescope,
               prefix,
               count )
@@ -283,15 +283,15 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let arguments = Applied_arguments.module_arguments e ctx arguments in
         check_arity (List.length arguments);
         (* Arguments are elaborated once and then shared by all copies. *)
-        let mark = Core.meta_count e.Session.core in
+        let mark = Term.meta_count e.Session.core in
         let rec supply fn type_ = function
           | [] -> Some (fn, type_)
           | arg :: rest -> (
-              Core.tick e.core;
-              match Core.force e.core type_ with
-              | Core.VPi
+              Term.tick e.core;
+              match Eval.force e.core type_ with
+              | Term.VPi
                   ( {
-                      Core.visibility = Core.Implicit;
+                      Term.visibility = Term.Implicit;
                       irrelevant = false;
                       erased = false;
                       tactic = None;
@@ -300,8 +300,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                     _,
                     body ) ->
                   supply
-                    (Core.App (fn, arg))
-                    (Core.instantiate e.core body (Session.eval e ctx arg))
+                    (Term.App (fn, arg))
+                    (Eval.instantiate e.core body (Session.eval e ctx arg))
                     rest
               | _ -> None)
         in
@@ -325,8 +325,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           if term == head then rest
           else
             match term with
-            | Core.App (fn, argument) -> given fn (argument :: rest)
-            | _ -> raise (Core.Internal "module application")
+            | Term.App (fn, argument) -> given fn (argument :: rest)
+            | _ -> raise (Term.Internal "module application")
         in
         let given = given applied [] in
         let supplied = List.length given in
@@ -334,12 +334,12 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let values = List.map (Session.eval e ctx) given in
         let written_arguments =
           let record = function
-            | Core.VCon (id, _ :: _) -> (
+            | Term.VCon (id, _ :: _) -> (
                 match
                   Session.datatype_of e
-                    (Session.constructor_of e id).Core.datatype
+                    (Session.constructor_of e id).Term.datatype
                 with
-                | Some data -> data.Core.record
+                | Some data -> data.Term.record
                 | None -> false)
             | _ -> false
           in
@@ -350,14 +350,14 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
             | [] -> false
             | [ receiver ] -> record receiver
             | _ :: rest ->
-                Core.tick e.core;
+                Term.tick e.core;
                 record_receiver rest
           in
           let local_receiver () =
             prefix = 0 && supplied = count
             && Option.is_none contents.telescope
             && e.core.operand_capture = None
-            && (not (Core.rewriting_active e.core))
+            && (not (Eval.rewriting_active e.core))
             && record_receiver values
             && List.for_all Fun.id ctx.bound
           in
@@ -377,7 +377,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let datatype_copies = Hashtbl.create 4 in
 
         let rec bound count tree =
-          if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+          if count = 0 then tree else bound (count - 1) (Term.Bind tree)
         in
         let rec entity depth name = function
           | Session.Global
@@ -401,7 +401,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               in
               let term =
                 List.fold_left
-                  (fun term argument -> Core.App (term, argument))
+                  (fun term argument -> Term.App (term, argument))
                   term
                   (if count = supplied then given else Context.take count given)
               in
@@ -424,7 +424,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 else if position < prefix_used then Some position
                 else
                   match List.nth_opt given (position - prefix_used) with
-                  | Some (Core.Var index) -> Some (ctx.level - 1 - index)
+                  | Some (Term.Var index) -> Some (ctx.level - 1 - index)
                   | _ -> None
               in
               let site = Session.projection_site e member in
@@ -440,12 +440,12 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                    duplicates work. Reserve it for projections with a
                    constructed index, where quoting expands that index. *)
                 | Some _, _ when ctx.level > 0 && Option.is_none compact -> (
-                    match (site, Core.observed e.core type_) with
-                    | Some _, Core.VDef (_, spine)
+                    match (site, Eval.observed e.core type_) with
+                    | Some _, Term.VDef (_, spine)
                       when List.exists
                              (function
-                               | Core.EApp
-                                   { Core.operand_raw = Core.VCon (_, _ :: _) }
+                               | Term.EApp
+                                   { Term.operand_raw = Term.VCon (_, _ :: _) }
                                  ->
                                    true
                                | _ -> false)
@@ -459,7 +459,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                   Option.bind substitutions (fun arguments ->
                       Applied_arguments.specialized_member_type e.core
                         ~shift:(ctx.level > 0) arguments count
-                        (Core.global e.core member).Core.type_)
+                        (Term.global e.core member).Term.type_)
                 with
                 | Some type_ -> type_
                 | None -> Session.quote e ctx type_
@@ -490,7 +490,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               | _ ->
                   if closed != as_bound then
                     Session.Ids.replace e.session.section_types copy as_bound);
-              Session.install e copy (bound ctx.level (Core.Body term));
+              Session.install e copy (bound ctx.level (Term.Body term));
               (* The copy can refer back to an open definition through its
                  module arguments. Keep it in the same termination group,
                  including inside a local block that hides the pending list. *)
@@ -499,7 +499,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               register_copy e ~member ~copy ~prefix:ctx.level ~consumed
                 ~last_variable:(fun () ->
                   if count = 0 then ctx.level = consumed
-                  else List.nth_opt given (count - 1) = Some (Core.Var 0));
+                  else List.nth_opt given (count - 1) = Some (Term.Var 0));
               Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
               (match
                  (site, Session.Ids.find_opt e.session.field_scoped member)
@@ -565,7 +565,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               member_prefix = prefix && wanted >= supplied && not reexported
           | _ -> false
         and datatype_copy depth constructor =
-          let data = (Session.constructor_of e constructor).Core.datatype in
+          let data = (Session.constructor_of e constructor).Term.datatype in
           match Hashtbl.find_opt datatype_copies data with
           | Some copy -> copy
           | None ->
@@ -574,7 +574,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 | Some member when takes_arguments member ->
                     let copy =
                       entity depth
-                        (Core.short_name (Core.global e.core data).Core.name)
+                        (Term.short_name (Term.global e.core data).Term.name)
                         member
                     in
                     (* A copy made only for the constructors is no
@@ -622,7 +622,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                   in
                   let copy =
                     entity depth
-                      (Core.short_name (Core.global e.core data).Core.name)
+                      (Term.short_name (Term.global e.core data).Term.name)
                       member
                   in
                   if e.root then

@@ -1,14 +1,14 @@
 module Literal_cases = Map.MakePortable (struct
-  type t = Core.literal
+  type t = Term.literal
 
-  let compare = Core.compare_literals
+  let compare = Term.compare_literals
 end)
 
 let require_literal_type e ctx slot literal token =
   let domain = Context.slot_type ctx slot in
-  match Session.type_of e ctx (Core.VLit literal) with
+  match Session.type_of e ctx (Term.VLit literal) with
   | Some actual
-    when Core.convertible e.Session.core ctx.Context.level domain actual ->
+    when Unify.convertible e.Session.core ctx.Context.level domain actual ->
       ()
   | _ ->
       Session.fail e token
@@ -22,11 +22,11 @@ let select_literal e (p : Session.problem) slot literal =
         | (Session.P_literal (expected, token), other) :: rest when slot = other
           ->
             require_literal_type e p.Session.ctx slot expected token;
-            if Core.equal_literals literal expected then retain remaining rest
+            if Term.equal_literals literal expected then retain remaining rest
             else None
         | pattern :: rest -> retain (pattern :: remaining) rest
       in
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       retain [] row.Session.active)
     p.rows
 
@@ -48,7 +48,7 @@ let erased_match e ctx variable token data ~possible =
   let info = Option.get (Session.datatype_of e data) in
   if possible > 1 then cannot "SeveralConstructors" ""
   else if Options.without_k e.Session.options then
-    if info.Core.indices > 0 then
+    if info.Term.indices > 0 then
       cannot "NoK" " because the K rule is turned off"
     else if
       (not (info.record && info.eta)) && not (Options.erased_matches e.options)
@@ -89,21 +89,21 @@ let rec normalize e (p : Session.problem) bounds =
       let info = Session.constructor_of e constructor in
       (* A match on an erased argument has one case here. *)
       let erased_slot =
-        (Context.slot_binder p.ctx slot).Core.erased
+        (Context.slot_binder p.ctx slot).Term.erased
         && e.Session.compile_time = 0
       in
       if erased_slot then
-        erased_match e p.ctx slot token info.Core.datatype ~possible:1;
+        erased_match e p.ctx slot token info.Term.datatype ~possible:1;
       let parameters =
-        match Core.force e.core (Context.slot_type p.ctx slot) with
-        | Core.VDef (_, spine) ->
+        match Eval.force e.core (Context.slot_type p.ctx slot) with
+        | Term.VDef (_, spine) ->
             Context.take info.parameters (Session.arguments_of_spine e spine)
-        | _ -> raise (Core.Internal "constructor value without a datatype type")
+        | _ -> raise (Term.Internal "constructor value without a datatype type")
       in
       let type_ =
         ref
           (List.fold_left (Session.instantiate_pi e)
-             (Core.global e.core constructor).Core.type_value parameters)
+             (Term.global e.core constructor).Term.type_value parameters)
       in
       let ctx = ref p.ctx in
       let bounds = ref bounds in
@@ -111,9 +111,9 @@ let rec normalize e (p : Session.problem) bounds =
       let slots =
         List.map
           (fun field ->
-            let field = Core.force_operand e.Session.core field in
-            match Core.force e.core !type_ with
-            | Core.VPi (binder, domain, closure) ->
+            let field = Eval.force_operand e.Session.core field in
+            match Eval.force e.core !type_ with
+            | Term.VPi (binder, domain, closure) ->
                 (* A function-valued line has one ordinary field after
                    its interval, outside the initial constructor Pi spine. *)
                 if !intervals <> [] then intervals := !intervals @ [ binder ];
@@ -125,21 +125,21 @@ let rec normalize e (p : Session.problem) bounds =
                      in a with-child. Fresh fields retain their own binder.
                      Instantiate dependent types with the wrapped value. *)
                   match field with
-                  | Core.VDef (head, [ Core.EApp evidence ])
-                    when head = Core.erased && binder.Core.irrelevant
+                  | Term.VDef (head, [ Term.EApp evidence ])
+                    when head = Term.erased && binder.Term.irrelevant
                          && (e.erasing > 0
                             || e.irrelevant_body && e.active_copatterns <> []
                                && Session.Ids.mem e.with_parents p.owner) -> (
-                      match Core.force_operand e.core evidence with
-                      | Core.VCon _ as evidence when e.erasing = 0 ->
+                      match Eval.force_operand e.core evidence with
+                      | Term.VCon _ as evidence when e.erasing = 0 ->
                           #(evidence, binder)
-                      | Core.VRigid (variable, []) as evidence
+                      | Term.VRigid (variable, []) as evidence
                         when variable < slot && Context.slot_bound !ctx variable
                         ->
                           let bound = Context.slot_binder !ctx variable in
-                          if bound.Core.irrelevant then #(evidence, binder)
+                          if bound.Term.irrelevant then #(evidence, binder)
                           else if e.erasing = 0 then
-                            #(evidence, { binder with Core.irrelevant = false })
+                            #(evidence, { binder with Term.irrelevant = false })
                           else #(field, binder)
                       | _ -> #(field, binder))
                   | _ -> #(field, binder)
@@ -151,8 +151,8 @@ let rec normalize e (p : Session.problem) bounds =
                    variable's type does not. A field forced to an argument
                    keeps the type of its position. *)
                 let domain, binder =
-                  match Core.force e.core pattern_value with
-                  | Core.VRigid (variable, [])
+                  match Eval.force e.core pattern_value with
+                  | Term.VRigid (variable, [])
                     when Context.slot_bound !ctx variable
                          && not
                               (List.exists
@@ -161,30 +161,30 @@ let rec normalize e (p : Session.problem) bounds =
                                  p.exposed) ->
                       let bound = Context.slot_binder !ctx variable in
                       ( Context.slot_type !ctx variable,
-                        { binder with Core.erased = bound.Core.erased } )
+                        { binder with Term.erased = bound.Term.erased } )
                   | _ -> (domain, binder)
                 in
                 let binder =
-                  if erased_slot then { binder with Core.erased = true }
+                  if erased_slot then { binder with Term.erased = true }
                   else binder
                 in
                 ctx := Session.define e !ctx "" binder domain pattern_value;
-                type_ := Core.instantiate e.core closure field;
+                type_ := Eval.instantiate e.core closure field;
                 slot
             | path
               when Session.Ids.mem e.session.higher_inductive info.datatype
                    && Option.is_some (Session.path_type e path) ->
                 let _, family, _, _ = Option.get (Session.path_type e path) in
-                type_ := Core.apply e.core family field;
-                intervals := Core.explicit "" :: !intervals;
+                type_ := Eval.apply e.core family field;
+                intervals := Term.explicit "" :: !intervals;
                 let slot = !ctx.Context.level in
                 bounds := Session.quote e !ctx field :: !bounds;
                 ctx :=
-                  Session.define e !ctx "" (Core.explicit "")
+                  Session.define e !ctx "" (Term.explicit "")
                     (Session.interval_type e token)
                     field;
                 slot
-            | _ -> raise (Core.Internal "constructor field telescope"))
+            | _ -> raise (Term.Internal "constructor field telescope"))
           fields
       in
       let binders = Patterns.field_binders e constructor in
@@ -254,7 +254,7 @@ let rec normalize e (p : Session.problem) bounds =
 (* [env] is observed: its cells are matched as values. *)
 let[@zero_alloc strict] rec bare_rigid_at index (env @ local) =
   match env with
-  | { Core.operand_raw = Core.VRigid (slot, []) } :: _ when index = 0 -> slot
+  | { Term.operand_raw = Term.VRigid (slot, []) } :: _ when index = 0 -> slot
   | _ :: rest when index > 0 -> bare_rigid_at (index - 1) rest
   | _ -> -1
 
@@ -265,20 +265,20 @@ let same_refinement e ctx left right =
   let core = e.Session.core and level = ctx.Context.level in
   let relevant slot =
     let binder = Context.slot_binder ctx slot in
-    not (binder.Core.irrelevant || binder.erased)
+    not (binder.Term.irrelevant || binder.erased)
   in
   let settled value =
-    not (Session.term_has_meta e (Core.quote core level value))
+    not (Session.term_has_meta e (Eval.quote core level value))
   in
   left <> right && relevant left && relevant right
   &&
   let a = Context.slot_type ctx left and b = Context.slot_type ctx right in
-  Core.convertible core level a b
+  Unify.convertible core level a b
   && settled a && settled b
   &&
   let x = Context.slot_value core ctx left
   and y = Context.slot_value core ctx right in
-  (Core.convertible core level x y || Core.eta_unit_type core level a)
+  (Unify.convertible core level x y || Unify.eta_unit_type core level a)
   && settled x && settled y
 
 (* A pattern variable can be a slot defined as a constructor field, as [a]
@@ -295,7 +295,7 @@ let fields_take_names core ctx ~flexible (written : string or_null array) last =
     | This name -> (
         let slot = ctx.level - 1 - index in
         match Context.slot_value core ctx slot with
-        | Core.VRigid (target, []) when target <> slot && target >= flexible
+        | Term.VRigid (target, []) when target <> slot && target >= flexible
           -> (
             let target_index = ctx.level - 1 - target in
             match (written.(target_index), renamed.(target_index)) with
@@ -311,9 +311,9 @@ let fields_take_names core ctx ~flexible (written : string or_null array) last =
       ctx with
       Context.binders =
         List.mapi
-          (fun index (binder : Core.binder) ->
+          (fun index (binder : Term.binder) ->
             match renamed.(index) with
-            | This name -> { binder with Core.name }
+            | This name -> { binder with Term.name }
             | Null -> binder)
           ctx.binders;
     }
@@ -329,7 +329,7 @@ let name_slots e (p : Session.problem) (row : Session.row) =
   | bindings ->
       let written : string or_null array = Array.make ctx.Context.level Null in
       let clause = row.rhs.node.token in
-      let env = Core.observed_fields e.Session.core ctx.env in
+      let env = Eval.observed_fields e.Session.core ctx.env in
       let[@zero_alloc strict] same_forced_variable left right =
         left <> right
         &&
@@ -386,24 +386,24 @@ let name_slots e (p : Session.problem) (row : Session.row) =
         if index > last then original
         else
           match original with
-          | [] -> raise (Core.Internal "missing context name")
+          | [] -> raise (Term.Internal "missing context name")
           | name :: rest ->
               let name =
                 match written.(index) with Null -> name | This name -> name
               in
               name :: names (index + 1) rest
       in
-      let[@tail_mod_cons] rec binders index (original : Core.binder list) =
+      let[@tail_mod_cons] rec binders index (original : Term.binder list) =
         if index > last then original
         else
           match original with
-          | [] -> raise (Core.Internal "missing context binder")
+          | [] -> raise (Term.Internal "missing context binder")
           | binder :: rest ->
               let binder =
                 match written.(index) with
                 | Null -> binder
-                | This name when String.equal name binder.Core.name -> binder
-                | This name -> { binder with Core.name }
+                | This name when String.equal name binder.Term.name -> binder
+                | This name -> { binder with Term.name }
               in
               binder :: binders (index + 1) rest
       in
@@ -424,8 +424,8 @@ let shadowed_constructors e ctx (row : Session.row) =
         && Lex.kind e.Session.tokens (binding.token + 1) <> Lex.At
       then
         let head =
-          match Core.force e.core (Context.slot_type ctx binding.slot) with
-          | Core.VDef (head, _) -> (
+          match Eval.force e.core (Context.slot_type ctx binding.slot) with
+          | Term.VDef (head, _) -> (
               match Session.datatype_of e head with
               | Some _ -> Some head
               | None -> Session.record_origin e head)
@@ -439,8 +439,8 @@ let shadowed_constructors e ctx (row : Session.row) =
           when not (Session.Ids.mem e.session.unmatchable head) ->
             Array.iter
               (fun constructor ->
-                let name = (Core.global e.core constructor).Core.name in
-                if String.equal (Core.short_name name) binding.name then
+                let name = (Term.global e.core constructor).Term.name in
+                if String.equal (Term.short_name name) binding.name then
                   (* Agda types the variable under the clause's own patterns.
                      A row that another clause's split reached may have a
                      datatype here only because of that split, which can only
@@ -451,7 +451,7 @@ let shadowed_constructors e ctx (row : Session.row) =
                     Session.warn e binding.token PatternShadowsConstructor
                       ("The pattern variable " ^ binding.name
                      ^ " has the same name as the constructor " ^ name))
-              info.Core.constructors
+              info.Term.constructors
         | _ -> ())
     row.bindings
 

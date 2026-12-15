@@ -1,5 +1,5 @@
 type head =
-  | Head_term of Core.term * Core.value
+  | Head_term of Term.term * Term.value
   | Head_constructors of int list * int
   | Head_sort of Session.universe
   | Head_synonym of Session.synonym * int
@@ -16,14 +16,14 @@ let require_prop e token =
 (* A variable whose type is in Prop is irrelevant, but every position that
    accepts it is in Prop too: whatever is built from it is a proof. *)
 let relevant_use ?parameter e ctx token index =
-  let binder : Core.binder = List.nth ctx.Context.binders index in
+  let binder : Term.binder = List.nth ctx.Context.binders index in
   let name () =
     let name = List.nth ctx.names index in
     if name <> "" then name
     else match parameter with Some name -> name | None -> Session.text e token
   in
   if
-    e.Session.erasing = 0 && binder.Core.irrelevant
+    e.Session.erasing = 0 && binder.Term.irrelevant
     && not (Session.proposition e ctx (List.nth ctx.types index))
   then
     Session.fail e token
@@ -61,9 +61,9 @@ let erased_use ?last e token id =
     && (Session.Ids.mem e.session.erased id
        || Options.cubical e.options = `Erased
           &&
-          match (Core.global e.core id).Core.definition with
-          | Core.Primitive
-              (Core.Kan ((Core.Glue_type _ | Core.Glue _ | Core.Unglue _), _))
+          match (Term.global e.core id).Term.definition with
+          | Term.Primitive
+              (Term.Kan ((Term.Glue_type _ | Term.Glue _ | Term.Unglue _), _))
             ->
               true
           | _ -> false)
@@ -93,7 +93,7 @@ let rec quoted_name e ctx (name : Parse.expr) =
       | Some entry -> (
           match Session.entry_names entry with
           | [ quoted ] ->
-              let id = Core.name_target quoted in
+              let id = Term.name_target quoted in
               if Session.Ids.mem e.Session.session.let_values id then
                 variable ();
               Session.warn_named_use e name.first id;
@@ -113,14 +113,14 @@ let rec quoted_name e ctx (name : Parse.expr) =
 
 let name_literal e ctx token name =
   match Session.builtin e "QNAME" with
-  | Some type_ -> (Core.Name (quoted_name e ctx name), Core.VDef (type_, []))
+  | Some type_ -> (Term.Name (quoted_name e ctx name), Term.VDef (type_, []))
   | None ->
       Session.fail e token
         "quote needs the QNAME builtin (Agda.Builtin.Reflection)"
 
 let head_of_local e ctx token index =
   relevant_use e ctx token index;
-  Head_term (Core.Var index, List.nth ctx.Context.types index)
+  Head_term (Term.Var index, List.nth ctx.Context.types index)
 
 (* Check the option at the use site, including for imported records. The
    enabled projection is itself an irrelevant definition. *)
@@ -193,8 +193,8 @@ let rec head_of_entity ?last e ctx token entity =
       (* The constructors of an abstract datatype are not in scope outside
          the abstract definitions that see it. *)
       let hidden { Session.constructor; _ } =
-        (Core.global e.core (Session.constructor_of e constructor).Core.datatype)
-          .Core.sealed
+        (Term.global e.core (Session.constructor_of e constructor).Term.datatype)
+          .Term.sealed
       in
       let visible = List.filter (fun use -> not (hidden use)) uses in
       List.iter
@@ -250,33 +250,33 @@ let fixed_sort e token universe level =
   match universe with
   | Session.Set_name ->
       Head_term
-        ( Core.Sort (Core.Universe (Operators.closed_level_term level)),
-          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+        ( Term.Sort (Term.Universe (Operators.closed_level_term level)),
+          Term.VSort (Term.VUniverse (Operators.closed_level (level + 1))) )
   | Session.Prop_name ->
       require_prop e token;
       Head_term
-        ( Core.Sort (Core.Proposition (Operators.closed_level_term level)),
-          Core.VSort (Core.VUniverse (Operators.closed_level (level + 1))) )
+        ( Term.Sort (Term.Proposition (Operators.closed_level_term level)),
+          Term.VSort (Term.VUniverse (Operators.closed_level (level + 1))) )
   | Session.Omega_name ->
       Head_term
-        (Core.Sort (Core.Omega level), Core.VSort (Core.VOmega (level + 1)))
+        (Term.Sort (Term.Omega level), Term.VSort (Term.VOmega (level + 1)))
   | Session.Prop_omega_name ->
       require_prop e token;
       Head_term
-        ( Core.Sort (Core.Proposition_omega level),
-          Core.VSort (Core.VOmega (level + 1)) )
+        ( Term.Sort (Term.Proposition_omega level),
+          Term.VSort (Term.VOmega (level + 1)) )
   | Session.Strict_name ->
       require_two_level e token;
       Head_term
-        ( Core.Sort (Core.Strict (Operators.closed_level_term level)),
-          Core.VSort (Core.VStrict (Operators.closed_level (level + 1))) )
+        ( Term.Sort (Term.Strict (Operators.closed_level_term level)),
+          Term.VSort (Term.VStrict (Operators.closed_level (level + 1))) )
   | Session.Strict_omega_name ->
       require_two_level e token;
       Head_term
-        ( Core.Sort (Core.Strict_omega level),
-          Core.VSort (Core.VStrict_omega (level + 1)) )
+        ( Term.Sort (Term.Strict_omega level),
+          Term.VSort (Term.VStrict_omega (level + 1)) )
   | Session.Level_universe_name | Session.Interval_universe_name ->
-      raise (Core.Internal "suffix on a special sort")
+      raise (Term.Internal "suffix on a special sort")
 
 let scoped_head ?last e ctx scope token name =
   let exact = Scope.find scope name in
@@ -334,36 +334,36 @@ let head_of_atom e ctx (atom : Parse.expr) =
 let sort_application ~check e ctx token universe arguments =
   match (universe, arguments) with
   | Session.Set_name, [] ->
-      ( Core.Sort (Core.Universe (Core.Def Core.level_zero)),
-        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+      ( Term.Sort (Term.Universe (Term.Def Term.level_zero)),
+        Term.VSort (Term.VUniverse (Operators.closed_level 1)) )
   | Session.Prop_name, [] ->
       require_prop e token;
-      ( Core.Sort (Core.Proposition (Core.Def Core.level_zero)),
-        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+      ( Term.Sort (Term.Proposition (Term.Def Term.level_zero)),
+        Term.VSort (Term.VUniverse (Operators.closed_level 1)) )
   | Session.Omega_name, [] ->
-      (Core.Sort (Core.Omega 0), Core.VSort (Core.VOmega 1))
+      (Term.Sort (Term.Omega 0), Term.VSort (Term.VOmega 1))
   | Session.Level_universe_name, [] ->
-      ( Core.Sort Core.Level_universe,
-        Core.VSort (Core.VUniverse (Operators.closed_level 1)) )
+      ( Term.Sort Term.Level_universe,
+        Term.VSort (Term.VUniverse (Operators.closed_level 1)) )
   | Session.Level_universe_name, _ ->
       Session.fail e token "LevelUniv takes no arguments"
   | Session.Interval_universe_name, [] ->
-      ( Core.Sort Core.Interval_universe,
-        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+      ( Term.Sort Term.Interval_universe,
+        Term.VSort (Term.VStrict (Operators.closed_level 1)) )
   | Session.Strict_name, [] ->
       require_two_level e token;
-      ( Core.Sort (Core.Strict (Core.Def Core.level_zero)),
-        Core.VSort (Core.VStrict (Operators.closed_level 1)) )
+      ( Term.Sort (Term.Strict (Term.Def Term.level_zero)),
+        Term.VSort (Term.VStrict (Operators.closed_level 1)) )
   | Session.Strict_omega_name, [] ->
       require_two_level e token;
-      (Core.Sort (Core.Strict_omega 0), Core.VSort (Core.VStrict_omega 1))
+      (Term.Sort (Term.Strict_omega 0), Term.VSort (Term.VStrict_omega 1))
   | Session.Prop_omega_name, [] ->
       require_prop e token;
-      (Core.Sort (Core.Proposition_omega 0), Core.VSort (Core.VOmega 1))
+      (Term.Sort (Term.Proposition_omega 0), Term.VSort (Term.VOmega 1))
   | ( (Session.Set_name | Session.Prop_name | Session.Strict_name),
       [
         {
-          Operators.arg_visibility = Core.Explicit;
+          Operators.arg_visibility = Term.Explicit;
           Operators.arg_tree;
           Operators.arg_checker;
           _;
@@ -375,18 +375,18 @@ let sort_application ~check e ctx token universe arguments =
         Session.fail e token
           "Universe polymorphism is disabled (use option \
            --universe-polymorphism to allow level arguments to sorts)";
-      let level_type = Core.VDef (Core.level_type, []) in
+      let level_type = Term.VDef (Term.level_type, []) in
       let level =
         match arg_checker with
         | Some checker -> checker ctx level_type
         | None -> check e ctx arg_tree level_type
       in
-      let successor = Core.level_successor e.core (Session.eval e ctx level) in
+      let successor = Eval.level_successor e.core (Session.eval e ctx level) in
       if universe = Session.Strict_name then
-        (Core.Sort (Core.Strict level), Core.VSort (Core.VStrict successor))
+        (Term.Sort (Term.Strict level), Term.VSort (Term.VStrict successor))
       else if universe = Session.Set_name then
-        (Core.Sort (Core.Universe level), Core.VSort (Core.VUniverse successor))
+        (Term.Sort (Term.Universe level), Term.VSort (Term.VUniverse successor))
       else
-        ( Core.Sort (Core.Proposition level),
-          Core.VSort (Core.VUniverse successor) )
+        ( Term.Sort (Term.Proposition level),
+          Term.VSort (Term.VUniverse successor) )
   | _ -> Session.fail e token "a sort takes at most one explicit level argument"

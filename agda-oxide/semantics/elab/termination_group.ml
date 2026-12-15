@@ -1,4 +1,4 @@
-type member = int * int * Core.function_ * Core.tree
+type member = int * int * Term.function_ * Term.tree
 
 type t = {
   functions : member list;
@@ -7,8 +7,8 @@ type t = {
   roots : int list;
   cyclic : (int, unit) Hashtbl.t;
   confirmed : (int, unit) Hashtbl.t;
-  recursive : int -> int -> Core.term -> bool;
-  has_calls : Core.tree -> bool;
+  recursive : int -> int -> Term.term -> bool;
+  has_calls : Term.tree -> bool;
   with_confirmed : 'a. (unit -> 'a) -> 'a;
   copatterns : (int, int * int iarray) Hashtbl.t;
   parents : (int, int * int * int) Hashtbl.t;
@@ -28,18 +28,18 @@ type t = {
    guarded at all. *)
 
 let rec mentioned found = function
-  | Core.Def id -> id :: found
-  | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _
-  | Core.Sort
-      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+  | Term.Def id -> id :: found
+  | Term.Var _ | Term.Con _ | Term.Meta _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       found
-  | Core.Lam (_, body)
-  | Core.Proj (body, _, _)
-  | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body) ->
+  | Term.Lam (_, body)
+  | Term.Proj (body, _, _)
+  | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body) ->
       mentioned found body
-  | Core.Pi (_, domain, body) -> mentioned (mentioned found domain) body
-  | Core.App (fn, argument) -> mentioned (mentioned found fn) argument
+  | Term.Pi (_, domain, body) -> mentioned (mentioned found domain) body
+  | Term.App (fn, argument) -> mentioned (mentioned found fn) argument
 
 (* Whether a field is a recursive projection of a coinductive record, which
    is what guards a call. [♭] always is. *)
@@ -48,7 +48,7 @@ let coinductive_projection e record field =
   && (Session.builtin e "INFINITY" = Some record
      ||
      match Session.datatype_of e record with
-     | Some info when field >= 0 && field < Array.length info.Core.projections
+     | Some info when field >= 0 && field < Array.length info.Term.projections
        ->
          let projection = info.projections.(field) in
          if Session.Ids.mem e.session.occurrences record then
@@ -58,50 +58,50 @@ let coinductive_projection e record field =
               positivity closes the group (Agda #2975). Only a direct
               occurrence in the field type witnesses recursion here. *)
            let rec direct count = function
-             | Core.Pi (_, _, body) when count > 0 -> direct (count - 1) body
+             | Term.Pi (_, _, body) when count > 0 -> direct (count - 1) body
              | term when count = 0 -> List.mem record (mentioned [] term)
              | _ -> false
            in
            direct (info.parameters + 1)
-             (Core.global e.core projection).Core.type_
+             (Term.global e.core projection).Term.type_
      | _ -> false)
 
 (* An elimination of a call: an argument, or the projection of a field of a
    record. *)
-type elimination = Apply of Core.term | Project of int * int
+type elimination = Apply of Term.term | Project of int * int
 
 (* How a call that projects is compared: through the function of a field,
    or as any other term. *)
 type field_call =
   | Field of
       int
-      * Core.term list
-      * (Core.term * Core.term * Core.term * Core.term) list
+      * Term.term list
+      * (Term.term * Term.term * Term.term * Term.term) list
       * elimination list
   | Ordinary
 
 let rec copattern_of = function
-  | Core.Bind rest -> copattern_of rest
-  | Core.Copattern { record; fields } -> Some (record, fields)
-  | Core.Body _ | Core.Bound _ | Core.Split _ | Core.Split_literal _
-  | Core.Unreachable ->
+  | Term.Bind rest -> copattern_of rest
+  | Term.Copattern { record; fields } -> Some (record, fields)
+  | Term.Body _ | Term.Bound _ | Term.Split _ | Term.Split_literal _
+  | Term.Unreachable ->
       None
 
 (* Whether a type ends in a datatype or a record. Without K, Agda does not
    count the guardedness of a function whose result is not one. *)
 let ends_in_data e type_ =
   let rec go level value =
-    Core.tick e.Session.core;
-    match Core.force e.core value with
-    | Core.VPi (_, _, closure) ->
+    Term.tick e.Session.core;
+    match Eval.force e.core value with
+    | Term.VPi (_, _, closure) ->
         go (level + 1)
-          (Core.instantiate e.core closure (Core.VRigid (level, [])))
-    | Core.VDef (id, _) as value -> (
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+    | Term.VDef (id, _) as value -> (
         match Session.path_type e value with
         | Some (_, family, _, _) ->
             (* Agda's telViewPath also opens interval binders before
                setMasks classifies the final result. *)
-            go (level + 1) (Core.apply e.core family (Core.VRigid (level, [])))
+            go (level + 1) (Eval.apply e.core family (Term.VRigid (level, [])))
         | None -> Option.is_some (Session.datatype_of e id))
     | _ -> false
   in
@@ -112,8 +112,8 @@ let create e group =
   let functions =
     List.filter_map
       (fun (id, token) ->
-        match (Core.global core id).Core.definition with
-        | Core.Function ({ Core.tree = Some tree; _ } as fn) ->
+        match (Term.global core id).Term.definition with
+        | Term.Function ({ Term.tree = Some tree; _ } as fn) ->
             Some (id, token, fn, tree)
         | _ -> None)
       group
@@ -122,16 +122,16 @@ let create e group =
      being checked. *)
   let remove () =
     List.iter
-      (fun (id, _, (fn : Core.function_), _) ->
+      (fun (id, _, (fn : Term.function_), _) ->
         match Session.Ids.find_opt e.session.let_values id with
         | Some Session.Inline_let -> ()
-        | Some Session.Pattern_let | None -> fn.Core.tree <- None)
+        | Some Session.Pattern_let | None -> fn.Term.tree <- None)
       functions
   in
   remove ();
   let restore () =
     List.iter
-      (fun (_, _, (fn : Core.function_), tree) -> fn.Core.tree <- Some tree)
+      (fun (_, _, (fn : Term.function_), tree) -> fn.Term.tree <- Some tree)
       functions
   in
   (* Agda checks each strongly connected component of the group by itself,
@@ -144,23 +144,23 @@ let create e group =
   let rec clause_mentions fuel count found term =
     let found =
       Termination_terms.mentioned_members core functions found
-        (Core.instantiate_solved core count term)
+        (Unify.instantiate_solved core count term)
     in
     let rec metas found = function
-      | Core.Meta meta when fuel > 0 -> (
+      | Term.Meta meta when fuel > 0 -> (
           match Session.Ids.find_opt e.session.instance_terms meta with
           | Some (count, term) -> clause_mentions (fuel - 1) count found term
           | None -> found)
-      | Core.App (fn, argument) -> metas (metas found fn) argument
-      | Core.Lam (_, body) | Core.Proj (body, _, _) -> metas found body
-      | Core.Pi (_, domain, body) -> metas (metas found domain) body
-      | Core.Sort
-          (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+      | Term.App (fn, argument) -> metas (metas found fn) argument
+      | Term.Lam (_, body) | Term.Proj (body, _, _) -> metas found body
+      | Term.Pi (_, domain, body) -> metas (metas found domain) body
+      | Term.Sort
+          (Term.Universe level | Term.Proposition level | Term.Strict level) ->
           metas found level
-      | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
-      | Core.Sort
-          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+      | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
+      | Term.Sort
+          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
         ->
           found
     in
@@ -186,28 +186,28 @@ let create e group =
             let found =
               ref
                 (Termination_terms.mentioned_members core functions []
-                   (Core.global core id).Core.type_)
+                   (Term.global core id).Term.type_)
             in
             let rec visit count = function
-              | Core.Bind rest -> visit (count + 1) rest
-              | Core.Bound (term, rest) ->
+              | Term.Bind rest -> visit (count + 1) rest
+              | Term.Bound (term, rest) ->
                   found := clause_mentions 8 count !found term;
                   visit (count + 1) rest
-              | Core.Body term -> found := clause_mentions 8 count !found term
-              | Core.Split { branches; _ } ->
+              | Term.Body term -> found := clause_mentions 8 count !found term
+              | Term.Split { branches; _ } ->
                   Iarray.iter
                     (function
                       | Some (fields, subtree) -> visit (count + fields) subtree
                       | None -> ())
                     branches
-              | Core.Split_literal { cases; fallback; _ } ->
+              | Term.Split_literal { cases; fallback; _ } ->
                   Iarray.iter (fun (_, subtree) -> visit count subtree) cases;
                   visit count fallback
-              | Core.Copattern { fields; _ } ->
+              | Term.Copattern { fields; _ } ->
                   Iarray.iter (fun field -> found := field :: !found) fields
-              | Core.Unreachable -> ()
+              | Term.Unreachable -> ()
             in
-            Core.tick core;
+            Term.tick core;
             visit 0 tree;
             Hashtbl.replace successors id
               (List.filter
@@ -224,7 +224,7 @@ let create e group =
           stack := id :: !stack;
           List.iter
             (fun next ->
-              Core.tick core;
+              Term.tick core;
               if not (Hashtbl.mem index next) then (
                 connect next;
                 Hashtbl.replace low id
@@ -272,29 +272,29 @@ let create e group =
   (* Scan before reconstructing branch environments. Metavariables still
      need the regular walk to examine their instantiated terms. *)
   let rec has_calls tree =
-    Core.tick core;
+    Term.tick core;
     match tree with
-    | Core.Bind rest -> has_calls rest
-    | Core.Bound (term, rest) ->
+    | Term.Bind rest -> has_calls rest
+    | Term.Bound (term, rest) ->
         Termination_terms.may_call functions term || has_calls rest
-    | Core.Split { branches; _ } ->
+    | Term.Split { branches; _ } ->
         Iarray.exists
           (function Some (_, subtree) -> has_calls subtree | None -> false)
           branches
-    | Core.Split_literal { cases; fallback; _ } ->
+    | Term.Split_literal { cases; fallback; _ } ->
         Iarray.exists (fun (_, subtree) -> has_calls subtree) cases
         || has_calls fallback
-    | Core.Body term -> Termination_terms.may_call functions term
-    | Core.Unreachable | Core.Copattern _ -> false
+    | Term.Body term -> Termination_terms.may_call functions term
+    | Term.Unreachable | Term.Copattern _ -> false
   in
   (* While Agda checks a component, it unfolds only the functions whose
      termination it has confirmed: none of the component, and those of the
      components it calls that passed. *)
   let with_confirmed evaluate =
     List.iter
-      (fun (id, _, (fn : Core.function_), tree) ->
+      (fun (id, _, (fn : Term.function_), tree) ->
         match Hashtbl.find_opt component id with
-        | Some root when Hashtbl.mem confirmed root -> fn.Core.tree <- Some tree
+        | Some root when Hashtbl.mem confirmed root -> fn.Term.tree <- Some tree
         | _ -> ())
       functions;
     Fun.protect ~finally:remove evaluate
@@ -321,7 +321,7 @@ let create e group =
     (fun id (record, fields) ->
       Iarray.iteri
         (fun field auxiliary ->
-          if auxiliary <> Core.erased then
+          if auxiliary <> Term.erased then
             Hashtbl.replace parents auxiliary (id, record, field))
         fields)
     copatterns;
@@ -331,7 +331,7 @@ let create e group =
     | Some (_, fields) ->
         Iarray.fold_right
           (fun auxiliary found ->
-            if auxiliary = Core.erased then found else leaves auxiliary @ found)
+            if auxiliary = Term.erased then found else leaves auxiliary @ found)
           fields []
   in
   (* How many recursive coinductive projections define a function, and the
@@ -366,7 +366,7 @@ let create e group =
         (* The copattern planner has checked the record after all
            interval patterns. Its declared type can still end in PathP. *)
         && (not (Hashtbl.mem copatterns root))
-        && not (ends_in_data e (Core.global core root).Core.type_value)
+        && not (ends_in_data e (Term.global core root).Term.type_value)
       then Size_change.unknown
       else Size_change.decr ~cutoff ~usable:true (count - projections)
   in

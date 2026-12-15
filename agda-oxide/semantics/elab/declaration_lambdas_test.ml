@@ -80,13 +80,13 @@ _ = refl
       in
       let id = lambda_id Check.Hir.first_definition in
       match Check.Hir.definition checked id with
-      | _, Core.Function { tree = Some (Bind (Bind (Bind (Split split)))); _ }
+      | _, Term.Function { tree = Some (Bind (Bind (Bind (Split split)))); _ }
         -> (
           Test.assert_eq ~expected:2 split.slot;
           match split.index_refinements with
           | Some facts -> (
               match Iarray.get facts 0 with
-              | [ (key, Core.App (Con constructor, Var offset)) ] ->
+              | [ (key, Term.App (Con constructor, Var offset)) ] ->
                   Test.assert_eq ~expected:2 key;
                   Test.assert_eq ~expected:"Agda.Builtin.Nat.suc"
                     (Check.Hir.global_name checked constructor);

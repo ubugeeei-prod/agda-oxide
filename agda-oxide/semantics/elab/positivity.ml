@@ -29,107 +29,107 @@ let telescope e g constructor type_ =
     if count = 0 then term
     else
       match term with
-      | Core.Pi (_, _, body) -> skip (count - 1) body
-      | _ -> raise (Core.Internal "constructor parameter telescope")
+      | Term.Pi (_, _, body) -> skip (count - 1) body
+      | _ -> raise (Term.Internal "constructor parameter telescope")
   in
   let rec each remaining term acc =
     if remaining = 0 then (List.rev acc, term)
     else
       match term with
-      | Core.Pi (_, domain, rest) -> each (remaining - 1) rest (domain :: acc)
-      | _ -> raise (Core.Internal "constructor field telescope")
+      | Term.Pi (_, domain, rest) -> each (remaining - 1) rest (domain :: acc)
+      | _ -> raise (Term.Internal "constructor field telescope")
   in
   (* A field indexed by a closed record builder over levels cannot hide
      a recursive occurrence in that builder: the definition predates the
      open block and the only arguments are variables. Keep this application
      compact while normalising every other index and the rest of the type. *)
   let compact domain level env =
-    match Core.spine_view [] domain with
-    | Core.Def head, args when head >= 0 && head < g.first_open -> (
-        match Core.observed e.core (Core.eval e.core env domain) with
-        | Core.VDef (id, spine)
+    match Term.spine_view [] domain with
+    | Term.Def head, args when head >= 0 && head < g.first_open -> (
+        match Eval.observed e.core (Eval.eval e.core env domain) with
+        | Term.VDef (id, spine)
           when head = id
                && List.length args = List.length spine
                && List.exists
                     (function
-                      | Core.EApp { Core.operand_raw = Core.VCon (_, _ :: _) }
+                      | Term.EApp { Term.operand_raw = Term.VCon (_, _ :: _) }
                         ->
                           true
                       | _ -> false)
                     spine ->
             let preserve arg =
-              match Core.spine_view [] arg with
-              | Core.Def fn, xs when fn >= 0 && fn < g.first_open ->
-                  List.for_all (function Core.Var _ -> true | _ -> false) xs
+              match Term.spine_view [] arg with
+              | Term.Def fn, xs when fn >= 0 && fn < g.first_open ->
+                  List.for_all (function Term.Var _ -> true | _ -> false) xs
               | _ -> false
             in
             Some
               (List.fold_left
                  (fun fn arg ->
-                   Core.tick e.core;
-                   Core.App
+                   Term.tick e.core;
+                   Term.App
                      ( fn,
                        if preserve arg then arg
-                       else Core.quote e.core level (Core.eval e.core env arg)
+                       else Eval.quote e.core level (Eval.eval e.core env arg)
                      ))
-                 (Core.Def head) args)
+                 (Term.Def head) args)
         | _ -> None)
     | _ -> None
   in
   let rec first level env term =
     match term with
-    | Core.Pi (_, domain, body) -> (
-        Core.tick e.core;
-        let env' = { Core.operand_raw = Core.VRigid (level, []) } :: env in
+    | Term.Pi (_, domain, body) -> (
+        Term.tick e.core;
+        let env' = { Term.operand_raw = Term.VRigid (level, []) } :: env in
         if level = info.parameters then
           Option.map
             (fun field ->
               each (info.fields - 1)
-                (Core.quote e.core (level + 1) (Core.eval e.core env' body))
+                (Eval.quote e.core (level + 1) (Eval.eval e.core env' body))
                 [ field ])
             (compact domain level env)
         else
-          match Core.eval e.core env domain with
-          | Core.VDef (id, []) when id = Core.level_type ->
+          match Eval.eval e.core env domain with
+          | Term.VDef (id, []) when id = Term.level_type ->
               first (level + 1) env' body
           | _ -> None)
     | _ -> None
   in
   let fields =
     match Session.datatype_of e info.datatype with
-    | Some { Core.record = true; _ }
+    | Some { Term.record = true; _ }
       when info.fields > 0
            && e.core.operand_capture = None
-           && not (Core.rewriting_active e.core) ->
+           && not (Eval.rewriting_active e.core) ->
         first 0 [] type_
     | _ -> None
   in
   match fields with
   | Some result -> result
   | None ->
-      each info.Core.fields
-        (skip info.parameters (Core.quote e.core 0 (Core.eval e.core [] type_)))
+      each info.Term.fields
+        (skip info.parameters (Eval.quote e.core 0 (Eval.eval e.core [] type_)))
         []
 
 (* The type of the first index of datatype [id]: [Size], [Size< j], or
    something else, as upstream's [isSizeType] tells them apart. *)
-let first_index e id (info : Core.datatype) =
+let first_index e id (info : Term.datatype) =
   let core = e.Session.core in
   let is name head = Session.builtin e name = Some head in
   let rec first level value =
-    match Core.force core value with
-    | Core.VPi (_, domain, _) when level = info.Core.parameters -> (
-        match Core.force core domain with
-        | Core.VDef (head, []) when is "SIZE" head -> `Size
-        | Core.VDef (head, [ _ ]) when is "SIZELT" head -> `Bounded
+    match Eval.force core value with
+    | Term.VPi (_, domain, _) when level = info.Term.parameters -> (
+        match Eval.force core domain with
+        | Term.VDef (head, []) when is "SIZE" head -> `Size
+        | Term.VDef (head, [ _ ]) when is "SIZELT" head -> `Bounded
         | _ -> `Other)
-    | Core.VPi (_, _, closure) ->
+    | Term.VPi (_, _, closure) ->
         first (level + 1)
-          (Core.instantiate core closure (Core.VRigid (level, [])))
+          (Eval.instantiate core closure (Term.VRigid (level, [])))
     | _ -> `Other
   in
   if info.indices = 0 then `Other
-  else first 0 (Core.global core id).Core.type_value
+  else first 0 (Term.global core id).Term.type_value
 
 (* Upstream's [sizeIndex]: a first index of a size type counts as a
    parameter. *)
@@ -139,7 +139,7 @@ let size_index e id info =
 (* The edges from the definition of datatype or record [id]. As upstream
    does, a sized index is a parameter: it occurs in the definition, and the
    first field of each constructor stands for it, unscanned. *)
-let scan_datatype e g id (info : Core.datatype) written =
+let scan_datatype e g id (info : Term.datatype) written =
   let at =
     {
       target = node g (id, -1);
@@ -150,7 +150,7 @@ let scan_datatype e g id (info : Core.datatype) written =
       site = -1;
     }
   in
-  let parameters = info.Core.parameters in
+  let parameters = info.Term.parameters in
   let sized = size_index e id info in
   let count = parameters + sized in
   for i = parameters to count - 1 do
@@ -168,20 +168,20 @@ let scan_datatype e g id (info : Core.datatype) written =
   (if info.indices > 0 && Options.cubical_compatible e.Session.options then
      let rec indices ctx size type_ =
        if size < parameters + info.indices then (
-         Core.tick e.core;
-         match Core.force e.core type_ with
-         | Core.VPi (_, domain, closure) ->
+         Term.tick e.core;
+         match Eval.force e.core type_ with
+         | Term.VPi (_, domain, closure) ->
              let ctx =
                if size < parameters then ctx
                else (
-                 scan e g id ctx size at (Core.quote e.core size domain);
+                 scan e g id ctx size at (Eval.quote e.core size domain);
                  Other :: ctx)
              in
              indices ctx (size + 1)
-               (Core.instantiate e.core closure (Core.VRigid (size, [])))
-         | _ -> raise (Core.Internal "datatype index telescope"))
+               (Eval.instantiate e.core closure (Term.VRigid (size, [])))
+         | _ -> raise (Term.Internal "datatype index telescope"))
      in
-     indices initial 0 (Core.global e.core id).Core.type_value);
+     indices initial 0 (Term.global e.core id).Term.type_value);
   Array.iteri
     (fun ordinal constructor ->
       let at = { at with site = constructor } in
@@ -202,8 +202,8 @@ let scan_datatype e g id (info : Core.datatype) written =
           (initial, parameters) domains
       in
       match target with
-      | Core.App
-          ( Core.App (Core.App (Core.App (Core.Def path, _), family), left),
+      | Term.App
+          ( Term.App (Term.App (Term.App (Term.Def path, _), family), left),
             right )
         when path <> id && Session.builtin e "PATHP" = Some path ->
           (* Path indices are fixed fields or projections and applications
@@ -214,23 +214,23 @@ let scan_datatype e g id (info : Core.datatype) written =
              the constructor target check does. *)
           let env =
             List.init size (fun i ->
-                { Core.operand_raw = Core.VRigid (size - i - 1, []) })
+                { Term.operand_raw = Term.VRigid (size - i - 1, []) })
           in
           let carrier =
-            Core.apply e.core
-              (Core.eval e.core env family)
-              (Core.VRigid (size, []))
+            Eval.apply e.core
+              (Eval.eval e.core env family)
+              (Term.VRigid (size, []))
           in
-          (match Core.force e.core carrier with
-          | Core.VPi (_, domain, _) ->
+          (match Eval.force e.core carrier with
+          | Term.VPi (_, domain, _) ->
               scan e g id (Other :: ctx) (size + 1) fields_at
-                (Core.quote e.core (size + 1) domain)
+                (Eval.quote e.core (size + 1) domain)
           | _ -> ());
           let endpoint = keep at (Con_endpoint constructor) in
           scan e g id ctx size endpoint left;
           scan e g id ctx size endpoint right
       | _ when info.indices > 0 ->
-          let _, arguments = Core.spine_view [] target in
+          let _, arguments = Term.spine_view [] target in
           List.iteri
             (fun i index ->
               if i >= count then
@@ -273,7 +273,7 @@ let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
     ?(written = [||]) e token origins id =
   let info = Option.get (Session.datatype_of e id) in
   let combine ordinal (written, locals) =
-    let constructor = info.Core.constructors.(ordinal) in
+    let constructor = info.Term.constructors.(ordinal) in
     (* Only a definition created since the group opened can be one of
        its functions; anything older unfolds in either type. Reading the
        stored domain otherwise saves normalising the written one. *)
@@ -298,17 +298,17 @@ let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
       if remaining = 0 then stored
       else
         match (written, stored) with
-        | Core.Pi (binder, domain, written), Core.Pi (_, stored_domain, stored)
+        | Term.Pi (binder, domain, written), Term.Pi (_, stored_domain, stored)
           ->
             let domain =
               if written_matters domain then domain else stored_domain
             in
-            Core.Pi (binder, domain, go (remaining - 1) written stored)
+            Term.Pi (binder, domain, go (remaining - 1) written stored)
         | _ -> stored
     in
     go
-      (info.parameters + (Session.constructor_of e constructor).Core.fields)
-      written (Core.global e.core constructor).Core.type_
+      (info.parameters + (Session.constructor_of e constructor).Term.fields)
+      written (Term.global e.core constructor).Term.type_
   in
   e.positivity_group <-
     {
@@ -326,8 +326,8 @@ let complete ?(inductive = true) ?(eta_policy = Session.Fixed_eta)
    check, the index is covariant, and as a side effect its occurrence
    becomes [JustPos] for later groups and those of the later indices are
    forgotten. *)
-let sized_occurrences e id (info : Core.datatype) occurrences =
-  let parameters = info.Core.parameters in
+let sized_occurrences e id (info : Term.datatype) occurrences =
+  let parameters = info.Term.parameters in
   if Sizes.active e && first_index e id info = `Size then
     let polarities = Sizes.polarities e id in
     if
@@ -344,7 +344,7 @@ let sized_occurrences e id (info : Core.datatype) occurrences =
 
 let check_group e start group =
   let core = e.Session.core in
-  let limit = Core.global_count core in
+  let limit = Term.global_count core in
   let group =
     List.sort (fun a b -> compare a.Session.member b.Session.member) group
   in
@@ -403,7 +403,7 @@ let check_group e start group =
         (fun ordinal constructor ->
           iter_defs (mention id)
             (constructor_type e written ordinal constructor))
-        (Option.get (Session.datatype_of e id)).Core.constructors)
+        (Option.get (Session.datatype_of e id)).Term.constructors)
     datatypes;
   let reached = Hashtbl.create 16 in
   let rec visit = function
@@ -436,13 +436,13 @@ let check_group e start group =
      but leaves mutual functions opaque. Keep the let dependencies in the
      graph so that an alias cannot hide a function of the group. *)
   List.iter
-    (fun (id, (fn : Core.function_), _) ->
-      if not (inline_let e id) then fn.Core.tree <- None)
+    (fun (id, (fn : Term.function_), _) ->
+      if not (inline_let e id) then fn.Term.tree <- None)
     functions;
   Fun.protect
     ~finally:(fun () ->
       List.iter
-        (fun (_, (fn : Core.function_), tree) -> fn.Core.tree <- Some tree)
+        (fun (_, (fn : Term.function_), tree) -> fn.Term.tree <- Some tree)
         functions)
     (fun () ->
       List.iter
@@ -468,7 +468,7 @@ let check_group e start group =
       (List.map
          (fun id ->
            let info = Option.get (Session.datatype_of e id) in
-           (id, info.Core.parameters + info.indices))
+           (id, info.Term.parameters + info.indices))
          datatypes
       @ function_targets)
   in
@@ -476,8 +476,8 @@ let check_group e start group =
     (fun (id, occurrences, _) ->
       Session.Ids.replace e.session.occurrences id occurrences;
       Option.iter
-        (fun (info : Core.datatype) ->
-          info.Core.positive <-
+        (fun (info : Term.datatype) ->
+          info.Term.positive <-
             Array.init info.parameters (fun p ->
                 not (not_strictly_positive occurrences.(p)));
           sized_occurrences e id info occurrences)
@@ -504,7 +504,7 @@ let check_group e start group =
         if wrong.site < 0 then (entry id).Session.member_token
         else
           let constructor = Session.constructor_of e wrong.site in
-          (entry constructor.Core.datatype).Session.origins.(constructor.ordinal)
+          (entry constructor.Term.datatype).Session.origins.(constructor.ordinal)
       in
       Session.fail e location
         (name e id ^ " is not strictly positive, because it occurs " ^ text)
@@ -525,11 +525,11 @@ let check_group e start group =
             | Session.Fixed_eta -> ()
             | Session.Infer_eta | Session.Infer_eta_with_pattern ->
                 let eta = loop = Session.Unused || loop = Session.Guard_pos in
-                (Option.get (Session.datatype_of e id)).Core.eta <- eta;
+                (Option.get (Session.datatype_of e id)).Term.eta <- eta;
                 if (not eta) && member.eta_policy = Session.Infer_eta then
                   Session.Ids.replace e.session.unmatchable id ());
             finish members rest
-        | _ -> raise (Core.Internal "positivity results out of order")
+        | _ -> raise (Term.Internal "positivity results out of order")
       in
       finish group results
 
@@ -543,5 +543,5 @@ let close ?(force = false) e =
   then (
     let group = e.positivity_group and start = e.positivity_start in
     e.positivity_group <- [];
-    e.positivity_start <- Core.global_count e.core;
+    e.positivity_start <- Term.global_count e.core;
     if group <> [] then check_group e start group)

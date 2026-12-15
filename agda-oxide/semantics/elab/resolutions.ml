@@ -29,8 +29,8 @@ type target =
 and local = {
   name : string;
   level : int;  (** The depth of the context it is used in. *)
-  binders : Core.binder list;  (** The names its type is printed with. *)
-  type_ : Core.value;
+  binders : Term.binder list;  (** The names its type is printed with. *)
+  type_ : Term.value;
 }
 
 type t = {

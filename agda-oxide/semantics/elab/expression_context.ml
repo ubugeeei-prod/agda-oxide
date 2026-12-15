@@ -1,53 +1,53 @@
 (* The expression rules call each other through one immutable set of
    functions. It carries no session or per-expression state. *)
 type checker = {
-  check : Session.state -> Session.ctx -> Parse.expr -> Core.value -> Core.term
+  check : Session.state -> Session.ctx -> Parse.expr -> Term.value -> Term.term
   @@ portable;
   infer :
     ?defer_constructor:bool ->
     Session.state ->
     Session.ctx ->
     Parse.expr ->
-    Core.term * Core.value
+    Term.term * Term.value
   @@ portable;
   check_tree :
     ?as_operand:bool ->
     Session.state ->
     Session.ctx ->
     Parse.expr Mixfix.tree ->
-    Core.value ->
-    Core.term
+    Term.value ->
+    Term.term
   @@ portable;
   infer_tree :
     ?defer_constructor:bool ->
     Session.state ->
     Session.ctx ->
     Parse.expr Mixfix.tree ->
-    Core.term * Core.value
+    Term.term * Term.value
   @@ portable;
   check_argument :
     Session.state ->
     Session.ctx ->
     Operators.argument ->
-    Core.value ->
-    Core.term
+    Term.value ->
+    Term.term
   @@ portable;
   apply_arguments :
     Session.state ->
     Session.ctx ->
     int ->
-    Core.term ->
-    Core.value ->
+    Term.term ->
+    Term.value ->
     Operators.argument list ->
-    Core.term * Core.value
+    Term.term * Term.value
   @@ portable;
   check_record_member :
     Session.state ->
     Session.ctx ->
     int ->
     Session.entity ->
-    Core.value ->
-    Core.term
+    Term.value ->
+    Term.term
   @@ portable;
 }
 
@@ -57,18 +57,18 @@ type checker = {
    specialize the operand at an index determined by a later argument. *)
 let relation_on_hidden_variables e ctx expected =
   let rec inspect level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi (binder, _, closure) when binder.Core.visibility = Core.Implicit
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (binder, _, closure) when binder.Term.visibility = Term.Implicit
       ->
         inspect (level + 1)
-          (Core.instantiate e.core closure (Core.VRigid (level, [])))
-    | Core.VPi (binder, domain, _) when binder.Core.visibility = Core.Explicit
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+    | Term.VPi (binder, domain, _) when binder.Term.visibility = Term.Explicit
       -> (
-        match Core.observed e.core (Core.force e.core domain) with
-        | Core.VFlex
+        match Eval.observed e.core (Eval.force e.core domain) with
+        | Term.VFlex
             ( _,
-              Core.EApp { Core.operand_raw = Core.VRigid (right, []) }
-              :: Core.EApp { Core.operand_raw = Core.VRigid (left, []) }
+              Term.EApp { Term.operand_raw = Term.VRigid (right, []) }
+              :: Term.EApp { Term.operand_raw = Term.VRigid (left, []) }
               :: _ ) ->
             left >= ctx.Context.level && right >= ctx.level && left <> right
         | _ -> false)
@@ -80,41 +80,41 @@ let relation_on_hidden_variables e ctx expected =
    by the check itself. Keep ordinary type inference first, so an operand
    whose type would still constrain an unknown family does not commit it. *)
 type empty_implicit = {
-  actual : Core.value;
-  expected : Core.value;
-  value : Core.value;
+  actual : Term.value;
+  expected : Term.value;
+  value : Term.value;
   level : int;
 }
 
 let empty_witness_parameter e level actual expected =
   let core = e.Session.core in
   let neutral value =
-    match Core.force core value with
-    | Core.VDef (head, arguments) | Core.VBlocked (head, arguments, _) ->
+    match Eval.force core value with
+    | Term.VDef (head, arguments) | Term.VBlocked (head, arguments, _) ->
         Some (head, arguments)
     | _ -> None
   in
   let rec shared left right =
     match (left, right) with
-    | Core.EApp left :: left_rest, Core.EApp right :: right_rest ->
-        Core.tick core;
-        let left = Core.force_operand core left in
-        let term = Core.quote core (level + 1) left in
-        Core.free_in 0 term
+    | Term.EApp left :: left_rest, Term.EApp right :: right_rest ->
+        Term.tick core;
+        let left = Eval.force_operand core left in
+        let term = Eval.quote core (level + 1) left in
+        Term.free_in 0 term
         && (not (Session.term_has_meta e term))
-        && Core.convertible core (level + 1) left
-             (Core.force_operand core right)
+        && Unify.convertible core (level + 1) left
+             (Eval.force_operand core right)
         || shared left_rest right_rest
     | _ -> false
   in
-  match (Core.force core actual, Core.force core expected) with
-  | ( Core.VPi (_, actual_input, actual_output),
-      Core.VPi (_, expected_input, expected_output) )
-    when Core.convertible core level actual_input expected_input -> (
-      let variable = Core.VRigid (level, []) in
+  match (Eval.force core actual, Eval.force core expected) with
+  | ( Term.VPi (_, actual_input, actual_output),
+      Term.VPi (_, expected_input, expected_output) )
+    when Unify.convertible core level actual_input expected_input -> (
+      let variable = Term.VRigid (level, []) in
       match
-        ( neutral (Core.instantiate core actual_output variable),
-          neutral (Core.instantiate core expected_output variable) )
+        ( neutral (Eval.instantiate core actual_output variable),
+          neutral (Eval.instantiate core expected_output variable) )
       with
       | Some (actual_head, left), Some (expected_head, right)
         when actual_head = expected_head ->
@@ -124,24 +124,24 @@ let empty_witness_parameter e level actual expected =
 
 let complete_empty_implicit e { actual; expected; value; level } =
   if
-    Core.convertible e.Session.core level actual expected
+    Unify.convertible e.Session.core level actual expected
     || empty_witness_parameter e level actual expected
-       && Core.try_equate e.core level actual expected
+       && Unify.try_equate e.core level actual expected
   then
-    ignore (Core.try_equate e.core (level + 1) value (Core.VRigid (level, [])))
+    ignore (Unify.try_equate e.core (level + 1) value (Term.VRigid (level, [])))
 
 let empty_implicit e ctx inner ~expected ~first_meta atom argument =
-  match Core.force e.Session.core (Session.eval e inner argument) with
-  | Core.VFlex (meta, _) as value when meta >= first_meta -> (
+  match Eval.force e.Session.core (Session.eval e inner argument) with
+  | Term.VFlex (meta, _) as value when meta >= first_meta -> (
       match Heads.head_of_atom e ctx atom with
       | Some (Heads.Head_term (_, actual)) -> (
-          match Core.force e.core actual with
-          | Core.VPi ({ Core.visibility = Core.Implicit; _ }, domain, _) -> (
-              match Core.force e.core domain with
-              | Core.VDef (data, _) -> (
+          match Eval.force e.core actual with
+          | Term.VPi ({ Term.visibility = Term.Implicit; _ }, domain, _) -> (
+              match Eval.force e.core domain with
+              | Term.VDef (data, _) -> (
                   match Session.datatype_of e data with
                   | Some info
-                    when info.Core.indices > 0 || info.constructors = [||] -> (
+                    when info.Term.indices > 0 || info.constructors = [||] -> (
                       match
                         Indices.cases_of_type e ctx ~flexible:ctx.Context.level
                           domain
@@ -165,17 +165,17 @@ let empty_implicit_operand e ctx (operand : Operators.argument) expected
     match atom.form with
     | Parse.Ident -> Some atom
     | Parse.Paren inner ->
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         bare_name inner
     | _ -> None
   in
   match (checked, operand) with
-  | ( Core.Lam
-        (({ visibility = Core.Implicit; _ } as binder), Core.App (_, argument)),
+  | ( Term.Lam
+        (({ visibility = Term.Implicit; _ } as binder), Term.App (_, argument)),
       { arg_tree = Mixfix.Leaf atom; arg_binders = []; arg_checker = None; _ } )
     -> (
-      match (bare_name atom, Core.force e.Session.core expected) with
-      | Some atom, Core.VPi (_, domain, _) ->
+      match (bare_name atom, Eval.force e.Session.core expected) with
+      | Some atom, Term.VPi (_, domain, _) ->
           let inner = Context.bind e.core ctx "" binder domain in
           empty_implicit e ctx inner ~expected ~first_meta atom argument
       | _ -> None)
@@ -186,11 +186,11 @@ let empty_implicit_operand e ctx (operand : Operators.argument) expected
    indices are still rigid when we compare the two relations. *)
 let specialize_relation e ctx token term type_ expected =
   let rec open_hidden level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi ({ Core.visibility = Core.Implicit; _ }, _, body) ->
-        Core.tick e.core;
+    match Eval.force e.Session.core type_ with
+    | Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, body) ->
+        Term.tick e.core;
         open_hidden (level + 1)
-          (Core.instantiate e.core body (Core.VRigid (level, [])))
+          (Eval.instantiate e.core body (Term.VRigid (level, [])))
     | result -> #(level, result)
   in
   (* [fold sym convert] needs the relation supplied by [convert].
@@ -199,14 +199,14 @@ let specialize_relation e ctx token term type_ expected =
   let #(level, premises) = open_hidden ctx.Context.level expected in
   let follows relation x y body =
     match
-      Core.force e.core (Core.instantiate e.core body (Core.VRigid (level, [])))
+      Eval.force e.core (Eval.instantiate e.core body (Term.VRigid (level, [])))
     with
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, second, _) -> (
-        match Core.observed e.core (Core.force e.core second) with
-        | Core.VFlex
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, second, _) -> (
+        match Eval.observed e.core (Eval.force e.core second) with
+        | Term.VFlex
             ( other,
-              Core.EApp { Core.operand_raw = Core.VRigid (z, []) }
-              :: Core.EApp { Core.operand_raw = Core.VRigid (middle, []) }
+              Term.EApp { Term.operand_raw = Term.VRigid (z, []) }
+              :: Term.EApp { Term.operand_raw = Term.VRigid (middle, []) }
               :: _ ) ->
             relation = other && y = middle && z >= ctx.level && z < level
             && z <> x && z <> y
@@ -215,12 +215,12 @@ let specialize_relation e ctx token term type_ expected =
   in
   let extra =
     match premises with
-    | Core.VPi ({ Core.visibility = Core.Explicit; _ }, first, body) -> (
-        match Core.observed e.core (Core.force e.core first) with
-        | Core.VFlex
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, first, body) -> (
+        match Eval.observed e.core (Eval.force e.core first) with
+        | Term.VFlex
             ( relation,
-              Core.EApp { Core.operand_raw = Core.VRigid (y, []) }
-              :: Core.EApp { Core.operand_raw = Core.VRigid (x, []) }
+              Term.EApp { Term.operand_raw = Term.VRigid (y, []) }
+              :: Term.EApp { Term.operand_raw = Term.VRigid (x, []) }
               :: _ )
           when follows relation x y body ->
             let #(stop, _) = open_hidden ctx.level type_ in
@@ -232,15 +232,15 @@ let specialize_relation e ctx token term type_ expected =
   else
     let arguments = ref [] in
     let rec insert n type_ =
-      if n = 0 then Core.equate e.core ctx.level type_ expected
+      if n = 0 then Unify.equate e.core ctx.level type_ expected
       else
-        match Core.force e.core type_ with
-        | Core.VPi
+        match Eval.force e.core type_ with
+        | Term.VPi
             ( {
-                Core.visibility = Core.Implicit;
-                Core.irrelevant = false;
-                Core.erased = false;
-                Core.tactic = None;
+                Term.visibility = Term.Implicit;
+                Term.irrelevant = false;
+                Term.erased = false;
+                Term.tactic = None;
                 _;
               },
               domain,
@@ -248,21 +248,21 @@ let specialize_relation e ctx token term type_ expected =
             let arg = Metas.fresh_argument e ctx in
             let value = Session.eval e ctx arg in
             arguments := (arg, value, domain) :: !arguments;
-            insert (n - 1) (Core.instantiate e.core body value)
-        | _ -> raise Core.Mismatch
+            insert (n - 1) (Eval.instantiate e.core body value)
+        | _ -> raise Term.Mismatch
     in
     (* Only core assignments are trailed. Register the ordinary type and
        quantity obligations after the comparison commits. *)
     match
-      Core.trial ~commit:true e.core (fun () ->
-          Core.set_origin e.core token;
+      Unify.trial ~commit:true e.core (fun () ->
+          Term.set_origin e.core token;
           insert extra type_)
     with
-    | Core.Different | Core.Waits -> None
-    | Core.Fits ->
+    | Unify.Different | Unify.Waits -> None
+    | Unify.Fits ->
         let apply term (arg, value, domain) =
           Metas.expect_meta_type e ctx token value domain;
-          Core.App (term, arg)
+          Term.App (term, arg)
         in
         Some (List.fold_left apply term (List.rev !arguments))
 
@@ -318,21 +318,21 @@ let generated e key ctx expected =
   match Session.Generated.find_opt key e.Session.generated with
   | Some (Session.Generated_term check) -> check ctx expected
   | Some (Session.Generated_pattern _) | None ->
-      raise (Core.Internal "a generated term outside its declaration")
+      raise (Term.Internal "a generated term outside its declaration")
 
 (* The domain of an absurd lambda can have a known head but open indices.
    A later argument of an enclosing application may determine emptiness. *)
 let waits_for_empty_domain e ctx visibility expected =
   let rec inspect level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VFlex _ -> true
-    | Core.VPi (binder, domain, _) when binder.Core.visibility = visibility ->
-        Session.term_has_meta e (Core.quote e.core level domain)
-    | Core.VPi (binder, _, closure) when binder.Core.visibility <> Core.Explicit
+    match Eval.force e.Session.core type_ with
+    | Term.VFlex _ -> true
+    | Term.VPi (binder, domain, _) when binder.Term.visibility = visibility ->
+        Session.term_has_meta e (Eval.quote e.core level domain)
+    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
       ->
-        Core.tick e.core;
+        Term.tick e.core;
         inspect (level + 1)
-          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
     | _ -> false
   in
   inspect ctx.Context.level expected
@@ -343,7 +343,7 @@ let waits_for_empty_domain e ctx visibility expected =
 let rec pending_interval_argument e ctx name (arg : Parse.expr) =
   match arg.form with
   | Parse.Paren inner ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       pending_interval_argument e ctx name inner
   | Parse.Raw_app
       [
@@ -356,8 +356,8 @@ let rec pending_interval_argument e ctx name (arg : Parse.expr) =
       index >= 0
       && (not (String.equal spelling name))
       &&
-      match Core.force e.core (List.nth ctx.Context.types index) with
-      | Core.VFlex _ -> true
+      match Eval.force e.core (List.nth ctx.Context.types index) with
+      | Term.VFlex _ -> true
       | _ -> false)
   | _ -> false
 
@@ -366,7 +366,7 @@ let rec pending_interval_argument e ctx name (arg : Parse.expr) =
    decides whether the next argument can be applied. *)
 let uses_numeral e (body : Parse.expr) =
   let rec search i =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     i <= body.last
     &&
     match Lex.kind e.tokens i with
@@ -394,13 +394,13 @@ let pending_square e ctx i j args =
         let index = Context.lookup ctx name in
         index >= 0
         &&
-        match Core.force e.Session.core (List.nth ctx.Context.types index) with
-        | Core.VFlex _ -> true
+        match Eval.force e.Session.core (List.nth ctx.Context.types index) with
+        | Term.VFlex _ -> true
         | _ -> false)
     | _ -> false
   in
   let operand (arg : Parse.expr) =
-    Core.tick e.core;
+    Term.tick e.core;
     match arg.form with
     | Parse.Paren { form = Parse.Raw_app [ fn; x; y ]; _ } -> candidate fn x y
     | _ -> false
@@ -414,14 +414,14 @@ let pending_square e ctx i j args =
    which constructor the inner pattern denotes. A later argument or the
    result can supply that package before we split. *)
 let projected_carrier e type_ =
-  match Core.force e.Session.core type_ with
-  | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
-      match Core.force e.core domain with
-      | Core.VDef (sigma, [ _; Core.EApp carrier; _; _ ])
+  match Eval.force e.Session.core type_ with
+  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+      match Eval.force e.core domain with
+      | Term.VDef (sigma, [ _; Term.EApp carrier; _; _ ])
         when Session.builtin e "SIGMA" = Some sigma -> (
-          let carrier = Core.force_operand e.Session.core carrier in
-          match Core.force e.core carrier with
-          | Core.VFlex (_, Core.EProj _ :: _) -> true
+          let carrier = Eval.force_operand e.Session.core carrier in
+          match Eval.force e.core carrier with
+          | Term.VFlex (_, Term.EProj _ :: _) -> true
           | _ -> false)
       | _ -> false)
   | _ -> false
@@ -447,11 +447,11 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
           { visibility = Explicit; type_ = None; pattern = Some _; _ };
         ],
         _ ) -> (
-      match Core.force e.Session.core expected with
-      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, _, codomain) ->
+      match Eval.force e.Session.core expected with
+      | Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, codomain) ->
           projected_carrier e
-            (Core.instantiate e.core codomain
-               (Core.VRigid (ctx.Context.level, [])))
+            (Eval.instantiate e.core codomain
+               (Term.VRigid (ctx.Context.level, [])))
       | _ -> false)
   | Parse.Lambda
       ( [
@@ -472,10 +472,10 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
         ],
         { form = Parse.Raw_app args; _ } )
     when pending_square e ctx i j args -> (
-      match Core.force e.Session.core expected with
-      | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
-          match Core.force e.core domain with
-          | Core.VDef (id, []) -> Session.builtin e "INTERVAL" = Some id
+      match Eval.force e.Session.core expected with
+      | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+          match Eval.force e.core domain with
+          | Term.VDef (id, []) -> Session.builtin e "INTERVAL" = Some id
           | _ -> false)
       | t -> Option.is_some (Session.path_type e t))
   | Parse.Lambda
@@ -489,10 +489,10 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
           };
         ],
         ({ form = Parse.Raw_app _; _ } as body) )
-    when (match Core.force e.core expected with
-         | Core.VPi ({ Core.visibility = Core.Explicit; _ }, domain, _) -> (
-             match Core.force e.core domain with
-             | Core.VFlex _ -> true
+    when (match Eval.force e.core expected with
+         | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+             match Eval.force e.core domain with
+             | Term.VFlex _ -> true
              | _ -> false)
          | _ -> false)
          && uses_numeral e body ->
@@ -511,13 +511,13 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
            form = Parse.Raw_app (({ form = Parse.Ident; _ } as head) :: args);
            _;
          } as body) ) -> (
-      match Core.force e.core expected with
-      | Core.VPi
-          ( { Core.visibility = Core.Explicit; _ },
+      match Eval.force e.core expected with
+      | Term.VPi
+          ( { Term.visibility = Term.Explicit; _ },
             domain,
-            { Core.body = Core.Sort _; _ } ) -> (
-          match Core.force e.core domain with
-          | Core.VFlex _ -> (
+            { Term.body = Term.Sort _; _ } ) -> (
+          match Eval.force e.core domain with
+          | Term.VFlex _ -> (
               let spelling = Session.text e head.first in
               Context.lookup ctx spelling < 0
               && (not (String.equal spelling (Session.text e name)))
@@ -526,7 +526,7 @@ let waits_for_lambda_domain e ctx (expr : Parse.expr) expected =
               | Some (Session.Global { id; _ }) ->
                   Session.builtin e "PATHP" = Some id
               | _ -> false)
-          | Core.VDef (id, [])
+          | Term.VDef (id, [])
             when e.defer_local_types && Session.builtin e "INTERVAL" = Some id
             ->
               List.exists

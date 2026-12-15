@@ -63,10 +63,10 @@ val fork : 'scope view -> 'scope view
 val imported_globals : 'scope view -> first:int -> limit:int -> unit
 (** The global ids allocated by a nested module check, excluding [limit]. *)
 
-val inference_marks : 'scope view -> Core.Inference_ids.t
+val inference_marks : 'scope view -> Term.Inference_ids.t
 
 val mark_for_inference :
-  Core.t -> loaded:'scope view -> 'scope view -> int -> unit
+  Term.t -> loaded:'scope view -> 'scope view -> int -> unit
 (** A mark on an imported function is local. Only a mark in the function's
     defining file travels with its interface. *)
 

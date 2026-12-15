@@ -54,12 +54,12 @@ let kit e token ~outer =
   (* The LIST binding has checked the two constructors; the one without
      fields is the empty list. *)
   let constructors =
-    Array.copy (Core.datatype_info e.Session.core list).Core.constructors
+    Array.copy (Term.datatype_info e.Session.core list).Term.constructors
   in
   Array.stable_sort
     (fun left right ->
-      Int.compare (Core.constructor_info e.core left).Core.fields
-        (Core.constructor_info e.core right).Core.fields)
+      Int.compare (Term.constructor_info e.core left).Term.fields
+        (Term.constructor_info e.core right).Term.fields)
     constructors;
   let nil = constructors.(0) and cons = constructors.(1) in
   {
@@ -105,48 +105,48 @@ let kit e token ~outer =
 
 let construct constructor fields =
   List.fold_left
-    (fun head field -> Core.App (head, field))
-    (Core.Con constructor) fields
+    (fun head field -> Term.App (head, field))
+    (Term.Con constructor) fields
 
 (* A stand-in for a value that a reflected term leaves out, such as a
    constructor's parameter. Only binder information is read past it. *)
-let left_out = Core.VDef (Core.erased, [])
+let left_out = Term.VDef (Term.erased, [])
 
 let rec list kit = function
-  | [] -> Core.Con kit.nil
+  | [] -> Term.Con kit.nil
   | item :: rest -> construct kit.cons [ item; list kit rest ]
 
-let arg kit (binder : Core.binder) term =
+let arg kit (binder : Term.binder) term =
   let visibility =
-    match binder.Core.visibility with
-    | Core.Explicit -> kit.visible
-    | Core.Implicit -> kit.hidden
-    | Core.Instance -> kit.instance
+    match binder.Term.visibility with
+    | Term.Explicit -> kit.visible
+    | Term.Implicit -> kit.hidden
+    | Term.Instance -> kit.instance
   in
   let relevance = if binder.irrelevant then kit.irrelevant else kit.relevant in
   construct kit.arg
     [
       construct kit.arg_info
         [
-          Core.Con visibility;
+          Term.Con visibility;
           construct kit.modality
             [
-              Core.Con relevance;
-              Core.Con
+              Term.Con relevance;
+              Term.Con
                 (if binder.erased then kit.quantity_zero else kit.quantity);
             ];
         ];
       term;
     ]
 
-let abstraction kit (binder : Core.binder) body =
-  construct kit.abs [ Core.Lit (Core.text binder.Core.name); body ]
+let abstraction kit (binder : Term.binder) body =
+  construct kit.abs [ Term.Lit (Term.text binder.Term.name); body ]
 
 (* Agda's [getDefFreeVars]: how many leading arguments of [id] are the
    parameters of an enclosing module, which a reference from inside it takes
    from the context and which Agda leaves out of a reflected term. *)
 let free_parameters e kit id =
-  let name = (Core.global e.Session.core id).Core.name in
+  let name = (Term.global e.Session.core id).Term.name in
   let inside =
     match String.rindex_opt name '.' with
     | Some dot ->

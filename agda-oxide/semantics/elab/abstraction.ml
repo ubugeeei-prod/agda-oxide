@@ -3,14 +3,14 @@ let free_levels, same_shifted, replace, relevel =
 
 type equation =
   | Plain
-  | Bound_equation of int * Core.term
-  | Rewrite_equation of Core.term * Core.term * Core.term
+  | Bound_equation of int * Term.term
+  | Rewrite_equation of Term.term * Term.term * Term.term
 
 type item = {
-  item_binder : Core.binder;
-  item_term : Core.term;
-  item_value : Core.value;
-  item_type : Core.value;
+  item_binder : Term.binder;
+  item_term : Term.term;
+  item_value : Term.value;
+  item_type : Term.value;
   item_equation : equation;
 }
 
@@ -19,39 +19,39 @@ type item = {
    the universe-polymorphic shape checked by Session.standard_equality. *)
 let small_equality e equality =
   let core = e.Session.core in
-  let data = Core.datatype_info core equality in
+  let data = Term.datatype_info core equality in
   match Session.builtin e "REFL" with
   | Some refl
-    when (not data.Core.record) && data.parameters = 2 && data.indices = 1
+    when (not data.Term.record) && data.parameters = 2 && data.indices = 1
          && data.constructors = [| refl |] ->
-      let info = Core.constructor_info core refl in
+      let info = Term.constructor_info core refl in
       let hidden name domain body =
-        Core.Pi
-          ( { (Core.explicit name) with Core.visibility = Core.Implicit },
+        Term.Pi
+          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
             domain,
             body )
       in
-      let set = Core.Sort (Core.Universe (Core.Def Core.level_zero)) in
+      let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
       let relation =
         hidden "A" set
-          (Core.Pi
-             ( Core.explicit "x",
-               Core.Var 0,
-               Core.Pi (Core.explicit "y", Core.Var 1, set) ))
+          (Term.Pi
+             ( Term.explicit "x",
+               Term.Var 0,
+               Term.Pi (Term.explicit "y", Term.Var 1, set) ))
       in
       let reflexivity =
         hidden "A" set
-          (hidden "x" (Core.Var 0)
+          (hidden "x" (Term.Var 0)
              (List.fold_left
-                (fun fn arg -> Core.App (fn, arg))
-                (Core.Def equality)
-                [ Core.Var 1; Core.Var 0; Core.Var 0 ]))
+                (fun fn arg -> Term.App (fn, arg))
+                (Term.Def equality)
+                [ Term.Var 1; Term.Var 0; Term.Var 0 ]))
       in
       let has_type id expected =
-        Core.convertible core 0 (Core.global core id).Core.type_value
-          (Core.eval core [] expected)
+        Unify.convertible core 0 (Term.global core id).Term.type_value
+          (Eval.eval core [] expected)
       in
-      info.Core.datatype = equality
+      info.Term.datatype = equality
       && info.fields = 0 && has_type equality relation
       && has_type refl reflexivity
   | _ -> false
@@ -85,9 +85,9 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   in
   let ctx =
     if under_field then (
-      Core.charge core size;
-      let inherit_binder (binder : Core.binder) =
-        if binder.irrelevant then { binder with Core.irrelevant = false }
+      Term.charge core size;
+      let inherit_binder (binder : Term.binder) =
+        if binder.irrelevant then { binder with Term.irrelevant = false }
         else binder
       in
       { ctx with Context.binders = List.map inherit_binder ctx.binders })
@@ -96,17 +96,17 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   let prefix = p.Session.flexible in
   let count = List.length items in
   let items = Array.of_list items in
-  let quote_here value = Core.quote core size value in
+  let quote_here value = Eval.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
   let is_bound level = List.nth ctx.bound (size - 1 - level) in
   let own_bound = List.filter is_bound own in
-  let types = Array.make size (Core.Var 0) in
+  let types = Array.make size (Term.Var 0) in
   List.iter
     (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
     own_bound;
   let target = quote_here p.target in
   let target =
-    match (e.point_split, Core.spine_view [] target) with
+    match (e.point_split, Term.spine_view [] target) with
     | ( Some
           {
             Session.owner_id = owner;
@@ -114,11 +114,11 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
             Session.arity = count;
             Session.points;
           },
-        (Core.Def path, [ level; family; x; y ]) )
+        (Term.Def path, [ level; family; x; y ]) )
       when Session.builtin e "PATHP" = Some path ->
         let endpoint term =
-          match Core.spine_view [] term with
-          | Core.Def id, args when id = owner && List.length args = count -> (
+          match Term.spine_view [] term with
+          | Term.Def id, args when id = owner && List.length args = count -> (
               match
                 Session.point_with e owner data (Array.get points)
                   (List.rev args)
@@ -128,8 +128,8 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
           | _ -> term
         in
         List.fold_left
-          (fun f arg -> Core.App (f, arg))
-          (Core.Def path)
+          (fun f arg -> Term.App (f, arg))
+          (Term.Def path)
           [ level; family; endpoint x; endpoint y ]
     | _ -> target
   in
@@ -156,7 +156,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     match (capture, items) with
     | Some (level, _), [| { item_equation = Rewrite_equation _; _ } |] ->
         let type_ = quote_here (Context.slot_type ctx level) in
-        let marker = Core.Var (-1) in
+        let marker = Term.Var (-1) in
         let replaced =
           replace needles.(0) marker 0
             (replace equation_terms.(0).(2) marker 0 type_)
@@ -255,12 +255,12 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   let record_equation index ~left ~right =
     let universe = equation_terms.(index).(0) in
     let carrier = item_types.(index) in
-    let apply argument function_ = Core.App (function_, argument) in
+    let apply argument function_ = Term.App (function_, argument) in
     let proposition =
       let id = Lazy.force equality in
       let relation =
-        if (Core.datatype_info core id).parameters = 2 then Core.Def id
-        else apply universe (Core.Def id)
+        if (Term.datatype_info core id).parameters = 2 then Term.Def id
+        else apply universe (Term.Def id)
       in
       relation |> apply carrier |> apply left |> apply right
     in
@@ -268,7 +268,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   in
   for index = count - 1 downto 0 do
     let needle = needles.(index) in
-    let placeholder = Core.Var (-1 - index) in
+    let placeholder = Term.Var (-1 - index) in
     let substitute =
       match items.(index).item_equation with
       | Plain | Bound_equation _ -> replace needle placeholder 0
@@ -277,7 +277,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
              occur inside the proof. The second block of placeholders names
              the equation slots matched by refl. *)
           let proof = equation_terms.(index).(2) in
-          let equation = Core.Var (-1 - count - index) in
+          let equation = Term.Var (-1 - count - index) in
           fun term ->
             replace needle placeholder 0 (replace proof equation 0 term)
     in
@@ -344,8 +344,8 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   let parameter level =
     let binder = binder_of level in
     let binder =
-      if binder.Core.visibility = Core.Instance then binder
-      else { binder with Core.visibility = Core.Explicit }
+      if binder.Term.visibility = Term.Instance then binder
+      else { binder with Term.visibility = Term.Explicit }
     in
     (of_parent.(level), binder, types.(level))
   in
@@ -357,14 +357,14 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
              ::
              (match equation_types.(index) with
              | Some type_ ->
-                 [ (equation_slots.(index), Core.explicit "eq", type_) ]
+                 [ (equation_slots.(index), Term.explicit "eq", type_) ]
              | None -> [])))
     @ List.map parameter second
   in
   let auxiliary_type =
     List.fold_right
       (fun (slot, binder, type_) body ->
-        Core.Pi (binder, move slot type_, body))
+        Term.Pi (binder, move slot type_, body))
       entries (move total !target)
   in
   let outer = Context.truncate ctx prefix in
@@ -380,15 +380,15 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
   e.auxiliaries <- e.auxiliaries + 1;
   let name =
     Printf.sprintf "%s-with-%d"
-      (Core.short_name (Core.global core p.owner).Core.name)
+      (Term.short_name (Term.global core p.owner).Term.name)
       e.auxiliaries
   in
   let auxiliary = Session.add_function e outer name auxiliary_type in
   Session.Ids.replace e.with_parents auxiliary p.owner;
   (* The clause body: the auxiliary function applied to the abstracted values. *)
-  let variable level = Core.Var (size - 1 - level) in
-  let call = ref (Core.Def auxiliary) in
-  let apply argument = call := Core.App (!call, argument) in
+  let variable level = Term.Var (size - 1 - level) in
+  let call = ref (Term.Def auxiliary) in
+  let apply argument = call := Term.App (!call, argument) in
   for level = 0 to prefix - 1 do
     apply (variable level)
   done;
@@ -397,38 +397,38 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     (fun item ->
       apply
         (if item.item_binder.irrelevant then
-           Core.App (Core.Def Core.erased, item.item_term)
+           Term.App (Term.Def Term.erased, item.item_term)
          else item.item_term);
       match item.item_equation with
       | Plain -> ()
       | Bound_equation _ -> (
           match Session.builtin e "REFL" with
-          | Some refl -> apply (Core.Con refl)
-          | None -> raise (Core.Internal "REFL builtin"))
+          | Some refl -> apply (Term.Con refl)
+          | None -> raise (Term.Internal "REFL builtin"))
       | Rewrite_equation (proof, _, _) -> apply proof)
     items;
   List.iter (fun level -> apply (variable level)) second;
   (* The auxiliary function's own context: its parameters, then one defined
      slot for every parent slot that has a definition. *)
   let inner = ref outer in
-  let type_ = ref (Core.global core auxiliary).Core.type_value in
+  let type_ = ref (Term.global core auxiliary).Term.type_value in
   for slot = 0 to prefix - 1 do
     type_ :=
       Session.instantiate_pi e !type_
         (Context.slot_value e.Session.core outer slot)
   done;
   for slot = prefix to total - 1 do
-    match Core.force core !type_ with
-    | Core.VPi (binder, domain, closure) ->
-        let variable = Core.VRigid (!inner.Context.level, []) in
+    match Eval.force core !type_ with
+    | Term.VPi (binder, domain, closure) ->
+        let variable = Term.VRigid (!inner.Context.level, []) in
         let name =
           match capture with
           | Some (level, name) when of_parent.(level) = slot -> name
           | _ -> ""
         in
         inner := Session.bind e !inner name binder domain;
-        type_ := Core.instantiate core closure variable
-    | _ -> raise (Core.Internal "auxiliary telescope")
+        type_ := Eval.instantiate core closure variable
+    | _ -> raise (Term.Internal "auxiliary telescope")
   done;
   let telescope = !inner in
   let transport_env =
@@ -437,11 +437,11 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
         let level = size - 1 - index in
         if level < prefix then value
         else if of_parent.(level) >= 0 then
-          { Core.operand_raw = Core.VRigid (of_parent.(level), []) }
-        else { Core.operand_raw = Core.zero_level })
+          { Term.operand_raw = Term.VRigid (of_parent.(level), []) }
+        else { Term.operand_raw = Term.zero_level })
       ctx.env
   in
-  let transport value = Core.eval core transport_env (quote_here value) in
+  let transport value = Eval.eval core transport_env (quote_here value) in
   let definitions = ref [] in
   let ill_typed = ref [] in
   let exposed_level level =
@@ -459,20 +459,21 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
            differs, the name is ill-typed after the abstraction. *)
         let type_ =
           match
-            Core.force core (Context.slot_value e.Session.core ctx level)
+            Eval.force core (Context.slot_value e.Session.core ctx level)
           with
-          | Core.VRigid (variable, [])
+          | Term.VRigid (variable, [])
             when variable >= prefix && is_bound variable ->
               let own = Context.slot_type !inner of_parent.(variable) in
               if not (exposed_level level || exposed_level variable) then own
               else (
-                if not (Core.convertible core !inner.Context.level position own)
+                if
+                  not (Unify.convertible core !inner.Context.level position own)
                 then ill_typed := !inner.Context.level :: !ill_typed;
                 position)
           | _ -> position
         in
         definitions :=
-          Core.quote core !inner.Context.level value :: !definitions;
+          Eval.quote core !inner.Context.level value :: !definitions;
         of_parent.(level) <- !inner.Context.level;
         inner := Session.define e !inner "" (binder_of level) type_ value))
     own;
@@ -480,17 +481,19 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     match faces with
     | [] -> []
     | _ ->
-        let _, args = Core.spine_view [] !call in
+        let _, args = Term.spine_view [] !call in
         let actual =
           List.rev_map
-            (fun arg -> { Core.operand_raw = Session.eval e ctx arg })
+            (fun arg -> { Term.operand_raw = Session.eval e ctx arg })
             args
         in
         let endpoint (original, abstracted) =
           let term = move total !abstracted in
           if
             not
-              (Core.convertible core size (Core.eval core actual term) original)
+              (Unify.convertible core size
+                 (Eval.eval core actual term)
+                 original)
           then
             Session.unsupported e token
               "a path endpoint changed by with abstraction";
@@ -620,11 +623,11 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture e
     Metas.settle e;
     let type_ = Session.quote e outer (Session.eval e outer auxiliary_type) in
     if not (validate type_) then ill_formed "an unsolved metavariable";
-    let global = Core.global core auxiliary in
-    global.Core.type_ <- Context.close outer type_;
-    global.type_value <- Core.eval core [] global.type_);
+    let global = Term.global core auxiliary in
+    global.Term.type_ <- Context.close outer type_;
+    global.type_value <- Eval.eval core [] global.type_);
   Session.install e auxiliary
     (Definitions.close_clause_tree ~parameters:total ~definitions:!definitions
        tree);
   e.group <- (auxiliary, token) :: e.group;
-  Core.Body !call
+  Term.Body !call

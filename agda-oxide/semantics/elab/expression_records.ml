@@ -10,7 +10,7 @@ let leading_variable, path_boundary =
 let rec record_expression (rules : Expression_context.checker) e ctx
     (expr : Parse.expr) fields modules expected =
   match expected with
-  | Core.VFlex _ -> (
+  | Term.VFlex _ -> (
       match Heads.records_with_fields e fields with
       | _ :: _ :: _ -> postpone_record e ctx expr expected
       | candidates ->
@@ -37,8 +37,8 @@ and record_candidate e ctx (expr : Parse.expr) = function
   | _ -> Session.fail e expr.first "no record in scope has the written fields"
 
 and postpone_record e ctx (expr : Parse.expr) expected =
-  Core.set_origin e.Session.core expr.first;
-  let constructor_meta = Core.meta_count e.core in
+  Term.set_origin e.Session.core expr.first;
+  let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx expr.first expected in
   e.constructor_obligations <-
     {
@@ -64,7 +64,7 @@ and postpone_record e ctx (expr : Parse.expr) expected =
 and check_record_update (rules : Expression_context.checker) e ctx
     (expr : Parse.expr) original fields expected =
   match expected with
-  | Core.VFlex _ | Core.VBlocked _ ->
+  | Term.VFlex _ | Term.VBlocked _ ->
       let term, inferred =
         infer_record_update rules e ctx expr original fields
       in
@@ -85,7 +85,7 @@ and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
   let construct ctx slot =
     let inherit_field projection expected =
       let head ctx =
-        let record = Core.Var (ctx.Context.level - 1 - slot) in
+        let record = Term.Var (ctx.Context.level - 1 - slot) in
         let term, type_ =
           Heads.postfix_projection e ctx expr.first record type_ projection
         in
@@ -97,12 +97,12 @@ and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
       ~check_member:rules.check_record_member e ctx expr fields [] type_
   in
   match original with
-  | Core.Var index -> construct ctx (ctx.Context.level - 1 - index)
+  | Term.Var index -> construct ctx (ctx.Context.level - 1 - index)
   | _ ->
       (* Bind the original once and make the let visible to term checking
          and termination through a typed auxiliary. *)
       let inner =
-        Session.define e ctx "" (Core.explicit "") type_
+        Session.define e ctx "" (Term.explicit "") type_
           (Session.eval e ctx original)
       in
       let body = construct inner ctx.level in
@@ -110,10 +110,10 @@ and update_record (rules : Expression_context.checker) e ctx (expr : Parse.expr)
       let name = Printf.sprintf "update-%d" e.auxiliaries in
       let id = Session.add_function e ctx name (Session.quote e ctx type_) in
       let rec bind_prefix count tree =
-        if count = 0 then tree else bind_prefix (count - 1) (Core.Bind tree)
+        if count = 0 then tree else bind_prefix (count - 1) (Term.Bind tree)
       in
       Session.install e id
-        (bind_prefix ctx.level (Core.Bound (original, Core.Body body)));
+        (bind_prefix ctx.level (Term.Bound (original, Term.Body body)));
       e.group <- (id, expr.first) :: e.group;
       (match e.generalizing with
       | Some generalizing -> Session.capture_reference generalizing id
@@ -158,14 +158,14 @@ and check_record_member (rules : Expression_context.checker) e ctx token member
 
 and check_record_operand (rules : Expression_context.checker) e ctx token head
     expected =
-  match Core.force e.Session.core expected with
-  | Core.VPi (binder, domain, closure)
-    when binder.Core.visibility <> Core.Explicit ->
+  match Eval.force e.Session.core expected with
+  | Term.VPi (binder, domain, closure)
+    when binder.Term.visibility <> Term.Explicit ->
       let inner = Session.bind e ctx "" binder domain in
       let result =
-        Core.instantiate e.core closure (Core.VRigid (ctx.Context.level, []))
+        Eval.instantiate e.core closure (Term.VRigid (ctx.Context.level, []))
       in
-      Core.Lam (binder, check_record_operand rules e inner token head result)
+      Term.Lam (binder, check_record_operand rules e inner token head result)
   | expected ->
       let origin =
         Mixfix.Leaf { Parse.first = token; last = token; form = Ident }
@@ -245,8 +245,8 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&
-              match Core.force e.core obligation.constructor_type with
-              | Core.VFlex _ -> true
+              match Eval.force e.core obligation.constructor_type with
+              | Term.VFlex _ -> true
               | _ -> false)
       then (
         restore ();
@@ -274,13 +274,13 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                     e.hooks.extended_lambda e ctx lambda
                       obligation.constructor_type)
         in
-        Core.set_origin e.core obligation.constructor_token;
+        Term.set_origin e.core obligation.constructor_token;
         match
-          Core.equate e.core ctx.Context.level
+          Unify.equate e.core ctx.Context.level
             obligation.constructor_placeholder (Session.eval e ctx term)
         with
         | () -> true
-        | exception Core.Mismatch ->
+        | exception Term.Mismatch ->
             Session.fail e obligation.constructor_token
               "lambda conflicts with the expected result")
   | _ -> false
@@ -298,9 +298,9 @@ and resolve_constructor (rules : Expression_context.checker) e obligation =
         projection_erasing;
         projection_compile_time;
       } -> (
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       match Heads.force_indexed_type e projection_receiver_type with
-      | Core.VFlex _ | Core.VBlocked _ -> false
+      | Term.VFlex _ | Term.VBlocked _ -> false
       | type_ ->
           let ctx = obligation.constructor_ctx in
           let token = obligation.constructor_token in
@@ -320,13 +320,13 @@ and resolve_constructor (rules : Expression_context.checker) e obligation =
                   projection_candidates projection_receiver type_
               in
               Session.unify e ctx token type_ obligation.constructor_type;
-              Core.set_origin e.core token;
+              Term.set_origin e.core token;
               match
-                Core.equate e.core ctx.Context.level
+                Unify.equate e.core ctx.Context.level
                   obligation.constructor_placeholder (Session.eval e ctx term)
               with
               | () -> true
-              | exception Core.Mismatch ->
+              | exception Term.Mismatch ->
                   Session.fail e token
                     "projection conflicts with the expected result"))
   | Session.Bare_constructor _ | Session.Written_constructor _ ->
@@ -343,14 +343,14 @@ and resolve_record (rules : Expression_context.checker) e obligation
      } :
       Session.postponed_record) =
   let ctx = obligation.Session.constructor_ctx in
-  match Core.force e.Session.core obligation.constructor_type with
-  | Core.VFlex _ | Core.VBlocked _ -> false
+  match Eval.force e.Session.core obligation.constructor_type with
+  | Term.VFlex _ | Term.VBlocked _ -> false
   | expected -> (
       let fields, modules =
         match record.form with
         | Parse.Record_expr fields -> (fields, [])
         | Parse.Record_from_modules (fields, modules) -> (fields, modules)
-        | _ -> raise (Core.Internal "postponed record")
+        | _ -> raise (Term.Internal "postponed record")
       in
       let scope, fixities, notations, erasing =
         (e.scope, e.fixities, e.field_notations, e.erasing)
@@ -369,13 +369,13 @@ and resolve_record (rules : Expression_context.checker) e obligation
           (fun () ->
             construct_record rules e ctx record fields modules expected)
       in
-      Core.set_origin e.core obligation.constructor_token;
+      Term.set_origin e.core obligation.constructor_token;
       match
-        Core.equate e.core ctx.Context.level obligation.constructor_placeholder
+        Unify.equate e.core ctx.Context.level obligation.constructor_placeholder
           (Session.eval e ctx term)
       with
       | () -> true
-      | exception Core.Mismatch -> raise (Core.Internal "postponed record"))
+      | exception Term.Mismatch -> raise (Term.Internal "postponed record"))
 
 and resolve_written_constructor (rules : Expression_context.checker) e
     obligation =
@@ -397,7 +397,7 @@ and resolve_written_constructor (rules : Expression_context.checker) e
         match obligation.constructor_operands with
         | Session.Postponed_lambda _ | Session.Postponed_record _
         | Session.Postponed_projection _ ->
-            raise (Core.Internal "postponed lambda or record")
+            raise (Term.Internal "postponed lambda or record")
         | Session.Bare_constructor use -> check use []
         | Session.Written_constructor
             {
@@ -453,7 +453,7 @@ and resolve_written_constructor (rules : Expression_context.checker) e
                 e.compile_time <- compile_time;
                 e.scoped_instances <- instances)
       in
-      Core.set_origin e.core token;
+      Term.set_origin e.core token;
       let core = e.core and placeholder = obligation.constructor_placeholder in
       (* Repeated uses of a lifted let can unfold to an exponentially larger
          constructor tree during solution readback. Preserve checked calls
@@ -463,34 +463,34 @@ and resolve_written_constructor (rules : Expression_context.checker) e
         let marks = Interface.inference_marks e.session.view in
         let remaining = ref 64 in
         let rec uses_let = function
-          | Core.Def id -> Session.Ids.mem e.session.let_values id
-          | Core.App (head, argument) when !remaining > 0 ->
+          | Term.Def id -> Session.Ids.mem e.session.let_values id
+          | Term.App (head, argument) when !remaining > 0 ->
               decr remaining;
               uses_let argument || uses_let head
           | _ -> false
         in
-        core.call_inference = Core.Unique
-        && Core.Inference_ids.is_empty marks
+        core.call_inference = Term.Unique
+        && Term.Inference_ids.is_empty marks
         && core.operand_capture = None
         && core.faces.path < 0
-        && (not (Core.rewriting_active core))
-        && (not (Core.meta_solved core obligation.constructor_meta))
+        && (not (Eval.rewriting_active core))
+        && (not (Term.meta_solved core obligation.constructor_meta))
         && Session.Ids.length e.session.let_values > 0
         && uses_let term
         &&
-        (core.call_inference <- Core.Marked marks;
+        (core.call_inference <- Term.Marked marks;
          Fun.protect
-           ~finally:(fun () -> core.call_inference <- Core.Unique)
+           ~finally:(fun () -> core.call_inference <- Term.Unique)
            (fun () ->
-             Core.try_equate core ctx.level placeholder
+             Unify.try_equate core ctx.level placeholder
                (Session.eval e ctx term)))
       in
       match
         if not (retain_let_calls ()) then
-          Core.equate core ctx.level placeholder (Session.eval e ctx term)
+          Unify.equate core ctx.level placeholder (Session.eval e ctx term)
       with
       | () -> true
-      | exception Core.Mismatch ->
+      | exception Term.Mismatch ->
           Session.fail e token "constructor conflicts with the expected result")
 
 let force_lambda (rules : Expression_context.checker) e obligation =

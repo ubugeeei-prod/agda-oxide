@@ -131,24 +131,24 @@ let captured_context ?(dependencies = []) e variable (ctx : Session.ctx) =
    under a binder of the type is first restricted to those. *)
 let open_level e (outer : Session.ctx) mark obligation =
   match
-    ( Core.force e.Session.core obligation.Session.obligation_meta,
-      Core.force e.core obligation.obligation_type )
+    ( Eval.force e.Session.core obligation.Session.obligation_meta,
+      Eval.force e.core obligation.obligation_type )
   with
-  | Core.VFlex (meta, spine), Core.VDef (id, [])
-    when meta >= mark && id = Core.level_type -> (
+  | Term.VFlex (meta, spine), Term.VDef (id, [])
+    when meta >= mark && id = Term.level_type -> (
       if List.length spine = outer.Context.level then Some meta
       else
         let restricted = Session.eval e outer (Session.fresh_meta e outer) in
-        let depth = Core.depth e.core in
+        let depth = Term.depth e.core in
         (try
-           Core.equate e.core obligation.obligation_ctx.level
+           Unify.equate e.core obligation.obligation_ctx.level
              obligation.obligation_meta restricted
-         with Core.Mismatch -> Core.restore_depth e.core depth);
+         with Term.Mismatch -> Term.restore_depth e.core depth);
         match
-          ( Core.force e.core restricted,
-            Core.force e.core obligation.obligation_meta )
+          ( Eval.force e.core restricted,
+            Eval.force e.core obligation.obligation_meta )
         with
-        | Core.VFlex (fresh, _), Core.VFlex (found, _)
+        | Term.VFlex (fresh, _), Term.VFlex (found, _)
           when Int.equal fresh found ->
             Some fresh
         | _ -> None)
@@ -156,7 +156,7 @@ let open_level e (outer : Session.ctx) mark obligation =
 
 let rec spine term arguments =
   match term with
-  | Core.App (fn, argument) -> spine fn (argument :: arguments)
+  | Term.App (fn, argument) -> spine fn (argument :: arguments)
   | head -> (head, arguments)
 
 (* Put variables for the metavariables [metas], the first outermost, into a
@@ -174,83 +174,83 @@ let abstract_metas ?(depth = 0) ~arity metas term =
   in
   let rec go depth term =
     match term with
-    | Core.Var index ->
-        if index >= depth then Core.Var (index + count) else term
-    | Core.Def _ | Core.Con _ | Core.Lit _ -> term
-    | Core.Meta _ | Core.App _ -> (
+    | Term.Var index ->
+        if index >= depth then Term.Var (index + count) else term
+    | Term.Def _ | Term.Con _ | Term.Lit _ -> term
+    | Term.Meta _ | Term.App _ -> (
         let head, arguments = spine term [] in
         let apply head arguments =
           List.fold_left
-            (fun fn argument -> Core.App (fn, go depth argument))
+            (fun fn argument -> Term.App (fn, go depth argument))
             head arguments
         in
         match head with
-        | Core.Meta meta -> (
+        | Term.Meta meta -> (
             match position meta 0 metas with
             | Some index when List.length arguments >= arity ->
                 apply
-                  (Core.Var (depth + count - 1 - index))
+                  (Term.Var (depth + count - 1 - index))
                   (Context.drop arity arguments)
             | _ -> apply head arguments)
         | _ -> apply (go depth head) arguments)
-    | Core.Lam (binder, body) -> Core.Lam (binder, go (depth + 1) body)
-    | Core.Pi (binder, domain, body) ->
-        Core.Pi
-          ( Core.map_binder_terms (go depth) binder,
+    | Term.Lam (binder, body) -> Term.Lam (binder, go (depth + 1) body)
+    | Term.Pi (binder, domain, body) ->
+        Term.Pi
+          ( Term.map_binder_terms (go depth) binder,
             go depth domain,
             go (depth + 1) body )
-    | Core.Proj (record, field, projection) ->
-        Core.Proj (go depth record, field, projection)
-    | Core.Sort (Core.Universe level) ->
-        Core.Sort (Core.Universe (go depth level))
-    | Core.Sort (Core.Proposition level) ->
-        Core.Sort (Core.Proposition (go depth level))
-    | Core.Sort (Core.Strict level) -> Core.Sort (Core.Strict (go depth level))
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Proj (record, field, projection) ->
+        Term.Proj (go depth record, field, projection)
+    | Term.Sort (Term.Universe level) ->
+        Term.Sort (Term.Universe (go depth level))
+    | Term.Sort (Term.Proposition level) ->
+        Term.Sort (Term.Proposition (go depth level))
+    | Term.Sort (Term.Strict level) -> Term.Sort (Term.Strict (go depth level))
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
   in
   go depth term
 
 (* A term with the metavariables that are solved replaced by what they were
    solved to. Only what stands under such a metavariable is normalized. *)
-let zonk ?(quote = Core.quote) e (ctx : Session.ctx) term =
+let zonk ?(quote = Eval.quote) e (ctx : Session.ctx) term =
   let core = e.Session.core in
   let rec go level env term =
     match term with
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _ -> term
-    | Core.Meta _ | Core.App _ -> (
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ -> term
+    | Term.Meta _ | Term.App _ -> (
         match (fst (spine term []), term) with
-        | Core.Meta meta, _ when Core.meta_solved core meta ->
-            quote core level (Core.eval core env term)
-        | _, Core.App (fn, argument) ->
-            Core.App (go level env fn, go level env argument)
+        | Term.Meta meta, _ when Term.meta_solved core meta ->
+            quote core level (Eval.eval core env term)
+        | _, Term.App (fn, argument) ->
+            Term.App (go level env fn, go level env argument)
         | _ -> term)
-    | Core.Lam (binder, body) ->
-        Core.Lam
+    | Term.Lam (binder, body) ->
+        Term.Lam
           ( binder,
             go (level + 1)
-              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+              ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
               body )
-    | Core.Pi (binder, domain, body) ->
-        Core.Pi
-          ( Core.map_binder_terms (go level env) binder,
+    | Term.Pi (binder, domain, body) ->
+        Term.Pi
+          ( Term.map_binder_terms (go level env) binder,
             go level env domain,
             go (level + 1)
-              ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+              ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
               body )
-    | Core.Proj (record, field, projection) ->
-        Core.Proj (go level env record, field, projection)
-    | Core.Sort (Core.Universe inner) ->
-        Core.Sort (Core.Universe (go level env inner))
-    | Core.Sort (Core.Proposition inner) ->
-        Core.Sort (Core.Proposition (go level env inner))
-    | Core.Sort (Core.Strict inner) ->
-        Core.Sort (Core.Strict (go level env inner))
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Proj (record, field, projection) ->
+        Term.Proj (go level env record, field, projection)
+    | Term.Sort (Term.Universe inner) ->
+        Term.Sort (Term.Universe (go level env inner))
+    | Term.Sort (Term.Proposition inner) ->
+        Term.Sort (Term.Proposition (go level env inner))
+    | Term.Sort (Term.Strict inner) ->
+        Term.Sort (Term.Strict (go level env inner))
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
   in
   go ctx.Context.level ctx.env term
@@ -260,31 +260,31 @@ let zonk ?(quote = Core.quote) e (ctx : Session.ctx) term =
 let find_meta e wanted term =
   let rec go depth term =
     match term with
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         None
-    | Core.Meta _ | Core.App _ -> (
+    | Term.Meta _ | Term.App _ -> (
         let head, arguments = spine term [] in
         match head with
-        | Core.Meta meta
-          when (not (Core.meta_solved e.Session.core meta)) && wanted meta ->
+        | Term.Meta meta
+          when (not (Term.meta_solved e.Session.core meta)) && wanted meta ->
             Some (meta, term, depth)
         | _ ->
             List.fold_left
               (fun found argument ->
                 match found with None -> go depth argument | found -> found)
-              (match head with Core.Meta _ -> None | head -> go depth head)
+              (match head with Term.Meta _ -> None | head -> go depth head)
               arguments)
-    | Core.Lam (_, body) -> go (depth + 1) body
-    | Core.Pi (_, domain, body) -> (
+    | Term.Lam (_, body) -> go (depth + 1) body
+    | Term.Pi (_, domain, body) -> (
         match go depth domain with
         | None -> go (depth + 1) body
         | found -> found)
-    | Core.Proj (record, _, _) -> go depth record
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+    | Term.Proj (record, _, _) -> go depth record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         go depth level
   in
   go 0 term
@@ -297,22 +297,22 @@ let find_meta e wanted term =
 let rescope e (ctx : Session.ctx) ~mark generalized term =
   let core = e.Session.core in
   let outer meta =
-    Core.eval core ctx.Context.env (Context.meta_term ctx meta)
+    Eval.eval core ctx.Context.env (Context.meta_term ctx meta)
   in
   let arguments =
     List.rev_map
-      (fun meta -> Core.EApp { Core.operand_raw = outer meta })
+      (fun meta -> Term.EApp { Term.operand_raw = outer meta })
       generalized
   in
   let rec go seen term =
-    let term = zonk ~quote:Core.quote_signature e ctx term in
+    let term = zonk ~quote:Eval.quote_signature e ctx term in
     match
       find_meta e
         (fun meta ->
-          Core.meta_birth core meta >= mark
+          Term.meta_birth core meta >= mark
           && (not (List.mem meta generalized))
           && (not (List.mem meta seen))
-          && not (Core.meta_frozen core meta))
+          && not (Term.meta_frozen core meta))
         term
     with
     | None -> term
@@ -320,26 +320,26 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
         let level = ctx.level + depth in
         let env =
           List.init depth (fun index ->
-              { Core.operand_raw = Core.VRigid (level - 1 - index, []) })
+              { Term.operand_raw = Term.VRigid (level - 1 - index, []) })
           @ ctx.env
         in
-        match Core.eval core env occurrence with
-        | Core.VFlex (found, spine) when Int.equal found meta -> (
-            let origin = Core.origin core in
-            Core.set_origin core (Core.meta_origin core meta);
-            let wider = Core.fresh_meta core in
-            if Core.default_level_arity core meta >= 0 then
-              Core.mark_default_level core wider
+        match Eval.eval core env occurrence with
+        | Term.VFlex (found, spine) when Int.equal found meta -> (
+            let origin = Term.origin core in
+            Term.set_origin core (Term.meta_origin core meta);
+            let wider = Term.fresh_meta core in
+            if Unify.default_level_arity core meta >= 0 then
+              Term.mark_default_level core wider
                 (List.length arguments + List.length spine);
-            Core.set_origin core origin;
-            let saved = Core.depth core in
+            Term.set_origin core origin;
+            let saved = Term.depth core in
             try
-              Core.equate core level
-                (Core.VFlex (meta, spine))
-                (Core.VFlex (wider, arguments @ spine));
+              Unify.equate core level
+                (Term.VFlex (meta, spine))
+                (Term.VFlex (wider, arguments @ spine));
               go (wider :: meta :: seen) term
-            with Core.Mismatch ->
-              Core.restore_depth core saved;
+            with Term.Mismatch ->
+              Term.restore_depth core saved;
               go (wider :: meta :: seen) term)
         | _ -> go (meta :: seen) term)
   in
@@ -392,9 +392,9 @@ let order_variables e ctx token variables =
       let seen = Array.make count (-1) in
       let already_ordered = ref true in
       let rec visit owner term =
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         match term with
-        | Core.Meta meta -> (
+        | Term.Meta meta -> (
             match Hashtbl.find_opt positions meta with
             | Some dependency when seen.(dependency) <> owner ->
                 seen.(dependency) <- owner;
@@ -402,18 +402,18 @@ let order_variables e ctx token variables =
                 users.(dependency) <- users.(dependency) + 1;
                 if dependency >= owner then already_ordered := false
             | _ -> ())
-        | Core.App (left, right) | Core.Pi (_, left, right) ->
+        | Term.App (left, right) | Term.Pi (_, left, right) ->
             visit owner left;
             visit owner right
-        | Core.Lam (_, body)
-        | Core.Proj (body, _, _)
-        | Core.Sort
-            (Core.Universe body | Core.Proposition body | Core.Strict body) ->
+        | Term.Lam (_, body)
+        | Term.Proj (body, _, _)
+        | Term.Sort
+            (Term.Universe body | Term.Proposition body | Term.Strict body) ->
             visit owner body
-        | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-        | Core.Sort
-            ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-            | Core.Interval_universe | Core.Level_universe | Core.Size_universe
+        | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+        | Term.Sort
+            ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+            | Term.Interval_universe | Term.Level_universe | Term.Size_universe
               ) ->
             ()
       in
@@ -432,14 +432,14 @@ let order_variables e ctx token variables =
         let remaining = ref count in
         let ordered = ref [] in
         while !size > 0 do
-          Core.tick e.core;
+          Term.tick e.core;
           decr size;
           let index = heap_pop ready !size in
           decr remaining;
           ordered := entries.(index) :: !ordered;
           List.iter
             (fun dependency ->
-              Core.tick e.core;
+              Term.tick e.core;
               users.(dependency) <- users.(dependency) - 1;
               if users.(dependency) = 0 then push dependency)
             dependencies.(index)
@@ -452,20 +452,20 @@ let order_variables e ctx token variables =
 let open_metas e term =
   let rec go found term =
     match term with
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         found
-    | Core.Meta meta ->
-        if Core.meta_solved e.Session.core meta || List.mem meta found then
+    | Term.Meta meta ->
+        if Term.meta_solved e.Session.core meta || List.mem meta found then
           found
         else meta :: found
-    | Core.App (left, right) | Core.Pi (_, left, right) ->
+    | Term.App (left, right) | Term.Pi (_, left, right) ->
         go (go found left) right
-    | Core.Lam (_, body)
-    | Core.Proj (body, _, _)
-    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+    | Term.Lam (_, body)
+    | Term.Proj (body, _, _)
+    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
       ->
         go found body
   in
@@ -490,20 +490,20 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
      over the context when a variable is solved; its type then must not
      mention those binders either. *)
   let rec mentions_inner inner depth = function
-    | Core.Var index -> index >= depth && index - depth < inner
-    | Core.Def _ | Core.Con _ | Core.Lit _ | Core.Meta _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var index -> index >= depth && index - depth < inner
+    | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         false
-    | Core.App (left, right) ->
+    | Term.App (left, right) ->
         mentions_inner inner depth left || mentions_inner inner depth right
-    | Core.Pi (_, domain, body) ->
+    | Term.Pi (_, domain, body) ->
         mentions_inner inner depth domain
         || mentions_inner inner (depth + 1) body
-    | Core.Lam (_, body) -> mentions_inner inner (depth + 1) body
-    | Core.Proj (body, _, _)
-    | Core.Sort (Core.Universe body | Core.Proposition body | Core.Strict body)
+    | Term.Lam (_, body) -> mentions_inner inner (depth + 1) body
+    | Term.Proj (body, _, _)
+    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
       ->
         mentions_inner inner depth body
   in
@@ -512,18 +512,18 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
      under [eq] and must follow the codomain out. Only restrict an
      actual level argument, never an arbitrary level expression. *)
   let restrict_sort type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VSort (Core.VUniverse value) -> (
-        match Core.force e.core value with
-        | Core.VFlex (level, _) when level >= g.mark ->
+    match Eval.force e.Session.core type_ with
+    | Term.VSort (Term.VUniverse value) -> (
+        match Eval.force e.core value with
+        | Term.VFlex (level, _) when level >= g.mark ->
             ignore
               (List.find_map
                  (fun obligation ->
-                   Core.tick e.core;
+                   Term.tick e.core;
                    match
-                     Core.force e.core obligation.Session.obligation_meta
+                     Eval.force e.core obligation.Session.obligation_meta
                    with
-                   | Core.VFlex (found, _) when found = level ->
+                   | Term.VFlex (found, _) when found = level ->
                        open_level e ctx g.mark obligation
                    | _ -> None)
                  e.obligations)
@@ -542,15 +542,15 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
     List.find_map
       (fun obligation ->
         let level = obligation.Session.obligation_ctx.level in
-        match Core.force e.core obligation.obligation_meta with
-        | Core.VFlex (found, spine)
+        match Eval.force e.core obligation.obligation_meta with
+        | Term.VFlex (found, spine)
           when Int.equal found meta && level >= ctx.Context.level
                && same_scope obligation.obligation_ctx spine ->
             if level > ctx.level then restrict_sort obligation.obligation_type;
             if
               not
                 (mentions_inner (level - ctx.level) 0
-                   (Core.quote e.core level obligation.obligation_type))
+                   (Eval.quote e.core level obligation.obligation_type))
             then Some obligation.obligation_type
             else None
         | _ -> None)
@@ -570,7 +570,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
             take parent count rest
         | Some type_ ->
             let name = parent ^ "." ^ string_of_int (count + 1) in
-            Core.keep_meta e.core meta;
+            Term.keep_meta e.core meta;
             Session.Ids.replace e.session.kept_types meta (ctx.level, type_);
             Session.Ids.replace e.session.meta_names meta name;
             g.created <- (meta, name, type_) :: g.created;
@@ -588,7 +588,7 @@ let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
   let created = g.Session.created in
   List.iter
     (fun (meta, name, _) ->
-      if Core.meta_solved e.Session.core meta then
+      if Term.meta_solved e.Session.core meta then
         inherit_dependencies e ctx g name
           (open_metas e (zonk e ctx (Context.meta_term ctx meta))))
     (List.rev g.created);

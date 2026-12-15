@@ -5,17 +5,17 @@ module Queries = Reflection_queries
 
 let rec run (r : Values.run) ctx computation continuations =
   let e = r.e in
-  Core.tick e.Session.core;
+  Term.tick e.Session.core;
   (* An instance can decide which TC operation to perform. Resolve only
      that blocker and only outside trials, where the instance term is
      retained for termination checking. *)
   let operation =
     if Option.is_none e.core.solution_trail then
       Heads.force_indexed_type e computation
-    else Core.force e.core computation
+    else Eval.force e.core computation
   in
   match operation with
-  | Core.VDef (id, spine) -> (
+  | Term.VDef (id, spine) -> (
       let operation = List.assoc_opt id r.operations in
       (if r.strict then
          match operation with
@@ -28,7 +28,7 @@ let rec run (r : Values.run) ctx computation continuations =
                "noConstraints outside unification and error handling");
       match (operation, Values.arguments r spine) with
       | Some "AGDATCMRETURN", [ _; _; value ] -> (
-          match Core.captured_operand e.core computation with
+          match Eval.captured_operand e.core computation with
           | Some operand ->
               proceed_result r ctx
                 (Declarations.With_operand (value, operand))
@@ -41,7 +41,7 @@ let rec run (r : Values.run) ctx computation continuations =
       | Some "AGDATCMUNIFY", [ left; right ] ->
           unify r ctx left right;
           if !(r.catching) > 0 then Declarations.wake_branch e;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMTYPEERROR", [ _; _; parts ] ->
           raise (Values.Failed (Declarations.message r ctx parts))
       | Some "AGDATCMCATCHERROR", [ _; _; first; handler ] ->
@@ -54,20 +54,20 @@ let rec run (r : Values.run) ctx computation continuations =
           let sort = lazy (Queries.sort_of r ctx type_) in
           let result =
             match Values.view r term with
-            | Core.VCon (id, _) when id = r.kit.meta && not normalising ->
+            | Term.VCon (id, _) when id = r.kit.meta && not normalising ->
                 (* [inferred] has checked that this is a hole from this run. *)
                 Values.withhold ~inferred_hole:true r ctx type_ sort
-            | Core.VCon (id, [ index; spine ])
+            | Term.VCon (id, [ index; spine ])
               when id = r.kit.var && (not normalising)
                    && e.parameter_domains <> [] && r.clause = None
                    && r.inserted = []
                    &&
-                   match Values.view r (Core.force_operand e.core spine) with
-                   | Core.VCon (nil, []) -> nil = r.kit.nil
+                   match Values.view r (Eval.force_operand e.core spine) with
+                   | Term.VCon (nil, []) -> nil = r.kit.nil
                    | _ -> false -> (
                 let domain =
                   let position =
-                    Values.natural r (Core.force_operand e.core index)
+                    Values.natural r (Eval.force_operand e.core index)
                   in
                   Option.bind (Values.variable r ctx position) (fun index ->
                       let cell = Context.drop index ctx.env in
@@ -87,7 +87,7 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
         when match (Values.view r term, Values.view r type_) with
-             | Core.VCon (t, []), Core.VCon (ty, []) ->
+             | Term.VCon (t, []), Term.VCon (ty, []) ->
                  t = r.kit.unknown && ty = r.kit.unknown
              | _ -> false ->
           (* The descriptor can live in Setω. Infer its type from use,
@@ -135,7 +135,7 @@ let rec run (r : Values.run) ctx computation continuations =
                  form before retaining it. Only expose it on request. *)
               let normal =
                 match value with
-                | Core.VLam _ ->
+                | Term.VLam _ ->
                     Quotation.reflect_normal_form e ctx r.kit value (lazy type_)
                 | _ -> None
               in
@@ -149,7 +149,7 @@ let rec run (r : Values.run) ctx computation continuations =
               Queries.quote_value r ctx ~normalising:true value (lazy type_)
             else
               match
-                Option.bind (Core.captured_operand e.core computation)
+                Option.bind (Eval.captured_operand e.core computation)
                   (fun operand ->
                     Quotation.reflect_operand
                       ~withhold:(fun v ty ->
@@ -168,7 +168,7 @@ let rec run (r : Values.run) ctx computation continuations =
           if has_syntax then
             proceed_result r ctx
               (Declarations.With_operand
-                 (value, { Core.env = ctx.Context.env; Core.body }))
+                 (value, { Term.env = ctx.Context.env; Term.body }))
               continuations
           else proceed r ctx value continuations
       | Some "AGDATCMGETTYPE", [ name_value ] ->
@@ -185,10 +185,10 @@ let rec run (r : Values.run) ctx computation continuations =
             (Queries.definition r ctx (Values.name r name_value))
             continuations
       | Some "AGDATCMEXTENDCONTEXT", [ _; _; text; argument; computation ] ->
-          let (binder : Core.binder), domain =
+          let (binder : Term.binder), domain =
             Queries.context_entry r ctx text argument
           in
-          let inner = Session.bind e ctx binder.Core.name binder domain in
+          let inner = Session.bind e ctx binder.Term.name binder domain in
           (* Agda normalises the result before checking for an escape. *)
           let value =
             Declarations.returned_value
@@ -197,7 +197,7 @@ let rec run (r : Values.run) ctx computation continuations =
           if Queries.mentions_level e value ctx.level then
             raise
               (Values.Failed
-                 ("Local variable '" ^ (binder : Core.binder).name
+                 ("Local variable '" ^ (binder : Term.binder).name
                 ^ "' escaping in result of extendContext"));
           proceed r ctx value continuations
       | Some "AGDATCMINCONTEXT", [ _; _; telescope; computation ] ->
@@ -205,15 +205,15 @@ let rec run (r : Values.run) ctx computation continuations =
             List.fold_left
               (fun inner entry ->
                 match Values.view r entry with
-                | Core.VCon (_, [ text; argument ]) ->
-                    let text = Core.force_operand r.e.Session.core text in
+                | Term.VCon (_, [ text; argument ]) ->
+                    let text = Eval.force_operand r.e.Session.core text in
                     let argument =
-                      Core.force_operand r.e.Session.core argument
+                      Eval.force_operand r.e.Session.core argument
                     in
-                    let (binder : Core.binder), domain =
+                    let (binder : Term.binder), domain =
                       Queries.context_entry r inner text argument
                     in
-                    Session.bind e inner binder.Core.name binder domain
+                    Session.bind e inner binder.Term.name binder domain
                 | value -> Values.non_canonical r ~value "telescope")
               r.origin
               (List.rev (Values.items r telescope))
@@ -225,11 +225,11 @@ let rec run (r : Values.run) ctx computation continuations =
           let excluded = Declarations.excluded_projections r options in
           if excluded = r.excluded then run r ctx computation continuations
           else
-            let depth = Core.depth e.core in
-            Core.enter e.core;
+            let depth = Term.depth e.core in
+            Term.enter e.core;
             let result =
               Fun.protect
-                ~finally:(fun () -> Core.restore_depth e.core depth)
+                ~finally:(fun () -> Term.restore_depth e.core depth)
                 (fun () ->
                   run { r with excluded } ctx computation Declarations.Done)
             in
@@ -237,21 +237,21 @@ let rec run (r : Values.run) ctx computation continuations =
       | Some "AGDATCMASKREDUCEDEFS", [] ->
           let names =
             match r.excluded with
-            | Values.No_exclusions -> Core.VCon (r.kit.nil, [])
+            | Values.No_exclusions -> Term.VCon (r.kit.nil, [])
             | Values.One_exclusion id ->
                 Session.eval e ctx
                   (Quotation.list r.kit
-                     [ Core.Lit (Core.Name (Core.Defined_name id)) ])
+                     [ Term.Lit (Term.Name (Term.Defined_name id)) ])
             | Values.Several_exclusions ->
                 Session.unsupported e r.token
                   "the order of multiple excluded projections"
           in
           proceed r ctx
-            (Core.VCon
+            (Term.VCon
                ( Declarations.sigma_pair r,
                  [
-                   { Core.operand_raw = names };
-                   { Core.operand_raw = Queries.bool_value r false };
+                   { Term.operand_raw = names };
+                   { Term.operand_raw = Queries.bool_value r false };
                  ] ))
             continuations
       | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; computation ] ->
@@ -284,30 +284,30 @@ let rec run (r : Values.run) ctx computation continuations =
              solutions stay live and catchTC keeps its own rollback point. *)
           if Lazy.is_val r.generation && (Lazy.force r.generation).dirty then
             raise Values.Commit_after_definition;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
           Declarations.debug_print r ctx key level parts;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMFRESHNAME", [ text ] ->
           let generation = Declarations.generating r "freshName" in
           let id = Declarations.reserve e (Values.text_of r text) in
           Hashtbl.replace generation.reserved id None;
-          proceed r ctx (Core.VLit (Core.Name (Core.Defined_name id)))
+          proceed r ctx (Term.VLit (Term.Name (Term.Defined_name id)))
             continuations
       | Some "AGDATCMDECLAREDEF", [ argument; type_ ] ->
           Declarations.declare_definition r ~postulate:false argument type_;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDECLAREPOSTULATE", [ argument; type_ ] ->
           Declarations.declare_definition r ~postulate:true argument type_;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDEFINEFUN", [ name_value; clauses ] ->
           Declarations.define_function r name_value (Values.items r clauses)
             continuations;
-          proceed r ctx (Core.VCon (r.unit, [])) continuations
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some _, _ ->
           Session.unsupported e r.token
             ("the TC operation "
-            ^ Values.short_name (Core.global e.core id).Core.name)
+            ^ Values.short_name (Term.global e.core id).Term.name)
       | None, _ -> Values.non_canonical r "type checking computation")
   | value -> Values.non_canonical r ~value "type checking computation"
 
@@ -320,7 +320,7 @@ and unconstrained (r : Values.run) ctx computation =
   let unsupported () =
     Session.unsupported e r.token "noConstraints with pending obligations"
   in
-  let outer = core.postponed and first = Core.meta_count core in
+  let outer = core.postponed and first = Term.meta_count core in
   let obligations = e.obligations
   and constructors = e.constructor_obligations
   and instances = e.instance_obligations
@@ -334,7 +334,7 @@ and unconstrained (r : Values.run) ctx computation =
         run { r with strict = true } ctx computation Declarations.Done
       in
       settle_new r obligations constructors;
-      if Option.is_some (Core.retry core) || core.postponed <> [] then
+      if Option.is_some (Unify.retry core) || core.postponed <> [] then
         unsupported ();
       if
         e.obligations != obligations
@@ -343,9 +343,9 @@ and unconstrained (r : Values.run) ctx computation =
         || !(e.size_constraints) != sizes
         || !(e.size_domain_checks) != domains
       then unsupported ();
-      for i = first to Core.meta_count core - 1 do
-        Core.tick core;
-        if not (Core.meta_solved core i) then unsupported ()
+      for i = first to Term.meta_count core - 1 do
+        Term.tick core;
+        if not (Term.meta_solved core i) then unsupported ()
       done;
       result)
 
@@ -353,14 +353,14 @@ and proceed (r : Values.run) ctx value = function
   | Declarations.Done | Declarations.Final_local _ ->
       Declarations.Evaluated value
   | Declarations.Then (next, rest) ->
-      run r ctx (Core.apply r.e.core next value) rest
+      run r ctx (Eval.apply r.e.core next value) rest
 
 and proceed_result (r : Values.run) ctx result continuations =
   match (result, continuations) with
   | Declarations.Evaluated value, _ -> proceed r ctx value continuations
   | Declarations.With_operand (value, operand), Declarations.Then (next, rest)
     ->
-      run r ctx (Core.apply_with_operand r.e.core next value operand) rest
+      run r ctx (Eval.apply_with_operand r.e.core next value operand) rest
   | Declarations.With_operand _, (Declarations.Done | Declarations.Final_local _)
     ->
       result
@@ -377,15 +377,15 @@ and context (r : Values.run) ctx =
   let pair = Declarations.sigma_pair r in
   let rec entries slot binders telescope env =
     match (binders, telescope, env) with
-    | ( (binder : Core.binder) :: binders,
-        (type_ : Core.term Lazy.t) :: telescope,
+    | ( (binder : Term.binder) :: binders,
+        (type_ : Term.term Lazy.t) :: telescope,
         value :: env ) -> (
-        let value = Core.force_operand r.e.Session.core value in
-        Core.tick e.core;
+        let value = Eval.force_operand r.e.Session.core value in
+        Term.tick e.core;
         let rest () = entries (slot - 1) binders telescope env in
         match value with
-        | Core.VRigid (found, []) when found = slot ->
-            let name = if binder.Core.name = "" then "_" else binder.name in
+        | Term.VRigid (found, []) when found = slot ->
+            let name = if binder.Term.name = "" then "_" else binder.name in
             let type_ = Lazy.force type_ in
             let inner = Context.truncate ctx slot in
             let sort = lazy (Queries.reflected_sort r inner type_) in
@@ -394,9 +394,9 @@ and context (r : Values.run) ctx =
             in
             Quotation.construct pair
               [
-                Core.Lit (Core.text name);
+                Term.Lit (Term.text name);
                 Quotation.arg r.kit binder
-                  (Core.quote e.core ctx.Context.level stand);
+                  (Eval.quote e.core ctx.Context.level stand);
               ]
             :: rest ()
         | _ -> rest ())
@@ -412,12 +412,12 @@ and unify (r : Values.run) ctx left right =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   let left, right =
-    match Core.force e.Session.core left with
-    | Core.VCon (id, _)
+    match Eval.force e.Session.core left with
+    | Term.VCon (id, _)
       when id = Lazy.force r.pattern_lambda
            &&
-           match Core.force e.core right with
-           | Core.VCon (tag, _) -> tag = r.kit.meta
+           match Eval.force e.core right with
+           | Term.VCon (tag, _) -> tag = r.kit.meta
            | _ -> false ->
         let right = Terms.unreflect r ctx right type_ in
         (Terms.unreflect r ctx left type_, right)
@@ -426,9 +426,9 @@ and unify (r : Values.run) ctx left right =
         (left, Terms.unreflect r ctx right type_)
   in
   (try
-     Core.equate e.core ctx.Context.level (Session.eval e ctx left)
+     Unify.equate e.core ctx.Context.level (Session.eval e ctx left)
        (Session.eval e ctx right)
-   with Core.Mismatch ->
+   with Term.Mismatch ->
      raise
        (Values.Failed
           (Session.show e ctx (Session.eval e ctx left)
@@ -439,8 +439,8 @@ and unify (r : Values.run) ctx left right =
 
 (* Keep the term that [unify] gave a hole, for [quoteTerm]. *)
 and remember (r : Values.run) ctx hole term =
-  match Core.spine_view [] hole with
-  | Core.Meta meta, _ -> (
+  match Term.spine_view [] hole with
+  | Term.Meta meta, _ -> (
       match Session.Generated.find_opt meta !(r.holes) with
       | Some (written, _, _) when written == hole ->
           r.e.unquoted <-
@@ -503,7 +503,7 @@ and catch (r : Values.run) ctx first handler =
     e.warnings <- warnings
   in
   match
-    Core.trial ~commit:true r.e.core (fun () ->
+    Unify.trial ~commit:true r.e.core (fun () ->
         e.core.postponed <- saved;
         incr r.catching;
         Fun.protect ~finally:(fun () -> decr r.catching) @@ fun () ->
@@ -519,23 +519,23 @@ and catch (r : Values.run) ctx first handler =
                   Session.unsupported e r.token
                     "catchTC across a changed constraint queue"
               | eq :: rest ->
-                  Core.tick e.core;
+                  Term.tick e.core;
                   recent (eq :: acc) rest
           in
           e.core.postponed <- recent [] e.core.postponed;
-          match Core.retry e.core with
-          | Some _ -> raise Core.Mismatch
+          match Unify.retry e.core with
+          | Some _ -> raise Term.Mismatch
           | None ->
               (* A bound such as [a = a ⊔ b] can be settled by a later
                  [unify]. Preserve the exact queue tail required by the
                  trial, then return the bounds to its caller on success. *)
-              let level_bound (p : Core.postponed) =
-                Core.tick e.core;
-                (not p.Core.guarded)
+              let level_bound (p : Term.postponed) =
+                Term.tick e.core;
+                (not p.Term.guarded)
                 &&
-                match (Core.force e.core p.left, Core.force e.core p.right) with
-                | Core.VLevel _, (Core.VFlex _ | Core.VRigid _ | Core.VLevel _)
-                | (Core.VFlex _ | Core.VRigid _), Core.VLevel _ ->
+                match (Eval.force e.core p.left, Eval.force e.core p.right) with
+                | Term.VLevel _, (Term.VFlex _ | Term.VRigid _ | Term.VLevel _)
+                | (Term.VFlex _ | Term.VRigid _), Term.VLevel _ ->
                     true
                 | _ -> false
               in
@@ -543,16 +543,16 @@ and catch (r : Values.run) ctx first handler =
                 pending := e.core.postponed;
                 e.core.postponed <- outer)
         with
-        | Values.Failed _ -> raise Core.Mismatch
+        | Values.Failed _ -> raise Term.Mismatch
         | Session.Error diagnostic when Declarations.recoverable diagnostic ->
-            raise Core.Mismatch)
+            raise Term.Mismatch)
   with
-  | Core.Fits ->
+  | Unify.Fits ->
       e.core.postponed <- !pending @ e.core.postponed;
       Option.get !result
-  | Core.Different ->
+  | Unify.Different ->
       restore ();
       run r ctx handler Declarations.Done
-  | Core.Waits ->
+  | Unify.Waits ->
       Session.unsupported r.e r.token
         "catchTC of a computation that leaves constraints"

@@ -15,8 +15,8 @@ let constructor_pattern e token uses =
   Session.note_constructors e token uses;
   Session.constructor_ids uses
 
-let matches_argument (binder : Core.binder) visibility argument =
-  binder.Core.visibility = visibility
+let matches_argument (binder : Term.binder) visibility argument =
+  binder.Term.visibility = visibility
   &&
   match argument with
   | None -> true
@@ -42,7 +42,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
       match Session.Generated.find_opt key e.Session.generated with
       | Some (Session.Generated_pattern pattern) -> pattern
       | Some (Session.Generated_term _) | None ->
-          raise (Core.Internal "a generated pattern outside its declaration"))
+          raise (Term.Internal "a generated pattern outside its declaration"))
   | Parse.Absurd -> Session.P_absurd expr.first
   | Parse.Dot inner -> Session.P_dot inner
   | Parse.As (name, inner) ->
@@ -78,12 +78,12 @@ let rec pattern_of e ctx (expr : Parse.expr) =
           let number = Operators.nat_literal e expr.first in
           if
             Lex.kind e.tokens expr.first = Lex.Negative
-            && not (Core.natural_zero number)
+            && not (Term.natural_zero number)
           then
             Session.fail e expr.first
               "negative literals cannot be used in patterns";
           match (Session.builtin e "ZERO", Session.builtin e "SUC", number) with
-          | Some zero, Some suc, Core.Nat number when number <= 256 ->
+          | Some zero, Some suc, Term.Nat number when number <= 256 ->
               let rec build count =
                 if count = 0 then Session.P_con ([ zero ], [], expr.first)
                 else
@@ -91,7 +91,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
                     ( [ suc ],
                       [
                         {
-                          Session.visibility = Core.Explicit;
+                          Session.visibility = Term.Explicit;
                           Session.argument = None;
                           Session.pattern = build (count - 1);
                           Session.origin = expr.first;
@@ -105,13 +105,13 @@ let rec pattern_of e ctx (expr : Parse.expr) =
           match Lex.literal e.tokens expr.first with
           | Error message -> Session.fail e expr.first message
           | Ok (Lex.Text bytes) ->
-              Session.P_literal (Core.text bytes, expr.first)
+              Session.P_literal (Term.text bytes, expr.first)
           | Ok (Lex.Scalar scalar) ->
               if scalar >= 0xd800 && scalar <= 0xdfff then
                 Session.fail e expr.first
                   "a character literal cannot be a surrogate";
-              Session.P_literal (Core.Character scalar, expr.first))
-      | _ -> raise (Core.Internal "unrecognized literal pattern"))
+              Session.P_literal (Term.Character scalar, expr.first))
+      | _ -> raise (Term.Internal "unrecognized literal pattern"))
   | Parse.Record_expr fields -> record_pattern e ctx expr fields
   | Parse.Equal _ -> Session.unsupported e expr.first "cubical face constraints"
   | _ -> Session.fail e expr.first "this is not a pattern"
@@ -129,11 +129,11 @@ and record_pattern e ctx (expr : Parse.expr) fields =
           Option.bind (Session.record_origin e id) (Session.datatype_of e)
         with
         | Some info ->
-            let constructor = info.Core.constructors.(0) in
+            let constructor = info.Term.constructors.(0) in
             if List.exists (Int.equal constructor) constructors then
               constructors
             else constructor :: constructors
-        | None -> raise (Core.Internal "record origin"))
+        | None -> raise (Term.Internal "record origin"))
       []
       (Heads.records_with_fields e fields)
   in
@@ -149,15 +149,15 @@ and record_pattern e ctx (expr : Parse.expr) fields =
           Array.iter
             (fun projection ->
               let name =
-                Core.short_name
-                  (Core.global e.Session.core projection).Core.name
+                Term.short_name
+                  (Term.global e.Session.core projection).Term.name
               in
               List.iter
                 (fun (token, _) ->
                   if Lex.matches e.Session.tokens token name then
                     Session.note_global e token projection)
                 fields)
-            info.Core.projections
+            info.Term.projections
       | None -> ())
   | _ -> ());
   List.iteri
@@ -177,7 +177,7 @@ and record_pattern e ctx (expr : Parse.expr) fields =
       List.map
         (fun (name, (value : Parse.expr)) ->
           {
-            Session.visibility = Core.Explicit;
+            Session.visibility = Term.Explicit;
             Session.argument = Some (Session.text e name);
             Session.pattern = pattern_of e ctx value;
             Session.origin = value.first;
@@ -271,7 +271,7 @@ and retry_operator e ctx atoms first message =
       operator_pattern e ctx name origin arguments []
   | _ -> Session.fail e first message
   | exception Mixfix.Resource_exhausted ->
-      raise (Core.Resource_exhausted Core.Steps)
+      raise (Term.Resource_exhausted Term.Steps)
 
 (* In [(x · y) a b] only x and y occupy the operator's holes. Trailing
    constructor arguments retain their written visibility and names. *)
@@ -281,7 +281,7 @@ and operator_pattern e ctx name origin arguments trailing =
       List.map
         (fun argument ->
           {
-            Session.visibility = Core.Explicit;
+            Session.visibility = Term.Explicit;
             Session.argument = None;
             Session.pattern = pattern_of_tree e ctx argument;
             Session.origin = Operators.tree_token e argument;
@@ -356,7 +356,7 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
   in
   let explicit () =
     {
-      Session.visibility = Core.Explicit;
+      Session.visibility = Term.Explicit;
       Session.argument = None;
       Session.pattern = pattern_of_tree e ctx tree;
       Session.origin = Operators.tree_token e tree;
@@ -366,7 +366,7 @@ and argument_pattern e ctx (tree : Parse.expr Mixfix.tree) =
   | Mixfix.Leaf atom -> (
       let #(modifier, form) = argument_form atom in
       match form with
-      | Parse.Braces inner -> hidden modifier Core.Implicit inner
-      | Parse.Double_braces inner -> hidden modifier Core.Instance inner
+      | Parse.Braces inner -> hidden modifier Term.Implicit inner
+      | Parse.Double_braces inner -> hidden modifier Term.Instance inner
       | _ -> explicit ())
   | _ -> explicit ()

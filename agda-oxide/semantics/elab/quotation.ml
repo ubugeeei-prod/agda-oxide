@@ -12,116 +12,116 @@ include Quotation_context
    their values and [types] their types where they are known. [expected] is
    the type of [term] where it is known; it gives the binders of lambdas. *)
 let rec reflect e kit level env types term expected =
-  Core.tick e.Session.core;
-  let head, arguments = Core.spine_view [] term in
+  Term.tick e.Session.core;
+  let head, arguments = Term.spine_view [] term in
   match head with
-  | Core.Var index ->
+  | Term.Var index ->
       construct kit.var
         [
-          Core.Lit (Core.Nat (agda_index e.Session.core level env index));
+          Term.Lit (Term.Nat (agda_index e.Session.core level env index));
           list kit
             (spine e kit level env types (List.nth types index) arguments);
         ]
-  | Core.Def id
+  | Term.Def id
     when Option.fold ~none:false
            ~some:(fun table -> Session.Ids.mem table id)
            e.quoted_patterns ->
       let patterns = Session.Ids.find (Option.get e.quoted_patterns) id in
       pattern_lambda e kit id arguments patterns
-  | Core.Def id when Session.Ids.mem e.session.fields id ->
+  | Term.Def id when Session.Ids.mem e.session.fields id ->
       let record, _ = Session.Ids.find e.session.fields id in
-      let parameters = (Core.datatype_info e.core record).Core.parameters in
+      let parameters = (Term.datatype_info e.core record).Term.parameters in
       defined e kit level env types id parameters
         (free_parameters e kit record)
         arguments
-  | Core.Def id ->
+  | Term.Def id ->
       (* Inside its module, a definition is applied to the module's
          parameters as variables of the context. *)
       let rec supplied index = function
-        | Core.Var found :: rest
+        | Term.Var found :: rest
           when index < free_parameters e kit id && found = level - 1 - index ->
             supplied (index + 1) rest
         | _ -> index
       in
       let free = supplied 0 arguments in
       defined e kit level env types id free free arguments
-  | Core.Con id ->
-      let datatype = (Core.constructor_info e.core id).Core.datatype in
-      let parameters = (Core.constructor_info e.core id).Core.parameters in
-      let type_ = (Core.global e.core id).Core.type_value in
+  | Term.Con id ->
+      let datatype = (Term.constructor_info e.core id).Term.datatype in
+      let parameters = (Term.constructor_info e.core id).Term.parameters in
+      let type_ = (Term.global e.core id).Term.type_value in
       let binders, type_ = skip e parameters type_ in
       let free = free_parameters e kit datatype in
       construct kit.con
         [
-          Core.Lit (Core.Name (Core.Defined_name id));
+          Term.Lit (Term.Name (Term.Defined_name id));
           list kit
             (List.filteri
                (fun index _ -> index >= free)
                (List.map
-                  (fun binder -> arg kit binder (Core.Con kit.unknown))
+                  (fun binder -> arg kit binder (Term.Con kit.unknown))
                   binders)
             @ spine e kit level env types (Some type_) arguments);
         ]
-  | Core.Proj (value, _, projection) ->
+  | Term.Proj (value, _, projection) ->
       (* A projection of a value leaves out the record's parameters, which
          the reflection leaves out too. *)
       let record, _ = Session.Ids.find e.session.fields projection in
-      let parameters = (Core.datatype_info e.core record).Core.parameters in
+      let parameters = (Term.datatype_info e.core record).Term.parameters in
       defined e kit level env types projection parameters
         (free_parameters e kit record)
-        (List.init parameters (fun _ -> Core.Con kit.unknown)
+        (List.init parameters (fun _ -> Term.Con kit.unknown)
         @ (value :: arguments))
-  | Core.Lam (binder, body) when arguments = [] ->
+  | Term.Lam (binder, body) when arguments = [] ->
       let domain, codomain =
-        match Option.map (Core.force e.core) expected with
-        | Some (Core.VPi (_, domain, closure)) ->
+        match Option.map (Eval.force e.core) expected with
+        | Some (Term.VPi (_, domain, closure)) ->
             ( Some domain,
-              Some (Core.instantiate e.core closure (Core.VRigid (level, [])))
+              Some (Eval.instantiate e.core closure (Term.VRigid (level, [])))
             )
         | _ -> (None, None)
       in
       construct kit.lam
         [
-          Core.Con
-            (match binder.Core.visibility with
-            | Core.Explicit -> kit.visible
-            | Core.Implicit -> kit.hidden
-            | Core.Instance -> kit.instance);
+          Term.Con
+            (match binder.Term.visibility with
+            | Term.Explicit -> kit.visible
+            | Term.Implicit -> kit.hidden
+            | Term.Instance -> kit.instance);
           abstraction kit binder
             (reflect e kit (level + 1)
-               ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+               ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
                (domain :: types) body codomain);
         ]
-  | Core.Pi (binder, domain, codomain) when arguments = [] ->
-      let domain_value = Core.eval e.core env domain in
+  | Term.Pi (binder, domain, codomain) when arguments = [] ->
+      let domain_value = Eval.eval e.core env domain in
       construct kit.pi
         [
           arg kit binder (reflect e kit level env types domain None);
           abstraction kit binder
             (reflect e kit (level + 1)
-               ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+               ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
                (Some domain_value :: types)
                codomain None);
         ]
-  | Core.Sort sort when arguments = [] ->
+  | Term.Sort sort when arguments = [] ->
       construct kit.sort [ reflect_sort e kit level env types sort ]
-  | Core.Lit literal when arguments = [] ->
+  | Term.Lit literal when arguments = [] ->
       let constructor =
         match literal with
-        | Core.Nat _ | Core.Wide_nat _ -> kit.literal_nat
-        | Core.Word _ -> kit.literal_word
-        | Core.Float _ -> kit.literal_float
-        | Core.Character _ -> kit.literal_char
-        | Core.Text _ -> kit.literal_string
-        | Core.Name _ -> kit.literal_name
-        | Core.Metavariable _ -> kit.literal_meta
+        | Term.Nat _ | Term.Wide_nat _ -> kit.literal_nat
+        | Term.Word _ -> kit.literal_word
+        | Term.Float _ -> kit.literal_float
+        | Term.Character _ -> kit.literal_char
+        | Term.Text _ -> kit.literal_string
+        | Term.Name _ -> kit.literal_name
+        | Term.Metavariable _ -> kit.literal_meta
       in
-      construct kit.lit [ construct constructor [ Core.Lit literal ] ]
+      construct kit.lit [ construct constructor [ Term.Lit literal ] ]
   | _ ->
       (* A redex: Agda's internal syntax never has one, so its reduct is
          reflected. *)
       reflect e kit level env types
-        (Core.quote e.core level (Core.eval e.core env term))
+        (Eval.quote e.core level (Eval.eval e.core env term))
         expected
 
 (* A closed pattern lambda with one argument. The source rows supply
@@ -132,25 +132,25 @@ and pattern_lambda e kit id arguments patterns =
     Session.unsupported e kit.token "quotation of this pattern lambda"
   in
   let need = need e kit.token in
-  let global = Core.global e.Session.core id in
+  let global = Term.global e.Session.core id in
   let binder, domain, tree =
     match (global.type_, global.definition, arguments) with
-    | ( Core.Pi (binder, domain, _),
-        Core.Function { tree = Some (Core.Bind tree); _ },
+    | ( Term.Pi (binder, domain, _),
+        Term.Function { tree = Some (Term.Bind tree); _ },
         [] ) ->
         (binder, domain, tree)
     | _ -> unsupported ()
   in
   let telescope name binder type_ =
-    let sigma = Core.datatype_info e.core (need "SIGMA") in
+    let sigma = Term.datatype_info e.core (need "SIGMA") in
     let type_ = reflect e kit 0 [] [] type_ None in
     list kit
       [
         construct sigma.constructors.(0)
-          [ Core.Lit (Core.text name); arg kit binder type_ ];
+          [ Term.Lit (Term.text name); arg kit binder type_ ];
       ]
   in
-  let zero = Core.Lit (Core.Nat 0) in
+  let zero = Term.Lit (Term.Nat 0) in
   let lhs pat = list kit [ arg kit binder pat ] in
   let clause = function
     | [ { Session.pattern = Session.P_absurd _; _ } ] when global.absurd_lambda
@@ -161,36 +161,36 @@ and pattern_lambda e kit id arguments patterns =
             lhs (construct (need "AGDAPATABSURD") [ zero ]);
           ]
     | [ { Session.pattern = Session.P_con ([ constructor ], fields, _); _ } ] ->
-        let info = Core.constructor_info e.core constructor in
-        let datatype = Core.datatype_info e.core info.datatype in
+        let info = Term.constructor_info e.core constructor in
+        let datatype = Term.datatype_info e.core info.datatype in
         if datatype.parameters <> 0 || datatype.indices <> 0 then unsupported ();
         let body =
           match tree with
-          | Core.Split { slot = 0; data; branches; _ } when data = info.datatype
+          | Term.Split { slot = 0; data; branches; _ } when data = info.datatype
             -> (
               match Iarray.get branches info.ordinal with
-              | Some (count, Core.Body body) when count = info.fields -> body
-              | Some (1, Core.Bound (Core.Var 0, Core.Body body))
+              | Some (count, Term.Body body) when count = info.fields -> body
+              | Some (1, Term.Bound (Term.Var 0, Term.Body body))
                 when info.fields = 1 ->
-                  substitute e.core [ Core.Var 0 ] body
+                  substitute e.core [ Term.Var 0 ] body
               | _ -> unsupported ())
           | _ -> unsupported ()
         in
         let tel, args, env, types =
-          match (fields, (Core.global e.core constructor).type_) with
-          | [], Core.Def _ -> (list kit [], list kit [], [], [])
+          match (fields, (Term.global e.core constructor).type_) with
+          | [], Term.Def _ -> (list kit [], list kit [], [], [])
           | ( [ { Session.pattern = Session.P_var (name, _); _ } ],
-              Core.Pi (field, ty, Core.Def _) ) ->
+              Term.Pi (field, ty, Term.Def _) ) ->
               ( telescope name field ty,
                 list kit
                   [ arg kit field (construct (need "AGDAPATVAR") [ zero ]) ],
-                [ { Core.operand_raw = Core.VRigid (0, []) } ],
-                [ Some (Core.eval e.core [] ty) ] )
+                [ { Term.operand_raw = Term.VRigid (0, []) } ],
+                [ Some (Eval.eval e.core [] ty) ] )
           | _ -> unsupported ()
         in
         let pattern =
           construct (need "AGDAPATCON")
-            [ Core.Lit (Core.Name (Core.Defined_name constructor)); args ]
+            [ Term.Lit (Term.Name (Term.Defined_name constructor)); args ]
         in
         let body =
           eta_contract e
@@ -206,7 +206,7 @@ and pattern_lambda e kit id arguments patterns =
 (* A definition with its first [parameters] arguments left out as
    [unknown], and the first [free] of those dropped. *)
 and defined e kit level env types id parameters free arguments =
-  let type_ = (Core.global e.Session.core id).Core.type_value in
+  let type_ = (Term.global e.Session.core id).Term.type_value in
   let arguments =
     List.mapi
       (fun index argument -> if index < parameters then None else Some argument)
@@ -214,7 +214,7 @@ and defined e kit level env types id parameters free arguments =
   in
   construct kit.def
     [
-      Core.Lit (Core.Name (Core.Defined_name id));
+      Term.Lit (Term.Name (Term.Defined_name id));
       list kit
         (List.filteri
            (fun index _ -> index >= free)
@@ -230,45 +230,45 @@ and spine_of e kit level env types type_ = function
   | [] -> []
   | argument :: rest ->
       let binder, domain, next =
-        match Option.map (Core.force e.Session.core) type_ with
-        | Some (Core.VPi (binder, domain, closure)) ->
+        match Option.map (Eval.force e.Session.core) type_ with
+        | Some (Term.VPi (binder, domain, closure)) ->
             let value =
               match argument with
-              | Some argument -> Core.eval e.core env argument
+              | Some argument -> Eval.eval e.core env argument
               | None -> left_out
             in
-            (binder, Some domain, Some (Core.instantiate e.core closure value))
-        | _ -> (Core.explicit "_", None, None)
+            (binder, Some domain, Some (Eval.instantiate e.core closure value))
+        | _ -> (Term.explicit "_", None, None)
       in
       let reflected =
         match argument with
         | Some argument -> reflect e kit level env types argument domain
-        | None -> Core.Con kit.unknown
+        | None -> Term.Con kit.unknown
       in
       arg kit binder reflected :: spine_of e kit level env types next rest
 
 (* A closed level is a number; any other is reflected as a term. Agda has no
    reflection of the strict and interval sorts. *)
 and reflect_sort e kit level env types = function
-  | Core.Universe term ->
+  | Term.Universe term ->
       leveled e kit level env types kit.sort_lit kit.sort_set term
-  | Core.Proposition term ->
+  | Term.Proposition term ->
       leveled e kit level env types kit.sort_prop_lit kit.sort_prop term
-  | Core.Omega number -> construct kit.sort_inf [ Core.Lit (Core.Nat number) ]
-  | _ -> Core.Con kit.sort_unknown
+  | Term.Omega number -> construct kit.sort_inf [ Term.Lit (Term.Nat number) ]
+  | _ -> Term.Con kit.sort_unknown
 
 and leveled e kit level env types closed open_ term =
-  match Core.force e.Session.core (Core.eval e.core env term) with
-  | Core.VLevel (number, []) -> construct closed [ Core.Lit (Core.Nat number) ]
+  match Eval.force e.Session.core (Eval.eval e.core env term) with
+  | Term.VLevel (number, []) -> construct closed [ Term.Lit (Term.Nat number) ]
   | _ -> construct open_ [ reflect e kit level env types term None ]
 
 (* The leading [count] binders of a constructor's type, its parameters, and
    the type of its fields below them. *)
 and skip e count type_ =
-  match Core.force e.Session.core type_ with
-  | Core.VPi (binder, _, closure) when count > 0 ->
+  match Eval.force e.Session.core type_ with
+  | Term.VPi (binder, _, closure) when count > 0 ->
       let binders, type_ =
-        skip e (count - 1) (Core.instantiate e.core closure left_out)
+        skip e (count - 1) (Eval.instantiate e.core closure left_out)
       in
       (binder :: binders, type_)
   | type_ -> ([], type_)
@@ -284,48 +284,48 @@ let quote_term e ctx token term type_ =
       (List.map Option.some ctx.types)
       term (Some type_)
   in
-  (reflected, Core.VDef (kit.term_type, []))
+  (reflected, Term.VDef (kit.term_type, []))
 
 let reflect_tc_term ?(operand = false) e ctx kit term type_ =
   let path_apply = Session.builtin e "PATHAPPLY" in
   let rec representable term =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match term with
-    | Core.Def id ->
-        id <> Core.erased && Some id <> path_apply
+    | Term.Def id ->
+        id <> Term.erased && Some id <> path_apply
         && not
              (String.starts_with ~prefix:"λ-"
-                (Core.short_name (Core.global e.core id).Core.name))
+                (Term.short_name (Term.global e.core id).Term.name))
     (* Agda 2.8.0 quotes a word literal with the constructor for naturals. *)
-    | Core.Meta _ | Core.Lit (Core.Word _) -> false
+    | Term.Meta _ | Term.Lit (Term.Word _) -> false
     (* The ordinary reflector reduces redexes. TC needs the checked
        application structure before evaluation can erase it. *)
-    | Core.Lam (_, body) -> representable body
-    | Core.App _ -> (
-        let head, arguments = Core.spine_view [] term in
+    | Term.Lam (_, body) -> representable body
+    | Term.App _ -> (
+        let head, arguments = Term.spine_view [] term in
         let visible =
           match head with
-          | Core.Def id when operand && Session.Ids.mem e.session.fields id ->
+          | Term.Def id when operand && Session.Ids.mem e.session.fields id ->
               let record, _ = Session.Ids.find e.session.fields id in
-              Context.drop (Core.datatype_info e.core record).Core.parameters
+              Context.drop (Term.datatype_info e.core record).Term.parameters
                 arguments
           | _ -> arguments
         in
         match head with
-        | Core.Lam _ | Core.Pi _ | Core.Lit _ | Core.Sort _ -> false
+        | Term.Lam _ | Term.Pi _ | Term.Lit _ | Term.Sort _ -> false
         | _ -> representable head && List.for_all representable visible)
-    | Core.Pi (_, head, argument) ->
+    | Term.Pi (_, head, argument) ->
         representable head && representable argument
-    | Core.Proj (record, _, projection) ->
+    | Term.Proj (record, _, projection) ->
         Session.Ids.mem e.session.fields projection && representable record
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         representable level
-    | Core.Var _ | Core.Con _ | Core.Lit _ | Core.Sort _ -> true
+    | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Sort _ -> true
   in
   if representable term then
     let expected =
-      match term with Core.Lam _ -> Some (Lazy.force type_) | _ -> None
+      match term with Term.Lam _ -> Some (Lazy.force type_) | _ -> None
     in
     Some
       (reflect e
@@ -342,63 +342,63 @@ let reflect_tc_term ?(operand = false) e ctx kit term type_ =
 let reflect_normal_form e ctx kit value type_ =
   let core = e.Session.core in
   let rec normal level value =
-    Core.enter core;
+    Term.enter core;
     let result =
-      match Core.force core value with
-      | Core.VLam (binder, closure) ->
-          let body = Core.instantiate core closure (Core.VRigid (level, [])) in
-          Core.Lam (binder, normal (level + 1) body)
-      | Core.VDef (id, spine) -> (
-          let global = Core.global core id in
+      match Eval.force core value with
+      | Term.VLam (binder, closure) ->
+          let body = Eval.instantiate core closure (Term.VRigid (level, [])) in
+          Term.Lam (binder, normal (level + 1) body)
+      | Term.VDef (id, spine) -> (
+          let global = Term.global core id in
           let expanded =
-            match global.Core.definition with
-            | Core.Function
+            match global.Term.definition with
+            | Term.Function
                 {
-                  Core.tree = Some (Core.Bind _ as tree);
-                  Core.builtin = None;
+                  Term.tree = Some (Term.Bind _ as tree);
+                  Term.builtin = None;
                   _;
                 }
-              when Core.rewrite_rules_for core id = [] ->
+              when Term.rewrite_rules_for core id = [] ->
                 supply level [] global.type_value tree (List.rev spine)
             | _ -> None
           in
           match expanded with
           | Some term -> term
-          | None -> Core.quote core level value)
-      | _ -> Core.quote core level value
+          | None -> Eval.quote core level value)
+      | _ -> Eval.quote core level value
     in
-    core.Core.depth <- core.depth - 1;
+    core.Term.depth <- core.depth - 1;
     result
   and supply level env type_ tree args =
-    Core.tick core;
+    Term.tick core;
     match (tree, args) with
-    | Core.Bind next, Core.EApp x :: rest -> (
-        match Core.force core type_ with
-        | Core.VPi (_, _, closure) ->
+    | Term.Bind next, Term.EApp x :: rest -> (
+        match Eval.force core type_ with
+        | Term.VPi (_, _, closure) ->
             supply level (x :: env)
-              (Core.instantiate core closure
-                 (Core.force_operand e.Session.core x))
+              (Eval.instantiate core closure
+                 (Eval.force_operand e.Session.core x))
               next rest
         | _ -> None)
-    | Core.Bind _, [] -> expand level env type_ tree
+    | Term.Bind _, [] -> expand level env type_ tree
     | _ -> None
   and expand level env type_ = function
-    | Core.Bind next -> (
-        Core.tick core;
-        match Core.force core type_ with
-        | Core.VPi (binder, _, closure) ->
-            Core.enter core;
-            let x = Core.VRigid (level, []) in
+    | Term.Bind next -> (
+        Term.tick core;
+        match Eval.force core type_ with
+        | Term.VPi (binder, _, closure) ->
+            Term.enter core;
+            let x = Term.VRigid (level, []) in
             let body =
               expand (level + 1)
-                ({ Core.operand_raw = x } :: env)
-                (Core.instantiate core closure x)
+                ({ Term.operand_raw = x } :: env)
+                (Eval.instantiate core closure x)
                 next
             in
             core.depth <- core.depth - 1;
-            Option.map (fun body -> Core.Lam (binder, body)) body
+            Option.map (fun body -> Term.Lam (binder, body)) body
         | _ -> None)
-    | Core.Body body -> Some (normal level (Core.eval core env body))
+    | Term.Body body -> Some (normal level (Eval.eval core env body))
     | _ -> None
   in
   reflect_tc_term e ctx kit (normal ctx.Context.level value) type_
@@ -412,43 +412,43 @@ let reflect_fields e (ctx : Context.t) kit token ~withhold ~domain source type_
   let core = e.Session.core in
   let exception Unavailable in
   let rec field source expected =
-    Core.tick core;
-    let depth = Core.depth core in
-    Core.enter core;
+    Term.tick core;
+    let depth = Term.depth core in
+    Term.enter core;
     let result =
-      match Core.spine_view [] source with
-      | Core.Con id, fields -> (
-          let info = Core.constructor_info core id in
-          match Core.force core expected with
-          | Core.VDef (datatype, spine)
-            when datatype = info.Core.datatype
+      match Term.spine_view [] source with
+      | Term.Con id, fields -> (
+          let info = Term.constructor_info core id in
+          match Eval.force core expected with
+          | Term.VDef (datatype, spine)
+            when datatype = info.Term.datatype
                  && List.compare_length_with fields info.fields = 0
                  && List.for_all
-                      (function Core.EApp _ -> true | Core.EProj _ -> false)
+                      (function Term.EApp _ -> true | Term.EProj _ -> false)
                       spine ->
               let free = free_parameters e kit datatype in
               let rec parameters index type_ values acc =
                 if index = info.parameters then arguments type_ fields acc
                 else
-                  match (Core.force core type_, values) with
-                  | Core.VPi (binder, _, next), value :: values ->
-                      Core.tick core;
+                  match (Eval.force core type_, values) with
+                  | Term.VPi (binder, _, next), value :: values ->
+                      Term.tick core;
                       let acc =
                         if index < free then acc
-                        else arg kit binder (Core.Con kit.unknown) :: acc
+                        else arg kit binder (Term.Con kit.unknown) :: acc
                       in
                       parameters (index + 1)
-                        (Core.instantiate core next value)
+                        (Eval.instantiate core next value)
                         values acc
                   | _ -> raise Unavailable
               in
               let args =
-                parameters 0 (Core.global core id).Core.type_value
+                parameters 0 (Term.global core id).Term.type_value
                   (Session.arguments_of_spine e spine)
                   []
               in
               construct kit.con
-                [ Core.Lit (Core.Name (Core.Defined_name id)); list kit args ]
+                [ Term.Lit (Term.Name (Term.Defined_name id)); list kit args ]
           | _ -> raise Unavailable)
       | _ -> (
           let result =
@@ -467,51 +467,51 @@ let reflect_fields e (ctx : Context.t) kit token ~withhold ~domain source type_
           in
           match result with
           | Some term -> term
-          | None -> withhold (Core.eval core ctx.env source) expected)
+          | None -> withhold (Eval.eval core ctx.env source) expected)
     in
-    Core.restore_depth core depth;
+    Term.restore_depth core depth;
     result
   and arguments type_ fields acc =
     match fields with
     | [] -> List.rev acc
     | term :: rest -> (
-        match Core.force core type_ with
-        | Core.VPi (binder, domain, next) when not binder.Core.irrelevant ->
+        match Eval.force core type_ with
+        | Term.VPi (binder, domain, next) when not binder.Term.irrelevant ->
             let body = field term domain in
-            let value = Core.eval core ctx.Context.env term in
+            let value = Eval.eval core ctx.Context.env term in
             arguments
-              (Core.instantiate core next value)
+              (Eval.instantiate core next value)
               rest
               (arg kit binder body :: acc)
         | _ -> raise Unavailable)
   in
-  match Core.spine_view [] source with
-  | Core.Con _, _ -> ( try Some (field source type_) with Unavailable -> None)
-  | Core.Def id, args
-    when domain && id <> Core.erased
+  match Term.spine_view [] source with
+  | Term.Con _, _ -> ( try Some (field source type_) with Unavailable -> None)
+  | Term.Def id, args
+    when domain && id <> Term.erased
          && free_parameters e kit id = 0
          && (not (Session.Ids.mem e.session.let_values id))
          && (not (Session.Ids.mem e.session.fields id))
          && (not
                (String.starts_with ~prefix:"λ-"
-                  (Core.short_name (Core.global core id).Core.name)))
+                  (Term.short_name (Term.global core id).Term.name)))
          && Some id <> Session.builtin e "PATHAPPLY" -> (
       (* Implicit arguments solved without syntax remain opaque. The
          checked domain still records the unreduced head and its spine. *)
       try
-        let args = arguments (Core.global core id).Core.type_value args [] in
+        let args = arguments (Term.global core id).Term.type_value args [] in
         Some
           (construct kit.def
-             [ Core.Lit (Core.Name (Core.Defined_name id)); list kit args ])
+             [ Term.Lit (Term.Name (Term.Defined_name id)); list kit args ])
       with Unavailable -> None)
   | _ -> None
 
 let reflect_operand ?(domain = false) ~withhold e ctx kit token
-    (operand : Core.closure) type_ =
+    (operand : Term.closure) type_ =
   let core = e.Session.core in
   let exception Unavailable in
   let rec cell index env =
-    Core.tick core;
+    Term.tick core;
     match env with
     | _ :: _ when index = 0 -> env
     | _ :: rest -> cell (index - 1) rest
@@ -520,7 +520,7 @@ let reflect_operand ?(domain = false) ~withhold e ctx kit token
   let rec lexical_index index wanted = function
     | [] -> None
     | _ :: rest as env ->
-        Core.tick core;
+        Term.tick core;
         if env == wanted then Some index
         else lexical_index (index + 1) wanted rest
   in
@@ -529,7 +529,7 @@ let reflect_operand ?(domain = false) ~withhold e ctx kit token
      target binders outside a substituted operand. *)
   let expand head arguments =
     match head with
-    | Core.Def id when Session.Ids.mem e.session.let_values id ->
+    | Term.Def id when Session.Ids.mem e.session.let_values id ->
         Some (let_body e token id arguments)
     | _ -> None
   in
@@ -538,19 +538,19 @@ let reflect_operand ?(domain = false) ~withhold e ctx kit token
       (fun bound index ->
         let binding = cell index env in
         match lexical_index 0 binding ctx.Context.env with
-        | Some index -> Core.var (offset + bound + index)
+        | Some index -> Term.var (offset + bound + index)
         | None -> (
-            match Core.captured_binding core binding with
+            match Eval.captured_binding core binding with
             | Some operand ->
-                rebase operand.Core.env (offset + bound) operand.body
+                rebase operand.Term.env (offset + bound) operand.body
             | None -> raise Unavailable))
       term
   in
-  let closed term = not (Core.free_in_prefix max_int term) in
-  let originally_closed = closed operand.Core.body in
-  let depth = Core.depth core in
+  let closed term = not (Term.free_in_prefix max_int term) in
+  let originally_closed = closed operand.Term.body in
+  let depth = Term.depth core in
   Fun.protect
-    ~finally:(fun () -> Core.restore_depth core depth)
+    ~finally:(fun () -> Term.restore_depth core depth)
     (fun () ->
       try
         let body =
@@ -590,9 +590,9 @@ let tactic_type e token =
   in
   let term_type = need "AGDATERM" and tc = need "AGDATCM" in
   let unit_type = need "UNIT" in
-  Core.Pi
-    ( Core.explicit "_",
-      Core.Def term_type,
-      Core.App
-        (Core.App (Core.Def tc, Core.Def Core.level_zero), Core.Def unit_type)
+  Term.Pi
+    ( Term.explicit "_",
+      Term.Def term_type,
+      Term.App
+        (Term.App (Term.Def tc, Term.Def Term.level_zero), Term.Def unit_type)
     )

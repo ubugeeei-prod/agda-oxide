@@ -276,7 +276,7 @@ data D : Bool → Set where
           ignore (Result.get_ok (check steps positive));
           assert_eq ~expected:Check.Resource
             (Result.get_error (check (steps - 1) positive)).kind)
-        Core.[ Reference; Cached; Native; Projection ]);
+        Term.[ Reference; Cached; Native; Projection ]);
   it "should substitute constructor lets while keeping mutual selectors opaque"
     (fun () ->
       let input body =
@@ -371,7 +371,7 @@ data D : Bool → Set where
             (cost <= 4 * steps short)
             "quadrupling let aliases should cost at most four times as much";
           boundary long cost)
-        Core.[ Reference; Cached; Native; Projection ]);
+        Term.[ Reference; Cached; Native; Projection ]);
   it "should retain a mutual selector's variance in a later nested use"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

@@ -5,7 +5,7 @@ let same_atom e (a : Parse.expr) (b : Parse.expr) =
   let rec tokens i =
     if i > a.last then true
     else (
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       String.equal (Session.text e i) (Session.text e (b.first + i - a.first))
       && tokens (i + 1))
   in
@@ -31,8 +31,8 @@ let branch_fields e ctx data clauses =
     | Session.P_con ([ id ], children, _)
       when (not (Session.Ids.mem seen id))
            && (not
-                 (Core.eta_record e.core
-                    (Session.constructor_of e id).Core.datatype))
+                 (Term.eta_record e.core
+                    (Session.constructor_of e id).Term.datatype))
            && List.for_all simple children ->
         Session.Ids.replace seen id ();
         true
@@ -45,16 +45,16 @@ let branch_fields e ctx data clauses =
         { Parse.rhs = Some { form = Raw_app (head :: _ :: _); _ }; _ },
         Patterns.Lhs_field (_, [ field ], _, []) )
       when field <> first -> (
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         match
           Option.map Session.alias_target (Session.named_entity e ctx head)
         with
         | Some (Session.Constructors uses) ->
             List.exists
               (fun use ->
-                Core.tick e.core;
+                Term.tick e.core;
                 (Session.constructor_of e use.Session.constructor)
-                  .Core.parameters > 0)
+                  .Term.parameters > 0)
               uses
         | _ -> false)
     | _ -> false
@@ -73,7 +73,7 @@ let branch_fields e ctx data clauses =
               [] ) )
         :: rest
         when field = fields.(index) && plain clause ->
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           (match Session.field_of e ctx atom with
           | Some (id, _) -> field = id
           | None -> false)
@@ -93,7 +93,7 @@ let branch_fields e ctx data clauses =
   in
   match Session.datatype_of e data with
   | Some info
-    when info.Core.record && info.eta && info.defined
+    when info.Term.record && info.eta && info.defined
          && not (Session.Ids.mem e.session.coinductive data) ->
       run info.projections
   | _ -> false
@@ -108,7 +108,7 @@ let mixed_branches e ctx clauses =
     match (left, right) with
     | Mixfix.Leaf a, Mixfix.Leaf b -> same_atom e a b
     | Mixfix.Operator (f, a, xs), Mixfix.Operator (g, b, ys) ->
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         String.equal f g
         && same (Mixfix.Leaf a) (Mixfix.Leaf b)
         && List.equal same xs ys
@@ -119,12 +119,12 @@ let mixed_branches e ctx clauses =
         let rec mentions i =
           i <= expr.last
           &&
-          (Core.tick e.core;
+          (Term.tick e.core;
            String.equal (Session.text e i) spelling || mentions (i + 1))
         in
         mentions expr.first
     | Mixfix.Operator (_, atom, args) ->
-        Core.tick e.core;
+        Term.tick e.core;
         mentions spelling (Mixfix.Leaf atom)
         || List.exists (mentions spelling) args
     | _ -> true
@@ -172,7 +172,7 @@ let mixed_branches e ctx clauses =
           let after =
             List.concat_map
               (fun (ids, atom, after) ->
-                Core.tick e.core;
+                Term.tick e.core;
                 let part = field args clause ids atom after in
                 List.map (fun pattern -> Mixfix.Leaf pattern) part.patterns)
               suffix
@@ -180,7 +180,7 @@ let mixed_branches e ctx clauses =
           Patterns.Lhs_field (root, ids, atom, after)
       | Patterns.Lhs_field
           ((Patterns.Lhs_field (_, _, _, []) as inner), ids, atom, after) ->
-          Core.tick e.core;
+          Term.tick e.core;
           collect ((ids, atom, after) :: suffix) inner
       | _ -> lhs
     in
@@ -200,14 +200,14 @@ let mixed_branches e ctx clauses =
     | _ -> None
   in
   let rec disjoint left right =
-    Core.tick e.core;
+    Term.tick e.core;
     match (left, right) with
     | a :: more, b :: rest when same a b -> disjoint more rest
     | a :: _, b :: _ -> (
         match (constructor a, constructor b) with
         | Some x, Some y when x <> y ->
-            (Session.constructor_of e x).Core.datatype
-            = (Session.constructor_of e y).Core.datatype
+            (Session.constructor_of e x).Term.datatype
+            = (Session.constructor_of e y).Term.datatype
         | _ -> false)
     | _ -> false
   in
@@ -234,7 +234,7 @@ let mixed_branches e ctx clauses =
   let absent name (clause : Parse.clause) =
     let unused (expr : Parse.expr) =
       let rec check i =
-        Core.tick e.core;
+        Term.tick e.core;
         i > expr.last
         || ((not (String.equal name (Session.text e i))) && check (i + 1))
       in
@@ -271,8 +271,8 @@ let mixed_branches e ctx clauses =
              &&
              match Patterns.pattern_of e ctx expr with
              | Session.P_con ([ id ], fields, _) ->
-                 Core.eta_record e.core
-                   (Session.constructor_of e id).Core.datatype
+                 Term.eta_record e.core
+                   (Session.constructor_of e id).Term.datatype
                  && List.for_all
                       (fun (arg : Session.arg_pattern) ->
                         match arg.pattern with
@@ -280,7 +280,7 @@ let mixed_branches e ctx clauses =
                         | _ -> false)
                       fields
              | _ -> false ->
-          Core.tick e.core;
+          Term.tick e.core;
           take (expr :: suffix) rest
       | Mixfix.Leaf ({ Parse.form = Ident | Underscore | Dot _; _ } as expr)
         :: rest
@@ -290,7 +290,7 @@ let mixed_branches e ctx clauses =
                  match Patterns.pattern_of e ctx expr with
                  | Session.P_var _ | Session.P_wild | Session.P_dot _ -> true
                  | _ -> false) ->
-          Core.tick e.core;
+          Term.tick e.core;
           take (expr :: suffix) rest
       | head :: _ as reversed
         when suffix <> [] && Option.is_some (constructor head) ->
@@ -300,7 +300,7 @@ let mixed_branches e ctx clauses =
           if
             List.for_all
               (fun (_, _, lhs) ->
-                Core.tick e.core;
+                Term.tick e.core;
                 match lhs with
                 | Patterns.Lhs_name (_, _, other) -> disjoint prefix other
                 | Patterns.Lhs_field _ -> true
@@ -322,7 +322,7 @@ let mixed_branches e ctx clauses =
           "a shadowed variable in a mixed projection clause"
     in
     let rec names pattern =
-      Core.tick e.core;
+      Term.tick e.core;
       match pattern with
       | Session.P_var (name, token) -> check name token
       | Session.P_as (name, token, nested) ->

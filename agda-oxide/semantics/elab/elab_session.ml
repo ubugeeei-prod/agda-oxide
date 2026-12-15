@@ -42,7 +42,7 @@ let add_set set_id scope =
   let set =
     Scope.entry (Session.Sort_name Session.Set_name) Mixfix.default_fixity
   in
-  Scope.add scope "Set" { set with quoted = [ Core.Defined_name set_id ] }
+  Scope.add scope "Set" { set with quoted = [ Term.Defined_name set_id ] }
 
 let primitive_module set_id =
   let add scope name entity fixity =
@@ -61,7 +61,7 @@ let primitive_module set_id =
   in
   let scope =
     add scope "Level"
-      (Session.global_entity Core.level_type 0 0)
+      (Session.global_entity Term.level_type 0 0)
       Mixfix.default_fixity
   in
   let scope =
@@ -70,40 +70,40 @@ let primitive_module set_id =
   in
   let scope =
     add scope "lzero"
-      (Session.global_entity Core.level_zero 0 0)
+      (Session.global_entity Term.level_zero 0 0)
       Mixfix.default_fixity
   in
   let scope =
     add scope "lsuc"
-      (Session.global_entity Core.level_suc 0 0)
+      (Session.global_entity Term.level_suc 0 0)
       Mixfix.default_fixity
   in
   add scope "_⊔_"
-    (Session.global_entity Core.level_max 0 0)
+    (Session.global_entity Term.level_max 0 0)
     { Mixfix.associativity = Mixfix.Left; level = 6.0 }
 
 (* The core reserves entries through [erased]. Set follows them before
    the first definition from a source file. *)
-let first_definition = Core.erased + 2
+let first_definition = Term.erased + 2
 
 let session ?eval_mode ?max_steps ?max_depth ?(safe = false)
     ?(rewriting = false) () =
-  let core = Core.create ?eval_mode ?max_steps ?max_depth () in
+  let core = Term.create ?eval_mode ?max_steps ?max_depth () in
   (* Agda's PrimitiveSort has a stable QName and a type even though
      ordinary sort applications elaborate directly to Sort. *)
   let set_id =
     let type_ =
-      Core.Sort
-        (Core.Universe
-           (Core.App (Core.Def Core.level_suc, Core.Def Core.level_zero)))
+      Term.Sort
+        (Term.Universe
+           (Term.App (Term.Def Term.level_suc, Term.Def Term.level_zero)))
     in
-    let set = Core.VSort (Core.VUniverse Core.zero_level) in
-    Core.add_global core ~name:"Agda.Primitive.Set" ~type_
-      ~type_value:(Core.VSort (Core.VUniverse (Operators.closed_level 1)))
-      (Core.Function
-         { Core.tree = None; Core.constant = Some set; Core.builtin = None })
+    let set = Term.VSort (Term.VUniverse Term.zero_level) in
+    Term.add_global core ~name:"Agda.Primitive.Set" ~type_
+      ~type_value:(Term.VSort (Term.VUniverse (Operators.closed_level 1)))
+      (Term.Function
+         { Term.tree = None; Term.constant = Some set; Term.builtin = None })
   in
-  assert (Core.global_count core = first_definition);
+  assert (Term.global_count core = first_definition);
   {
     Session.core;
     Session.set_id;
@@ -171,28 +171,28 @@ let debug_messages session = List.rev (fst session.Session.debug_trace)
 let goal_names goal = goal.Session.goal_ctx.names
 
 let goal_visibility goal =
-  match Core.force goal.Session.goal_core goal.goal_type with
-  | Core.VPi (binder, _, _) -> Some binder.Core.visibility
+  match Eval.force goal.Session.goal_core goal.goal_type with
+  | Term.VPi (binder, _, _) -> Some binder.Term.visibility
   | _ -> None
 
 let goal_accepts goal index =
   index >= 0
   && index < goal.Session.goal_ctx.level
-  && Core.convertible goal.goal_core goal.goal_ctx.level
+  && Unify.convertible goal.goal_core goal.goal_ctx.level
        (List.nth goal.goal_ctx.types index)
        goal.goal_type
 
 let goal_enter goal name =
-  match Core.force goal.Session.goal_core goal.goal_type with
-  | Core.VPi (binder, domain, closure) ->
+  match Eval.force goal.Session.goal_core goal.goal_type with
+  | Term.VPi (binder, domain, closure) ->
       let ctx = goal.goal_ctx in
       {
         goal with
         Session.goal_ctx =
-          Context.bind goal.goal_core ctx name { binder with Core.name } domain;
+          Context.bind goal.goal_core ctx name { binder with Term.name } domain;
         Session.goal_type =
-          Core.instantiate goal.goal_core closure
-            (Core.VRigid (ctx.Context.level, []));
+          Eval.instantiate goal.goal_core closure
+            (Term.VRigid (ctx.Context.level, []));
       }
   | _ -> invalid_arg "Elab.goal_enter: the goal is not a function type"
 
@@ -200,12 +200,12 @@ let core (session : session) = session.Session.core
 
 (* A definition with what it withholds outside its scope. *)
 let withheld_definition (session : session) id =
-  let global = Core.global session.Session.core id in
-  match (global.Core.definition, Session.Ids.find_opt session.seals id) with
-  | Core.Function fn, Some seal when global.sealed ->
-      Core.Function { fn with Core.tree = seal.Session.withheld }
-  | Core.Datatype info, Some seal when global.sealed ->
-      Core.Datatype { info with Core.eta = seal.Session.eta }
+  let global = Term.global session.Session.core id in
+  match (global.Term.definition, Session.Ids.find_opt session.seals id) with
+  | Term.Function fn, Some seal when global.sealed ->
+      Term.Function { fn with Term.tree = seal.Session.withheld }
+  | Term.Datatype info, Some seal when global.sealed ->
+      Term.Datatype { info with Term.eta = seal.Session.eta }
   | definition, _ -> definition
 
 module Import_snapshot : sig @@ portable
@@ -242,7 +242,7 @@ end = struct
 
   let fork (state : session) ~fuel =
     {
-      Session.core = Core.fork state.Session.core ~fuel;
+      Session.core = Term.fork state.Session.core ~fuel;
       Session.default_options = state.default_options;
       Session.primitives = state.primitives;
       Session.set_id = state.set_id;
@@ -300,7 +300,7 @@ end = struct
     }
 
   let capture_with ?(min_steps = 1_024) (session : session) ~max_steps capture =
-    let steps = max_steps - Core.remaining_steps session.Session.core in
+    let steps = max_steps - Term.remaining_steps session.Session.core in
     if
       session.core.depth <> 0
       || session.core.postponed <> []
@@ -337,9 +337,9 @@ end = struct
         Session.core =
           {
             state.core with
-            Core.evaluation =
-              Core.fresh_evaluation_cache state.Session.core.evaluation;
-            Core.scope = Core.evaluation_scope ();
+            Term.evaluation =
+              Term.fresh_evaluation_cache state.Session.core.evaluation;
+            Term.scope = Term.evaluation_scope ();
           };
       }
     in
@@ -368,7 +368,7 @@ end = struct
   let capture_serial session ~max_steps ~allow_large =
     capture_with session ~max_steps (fun state steps ->
         let entries =
-          Core.global_count state.Session.core + Core.meta_count state.core
+          Term.global_count state.Session.core + Term.meta_count state.core
         in
         let large = steps > 65_536 || entries > 4_096 in
         let fits =
@@ -379,7 +379,7 @@ end = struct
         else Encoded (encoded state steps))
 
   let entries (state : session) =
-    Core.global_count state.Session.core + Core.meta_count state.core
+    Term.global_count state.Session.core + Term.meta_count state.core
 
   (* [capture_with] keeps [Failure] and allocation failures from escaping;
      a state that cannot be shared yet is refused rather than encoded. *)

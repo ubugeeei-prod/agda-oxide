@@ -20,13 +20,13 @@ let notations_of e ctx part =
         Array.exists (String.equal part) notation.parts
       in
       let incompatible (notation : Mixfix.notation) (other : Mixfix.notation) =
-        Core.tick e.core;
+        Term.tick e.core;
         String.equal notation.name other.name && notation.fixity <> other.fixity
       in
       let rec field candidate telescope = function
         | [] -> Mixfix.notation candidate Mixfix.default_fixity
         | (anchor, (notation : Mixfix.notation)) :: rest ->
-            Core.tick e.core;
+            Term.tick e.core;
             if anchor == telescope && String.equal candidate notation.name then
               if List.exists (incompatible notation) scoped then
                 Mixfix.notation notation.name Scope.conflicting
@@ -36,13 +36,13 @@ let notations_of e ctx part =
       let rec named name = function
         | [] -> false
         | (notation : Mixfix.notation) :: rest ->
-            Core.tick e.core;
+            Term.tick e.core;
             String.equal name notation.name || named name rest
       in
       let rec visible found names telescope =
         match (names, telescope) with
         | name :: names, _ :: tail ->
-            Core.tick e.core;
+            Term.tick e.core;
             if String.contains name '_' && not (named name found) then
               match field name telescope fixed with
               | Some notation when mentions notation ->
@@ -50,7 +50,7 @@ let notations_of e ctx part =
               | _ -> visible found names tail
             else visible found names tail
         | [], [] -> found
-        | _ -> raise (Core.Internal "operator telescope")
+        | _ -> raise (Term.Internal "operator telescope")
       in
       let locals = visible [] ctx.names ctx.telescope in
       let scoped =
@@ -185,7 +185,7 @@ let section_first_hole level name origin holes arguments =
         | rest -> Mixfix.Section_holes (name, origin, rest, arguments)
       in
       rest
-  | [] -> raise (Core.Internal "a section without open holes")
+  | [] -> raise (Term.Internal "a section without open holes")
 
 let qualified_operator (expr : Parse.expr) =
   expr.first <> expr.last && match expr.form with Ident -> true | _ -> false
@@ -196,7 +196,7 @@ let operator_scope e origin =
 
 let constructor_notations e scope =
   List.filter (fun (notation : Mixfix.notation) ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       match Scope.find scope notation.name with
       | Some entry -> (
           match Session.alias_target entry.entity with
@@ -221,7 +221,7 @@ let add_tails e tails candidates =
     (fun tails (notation : Mixfix.notation) ->
       let mutable found = tails in
       for part = 1 to Array.length notation.parts - 1 do
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         found <- Session.Spellings.add notation.parts.(part) found
       done;
       found)
@@ -259,7 +259,7 @@ let (qualified_tails @ portable) ?(constructors = false) e
 let infix_pair e entry =
   List.find_opt
     (fun pair ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       pair.Session.combined == entry)
     e.infix_pairs
 
@@ -400,7 +400,7 @@ let (readings @ portable) ?(tails = Session.Spellings.of_list [])
   match List.filter (dual ~constructors ~tails e ctx) atoms with
   | [] -> []
   | duals when constructors && List.length duals > 4 ->
-      raise (Core.Resource_exhausted Core.Steps)
+      raise (Term.Resource_exhausted Term.Steps)
   | duals when List.length duals > 4 ->
       Session.fail e (List.hd duals).first
         "too many names here are also parts of operators"
@@ -458,8 +458,8 @@ let syntax_binds e ctx atom tree =
     | _ -> false
   in
   let rec visit tree =
-    Core.tick e.Session.core;
-    Core.enter e.core;
+    Term.tick e.Session.core;
+    Term.enter e.core;
     let found =
       match tree with
       | Mixfix.Operator (name, origin, arguments) ->
@@ -472,7 +472,7 @@ let syntax_binds e ctx atom tree =
           List.exists visit arguments
       | Mixfix.Leaf _ | Mixfix.Section_operand _ -> false
     in
-    Core.restore_depth e.core (Core.depth e.core - 1);
+    Term.restore_depth e.core (Term.depth e.core - 1);
     found
   in
   visit tree
@@ -567,7 +567,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
         | Mixfix.Part (_, _, candidates) ->
             List.exists
               (fun (notation : Mixfix.notation) ->
-                Core.tick e.core;
+                Term.tick e.core;
                 Array.length notation.parts > 1)
               candidates
         | _ -> false

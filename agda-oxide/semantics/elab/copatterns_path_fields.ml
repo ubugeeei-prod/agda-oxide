@@ -24,7 +24,7 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
     | [] -> false
     | arg :: rest when remaining > 0 ->
         variable arg
-        && arg.Session.visibility = Core.Explicit
+        && arg.Session.visibility = Term.Explicit
         && split (remaining - 1) rest
     | args ->
         List.exists
@@ -42,7 +42,7 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
       when not (Session.Ids.mem e.Session.session.coinductive face.record) ->
         let prefix = face.outer.level - outer in
         List.for_all
-          (fun (binder : Core.binder) -> binder.Core.visibility = Core.Explicit)
+          (fun (binder : Term.binder) -> binder.Term.visibility = Term.Explicit)
           (Context.take prefix face.outer.binders)
         && List.for_all
              (fun (node : Session.node) ->
@@ -53,7 +53,7 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
   in
   if by_clause then
     let project value =
-      Core.project e.core value part.index face.info.projections.(part.index)
+      Eval.project e.core value part.index face.info.projections.(part.index)
     in
     [
       {
@@ -72,29 +72,29 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
    slots separately from arguments, since aliases and fields add slots. *)
 let field_split e auxiliary before data =
   let rec walk count size last tree =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match tree with
-    | Core.Bind rest when count <= before ->
+    | Term.Bind rest when count <= before ->
         walk (count + 1) (size + 1) size rest
-    | Core.Bound (Core.Var _, rest) -> walk count (size + 1) last rest
-    | Core.Split { slot; data = owner; branches; index_refinements = None }
+    | Term.Bound (Term.Var _, rest) -> walk count (size + 1) last rest
+    | Term.Split { slot; data = owner; branches; index_refinements = None }
       when owner = data && count = before + 1 && slot = last ->
         Some branches
-    | Core.Split { data; branches; index_refinements = None; _ }
-      when Core.eta_record e.core data && Iarray.length branches = 1 -> (
+    | Term.Split { data; branches; index_refinements = None; _ }
+      when Term.eta_record e.core data && Iarray.length branches = 1 -> (
         match Iarray.get branches 0 with
         | Some (fields, rest) -> walk count (size + fields) last rest
         | None -> None)
     | _ -> None
   in
-  match (Core.global e.core auxiliary).Core.definition with
-  | Core.Function { Core.tree = Some tree; _ } -> walk 0 0 (-1) tree
+  match (Term.global e.core auxiliary).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> walk 0 0 (-1) tree
   | _ -> None
 
 let covers_naturals e data branches =
   let covers id fields =
-    let info = Core.constructor_info e.Session.core id in
-    info.Core.datatype = data
+    let info = Term.constructor_info e.Session.core id in
+    info.Term.datatype = data
     &&
     match Iarray.get branches info.ordinal with
     | Some (n, _) -> n = fields
@@ -109,19 +109,19 @@ let covers_naturals e data branches =
    eta, recursively. Upstream's coverage checker finds such a split for a
    field that no clause defines. [size] is the number of bound variables. *)
 let rec refutation e size slot type_ =
-  Core.tick e.Session.core;
-  match Core.force e.core type_ with
-  | Core.VDef (data, spine) -> (
+  Term.tick e.Session.core;
+  match Eval.force e.core type_ with
+  | Term.VDef (data, spine) -> (
       match Session.datatype_of e data with
       | Some
           {
-            Core.record = false;
-            Core.defined = true;
-            Core.constructors = [||];
+            Term.record = false;
+            Term.defined = true;
+            Term.constructors = [||];
             _;
           } ->
           Some
-            (Core.Split
+            (Term.Split
                {
                  slot;
                  data;
@@ -129,29 +129,29 @@ let rec refutation e size slot type_ =
                  index_refinements = None;
                })
       | Some
-          ({ Core.record = true; Core.eta = true; Core.defined = true; _ } as
+          ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
            info)
-        when Array.length info.Core.constructors = 1 ->
+        when Array.length info.Term.constructors = 1 ->
           let constructor = info.constructors.(0) in
-          let count = (Session.constructor_of e constructor).Core.fields in
+          let count = (Session.constructor_of e constructor).Term.fields in
           let rec fields position type_ =
             if position = count then None
             else
-              match Core.force e.core type_ with
-              | Core.VPi (_, domain, closure) -> (
+              match Eval.force e.core type_ with
+              | Term.VPi (_, domain, closure) -> (
                   match
                     refutation e (size + count) (size + position) domain
                   with
                   | Some _ as found -> found
                   | None ->
                       fields (position + 1)
-                        (Core.instantiate e.core closure
-                           (Core.VRigid (size + position, []))))
+                        (Eval.instantiate e.core closure
+                           (Term.VRigid (size + position, []))))
               | _ -> None
           in
           Option.map
             (fun subtree ->
-              Core.Split
+              Term.Split
                 {
                   slot;
                   data;
@@ -160,7 +160,7 @@ let rec refutation e size slot type_ =
                 })
             (fields 0
                (List.fold_left (Session.instantiate_pi e)
-                  (Core.global e.core constructor).Core.type_value
+                  (Term.global e.core constructor).Term.type_value
                   (Context.take info.parameters
                      (Session.arguments_of_spine e spine))))
       | _ -> None)
@@ -170,34 +170,34 @@ let rec refutation e size slot type_ =
    Only replay a direct split on an argument of that telescope. *)
 let outer_natural ?(complete = false) e (ctx : Session.ctx) before auxiliary =
   let rec walk count = function
-    | Core.Bind tree when count < before ->
-        Core.tick e.Session.core;
+    | Term.Bind tree when count < before ->
+        Term.tick e.Session.core;
         walk (count + 1) tree
-    | Core.Split { slot; data; branches; index_refinements = None }
+    | Term.Split { slot; data; branches; index_refinements = None }
       when slot < count
            && Context.slot_bound ctx slot
-           && (not (Context.slot_binder ctx slot).Core.irrelevant)
+           && (not (Context.slot_binder ctx slot).Term.irrelevant)
            && Session.builtin e "NATURAL" = Some data
            && ((not complete) || covers_naturals e data branches) -> (
-        match Core.force e.core (Context.slot_type ctx slot) with
-        | Core.VDef (id, []) when id = data -> Some slot
+        match Eval.force e.core (Context.slot_type ctx slot) with
+        | Term.VDef (id, []) when id = data -> Some slot
         | _ -> None)
     | _ -> None
   in
-  match (Core.global e.core auxiliary).Core.definition with
-  | Core.Function { Core.tree = Some tree; _ } when e.core.nat_suc >= 0 ->
+  match (Term.global e.core auxiliary).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } when e.core.nat_suc >= 0 ->
       walk 0 tree
   | _ -> None
 
 let refine_natural e (ctx : Session.ctx) slot (check @ local) =
-  check (Session.refine e ctx ~flexible:slot slot (Core.VLit (Core.Nat 0)));
+  check (Session.refine e ctx ~flexible:slot slot (Term.VLit (Term.Nat 0)));
   let scope =
-    Session.bind e ctx "" (Core.explicit "") (Context.slot_type ctx slot)
+    Session.bind e ctx "" (Term.explicit "") (Context.slot_type ctx slot)
   in
   let successor =
-    Core.VCon
+    Term.VCon
       ( e.Session.core.nat_suc,
-        [ { Core.operand_raw = Core.VRigid (ctx.Context.level, []) } ] )
+        [ { Term.operand_raw = Term.VRigid (ctx.Context.level, []) } ] )
   in
   check (Session.refine e scope ~flexible:slot slot successor)
 
@@ -224,19 +224,19 @@ let check_boundary e head
     | Some (id, fields) when id = record -> Some fields
     | _ -> (
         let rec leaf = function
-          | Core.Bind tree -> leaf tree
-          | Core.Copattern { record = id; fields } when id = record ->
+          | Term.Bind tree -> leaf tree
+          | Term.Copattern { record = id; fields } when id = record ->
               Some (Iarray.to_array fields)
           | _ -> None
         in
-        match (Core.global e.core auxiliary).Core.definition with
-        | Core.Function { Core.tree = Some tree; _ } -> leaf tree
+        match (Term.global e.core auxiliary).Term.definition with
+        | Term.Function { Term.tree = Some tree; _ } -> leaf tree
         | _ -> None)
   in
   let check (name, expected) =
     let point =
       match Session.builtin e name with
-      | Some id -> Core.VDef (id, [])
+      | Some id -> Term.VDef (id, [])
       | None -> Session.fail e head ("a path needs the " ^ name ^ " builtin")
     in
     (* Check a whole face, leaving later arguments and intervals generic.
@@ -244,114 +244,114 @@ let check_boundary e head
     let rec face (ctx : Session.ctx) env result expected remaining =
       if remaining = 0 then (ctx, env, result, expected)
       else
-        let fresh = Core.VRigid (ctx.Context.level, []) in
-        Core.tick e.core;
+        let fresh = Term.VRigid (ctx.Context.level, []) in
+        Term.tick e.core;
         let advance binder domain target =
           face
             (Session.bind e ctx "" binder domain)
-            ({ Core.operand_raw = fresh } :: env)
+            ({ Term.operand_raw = fresh } :: env)
             target
-            (Core.apply e.core expected fresh)
+            (Eval.apply e.core expected fresh)
             (remaining - 1)
         in
-        match Core.force e.core result with
-        | Core.VPi (binder, domain, closure) ->
-            advance binder domain (Core.instantiate e.core closure fresh)
+        match Eval.force e.core result with
+        | Term.VPi (binder, domain, closure) ->
+            advance binder domain (Eval.instantiate e.core closure fresh)
         | result -> (
             match Session.path_type e result with
             | None ->
                 Session.unsupported e head
                   "a varying path head at a record boundary"
             | Some (_, family, _, _) ->
-                advance (Core.explicit "")
+                advance (Term.explicit "")
                   (Session.interval_type e head)
-                  (Core.apply e.core family fresh))
+                  (Eval.apply e.core family fresh))
     in
     let ctx, env, result, expected =
       face ctx
-        ({ Core.operand_raw = point } :: ctx.Context.env)
-        (Core.apply e.core family point)
+        ({ Term.operand_raw = point } :: ctx.Context.env)
+        (Eval.apply e.core family point)
         expected later
     in
-    let actual = Core.eval e.core env body in
+    let actual = Eval.eval e.core env body in
     let parameters =
-      match Core.force e.core result with
-      | Core.VDef (id, spine) when id = record ->
-          Context.take info.Core.parameters (Session.arguments_of_spine e spine)
+      match Eval.force e.core result with
+      | Term.VDef (id, spine) when id = record ->
+          Context.take info.Term.parameters (Session.arguments_of_spine e spine)
       | _ ->
           Session.unsupported e head "a varying record head at a path endpoint"
     in
-    let rec compare (info : Core.datatype) auxiliaries parameters actual
+    let rec compare (info : Term.datatype) auxiliaries parameters actual
         expected =
       let telescope =
         ref
           (List.fold_left (Session.instantiate_pi e)
-             (Core.global e.core info.Core.constructors.(0)).Core.type_value
+             (Term.global e.core info.Term.constructors.(0)).Term.type_value
              parameters)
       in
       Array.iteri
         (fun index projection ->
-          Core.tick e.core;
-          let field = Core.project e.core actual index projection in
+          Term.tick e.core;
+          let field = Eval.project e.core actual index projection in
           let domain =
-            match Core.force e.core !telescope with
-            | Core.VPi (_, domain, _) -> domain
-            | _ -> raise (Core.Internal "record constructor telescope")
+            match Eval.force e.core !telescope with
+            | Term.VPi (_, domain, _) -> domain
+            | _ -> raise (Term.Internal "record constructor telescope")
           in
           telescope := Session.instantiate_pi e !telescope field;
           let rec checked = function
             | [] -> false
             | helper :: rest ->
-                Core.tick e.core;
+                Term.tick e.core;
                 helper = auxiliaries.(index) || checked rest
           in
-          if not (Core.irrelevant_field info index || checked by_clause) then (
-            let target = Core.project e.core expected index projection in
-            Core.set_origin e.core head;
+          if not (Term.irrelevant_field info index || checked by_clause) then (
+            let target = Eval.project e.core expected index projection in
+            Term.set_origin e.core head;
             let typed () =
-              Core.equate_argument e.core
+              Unify.equate_argument e.core
                 ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
                 ctx.Context.level domain field target [@nontail]
             in
             try
               match Session.path_type e domain with
               | None -> (
-                  match Core.force e.core domain with
-                  | Core.VDef (data, spine) -> (
+                  match Eval.force e.core domain with
+                  | Term.VDef (data, spine) -> (
                       match Session.datatype_of e data with
-                      | Some ({ Core.record = true; _ } as child) -> (
+                      | Some ({ Term.record = true; _ } as child) -> (
                           match nested auxiliaries.(index) data with
                           | Some helpers ->
-                              let depth = Core.depth e.core in
-                              Core.enter e.core;
+                              let depth = Term.depth e.core in
+                              Term.enter e.core;
                               let parameters =
-                                Context.take child.Core.parameters
+                                Context.take child.Term.parameters
                                   (Session.arguments_of_spine e spine)
                               in
                               compare child helpers parameters field target;
-                              Core.restore_depth e.core depth
-                          | None -> Core.equate e.core ctx.level field target)
+                              Term.restore_depth e.core depth
+                          | None -> Unify.equate e.core ctx.level field target)
                       | _ -> (
-                          match (Core.global e.core data).Core.definition with
-                          | Core.Primitive (Core.Kan (Core.Glue_type _, _)) ->
+                          match (Term.global e.core data).Term.definition with
+                          | Term.Primitive (Term.Kan (Term.Glue_type _, _)) ->
                               (* Compare the partial arguments of glued values
                                  on each face of their common extent. *)
                               typed ()
-                          | _ -> Core.equate e.core ctx.level field target))
-                  | Core.VPi (binder, input, codomain) -> (
+                          | _ -> Unify.equate e.core ctx.level field target))
+                  | Term.VPi (binder, input, codomain) -> (
                       let check_at (scope : Session.ctx) argument =
-                        Core.equate_argument e.core
+                        Unify.equate_argument e.core
                           ~variable_type:(stack_ fun slot ->
                             Context.slot_type scope slot)
                           scope.Context.level
-                          (Core.instantiate e.core codomain argument)
-                          (Core.apply e.core field argument)
-                          (Core.apply e.core target argument) [@nontail]
+                          (Eval.instantiate e.core codomain argument)
+                          (Eval.apply e.core field argument)
+                          (Eval.apply e.core target argument) [@nontail]
                       in
                       let split =
-                        match Core.force e.core input with
-                        | Core.VDef (data, spine)
-                          when (not binder.Core.irrelevant)
+                        match Eval.force e.core input with
+                        | Term.VDef (data, spine)
+                          when (not binder.Term.irrelevant)
                                && (Session.builtin e "NATURAL" = Some data
                                   || Session.Ids.mem e.session.higher_inductive
                                        data) ->
@@ -365,14 +365,14 @@ let check_boundary e head
                       | Some (data, [], branches)
                         when Session.builtin e "NATURAL" = Some data
                              && covers_naturals e data branches ->
-                          check_at ctx (Core.VLit (Core.Nat 0));
+                          check_at ctx (Term.VLit (Term.Nat 0));
                           let successor =
-                            Core.VCon
+                            Term.VCon
                               ( e.core.nat_suc,
                                 [
                                   {
-                                    Core.operand_raw =
-                                      Core.VRigid (ctx.level, []);
+                                    Term.operand_raw =
+                                      Term.VRigid (ctx.level, []);
                                   };
                                 ] )
                           in
@@ -381,7 +381,7 @@ let check_boundary e head
                             successor
                       | Some (data, spine, branches)
                         when Session.Ids.mem e.session.higher_inductive data
-                             && (Core.datatype_info e.core data).Core.indices
+                             && (Term.datatype_info e.core data).Term.indices
                                 = 0 ->
                           let cases =
                             Indices.path_cases e ctx head ~direct:true data
@@ -390,15 +390,15 @@ let check_boundary e head
                           if
                             Array.length cases = 0
                             || Array.length cases <> Iarray.length branches
-                          then raise Core.Mismatch;
+                          then raise Term.Mismatch;
                           Array.iteri
                             (fun ordinal (_, count, outcome) ->
-                              Core.tick e.core;
+                              Term.tick e.core;
                               match (Iarray.get branches ordinal, outcome) with
                               | Some (fields, _), Indices.Refined (scope, value)
                                 when fields = count ->
                                   check_at scope value
-                              | _ -> raise Core.Mismatch)
+                              | _ -> raise Term.Mismatch)
                             cases
                       | _ -> (
                           match
@@ -417,7 +417,7 @@ let check_boundary e head
                                 with
                                 | Some _ -> ()
                                 | None ->
-                                    Core.equate_argument e.core
+                                    Unify.equate_argument e.core
                                       ~variable_type:(stack_ fun k ->
                                         Context.slot_type inner k)
                                       inner.level
@@ -427,13 +427,13 @@ let check_boundary e head
                                     [@nontail]
                               in
                               refine_natural e ctx slot check_at))
-                  | _ -> Core.equate e.core ctx.level field target)
+                  | _ -> Unify.equate e.core ctx.level field target)
               | Some _ -> (
                   let compare_path (scope : Session.ctx) field target =
-                    let fresh = Core.VRigid (scope.Context.level, []) in
-                    Core.equate e.core (scope.level + 1)
-                      (Core.apply e.core field fresh)
-                      (Core.apply e.core target fresh)
+                    let fresh = Term.VRigid (scope.Context.level, []) in
+                    Unify.equate e.core (scope.level + 1)
+                      (Eval.apply e.core field fresh)
+                      (Eval.apply e.core target fresh)
                   in
                   (* Replay only a complete split on a natural before the
                      outer path. Compare the entire inner path in each
@@ -448,7 +448,7 @@ let check_boundary e head
                           compare_path inner
                             (Session.refresh e inner field)
                             (Session.refresh e inner target)))
-            with Core.Mismatch ->
+            with Term.Mismatch ->
               Session.fail e head
                 (Printf.sprintf "%s != %s at the endpoint %s of the path"
                    (Session.show e ctx field)
@@ -466,15 +466,15 @@ let refute_missing e head missing =
   List.iter
     (fun (auxiliary, message, infer) ->
       let rec open_ size type_ =
-        match Core.force e.Session.core type_ with
-        | Core.VPi (_, domain, closure) -> (
+        match Eval.force e.Session.core type_ with
+        | Term.VPi (_, domain, closure) -> (
             match refutation e (size + 1) size domain with
-            | Some tree -> Some (Core.Bind tree)
+            | Some tree -> Some (Term.Bind tree)
             | None ->
                 Option.map
-                  (fun tree -> Core.Bind tree)
+                  (fun tree -> Term.Bind tree)
                   (open_ (size + 1)
-                     (Core.instantiate e.core closure (Core.VRigid (size, []))))
+                     (Eval.instantiate e.core closure (Term.VRigid (size, []))))
             )
         | _ -> None
       in
@@ -483,7 +483,7 @@ let refute_missing e head missing =
       | None when not (Options.infer_absurd_clauses e.options) ->
           Session.fail e head message
       | None -> (
-          match open_ 0 (Core.global e.core auxiliary).Core.type_value with
+          match open_ 0 (Term.global e.core auxiliary).Term.type_value with
           | Some tree -> Session.install e auxiliary tree
           | None -> Session.fail e head message))
     missing

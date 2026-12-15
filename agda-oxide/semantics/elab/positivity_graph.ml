@@ -42,7 +42,7 @@ type where_ =
 (* What a variable of a scanned definition stands for: one of its
    arguments, a value bound in its case tree, which occurs wherever the
    variable does, or nothing that the graph tracks. *)
-type entry = Argument of int | Alias of Core.term * entry list * int | Other
+type entry = Argument of int | Alias of Term.term * entry list * int | Other
 
 (* An edge of the graph. [before] and [after] are upstream's [OccursWhere]
    halves, innermost first: where the occurrence stands before and after
@@ -152,7 +152,7 @@ let retarget at target known where_ =
 (* A datatype guards its arguments; a record or a function does not. *)
 let guarding e id =
   match Session.datatype_of e id with
-  | Some { Core.record = false; _ } -> Session.Guard_pos
+  | Some { Term.record = false; _ } -> Session.Guard_pos
   | _ -> Session.Strict_pos
 
 let projection_owner e id =
@@ -166,31 +166,31 @@ let projection_owner e id =
 let arity e id =
   let core = e.Session.core in
   let rec semantic level value =
-    Core.tick core;
-    match Core.force core value with
-    | Core.VPi (_, _, closure) ->
+    Term.tick core;
+    match Eval.force core value with
+    | Term.VPi (_, _, closure) ->
         semantic (level + 1)
-          (Core.instantiate core closure (Core.VRigid (level, [])))
+          (Eval.instantiate core closure (Term.VRigid (level, [])))
     | _ -> level
   in
   let rec syntactic level env term =
-    Core.tick core;
+    Term.tick core;
     match term with
-    | Core.Pi (_, _, body) ->
+    | Term.Pi (_, _, body) ->
         syntactic (level + 1)
-          ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+          ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
           body
-    | _ -> semantic level (Core.eval core env term)
+    | _ -> semantic level (Eval.eval core env term)
   in
-  syntactic 0 [] (Core.global core id).Core.type_
+  syntactic 0 [] (Term.global core id).Term.type_
 
 (* A function whose occurrences can be computed, with its case tree: it
    has a definition in scope and is not a projection, whose occurrences
    are fixed. *)
 let analysable_function e id =
-  let global = Core.global e.Session.core id in
-  match global.Core.definition with
-  | Core.Function ({ Core.tree = Some tree; _ } as fn)
+  let global = Term.global e.Session.core id in
+  match global.Term.definition with
+  | Term.Function ({ Term.tree = Some tree; _ } as fn)
     when (not global.sealed) && projection_owner e id = None ->
       Some (fn, tree)
   | _ -> None
@@ -201,42 +201,42 @@ let analysable e id = Option.is_some (analysable_function e id)
    written when the member keeps it, else the stored one. *)
 let constructor_type e written ordinal constructor =
   if ordinal < Array.length written then written.(ordinal)
-  else (Core.global e.Session.core constructor).Core.type_
+  else (Term.global e.Session.core constructor).Term.type_
 
 (* The definitions [term] mentions. *)
 let rec iter_defs (on_def @ local) term =
   match term with
-  | Core.Def id -> on_def id
-  | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _ | Core.Sort _ -> ()
-  | Core.Lam (_, body) -> iter_defs on_def body
-  | Core.Pi (_, domain, codomain) ->
+  | Term.Def id -> on_def id
+  | Term.Var _ | Term.Con _ | Term.Meta _ | Term.Lit _ | Term.Sort _ -> ()
+  | Term.Lam (_, body) -> iter_defs on_def body
+  | Term.Pi (_, domain, codomain) ->
       iter_defs on_def domain;
       iter_defs on_def codomain
-  | Core.App (fn, a) ->
+  | Term.App (fn, a) ->
       iter_defs on_def fn;
       iter_defs on_def a
-  | Core.Proj (record, _, _) -> iter_defs on_def record
+  | Term.Proj (record, _, _) -> iter_defs on_def record
 
 (* The terms of a function's definition, and the field functions of a
    definition by copatterns. *)
 let iter_definition e id (on_term @ local) =
   let rec walk = function
-    | Core.Body term -> on_term term
-    | Core.Bind rest -> walk rest
-    | Core.Bound (term, rest) ->
+    | Term.Body term -> on_term term
+    | Term.Bind rest -> walk rest
+    | Term.Bound (term, rest) ->
         on_term term;
         walk rest
-    | Core.Split { branches; _ } ->
+    | Term.Split { branches; _ } ->
         Iarray.iter
           (function Some (_, subtree) -> walk subtree | None -> ())
           branches [@nontail]
-    | Core.Split_literal { cases; fallback; _ } ->
+    | Term.Split_literal { cases; fallback; _ } ->
         Iarray.iter (fun (_, subtree) -> walk subtree) cases;
         walk fallback
-    | Core.Unreachable -> ()
-    | Core.Copattern { fields; _ } ->
+    | Term.Unreachable -> ()
+    | Term.Copattern { fields; _ } ->
         Iarray.iter
-          (fun field -> if field <> Core.erased then on_term (Core.Def field))
+          (fun field -> if field <> Term.erased then on_term (Term.Def field))
           fields [@nontail]
   in
   match analysable_function e id with
@@ -274,26 +274,26 @@ let mark_guarding_projections e g id goal outgoing value queue =
     let v = Queue.pop queue in
     List.iter
       (fun (edge : edge) ->
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         if edge.label <> Session.Unused then enqueue edge.target)
       outgoing.(v)
   done;
   let rec drop count = function
-    | Core.Pi (_, _, body) when count > 0 -> drop (count - 1) body
+    | Term.Pi (_, _, body) when count > 0 -> drop (count - 1) body
     | term -> term
   in
   let info = Option.get (Session.datatype_of e id) in
   Array.iter
     (fun projection ->
-      let field = (Core.global e.core projection).Core.type_ in
+      let field = (Term.global e.core projection).Term.type_ in
       iter_defs
         (fun other ->
-          Core.tick e.core;
+          Term.tick e.core;
           match Hashtbl.find_opt g.nodes (other, -1) with
           | Some v when Hashtbl.mem component v ->
               Session.Ids.replace e.session.guarding_projections projection ()
           | _ -> ())
-        (drop (info.Core.parameters + 1) field))
+        (drop (info.Term.parameters + 1) field))
     info.projections
 
 (* How each argument of each target occurs in it: the sum over the walks
@@ -322,7 +322,7 @@ let closure e g targets =
         let w = Queue.pop queue in
         List.iter
           (fun (edge : edge) ->
-            Core.tick e.Session.core;
+            Term.tick e.Session.core;
             let v = edge.source in
             let candidate = plus value.(v) (times edge.label value.(w)) in
             if candidate <> value.(v) then (
@@ -349,7 +349,7 @@ let closure e g targets =
       (id, occurrences, loop))
     targets
 
-let name e id = Core.short_name (Core.global e.Session.core id).Core.name
+let name e id = Term.short_name (Term.global e.Session.core id).Term.name
 
 let nth = function
   | 0 -> "first"
@@ -462,21 +462,21 @@ let reason g goal =
       None edges
   in
   match best with
-  | None -> raise (Core.Internal "positivity walk")
+  | None -> raise (Term.Internal "positivity walk")
   | Some (_, wrong) ->
       let rec into node acc =
         if node = goal then acc
         else
           match forward.(node) with
           | Some edge -> into edge.source (edge :: acc)
-          | None -> raise (Core.Internal "positivity walk")
+          | None -> raise (Term.Internal "positivity walk")
       in
       let rec out_of node acc =
         if node = goal then List.rev acc
         else
           match backward.(node) with
           | Some edge -> out_of edge.target (edge :: acc)
-          | None -> raise (Core.Internal "positivity walk")
+          | None -> raise (Term.Internal "positivity walk")
       in
       let walk = into wrong.source [] @ (wrong :: out_of wrong.target []) in
       (* Consecutive edges with the same trail read as one. *)

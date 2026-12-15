@@ -3,8 +3,8 @@
    takes apart; such a slot evaluates to its value. A slot is a variable
    when it evaluates to itself. *)
 let variable_slot core level env index =
-  match Core.force_operand core (List.nth env index) with
-  | Core.VRigid (slot, []) -> slot = level - 1 - index
+  match Eval.force_operand core (List.nth env index) with
+  | Term.VRigid (slot, []) -> slot = level - 1 - index
   | _ -> false
 
 (* The de Bruijn index among variables only, as Agda counts it, of the
@@ -13,14 +13,14 @@ let agda_index core level env index =
   let rec count found position = function
     | _ when position = index -> found
     | value :: rest ->
-        let value = Core.force_operand core value in
+        let value = Eval.force_operand core value in
         let found =
           match value with
-          | Core.VRigid (slot, []) when slot = level - 1 - position -> found + 1
+          | Term.VRigid (slot, []) when slot = level - 1 - position -> found + 1
           | _ -> found
         in
         count found (position + 1) rest
-    | [] -> raise (Core.Internal "a variable outside its context")
+    | [] -> raise (Term.Internal "a variable outside its context")
   in
   count 0 0 env
 
@@ -29,9 +29,9 @@ let agx_index core level env index =
   let rec find remaining position = function
     | [] -> None
     | value :: rest -> (
-        let value = Core.force_operand core value in
+        let value = Eval.force_operand core value in
         match value with
-        | Core.VRigid (slot, []) when slot = level - 1 - position ->
+        | Term.VRigid (slot, []) when slot = level - 1 - position ->
             if remaining = 0 then Some position
             else find (remaining - 1) (position + 1) rest
         | _ -> find remaining (position + 1) rest)
@@ -39,21 +39,21 @@ let agx_index core level env index =
   find index 0 env
 
 let rec mentions_number = function
-  | Core.Lit (Core.Nat _ | Core.Wide_nat _) -> true
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _ -> false
-  | Core.Lam (_, body) -> mentions_number body
-  | Core.Pi (_, domain, body) | Core.App (domain, body) ->
+  | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> true
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> false
+  | Term.Lam (_, body) -> mentions_number body
+  | Term.Pi (_, domain, body) | Term.App (domain, body) ->
       mentions_number domain || mentions_number body
-  | Core.Proj (record, _, _) -> mentions_number record
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Proj (record, _, _) -> mentions_number record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       mentions_number level
-  | Core.Sort _ -> false
+  | Term.Sort _ -> false
 
 let map_level f = function
-  | Core.Universe level -> Core.Universe (f level)
-  | Core.Proposition level -> Core.Proposition (f level)
-  | Core.Strict level -> Core.Strict (f level)
+  | Term.Universe level -> Term.Universe (f level)
+  | Term.Proposition level -> Term.Proposition (f level)
+  | Term.Strict level -> Term.Strict (f level)
   | sort -> sort
 
 (* Visit free variables underneath their local binders. Both substitution
@@ -61,41 +61,41 @@ let map_level f = function
 let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
     replace term =
   let rec go bound term =
-    Core.tick core;
-    let depth = Core.depth core in
-    Core.enter core;
+    Term.tick core;
+    let depth = Term.depth core in
+    Term.enter core;
     let same = go bound in
     let under = go (bound + 1) in
     let term =
       match term with
-      | Core.Var index when index >= bound -> replace bound (index - bound)
-      | Core.Lam (binder, body) ->
+      | Term.Var index when index >= bound -> replace bound (index - bound)
+      | Term.Lam (binder, body) ->
           (* A carrier copied from a signature retains its open levels.
             Reflected lambda syntax does not expose this metadata. *)
           let binder =
-            if lambda_annotations then Core.map_binder_terms same binder
+            if lambda_annotations then Term.map_binder_terms same binder
             else binder
           in
-          Core.Lam (binder, under body)
-      | Core.Pi (binder, domain, body) ->
-          Core.Pi (Core.map_binder_terms same binder, same domain, under body)
-      | Core.App _ | Core.Def _ -> (
-          let head, arguments = Core.spine_view [] term in
+          Term.Lam (binder, under body)
+      | Term.Pi (binder, domain, body) ->
+          Term.Pi (Term.map_binder_terms same binder, same domain, under body)
+      | Term.App _ | Term.Def _ -> (
+          let head, arguments = Term.spine_view [] term in
           match expand head arguments with
           | Some expanded -> same expanded
           | None ->
               let head =
-                match head with Core.Def _ -> head | _ -> same head
+                match head with Term.Def _ -> head | _ -> same head
               in
               List.fold_left
-                (fun fn arg -> Core.App (fn, same arg))
+                (fun fn arg -> Term.App (fn, same arg))
                 head arguments)
-      | Core.Proj (record, field, projection) ->
-          Core.Proj (same record, field, projection)
-      | Core.Sort sort -> Core.Sort (map_level same sort)
-      | Core.Var _ | Core.Con _ | Core.Meta _ | Core.Lit _ -> term
+      | Term.Proj (record, field, projection) ->
+          Term.Proj (same record, field, projection)
+      | Term.Sort sort -> Term.Sort (map_level same sort)
+      | Term.Var _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> term
     in
-    Core.restore_depth core depth;
+    Term.restore_depth core depth;
     term
   in
   go 0 term
@@ -111,11 +111,11 @@ let substitute ?(lambda_annotations = false) core arguments body =
       let count = Array.length arguments in
       map_variables ~lambda_annotations core
         (fun bound index ->
-          if index >= count then Core.var (bound + index - count)
+          if index >= count then Term.var (bound + index - count)
           else if bound = 0 then arguments.(index)
           else
             map_variables ~lambda_annotations core
-              (fun local index -> Core.var (local + index + bound))
+              (fun local index -> Term.var (local + index + bound))
               arguments.(index))
         body
 
@@ -124,68 +124,68 @@ let substitute ?(lambda_annotations = false) core arguments body =
 let let_body e token id arguments =
   let rec beta body arguments =
     match (body, arguments) with
-    | Core.Lam (_, body), argument :: rest ->
-        Core.tick e.Session.core;
+    | Term.Lam (_, body), argument :: rest ->
+        Term.tick e.Session.core;
         beta (substitute e.core [ argument ] body) rest
     | _ ->
         List.fold_left
-          (fun fn argument -> Core.App (fn, argument))
+          (fun fn argument -> Term.App (fn, argument))
           body arguments
   in
   let rec apply given tree arguments =
-    Core.tick e.core;
+    Term.tick e.core;
     match (tree, arguments) with
-    | Core.Bind rest, argument :: arguments ->
+    | Term.Bind rest, argument :: arguments ->
         apply (argument :: given) rest arguments
-    | Core.Body body, _ -> beta (substitute e.core given body) arguments
-    | Core.Bind _, [] ->
+    | Term.Body body, _ -> beta (substitute e.core given body) arguments
+    | Term.Bind _, [] ->
         Session.unsupported e token
           "quotation of a partially applied let function"
     | _ ->
         Session.unsupported e token "quotation of a let with pattern matching"
   in
-  match (Core.global e.core id).Core.definition with
-  | Core.Function { Core.tree = Some tree; _ } -> apply [] tree arguments
+  match (Term.global e.core id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> apply [] tree arguments
   | _ -> Session.unsupported e token "quotation of an unavailable let"
 
 (* Solved metavariables are replaced by their solutions, applied to their
    arguments. An unsolved one has no reflection yet: Agda waits for it, and
    agx refuses the quotation. *)
 let rec instantiate ~read_back e token level env term =
-  Core.tick e.Session.core;
-  let head, arguments = Core.spine_view [] term in
+  Term.tick e.Session.core;
+  let head, arguments = Term.spine_view [] term in
   match head with
-  | Core.Def id when Session.Ids.mem e.session.let_values id ->
-      let depth = Core.depth e.core in
-      Core.enter e.core;
+  | Term.Def id when Session.Ids.mem e.session.let_values id ->
+      let depth = Term.depth e.core in
+      Term.enter e.core;
       Fun.protect
-        ~finally:(fun () -> Core.restore_depth e.core depth)
+        ~finally:(fun () -> Term.restore_depth e.core depth)
         (fun () ->
           instantiate ~read_back e token level env
             (let_body e token id arguments))
-  | Core.Var index when not (variable_slot e.Session.core level env index) ->
+  | Term.Var index when not (variable_slot e.Session.core level env index) ->
       (* Agda substitutes the pattern for the variable, as [con zero []] for
          [n@zero]; agx has only its value, in which [zero] is the literal
          [0]. *)
       Session.unsupported e token
         "quoteTerm of a variable that a pattern defines"
-  | Core.Meta meta -> (
-      let value = Core.force e.core (Core.eval e.core env term) in
+  | Term.Meta meta -> (
+      let value = Eval.force e.core (Eval.eval e.core env term) in
       match (value, List.assoc_opt meta e.unquoted) with
-      | Core.VFlex _, _ ->
+      | Term.VFlex _, _ ->
           Session.unsupported e token
             "quoteTerm of a term with unsolved metavariables"
       | value, Some (hole, solution, size)
-        when size = level && Core.equal_terms hole term
-             && Core.convertible e.core level value
-                  (Core.eval e.core env solution) ->
+        when size = level && Term.equal_terms hole term
+             && Unify.convertible e.core level value
+                  (Eval.eval e.core env solution) ->
           (* The term that unquote gave the hole, as Agda solves it. *)
           instantiate ~read_back e token level env solution
       | _, _ when not read_back ->
           Session.unsupported e token
             "quoteTC of a solution without recorded syntax"
       | value, _ ->
-          let solution = Core.quote e.core level value in
+          let solution = Eval.quote e.core level value in
           (* agx's value of [suc zero] is the literal [1]: the form of a
              number cannot be read back. *)
           if mentions_number solution then
@@ -193,13 +193,13 @@ let rec instantiate ~read_back e token level env term =
               "quoteTerm of a solved metavariable whose solution holds a \
                natural number";
           instantiate ~read_back e token level env solution)
-  | Core.Def id when (not read_back) && Session.Ids.mem e.session.fields id ->
+  | Term.Def id when (not read_back) && Session.Ids.mem e.session.fields id ->
       (* [defined] leaves out the parameters of a projection. Their
          solutions have no observable syntax in this quotation. *)
       let record, _ = Session.Ids.find e.session.fields id in
-      let parameters = (Core.datatype_info e.core record).Core.parameters in
+      let parameters = (Term.datatype_info e.core record).Term.parameters in
       List.fold_left
-        (fun head arg -> Core.App (head, arg))
+        (fun head arg -> Term.App (head, arg))
         head
         (List.mapi
            (fun index arg ->
@@ -209,66 +209,66 @@ let rec instantiate ~read_back e token level env term =
   | _ when arguments <> [] ->
       List.fold_left
         (fun head argument ->
-          Core.App (head, instantiate ~read_back e token level env argument))
+          Term.App (head, instantiate ~read_back e token level env argument))
         (instantiate ~read_back e token level env head)
         arguments
-  | Core.Lam (binder, body) ->
-      Core.Lam (binder, under ~read_back e token level env body)
-  | Core.Pi (binder, domain, codomain) ->
-      Core.Pi
-        ( Core.map_binder_terms (instantiate ~read_back e token level env) binder,
+  | Term.Lam (binder, body) ->
+      Term.Lam (binder, under ~read_back e token level env body)
+  | Term.Pi (binder, domain, codomain) ->
+      Term.Pi
+        ( Term.map_binder_terms (instantiate ~read_back e token level env) binder,
           instantiate ~read_back e token level env domain,
           under ~read_back e token level env codomain )
-  | Core.Proj (record, field, projection) ->
-      Core.Proj
+  | Term.Proj (record, field, projection) ->
+      Term.Proj
         (instantiate ~read_back e token level env record, field, projection)
   (* A sort is reflected from the value of its level. *)
   | _ -> term
 
 and under ~read_back e token level env body =
   instantiate ~read_back e token (level + 1)
-    ({ Core.operand_raw = Core.VRigid (level, []) } :: env)
+    ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
     body
 
 (* Whether de Bruijn index [index] occurs in [term]. *)
 let rec occurs index = function
-  | Core.Var found -> found = index
-  | Core.Lam (_, body) -> occurs (index + 1) body
-  | Core.Pi (binder, domain, codomain) ->
-      Core.binder_uses (occurs index) binder
+  | Term.Var found -> found = index
+  | Term.Lam (_, body) -> occurs (index + 1) body
+  | Term.Pi (binder, domain, codomain) ->
+      Term.binder_uses (occurs index) binder
       || occurs index domain
       || occurs (index + 1) codomain
-  | Core.App (head, argument) -> occurs index head || occurs index argument
-  | Core.Proj (record, _, _) -> occurs index record
-  | Core.Sort (Core.Universe term | Core.Proposition term | Core.Strict term) ->
+  | Term.App (head, argument) -> occurs index head || occurs index argument
+  | Term.Proj (record, _, _) -> occurs index record
+  | Term.Sort (Term.Universe term | Term.Proposition term | Term.Strict term) ->
       occurs index term
-  | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _ | Core.Sort _ -> false
+  | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ | Term.Sort _ -> false
 
 (* Remove unused variables at the front of a term's context. *)
 let rec lower count depth = function
-  | Core.Var index when index >= depth + count -> Core.var (index - count)
-  | Core.Lam (binder, body) -> Core.Lam (binder, lower count (depth + 1) body)
-  | Core.Pi (binder, domain, codomain) ->
-      Core.Pi
-        ( Core.map_binder_terms (lower count depth) binder,
+  | Term.Var index when index >= depth + count -> Term.var (index - count)
+  | Term.Lam (binder, body) -> Term.Lam (binder, lower count (depth + 1) body)
+  | Term.Pi (binder, domain, codomain) ->
+      Term.Pi
+        ( Term.map_binder_terms (lower count depth) binder,
           lower count depth domain,
           lower count (depth + 1) codomain )
-  | Core.App (head, argument) ->
-      Core.App (lower count depth head, lower count depth argument)
-  | Core.Proj (record, field, projection) ->
-      Core.Proj (lower count depth record, field, projection)
-  | Core.Sort sort -> Core.Sort (map_level (lower count depth) sort)
+  | Term.App (head, argument) ->
+      Term.App (lower count depth head, lower count depth argument)
+  | Term.Proj (record, field, projection) ->
+      Term.Proj (lower count depth record, field, projection)
+  | Term.Sort sort -> Term.Sort (map_level (lower count depth) sort)
   | term -> term
 
 (* Whether [term] applies a projection to its record, which Agda writes as
    a projection of the record and never contracts. *)
 let projection e term =
-  match Core.spine_view [] term with
-  | Core.Def id, arguments -> (
+  match Term.spine_view [] term with
+  | Term.Def id, arguments -> (
       match Session.Ids.find_opt e.Session.session.fields id with
       | Some (record, _) ->
           List.length arguments
-          = (Core.datatype_info e.core record).Core.parameters + 1
+          = (Term.datatype_info e.core record).Term.parameters + 1
       | None -> false)
   | _ -> false
 
@@ -278,27 +278,27 @@ let eta_contract ?(paths = false) e term =
   (* [Session.path_application] supplies the level, family and both
      endpoints before the path and the interval variable. *)
   let is_path_apply prefix =
-    match Core.spine4 prefix with
-    | Core.Applied4 (Core.Def id, _, _, _, _) ->
+    match Term.spine4 prefix with
+    | Term.Applied4 (Term.Def id, _, _, _, _) ->
         Some id = Session.builtin e "PATHAPPLY"
     | _ -> false
   in
   let rec contract = function
-    | Core.Lam (binder, body) -> (
+    | Term.Lam (binder, body) -> (
         match contract body with
-        | Core.App (Core.App (prefix, path), Core.Var 0)
+        | Term.App (Term.App (prefix, path), Term.Var 0)
           when paths && is_path_apply prefix && not (occurs 0 path) ->
             lower 1 0 path
-        | Core.App (head, Core.Var 0) as body
+        | Term.App (head, Term.Var 0) as body
           when (not (occurs 0 head)) && not (projection e body) ->
             lower 1 0 head
-        | body -> Core.Lam (binder, body))
-    | Core.Pi (binder, domain, codomain) ->
-        Core.Pi (binder, contract domain, contract codomain)
-    | Core.App (head, argument) -> Core.App (contract head, contract argument)
-    | Core.Proj (record, field, projection) ->
-        Core.Proj (contract record, field, projection)
-    | Core.Sort sort -> Core.Sort (map_level contract sort)
+        | body -> Term.Lam (binder, body))
+    | Term.Pi (binder, domain, codomain) ->
+        Term.Pi (binder, contract domain, contract codomain)
+    | Term.App (head, argument) -> Term.App (contract head, contract argument)
+    | Term.Proj (record, field, projection) ->
+        Term.Proj (contract record, field, projection)
+    | Term.Sort sort -> Term.Sort (map_level contract sort)
     | term -> term
   in
   contract term

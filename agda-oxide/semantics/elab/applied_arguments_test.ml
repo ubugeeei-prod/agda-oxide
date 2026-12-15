@@ -124,25 +124,25 @@ module Use = Take first 1 last
 |}
         "ambiguous module arguments");
   it "should substitute module arguments under reclosed lambdas" (fun () ->
-      let core = Core.create () in
-      let binder = Core.explicit "x" in
-      let parameter = Core.Sort Core.Level_universe in
+      let core = Term.create () in
+      let binder = Term.explicit "x" in
+      let parameter = Term.Sort Term.Level_universe in
       let inherited =
         {
           binder with
-          Core.transport_levels = Core.Open_levels (Core.Var 1, Core.Var 2);
+          Term.transport_levels = Term.Open_levels (Term.Var 1, Term.Var 2);
         }
       in
-      let body = Core.Lam (inherited, Core.App (Core.Var 1, Core.Var 0)) in
-      let member = Core.Pi (binder, parameter, body) in
+      let body = Term.Lam (inherited, Term.App (Term.Var 1, Term.Var 0)) in
+      let member = Term.Pi (binder, parameter, body) in
       Test.assert_eq
-        ~expected:(Some (Core.Lam (binder, Core.App (parameter, Core.Var 0))))
+        ~expected:(Some (Term.Lam (binder, Term.App (parameter, Term.Var 0))))
         (Applied_modules.specialized_member_type core ~shift:false
            [| parameter |] 1 member);
       Test.assert_eq
-        ~expected:(Some (Core.Lam (binder, Core.App (Core.Var 1, Core.Var 0))))
+        ~expected:(Some (Term.Lam (binder, Term.App (Term.Var 1, Term.Var 0))))
         (Applied_modules.specialized_member_type core ~shift:true
-           [| Core.Var 0 |] 1 member));
+           [| Term.Var 0 |] 1 member));
   it
     "should check opened fields indexed by a record builder under local binders"
     (fun () ->

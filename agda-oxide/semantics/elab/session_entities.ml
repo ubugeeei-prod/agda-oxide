@@ -12,12 +12,12 @@ module Record_boundary = struct
   type t = {
     outer : ctx;
     later : int;
-    family : Core.value;
-    body : Core.term;
-    left : Core.value;
-    right : Core.value;
+    family : Term.value;
+    body : Term.term;
+    left : Term.value;
+    right : Term.value;
     record : int;
-    info : Core.datatype;
+    info : Term.datatype;
     auxiliaries : int array;
     (* Field helpers whose two endpoints were checked in their with-branches. *)
     by_clause : int list;
@@ -41,13 +41,13 @@ type pattern =
   | P_wild
   | P_con of int list * arg_pattern list * int
   | P_forced of int list * arg_pattern list * int
-  | P_literal of Core.literal * int
+  | P_literal of Term.literal * int
   | P_dot of Parse.expr
   | P_absurd of int
   | P_as of string * int * pattern
 
 and arg_pattern = {
-  visibility : Core.visibility;
+  visibility : Term.visibility;
   argument : string option;
   pattern : pattern;
   origin : int;
@@ -93,7 +93,7 @@ and notation = {
 and synonym = {
   synonym_warning_id : int;
   synonym_name : string;
-  parameters : (string * Core.visibility) list;
+  parameters : (string * Term.visibility) list;
   stands_for : pattern;
 }
 
@@ -137,9 +137,9 @@ type generalizable = {
   variable_scope : entity Scope.t;
   variable_level : int;
   variable_names : string list;
-  variable_telescope : Core.term Lazy.t list;
+  variable_telescope : Term.term Lazy.t list;
   variable_type : Parse.expr;
-  variable_binder : Core.binder;
+  variable_binder : Term.binder;
 }
 
 (* Who can see through an abstract or opaque definition. *)
@@ -156,7 +156,7 @@ type seal_owner =
 
 (* A sealed definition, and what it withholds while it is sealed: the case
    tree of a function, or the eta-equality of a record. *)
-type seal = { owner : seal_owner; withheld : Core.tree option; eta : bool }
+type seal = { owner : seal_owner; withheld : Term.tree option; eta : bool }
 
 (* What the definitions declared here are sealed as. *)
 type sealing = Transparent | Sealing_abstract | Sealing_opaque of int
@@ -187,19 +187,19 @@ type occurrence =
    context it was made in. *)
 type size_constraint = {
   size_ctx : ctx;
-  size_left : Core.value;
-  size_right : Core.value;
+  size_left : Term.value;
+  size_right : Term.value;
   size_token : int;
 }
 
 type size_domain_check = {
   domain_ctx : ctx;
-  domain_type : Core.value;
+  domain_type : Term.value;
   domain_token : int;
 }
 
 type module_state = Checking | Checked of entity Scope.t Interface.t
-type goal = { goal_core : Core.t; goal_ctx : ctx; goal_type : Core.value }
+type goal = { goal_core : Term.t; goal_ctx : ctx; goal_type : Term.value }
 type import_error = Import_limit of string | Import_read of string
 
 (* [Field_overlap] marks the projection of an [overlap] instance field. *)
@@ -229,7 +229,7 @@ type loader = string -> import
 type let_value = Inline_let | Pattern_let
 
 type session = {
-  core : Core.t;
+  core : Term.t;
   default_options : Options.t;
   primitives : entity Scope.t;
   set_id : int;
@@ -296,7 +296,7 @@ type session = {
   (* Copies that still project take the context hidden. The module they
      were copied into takes its parameters as the context binds them: by
      such a copy, its type closed that way. *)
-  section_types : Core.term Ids.t;
+  section_types : Term.term Ids.t;
   (* By datatype or record type, the modules open where it was declared, as
      [sections] holds them. *)
   datatype_sections : (int * int) list Ids.t;
@@ -350,7 +350,7 @@ type session = {
      many variables it was made, and its type. Such a metavariable is never
      solved once it has become an argument, so its type cannot be read off
      a solution. *)
-  kept_types : (int * Core.value) Ids.t;
+  kept_types : (int * Term.value) Ids.t;
   (* For a datatype, how many of its first parameters were not written but
      come from generalizable variables in the types of those that were. *)
   generalized : int Ids.t;
@@ -364,7 +364,7 @@ type session = {
      variables it was made and the term the search found. Its solution is a
      value, in which the instance is already unfolded; the termination
      checker reads the term, as Agda's clause holds it. *)
-  instance_terms : (int * Core.term) Ids.t;
+  instance_terms : (int * Term.term) Ids.t;
   (* The names of metavariables that stand for generalizable variables, as
      Agda shows them: [m], or [xs.n.1] for one their types leave open. *)
   meta_names : string Ids.t;
@@ -386,5 +386,5 @@ type session = {
      signature just generalized, with how many variables each was made over
      and its type. Until they are bound, their instance fields are
      candidates, as those of the bound variables are in Agda. *)
-  mutable bound_generalized : (int * int * Core.value * Core.binder) list;
+  mutable bound_generalized : (int * int * Term.value * Term.binder) list;
 }

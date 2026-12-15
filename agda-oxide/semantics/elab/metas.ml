@@ -7,15 +7,15 @@ let unsolved e first limit =
   for meta = first to limit - 1 do
     if
       not
-        (Core.meta_solved e.Session.core meta
-        || Core.meta_frozen e.core meta
+        (Term.meta_solved e.Session.core meta
+        || Term.meta_frozen e.core meta
         || (match e.cumulative_mutual with
            | Some start ->
-               Core.meta_birth e.core meta >= start
-               && Core.default_level_arity e.core meta >= 0
+               Term.meta_birth e.core meta >= start
+               && Unify.default_level_arity e.core meta >= 0
            | None -> false)
-        || (e.nesting > 0 && Core.meta_birth e.core meta < first))
-    then unsolved_argument e (Core.meta_origin e.core meta)
+        || (e.nesting > 0 && Term.meta_birth e.core meta < first))
+    then unsolved_argument e (Term.meta_origin e.core meta)
   done
 
 let settle_constructors e =
@@ -55,8 +55,8 @@ let settle_instances e =
 
 let instance_meta (obligation : Session.instance_obligation) =
   match obligation.Session.instance_meta with
-  | Core.VFlex (meta, _) -> meta
-  | _ -> raise (Core.Internal "instance obligation without a metavariable")
+  | Term.VFlex (meta, _) -> meta
+  | _ -> raise (Term.Internal "instance obligation without a metavariable")
 
 (* Report the first instance due now that its search still cannot settle. *)
 let finish_instances e due =
@@ -74,8 +74,8 @@ let finish_instances e due =
 let ambiguous_constructor e obligation =
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda _
-    when match Core.force e.Session.core obligation.constructor_type with
-         | Core.VFlex _ -> true
+    when match Eval.force e.Session.core obligation.constructor_type with
+         | Term.VFlex _ -> true
          | _ -> false ->
       (* No use fixed even that the lambda is a function. Agda leaves its
          check postponed and reports the constraint. *)
@@ -113,15 +113,15 @@ let rec finish_constructor_scope e =
         finish_constructor_scope e)
 
 let retry_equations e =
-  match Core.retry e.Session.core with
+  match Unify.retry e.Session.core with
   | Some equation ->
-      let names = Context.generic_names equation.Core.level in
+      let names = Context.generic_names equation.Term.level in
       Session.fail e equation.origin
         (Printf.sprintf "%s !=< %s"
            (Session.render_term e names
-              (Core.quote e.core equation.level equation.left))
+              (Eval.quote e.core equation.level equation.left))
            (Session.render_term e names
-              (Core.quote e.core equation.level equation.right)))
+              (Eval.quote e.core equation.level equation.right)))
   | None -> ()
 
 let settle_pending ~defer e =
@@ -130,16 +130,16 @@ let settle_pending ~defer e =
      equation through: both are repeated until neither changes anything. *)
   let rec settle_and_retry () =
     settle e;
-    let solved = Core.solved_count e.Session.core in
+    let solved = Term.solved_count e.Session.core in
     let resolved = settle_constructors e in
     let found = settle_instances e in
     retry_equations e;
     if
       resolved || found
-      || Core.solved_count e.core <> solved
+      || Term.solved_count e.core <> solved
       || (not defer)
-         && Core.postponed e.core <> []
-         && Core.try_stuck_family
+         && Term.postponed e.core <> []
+         && Unify.try_stuck_family
               ~projection:(Session.Ids.find_opt e.session.fields)
               e.core
     then settle_and_retry ()
@@ -153,35 +153,35 @@ let settle_pending ~defer e =
 let default_levels e first due =
   let core = e.Session.core in
   let can_default id =
-    due (Core.meta_birth core id)
-    && Core.level_can_default core id
+    due (Term.meta_birth core id)
+    && Unify.level_can_default core id
     && not
          (List.exists
             (fun obligation ->
-              Core.tick core;
-              match Core.force core obligation.Session.obligation_meta with
-              | Core.VFlex _ ->
-                  Core.readback_has_meta core obligation.obligation_ctx.level
+              Term.tick core;
+              match Eval.force core obligation.Session.obligation_meta with
+              | Term.VFlex _ ->
+                  Eval.readback_has_meta core obligation.obligation_ctx.level
                     (( = ) id) obligation.obligation_type
               | _ -> false)
             e.obligations)
   in
-  for id = first to Core.meta_count core - 1 do
-    Core.tick core;
-    let arity = Core.default_level_arity core id in
-    if arity >= 0 && can_default id then Core.default_level core id arity
+  for id = first to Term.meta_count core - 1 do
+    Term.tick core;
+    let arity = Unify.default_level_arity core id in
+    if arity >= 0 && can_default id then Unify.default_level core id arity
   done;
   List.iter
     (fun obligation ->
       match
-        ( Core.force core obligation.Session.obligation_type,
-          Core.force core obligation.obligation_meta )
+        ( Eval.force core obligation.Session.obligation_type,
+          Eval.force core obligation.obligation_meta )
       with
-      | Core.VDef (level, []), Core.VFlex (id, spine)
-        when level = Core.level_type && can_default id
-             && List.for_all (function Core.EApp _ -> true | _ -> false) spine
+      | Term.VDef (level, []), Term.VFlex (id, spine)
+        when level = Term.level_type && can_default id
+             && List.for_all (function Term.EApp _ -> true | _ -> false) spine
         ->
-          Core.default_level core id (List.length spine)
+          Unify.default_level core id (List.length spine)
       | _ -> ())
     e.obligations
 
@@ -204,9 +204,9 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
        || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
      in
      let rec default () =
-       let solved = Core.solved_count e.core in
+       let solved = Term.solved_count e.core in
        default_levels e first due;
-       if Core.solved_count e.core <> solved then (
+       if Term.solved_count e.core <> solved then (
          settle_and_retry ();
          default ())
      in
@@ -265,7 +265,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
         if due_obligation obligation then ambiguous_constructor e obligation)
       e.constructor_obligations;
     List.iter (fun (first, limit) -> unsolved e first limit) also;
-    unsolved e mark (Core.meta_count e.core);
+    unsolved e mark (Term.meta_count e.core);
     Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
     if complete then (
       (* A solution awaiting its quantity check may have a blocked head
@@ -278,28 +278,28 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
       (match !(e.size_constraints) with
       | c :: _ -> Sizes.cannot_solve e c "unsolved"
       | [] -> ());
-      match Core.postponed e.core with
+      match Term.postponed e.core with
       | equation :: _ as pending ->
           let rec blocked = function
             (* Lossy unification retains the original call around the
                blocked value. Only the same pending definition can wait. *)
-            | Core.VCall (_, _, value) when Option.is_some wait_for ->
-                Core.tick e.core;
+            | Term.VCall (_, _, value) when Option.is_some wait_for ->
+                Term.tick e.core;
                 blocked value
-            | Core.VBlocked (_, _, blocker) -> (
+            | Term.VBlocked (_, _, blocker) -> (
                 match wait_for with
-                | Some id -> blocker = Core.undefined id
+                | Some id -> blocker = Term.undefined id
                 | None -> false)
             | _ -> false
           in
-          let waits (eq : Core.postponed) =
-            Core.tick e.core;
-            ((not eq.Core.guarded) && (blocked eq.left || blocked eq.right))
+          let waits (eq : Term.postponed) =
+            Term.tick e.core;
+            ((not eq.Term.guarded) && (blocked eq.left || blocked eq.right))
             || Option.is_some e.cumulative_mutual
-               && Core.is_level_equation e.core eq
+               && Unify.is_level_equation e.core eq
           in
           if not (List.for_all waits pending) then
-            Session.fail e equation.Core.origin "unsolved constraint"
+            Session.fail e equation.Term.origin "unsolved constraint"
       | [] -> ()))
 
 (* Refine a type that is still a metavariable to a function type. The new
@@ -315,25 +315,25 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) e mark =
    lambda at once. *)
 let refine_to_function ?(guard = false) e ctx token binder type_ =
   let core = e.Session.core in
-  match Core.force core type_ with
-  | Core.VFlex (_, spine)
+  match Eval.force core type_ with
+  | Term.VFlex (_, spine)
     when List.for_all
-           (function Core.EApp _ -> true | Core.EProj _ -> false)
+           (function Term.EApp _ -> true | Term.EProj _ -> false)
            spine ->
       let arguments level =
         List.rev_map
           (function
-            | Core.EApp value ->
-                let value = Core.force_operand e.Session.core value in
-                Core.quote core level value
-            | Core.EProj _ ->
-                raise (Core.Internal "projection in a metavariable spine"))
+            | Term.EApp value ->
+                let value = Eval.force_operand e.Session.core value in
+                Eval.quote core level value
+            | Term.EProj _ ->
+                raise (Term.Internal "projection in a metavariable spine"))
           spine
       in
       let apply meta level =
         List.fold_left
-          (fun fn argument -> Core.App (fn, argument))
-          (Core.Meta meta) (arguments level)
+          (fun fn argument -> Term.App (fn, argument))
+          (Term.Meta meta) (arguments level)
       in
       (* Over a spine of distinct variables the new metavariables take the
          same spine. Over another spine they could never be solved from it,
@@ -341,35 +341,35 @@ let refine_to_function ?(guard = false) e ctx token binder type_ =
       let pattern =
         let rec distinct seen = function
           | [] -> true
-          | Core.EApp value :: rest -> (
-              let value = Core.force_operand e.Session.core value in
-              match Core.force core value with
-              | Core.VRigid (level, []) when not (List.mem level seen) ->
+          | Term.EApp value :: rest -> (
+              let value = Eval.force_operand e.Session.core value in
+              match Eval.force core value with
+              | Term.VRigid (level, []) when not (List.mem level seen) ->
                   distinct (level :: seen) rest
               | _ -> false)
-          | Core.EProj _ :: _ -> false
+          | Term.EProj _ :: _ -> false
         in
         distinct [] spine
       in
       let domain, codomain =
         if pattern then
-          ( Core.eval core ctx.Context.env
-              (apply (Core.fresh_meta core) ctx.level),
-            Core.App (apply (Core.fresh_meta core) (ctx.level + 1), Core.Var 0)
+          ( Eval.eval core ctx.Context.env
+              (apply (Term.fresh_meta core) ctx.level),
+            Term.App (apply (Term.fresh_meta core) (ctx.level + 1), Term.Var 0)
           )
         else
-          let domain = Core.eval core ctx.env (Session.fresh_meta e ctx) in
+          let domain = Eval.eval core ctx.env (Session.fresh_meta e ctx) in
           (domain, Session.fresh_meta e (Session.bind e ctx "" binder domain))
       in
       let function_type =
-        Core.VPi (binder, domain, { Core.env = ctx.env; Core.body = codomain })
+        Term.VPi (binder, domain, { Term.env = ctx.env; Term.body = codomain })
       in
       if guard then (
-        Core.set_origin core token;
-        Core.postpone_guarded core ctx.level type_ function_type)
+        Term.set_origin core token;
+        Unify.postpone_guarded core ctx.level type_ function_type)
       else Session.unify e ctx token type_ function_type;
       Some
-        (match Core.force core type_ with
-        | Core.VPi _ as solved -> solved
+        (match Eval.force core type_ with
+        | Term.VPi _ as solved -> solved
         | _ -> function_type)
   | _ -> None

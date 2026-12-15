@@ -1,30 +1,30 @@
 type t = {
   guarding : int -> int -> bool;
-  view : Core.term -> Core.term * Termination_group.elimination list;
-  found_instances : Core.term -> Core.term;
+  view : Term.term -> Term.term * Termination_group.elimination list;
+  found_instances : Term.term -> Term.term;
   bind_count : int -> int;
   path_call :
-    Core.term ->
+    Term.term ->
     Termination_group.elimination list ->
-    (Core.term * Core.term * Core.term * Core.term) list ->
-    Core.term
+    (Term.term * Term.term * Term.term * Term.term) list ->
+    Term.term
     * Termination_group.elimination list
-    * (Core.term * Core.term * Core.term * Core.term) list;
-  field_call : Core.term -> Termination_group.field_call;
+    * (Term.term * Term.term * Term.term * Term.term) list;
+  field_call : Term.term -> Termination_group.field_call;
   reduce_away :
-    ?field:(int * int) * Core.value list Lazy.t * int ->
+    ?field:(int * int) * Term.value list Lazy.t * int ->
     int ->
     int ->
-    Core.operand list ->
-    Core.term list ->
-    (Core.term * bool) list option;
+    Term.operand list ->
+    Term.term list ->
+    (Term.term * bool) list option;
   forward :
     int ->
-    Core.value list Lazy.t ->
-    Core.operand list ->
+    Term.value list Lazy.t ->
+    Term.operand list ->
     int ->
-    Core.term ->
-    Core.term list option;
+    Term.term ->
+    Term.term list option;
 }
 
 let create e (group : Termination_group.t) matrix shapes =
@@ -65,12 +65,12 @@ let create e (group : Termination_group.t) matrix shapes =
      elimination of its record whether it is written as a projection or as
      the application of the projection function. *)
   let rec view term =
-    let head, arguments = Core.spine_view [] term in
+    let head, arguments = Term.spine_view [] term in
     let applied =
       List.map (fun argument -> Termination_group.Apply argument) arguments
     in
     match head with
-    | Core.Proj (record, field, projection) ->
+    | Term.Proj (record, field, projection) ->
         let owner =
           match Session.Ids.find_opt e.session.fields projection with
           | Some (owner, _) -> owner
@@ -80,7 +80,7 @@ let create e (group : Termination_group.t) matrix shapes =
         ( head,
           eliminations @ (Termination_group.Project (owner, field) :: applied)
         )
-    | Core.Def projection -> (
+    | Term.Def projection -> (
         (* What opening a record module makes of a field projects too, as
            [_==_ {{r}}] after [open Eq {{...}}] is Agda's [r .==]. A copy
            given a variable for the value no longer takes it. *)
@@ -109,53 +109,53 @@ let create e (group : Termination_group.t) matrix shapes =
      search found, as in Agda's clause: the solution's value has already
      unfolded it, which would hide the call to the instance and its fields. *)
   let rec has_found = function
-    | Core.Meta meta -> Session.Ids.mem e.session.instance_terms meta
-    | Core.App (fn, argument) -> has_found fn || has_found argument
-    | Core.Lam (_, body) | Core.Proj (body, _, _) -> has_found body
-    | Core.Pi (_, domain, body) -> has_found domain || has_found body
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+    | Term.Meta meta -> Session.Ids.mem e.session.instance_terms meta
+    | Term.App (fn, argument) -> has_found fn || has_found argument
+    | Term.Lam (_, body) | Term.Proj (body, _, _) -> has_found body
+    | Term.Pi (_, domain, body) -> has_found domain || has_found body
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         has_found level
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         false
   in
   let rec found_instances fuel term =
     match term with
-    | Core.Meta _ | Core.App _ -> (
-        let head, arguments = Core.spine_view [] term in
+    | Term.Meta _ | Term.App _ -> (
+        let head, arguments = Term.spine_view [] term in
         let arguments = List.map (found_instances fuel) arguments in
         let apply head =
-          List.fold_left (fun fn argument -> Core.App (fn, argument)) head
+          List.fold_left (fun fn argument -> Term.App (fn, argument)) head
         in
         match head with
-        | Core.Meta meta when fuel > 0 -> (
+        | Term.Meta meta when fuel > 0 -> (
             match Session.Ids.find_opt e.session.instance_terms meta with
             | Some (count, found) when List.length arguments >= count ->
-                Core.tick core;
+                Term.tick core;
                 let given = Array.of_list (Context.take count arguments) in
                 apply
                   (found_instances (fuel - 1) (substitute count given found))
                   (Context.drop count arguments)
             | _ -> apply head arguments)
         | head -> apply (found_instances fuel head) arguments)
-    | Core.Lam (binder, body) -> Core.Lam (binder, found_instances fuel body)
-    | Core.Pi (binder, domain, body) ->
-        Core.Pi (binder, found_instances fuel domain, found_instances fuel body)
-    | Core.Proj (record, field, projection) ->
-        Core.Proj (found_instances fuel record, field, projection)
-    | Core.Sort (Core.Universe level) ->
-        Core.Sort (Core.Universe (found_instances fuel level))
-    | Core.Sort (Core.Proposition level) ->
-        Core.Sort (Core.Proposition (found_instances fuel level))
-    | Core.Sort (Core.Strict level) ->
-        Core.Sort (Core.Strict (found_instances fuel level))
-    | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Lam (binder, body) -> Term.Lam (binder, found_instances fuel body)
+    | Term.Pi (binder, domain, body) ->
+        Term.Pi (binder, found_instances fuel domain, found_instances fuel body)
+    | Term.Proj (record, field, projection) ->
+        Term.Proj (found_instances fuel record, field, projection)
+    | Term.Sort (Term.Universe level) ->
+        Term.Sort (Term.Universe (found_instances fuel level))
+    | Term.Sort (Term.Proposition level) ->
+        Term.Sort (Term.Proposition (found_instances fuel level))
+    | Term.Sort (Term.Strict level) ->
+        Term.Sort (Term.Strict (found_instances fuel level))
+    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
   in
   let found_instances term =
@@ -176,7 +176,7 @@ let create e (group : Termination_group.t) matrix shapes =
         match Hashtbl.find_opt copatterns callee with
         | Some (_, fields)
           when field < Iarray.length fields
-               && Iarray.get fields field <> Core.erased ->
+               && Iarray.get fields field <> Term.erased ->
             through_fields (Iarray.get fields field) arguments rest
         | _ -> (callee, List.rev arguments, eliminations))
     | [] -> (callee, List.rev arguments, [])
@@ -190,7 +190,7 @@ let create e (group : Termination_group.t) matrix shapes =
   in
   let rec path_call head eliminations extra =
     match (head, eliminations) with
-    | ( Core.Def id,
+    | ( Term.Def id,
         Termination_group.Apply level
         :: Termination_group.Apply family
         :: Termination_group.Apply left
@@ -198,12 +198,12 @@ let create e (group : Termination_group.t) matrix shapes =
         :: Termination_group.Apply path
         :: Termination_group.Apply point
         :: rest )
-      when (Core.global core id).Core.definition
-           = Core.Primitive Core.Path_apply ->
+      when (Term.global core id).Term.definition
+           = Term.Primitive Term.Path_apply ->
         (* An interval pattern occupies a column, followed by the
            arguments of the family. Also scan the four implicit terms
            for calls, outside the guarded position. *)
-        Core.tick core;
+        Term.tick core;
         let head, prefix = view path in
         path_call head
           (prefix @ (Termination_group.Apply point :: rest))
@@ -212,7 +212,7 @@ let create e (group : Termination_group.t) matrix shapes =
   in
   let projected_call head eliminations =
     match path_call head eliminations [] with
-    | Core.Def callee, eliminations, extra when group_member callee functions ->
+    | Term.Def callee, eliminations, extra when group_member callee functions ->
         let target, arguments, rest = through_fields callee [] eliminations in
         if
           (target <> callee || (extra <> [] && rest = []))
@@ -222,18 +222,18 @@ let create e (group : Termination_group.t) matrix shapes =
     | _ -> Termination_group.Ordinary
   in
   let rec applies_path = function
-    | Core.App (fn, _) -> applies_path fn
-    | Core.Def id ->
-        (Core.global core id).Core.definition = Core.Primitive Core.Path_apply
+    | Term.App (fn, _) -> applies_path fn
+    | Term.Def id ->
+        (Term.global core id).Term.definition = Term.Primitive Term.Path_apply
     | _ -> false
   in
   let field_call term =
     match term with
-    | Core.App _
+    | Term.App _
       when (not guarded_group) && core.faces.path >= 0 && applies_path term ->
         let head, eliminations = view term in
         projected_call head eliminations
-    | (Core.App _ | Core.Proj _)
+    | (Term.App _ | Term.Proj _)
       when (not guarded_group) && Hashtbl.length copatterns > 0 ->
         let head, eliminations = view term in
         if projected eliminations then projected_call head eliminations
@@ -241,7 +241,7 @@ let create e (group : Termination_group.t) matrix shapes =
     | _ -> Termination_group.Ordinary
   in
   let bind_count id =
-    let rec binds = function Core.Bind rest -> 1 + binds rest | _ -> 0 in
+    let rec binds = function Term.Bind rest -> 1 + binds rest | _ -> 0 in
     List.fold_left
       (fun found (other, _, _, tree) ->
         if other = id then binds tree else found)
@@ -249,12 +249,12 @@ let create e (group : Termination_group.t) matrix shapes =
   in
   (* Only a variable or a constructor applied to variables gives the selected
      branch its original structural arguments without unfolding a call. *)
-  let variable = function Core.Var _ -> true | _ -> false in
+  let variable = function Term.Var _ -> true | _ -> false in
   let direct term =
-    Core.tick core;
-    match Core.spine_view [] term with
-    | Core.Var _, [] -> true
-    | Core.Con _, fields -> List.for_all variable fields
+    Term.tick core;
+    match Term.spine_view [] term with
+    | Term.Var _, [] -> true
+    | Term.Con _, fields -> List.for_all variable fields
     | _ -> false
   in
   (* Agda's [tryReduceNonRecursiveClause]: a call to a function of the
@@ -275,39 +275,39 @@ let create e (group : Termination_group.t) matrix shapes =
            argument each was taken from, and [bound] the local definitions
            on the path with the number of variables in their scope. *)
         let rec select tree values count sources bound arguments =
-          Core.tick core;
+          Term.tick core;
           match tree with
-          | Core.Bind rest -> (
+          | Term.Bind rest -> (
               match arguments with
               | argument :: remaining ->
                   select rest
                     (lazy
                        (with_confirmed (fun () ->
-                            Core.force core (Core.eval core env argument)))
+                            Eval.force core (Eval.eval core env argument)))
                     :: values)
                     (count + 1) (Some argument :: sources) bound remaining
               | [] -> None)
-          | Core.Bound (term, rest) ->
+          | Term.Bound (term, rest) ->
               if recursive count term then None
               else
                 (* A local definition uses the arguments it mentions, which
                    [used] finds through [bound]. *)
                 select rest
                   (lazy
-                     (Core.eval core
+                     (Eval.eval core
                         (List.map
                            (fun value ->
-                             { Core.operand_raw = Lazy.force value })
+                             { Term.operand_raw = Lazy.force value })
                            values)
                         term)
                   :: values)
                   (count + 1) (None :: sources) ((count, term) :: bound)
                   arguments
-          | Core.Body term when Option.is_some field -> (
+          | Term.Body term when Option.is_some field -> (
               (* A mixed branch captures variables and may leave trailing
                  arguments for the helper. Require a saturated receiver. *)
-              match (field, Core.spine_view [] term) with
-              | Some ((owner, index), parameters, size), (Core.Def helper, args)
+              match (field, Term.spine_view [] term) with
+              | Some ((owner, index), parameters, size), (Term.Def helper, args)
                 when List.for_all variable args -> (
                   match Hashtbl.find_opt copatterns helper with
                   | Some (data, fields)
@@ -328,7 +328,7 @@ let create e (group : Termination_group.t) matrix shapes =
                           (* Keep the edge inside the component. The caller
                              still visits every argument, including endpoints. *)
                           let captured = function
-                            | Core.Var i -> Lazy.force (List.nth values i)
+                            | Term.Var i -> Lazy.force (List.nth values i)
                             | _ -> opaque
                           in
                           record
@@ -340,7 +340,7 @@ let create e (group : Termination_group.t) matrix shapes =
                       | _ -> None)
                   | _ -> None)
               | _ -> None)
-          | Core.Body term ->
+          | Term.Body term ->
               if recursive count term then None
               else
                 (* A local definition uses the variables it mentions only
@@ -352,27 +352,27 @@ let create e (group : Termination_group.t) matrix shapes =
                   List.fold_left
                     (fun needed (scope, other) ->
                       if
-                        Core.free_in (count - 1 - scope) term
+                        Term.free_in (count - 1 - scope) term
                         || List.exists
                              (fun (outer, body) ->
-                               Core.free_in (outer - 1 - scope) body)
+                               Term.free_in (outer - 1 - scope) body)
                              needed
                       then (scope, other) :: needed
                       else needed)
                     [] bound
                 in
                 let used index =
-                  Core.free_in index term
+                  Term.free_in index term
                   || List.exists
                        (fun (scope, other) ->
                          index >= count - scope
-                         && Core.free_in (index - (count - scope)) other)
+                         && Term.free_in (index - (count - scope)) other)
                        needed
                 in
                 (* An argument that is the whole right side keeps the
                    guardedness of the call. *)
                 let direct index =
-                  match term with Core.Var other -> other = index | _ -> false
+                  match term with Term.Var other -> other = index | _ -> false
                 in
                 let _, found =
                   List.fold_left
@@ -392,16 +392,16 @@ let create e (group : Termination_group.t) matrix shapes =
                 Some
                   (found
                   @ List.map (fun argument -> (argument, false)) arguments)
-          | Core.Unreachable | Core.Copattern _ -> None
-          | Core.Split_literal { slot; cases; fallback } -> (
+          | Term.Unreachable | Term.Copattern _ -> None
+          | Term.Split_literal { slot; cases; fallback } -> (
               match Lazy.force (List.nth values (count - 1 - slot)) with
-              | Core.VLit literal ->
+              | Term.VLit literal ->
                   select
-                    (Core.literal_branch core cases fallback literal 0
+                    (Eval.literal_branch core cases fallback literal 0
                        (Iarray.length cases))
                     values count sources bound arguments
               | _ -> None)
-          | Core.Split { slot; data; branches; _ } -> (
+          | Term.Split { slot; data; branches; _ } -> (
               let scrutinee = Lazy.force (List.nth values (count - 1 - slot))
               and source = List.nth sources (count - 1 - slot) in
               let branch ordinal fields =
@@ -416,45 +416,45 @@ let create e (group : Termination_group.t) matrix shapes =
                 | _ -> None
               in
               match scrutinee with
-              | Core.VCon (constructor, fields) ->
-                  branch (Core.constructor_info core constructor).Core.ordinal
+              | Term.VCon (constructor, fields) ->
+                  branch (Term.constructor_info core constructor).Term.ordinal
                     fields
-              | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number) -> (
+              | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) -> (
                   match (Session.builtin e "ZERO", Session.builtin e "SUC") with
-                  | Some zero, _ when Core.natural_zero number ->
-                      branch (Core.constructor_info core zero).Core.ordinal []
-                  | _, Some suc when not (Core.natural_zero number) ->
-                      branch (Core.constructor_info core suc).Core.ordinal
+                  | Some zero, _ when Term.natural_zero number ->
+                      branch (Term.constructor_info core zero).Term.ordinal []
+                  | _, Some suc when not (Term.natural_zero number) ->
+                      branch (Term.constructor_info core suc).Term.ordinal
                         [
                           {
-                            Core.operand_raw =
-                              Core.VLit (Core.natural_pred number);
+                            Term.operand_raw =
+                              Term.VLit (Term.natural_pred number);
                           };
                         ]
                   | _ -> None)
-              | (Core.VRigid _ | Core.VDef _ | Core.VBlocked _)
-                when Core.eta_record core data
+              | (Term.VRigid _ | Term.VDef _ | Term.VBlocked _)
+                when Term.eta_record core data
                      &&
                      match scrutinee with
-                     | Core.VBlocked (id, _, blocker) ->
-                         blocker = Core.undefined id
+                     | Term.VBlocked (id, _, blocker) ->
+                         blocker = Term.undefined id
                          && Hashtbl.find_opt component id = Some root
                      | _ -> true ->
                   (* The hidden tree of a recursive call blocks reduction,
                      but an eta record still splits into projections.
                      [branch] keeps the original call as the source of
                      each field used by the selected clause. *)
-                  let info = Core.datatype_info core data in
+                  let info = Term.datatype_info core data in
                   let fields = ref [] in
                   Array.iteri
                     (fun field projection ->
                       fields :=
                         {
-                          Core.operand_raw =
-                            Core.project core scrutinee field projection;
+                          Term.operand_raw =
+                            Eval.project core scrutinee field projection;
                         }
                         :: !fields)
-                    info.Core.projections;
+                    info.Term.projections;
                   branch 0 !fields
               | _ -> None)
         in
@@ -467,13 +467,13 @@ let create e (group : Termination_group.t) matrix shapes =
      unchanged to the helper can witness structural descent. *)
   let forward caller parameters env size term =
     let follow callee bindings count body =
-      match Core.spine_view [] body with
-      | Core.Def helper, arguments
+      match Term.spine_view [] body with
+      | Term.Def helper, arguments
         when Hashtbl.find_opt component helper
              = Hashtbl.find_opt component caller
              && not (List.exists (recursive callee count) arguments) ->
           let argument = function
-            | Core.Var index -> shape env (List.nth bindings index)
+            | Term.Var index -> shape env (List.nth bindings index)
             | _ -> opaque
           in
           record
@@ -484,11 +484,11 @@ let create e (group : Termination_group.t) matrix shapes =
       | _ -> false
     in
     let rec select callee bindings count args tree =
-      Core.tick core;
+      Term.tick core;
       match (tree, args) with
-      | Core.Bind rest, arg :: args ->
+      | Term.Bind rest, arg :: args ->
           select callee (arg :: bindings) (count + 1) args rest
-      | Core.Split { slot; data; branches; index_refinements = None }, []
+      | Term.Split { slot; data; branches; index_refinements = None }, []
         when slot = count - 1 && Session.Ids.mem e.session.higher_inductive data
         -> (
           match
@@ -498,8 +498,8 @@ let create e (group : Termination_group.t) matrix shapes =
           | None -> false)
       | _ -> false
     in
-    match Core.spine_view [] term with
-    | Core.Def callee, args
+    match Term.spine_view [] term with
+    | Term.Def callee, args
       when Hashtbl.find_opt component callee = Hashtbl.find_opt component caller
       -> (
         match List.find_opt (fun (id, _, _, _) -> id = callee) functions with

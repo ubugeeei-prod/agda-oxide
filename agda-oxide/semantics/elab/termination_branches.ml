@@ -28,7 +28,7 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
         Lazy.from_val
           (List.rev_map
              (fun level ->
-               Core.force_operand core (List.nth env (size - 1 - level)))
+               Eval.force_operand core (List.nth env (size - 1 - level)))
              parameters)
     | parameters ->
         lazy
@@ -49,10 +49,10 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
   let remember_type level domain types =
     match domain with
     | _ when sized -> (level, domain) :: types
-    | Core.VDef (id, _) when id = core.faces.path -> (level, domain) :: types
-    | Core.VDef (id, _) -> (
+    | Term.VDef (id, _) when id = core.faces.path -> (level, domain) :: types
+    | Term.VDef (id, _) -> (
         match Session.datatype_of e id with
-        | Some info when info.Core.indices > 0 -> (level, domain) :: types
+        | Some info when info.Term.indices > 0 -> (level, domain) :: types
         | _ -> types)
     | _ -> types
   in
@@ -62,33 +62,33 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
      such as [GroupEquiv G H] need not evaluate its group arguments. *)
   let datatype_result body =
     let rec head alias count = function
-      | Core.App (fn, _) when count < 32 -> head alias (count + 1) fn
-      | Core.Def id when id >= 0 -> (
-          let entry = Core.global core id in
-          match entry.Core.definition with
-          | Core.Datatype _ -> true
-          | Core.Function { Core.tree = Some tree; Core.builtin = None; _ }
+      | Term.App (fn, _) when count < 32 -> head alias (count + 1) fn
+      | Term.Def id when id >= 0 -> (
+          let entry = Term.global core id in
+          match entry.Term.definition with
+          | Term.Datatype _ -> true
+          | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
             when alias && not entry.sealed ->
               peel count tree
           | _ -> false)
       | _ -> false
     and peel count = function
-      | Core.Bind tree when count > 0 -> peel (count - 1) tree
-      | Core.Body result when count = 0 -> head false 0 result
+      | Term.Bind tree when count > 0 -> peel (count - 1) tree
+      | Term.Body result when count = 0 -> head false 0 result
       | _ -> false
     in
     core.faces.path >= 0
     && core.operand_capture = None
-    && (not (Core.rewriting_active core))
+    && (not (Eval.rewriting_active core))
     && head true 0 body
   in
   let argument remaining types size =
-    match Option.map (Core.force core) remaining with
-    | Some (Core.VPi (_, domain, closure)) ->
+    match Option.map (Eval.force core) remaining with
+    | Some (Term.VPi (_, domain, closure)) ->
         let types = remember_type size domain types in
-        if datatype_result closure.Core.body then (None, types)
+        if datatype_result closure.Term.body then (None, types)
         else
-          (Some (Core.instantiate core closure (Core.VRigid (size, []))), types)
+          (Some (Eval.instantiate core closure (Term.VRigid (size, []))), types)
     | _ -> (None, types)
   in
   (* The types of the fields of [constructor] when it matches a variable of
@@ -96,50 +96,50 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
      [size] on. A field that is an index of the constructor's target is
      solved by the matched variable's index, as unification solves it:
      [suc {i} j n] against [Nat k] gives [i = k]. *)
-  let field_types (info : Core.datatype) data constructor type_ env size count
+  let field_types (info : Term.datatype) data constructor type_ env size count
       types =
-    match Core.force core (Core.eval core env (Core.quote core size type_)) with
-    | Core.VDef (id, spine) when id = data ->
+    match Eval.force core (Eval.eval core env (Eval.quote core size type_)) with
+    | Term.VDef (id, spine) when id = data ->
         let arguments = Session.arguments_of_spine e spine in
         let parameters =
-          List.filteri (fun i _ -> i < info.Core.parameters) arguments
+          List.filteri (fun i _ -> i < info.Term.parameters) arguments
         and indices =
           List.filteri (fun i _ -> i >= info.parameters) arguments
         in
         let rec fields index type_ types =
-          Core.tick core;
-          match Core.force core type_ with
-          | Core.VPi (_, domain, closure) when index < count ->
+          Term.tick core;
+          match Eval.force core type_ with
+          | Term.VPi (_, domain, closure) when index < count ->
               fields (index + 1)
-                (Core.instantiate core closure (Core.VRigid (size + index, [])))
+                (Eval.instantiate core closure (Term.VRigid (size + index, [])))
                 (remember_type (size + index) domain types)
           | target -> (types, target)
         in
         let types, target =
           fields 0
             (List.fold_left (Session.instantiate_pi e)
-               (Core.global core constructor).Core.type_value parameters)
+               (Term.global core constructor).Term.type_value parameters)
             types
         in
         let targets =
           match target with
-          | Core.VDef (_, spine) ->
+          | Term.VDef (_, spine) ->
               List.filteri
                 (fun i _ -> i >= info.parameters)
                 (Session.arguments_of_spine e spine)
-          | _ -> raise (Core.Internal "constructor target")
+          | _ -> raise (Term.Internal "constructor target")
         in
         let aliases =
           List.fold_left2
             (fun found target index ->
-              match (Core.force core target, Core.force core index) with
-              | Core.VRigid (level, []), forced
+              match (Eval.force core target, Eval.force core index) with
+              | Term.VRigid (level, []), forced
                 when level >= size
                      && (not (List.mem_assoc level found))
                      && (sized
                         ||
                         match forced with
-                        | Core.VRigid (prior, []) -> prior < size
+                        | Term.VRigid (prior, []) -> prior < size
                         | _ -> false) ->
                   (level, index) :: found
               (* A variable already in scope that an index equation solves
@@ -147,13 +147,13 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
                  dot pattern, which Agda's [compareVar] cannot see a
                  variable below. The case tree keeps only pattern-like
                  solutions. *)
-              | (Core.VDef (id, _) as solution), Core.VRigid (level, [])
+              | (Term.VDef (id, _) as solution), Term.VRigid (level, [])
                 when sized && id <> sizes.successor
                      && (not (List.mem_assoc level found))
                      && not
-                          (Core.free_in
+                          (Term.free_in
                              (size + count - 1 - level)
-                             (Core.quote core (size + count) solution)) ->
+                             (Eval.quote core (size + count) solution)) ->
                   (level, solution) :: found
               | _ -> found)
             [] targets indices
@@ -172,29 +172,29 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
      before it was coinductive. *)
   let usable_variables ~after ~counts parameters =
     let rec visit ~counts flag found value =
-      Core.tick core;
-      match Core.force core value with
-      | Core.VRigid (level, []) -> if flag then level :: found else found
-      | Core.VCon (constructor, fields) when counts ->
+      Term.tick core;
+      match Eval.force core value with
+      | Term.VRigid (level, []) -> if flag then level :: found else found
+      | Term.VCon (constructor, fields) when counts ->
           (* [isEtaOrCoinductiveRecordConstructor]: a record counts as
              coinductive unless it is declared inductive. No clause matches
              a coinductive record's constructor. *)
-          let data = (Core.constructor_info core constructor).Core.datatype in
+          let data = (Term.constructor_info core constructor).Term.datatype in
           let flag =
             match Session.datatype_of e data with
-            | Some { Core.record = true; _ } ->
-                (not (Core.eta_record core data))
+            | Some { Term.record = true; _ } ->
+                (not (Term.eta_record core data))
                 && Session.Ids.mem e.session.inductive_records data
             | _ -> true
           in
           List.fold_left
             (fun found field ->
-              let field = Core.force_operand core field in
+              let field = Eval.force_operand core field in
               visit ~counts flag found field)
             found fields
       (* A size column always counts, so it needs no test here. *)
-      | Core.VDef (id, [ Core.EApp inner ]) when id = sizes.successor ->
-          let inner = Core.force_operand core inner in
+      | Term.VDef (id, [ Term.EApp inner ]) when id = sizes.successor ->
+          let inner = Eval.force_operand core inner in
           visit ~counts true found inner
       | _ -> found
     in
@@ -227,18 +227,18 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
      ([etaExpandClause]): the body is applied to new parameters. *)
   let expand remaining types env size parameters term =
     let rec go count remaining types env size parameters =
-      Core.tick core;
-      match Core.force core remaining with
-      | Core.VPi (_, domain, closure) ->
+      Term.tick core;
+      match Eval.force core remaining with
+      | Term.VPi (_, domain, closure) ->
           go (count + 1)
-            (Core.instantiate core closure (Core.VRigid (size, [])))
+            (Eval.instantiate core closure (Term.VRigid (size, [])))
             ((size, domain) :: types)
-            ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+            ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
             (size + 1) (size :: parameters)
       | _ ->
           let rec apply term index =
             if index < 0 then term
-            else apply (Core.App (term, Core.Var index)) (index - 1)
+            else apply (Term.App (term, Term.Var index)) (index - 1)
           in
           (apply (shift 0 count term) (count - 1), types, env, size, parameters)
     in
@@ -248,43 +248,43 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
            variables. Quoting its indices cannot reveal an eta argument.
            Keep walking the original clause for recursive calls. *)
         match remaining with
-        | Core.VDef (id, _)
+        | Term.VDef (id, _)
           when id >= 0
                && core.operand_capture = None
-               && (not (Core.rewriting_active core))
+               && (not (Eval.rewriting_active core))
                && Option.is_some (Session.datatype_of e id) ->
             (term, types, env, size, parameters)
         | _ -> (
             (* Only a function type adds parameters, and quotation keeps
                the weak head. A remaining path or datatype need not be
                normalized only to find that nothing is expanded. *)
-            match Core.force core remaining with
-            | Core.VPi _ ->
+            match Eval.force core remaining with
+            | Term.VPi _ ->
                 go 0
-                  (Core.eval core env (Core.quote core size remaining))
+                  (Eval.eval core env (Eval.quote core size remaining))
                   types env size parameters
             | _ -> (term, types, env, size, parameters)))
     | _ -> (term, types, env, size, parameters)
   in
   let rec walk ~remaining ~types caller tree env size parameters lets =
     match tree with
-    | Core.Bind rest ->
+    | Term.Bind rest ->
         let remaining, types = argument remaining types size in
         walk ~remaining ~types caller rest
-          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+          ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
           (size + 1) (size :: parameters) lets
-    | Core.Bound (term, rest) ->
+    | Term.Bound (term, rest) ->
         walk ~remaining ~types caller rest
-          ({ Core.operand_raw = shape env term } :: env)
+          ({ Term.operand_raw = shape env term } :: env)
           (size + 1) parameters ((term, size) :: lets)
-    | Core.Unreachable | Core.Copattern _ -> ()
-    | Core.Body term -> (
+    | Term.Unreachable | Term.Copattern _ -> ()
+    | Term.Body term -> (
         match inlined env size term with
-        | Core.Lam (_, body) ->
+        | Term.Lam (_, body) ->
             (* A lambda at the start of the body is one more parameter. *)
             let remaining, types = argument remaining types size in
-            walk ~remaining ~types caller (Core.Body body)
-              ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+            walk ~remaining ~types caller (Term.Body body)
+              ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
               (size + 1) (size :: parameters) lets
         | term ->
             let term, types, env, size, parameters =
@@ -303,10 +303,10 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
               List.fold_left
                 (fun used (bound, level) ->
                   if
-                    Core.free_in (size - 1 - level) term
+                    Term.free_in (size - 1 - level) term
                     || List.exists
                          (fun (other, at) ->
-                           Core.free_in (at - 1 - level) other)
+                           Term.free_in (at - 1 - level) other)
                          used
                   then (bound, level) :: used
                   else used)
@@ -324,15 +324,15 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
             calls ~guarded:true caller parameters env size
               (found_instances term);
             current := no_leaf)
-    | Core.Split_literal { cases; fallback; _ } ->
+    | Term.Split_literal { cases; fallback; _ } ->
         (* Strings and characters have no constructor fields to descend into. *)
         Iarray.iter
           (fun (_, subtree) ->
-            Core.tick core;
+            Term.tick core;
             walk ~remaining ~types caller subtree env size parameters lets)
           cases;
         walk ~remaining ~types caller fallback env size parameters lets
-    | Core.Split { slot; data; branches; index_refinements } ->
+    | Term.Split { slot; data; branches; index_refinements } ->
         let info = Option.get (Session.datatype_of e data) in
         let descend ?(types = types) ordinal subtree ~refresh env size =
           let refinements =
@@ -351,10 +351,10 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
                         then shape env term
                         else forced_shape env term
                       in
-                      { Core.operand_raw = value }
+                      { Term.operand_raw = value }
                       :: update (index + 1) tail remaining
                     else value :: update (index + 1) tail refinements
-                | [] -> raise (Core.Internal "termination index refinement"))
+                | [] -> raise (Term.Internal "termination index refinement"))
           in
           let env = update 0 env refinements in
           let env =
@@ -369,20 +369,20 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
             match branch with
             | None -> ()
             | Some (count, subtree) -> (
-                let constructor = info.Core.constructors.(ordinal) in
+                let constructor = info.Term.constructors.(ordinal) in
                 match
-                  Core.force core
-                    (Core.force_operand core (List.nth env (size - 1 - slot)))
+                  Eval.force core
+                    (Eval.force_operand core (List.nth env (size - 1 - slot)))
                 with
-                | Core.VRigid (variable, []) ->
+                | Term.VRigid (variable, []) ->
                     let types, aliases =
                       match List.assoc_opt variable types with
                       | Some type_
                         when sized
                              || count > 0 && info.indices > 0
                                 && Option.is_some
-                                     (Core.constructor_info core constructor)
-                                       .Core.index_fields ->
+                                     (Term.constructor_info core constructor)
+                                       .Term.index_fields ->
                           field_types info data constructor type_ env size count
                             types
                       | _ -> (types, [])
@@ -393,19 +393,19 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
                     let fields =
                       List.init count (fun index ->
                           match List.assoc_opt (size + index) aliases with
-                          | Some (Core.VRigid (prior, []) as value)
+                          | Some (Term.VRigid (prior, []) as value)
                             when prior < size ->
                               value
-                          | _ -> Core.VRigid (size + index, []))
+                          | _ -> Term.VRigid (size + index, []))
                     in
                     let value =
-                      List.fold_left (Core.apply core)
-                        (Core.eval core [] (Core.Con constructor))
+                      List.fold_left (Eval.apply core)
+                        (Eval.eval core [] (Term.Con constructor))
                         fields
                     in
                     let extended =
                       List.fold_left
-                        (fun env field -> { Core.operand_raw = field } :: env)
+                        (fun env field -> { Term.operand_raw = field } :: env)
                         env fields
                     in
                     let total = size + count in
@@ -413,36 +413,36 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
                     let substituted =
                       List.mapi
                         (fun position current ->
-                          if position = index then { Core.operand_raw = value }
+                          if position = index then { Term.operand_raw = value }
                           else if sized then
                             match
                               List.assoc_opt (total - 1 - position) aliases
                             with
-                            | Some alias -> { Core.operand_raw = alias }
+                            | Some alias -> { Term.operand_raw = alias }
                             | None -> current
                           else current)
                         extended
                     in
                     descend ~types ordinal subtree ~refresh:true substituted
                       total
-                | Core.VCon (found, fields) when found = constructor ->
+                | Term.VCon (found, fields) when found = constructor ->
                     descend ordinal subtree ~refresh:false
-                      (Core.push_fields fields env)
+                      (Eval.push_fields fields env)
                       (size + count)
-                | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number) -> (
+                | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) -> (
                     match
                       (Session.builtin e "ZERO", Session.builtin e "SUC")
                     with
                     | Some zero, _
-                      when constructor = zero && Core.natural_zero number ->
+                      when constructor = zero && Term.natural_zero number ->
                         descend ordinal subtree ~refresh:false env size
                     | _, Some suc
-                      when constructor = suc && not (Core.natural_zero number)
+                      when constructor = suc && not (Term.natural_zero number)
                       ->
                         descend ordinal subtree ~refresh:false
                           ({
-                             Core.operand_raw =
-                               Core.VLit (Core.natural_pred number);
+                             Term.operand_raw =
+                               Term.VLit (Term.natural_pred number);
                            }
                           :: env)
                           (size + 1)
@@ -450,21 +450,21 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
                 | _ ->
                     (* An eta-record split on a neutral value projects. *)
                     let scrutinee =
-                      Core.force_operand core (List.nth env (size - 1 - slot))
+                      Eval.force_operand core (List.nth env (size - 1 - slot))
                     in
                     let fields = ref [] in
                     Array.iteri
                       (fun field projection ->
                         fields :=
                           {
-                            Core.operand_raw =
-                              Core.project core scrutinee field projection;
+                            Term.operand_raw =
+                              Eval.project core scrutinee field projection;
                           }
                           :: !fields)
                       info.projections;
                     if List.length !fields = count then
                       descend ordinal subtree ~refresh:false
-                        (Core.push_fields !fields env)
+                        (Eval.push_fields !fields env)
                         (size + count)))
           branches
   in
@@ -473,7 +473,7 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
      can be [z ∷ ys], whose fields are the remaining fresh parameters.
      Its matrix row and column above are both unknown. *)
   let start caller tree =
-    let remaining = Some (Core.global core caller).Core.type_value in
+    let remaining = Some (Term.global core caller).Term.type_value in
     match List.assoc_opt caller captures with
     | None -> walk ~remaining ~types:[] caller tree [] 0 [] []
     | Some capture ->
@@ -483,13 +483,13 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
             let refined =
               List.mapi
                 (fun index original ->
-                  Core.tick core;
+                  Term.tick core;
                   match Iarray.get capture (size - 1 - index) with
                   | None -> original
                   | Some value ->
-                      let term = Core.quote core size value in
+                      let term = Eval.quote core size value in
                       {
-                        Core.operand_raw =
+                        Term.operand_raw =
                           (if Session.Ids.length e.session.higher_inductive = 0
                            then shape env term
                            else forced_shape env term);
@@ -499,12 +499,12 @@ let create e captures (group : Termination_group.t) matrix shapes reduction
             walk ~remaining ~types caller tree refined size parameters []
           else
             match tree with
-            | Core.Bind rest ->
+            | Term.Bind rest ->
                 let remaining, types = argument remaining types size in
                 prefix ~remaining ~types rest
-                  ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+                  ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
                   (size + 1) (size :: parameters)
-            | _ -> raise (Core.Internal "termination capture prefix")
+            | _ -> raise (Term.Internal "termination capture prefix")
         in
         prefix ~remaining ~types:[] tree [] 0 []
   in

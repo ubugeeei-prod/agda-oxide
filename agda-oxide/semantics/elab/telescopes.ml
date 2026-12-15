@@ -10,7 +10,7 @@ let is_level e (ctx : Session.ctx) index =
   match variable.Session.variable_type.form with
   | Parse.Ident -> (
       match
-        Core.force e.core
+        Eval.force e.core
           (Session.eval e ctx
              (Generalization.in_source e variable (fun origin ->
                   let captured =
@@ -20,7 +20,7 @@ let is_level e (ctx : Session.ctx) index =
                     (Expression.check_type origin captured
                        variable.variable_type))))
       with
-      | Core.VDef (id, []) -> id = Core.level_type
+      | Term.VDef (id, []) -> id = Term.level_type
       | _ -> false)
   | _ -> false
 
@@ -53,14 +53,14 @@ let rec bind_generalized e ctx aliases bound index =
           let level = e.session.generalizables.(index) in
           Session.bind e ctx ""
             {
-              Core.name = spelling ^ "." ^ level.Session.variable;
-              Core.visibility = Core.Implicit;
-              Core.irrelevant = false;
-              Core.erased = false;
-              Core.tactic = None;
-              Core.transport_levels = Core.Unknown_levels;
+              Term.name = spelling ^ "." ^ level.Session.variable;
+              Term.visibility = Term.Implicit;
+              Term.irrelevant = false;
+              Term.erased = false;
+              Term.tactic = None;
+              Term.transport_levels = Term.Unknown_levels;
             }
-            (Core.VDef (Core.level_type, [])))
+            (Term.VDef (Term.level_type, [])))
         ctx own
     in
     let shared =
@@ -69,7 +69,7 @@ let rec bind_generalized e ctx aliases bound index =
     let own =
       List.mapi (fun offset (_, name) -> (first_own + offset, name)) own
     in
-    let mark = Core.meta_count e.core in
+    let mark = Term.meta_count e.core in
     let type_ =
       Generalization.in_source e variable (fun origin ->
           let captured =
@@ -92,18 +92,18 @@ let rec bind_generalized e ctx aliases bound index =
     in
     let binder name =
       {
-        Core.name;
-        Core.visibility = Core.Implicit;
-        Core.irrelevant = false;
-        Core.erased = false;
-        Core.tactic = None;
-        Core.transport_levels = Core.Unknown_levels;
+        Term.name;
+        Term.visibility = Term.Implicit;
+        Term.irrelevant = false;
+        Term.erased = false;
+        Term.tactic = None;
+        Term.transport_levels = Term.Unknown_levels;
       }
     in
     let bind_variable ctx type_ =
       bound := (index, ctx.Context.level) :: !bound;
       Session.bind e ctx spelling
-        { variable.variable_binder with Core.name = spelling }
+        { variable.variable_binder with Term.name = spelling }
         type_
     in
     match open_levels with
@@ -118,15 +118,15 @@ let rec bind_generalized e ctx aliases bound index =
         (* The metavariables themselves are of no further use. *)
         List.iter
           (fun (_, obligation) ->
-            Core.equate e.core obligation.Session.obligation_ctx.level
-              (Core.force e.core obligation.obligation_meta)
-              Core.zero_level)
+            Unify.equate e.core obligation.Session.obligation_ctx.level
+              (Eval.force e.core obligation.obligation_meta)
+              Term.zero_level)
           levels;
         let ctx =
           List.fold_left
             (fun ctx _ ->
               Session.bind e ctx "" (binder "ℓ")
-                (Core.VDef (Core.level_type, [])))
+                (Term.VDef (Term.level_type, [])))
             ctx levels
         in
         bind_variable ctx (Session.eval e ctx term)
@@ -184,21 +184,21 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
           Session.bind e ctx
             (if spelling = "_" then "" else spelling)
             {
-              Core.name =
+              Term.name =
                 (match binding.pattern with
                 | Some { form = Parse.Named (label, _); _ } ->
                     Session.text e label
                 | _ -> spelling);
-              Core.visibility = Operators.visibility_of binding.visibility;
-              Core.irrelevant = binding.irrelevant;
-              Core.erased = Option.is_some binding.erasure;
-              Core.tactic = None;
-              Core.transport_levels = Core.Unknown_levels;
+              Term.visibility = Operators.visibility_of binding.visibility;
+              Term.irrelevant = binding.irrelevant;
+              Term.erased = Option.is_some binding.erasure;
+              Term.tactic = None;
+              Term.transport_levels = Term.Unknown_levels;
             }
             type_
         in
         let annotation origin =
-          Core.set_origin e.core origin;
+          Term.set_origin e.core origin;
           match binding.type_ with
           | Some type_ -> (
               match shared with
@@ -250,7 +250,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             e.defined <- [];
             Binders.bind_pattern e inner
               (Operators.tree_of ~sections:false e inner pattern)
-              (Core.Var 0) type_;
+              (Term.Var 0) type_;
             let inner = Context.hide e.defined inner in
             e.private_ <- private_;
             e.defined <- defined;
@@ -260,7 +260,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             | Some annotation, [ name ]
               when Option.is_some local && Option.is_none shared
                    && Option.is_some (Session.builtin e "AGDATCMINFERTYPE") ->
-                Core.set_origin e.core name;
+                Term.set_origin e.core name;
                 let body, type_ =
                   Session.erased_position e true (fun () ->
                       let body, _ = Expression.check_type e ctx annotation in
@@ -270,7 +270,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                   bind_one ctx (Operators.binder_spelling e name) type_
                 in
                 e.parameter_domains <-
-                  (inner.env, { Core.env = ctx.env; body })
+                  (inner.env, { Term.env = ctx.env; body })
                   :: e.parameter_domains;
                 continue_with_type inner type_
             | Some _, first :: _ ->
@@ -286,7 +286,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 let inner =
                   List.fold_left
                     (fun ctx name ->
-                      Core.set_origin e.core name;
+                      Term.set_origin e.core name;
                       let type_ =
                         Session.eval e ctx (Session.fresh_meta e ctx)
                       in
@@ -307,7 +307,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
               params ->
       (* A parameter such as [Reflexive R] can equate the types of the
          arguments of [R] before they become module parameters. *)
-      let mark = Core.meta_count e.core in
+      let mark = Term.meta_count e.core in
       let scope =
         Generalization.new_scope ~telescope_aliases:aliases ~mark ctx token
       in
@@ -317,7 +317,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       let tail =
         match signature with
         | Some type_ -> fst (Expression.check_type e inner type_)
-        | None -> Core.Sort (Core.Omega 0)
+        | None -> Term.Sort (Term.Omega 0)
       in
       Metas.finish_declaration ~defer:true e mark;
       e.generalizing <- previous;
@@ -326,26 +326,26 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
         else
           match (binders, types) with
           | binder :: binders, type_ :: types ->
-              Core.tick e.core;
+              Term.tick e.core;
               let level = level - 1 in
-              let domain = Core.quote e.core level type_ in
-              wrap level binders types (Core.Pi (binder, domain, tail))
-          | _ -> raise (Core.Internal "module parameter telescope")
+              let domain = Eval.quote e.core level type_ in
+              wrap level binders types (Term.Pi (binder, domain, tail))
+          | _ -> raise (Term.Internal "module parameter telescope")
       in
       let telescope = wrap inner.Context.level inner.binders inner.types tail in
       let telescope, _ = Generalization.generalize e ctx scope telescope in
       let rec bind_telescope (ctx : Session.ctx) telescope =
-        Core.tick e.core;
-        match Core.force e.core telescope with
-        | Core.VPi (binder, domain, body) ->
-            let spelling = if binder.Core.name = "_" then "" else binder.name in
+        Term.tick e.core;
+        match Eval.force e.core telescope with
+        | Term.VPi (binder, domain, body) ->
+            let spelling = if binder.Term.name = "_" then "" else binder.name in
             let inner = Session.bind e ctx spelling binder domain in
             let rest =
-              Core.instantiate e.core body (Core.VRigid (ctx.Context.level, []))
+              Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))
             in
             bind_telescope inner rest
-        | Core.VSort _ -> ctx
-        | _ -> raise (Core.Internal "generalized parameter telescope")
+        | Term.VSort _ -> ctx
+        | _ -> raise (Term.Internal "generalized parameter telescope")
       in
       bind_telescope ctx (Session.eval e ctx telescope)
   | _, _ ->

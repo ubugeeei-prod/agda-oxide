@@ -3,24 +3,24 @@ let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 
 (* An instance argument is solved by search, never by eta expansion, so it is
    no obligation of the ordinary kind. *)
-let argument_meta e ctx token (binder : Core.binder) domain =
-  if binder.Core.visibility = Core.Instance then
+let argument_meta e ctx token (binder : Term.binder) domain =
+  if binder.Term.visibility = Term.Instance then
     Context.fresh_meta e.Session.core ctx
   else Metas.typed_meta e ctx token domain
 
 (* Whether a metavariable of [term] satisfies [p]. *)
 let rec exists_meta p = function
-  | Core.Meta meta -> p meta
-  | Core.Var _ | Core.Def _ | Core.Con _ | Core.Lit _
-  | Core.Sort
-      ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-      | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+  | Term.Meta meta -> p meta
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
       false
-  | Core.Lam (_, body) -> exists_meta p body
-  | Core.Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
-  | Core.App (fn, argument) -> exists_meta p fn || exists_meta p argument
-  | Core.Proj (record, _, _) -> exists_meta p record
-  | Core.Sort (Core.Universe level | Core.Proposition level | Core.Strict level)
+  | Term.Lam (_, body) -> exists_meta p body
+  | Term.Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
+  | Term.App (fn, argument) -> exists_meta p fn || exists_meta p argument
+  | Term.Proj (record, _, _) -> exists_meta p record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
     ->
       exists_meta p level
 
@@ -29,20 +29,20 @@ let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 (* The postponed equations, each with the metavariables it waits on. *)
 let blockers e =
   List.map
-    (fun (equation : Core.postponed) ->
-      Core.tick e.Session.core;
+    (fun (equation : Term.postponed) ->
+      Term.tick e.Session.core;
       let found = ref [] in
       let note meta =
         if not (List.mem meta !found) then found := meta :: !found;
         false
       in
       let side value =
-        ignore (exists_meta note (Core.quote e.core equation.Core.level value))
+        ignore (exists_meta note (Eval.quote e.core equation.Term.level value))
       in
       side equation.left;
       side equation.right;
       (equation, !found))
-    (Core.postponed e.core)
+    (Term.postponed e.core)
 
 (* A constant instance such as [fn {{p}} {{q}} = trust] has no
    dependencies in its witness. Compare that constructor even when the
@@ -50,29 +50,29 @@ let blockers e =
    every premise. Never reduce through a split or inspect an open field. *)
 let constant_witness e term =
   let rec body count = function
-    | Core.Body (Core.Con id as witness)
+    | Term.Body (Term.Con id as witness)
       when count = 0
-           && (Core.constructor_info e.Session.core id).Core.fields = 0
-           && Core.rewrite_rules_for e.core id = [] ->
+           && (Term.constructor_info e.Session.core id).Term.fields = 0
+           && Term.rewrite_rules_for e.core id = [] ->
         Some witness
-    | Core.Bind tree when count > 0 ->
-        Core.tick e.core;
+    | Term.Bind tree when count > 0 ->
+        Term.tick e.core;
         body (count - 1) tree
     | _ -> None
   in
   let rec head count = function
-    | Core.App (fn, _) ->
-        Core.tick e.core;
+    | Term.App (fn, _) ->
+        Term.tick e.core;
         head (count + 1) fn
-    | Core.Def id when id >= 0 -> (
-        match Core.global e.core id with
+    | Term.Def id when id >= 0 -> (
+        match Term.global e.core id with
         | {
-         Core.definition =
-           Core.Function { Core.tree = Some tree; Core.builtin = None; _ };
-         Core.sealed = false;
+         Term.definition =
+           Term.Function { Term.tree = Some tree; Term.builtin = None; _ };
+         Term.sealed = false;
          _;
         }
-          when Core.rewrite_rules_for e.core id = [] ->
+          when Term.rewrite_rules_for e.core id = [] ->
             body count tree
         | _ -> None)
     | _ -> None
@@ -86,8 +86,8 @@ let constant_witness e term =
 exception Need_blockers
 
 let pending_blockers e =
-  if Core.postponed e.Session.core = [] then ref (Some [])
-  else if e.core.operand_capture <> None || Core.rewriting_active e.core then
+  if Term.postponed e.Session.core = [] then ref (Some [])
+  else if e.core.operand_capture <> None || Eval.rewriting_active e.core then
     ref (Some (blockers e))
   else ref None
 
@@ -96,14 +96,14 @@ let pending_blockers e =
    metavariable the comparison made. *)
 let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
-  let first = Core.meta_count e.Session.core in
+  let first = Term.meta_count e.Session.core in
   let solution = ref None in
   let attempt () =
-    Core.trial ~commit:false e.core (fun () ->
+    Unify.trial ~commit:false e.core (fun () ->
         let term, result, instances =
           instantiate e ctx ~fresh:(raw_meta e ctx) candidate
         in
-        Core.equate e.core ctx.Context.level result goal;
+        Unify.equate e.core ctx.Context.level result goal;
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
@@ -113,13 +113,13 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
         | Some blocked ->
             let awake equation =
               match List.assq_opt equation blocked with
-              | Some metas -> List.exists (Core.meta_solved e.core) metas
+              | Some metas -> List.exists (Term.meta_solved e.core) metas
               | None -> false
             in
-            Core.wake ~awake e.core
+            Unify.wake ~awake e.core
         | None ->
             let older (id, _) =
-              Core.tick e.core;
+              Term.tick e.core;
               id < first
             in
             if List.exists older (Option.get e.core.solution_trail) then
@@ -132,12 +132,12 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
           meta >= first
           && exists_meta
                (fun inner -> inner = meta || open_meta inner)
-               (Core.quote e.core ctx.level
-                  (Session.eval e ctx (Core.Meta meta)))
+               (Eval.quote e.core ctx.level
+                  (Session.eval e ctx (Term.Meta meta)))
         in
         if not (exists_meta open_meta term) then
           solution :=
-            Some (Core.quote e.core ctx.level (Session.eval e ctx term))
+            Some (Eval.quote e.core ctx.level (Session.eval e ctx term))
         else solution := constant_witness e term)
   in
   let trial =
@@ -154,17 +154,17 @@ let fits e ctx candidate goal = fst (check e ctx candidate goal)
    variables of [specific] fixed, [general] can be instantiated to it. *)
 let specialises e ctx specific general =
   let rec peel ctx type_ =
-    Core.tick e.Session.core;
-    match Core.force e.core type_ with
-    | Core.VPi (binder, domain, closure) when hidden binder ->
+    Term.tick e.Session.core;
+    match Eval.force e.core type_ with
+    | Term.VPi (binder, domain, closure) when hidden binder ->
         peel
-          (Session.bind e ctx binder.Core.name binder domain)
-          (Core.instantiate e.core closure
-             (Core.VRigid (ctx.Context.level, [])))
+          (Session.bind e ctx binder.Term.name binder domain)
+          (Eval.instantiate e.core closure
+             (Term.VRigid (ctx.Context.level, [])))
     | type_ -> (ctx, type_)
   in
   let inner, target = peel ctx specific.Instances_candidates.candidate_type in
-  fits e inner general target <> Core.Different
+  fits e inner general target <> Unify.Different
 
 let overlapping c =
   match c.Instances_candidates.candidate_overlap with
@@ -236,7 +236,7 @@ let resolve_overlap e ctx ~settled candidates =
   | _ ->
       let survivors =
         insert_overlapping ~overlaps:(overlaps e ctx) ~overlapping
-          ~tick:(fun () -> Core.tick e.Session.core)
+          ~tick:(fun () -> Term.tick e.Session.core)
           candidates
       in
       let global c = c.Instances_candidates.candidate_global <> None in

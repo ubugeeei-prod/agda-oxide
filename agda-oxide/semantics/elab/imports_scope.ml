@@ -66,7 +66,7 @@ let same_quotation (left : Session.entity Scope.entry)
     (right : Session.entity Scope.entry) =
   left.quoted == right.quoted
   || List.equal
-       (fun a b -> Core.compare_names a b = 0)
+       (fun a b -> Term.compare_names a b = 0)
        (Session.entry_names left)
        (Session.entry_names right)
 
@@ -124,7 +124,7 @@ let install_file e path contents =
 (* A qualified path can also contain a local module or another file.
    Replace it only while it points to this import's selected view. *)
 let points_to e path view =
-  List.iter (fun _ -> Core.tick e.Session.core) path;
+  List.iter (fun _ -> Term.tick e.Session.core) path;
   match Scope.find_module e.scope path with
   | Some bound ->
       Option.fold ~none:false
@@ -293,7 +293,7 @@ let bind_file e file path ~opened ~renamed ~exported selected =
       | Some { Session.qualified_view; _ } ->
           Scope.union
             ~merge:(fun before after ->
-              Core.tick e.core;
+              Term.tick e.core;
               Some (overlay e before after))
             qualified_view selected
     in

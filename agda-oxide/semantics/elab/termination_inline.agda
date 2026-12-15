@@ -42,7 +42,7 @@ module InlinedComposition where
 -- above `depth + count` loses `count`, an index in `[depth, depth + count)`
 -- becomes `arguments.(count - 1 - (index - depth))` shifted by `depth`, and
 -- a smaller index is bound inside. The model has one constructor per shape
--- of `Core.term` that the functions treat differently: variables, atoms
+-- of `Term.term` that the functions treat differently: variables, atoms
 -- (definitions, constructors, metas, literals, Setω), a binder (lambda), a
 -- binder with a domain (pi), application, and one child without a binder
 -- (projection, Set and Prop levels). Arguments are a function from slot to

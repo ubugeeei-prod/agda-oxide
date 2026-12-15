@@ -12,22 +12,22 @@ let solve_constructor_levels e ~first (inner : Session.ctx) type_
     constructor_sort sort =
   let core = e.Session.core in
   let rec visit (ctx : Session.ctx) type_ =
-    match Core.force core type_ with
-    | Core.VPi (binder, domain, closure) ->
-        (match Kernel.infer_sort e ctx (Core.quote core ctx.level domain) with
+    match Eval.force core type_ with
+    | Term.VPi (binder, domain, closure) ->
+        (match Kernel.infer_sort e ctx (Eval.quote core ctx.level domain) with
         | domain_sort ->
-            Core.solve_sort_leq
+            Unify.solve_sort_leq
               ~open_sort:(Sizes.open_sort_level e ~first)
               core ctx.level domain_sort sort
         | exception (Kernel.Ill_typed _ | Kernel.Unsolved_metavariable) -> ());
         visit
           (Session.bind e ctx "" binder domain)
-          (Core.instantiate core closure (Core.VRigid (ctx.level, [])))
+          (Eval.instantiate core closure (Term.VRigid (ctx.level, [])))
     | _ -> ()
   in
   if
     Session.sort_has_meta e inner.level constructor_sort
-    && not (Core.sort_leq core inner.level constructor_sort sort)
+    && not (Unify.sort_leq core inner.level constructor_sort sort)
   then visit inner type_
 
 let data e ctx token name params signature constructors =
@@ -56,12 +56,12 @@ let data e ctx token name params signature constructors =
   | Some constructors ->
       e.pending <- List.filter (fun (other, _) -> other <> id) e.pending;
       let info = Option.get (Session.datatype_of e id) in
-      if info.Core.record then
+      if info.Term.record then
         Session.fail e name "a record cannot be defined as a datatype";
       let sort = data_sort e inner id in
       let pending_sorts = ref [] in
       let check_constructor_sort ~defer origin constructor_sort =
-        if not (Core.sort_leq e.core inner.Context.level constructor_sort sort)
+        if not (Unify.sort_leq e.core inner.Context.level constructor_sort sort)
         then
           if
             defer
@@ -91,8 +91,8 @@ let data e ctx token name params signature constructors =
               Definitions.refuse_tactic e tactic;
               List.iter
                 (fun constructor_name ->
-                  let mark = Core.meta_count e.core in
-                  let locals = Core.global_count e.core in
+                  let mark = Term.meta_count e.core in
+                  let locals = Term.global_count e.core in
                   (* A higher inductive type: a constructor whose type
                      names an earlier constructor, or builds a path. *)
                   let higher_inductive () =
@@ -138,12 +138,12 @@ let data e ctx token name params signature constructors =
                   in
                   let value = Session.eval e inner term in
                   let rec peel level fields type_ =
-                    match Core.force e.core type_ with
-                    | Core.VPi (_, _, closure) ->
+                    match Eval.force e.core type_ with
+                    | Term.VPi (_, _, closure) ->
                         peel (level + 1) (fields + 1)
-                          (Core.instantiate e.core closure
-                             (Core.VRigid (level, [])))
-                    | Core.VDef (target, spine) when target = id ->
+                          (Eval.instantiate e.core closure
+                             (Term.VRigid (level, [])))
+                    | Term.VDef (target, spine) when target = id ->
                         let arguments = Session.arguments_of_spine e spine in
                         List.iteri
                           (fun slot argument ->
@@ -154,16 +154,16 @@ let data e ctx token name params signature constructors =
                               let fixes_parameter () =
                                 if cumulative then
                                   try
-                                    Core.equate e.core level argument parameter;
+                                    Unify.equate e.core level argument parameter;
                                     true
-                                  with Core.Mismatch -> false
+                                  with Term.Mismatch -> false
                                 else
-                                  Core.try_equate e.core level argument
+                                  Unify.try_equate e.core level argument
                                     parameter
                               in
                               if
                                 not
-                                  (Core.convertible e.core level argument
+                                  (Unify.convertible e.core level argument
                                      parameter
                                   || fixes_parameter ())
                               then
@@ -180,7 +180,7 @@ let data e ctx token name params signature constructors =
                           Option.get (Session.path_type e other)
                         in
                         let field_endpoint = function
-                          | Core.VRigid (slot, []) ->
+                          | Term.VRigid (slot, []) ->
                               slot >= inner.level && slot < level
                           | _ -> false
                         in
@@ -190,13 +190,13 @@ let data e ctx token name params signature constructors =
                            points and rigid applications of fields. *)
                         let endpoint ~corner value =
                           let rec visit pending value =
-                            Core.tick e.core;
-                            match Core.force e.core value with
-                            | Core.VCon (constructor, fields) ->
+                            Term.tick e.core;
+                            match Eval.force e.core value with
+                            | Term.VCon (constructor, fields) ->
                                 let point =
                                   Session.constructor_of e constructor
                                 in
-                                point.Core.datatype = id
+                                point.Term.datatype = id
                                 && List.compare_length_with fields point.fields
                                    = 0
                                 && ((not corner)
@@ -204,20 +204,20 @@ let data e ctx token name params signature constructors =
                                    match fields with
                                    | [ child ] ->
                                        let child =
-                                         Core.force_operand e.Session.core child
+                                         Eval.force_operand e.Session.core child
                                        in
                                        visit pending child
                                    | _ -> next (List.rev_append fields pending)
                                    )
-                            | Core.VRigid (slot, [ Core.EProj _ ])
+                            | Term.VRigid (slot, [ Term.EProj _ ])
                               when corner && slot < inner.level ->
                                 (* A projection of a datatype parameter is
                                    fixed before any path coordinate opens. *)
                                 next pending
-                            | Core.VRigid (slot, Core.EApp arg :: projections)
+                            | Term.VRigid (slot, Term.EApp arg :: projections)
                               when Indices.field_access ~corner projections ->
                                 let arg =
-                                  Core.force_operand e.Session.core arg
+                                  Eval.force_operand e.Session.core arg
                                 in
                                 Indices.applied_field e ~corner
                                   ~first:inner.level ~limit:level slot arg
@@ -232,40 +232,40 @@ let data e ctx token name params signature constructors =
                             | [] -> true
                             | child :: rest ->
                                 visit rest
-                                  (Core.force_operand e.Session.core child)
+                                  (Eval.force_operand e.Session.core child)
                           in
                           visit [] value
                         in
                         let rec open_path depth family left right =
                           let target =
-                            Core.apply e.core family (Core.VRigid (depth, []))
+                            Eval.apply e.core family (Term.VRigid (depth, []))
                           in
-                          match Core.force e.core target with
-                          | Core.VPi
+                          match Eval.force e.core target with
+                          | Term.VPi
                               ( {
-                                  Core.visibility = Core.Explicit;
-                                  Core.irrelevant = false;
-                                  Core.erased = false;
+                                  Term.visibility = Term.Explicit;
+                                  Term.irrelevant = false;
+                                  Term.erased = false;
                                   _;
                                 },
                                 _,
                                 body )
                             when depth = level
                                  && not
-                                      (Core.free_in 0
-                                         (Core.quote e.core (depth + 1) target))
+                                      (Term.free_in 0
+                                         (Eval.quote e.core (depth + 1) target))
                             ->
-                              let arg = Core.VRigid (depth + 1, []) in
+                              let arg = Term.VRigid (depth + 1, []) in
                               let point fn =
                                 match
-                                  Core.force e.core (Core.apply e.core fn arg)
+                                  Eval.force e.core (Eval.apply e.core fn arg)
                                 with
-                                | Core.VCon _ as pt -> endpoint ~corner:false pt
+                                | Term.VCon _ as pt -> endpoint ~corner:false pt
                                 | _ -> false
                               in
                               if not (point left && point right) then
                                 higher_inductive ();
-                              (depth + 2, Core.instantiate e.core body arg)
+                              (depth + 2, Eval.instantiate e.core body arg)
                           | _ -> (
                               let nested = Session.path_type e target in
                               (* A relation parameter of the carrier can
@@ -276,13 +276,13 @@ let data e ctx token name params signature constructors =
                               | Some (_, edge, _, _)
                                 when depth = level && fields > 0
                                      && info.parameters > 0 && info.indices = 0
-                                     && Core.postponed e.core <> [] -> (
+                                     && Term.postponed e.core <> [] -> (
                                   let carrier =
-                                    Core.apply e.core edge
-                                      (Core.VRigid (depth + 1, []))
+                                    Eval.apply e.core edge
+                                      (Term.VRigid (depth + 1, []))
                                   in
-                                  match Core.force e.core carrier with
-                                  | Core.VDef (data, _) when data = id ->
+                                  match Eval.force e.core carrier with
+                                  | Term.VDef (data, _) when data = id ->
                                       ignore (peel (depth + 2) fields carrier);
                                       Metas.retry_equations e
                                   | _ -> ())
@@ -301,12 +301,12 @@ let data e ctx token name params signature constructors =
                                           ~first:inner.level depth family left
                                           right x y
                                      && not
-                                          (Core.free_in 0
-                                             (Core.quote e.core (depth + 1) edge))
+                                          (Term.free_in 0
+                                             (Eval.quote e.core (depth + 1) edge))
                                 ->
                                   ( depth + 2,
-                                    Core.apply e.core edge
-                                      (Core.VRigid (depth + 1, [])) )
+                                    Eval.apply e.core edge
+                                      (Term.VRigid (depth + 1, [])) )
                               | Some (_, edge, x, y) -> (
                                   let cube =
                                     if
@@ -321,8 +321,8 @@ let data e ctx token name params signature constructors =
                                   | Some target -> (depth + 3, target)
                                   | None ->
                                       if
-                                        Core.free_in 0
-                                          (Core.quote e.core (depth + 1) target)
+                                        Term.free_in 0
+                                          (Eval.quote e.core (depth + 1) target)
                                       then higher_inductive ();
                                       if
                                         field_endpoint left
@@ -339,13 +339,13 @@ let data e ctx token name params signature constructors =
                                         && endpoint ~corner:true y
                                       then
                                         ( depth + 2,
-                                          Core.apply e.core edge
-                                            (Core.VRigid (depth + 1, [])) )
+                                          Eval.apply e.core edge
+                                            (Term.VRigid (depth + 1, [])) )
                                       else higher_inductive ()))
                         in
                         let level, target = open_path level family left right in
-                        match Core.force e.core target with
-                        | Core.VDef (data, spine) when data = id ->
+                        match Eval.force e.core target with
+                        | Term.VDef (data, spine) when data = id ->
                             (* A field bound before the first interval stays
                                fixed, including under a parameter application.
                                Keep the whole application for index unification.
@@ -359,20 +359,20 @@ let data e ctx token name params signature constructors =
                                   Each application must still use a bare
                                   field bound before the path. *)
                                let fixed = function
-                                 | Core.VRigid (slot, (_ :: _ as spine))
+                                 | Term.VRigid (slot, (_ :: _ as spine))
                                    when slot < inner.level ->
                                      List.for_all
                                        (fun elim ->
-                                         Core.tick e.core;
+                                         Term.tick e.core;
                                          match elim with
-                                         | Core.EProj _ -> true
-                                         | Core.EApp field ->
+                                         | Term.EProj _ -> true
+                                         | Term.EApp field ->
                                              let field =
-                                               Core.force_operand e.Session.core
+                                               Eval.force_operand e.Session.core
                                                  field
                                              in
                                              field_endpoint
-                                               (Core.force e.core field))
+                                               (Eval.force e.core field))
                                        spine
                                  | value ->
                                      fixed_natural e ~first:inner.level
@@ -392,7 +392,7 @@ let data e ctx token name params signature constructors =
                          ^ ", not "
                           ^ Session.render_term e
                               (Context.generic_names level)
-                              (Core.quote e.core level other))
+                              (Eval.quote e.core level other))
                   and type_position = type_.first in
                   (* The result fixes any omitted datatype parameters, which
                      may still occur in the type of an inferred field. *)
@@ -426,17 +426,17 @@ let data e ctx token name params signature constructors =
                   written :=
                     (Context.close_hidden inner term, locals) :: !written;
                   let constructor =
-                    Core.add_global e.core
+                    Term.add_global e.core
                       ~name:(Session.qualified e spelling)
                       ~type_:closed
-                      ~type_value:(Core.eval e.core [] closed)
-                      (Core.Constructor
+                      ~type_value:(Eval.eval e.core [] closed)
+                      (Term.Constructor
                          {
-                           Core.datatype = id;
-                           Core.ordinal = !count;
-                           Core.parameters = inner.level;
-                           Core.fields;
-                           Core.index_fields;
+                           Term.datatype = id;
+                           Term.ordinal = !count;
+                           Term.parameters = inner.level;
+                           Term.fields;
+                           Term.index_fields;
                          })
                   in
                   if e.root then
@@ -481,7 +481,7 @@ let data e ctx token name params signature constructors =
        in
        e.deferred <- others;
        if own <> [] then (
-         Metas.finish_declaration e (Core.meta_count e.core)
+         Metas.finish_declaration e (Term.meta_count e.core)
            ~also:(List.map (fun (_, first, last) -> (first, last)) own);
          if info.indices > 0 && Options.without_k e.options then
            let origin =

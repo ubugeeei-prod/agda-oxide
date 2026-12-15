@@ -67,9 +67,9 @@ let hidden_record_constructor e (copied : Session.entity Scope.t) =
       ( Session.datatype_of e record,
         Session.Ids.find_opt e.Session.session.seals record )
     with
-    | ( Some { Core.record = true; Core.constructors = [| constructor |]; _ },
+    | ( Some { Term.record = true; Term.constructors = [| constructor |]; _ },
         Some { Session.owner = Session.Abstract_in { file; _ }; _ } ) ->
-        let name = (Core.global e.core constructor).Core.name in
+        let name = (Term.global e.core constructor).Term.name in
         let module_ = parent (parent name) in
         if
           e.unfolding.abstract && String.equal file e.path
@@ -95,7 +95,7 @@ let hidden_record_constructor e (copied : Session.entity Scope.t) =
                     (fun use ->
                       hidden
                         (Session.constructor_of e use.Session.constructor)
-                          .Core.datatype)
+                          .Term.datatype)
                     uses
               | _ -> None))
     in
@@ -130,14 +130,14 @@ let alias e token ~namespace contents =
           { notation with Session.target = erase notation.Session.target }
     | entry -> entry
   in
-  let before_global = Core.global_count e.Session.core in
+  let before_global = Term.global_count e.Session.core in
   let rec copy qualifier contents =
-    let depth = Core.depth e.core in
-    Core.enter e.core;
+    let depth = Term.depth e.core in
+    Term.enter e.core;
     let result =
       Scope.rebind contents
         ~names:(fun _ (entry : Session.entity Scope.entry) ->
-          Core.tick e.core;
+          Term.tick e.core;
           let entity =
             if e.compile_time = 0 then entry.entity else erase entry.entity
           in
@@ -147,12 +147,12 @@ let alias e token ~namespace contents =
           let quoted =
             List.map
               (fun previous ->
-                Core.tick e.core;
-                let target = Core.name_target previous in
+                Term.tick e.core;
+                let target = Term.name_target previous in
                 let name =
-                  Core.short_name (Core.global e.core target).Core.name
+                  Term.short_name (Term.global e.core target).Term.name
                 in
-                Core.charge e.core
+                Term.charge e.core
                   (String.length qualifier + String.length name + 1);
                 let stamp = e.session.next_copied_name in
                 e.session.next_copied_name <- stamp + 1;
@@ -160,10 +160,10 @@ let alias e token ~namespace contents =
                   erased
                   ||
                   match previous with
-                  | Core.Copied_name previous -> previous.erased
-                  | Core.Defined_name _ | Core.Refixed_name _ -> false
+                  | Term.Copied_name previous -> previous.erased
+                  | Term.Defined_name _ | Term.Refixed_name _ -> false
                 in
-                Core.Copied_name
+                Term.Copied_name
                   {
                     target;
                     stamp;
@@ -172,19 +172,19 @@ let alias e token ~namespace contents =
                     erased;
                     refixed =
                       (match previous with
-                      | Core.Defined_name _ -> None
-                      | Core.Refixed_name (_, f) -> Some f
-                      | Core.Copied_name previous -> previous.refixed);
+                      | Term.Defined_name _ -> None
+                      | Term.Refixed_name (_, f) -> Some f
+                      | Term.Copied_name previous -> previous.refixed);
                   })
               (Session.entry_names entry)
           in
           { entry with entity; quoted })
         ~modules:(fun name inner ->
           let name = Scope.module_name inner ~default:name in
-          Core.charge e.core (String.length qualifier + String.length name + 1);
+          Term.charge e.core (String.length qualifier + String.length name + 1);
           copy (qualifier ^ "." ^ name) inner)
     in
-    Core.restore_depth e.core depth;
+    Term.restore_depth e.core depth;
     result
   in
   copy (Session.qualified e namespace) contents

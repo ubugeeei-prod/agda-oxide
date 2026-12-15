@@ -45,24 +45,24 @@ let remaining_prefix e arity binders before =
     | Mixfix.Leaf atom -> (
         let #(modifier, form) = Patterns.argument_form atom in
         match form with
-        | Parse.Braces inner -> hidden modifier Core.Implicit inner
-        | Parse.Double_braces inner -> hidden modifier Core.Instance inner
-        | _ -> (Core.Explicit, None))
-    | _ -> (Core.Explicit, None)
+        | Parse.Braces inner -> hidden modifier Term.Implicit inner
+        | Parse.Double_braces inner -> hidden modifier Term.Instance inner
+        | _ -> (Term.Explicit, None))
+    | _ -> (Term.Explicit, None)
   in
-  let rec align count (binders : Core.binder list) patterns =
+  let rec align count (binders : Term.binder list) patterns =
     match patterns with
     | [] -> count
     | tree :: rest ->
         let visibility, argument = shape tree in
         let origin = Operators.tree_token e tree in
-        let rec seek count (binders : Core.binder list) =
-          Core.tick e.core;
+        let rec seek count (binders : Term.binder list) =
+          Term.tick e.core;
           match binders with
           | binder :: tail
             when Patterns.matches_argument binder visibility argument ->
               align (count - 1) tail rest
-          | binder :: tail when binder.Core.visibility <> Core.Explicit ->
+          | binder :: tail when binder.Term.visibility <> Term.Explicit ->
               seek (count - 1) tail
           | _ ->
               Session.fail e origin
@@ -80,13 +80,13 @@ let separate_hidden e token arity binders after =
   let wildcard : Parse.expr =
     { first = token; last = token; form = Parse.Underscore }
   in
-  let rec insert remaining (binders : Core.binder list) patterns =
+  let rec insert remaining (binders : Term.binder list) patterns =
     match binders with
     | binder :: rest
-      when remaining > 0 && binder.Core.visibility <> Core.Explicit ->
-        Core.tick e.Session.core;
+      when remaining > 0 && binder.Term.visibility <> Term.Explicit ->
+        Term.tick e.Session.core;
         let form =
-          if binder.visibility = Core.Instance then Parse.Double_braces wildcard
+          if binder.visibility = Term.Instance then Parse.Double_braces wildcard
           else Parse.Braces wildcard
         in
         insert (remaining - 1) rest
@@ -121,12 +121,12 @@ let rec peel = function
   | Patterns.Lhs_name _ | Patterns.Lhs_ellipsis -> None
 
 let rec open_result e (ctx : Session.ctx) type_ =
-  match Core.force e.Session.core type_ with
-  | Core.VPi (binder, domain, closure) ->
-      let variable = Core.VRigid (ctx.Context.level, []) in
+  match Eval.force e.Session.core type_ with
+  | Term.VPi (binder, domain, closure) ->
+      let variable = Term.VRigid (ctx.Context.level, []) in
       open_result e
         (Session.bind e ctx "" binder domain)
-        (Core.instantiate e.core closure variable)
+        (Eval.instantiate e.core closure variable)
   | result -> (ctx, result)
 
 (* Split the clauses of [id] by the field they define, declare a function for
@@ -134,7 +134,7 @@ let rec open_result e (ctx : Session.ctx) type_ =
    parts come back in the order their fields are first given. *)
 let plan ~path_field e (ctx : Session.ctx) id name head
     (clauses : (int * Parse.clause * Patterns.lhs) list) =
-  let target = ref (Core.global e.Session.core id).Core.type_value in
+  let target = ref (Term.global e.Session.core id).Term.type_value in
   for slot = 0 to ctx.Context.level - 1 do
     target :=
       Session.instantiate_pi e !target
@@ -147,11 +147,11 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     match Session.path_type e result with
     | None -> (inner, result, boundaries)
     | Some (_, family, x, y) ->
-        Core.tick e.core;
+        Term.tick e.core;
         let interval = Session.interval_type e head in
         open_paths
-          (Session.bind e inner "" (Core.explicit "") interval)
-          (Core.apply e.core family (Core.VRigid (inner.Context.level, [])))
+          (Session.bind e inner "" (Term.explicit "") interval)
+          (Eval.apply e.core family (Term.VRigid (inner.Context.level, [])))
           ((inner, family, x, y) :: boundaries)
   in
   let inner, result, boundaries = open_paths ctx !target [] in
@@ -165,14 +165,14 @@ let plan ~path_field e (ctx : Session.ctx) id name head
   in
   let data, info, spine =
     match result with
-    | Core.VDef (data, spine) -> (
+    | Term.VDef (data, spine) -> (
         match Session.datatype_of e data with
-        | Some info when info.Core.record && info.defined -> (data, info, spine)
+        | Some info when info.Term.record && info.defined -> (data, info, spine)
         | _ -> not_a_record ())
     | _ -> not_a_record ()
   in
   let lazy_ =
-    (not info.Core.eta) || Session.Ids.mem e.session.coinductive data
+    (not info.Term.eta) || Session.Ids.mem e.session.coinductive data
   in
 
   (* A record that clauses can match on without eta could then tell a
@@ -180,22 +180,22 @@ let plan ~path_field e (ctx : Session.ctx) id name head
   if lazy_ && not (Session.Ids.mem e.session.unmatchable data) then
     Session.fail e head
       (Printf.sprintf "Copattern matching is disabled for record %s"
-         (Core.short_name (Core.global e.core data).Core.name));
+         (Term.short_name (Term.global e.core data).Term.name));
   let arity = inner.Context.level - ctx.level in
   let explicit =
     List.length
       (List.filter
-         (fun (binder : Core.binder) -> binder.Core.visibility = Core.Explicit)
+         (fun (binder : Term.binder) -> binder.Term.visibility = Term.Explicit)
          (Context.take arity inner.binders))
   in
   let ends_hidden =
     match inner.binders with
-    | binder :: _ when arity > 0 -> binder.Core.visibility <> Core.Explicit
+    | binder :: _ when arity > 0 -> binder.Term.visibility <> Term.Explicit
     | _ -> false
   in
   let count = Array.length info.projections in
   let field_name index =
-    Core.short_name (Core.global e.core info.projections.(index)).Core.name
+    Term.short_name (Term.global e.core info.projections.(index)).Term.name
   in
   let auxiliary_name index = name ^ "-" ^ field_name index in
   let groups = Array.make count [] in
@@ -233,8 +233,8 @@ let plan ~path_field e (ctx : Session.ctx) id name head
                 | None ->
                     Session.fail e field_token
                       (Printf.sprintf "%s is not a field of the record type %s"
-                         (Core.short_name
-                            (Core.global e.core (List.hd candidates)).Core.name)
+                         (Term.short_name
+                            (Term.global e.core (List.hd candidates)).Term.name)
                          (Session.show e inner result))
               in
               let given =
@@ -279,17 +279,17 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     else
       let tactic_fields = Array.make count false in
       let rec fields index type_ =
-        match Core.force e.core type_ with
-        | Core.VPi (binder, _, closure) when index < count ->
-            instance_fields.(index) <- binder.Core.visibility = Core.Instance;
+        match Eval.force e.core type_ with
+        | Term.VPi (binder, _, closure) when index < count ->
+            instance_fields.(index) <- binder.Term.visibility = Term.Instance;
             tactic_fields.(index) <- Option.is_some binder.tactic;
             fields (index + 1)
-              (Core.instantiate e.core closure (Core.VRigid (index, [])))
+              (Eval.instantiate e.core closure (Term.VRigid (index, [])))
         | _ -> ()
       in
       fields 0
         (List.fold_left (Session.instantiate_pi e)
-           (Core.global e.core info.constructors.(0)).Core.type_value parameters);
+           (Term.global e.core info.constructors.(0)).Term.type_value parameters);
       (* Instance search supplies omitted instance fields. Other omissions
          may be covered by an empty argument after the given clauses are
          checked. See [refute_missing]. *)
@@ -306,18 +306,18 @@ let plan ~path_field e (ctx : Session.ctx) id name head
       if slot = inner.level then value
       else
         go
-          (Core.apply e.core value
+          (Eval.apply e.core value
              (Context.slot_value e.Session.core inner slot))
           (slot + 1)
     in
-    go (Core.eval e.core [] (Core.Def id)) 0
+    go (Eval.eval e.core [] (Term.Def id)) 0
   in
   let auxiliaries =
     Array.mapi
       (fun index projection ->
         let type_ =
           List.fold_left (Session.instantiate_pi e)
-            (Core.global e.core projection).Core.type_value
+            (Term.global e.core projection).Term.type_value
             (parameters @ [ self ])
         in
         (* Keep the family calls of the field type, as for a split's
@@ -325,27 +325,27 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         let auxiliary =
           Session.add_function e ctx (auxiliary_name index)
             (Context.close_above ctx.level inner
-               (Core.quote_signature e.core inner.Context.level type_))
+               (Eval.quote_signature e.core inner.Context.level type_))
         in
         if Session.Ids.mem e.session.irrelevant projection then
           Session.Ids.replace e.session.irrelevant auxiliary ();
         (if groups.(index) = [] && instance_fields.(index) then
            let evidence =
              Instances.resolve e inner head
-               ~irrelevant:(Core.irrelevant_field info index)
+               ~irrelevant:(Term.irrelevant_field info index)
                type_
            in
            let rec bound count tree =
-             if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+             if count = 0 then tree else bound (count - 1) (Term.Bind tree)
            in
-           Session.install e auxiliary (bound inner.level (Core.Body evidence)));
+           Session.install e auxiliary (bound inner.level (Term.Body evidence)));
         auxiliary)
       info.projections
   in
   let over term =
     let rec go term slot =
       if slot = inner.level then term
-      else go (Core.App (term, Core.Var (inner.level - 1 - slot))) (slot + 1)
+      else go (Term.App (term, Term.Var (inner.level - 1 - slot))) (slot + 1)
     in
     go term 0
   in
@@ -356,12 +356,12 @@ let plan ~path_field e (ctx : Session.ctx) id name head
        even after applying a field to arguments. Keep every nested
        copattern lazy so selecting one field cannot re-enter its caller. *)
     if lazy_ || path_field || boundaries <> [] then
-      Core.Copattern
+      Term.Copattern
         {
           record = data;
           fields =
             Iarray.init count (fun index ->
-                if Core.irrelevant_field info index then Core.erased
+                if Term.irrelevant_field info index then Term.erased
                 else auxiliaries.(index));
         }
     else (
@@ -369,36 +369,36 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         ( data,
           Array.mapi
             (fun index auxiliary ->
-              if Core.irrelevant_field info index then Core.erased
+              if Term.irrelevant_field info index then Term.erased
               else auxiliary)
             auxiliaries );
-      let body = ref (Core.Con info.constructors.(0)) in
+      let body = ref (Term.Con info.constructors.(0)) in
       Array.iteri
         (fun index auxiliary ->
           body :=
-            Core.App
+            Term.App
               ( !body,
-                if Core.irrelevant_field info index then Core.Def Core.erased
-                else over (Core.Def auxiliary) ))
+                if Term.irrelevant_field info index then Term.Def Term.erased
+                else over (Term.Def auxiliary) ))
         auxiliaries;
-      Core.Body !body)
+      Term.Body !body)
   in
   let rec bound count tree =
-    if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+    if count = 0 then tree else bound (count - 1) (Term.Bind tree)
   in
   let source = bound inner.level leaf in
   Session.install e id source;
   (* The eager eta body above passes every binder to both auxiliaries
      in order. Keep this evidence only for visible binary records. *)
   (match leaf with
-  | Core.Body _
+  | Term.Body _
     when count = 2 && inner.level > 0 && inner.level <= 32
-         && not (Core.irrelevant_field info 0 || Core.irrelevant_field info 1)
+         && not (Term.irrelevant_field info 0 || Term.irrelevant_field info 1)
     ->
-      let global = Core.global e.core id in
-      if not global.Core.sealed then
+      let global = Term.global e.core id in
+      if not global.Term.sealed then
         global.call_plan <-
-          Core.Pair_call
+          Term.Pair_call
             {
               source;
               arity = inner.level;
@@ -416,31 +416,31 @@ let plan ~path_field e (ctx : Session.ctx) id name head
         if slot = inner.level then value
         else
           go
-            (Core.apply e.core value
+            (Eval.apply e.core value
                (Context.slot_value e.Session.core inner slot))
             (slot + 1)
       in
-      go (Core.eval e.core [] (Core.Def id)) 0
+      go (Eval.eval e.core [] (Term.Def id)) 0
     in
     let rec field position type_ =
-      match Core.force e.core type_ with
-      | Core.VPi (binder, domain, closure) when position = index ->
+      match Eval.force e.core type_ with
+      | Term.VPi (binder, domain, closure) when position = index ->
           Metas.omitted_meta e inner head binder closure domain
-      | Core.VPi (_, _, closure) ->
+      | Term.VPi (_, _, closure) ->
           field (position + 1)
-            (Core.instantiate e.core closure
-               (Core.project e.core self position info.projections.(position)))
-      | _ -> raise (Core.Internal "record constructor telescope")
+            (Eval.instantiate e.core closure
+               (Eval.project e.core self position info.projections.(position)))
+      | _ -> raise (Term.Internal "record constructor telescope")
     in
     let body =
       field 0
         (List.fold_left (Session.instantiate_pi e)
-           (Core.global e.core info.constructors.(0)).Core.type_value parameters)
+           (Term.global e.core info.constructors.(0)).Term.type_value parameters)
     in
     let rec bound count tree =
-      if count = 0 then tree else bound (count - 1) (Core.Bind tree)
+      if count = 0 then tree else bound (count - 1) (Term.Bind tree)
     in
-    bound inner.level (Core.Body body)
+    bound inner.level (Term.Body body)
   in
   let missing =
     List.map
@@ -456,7 +456,7 @@ let plan ~path_field e (ctx : Session.ctx) id name head
     match boundaries with
     | [] -> []
     | _ ->
-        let body = over (Core.Def id) in
+        let body = over (Term.Def id) in
         List.map
           (fun (outer, family, left, right) ->
             {
@@ -505,10 +505,10 @@ let define e id (parts : part list) check =
             if earlier.last < part.first then None
             else
               match
-                (Core.global e.Session.core earlier.auxiliary).Core.definition
+                (Term.global e.Session.core earlier.auxiliary).Term.definition
               with
-              | Core.Function fn ->
-                  let tree = fn.Core.tree in
+              | Term.Function fn ->
+                  let tree = fn.Term.tree in
                   fn.tree <- None;
                   Some (fn, tree)
               | _ -> None)
@@ -522,26 +522,26 @@ let define e id (parts : part list) check =
           e.active_copatterns <- enclosing;
           if part.irrelevant then e.erasing <- e.erasing - 1;
           List.iter
-            (fun ((fn : Core.function_), tree) -> fn.Core.tree <- tree)
+            (fun ((fn : Term.function_), tree) -> fn.Term.tree <- tree)
             hidden)
         (fun () -> check part);
       defined := part :: !defined)
     parts;
   (* A copattern definition shares its original parameters across
      clauses. Link the checked helpers after both fields are visible. *)
-  match (Core.global e.core id).Core.call_plan with
-  | Core.Pair_call plan -> (
-      let first = Core.global e.core plan.first in
-      let second = Core.global e.core plan.second in
+  match (Term.global e.core id).Term.call_plan with
+  | Term.Pair_call plan -> (
+      let first = Term.global e.core plan.first in
+      let second = Term.global e.core plan.second in
       let link field source sibling =
-        match field.Core.call_plan with
-        | Core.Ordinary_call | Core.Demand_call _ ->
-            field.call_plan <- Core.Pair_member { owner = id; source; sibling }
+        match field.Term.call_plan with
+        | Term.Ordinary_call | Term.Demand_call _ ->
+            field.call_plan <- Term.Pair_member { owner = id; source; sibling }
         | _ -> ()
       in
-      match (first.Core.definition, second.Core.definition) with
-      | ( Core.Function { Core.tree = Some a; Core.builtin = None; _ },
-          Core.Function { Core.tree = Some b; Core.builtin = None; _ } ) ->
+      match (first.Term.definition, second.Term.definition) with
+      | ( Term.Function { Term.tree = Some a; Term.builtin = None; _ },
+          Term.Function { Term.tree = Some b; Term.builtin = None; _ } ) ->
           link first a b;
           link second b a
       | _ -> ())

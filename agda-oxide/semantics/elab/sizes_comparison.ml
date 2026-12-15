@@ -14,30 +14,30 @@ let is_builtin e name id =
 let size_type e value =
   if not (active e) then None
   else
-    match Core.force e.Session.core value with
-    | Core.VDef (id, []) when is_builtin e "SIZE" id -> Some None
-    | Core.VDef (id, [ Core.EApp bound ]) when is_builtin e "SIZELT" id ->
-        let bound = Core.force_operand e.Session.core bound in
+    match Eval.force e.Session.core value with
+    | Term.VDef (id, []) when is_builtin e "SIZE" id -> Some None
+    | Term.VDef (id, [ Term.EApp bound ]) when is_builtin e "SIZELT" id ->
+        let bound = Eval.force_operand e.Session.core bound in
         Some (Some bound)
     | _ -> None
 
 (* Recognize only a variable below a chain of builtin size successors. *)
 let rec size_index e = function
-  | Core.App (Core.Def suc, inner) when is_builtin e "SIZESUC" suc ->
-      Core.tick e.Session.core;
+  | Term.App (Term.Def suc, inner) when is_builtin e "SIZESUC" suc ->
+      Term.tick e.Session.core;
       size_index e inner
-  | Core.Var index -> Some index
+  | Term.Var index -> Some index
   | _ -> None
 
 let infinity e =
   match Session.builtin e "SIZEINF" with
-  | Some id -> Core.VDef (id, [])
-  | None -> raise (Core.Internal "SIZEINF")
+  | Some id -> Term.VDef (id, [])
+  | None -> raise (Term.Internal "SIZEINF")
 
 let successor e value =
   match Session.builtin e "SIZESUC" with
-  | Some id -> Core.VDef (id, [ Core.EApp { Core.operand_raw = value } ])
-  | None -> raise (Core.Internal "SIZESUC")
+  | Some id -> Term.VDef (id, [ Term.EApp { Term.operand_raw = value } ])
+  | None -> raise (Term.Internal "SIZESUC")
 
 let rec successors e count value =
   if count <= 0 then value else successors e (count - 1) (successor e value)
@@ -47,8 +47,8 @@ let rec successors e count value =
 type view =
   | Infinite
   | Variable of int * int
-  | Meta_size of int * Core.spine * int
-  | Other of Core.value
+  | Meta_size of int * Term.spine * int
+  | Other of Term.value
 
 let view_successor e = function
   | Infinite -> Infinite
@@ -58,8 +58,8 @@ let view_successor e = function
 
 let unview e = function
   | Infinite -> infinity e
-  | Variable (level, n) -> successors e n (Core.VRigid (level, []))
-  | Meta_size (meta, spine, n) -> successors e n (Core.VFlex (meta, spine))
+  | Variable (level, n) -> successors e n (Term.VRigid (level, []))
+  | Meta_size (meta, spine, n) -> successors e n (Term.VFlex (meta, spine))
   | Other value -> value
 
 (* [sizeViewComparable] and [maxViewCons]: a maximum keeps only the views
@@ -100,37 +100,37 @@ let max_max left right =
 
 (* [sizeMaxView]. *)
 let rec max_view e value =
-  Core.tick e.Session.core;
-  match Core.force e.core value with
-  | Core.VDef (id, []) when is_builtin e "SIZEINF" id -> [ Infinite ]
-  | Core.VDef (id, [ Core.EApp inner ]) when is_builtin e "SIZESUC" id ->
-      let inner = Core.force_operand e.Session.core inner in
+  Term.tick e.Session.core;
+  match Eval.force e.core value with
+  | Term.VDef (id, []) when is_builtin e "SIZEINF" id -> [ Infinite ]
+  | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id ->
+      let inner = Eval.force_operand e.Session.core inner in
       List.map (view_successor e) (max_view e inner)
-  | Core.VDef (id, [ Core.EApp second; Core.EApp first ])
+  | Term.VDef (id, [ Term.EApp second; Term.EApp first ])
     when is_builtin e "SIZEMAX" id ->
-      let second = Core.force_operand e.Session.core second in
-      let first = Core.force_operand e.Session.core first in
+      let second = Eval.force_operand e.Session.core second in
+      let first = Eval.force_operand e.Session.core first in
       max_max (max_view e first) (max_view e second)
-  | Core.VRigid (level, []) -> [ Variable (level, 0) ]
-  | Core.VFlex (meta, spine) -> [ Meta_size (meta, spine, 0) ]
+  | Term.VRigid (level, []) -> [ Variable (level, 0) ]
+  | Term.VFlex (meta, spine) -> [ Meta_size (meta, spine, 0) ]
   | other -> [ Other other ]
 
 let unview_max e views =
   match List.rev views with
-  | [] -> raise (Core.Internal "empty size maximum")
+  | [] -> raise (Term.Internal "empty size maximum")
   | last :: rest -> (
       match Session.builtin e "SIZEMAX" with
       | Some id ->
           List.fold_left
             (fun right left ->
-              Core.VDef
+              Term.VDef
                 ( id,
                   [
-                    Core.EApp { Core.operand_raw = right };
-                    Core.EApp { Core.operand_raw = unview e left };
+                    Term.EApp { Term.operand_raw = right };
+                    Term.EApp { Term.operand_raw = unview e left };
                   ] ))
             (unview e last) rest
-      | None -> raise (Core.Internal "SIZEMAX"))
+      | None -> raise (Term.Internal "SIZEMAX"))
 
 (* [removeSucs]. *)
 let remove_successors left right =
@@ -163,21 +163,21 @@ let bound e ctx level =
 (* [oldSizeExpr], for [trivial]: a variable or a metavariable applied to
    variables, plus an offset. *)
 let rec old_size_expression e value =
-  match Core.force e.Session.core value with
-  | Core.VDef (id, [ Core.EApp inner ]) when is_builtin e "SIZESUC" id ->
-      let inner = Core.force_operand e.Session.core inner in
+  match Eval.force e.Session.core value with
+  | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id ->
+      let inner = Eval.force_operand e.Session.core inner in
       Option.map (fun (head, n) -> (head, n + 1)) (old_size_expression e inner)
-  | Core.VRigid (level, []) -> Some (`Rigid level, 0)
-  | Core.VFlex (meta, spine) ->
+  | Term.VRigid (level, []) -> Some (`Rigid level, 0)
+  | Term.VFlex (meta, spine) ->
       let variables =
         List.map
           (function
-            | Core.EApp value -> (
-                let value = Core.force_operand e.Session.core value in
-                match Core.force e.core value with
-                | Core.VRigid (level, []) -> Some level
+            | Term.EApp value -> (
+                let value = Eval.force_operand e.Session.core value in
+                match Eval.force e.core value with
+                | Term.VRigid (level, []) -> Some level
                 | _ -> None)
-            | Core.EProj _ -> None)
+            | Term.EProj _ -> None)
           spine
       in
       if List.for_all Option.is_some variables then
@@ -219,7 +219,7 @@ and below_max e ctx token ~assign u vs =
   let holds v =
     match compare_views e ctx token ~assign:false Leq u v with
     | () -> true
-    | exception Core.Mismatch -> false
+    | exception Term.Mismatch -> false
   in
   if not (List.exists holds vs) then
     give_up e ctx token ~assign (unview e u) (unview_max e vs)
@@ -228,20 +228,21 @@ and compare_views e ctx token ~assign cmp left right =
   let left, right = remove_successors left right in
   let continue () =
     let u = unview e left and v = unview e right in
-    if assign then Core.equate e.Session.core ctx.Context.level u v
-    else if not (Core.convertible e.core ctx.level u v) then raise Core.Mismatch
+    if assign then Unify.equate e.Session.core ctx.Context.level u v
+    else if not (Unify.convertible e.core ctx.level u v) then
+      raise Term.Mismatch
   in
   match (cmp, left, right) with
   | Leq, _, Infinite -> ()
   | Eq, Infinite, Infinite -> ()
-  | Eq, Variable _, Infinite -> raise Core.Mismatch
-  | _, Infinite, Variable _ -> raise Core.Mismatch
+  | Eq, Variable _, Infinite -> raise Term.Mismatch
+  | _, Infinite, Variable _ -> raise Term.Mismatch
   | _, Infinite, _ -> continue ()
   | Leq, Variable (i, n), Variable (j, m) when i = j ->
-      if n > m then raise Core.Mismatch
+      if n > m then raise Term.Mismatch
   | Leq, Variable (i, n), Variable (_, _) -> (
       match bound e ctx i with
-      | None -> raise Core.Mismatch
+      | None -> raise Term.Mismatch
       | Some above ->
           (* [i < above], so in the worst case [i + 1 = above]. *)
           let v = unview e right in
@@ -255,7 +256,7 @@ and compare_views e ctx token ~assign cmp left right =
 
 (* [giveUp]. *)
 and give_up e ctx token ~assign left right =
-  if not assign then raise Core.Mismatch;
+  if not assign then raise Term.Mismatch;
   e.Session.size_constraints :=
     {
       Session.size_ctx = ctx;
@@ -298,26 +299,26 @@ let flip = function
    definition's arguments. *)
 let rec occurrence ~of_head index current term =
   match term with
-  | Core.Var found -> if found = index then current else Session.Nonvariant
-  | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _ -> Session.Nonvariant
-  | Core.Pi (_, domain, codomain) ->
+  | Term.Var found -> if found = index then current else Session.Nonvariant
+  | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> Session.Nonvariant
+  | Term.Pi (_, domain, codomain) ->
       meet
         (occurrence ~of_head index (flip current) domain)
         (occurrence ~of_head (index + 1) current codomain)
-  | Core.Lam (_, body) -> occurrence ~of_head (index + 1) current body
-  | Core.App _ -> (
-      let head, arguments = Core.spine_view [] term in
+  | Term.Lam (_, body) -> occurrence ~of_head (index + 1) current body
+  | Term.App _ -> (
+      let head, arguments = Term.spine_view [] term in
       let invariant argument =
-        if Core.free_in index argument then Session.Invariant
+        if Term.free_in index argument then Session.Invariant
         else Session.Nonvariant
       in
       match head with
-      | Core.Var found ->
+      | Term.Var found ->
           List.fold_left
             (fun found argument -> meet found (invariant argument))
             (if found = index then current else Session.Nonvariant)
             arguments
-      | Core.Def id ->
+      | Term.Def id ->
           let polarities = of_head id in
           List.fold_left meet Session.Nonvariant
             (List.mapi
@@ -335,33 +336,33 @@ let rec occurrence ~of_head index current term =
           List.fold_left
             (fun found argument -> meet found (invariant argument))
             (invariant head) arguments)
-  | Core.Proj (record, _, _) ->
-      if Core.free_in index record then Session.Invariant
+  | Term.Proj (record, _, _) ->
+      if Term.free_in index record then Session.Invariant
       else Session.Nonvariant
-  | Core.Sort _ ->
-      if Core.free_in index term then Session.Invariant else Session.Nonvariant
+  | Term.Sort _ ->
+      if Term.free_in index term then Session.Invariant else Session.Nonvariant
 
 let rec telescope count term =
   match term with
-  | Core.Pi (binder, domain, codomain) when count > 0 ->
+  | Term.Pi (binder, domain, codomain) when count > 0 ->
       let rest, target = telescope (count - 1) codomain in
       ((binder, domain) :: rest, target)
   | _ -> ([], term)
 
 let rec full_telescope term =
   match term with
-  | Core.Pi (binder, domain, codomain) ->
+  | Term.Pi (binder, domain, codomain) ->
       let rest, target = full_telescope codomain in
       ((binder, domain) :: rest, target)
   | _ -> ([], term)
 
 (* Whether a type term is [Size] itself, or [Size< u]. *)
 let is_size_term e = function
-  | Core.Def id -> is_builtin e "SIZE" id
+  | Term.Def id -> is_builtin e "SIZE" id
   | _ -> false
 
 let is_size_lt_term e = function
-  | Core.App (Core.Def id, _) -> is_builtin e "SIZELT" id
+  | Term.App (Term.Def id, _) -> is_builtin e "SIZELT" id
   | _ -> false
 
 let rec polarities e id =
@@ -369,7 +370,7 @@ let rec polarities e id =
   | Some known -> known
   | None -> (
       match Session.datatype_of e id with
-      | Some info when info.Core.defined && active e ->
+      | Some info when info.Term.defined && active e ->
           (* A type met again while its polarities are computed, through
              another type of its mutual block, counts as invariant. *)
           Session.Ids.replace e.session.polarities id [||];
@@ -385,16 +386,16 @@ and builtin_polarities e id =
     Some [| Session.Covariant; Session.Covariant |]
   else None
 
-and compute e id (info : Core.datatype) =
+and compute e id (info : Term.datatype) =
   (* As in Agda's [dependentPolarity], instantiate solved metas before
      checking both the size domains and their uses in later binders.
      In [data D i], a constructor field can be what fixes [i : Size]. *)
   let type_ =
-    Core.instantiate_solved e.Session.core 0 (Core.global e.core id).Core.type_
+    Unify.instantiate_solved e.Session.core 0 (Term.global e.core id).Term.type_
   in
   let arguments, target = full_telescope type_ in
   let count = List.length arguments in
-  let parameters = info.Core.parameters in
+  let parameters = info.Term.parameters in
   (* Assume the most permissive polarities for the type itself and refine
      until nothing changes, as the occurrence analysis reaches a fixed
      point. *)
@@ -408,7 +409,7 @@ and compute e id (info : Core.datatype) =
   in
   let constructor_fields constructor =
     full_telescope
-      (snd (telescope parameters (Core.global e.core constructor).Core.type_))
+      (snd (telescope parameters (Term.global e.core constructor).Term.type_))
   in
   (* The occurrences of parameter [k] in the fields of every constructor. *)
   let parameter_polarity self k =
@@ -439,10 +440,10 @@ and compute e id (info : Core.datatype) =
       | (_, domain) :: rest ->
           position > k
           && current.(position) <> Session.Nonvariant
-          && Core.free_in (position - k - 1) domain
+          && Term.free_in (position - k - 1) domain
           || go (position + 1) rest
     in
-    go 0 arguments || Core.free_in (count - 1 - k) target
+    go 0 arguments || Term.free_in (count - 1 - k) target
   in
   let rec iterate () =
     let next = Array.copy current in
@@ -479,45 +480,45 @@ and compute e id (info : Core.datatype) =
    requires equality. Never change the cached comparison polarities. *)
 and field_polarities e head =
   let known = polarities e head in
-  let global = Core.global e.Session.core head in
+  let global = Term.global e.Session.core head in
   match
-    (global.Core.definition, Session.Ids.find_opt e.session.occurrences head)
+    (global.Term.definition, Session.Ids.find_opt e.session.occurrences head)
   with
-  | Core.Datatype other, Some occurrences
-    when (not global.sealed) && other.Core.defined && other.parameters > 0
+  | Term.Datatype other, Some occurrences
+    when (not global.sealed) && other.Term.defined && other.parameters > 0
          && Array.length known >= other.parameters ->
       let result = Array.copy known in
       let rec type_parameter = function
-        | Core.Pi (_, _, body) -> type_parameter body
-        | Core.Sort _ -> true
+        | Term.Pi (_, _, body) -> type_parameter body
+        | Term.Sort _ -> true
         | _ -> false
       in
       let rec visit position = function
-        | Core.Pi (_, domain, rest) when position < other.parameters ->
-            Core.tick e.core;
+        | Term.Pi (_, domain, rest) when position < other.parameters ->
+            Term.tick e.core;
             if
               position < Array.length occurrences
               && (match occurrences.(position) with
                  | Session.Strict_pos | Session.Guard_pos -> true
                  | _ -> false)
               && type_parameter domain
-              && not (Core.free_in 0 rest)
+              && not (Term.free_in 0 rest)
             then result.(position) <- Session.Covariant;
             visit (position + 1) rest
         | _ -> ()
       in
-      visit 0 (Core.instantiate_solved e.core 0 global.type_);
+      visit 0 (Unify.instantiate_solved e.core 0 global.type_);
       result
   | _ -> known
 
 (* [sizePolarity]: a constructor of a sized datatype takes a size [j] such
    that its target's size index is [j] plus successors, [j] occurs nowhere
    else in the target, and only covariantly in the later fields. *)
-and size_constructor e id (info : Core.datatype) candidate constructor =
-  let parameters = info.Core.parameters in
+and size_constructor e id (info : Term.datatype) candidate constructor =
+  let parameters = info.Term.parameters in
   let rest =
     snd
-      (telescope parameters (Core.global e.Session.core constructor).Core.type_)
+      (telescope parameters (Term.global e.Session.core constructor).Term.type_)
   in
   let fields, target = full_telescope rest in
   let count = List.length fields in
@@ -528,7 +529,7 @@ and size_constructor e id (info : Core.datatype) candidate constructor =
       | Some known -> known
       | None -> field_polarities e head
   in
-  let _, target_arguments = Core.spine_view [] target in
+  let _, target_arguments = Term.spine_view [] target in
   let index_argument = List.nth_opt target_arguments parameters in
   let others =
     List.filteri (fun position _ -> position <> parameters) target_arguments
@@ -545,7 +546,7 @@ and size_constructor e id (info : Core.datatype) candidate constructor =
           let linear =
             match Option.bind index_argument (size_index e) with
             | Some found when found = index ->
-                not (List.exists (Core.free_in index) others)
+                not (List.exists (Term.free_in index) others)
             | _ -> false
           in
           if not linear then continue ()

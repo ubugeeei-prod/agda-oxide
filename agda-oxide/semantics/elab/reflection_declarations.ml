@@ -23,14 +23,14 @@ let generating (r : Values.run) what =
    a global for each, which only a declaration of the metaprogram gives a
    type, and [name] refuses until then. *)
 let reserve e spelling =
-  Core.add_global e.Session.core
+  Term.add_global e.Session.core
     ~name:(Session.qualified e spelling)
-    ~type_:(Core.Def Core.erased)
-    ~type_value:(Core.VDef (Core.erased, []))
-    Core.Axiom
+    ~type_:(Term.Def Term.erased)
+    ~type_value:(Term.VDef (Term.erased, []))
+    Term.Axiom
 
 let spelling_of (r : Values.run) id =
-  Values.short_name (Core.global r.e.core id).Core.name
+  Values.short_name (Term.global r.e.core id).Term.name
 
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A
@@ -41,9 +41,9 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
     generating r (if postulate then "declarePostulate" else "declareDef")
   in
   match Values.view r argument with
-  | Core.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
-      let info = Core.force_operand r.e.Session.core info in
-      let name_value = Core.force_operand r.e.Session.core name_value in
+  | Term.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
+      let info = Eval.force_operand r.e.Session.core info in
+      let name_value = Eval.force_operand r.e.Session.core name_value in
       let visibility = Values.argument_info r info in
       let id = Values.declared_or_reserved r name_value in
       let spelling = spelling_of r id in
@@ -53,22 +53,22 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
         | None ->
             raise (Values.Failed ("Multiple definitions of " ^ spelling ^ "."))
       in
-      if visibility = Core.Implicit then
+      if visibility = Term.Implicit then
         raise (Values.Failed ("Cannot declare hidden function " ^ spelling));
-      if visibility = Core.Instance then
+      if visibility = Term.Instance then
         Session.unsupported e r.token "declaring an instance";
       if postulate && Options.safe e.Session.options then
         Session.fail e r.token
           ("Cannot postulate " ^ spelling ^ " with safe flag");
       let ctx = r.origin in
-      let mark = Core.meta_count e.core in
+      let mark = Term.meta_count e.core in
       let term, _ = Terms.type_of r ctx type_ in
       Metas.finish_declaration ~defer:(not postulate) e mark;
-      let limit = Core.meta_count e.core in
-      let global = Core.global e.core id in
+      let limit = Term.meta_count e.core in
+      let global = Term.global e.core id in
       let closed = Context.close ctx term in
-      global.Core.type_ <- closed;
-      global.type_value <- Core.eval e.core [] closed;
+      global.Term.type_ <- closed;
+      global.type_value <- Eval.eval e.core [] closed;
       if ctx.Context.level > 0 then
         Session.Ids.replace e.session.module_parameters id ctx.level;
       if e.root then e.session.definitions <- e.session.definitions + 1;
@@ -77,8 +77,8 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       generation.told <- id :: generation.told;
       if not postulate then (
         global.definition <-
-          Core.Function
-            { Core.tree = None; Core.constant = None; Core.builtin = None };
+          Term.Function
+            { Term.tree = None; Term.constant = None; Term.builtin = None };
         Session.seal e id;
         Hashtbl.replace generation.definable id ();
         e.pending <- (id, token) :: e.pending;
@@ -87,7 +87,7 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
 
 type continuation =
   | Done
-  | Then of Core.value * continuation
+  | Then of Term.value * continuation
   | Final_local of (Session.ctx -> unit)
 
 (* Agda's [defineFun]: the clauses are checked as the written clauses of
@@ -156,14 +156,14 @@ let define_function (r : Values.run) name_value clauses continuation =
 
 let message_part (r : Values.run) ctx part =
   match Values.view r part with
-  | Core.VCon (_, [ value ]) -> (
-      let value = Core.force_operand r.e.Session.core value in
+  | Term.VCon (_, [ value ]) -> (
+      let value = Eval.force_operand r.e.Session.core value in
       match Values.view r value with
-      | Core.VLit (Core.Text (bytes, start)) -> Core.text_contents bytes start
-      | Core.VLit (Core.Name (Core.Defined_name id | Core.Refixed_name (id, _)))
+      | Term.VLit (Term.Text (bytes, start)) -> Term.text_contents bytes start
+      | Term.VLit (Term.Name (Term.Defined_name id | Term.Refixed_name (id, _)))
         ->
-          Values.short_name (Core.global r.e.core id).Core.name
-      | Core.VLit (Core.Name (Core.Copied_name { spelling; _ })) ->
+          Values.short_name (Term.global r.e.core id).Term.name
+      | Term.VLit (Term.Name (Term.Copied_name { spelling; _ })) ->
           Values.short_name spelling
       | _ when !(r.withheld) ->
           Session.unsupported r.e r.token
@@ -192,12 +192,12 @@ let debug_print (r : Values.run) ctx key level parts =
     if enabled then
       let buffer = Buffer.create 80 in
       let rec append remaining parts =
-        Core.tick e.core;
+        Term.tick e.core;
         match Values.view r parts with
-        | Core.VCon (nil, []) when nil = r.kit.nil -> Buffer.contents buffer
-        | Core.VCon (cons, [ part; rest ]) when cons = r.kit.cons ->
-            let part = Core.force_operand r.e.Session.core part in
-            let rest = Core.force_operand r.e.Session.core rest in
+        | Term.VCon (nil, []) when nil = r.kit.nil -> Buffer.contents buffer
+        | Term.VCon (cons, [ part; rest ]) when cons = r.kit.cons ->
+            let part = Eval.force_operand r.e.Session.core part in
+            let rest = Eval.force_operand r.e.Session.core rest in
             let text = message_part r ctx part in
             let n = String.length text in
             if remaining = 0 || n > 4096 - Buffer.length buffer then
@@ -219,24 +219,24 @@ let recoverable (diagnostic : Session.diagnostic) =
   not (String.starts_with ~prefix:"unsupported:" diagnostic.Session.message)
 
 type returned =
-  | Evaluated of Core.value
-  | With_operand of Core.value * Core.closure
+  | Evaluated of Term.value
+  | With_operand of Term.value * Term.closure
 
 let returned_value = function
   | Evaluated value | With_operand (value, _) -> value
 
 let reflect_hole (r : Values.run) ctx hole type_ =
   let meta =
-    match Core.spine_view [] hole with
-    | Core.Meta meta, _ -> meta
-    | _ -> raise (Core.Internal "a tactic's hole is a metavariable")
+    match Term.spine_view [] hole with
+    | Term.Meta meta, _ -> meta
+    | _ -> raise (Term.Internal "a tactic's hole is a metavariable")
   in
   r.holes :=
     Session.Generated.add meta (hole, type_, ctx.Context.env) !(r.holes);
   let reflected =
-    Core.App
-      ( Core.App (Core.Con r.kit.meta, Core.Lit (Core.Metavariable meta)),
-        Core.Con r.kit.nil )
+    Term.App
+      ( Term.App (Term.Con r.kit.meta, Term.Lit (Term.Metavariable meta)),
+        Term.Con r.kit.nil )
   in
   Session.eval r.e ctx reflected
 
@@ -244,39 +244,39 @@ let reflect_hole (r : Values.run) ctx hole type_ =
    fresh binder. Fail that candidate before recursing on its arguments.
    Only a spine of bare variables gives an exact scope. *)
 let wake_branch e =
-  Core.wake e.Session.core;
+  Unify.wake e.Session.core;
   let escapes level flex value =
-    match Core.force e.core flex with
-    | Core.VFlex (_, spine) ->
+    match Eval.force e.core flex with
+    | Term.VFlex (_, spine) ->
         let rec collect slots = function
           | [] ->
               (* A sealed function is a neutral head here. Its own
                  clauses cannot become available to this trial. Preserve
                  genuine missing clauses and indirect blockers. *)
               let head =
-                match Core.force e.core value with
-                | Core.VBlocked (id, spine, blocker)
-                  when blocker = Core.undefined id
-                       && (Core.global e.core id).Core.sealed ->
-                    Core.VDef (id, spine)
+                match Eval.force e.core value with
+                | Term.VBlocked (id, spine, blocker)
+                  when blocker = Term.undefined id
+                       && (Term.global e.core id).Term.sealed ->
+                    Term.VDef (id, spine)
                 | value -> value
               in
-              Core.rigid_outside e.core level slots head
-          | Core.EApp { Core.operand_raw = Core.VRigid (slot, []) } :: rest ->
-              Core.tick e.core;
+              Unify.rigid_outside e.core level slots head
+          | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } :: rest ->
+              Term.tick e.core;
               collect (slot :: slots) rest
           | _ -> false
         in
-        collect [] (Core.observed_spine e.core spine)
+        collect [] (Eval.observed_spine e.core spine)
     | _ -> false
   in
   List.iter
-    (fun (eq : Core.postponed) ->
+    (fun (eq : Term.postponed) ->
       if
-        (not (Core.waits_on_guard e.core eq))
-        && (escapes eq.Core.level eq.left eq.right
+        (not (Unify.waits_on_guard e.core eq))
+        && (escapes eq.Term.level eq.left eq.right
            || escapes eq.level eq.right eq.left)
-      then raise Core.Mismatch)
+      then raise Term.Mismatch)
     e.core.postponed
 
 (* Weak head reduction exposes the PathP head, not the normal forms
@@ -290,25 +290,25 @@ let reduced_path (r : Values.run) ctx value =
       let rec arguments type_ = function
         | [] -> []
         | argument :: rest -> (
-            match Core.force e.core type_ with
-            | Core.VPi (binder, domain, closure) ->
+            match Eval.force e.core type_ with
+            | Term.VPi (binder, domain, closure) ->
                 let stand = Values.withhold r ctx argument (lazy domain) in
                 let reflected =
                   Quotation.arg r.kit binder
-                    (Core.quote e.core ctx.Context.level stand)
+                    (Eval.quote e.core ctx.Context.level stand)
                 in
                 reflected
-                :: arguments (Core.instantiate e.core closure argument) rest
+                :: arguments (Eval.instantiate e.core closure argument) rest
             | _ -> Session.unsupported e r.token "the telescope of PathP")
       in
       let args =
-        arguments (Core.global e.core id).Core.type_value
+        arguments (Term.global e.core id).Term.type_value
           [ level; family; left; right ]
       in
       let term =
         Quotation.construct r.kit.def
           [
-            Core.Lit (Core.Name (Core.Defined_name id));
+            Term.Lit (Term.Name (Term.Defined_name id));
             Quotation.list r.kit args;
           ]
       in
@@ -316,8 +316,8 @@ let reduced_path (r : Values.run) ctx value =
 
 let sigma_pair (r : Values.run) =
   let e = r.e in
-  (Core.datatype_info e.Session.core (Values.need e r.token "SIGMA"))
-    .Core.constructors.(0)
+  (Term.datatype_info e.Session.core (Values.need e r.token "SIGMA"))
+    .Term.constructors.(0)
 
 (* Proper field access is a projection elimination. Suppressing a
    definition's unfolding does not suppress record beta. Only accept
@@ -328,22 +328,22 @@ let excluded_projections (r : Values.run) options =
     Session.unsupported e r.token "restricted definition reduction"
   in
   let rec loop seen names =
-    Core.tick e.core;
+    Term.tick e.core;
     match Values.view r names with
-    | Core.VCon (nil, []) when nil = r.kit.nil -> seen
-    | Core.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
-        let item = Core.force_operand e.core item in
+    | Term.VCon (nil, []) when nil = r.kit.nil -> seen
+    | Term.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
+        let item = Eval.force_operand e.core item in
         let id = Values.name r item in
         (match
            ( Values.view r item,
              Session.Ids.find_opt e.session.fields id,
-             (Core.global e.core id).Core.projection_status )
+             (Term.global e.core id).Term.projection_status )
          with
-        | ( Core.VLit (Core.Name (Core.Defined_name _)),
+        | ( Term.VLit (Term.Name (Term.Defined_name _)),
             Some (record, field),
-            Core.Projection_at _ )
-          when (Core.datatype_info e.core record).Core.projections.(field) = id
-               && Core.rewrite_rules_for e.core id = [] ->
+            Term.Projection_at _ )
+          when (Term.datatype_info e.core record).Term.projections.(field) = id
+               && Term.rewrite_rules_for e.core id = [] ->
             ()
         | _ -> unsupported ());
         let seen =
@@ -352,13 +352,13 @@ let excluded_projections (r : Values.run) options =
           | Values.One_exclusion prior when prior = id -> seen
           | _ -> Values.Several_exclusions
         in
-        loop seen (Core.force_operand e.core rest)
+        loop seen (Eval.force_operand e.core rest)
     | _ -> unsupported ()
   in
   match Values.view r options with
-  | Core.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
-      match Values.view r (Core.force_operand e.core flag) with
-      | Core.VCon (id, []) when id = Values.need e r.token "FALSE" ->
-          loop Values.No_exclusions (Core.force_operand e.core names)
+  | Term.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
+      match Values.view r (Eval.force_operand e.core flag) with
+      | Term.VCon (id, []) when id = Values.need e r.token "FALSE" ->
+          loop Values.No_exclusions (Eval.force_operand e.core names)
       | _ -> unsupported ())
   | value -> Values.non_canonical r ~value "definition reduction options"

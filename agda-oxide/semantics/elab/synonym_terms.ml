@@ -18,10 +18,10 @@ let rec synonym_term ~apply ~check e ctx (place : Parse.expr Mixfix.tree)
       | Some None | None -> Metas.typed_meta e ctx token expected)
   | Session.P_wild -> Metas.typed_meta e ctx token expected
   | Session.P_literal (literal, _) -> (
-      match Session.type_of e ctx (Core.VLit literal) with
+      match Session.type_of e ctx (Term.VLit literal) with
       | Some actual ->
           Session.unify e ctx token actual expected;
-          Core.Lit literal
+          Term.Lit literal
       | None -> Session.fail e token "the literal type is unavailable")
   | Session.P_absurd _ | Session.P_dot _ | Session.P_as _ | Session.P_forced _
     ->
@@ -68,19 +68,19 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
   let token = Operators.tree_token e place in
   let given, missing = aligned e place synonym arguments in
   let rec under (ctx : Session.ctx) given missing expected =
-    Core.tick e.Session.core;
-    match (missing, Core.force e.core expected) with
+    Term.tick e.Session.core;
+    match (missing, Eval.force e.core expected) with
     (* The expanded body is checked just like a written lambda body.
        An omitted hidden binder does not consume a synonym parameter. *)
-    | _, Core.VPi (binder, domain, closure)
-      when binder.Core.visibility <> Core.Explicit ->
-        Core.Lam
+    | _, Term.VPi (binder, domain, closure)
+      when binder.Term.visibility <> Term.Explicit ->
+        Term.Lam
           ( binder,
             under
               (Session.bind e ctx "" binder domain)
               given missing
-              (Core.instantiate e.core closure
-                 (Core.VRigid (ctx.Context.level, []))) )
+              (Eval.instantiate e.core closure
+                 (Term.VRigid (ctx.Context.level, []))) )
     | [], _ ->
         synonym_term ~apply ~check e ctx place ~reference given
           synonym.Session.stands_for expected
@@ -89,7 +89,7 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
         let body binder domain result =
           let variable =
             {
-              Operators.arg_visibility = Core.Explicit;
+              Operators.arg_visibility = Term.Explicit;
               Operators.arg_name = None;
               Operators.arg_tree = place;
               Operators.arg_binders = [];
@@ -100,7 +100,7 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
                     Heads.relevant_use ~parameter e ctx token index;
                     Session.unify e ctx token (List.nth ctx.types index)
                       expected;
-                    Core.Var index);
+                    Term.Var index);
             }
           in
           under
@@ -108,26 +108,26 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
             ((parameter, Some variable) :: given)
             rest result
         in
-        let fresh = Core.VRigid (level, []) in
+        let fresh = Term.VRigid (level, []) in
         match other with
-        | Core.VPi (binder, domain, closure) ->
-            let binder = { binder with Core.name = parameter } in
-            Core.Lam
+        | Term.VPi (binder, domain, closure) ->
+            let binder = { binder with Term.name = parameter } in
+            Term.Lam
               ( binder,
-                body binder domain (Core.instantiate e.core closure fresh) )
+                body binder domain (Eval.instantiate e.core closure fresh) )
         | _ -> (
             match Session.path_type e other with
             | Some (_, family, left, right) ->
                 (* The omitted argument is an interval variable. Like a
                  written path lambda, the synonym must meet both endpoints. *)
-                let binder = Core.explicit parameter in
+                let binder = Term.explicit parameter in
                 let term =
                   body binder
                     (Session.interval_type e token)
-                    (Core.apply e.core family fresh)
+                    (Eval.apply e.core family fresh)
                 in
                 path_boundary e ctx token family term left right;
-                Core.Lam (binder, term)
+                Term.Lam (binder, term)
             | None ->
                 Session.fail e token
                   (Printf.sprintf
@@ -139,8 +139,8 @@ let check_synonym ~apply ~check ~path_boundary e ctx place ~reference
   in
   match (missing, synonym.Session.stands_for) with
   | _ :: _, Session.P_con ((_ :: _ :: _ as ids), fields, _)
-    when (match Core.force e.core expected with
-         | Core.VPi _ -> true
+    when (match Eval.force e.core expected with
+         | Term.VPi _ -> true
          | _ -> false)
          && Option.is_none
               (Heads.constructor_result_head e ctx.Context.level expected)
@@ -170,7 +170,7 @@ let infer_synonym ~apply ~check e ctx place ~reference
       let type_, operands =
         Heads.constructor_fields ~check e ctx id [] operands
       in
-      apply e ctx token (Core.Con id) type_ operands
+      apply e ctx token (Term.Con id) type_ operands
   | _, Session.P_con ((_ :: _ :: _ as ids), _, _)
     when e.Session.defer_local_types ->
       (* A local use can determine the outer constructor. Save the
@@ -184,8 +184,8 @@ let infer_synonym ~apply ~check e ctx place ~reference
       in
       (term, expected)
   | (_, []), Session.P_literal (literal, _) -> (
-      match Session.type_of e ctx (Core.VLit literal) with
-      | Some type_ -> (Core.Lit literal, type_)
+      match Session.type_of e ctx (Term.VLit literal) with
+      | Some type_ -> (Term.Lit literal, type_)
       | None -> Session.fail e token "the literal type is unavailable")
   | (_, []), _ ->
       Session.fail e token

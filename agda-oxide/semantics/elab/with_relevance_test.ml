@@ -51,7 +51,7 @@ ignore _ = zero
             (Result.get_error (check (steps - 1) ignored)).kind;
           assert_eq ~expected:Check.Resource
             (Result.get_error (check 32 direct)).kind)
-        Core.[ Reference; Cached; Native; Projection ];
+        Term.[ Reference; Cached; Native; Projection ];
       rejects ~bare:true
         (source
            {|pair : Nat → Hide (Σ Nat (λ _ → Nat))

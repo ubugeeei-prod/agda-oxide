@@ -40,7 +40,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
   let expansion = ref None in
   let rec calls ~guarded caller parameters env size term =
     match (!expansion, term) with
-    | Some (scope, positive, negative), Core.App _ when env == scope ->
+    | Some (scope, positive, negative), Term.App _ when env == scope ->
         let seen = if guarded then positive else negative in
         Termination_terms.Visited.visit core seen term ~hit:() (fun () ->
             inspect ~guarded caller parameters env size term)
@@ -83,12 +83,12 @@ let create e (group : Termination_group.t) matrix shapes reduction =
     | Termination_group.Ordinary ->
         ordinary_calls ~guarded caller parameters env size term
   and boundary_calls caller parameters env size term =
-    Core.tick core;
+    Term.tick core;
     let visit = calls ~guarded:false caller parameters env size in
-    match Core.spine_view [] term with
-    | Core.Con _, args ->
+    match Term.spine_view [] term with
+    | Term.Con _, args ->
         List.iter (boundary_calls caller parameters env size) args
-    | Core.Meta _, _ -> (
+    | Term.Meta _, _ -> (
         match expand_meta size env term with
         | Null -> ()
         | This expanded when expansion_size expanded <> `Pending ->
@@ -111,7 +111,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
               calls ~guarded:false caller parameters env (size + n) argument
             else
               extend (n + 1)
-                ({ Core.operand_raw = Core.VRigid (size + n, []) } :: env)
+                ({ Term.operand_raw = Term.VRigid (size + n, []) } :: env)
           in
           extend 0 env
         in
@@ -119,7 +119,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
     in
     let unfolded =
       match term with
-      | Core.App _ | Core.Def _ | Core.Meta _ -> expand term
+      | Term.App _ | Term.Def _ | Term.Meta _ -> expand term
       | _ -> term
     in
     let projected_receiver projection receiver =
@@ -134,17 +134,17 @@ let create e (group : Termination_group.t) matrix shapes reduction =
                     args)
           in
           let visit = calls ~guarded:false caller parameters env size in
-          match Core.spine_view [] receiver with
-          | Core.Def callee, args when selected callee args ->
+          match Term.spine_view [] receiver with
+          | Term.Def callee, args when selected callee args ->
               List.iter visit args
-          | Core.Def id, [ level; family; left; right; path; point ]
+          | Term.Def id, [ level; family; left; right; path; point ]
             when core.faces.path >= 0
-                 && (Core.global core id).Core.definition
-                    = Core.Primitive Core.Path_apply -> (
+                 && (Term.global core id).Term.definition
+                    = Term.Primitive Term.Path_apply -> (
               (* The interval belongs to the receiver. Check its implicit
                  arguments just as for an unprojected path application. *)
-              match Core.spine_view [] path with
-              | Core.Def callee, args when selected callee (args @ [ point ]) ->
+              match Term.spine_view [] path with
+              | Term.Def callee, args when selected callee (args @ [ point ]) ->
                   let endpoint = boundary_calls caller parameters env size in
                   visit level;
                   visit family;
@@ -164,12 +164,12 @@ let create e (group : Termination_group.t) matrix shapes reduction =
     match term with
     | _ when unfolded != term ->
         calls ~guarded caller parameters env size unfolded
-    | (Core.App _ | Core.Def _ | Core.Meta _ | Core.Proj _) when guarded_group
+    | (Term.App _ | Term.Def _ | Term.Meta _ | Term.Proj _) when guarded_group
       -> (
         let head, eliminations = view term in
         let head, eliminations =
           match path_call head eliminations [] with
-          | (Core.Def callee as path), spine, (_ :: _ as extra)
+          | (Term.Def callee as path), spine, (_ :: _ as extra)
             when group_member callee functions ->
               (* An interval application eliminates the path even when
                  its clauses are ordinary patterns rather than fields.
@@ -193,7 +193,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
             eliminations
         in
         match head with
-        | Core.Def callee
+        | Term.Def callee
           when group_member callee functions
                && List.for_all
                     (function
@@ -205,7 +205,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
               (fun (argument, _) ->
                 calls ~guarded:false caller parameters env size argument)
               (Option.get !reduction)
-        | Core.Def callee when group_member callee functions ->
+        | Term.Def callee when group_member callee functions ->
             let projections =
               List.fold_left
                 (fun count -> function
@@ -224,15 +224,15 @@ let create e (group : Termination_group.t) matrix shapes reduction =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Core.Meta _ -> (
+        | Term.Meta _ -> (
             match expand_meta size env term with
             | Null -> ()
             | This expanded when expansion_size expanded = `Pending -> ()
             | This expanded ->
                 calls ~guarded caller parameters (identity size) size expanded)
-        | Core.Con _ ->
+        | Term.Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
-        | Core.Def _ | Core.Var _ ->
+        | Term.Def _ | Term.Var _ ->
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
@@ -241,20 +241,20 @@ let create e (group : Termination_group.t) matrix shapes reduction =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments)
-    | Core.App _ | Core.Def _ | Core.Meta _ -> (
+    | Term.App _ | Term.Def _ | Term.Meta _ -> (
         (* Agda's guardedness: a constructor keeps it for its arguments, the
            record of a projection keeps it, and any other argument loses
            it. *)
-        let head, arguments = Core.spine_view [] term in
+        let head, arguments = Term.spine_view [] term in
         match head with
-        | Core.Def callee
+        | Term.Def callee
           when group_member callee functions && reduced callee arguments ->
             List.iter
               (fun (argument, direct) ->
                 calls ~guarded:(guarded && direct) caller parameters env size
                   argument)
               (Option.get !reduction)
-        | Core.Def callee when group_member callee functions ->
+        | Term.Def callee when group_member callee functions ->
             let corner = corner ~guarded caller 0 in
             List.iter
               (fun leaf ->
@@ -264,7 +264,7 @@ let create e (group : Termination_group.t) matrix shapes reduction =
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments
-        | Core.Meta _ -> (
+        | Term.Meta _ -> (
             (* A solved metavariable may hide calls: inspect its value,
                    which is a term over the variables in scope. *)
             match expand_meta size env term with
@@ -279,14 +279,14 @@ let create e (group : Termination_group.t) matrix shapes reduction =
                   core.faces.path >= 0
                   && Session.Ids.mem e.with_parents caller
                   &&
-                  match Core.spine_view [] expanded with
-                  | Core.Con _, _ -> true
+                  match Term.spine_view [] expanded with
+                  | Term.Con _, _ -> true
                   | _ -> false
                 then
                   boundary_calls caller parameters (identity size) size expanded
                 else if
                   extent = `Small || core.faces.path >= 0
-                  || Core.rewriting_active core
+                  || Eval.rewriting_active core
                 then
                   calls ~guarded caller parameters (identity size) size expanded
                 else
@@ -301,11 +301,11 @@ let create e (group : Termination_group.t) matrix shapes reduction =
                     ~finally:(fun () -> expansion := old)
                     (fun () ->
                       calls ~guarded caller parameters env size expanded))
-        | Core.Def id ->
+        | Term.Def id ->
             let path =
               core.faces.path >= 0
-              && (Core.global core id).Core.definition
-                 = Core.Primitive Core.Path_apply
+              && (Term.global core id).Term.definition
+                 = Term.Primitive Term.Path_apply
             in
             let receiver =
               match canonical_projection id with
@@ -319,30 +319,30 @@ let create e (group : Termination_group.t) matrix shapes reduction =
                 else if index = receiver then projected_receiver id argument
                 else calls ~guarded:false caller parameters env size argument)
               arguments
-        | Core.Con _ ->
+        | Term.Con _ ->
             List.iter (calls ~guarded caller parameters env size) arguments
         | _ ->
             calls ~guarded:false caller parameters env size head;
             List.iter
               (calls ~guarded:false caller parameters env size)
               arguments)
-    | Core.Lam (_, body) ->
+    | Term.Lam (_, body) ->
         calls ~guarded caller parameters
-          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+          ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
           (size + 1) body
-    | Core.Pi (_, domain, body) ->
+    | Term.Pi (_, domain, body) ->
         calls ~guarded caller parameters env size domain;
         calls ~guarded caller parameters
-          ({ Core.operand_raw = Core.VRigid (size, []) } :: env)
+          ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
           (size + 1) body
-    | Core.Proj (record, _, id) -> projected_receiver id record
-    | Core.Sort
-        (Core.Universe level | Core.Proposition level | Core.Strict level) ->
+    | Term.Proj (record, _, id) -> projected_receiver id record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
         calls ~guarded:false caller parameters env size level
-    | Core.Var _ | Core.Con _ | Core.Lit _
-    | Core.Sort
-        ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-        | Core.Interval_universe | Core.Level_universe | Core.Size_universe ) ->
+    | Term.Var _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         ()
   in
   calls

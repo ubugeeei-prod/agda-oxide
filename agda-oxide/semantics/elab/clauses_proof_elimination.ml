@@ -4,9 +4,9 @@ let at_split e ctx variable slot =
   slot = variable
   ||
   match
-    Core.force e.Session.core (Context.slot_value e.Session.core ctx slot)
+    Eval.force e.Session.core (Context.slot_value e.Session.core ctx slot)
   with
-  | Core.VRigid (other, []) -> other = variable
+  | Term.VRigid (other, []) -> other = variable
   | _ -> false
 
 (* The rows of a branch of a split on [variable]. A row that has no
@@ -57,7 +57,7 @@ let inexact_clause e (p : Session.problem) (row : Session.row) =
         "Exact splitting is enabled, but the following clauses could not be \
          preserved as definitional equalities in the translation to a case tree\n\
          when checking the definition of "
-        ^ Core.short_name (Core.global e.core p.Session.owner).Core.name
+        ^ Term.short_name (Term.global e.core p.Session.owner).Term.name
       in
       if
         not
@@ -81,12 +81,12 @@ exception Stuck_split of int * string
    determine the instance by the constructor it names. *)
 let rec resolve_split_domain e domain =
   match Heads.force_indexed_type e domain with
-  | Core.VFlex (meta, spine)
+  | Term.VFlex (meta, spine)
     when List.exists
-           (function Core.EProj _ -> true | Core.EApp _ -> false)
+           (function Term.EProj _ -> true | Term.EApp _ -> false)
            spine
          && Instances.resolve_blocker e meta ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       resolve_split_domain e domain
   | _ -> ()
 
@@ -96,20 +96,20 @@ let check_fibrant_split e (p : Session.problem) variable data token =
   if
     Options.two_level e.Session.options
     && (match Session.datatype_of e data with
-       | Some { Core.record = false; _ } -> true
+       | Some { Term.record = false; _ } -> true
        | _ -> false)
     && Indices.datatype_sort_is e data (function
-         | Core.VUniverse _ | Core.VOmega _ -> true
+         | Term.VUniverse _ | Term.VOmega _ -> true
          | _ -> false)
   then (
     let permitted ctx ~domain type_ =
-      match Option.map (Core.force e.core) (Session.type_of e ctx type_) with
+      match Option.map (Eval.force e.core) (Session.type_of e ctx type_) with
       | Some
-          (Core.VSort
-            ( Core.VUniverse _ | Core.VOmega _ | Core.VProposition _
-            | Core.VProposition_omega _ )) ->
+          (Term.VSort
+            ( Term.VUniverse _ | Term.VOmega _ | Term.VProposition _
+            | Term.VProposition_omega _ )) ->
           true
-      | Some (Core.VSort Core.VInterval_universe) -> domain
+      | Some (Term.VSort Term.VInterval_universe) -> domain
       | _ -> false
     in
     (* A trailing unannotated binder can have a known sort before its
@@ -117,37 +117,37 @@ let check_fibrant_split e (p : Session.problem) variable data token =
        checks the solution. The interval exception for these binders is
        also a permitted domain. Inspect the codomain under a fresh slot. *)
     let pending_binder () =
-      match Core.force e.core p.target with
-      | Core.VPi (binder, domain, body) when e.defer_local_types -> (
-          match Core.force e.core domain with
-          | Core.VFlex (meta, args)
+      match Eval.force e.core p.target with
+      | Term.VPi (binder, domain, body) when e.defer_local_types -> (
+          match Eval.force e.core domain with
+          | Term.VFlex (meta, args)
             when List.exists
                    (fun obligation ->
-                     Core.tick e.core;
+                     Term.tick e.core;
                      match
                        ( obligation.Session.obligation_meta,
                          obligation.obligation_type )
                      with
-                     | Core.VFlex (id, original), Core.VSort (Core.VUniverse _)
+                     | Term.VFlex (id, original), Term.VSort (Term.VUniverse _)
                        ->
                          obligation.obligation_binder && id = meta
                          && List.equal
                               (fun a b ->
-                                Core.tick e.core;
+                                Term.tick e.core;
                                 match (a, b) with
-                                | Core.EApp _, Core.EApp _ -> true
+                                | Term.EApp _, Term.EApp _ -> true
                                 | _ -> false)
                               original args
                      | _ -> false)
                    e.obligations -> (
               let inner = Session.bind e p.ctx "" binder domain in
               let result =
-                Core.instantiate e.core body (Core.VRigid (p.ctx.level, []))
+                Eval.instantiate e.core body (Term.VRigid (p.ctx.level, []))
               in
               match
-                Option.map (Core.force e.core) (Session.type_of e inner result)
+                Option.map (Eval.force e.core) (Session.type_of e inner result)
               with
-              | Some (Core.VSort (Core.VUniverse _ | Core.VOmega _)) -> true
+              | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> true
               | _ -> false)
           | _ -> false)
       | _ -> false
@@ -165,12 +165,12 @@ let check_fibrant_split e (p : Session.problem) variable data token =
        type at every level, including a dependent omega. The interval
        domain exception does not extend to an unknown codomain level. *)
     let fibrant_function () =
-      match Core.force e.core p.target with
-      | Core.VPi (binder, domain, body)
+      match Eval.force e.core p.target with
+      | Term.VPi (binder, domain, body)
         when permitted p.ctx ~domain:false domain ->
           let inner = Session.bind e p.ctx "" binder domain in
           permitted inner ~domain:false
-            (Core.instantiate e.core body (Core.VRigid (p.ctx.level, [])))
+            (Eval.instantiate e.core body (Term.VRigid (p.ctx.level, [])))
       | _ -> false
     in
     if
@@ -180,7 +180,7 @@ let check_fibrant_split e (p : Session.problem) variable data token =
     then reject "target type";
     let rec check count = function
       | ty :: rest when count > 0 ->
-          Core.tick e.core;
+          Term.tick e.core;
           if not (permitted p.ctx ~domain:true ty) then
             reject ("context type " ^ Session.show e p.ctx ty);
           check (count - 1) rest
@@ -190,7 +190,7 @@ let check_fibrant_split e (p : Session.problem) variable data token =
 
 let proposition_datatype e data =
   Indices.datatype_sort_is e data (function
-    | Core.VProposition _ | Core.VProposition_omega _ -> true
+    | Term.VProposition _ | Term.VProposition_omega _ -> true
     | _ -> false)
 
 (* Agda builds an indexed transport clause when a split can solve its index
@@ -199,26 +199,26 @@ let proposition_datatype e data =
 let has_variable_index_transport e (p : Session.problem) variable data cases =
   match
     ( Session.datatype_of e data,
-      Core.force e.Session.core (Context.slot_type p.Session.ctx variable) )
+      Eval.force e.Session.core (Context.slot_type p.Session.ctx variable) )
   with
-  | ( Some { Core.record = false; Core.indices = 1; _ },
-      Core.VDef (_, Core.EApp index :: _) )
+  | ( Some { Term.record = false; Term.indices = 1; _ },
+      Term.VDef (_, Term.EApp index :: _) )
     when Indices.datatype_sort_is e data (function
-           | Core.VUniverse _ -> true
+           | Term.VUniverse _ -> true
            | _ -> false) -> (
-      let index = Core.force_operand e.Session.core index in
-      match Core.force e.core index with
-      | Core.VRigid (index, [])
+      let index = Eval.force_operand e.Session.core index in
+      match Eval.force e.core index with
+      | Term.VRigid (index, [])
         when index < variable && Context.slot_bound p.ctx index ->
           let rec in_set remaining = function
             | _ when remaining = 0 -> true
             | domain :: rest -> (
-                Core.tick e.core;
+                Term.tick e.core;
                 match
-                  Option.map (Core.force e.core)
+                  Option.map (Eval.force e.core)
                     (Session.type_of e p.ctx domain)
                 with
-                | Some (Core.VSort (Core.VUniverse _)) ->
+                | Some (Term.VSort (Term.VUniverse _)) ->
                     in_set (remaining - 1) rest
                 | _ -> false)
             | [] -> false
@@ -245,26 +245,26 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
        || Options.cubical e.options <> `None)
   then
     let prop_domain ctx domain =
-      Core.tick e.core;
-      match Option.map (Core.force e.core) (Session.type_of e ctx domain) with
+      Term.tick e.core;
+      match Option.map (Eval.force e.core) (Session.type_of e ctx domain) with
       | Some
-          (Core.VSort
-            ((Core.VProposition _ | Core.VProposition_omega _) as sort)) ->
+          (Term.VSort
+            ((Term.VProposition _ | Term.VProposition_omega _) as sort)) ->
           Some (ctx, domain, sort)
       | _ -> None
     in
     let rec check_tail ctx type_ =
       match type_ with
-      | Core.VPi (binder, domain, closure) -> (
+      | Term.VPi (binder, domain, closure) -> (
           match prop_domain ctx domain with
           | Some _ as found -> found
           | None -> (
               let body =
-                Core.instantiate e.core closure
-                  (Core.VRigid (ctx.Context.level, []))
+                Eval.instantiate e.core closure
+                  (Term.VRigid (ctx.Context.level, []))
               in
-              match Core.force e.core body with
-              | Core.VPi _ as tail ->
+              match Eval.force e.core body with
+              | Term.VPi _ as tail ->
                   check_tail (Session.bind e ctx "" binder domain) tail
               | _ -> None))
       | _ -> None
@@ -275,18 +275,18 @@ let check_prop_transport e (p : Session.problem) (row : Session.row) variable
     let proof =
       match List.find_map (prop_domain p.ctx) suffix with
       | Some _ as found -> found
-      | None -> check_tail p.ctx (Core.force e.core p.target)
+      | None -> check_tail p.ctx (Eval.force e.core p.target)
     in
     match proof with
     | Some (ctx, domain, sort)
       when has_variable_index_transport e p variable data cases ->
         let function_name =
-          Core.short_name (Core.global e.core p.owner).Core.name
+          Term.short_name (Term.global e.core p.owner).Term.name
         in
         Session.fail e row.Session.rhs.node.token
           ("cannot generate a transport clause for " ^ function_name
          ^ ": a later argument has type " ^ Session.show e ctx domain ^ " in "
-          ^ Session.show e ctx (Core.VSort sort))
+          ^ Session.show e ctx (Term.VSort sort))
     | _ -> ()
 
 (* Whether [slot] is [variable] or an alias that a decomposed constructor
@@ -295,41 +295,41 @@ let aliases e (p : Session.problem) variable slot =
   slot = variable
   ||
   match Context.slot_value e.Session.core p.Session.ctx slot with
-  | Core.VRigid (other, []) -> other = variable
+  | Term.VRigid (other, []) -> other = variable
   | _ -> false
 
 (* A decomposed irrelevant field can carry evidence for unification, but
    its erased alias is never a variable to split. *)
 let erased_field e (p : Session.problem) slot =
   (not (Context.slot_bound p.Session.ctx slot))
-  && (Context.slot_binder p.ctx slot).Core.irrelevant
+  && (Context.slot_binder p.ctx slot).Term.irrelevant
   &&
   match Context.slot_value e.Session.core p.ctx slot with
-  | Core.VDef (erased, _) -> erased = Core.erased
+  | Term.VDef (erased, _) -> erased = Term.erased
   | _ -> false
 
 let empty_argument e (p : Session.problem) =
   let rec find slot =
     if slot >= p.Session.ctx.level then None
     else if Context.slot_bound p.ctx slot && Indices.uninhabited e p slot then
-      match Core.force e.Session.core (Context.slot_type p.ctx slot) with
-      | Core.VDef (data, _) ->
+      match Eval.force e.Session.core (Context.slot_type p.ctx slot) with
+      | Term.VDef (data, _) ->
           let info = Option.get (Session.datatype_of e data) in
           Some
-            (Core.Split
+            (Term.Split
                {
                  slot;
                  data;
                  branches =
-                   Iarray.init (Array.length info.Core.constructors) (fun _ ->
+                   Iarray.init (Array.length info.Term.constructors) (fun _ ->
                        None);
                  index_refinements = None;
                })
-      | _ -> raise (Core.Internal "empty slot type")
+      | _ -> raise (Term.Internal "empty slot type")
     else if erased_field e p slot && Indices.uninhabited e p slot then
       (* An irrelevant field cannot be split, but its empty type still
          leaves no value for this case. *)
-      Some Core.Unreachable
+      Some Term.Unreachable
     else find (slot + 1)
   in
   find p.flexible
@@ -347,18 +347,18 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     | _ -> -1
   in
   let rec structural value =
-    Core.tick e.core;
-    match Core.force e.core value with
-    | Core.VLit (Core.Nat _ | Core.Wide_nat _) | Core.VRigid (_, []) -> true
-    | Core.VDef (id, [ Core.EApp inner ]) when id = successor ->
-        let inner = Core.force_operand e.Session.core inner in
+    Term.tick e.core;
+    match Eval.force e.core value with
+    | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
+    | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
+        let inner = Eval.force_operand e.Session.core inner in
         structural inner
-    | Core.VCon (id, args) -> (
+    | Term.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
-        match Session.datatype_of e constructor.Core.datatype with
-        | Some { Core.record = false; _ } ->
+        match Session.datatype_of e constructor.Term.datatype with
+        | Some { Term.record = false; _ } ->
             List.length args = constructor.fields
-            && Core.for_all_values e.Session.core structural args
+            && Eval.for_all_values e.Session.core structural args
         | _ -> false)
     | _ -> false
   in
@@ -366,23 +366,23 @@ let index_refinements e (before : Session.ctx) split (after : Session.ctx) =
     match (before_bound, after_bound, values) with
     | [], [], [] -> List.rev found
     | was_bound :: before, bound :: after_bound, value :: values ->
-        let value = Core.force_operand e.Session.core value in
-        Core.tick e.core;
+        let value = Eval.force_operand e.Session.core value in
+        Term.tick e.core;
         let found =
           if was_bound && (not bound) && index <> split then
-            match Core.force e.core value with
-            | ( Core.VLit (Core.Nat _ | Core.Wide_nat _)
-              | Core.VCon _ | Core.VDef _ ) as shape
+            match Eval.force e.core value with
+            | ( Term.VLit (Term.Nat _ | Term.Wide_nat _)
+              | Term.VCon _ | Term.VDef _ ) as shape
               when structural shape ->
                 (index, Session.quote e after shape) :: found
             (* An index equation can also identify two variables. *)
-            | Core.VRigid (_, []) as alias ->
+            | Term.VRigid (_, []) as alias ->
                 (index, Session.quote e after alias) :: found
             | _ -> found
           else found
         in
         collect (index + 1) found before after_bound values
-    | _ -> raise (Core.Internal "index refinement context")
+    | _ -> raise (Term.Internal "index refinement context")
   in
   let after_bound = Context.drop fields after.bound in
   if after_bound == before.bound then []
@@ -397,15 +397,15 @@ let owner_arguments e (p : Session.problem) env =
     | [] -> (
         match exposed with
         | [] -> args
-        | _ -> raise (Core.Internal "missing path owner argument"))
+        | _ -> raise (Term.Internal "missing path owner argument"))
     | (value as cell) :: rest -> (
-        let value = Core.force_operand e.Session.core value in
-        Core.tick e.Session.core;
+        let value = Eval.force_operand e.Session.core value in
+        Term.tick e.Session.core;
         match exposed with
         | arg :: tail when arg.Session.exposed_slot = slot ->
             collect (slot - 1) tail (value :: args) rest
         | _ when slot < p.Session.flexible ->
-            Core.rev_values e.Session.core (cell :: rest) args
+            Eval.rev_values e.Session.core (cell :: rest) args
         | _ -> collect (slot - 1) exposed args rest)
   in
   collect (p.ctx.level - 1) p.exposed [] env
@@ -416,24 +416,24 @@ let boundary_call e (p : Session.problem) token data points variable env =
   let args = owner_arguments e p env in
   let earlier id fields =
     let info = Session.constructor_of e id in
-    if info.Core.datatype <> data then
+    if info.Term.datatype <> data then
       Session.unsupported e token "a foreign path endpoint";
     match points.(info.ordinal) with
     | Some (count, tree) when List.compare_length_with fields count = 0 ->
-        Core.run e.Session.core p.Session.owner tree
-          (Core.push_fields fields env)
+        Eval.run e.Session.core p.Session.owner tree
+          (Eval.push_fields fields env)
           (p.ctx.level + count) [] args
     | _ -> Session.unsupported e token "a forward path endpoint"
   in
   match
-    Core.force_operand e.Session.core
+    Eval.force_operand e.Session.core
       (List.nth env (p.ctx.level - 1 - variable))
   with
-  | Core.VCon (id, fields) -> earlier id fields
+  | Term.VCon (id, fields) -> earlier id fields
   | value -> (
-      match Core.path_constructor e.core value with
+      match Eval.path_constructor e.core value with
       | Some (id, fields, _) -> earlier id fields
-      | None -> Core.apply_global e.core p.owner args)
+      | None -> Eval.apply_global e.core p.owner args)
 
 let path_boundary slot at_zero at_one =
   {
@@ -451,7 +451,7 @@ let apply_endpoint e p ctx boundary endpoint =
   let rec later reversed = function
     | [] -> reversed
     | arg :: rest ->
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         let slot = arg.Session.exposed_slot in
         later
           (if slot >= first then
@@ -459,7 +459,7 @@ let apply_endpoint e p ctx boundary endpoint =
            else reversed)
           rest
   in
-  List.fold_left (Core.apply e.core)
+  List.fold_left (Eval.apply e.core)
     (Session.refresh e ctx endpoint)
     (later [] p.Session.exposed)
 
@@ -469,8 +469,8 @@ let recursive_boundary e (p : Session.problem) ctx fields slot call =
   let face name =
     let point =
       match Session.builtin e name with
-      | Some id -> Core.VDef (id, [])
-      | None -> raise (Core.Internal "a path split without its endpoints")
+      | Some id -> Term.VDef (id, [])
+      | None -> raise (Term.Internal "a path split without its endpoints")
     in
     let at = Session.refine e ctx ~flexible:p.Session.flexible slot point in
     call (Context.drop fields at.Context.env)
@@ -478,8 +478,8 @@ let recursive_boundary e (p : Session.problem) ctx fields slot call =
   path_boundary slot (face "IZERO") (face "IONE")
 
 let public_owner e owner =
-  let definition = Core.global e.Session.core owner in
-  match Scope.find e.exports (Core.short_name definition.Core.name) with
+  let definition = Term.global e.Session.core owner in
+  match Scope.find e.exports (Term.short_name definition.Term.name) with
   | Some { entity = Session.Global { id; _ }; _ } -> id = owner
   | _ -> false
 
@@ -489,26 +489,26 @@ let public_owner e owner =
 let declared_path_argument e (p : Session.problem) =
   let arity = p.Session.flexible + List.length p.exposed in
   let rec reach slot type_ =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     if slot = arity then Option.is_some (Session.path_type e type_)
     else
-      let arg = Core.VRigid (slot, []) in
-      match Core.force e.core type_ with
-      | Core.VPi (_, _, closure) ->
-          reach (slot + 1) (Core.instantiate e.core closure arg)
+      let arg = Term.VRigid (slot, []) in
+      match Eval.force e.core type_ with
+      | Term.VPi (_, _, closure) ->
+          reach (slot + 1) (Eval.instantiate e.core closure arg)
       | other -> (
           match Session.path_type e other with
           | Some (_, family, _, _) ->
-              reach (slot + 1) (Core.apply e.core family arg)
+              reach (slot + 1) (Eval.apply e.core family arg)
           | None -> false)
   in
-  reach 0 (Core.global e.core p.owner).Core.type_value
+  reach 0 (Term.global e.core p.owner).Term.type_value
 
 (* A split substitutes in the remaining telescope. Preserve calls that
    later arguments can use for lossy inference, just as in the slot types. *)
 let refresh_target e ctx target =
-  Core.eval e.Session.core ctx.Context.env
-    (Core.quote_signature e.core ctx.level target)
+  Eval.eval e.Session.core ctx.Context.env
+    (Eval.quote_signature e.core ctx.level target)
 
 (* An indexed constructor split can generate a transport of the result.
    A runtime transport cannot use an erased variable as its type family.
@@ -522,19 +522,19 @@ let check_indexed_motive e (row : Session.row) token before target after result
     && (Options.without_k e.options || Options.cubical_compatible e.options)
   then (
     let rec erased_head ctx type_ =
-      Core.tick e.core;
-      match Core.force e.core type_ with
-      | (Core.VRigid (slot, []) | Core.VRigid (slot, Core.EApp _ :: _))
+      Term.tick e.core;
+      match Eval.force e.core type_ with
+      | (Term.VRigid (slot, []) | Term.VRigid (slot, Term.EApp _ :: _))
         when slot >= 0 && slot < ctx.Context.level ->
           (Context.slot_binder ctx slot).erased
-      | Core.VPi (binder, domain, _) ->
+      | Term.VPi (binder, domain, _) ->
           (not binder.erased) && erased_head ctx domain
       | _ -> false
     in
     let rec check ctx type_ patterns =
-      Core.tick e.core;
-      match (patterns, Core.force e.core type_) with
-      | pattern :: rest, Core.VPi (binder, domain, body) ->
+      Term.tick e.core;
+      match (patterns, Eval.force e.core type_) with
+      | pattern :: rest, Term.VPi (binder, domain, body) ->
           let patterns =
             if
               Patterns.matches_argument binder pattern.Session.visibility
@@ -545,7 +545,7 @@ let check_indexed_motive e (row : Session.row) token before target after result
           let slot = ctx.Context.level in
           let ctx = Session.bind e ctx binder.name binder domain in
           check ctx
-            (Core.instantiate e.core body (Core.VRigid (slot, [])))
+            (Eval.instantiate e.core body (Term.VRigid (slot, [])))
             patterns
       | [], _ when erased_head ctx type_ ->
           Session.fail e token
@@ -562,7 +562,7 @@ let check_indexed_motive e (row : Session.row) token before target after result
    constructor column before splitting the index from the first row. *)
 let lazy_index e (p : Session.problem) slot =
   let forced (_, _, outcome) =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match outcome with
     | Indices.Refined (ctx, _) -> Option.is_some (Patterns.canonical e ctx slot)
     | Indices.Undecided _ | Indices.Excluded -> false
@@ -570,11 +570,11 @@ let lazy_index e (p : Session.problem) slot =
   let rec candidates inferred = function
     | [] -> inferred
     | (row : Session.row) :: rows -> (
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         match row.rest with
         | {
             Session.pattern = Session.P_con _;
-            visibility = Core.Explicit;
+            visibility = Term.Explicit;
             argument = None;
             _;
           }
@@ -586,19 +586,19 @@ let lazy_index e (p : Session.problem) slot =
   && Indices.direct_argument p slot
   && candidates false p.rows
   && (let binder = Context.slot_binder p.ctx slot in
-      not (binder.Core.erased || binder.irrelevant))
+      not (binder.Term.erased || binder.irrelevant))
   &&
-  match Core.force e.core p.target with
-  | Core.VPi
-      ( { visibility = Core.Explicit; erased = false; irrelevant = false; _ },
+  match Eval.force e.core p.target with
+  | Term.VPi
+      ( { visibility = Term.Explicit; erased = false; irrelevant = false; _ },
         domain,
         _ ) -> (
-      match Core.observed e.core (Core.force e.core domain) with
-      | Core.VDef
-          (data, Core.EApp { Core.operand_raw = Core.VRigid (index, []) } :: _)
+      match Eval.observed e.core (Eval.force e.core domain) with
+      | Term.VDef
+          (data, Term.EApp { Term.operand_raw = Term.VRigid (index, []) } :: _)
         when index = slot -> (
           match Session.datatype_of e data with
-          | Some { Core.indices = 1; _ } -> (
+          | Some { Term.indices = 1; _ } -> (
               match Indices.cases_of_type e p.ctx ~flexible:0 domain with
               | Some (_, cases) ->
                   Array.length cases > 0 && Array.for_all forced cases

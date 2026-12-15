@@ -2,13 +2,13 @@ let map_lambda_tree ~visit ~slot ~offset ~rename_clause =
   let rec rewrite inner tree =
     visit ();
     match tree with
-    | Core.Unreachable -> Core.Unreachable
-    | Core.Copattern _ as tree -> tree
-    | Core.Body term -> Core.Body (rename_clause inner term)
-    | Core.Bind rest -> Core.Bind (rewrite (inner + 1) rest)
-    | Core.Bound (term, rest) ->
-        Core.Bound (rename_clause inner term, rewrite (inner + 1) rest)
-    | Core.Split { slot = split; data; branches; index_refinements } ->
+    | Term.Unreachable -> Term.Unreachable
+    | Term.Copattern _ as tree -> tree
+    | Term.Body term -> Term.Body (rename_clause inner term)
+    | Term.Bind rest -> Term.Bind (rewrite (inner + 1) rest)
+    | Term.Bound (term, rest) ->
+        Term.Bound (rename_clause inner term, rewrite (inner + 1) rest)
+    | Term.Split { slot = split; data; branches; index_refinements } ->
         let index_refinements =
           Option.map
             (fun facts ->
@@ -36,12 +36,12 @@ let map_lambda_tree ~visit ~slot ~offset ~rename_clause =
                 branch)
             branches
         in
-        Core.Split { slot = slot split; data; branches; index_refinements }
-    | Core.Split_literal { slot = split; cases; fallback } ->
+        Term.Split { slot = slot split; data; branches; index_refinements }
+    | Term.Split_literal { slot = split; cases; fallback } ->
         let cases =
           Iarray.map (fun (key, branch) -> (key, rewrite inner branch)) cases
         in
-        Core.Split_literal
+        Term.Split_literal
           { slot = slot split; cases; fallback = rewrite inner fallback }
   in
   rewrite
@@ -51,10 +51,10 @@ let map_lambda_tree ~visit ~slot ~offset ~rename_clause =
 let lambda_reference e (ctx : Session.ctx) id =
   let original () = fst (Heads.global_reference e ctx id ctx.Context.level) in
   let capture_count = ctx.level in
-  let work = min 4_096 (Core.remaining_steps e.Session.core / 4) in
+  let work = min 4_096 (Term.remaining_steps e.Session.core / 4) in
   if
     capture_count = 0 || capture_count > work
-    || Core.global_count e.core <> id + 1
+    || Term.global_count e.core <> id + 1
   then original ()
   else
     let exception Keep in
@@ -62,7 +62,7 @@ let lambda_reference e (ctx : Session.ctx) id =
     let visit () =
       if !work = 0 then raise Keep;
       decr work;
-      Core.tick e.core
+      Term.tick e.core
     in
     let live = Array.make capture_count (-1) in
     let mark slot =
@@ -75,40 +75,40 @@ let lambda_reference e (ctx : Session.ctx) id =
     let rec inspect ~outer inner term =
       visit ();
       match term with
-      | Core.Var offset -> capture ~outer ~inner offset
-      | Core.Meta _ -> raise Keep
-      | Core.Def found when found = id -> raise Keep
-      | Core.Def _ | Core.Con _ | Core.Lit _
-      | Core.Sort
-          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+      | Term.Var offset -> capture ~outer ~inner offset
+      | Term.Meta _ -> raise Keep
+      | Term.Def found when found = id -> raise Keep
+      | Term.Def _ | Term.Con _ | Term.Lit _
+      | Term.Sort
+          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
         ->
           ()
-      | Core.Lam (_, body) -> inspect ~outer (inner + 1) body
-      | Core.Pi (_, domain, body) ->
+      | Term.Lam (_, body) -> inspect ~outer (inner + 1) body
+      | Term.Pi (_, domain, body) ->
           inspect ~outer inner domain;
           inspect ~outer (inner + 1) body
-      | Core.App (head, argument) ->
+      | Term.App (head, argument) ->
           inspect ~outer inner head;
           inspect ~outer inner argument
-      | Core.Proj (value, _, _)
-      | Core.Sort
-          (Core.Universe value | Core.Proposition value | Core.Strict value) ->
+      | Term.Proj (value, _, _)
+      | Term.Sort
+          (Term.Universe value | Term.Proposition value | Term.Strict value) ->
           inspect ~outer inner value
     in
     let inspect_clause = inspect ~outer:capture_count in
     let rec examine inner tree =
       visit ();
       match tree with
-      | Core.Unreachable -> ()
+      | Term.Unreachable -> ()
       (* The functions of the fields take every capture. *)
-      | Core.Copattern _ -> raise Keep
-      | Core.Body term -> inspect_clause inner term
-      | Core.Bind rest -> examine (inner + 1) rest
-      | Core.Bound (term, rest) ->
+      | Term.Copattern _ -> raise Keep
+      | Term.Body term -> inspect_clause inner term
+      | Term.Bind rest -> examine (inner + 1) rest
+      | Term.Bound (term, rest) ->
           inspect_clause inner term;
           examine (inner + 1) rest
-      | Core.Split { slot; branches; index_refinements; _ } ->
+      | Term.Split { slot; branches; index_refinements; _ } ->
           mark slot;
           Iarray.iteri
             (fun ordinal branch ->
@@ -127,7 +127,7 @@ let lambda_reference e (ctx : Session.ctx) id =
                         (Iarray.get facts ordinal));
                   examine inner branch)
             branches
-      | Core.Split_literal { slot; cases; fallback } ->
+      | Term.Split_literal { slot; cases; fallback } ->
           mark slot;
           Iarray.iter (fun (_, branch) -> examine inner branch) cases;
           examine inner fallback
@@ -137,19 +137,19 @@ let lambda_reference e (ctx : Session.ctx) id =
       else (
         visit ();
         match (type_, tree) with
-        | Core.Pi (binder, domain, rest), Core.Bind body ->
+        | Term.Pi (binder, domain, rest), Term.Bind body ->
             telescope (slot + 1) ((slot, binder, domain) :: bindings) rest body
         | _ -> raise Keep)
     in
     try
-      let global = Core.global e.core id in
+      let global = Term.global e.core id in
       let fn, tree =
-        match global.Core.definition with
-        | Core.Function
+        match global.Term.definition with
+        | Term.Function
             ({
-               Core.tree = Some tree;
-               Core.constant = None;
-               Core.builtin = None;
+               Term.tree = Some tree;
+               Term.constant = None;
+               Term.builtin = None;
              } as fn) ->
             (fn, tree)
         | _ -> raise Keep
@@ -159,20 +159,20 @@ let lambda_reference e (ctx : Session.ctx) id =
       let zonk inner term =
         let env =
           List.init inner (fun index ->
-              { Core.operand_raw = Core.VRigid (inner - 1 - index, []) })
+              { Term.operand_raw = Term.VRigid (inner - 1 - index, []) })
         in
         Generalization.zonk e
           { ctx with Context.level = inner; Context.env }
           term
       in
       let rec zonk_tree inner = function
-        | (Core.Unreachable | Core.Copattern _) as tree -> tree
-        | Core.Body term -> Core.Body (zonk inner term)
-        | Core.Bind rest -> Core.Bind (zonk_tree (inner + 1) rest)
-        | Core.Bound (term, rest) ->
-            Core.Bound (zonk inner term, zonk_tree (inner + 1) rest)
-        | Core.Split ({ branches; _ } as split) ->
-            Core.Split
+        | (Term.Unreachable | Term.Copattern _) as tree -> tree
+        | Term.Body term -> Term.Body (zonk inner term)
+        | Term.Bind rest -> Term.Bind (zonk_tree (inner + 1) rest)
+        | Term.Bound (term, rest) ->
+            Term.Bound (zonk inner term, zonk_tree (inner + 1) rest)
+        | Term.Split ({ branches; _ } as split) ->
+            Term.Split
               {
                 split with
                 branches =
@@ -181,8 +181,8 @@ let lambda_reference e (ctx : Session.ctx) id =
                          (fields, zonk_tree (inner + fields) branch)))
                     branches;
               }
-        | Core.Split_literal { slot; cases; fallback } ->
-            Core.Split_literal
+        | Term.Split_literal { slot; cases; fallback } ->
+            Term.Split_literal
               {
                 slot;
                 cases =
@@ -225,28 +225,28 @@ let lambda_reference e (ctx : Session.ctx) id =
         visit ();
         let same = rename ~outer ~kept in
         match term with
-        | Core.Var index -> Core.Var (offset ~outer ~kept ~inner index)
-        | Core.Lam (binder, body) -> Core.Lam (binder, same (inner + 1) body)
-        | Core.Pi (binder, domain, body) ->
-            Core.Pi
-              ( Core.map_binder_terms (same inner) binder,
+        | Term.Var index -> Term.Var (offset ~outer ~kept ~inner index)
+        | Term.Lam (binder, body) -> Term.Lam (binder, same (inner + 1) body)
+        | Term.Pi (binder, domain, body) ->
+            Term.Pi
+              ( Term.map_binder_terms (same inner) binder,
                 same inner domain,
                 same (inner + 1) body )
-        | Core.App (head, argument) ->
-            Core.App (same inner head, same inner argument)
-        | Core.Proj (value, field, projection) ->
-            Core.Proj (same inner value, field, projection)
-        | Core.Sort (Core.Universe level) ->
-            Core.Sort (Core.Universe (same inner level))
-        | Core.Sort (Core.Proposition level) ->
-            Core.Sort (Core.Proposition (same inner level))
-        | Core.Sort (Core.Strict level) ->
-            Core.Sort (Core.Strict (same inner level))
-        | ( Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
-          | Core.Sort
-              ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-              | Core.Interval_universe | Core.Level_universe
-              | Core.Size_universe ) ) as term ->
+        | Term.App (head, argument) ->
+            Term.App (same inner head, same inner argument)
+        | Term.Proj (value, field, projection) ->
+            Term.Proj (same inner value, field, projection)
+        | Term.Sort (Term.Universe level) ->
+            Term.Sort (Term.Universe (same inner level))
+        | Term.Sort (Term.Proposition level) ->
+            Term.Sort (Term.Proposition (same inner level))
+        | Term.Sort (Term.Strict level) ->
+            Term.Sort (Term.Strict (same inner level))
+        | ( Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+          | Term.Sort
+              ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+              | Term.Interval_universe | Term.Level_universe
+              | Term.Size_universe ) ) as term ->
             term
       in
       let rename_clause = rename ~outer:capture_count ~kept:retained in
@@ -261,22 +261,22 @@ let lambda_reference e (ctx : Session.ctx) id =
             let kept = live.(slot) in
             if kept < 0 then body
             else
-              Core.Pi
-                ( Core.map_binder_terms (rename ~outer:slot ~kept 0) binder,
+              Term.Pi
+                ( Term.map_binder_terms (rename ~outer:slot ~kept 0) binder,
                   rename ~outer:slot ~kept 0 domain,
                   body ))
           (rename_clause 0 type_) bindings
       in
       let tree = Definitions.wrap retained (rewrite 0 tree) in
-      let type_value = Core.eval e.core [] closed in
-      let reference = ref (Core.Def id) in
+      let type_value = Eval.eval e.core [] closed in
+      let reference = ref (Term.Def id) in
       for slot = 0 to capture_count - 1 do
         if live.(slot) >= 0 then
-          reference := Core.App (!reference, Core.Var (capture_count - 1 - slot))
+          reference := Term.App (!reference, Term.Var (capture_count - 1 - slot))
       done;
       global.type_ <- closed;
       global.type_value <- type_value;
-      fn.Core.tree <- Some tree;
+      fn.Term.tree <- Some tree;
       !reference
     with Keep -> original ()
 
@@ -284,19 +284,19 @@ let lambda_reference e (ctx : Session.ctx) id =
    in the branches even when its type mentions none. Insert their
    binders after the enclosing section and apply them at the use. *)
 let signature_lambda e (ctx : Session.ctx) id (g : Session.generalization) =
-  let global = Core.global e.Session.core id in
-  match global.Core.definition with
-  | Core.Function
-      ({ Core.tree = Some tree; Core.constant = None; Core.builtin = None } as
+  let global = Term.global e.Session.core id in
+  match global.Term.definition with
+  | Term.Function
+      ({ Term.tree = Some tree; Term.constant = None; Term.builtin = None } as
        fn)
-    when Core.global_count e.core = id + 1
+    when Term.global_count e.core = id + 1
          && ctx.Context.level >= g.Session.outer.level ->
       let rec strip n type_ tree =
         if n = 0 then (type_, tree)
         else
           match (type_, tree) with
-          | Core.Pi (_, _, body), Core.Bind rest -> strip (n - 1) body rest
-          | _ -> raise (Core.Internal "lambda context")
+          | Term.Pi (_, _, body), Term.Bind rest -> strip (n - 1) body rest
+          | _ -> raise (Term.Internal "lambda context")
       in
       let type_, tree = strip ctx.level global.type_ tree in
       let rename_clause, close_type, arguments =
@@ -313,13 +313,13 @@ let signature_lambda e (ctx : Session.ctx) id (g : Session.generalization) =
         let closed = close_type type_ in
         let tree =
           map_lambda_tree
-            ~visit:(fun () -> Core.tick e.core)
+            ~visit:(fun () -> Term.tick e.core)
             ~slot ~offset ~rename_clause 0 tree
         in
-        let type_value = Core.eval e.core [] closed in
+        let type_value = Eval.eval e.core [] closed in
         global.type_ <- closed;
         global.type_value <- type_value;
-        fn.Core.tree <- Some (Definitions.wrap (ctx.level + count) tree);
+        fn.Term.tree <- Some (Definitions.wrap (ctx.level + count) tree);
         Session.signature_reference e ctx id prefix arguments
   | _ -> lambda_reference e ctx id
 
@@ -331,7 +331,7 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
   let name = Printf.sprintf "λ-%d" e.auxiliaries in
   let id =
     Session.add_function e ctx name
-      (Core.quote_signature e.core ctx.Context.level expected)
+      (Eval.quote_signature e.core ctx.Context.level expected)
   in
   match expr.form with
   | Parse.Ext_lambda (_, clauses)
@@ -411,9 +411,9 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
                      (Operators.resolve_pattern_arguments e ctx clause.patterns))
                   clause.body)
               clauses
-        | _ -> raise (Core.Internal "not a pattern-matching lambda")
+        | _ -> raise (Term.Internal "not a pattern-matching lambda")
       in
-      let before = Core.postponed e.core in
+      let before = Term.postponed e.core in
       (* A branch placeholder can get its type from a later dependent
          field. Check coverage now and leave its obligation to the enclosing
          definition, whose metavariable range includes this helper. *)
@@ -434,13 +434,13 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
             (List.map (fun (node : Session.node) -> node.patterns) nodes));
       (match expr.form with
       | Parse.Absurd_lambda _ ->
-          (Core.global e.core id).Core.absurd_lambda <- true
+          (Term.global e.core id).Term.absurd_lambda <- true
       | _ -> ());
       match e.generalizing with
       | Some ({ Session.created = _ :: _; _ } as g) ->
           signature_lambda e ctx id g
       (* A path boundary can already have saved a call to the helper
          with every capture. Keep its arity until those equations run. *)
-      | _ when Core.postponed e.core != before ->
+      | _ when Term.postponed e.core != before ->
           fst (Heads.global_reference e ctx id ctx.level)
       | _ -> lambda_reference e ctx id)

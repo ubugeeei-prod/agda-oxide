@@ -84,7 +84,7 @@ let notation_patterns e token (notation : Session.notation) arguments =
   List.map
     (function
       | Parse.Explicit, None, [], index ->
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           let tree = holes.(index) in
           (match tree with
           | Mixfix.Leaf atom -> (
@@ -110,13 +110,13 @@ let awaited e name =
 
 let rec needs_constructor_reading e = function
   | Mixfix.Operator (name, origin, arguments) -> (
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       match pattern_operator e origin name with
       | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
           List.exists (needs_constructor_reading e) arguments
       | _ -> true)
   | Mixfix.Apply (head, arguments) ->
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       needs_constructor_reading e head
       || List.exists (needs_constructor_reading e) arguments
   | _ -> false
@@ -138,7 +138,7 @@ let lhs_tree e ctx (expr : Parse.expr) =
   let pending_prefix = function
     | Mixfix.Apply (head, arguments) when pending head ->
         let reserved atom (notation : Mixfix.notation) =
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           Scope.is_conflicting notation.fixity
           || operator_fields e ctx notation.name atom <> []
         in
@@ -289,9 +289,9 @@ let with_argument (expr : Parse.expr) =
     match expr.form with Parse.Dot inner -> (true, inner) | _ -> (false, expr)
   in
   match expr.form with
-  | Parse.Braces inner -> (Core.Implicit, irrelevant, inner)
-  | Parse.Double_braces inner -> (Core.Instance, irrelevant, inner)
-  | _ -> (Core.Explicit, irrelevant, expr)
+  | Parse.Braces inner -> (Term.Implicit, irrelevant, inner)
+  | Parse.Double_braces inner -> (Term.Instance, irrelevant, inner)
+  | _ -> (Term.Explicit, irrelevant, expr)
 
 (* Only visible ordinary with-expressions require written patterns. Hidden
    ones alone can still introduce an ellipsis clause. *)
@@ -354,7 +354,7 @@ let rec build_nodes ~allow_named e ctx name
             | Some _ -> count
             | None ->
                 let visibility, _, _ = with_argument item.expression in
-                if visibility = Core.Explicit then count + 1 else count)
+                if visibility = Term.Explicit then count + 1 else count)
           0 clause.withs
       in
       if
@@ -399,33 +399,33 @@ let field_binders e constructor =
     if count = 0 then term
     else
       match term with
-      | Core.Pi (_, _, body) -> skip (count - 1) body
-      | _ -> raise (Core.Internal "constructor parameter telescope")
+      | Term.Pi (_, _, body) -> skip (count - 1) body
+      | _ -> raise (Term.Internal "constructor parameter telescope")
   in
   let rec collect count term =
     if count = 0 then []
     else
       match term with
-      | Core.Pi (binder, _, body) -> binder :: collect (count - 1) body
-      | _ -> raise (Core.Internal "constructor field telescope")
+      | Term.Pi (binder, _, body) -> binder :: collect (count - 1) body
+      | _ -> raise (Term.Internal "constructor field telescope")
   in
-  collect info.Core.fields
-    (skip info.parameters (Core.global e.Session.core constructor).Core.type_)
+  collect info.Term.fields
+    (skip info.parameters (Term.global e.Session.core constructor).Term.type_)
 
 (* A record pattern names each of its explicit patterns by its field. *)
 let by_field (pattern : Session.arg_pattern) =
-  pattern.Session.visibility = Core.Explicit && Option.is_some pattern.argument
+  pattern.Session.visibility = Term.Explicit && Option.is_some pattern.argument
 
-let align_fields e (binders : Core.binder list)
+let align_fields e (binders : Term.binder list)
     (patterns : Session.arg_pattern list) =
   let placed =
     List.map
-      (fun (binder : Core.binder) ->
+      (fun (binder : Term.binder) ->
         match
           List.find_opt
             (fun (pattern : Session.arg_pattern) ->
               Option.equal String.equal pattern.Session.argument
-                (Some binder.Core.name))
+                (Some binder.Term.name))
             patterns
         with
         | Some pattern -> pattern.Session.pattern
@@ -437,9 +437,9 @@ let align_fields e (binders : Core.binder list)
       if
         not
           (List.exists
-             (fun (binder : Core.binder) ->
+             (fun (binder : Term.binder) ->
                Option.equal String.equal pattern.Session.argument
-                 (Some binder.Core.name))
+                 (Some binder.Term.name))
              binders)
       then
         Session.fail e pattern.origin
@@ -447,7 +447,7 @@ let align_fields e (binders : Core.binder list)
     patterns;
   placed
 
-let align e token (binders : Core.binder list)
+let align e token (binders : Term.binder list)
     (patterns : Session.arg_pattern list) =
   if
     List.exists by_field patterns
@@ -456,7 +456,7 @@ let align e token (binders : Core.binder list)
     (* [record {}] leaves every field a wildcard. *)
     align_fields e binders patterns
   else
-    let rec go (binders : Core.binder list)
+    let rec go (binders : Term.binder list)
         (patterns : Session.arg_pattern list) =
       match (binders, patterns) with
       | [], [] -> []
@@ -464,13 +464,13 @@ let align e token (binders : Core.binder list)
           Session.fail e extra.Session.origin
             "too many arguments in a constructor pattern"
       | binder :: binders, pattern :: rest
-        when binder.Core.visibility = pattern.Session.visibility
+        when binder.Term.visibility = pattern.Session.visibility
              &&
              match pattern.argument with
              | None -> true
              | Some name -> String.equal name binder.name ->
           pattern.pattern :: go binders rest
-      | binder :: binders, _ when binder.Core.visibility <> Core.Explicit ->
+      | binder :: binders, _ when binder.Term.visibility <> Term.Explicit ->
           Session.P_wild :: go binders patterns
       | _ :: _, [] ->
           Session.fail e token "too few arguments in a constructor pattern"
@@ -506,21 +506,21 @@ let absorb row (pattern, slot) =
 
 let canonical e ctx slot =
   match
-    Core.force e.Session.core (Context.slot_value e.Session.core ctx slot)
+    Eval.force e.Session.core (Context.slot_value e.Session.core ctx slot)
   with
-  | Core.VCon (constructor, fields) -> Some (constructor, List.rev fields)
-  | Core.VDef _ as value -> (
-      match Core.path_constructor e.core value with
+  | Term.VCon (constructor, fields) -> Some (constructor, List.rev fields)
+  | Term.VDef _ as value -> (
+      match Eval.path_constructor e.core value with
       | Some (constructor, fields, _) -> Some (constructor, List.rev fields)
       | None -> None)
-  | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number) -> (
+  | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) -> (
       match (Session.builtin e "ZERO", Session.builtin e "SUC") with
       | Some zero, Some suc ->
-          if Core.natural_zero number then Some (zero, [])
+          if Term.natural_zero number then Some (zero, [])
           else
             Some
               ( suc,
-                [ { Core.operand_raw = Core.VLit (Core.natural_pred number) } ]
+                [ { Term.operand_raw = Term.VLit (Term.natural_pred number) } ]
               )
       | _ -> None)
   | _ -> None

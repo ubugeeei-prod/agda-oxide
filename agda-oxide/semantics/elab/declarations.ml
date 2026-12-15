@@ -18,7 +18,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     (declaration : Parse.declaration) =
   let token = declaration.token in
   match declaration.decl with
-  | Parse.Clause _ -> raise (Core.Internal "clauses are grouped by the caller")
+  | Parse.Clause _ -> raise (Term.Internal "clauses are grouped by the caller")
   | Parse.Fixity _ -> ()
   | Parse.Pragma -> Pragmas.pragma e ctx token
   | Parse.Unquote { kind; names; value } ->
@@ -307,7 +307,7 @@ and mutual e ctx (inner : Parse.declaration list) =
     ignore (declarations_in_block e (Context.hide e.defined ctx) rest)
   in
   if Options.cumulativity e.options then (
-    let start = Core.meta_count e.core in
+    let start = Term.meta_count e.core in
     let outer = e.cumulative_mutual in
     e.cumulative_mutual <- Some start;
     Fun.protect ~finally:(fun () -> e.cumulative_mutual <- outer) check;
@@ -412,7 +412,7 @@ and telescope_declaration e ctx = function
       inner
 
 and module_ e ctx token name params body =
-  let mark = Core.meta_count e.Session.core in
+  let mark = Term.meta_count e.Session.core in
   let domains = e.parameter_domains in
   (* The names a pattern in the telescope binds are known inside the module
      and nowhere else. *)
@@ -425,7 +425,7 @@ and module_ e ctx token name params body =
   (* A parameter written without a type, as [{e}], may get its type from
      the body: what the telescope leaves open is due when the module ends. *)
   Metas.finish_declaration ~defer:true e mark;
-  let limit = Core.meta_count e.core in
+  let limit = Term.meta_count e.core in
   let key = -(mark + 2) in
   if limit > mark then e.deferred <- (key, mark, limit) :: e.deferred;
   (* An abstract block does not reach into a module; an opaque one does. *)
@@ -450,7 +450,7 @@ and module_ e ctx token name params body =
    in
    e.deferred <- others;
    if own <> [] then
-     Metas.finish_declaration e (Core.meta_count e.core)
+     Metas.finish_declaration e (Term.meta_count e.core)
        ~also:(List.map (fun (_, first, last) -> (first, last)) own));
   e.scope <- scope;
   e.exports <- exports;

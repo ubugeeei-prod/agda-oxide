@@ -192,8 +192,8 @@ let injective_for_inference e ctx token body =
       when Option.is_some (Session.projection_site e id) ->
         expects ()
     | Some { entity = Session.Global { id; _ }; _ } -> (
-        match (Core.global e.core id).Core.definition with
-        | Core.Function { Core.builtin = None; _ } ->
+        match (Term.global e.core id).Term.definition with
+        | Term.Function { Term.builtin = None; _ } ->
             Interface.mark_for_inference e.core ~loaded:e.session.loaded
               e.session.view id;
             Session.update_call_inference e
@@ -223,13 +223,13 @@ let not_projection_like e ctx token name =
     | None when not (String.contains name '.') ->
         Session.warn e token NotInScope ("Not in scope: " ^ name)
     | Some { entity = Session.Global { id; _ }; _ } -> (
-        match (Core.global e.core id).Core.definition with
-        | Core.Function _ when Session.Ids.mem e.session.fields id ->
+        match (Term.global e.core id).Term.definition with
+        | Term.Function _ when Session.Ids.mem e.session.fields id ->
             Session.unsupported e token
               "NOT_PROJECTION_LIKE for a record projection"
-        | Core.Function _ ->
+        | Term.Function _ ->
             Session.Ids.replace e.session.not_projection_like id ();
-            (Core.global e.core id).Core.projection_status <- Core.No_projection
+            (Term.global e.core id).Term.projection_status <- Term.No_projection
         | _ ->
             Session.warn e token UselessPragma
               "NOT_PROJECTION_LIKE directive only applies to functions")
@@ -302,8 +302,8 @@ let pragma e (ctx : Context.t) token =
       match Scope.find e.scope name with
       | None -> Session.warn e token NotInScope ("Not in scope: " ^ name)
       | Some { entity = Session.Global { id; _ }; _ } -> (
-          match (Core.global e.core id).Core.definition with
-          | Core.Function _ ->
+          match (Term.global e.core id).Term.definition with
+          | Term.Function _ ->
               if word = "INLINE" then Session.Ids.replace e.session.inline id ()
               else Session.Ids.remove e.session.inline id
           | _ ->
@@ -316,8 +316,8 @@ let pragma e (ctx : Context.t) token =
             entity = Session.Constructors [ { Session.constructor = id; _ } ];
             _;
           }
-        when match (Core.global e.core id).Core.definition with
-             | Core.Constructor { Core.datatype; _ } ->
+        when match (Term.global e.core id).Term.definition with
+             | Term.Constructor { Term.datatype; _ } ->
                  Session.Ids.mem e.session.coinductive datatype
              | _ -> false ->
           (* Agda turns a clause that returns such a constructor into
@@ -340,7 +340,7 @@ let pragma e (ctx : Context.t) token =
           match Session.datatype_of e id with
           | Some _ when Session.Ids.mem e.session.eta_refused id ->
               useless "ETA pragma conflicts with no-eta-equality declaration"
-          | Some info -> info.Core.eta <- true
+          | Some info -> info.Term.eta <- true
           | None -> no_record ())
       | Some { entity = Session.Global _; _ } -> no_record ()
       | Some { entity = Session.Constructors _; _ } ->
@@ -396,7 +396,7 @@ let pragma e (ctx : Context.t) token =
               let own =
                 e.qualifier = ""
                 || String.starts_with ~prefix:(e.qualifier ^ ".")
-                     (Core.global e.core id).Core.name
+                     (Term.global e.core id).Term.name
               in
               if own && Instances.is_instance e id then
                 if Session.Ids.mem e.session.overlap id then

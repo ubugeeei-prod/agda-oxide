@@ -39,7 +39,7 @@
 (test
  (name context_test)
  (modules context_test)
- (libraries agx-semantics.core agx-semantics.context agx-test))
+ (libraries agx-semantics.term agx-semantics.context agx-test))
 
 (test
  (name session_test)
@@ -82,7 +82,7 @@
 (test
  (name kernel_test)
  (modules kernel_test)
- (libraries agx-semantics.core agx-semantics.check agx-text-source agx-test))
+ (libraries agx-semantics.term agx-semantics.check agx-text-source agx-test))
 
 (test
  (name metaprograms_test)
@@ -165,7 +165,10 @@
 
 (test
  (name patterns_test)
- (modules patterns_test patterns_arguments_test patterns_lambda_differential_test)
+ (modules
+  patterns_test
+  patterns_arguments_test
+  patterns_lambda_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -210,11 +213,7 @@
 (test
  (name positivity_scan_test)
  (modules positivity_scan_test)
- (libraries
-  agx-source-cases
-  agx-semantics.check
-  agx-text-source
-  agx-test))
+ (libraries agx-source-cases agx-semantics.check agx-text-source agx-test))
 
 (test
  (name positivity_functions_test)
@@ -222,7 +221,7 @@
  (libraries
   agx-source-cases
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-text-source
   agx-test))
 
@@ -242,16 +241,13 @@
  (libraries
   agx-source-cases
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.termination
   agx-test))
 
 (test
  (name definitions_test)
- (modules
-  definitions_test
-  definition_clauses_test
-  definition_body_test)
+ (modules definitions_test definition_clauses_test definition_body_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -270,16 +266,14 @@
  (libraries
   agx-source-cases
   agx-semantics.applied_modules
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.check
   agx-text-source
   agx-test))
 
 (test
  (name generalization_test)
- (modules
-  generalization_test
-  generalized_dependencies_test)
+ (modules generalization_test generalized_dependencies_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -378,7 +372,7 @@
  (libraries
   agx-source-cases
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-text-source
   agx-test))
 
@@ -400,7 +394,7 @@
  (libraries
   agx-source-cases
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-text-source
   agx-test))
 
@@ -440,7 +434,7 @@
   applied_modules.agda)
  (libraries
   agx-dev.proof_control
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.check
   agx-text-source
   agx-syntax.lex
@@ -464,7 +458,7 @@
   elab_check_support_test
   elab_interval_differential_test)
  (libraries
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.elab
   agx-semantics.check
   agx-source-cases

@@ -11,9 +11,9 @@ let records_with_fields e fields =
     let rec find token index =
       index < Array.length projections
       &&
-      (Core.tick e.Session.core;
-       let projection = Core.global e.core projections.(index) in
-       Lex.matches e.tokens token (Core.short_name projection.Core.name)
+      (Term.tick e.Session.core;
+       let projection = Term.global e.core projections.(index) in
+       Lex.matches e.tokens token (Term.short_name projection.Term.name)
        || find token (index + 1))
     in
     List.for_all (fun (field, _) -> find field 0) fields
@@ -23,8 +23,8 @@ let records_with_fields e fields =
     | None -> false
     | Some record -> (
         match Session.datatype_of e record with
-        | Some info -> matches info.Core.projections
-        | None -> raise (Core.Internal "record origin"))
+        | Some info -> matches info.Term.projections
+        | None -> raise (Term.Internal "record origin"))
   in
   let candidates = ref [] in
   let rec consider = function
@@ -40,7 +40,7 @@ let records_with_fields e fields =
     | Session.Ambiguous entities ->
         List.iter
           (fun entity ->
-            Core.tick e.core;
+            Term.tick e.core;
             consider entity)
           entities
     | _ -> ()
@@ -49,11 +49,11 @@ let records_with_fields e fields =
     | [] -> ()
     | scope :: rest ->
         Scope.fold_names scope () (fun _ entry () ->
-            Core.tick e.core;
+            Term.tick e.core;
             consider entry.Scope.entity);
         let rest =
           Scope.fold_modules scope rest (fun _ child pending ->
-              Core.tick e.core;
+              Term.tick e.core;
               child :: pending)
         in
         search rest
@@ -67,20 +67,20 @@ let records_with_fields e fields =
 let infer_record_type e ctx token (id, prefix) =
   let head, type_ = Head_names.global_reference e ctx id prefix in
   let rec parameters value type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi (binder, domain, closure)
-      when (not binder.Core.irrelevant) && binder.visibility <> Core.Instance ->
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (binder, domain, closure)
+      when (not binder.Term.irrelevant) && binder.visibility <> Term.Instance ->
         let argument =
           Session.eval e ctx (Metas.typed_meta e ctx token domain)
         in
         parameters
-          (Core.apply e.core value argument)
-          (Core.instantiate e.core closure argument)
-    | Core.VPi _ ->
+          (Eval.apply e.core value argument)
+          (Eval.instantiate e.core closure argument)
+    | Term.VPi _ ->
         Session.unsupported e token
           "inferring an instance or irrelevant record parameter"
-    | Core.VSort _ -> value
-    | _ -> raise (Core.Internal "record type parameter telescope")
+    | Term.VSort _ -> value
+    | _ -> raise (Term.Internal "record type parameter telescope")
   in
   parameters (Session.eval e ctx head) type_
 
@@ -103,7 +103,7 @@ let scope_only e ctx bound (expr : Parse.expr) =
         | None -> Session.fail e token ("not in scope: " ^ spelling))
   in
   let rec expression bound (expr : Parse.expr) =
-    Core.tick e.Session.core;
+    Term.tick e.Session.core;
     match expr.form with
     | Parse.Ident when expr.first = expr.last ->
         let spelling = Session.text e expr.first in
@@ -186,7 +186,7 @@ let index_record_fields e fields =
     if List.length fields < 32 then Short_fields (ref fields)
     else
       let add index (name_token, value) =
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         let spelling = Session.text e name_token in
         match Scope.Names.find_opt spelling index with
         | Some field ->
@@ -230,7 +230,7 @@ let unknown_record_fields e fields =
   | Indexed_fields index ->
       Scope.Names.fold
         (fun _ field unknown ->
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           if field.used then unknown
           else ((field.name_token, field.value) :: field.later) @ unknown)
         index []
@@ -284,7 +284,7 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
     let rec find found = function
       | [] -> found
       | (token, scope) :: rest -> (
-          Core.tick e.Session.core;
+          Term.tick e.Session.core;
           match Scope.find scope name with
           | None
           | Some
@@ -306,27 +306,27 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
     | Written_field value -> check e ctx value domain
     | Module_field (token, member) -> check_member e ctx token member domain
   in
-  let missing_field (binder : Core.binder) closure projection domain =
-    match (inherit_field, binder.Core.visibility) with
-    | Some inherited, Core.Explicit -> inherited projection domain
-    | _, Core.Instance ->
+  let missing_field (binder : Term.binder) closure projection domain =
+    match (inherit_field, binder.Term.visibility) with
+    | Some inherited, Term.Explicit -> inherited projection domain
+    | _, Term.Instance ->
         Instances.resolve_binder e ctx expr.first binder domain
     | _ ->
         (* A field's tactic solves it, as for an omitted argument. *)
-        Core.set_origin e.core expr.first;
+        Term.set_origin e.core expr.first;
         Metas.omitted_meta e ctx expr.first binder closure domain
   in
-  match Core.force e.core expected with
-  | Core.VDef (data, spine) -> (
+  match Eval.force e.core expected with
+  | Term.VDef (data, spine) -> (
       match Session.datatype_of e data with
-      | Some { Core.record = true; _ }
-        when (Core.global e.core data).Core.sealed ->
+      | Some { Term.record = true; _ }
+        when (Term.global e.core data).Term.sealed ->
           Session.fail e expr.first
             (Printf.sprintf
                "Constructor of %s is abstract, thus, not in scope here"
-               (Core.short_name (Core.global e.core data).Core.name))
-      | Some ({ Core.record = true; _ } as info) ->
-          let constructor = info.Core.constructors.(0) in
+               (Term.short_name (Term.global e.core data).Term.name))
+      | Some ({ Term.record = true; _ } as info) ->
+          let constructor = info.Term.constructors.(0) in
           if e.compile_time = 0 && Session.Ids.mem e.session.erased constructor
           then
             Session.fail e expr.first
@@ -338,15 +338,15 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
           let type_ =
             ref
               (List.fold_left (Session.instantiate_pi e)
-                 (Core.global e.core constructor).Core.type_value parameters)
+                 (Term.global e.core constructor).Term.type_value parameters)
           in
-          let term = ref (Core.Con constructor) in
+          let term = ref (Term.Con constructor) in
           (* The written field names stand for the record's projections. *)
           if Session.navigating e then
             Array.iter
               (fun projection ->
                 let name =
-                  Core.short_name (Core.global e.core projection).Core.name
+                  Term.short_name (Term.global e.core projection).Term.name
                 in
                 List.iter
                   (fun (token, _) ->
@@ -359,7 +359,7 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
           Array.iter
             (fun projection ->
               let name =
-                Core.short_name (Core.global e.core projection).Core.name
+                Term.short_name (Term.global e.core projection).Term.name
               in
               let value =
                 match consume_record_field e fields name with
@@ -367,9 +367,9 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
                 | None -> module_field name
               in
               if Option.is_none value then missing := name :: !missing;
-              match (Core.force e.core !type_, value) with
-              | Core.VPi (binder, domain, closure), value
-                when binder.Core.irrelevant ->
+              match (Eval.force e.core !type_, value) with
+              | Term.VPi (binder, domain, closure), value
+                when binder.Term.irrelevant ->
                   (match value with
                   | Some value ->
                       e.erasing <- e.erasing + 1;
@@ -382,23 +382,23 @@ let check_record ?inherit_field ~check ~check_member e ctx (expr : Parse.expr)
                       ignore
                         (Metas.irrelevant_meta e ctx expr.first
                            ~erased:binder.erased domain));
-                  term := Core.App (!term, Core.Def Core.erased);
+                  term := Term.App (!term, Term.Def Term.erased);
                   type_ :=
-                    Core.instantiate e.core closure
-                      (Core.VDef (Core.erased, []))
-              | Core.VPi (binder, domain, closure), value ->
+                    Eval.instantiate e.core closure
+                      (Term.VDef (Term.erased, []))
+              | Term.VPi (binder, domain, closure), value ->
                   let checked =
                     match value with
                     | Some value -> check_field domain value
                     | None -> missing_field binder closure projection domain
                   in
-                  term := Core.App (!term, checked);
+                  term := Term.App (!term, checked);
                   type_ :=
-                    Core.instantiate e.core closure (Session.eval e ctx checked)
-              | _ -> raise (Core.Internal "record constructor arity"))
+                    Eval.instantiate e.core closure (Session.eval e ctx checked)
+              | _ -> raise (Term.Internal "record constructor arity"))
             info.projections;
           check_unused_record_fields e ctx expr fields
-            ~record:(Core.short_name (Core.global e.core data).Core.name)
+            ~record:(Term.short_name (Term.global e.core data).Term.name)
             ~missing:(List.rev !missing);
           !term
       | _ ->

@@ -7,8 +7,8 @@ let telescope_names (r : Values.run) telescope =
   List.map
     (fun entry ->
       match Values.view r entry with
-      | Core.VCon (_, [ text; _ ]) ->
-          let text = Core.force_operand r.e.Session.core text in
+      | Term.VCon (_, [ text; _ ]) ->
+          let text = Eval.force_operand r.e.Session.core text in
           let written = Values.text_of r text in
           let base = if written = "" || written = "_" then "z" else written in
           let rec pick count =
@@ -35,21 +35,21 @@ let clause_node
         Values.run ->
         Session.ctx ->
         Term.value ->
-        Core.value ->
-        Core.term) (r : Values.run) (generation : Values.generation) value =
+        Term.value ->
+        Term.term) (r : Values.run) (generation : Values.generation) value =
   let e = r.e in
   let clause = Values.need e r.token "AGDACLAUSECLAUSE"
   and absurd_clause = Values.need e r.token "AGDACLAUSEABSURD" in
   let telescope, patterns, body =
     match Values.view r value with
-    | Core.VCon (id, [ telescope; patterns; body ]) when id = clause ->
-        let telescope = Core.force_operand r.e.Session.core telescope in
-        let patterns = Core.force_operand r.e.Session.core patterns in
-        let body = Core.force_operand r.e.Session.core body in
+    | Term.VCon (id, [ telescope; patterns; body ]) when id = clause ->
+        let telescope = Eval.force_operand r.e.Session.core telescope in
+        let patterns = Eval.force_operand r.e.Session.core patterns in
+        let body = Eval.force_operand r.e.Session.core body in
         (telescope, patterns, Some body)
-    | Core.VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
-        let telescope = Core.force_operand r.e.Session.core telescope in
-        let patterns = Core.force_operand r.e.Session.core patterns in
+    | Term.VCon (id, [ telescope; patterns ]) when id = absurd_clause ->
+        let telescope = Eval.force_operand r.e.Session.core telescope in
+        let patterns = Eval.force_operand r.e.Session.core patterns in
         (telescope, patterns, None)
     | value -> Values.non_canonical r ~value "clause"
   in
@@ -92,14 +92,14 @@ let clause_node
   and pattern_proj = Values.need e r.token "AGDAPATPROJ"
   and pattern_absurd = Values.need e r.token "AGDAPATABSURD" in
   let rec pattern value =
-    Core.tick e.core;
+    Term.tick e.core;
     match Values.view r value with
-    | Core.VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
-        let constructor = Core.force_operand r.e.Session.core constructor in
-        let arguments = Core.force_operand r.e.Session.core arguments in
+    | Term.VCon (id, [ constructor; arguments ]) when id = pattern_con -> (
+        let constructor = Eval.force_operand r.e.Session.core constructor in
+        let arguments = Eval.force_operand r.e.Session.core arguments in
         let constructor = Values.name r constructor in
-        match (Core.global e.core constructor).Core.definition with
-        | Core.Constructor _ ->
+        match (Term.global e.core constructor).Term.definition with
+        | Term.Constructor _ ->
             Session.P_con
               ( [ constructor ],
                 List.map argument (Values.items r arguments),
@@ -107,27 +107,27 @@ let clause_node
         | _ ->
             raise (Values.Failed "con applied to a name that is no constructor")
         )
-    | Core.VCon (id, [ term ]) when id = pattern_dot ->
-        let term = Core.force_operand r.e.Session.core term in
+    | Term.VCon (id, [ term ]) when id = pattern_dot ->
+        let term = Eval.force_operand r.e.Session.core term in
         Session.P_dot (generated term)
-    | Core.VCon (id, [ index ]) when id = pattern_var ->
-        let index = Core.force_operand r.e.Session.core index in
+    | Term.VCon (id, [ index ]) when id = pattern_var ->
+        let index = Eval.force_operand r.e.Session.core index in
         Session.P_var (variable (Values.natural r index), r.token)
-    | Core.VCon (id, [ index ]) when id = pattern_absurd ->
-        let index = Core.force_operand r.e.Session.core index in
+    | Term.VCon (id, [ index ]) when id = pattern_absurd ->
+        let index = Eval.force_operand r.e.Session.core index in
         ignore (variable (Values.natural r index));
         Session.P_absurd r.token
-    | Core.VCon (id, [ literal ]) when id = pattern_lit ->
-        let literal = Core.force_operand r.e.Session.core literal in
+    | Term.VCon (id, [ literal ]) when id = pattern_lit ->
+        let literal = Eval.force_operand r.e.Session.core literal in
         literal_pattern literal
-    | Core.VCon (id, [ _ ]) when id = pattern_proj ->
+    | Term.VCon (id, [ _ ]) when id = pattern_proj ->
         Session.unsupported e r.token "a generated projection pattern"
     | value -> Values.non_canonical r ~value "pattern"
   and argument value =
     match Values.view r value with
-    | Core.VCon (id, [ info; item ]) when id = r.kit.arg ->
-        let info = Core.force_operand r.e.Session.core info in
-        let item = Core.force_operand r.e.Session.core item in
+    | Term.VCon (id, [ info; item ]) when id = r.kit.arg ->
+        let info = Eval.force_operand r.e.Session.core info in
+        let item = Eval.force_operand r.e.Session.core item in
         {
           Session.visibility = Values.argument_info r info;
           Session.argument = None;
@@ -137,10 +137,10 @@ let clause_node
     | value -> Values.non_canonical r ~value "argument"
   and literal_pattern literal =
     match Values.view r literal with
-    | Core.VCon (id, [ value ]) -> (
-        let value = Core.force_operand r.e.Session.core value in
+    | Term.VCon (id, [ value ]) -> (
+        let value = Eval.force_operand r.e.Session.core value in
         match Values.view r value with
-        | Core.VLit (Core.Nat number) when id = r.kit.literal_nat -> (
+        | Term.VLit (Term.Nat number) when id = r.kit.literal_nat -> (
             match (Session.builtin e "ZERO", Session.builtin e "SUC") with
             | Some zero, Some suc when number <= 256 ->
                 let rec build count =
@@ -150,7 +150,7 @@ let clause_node
                       ( [ suc ],
                         [
                           {
-                            Session.visibility = Core.Explicit;
+                            Session.visibility = Term.Explicit;
                             Session.argument = None;
                             Session.pattern = build (count - 1);
                             Session.origin = r.token;
@@ -160,7 +160,7 @@ let clause_node
                 in
                 build number
             | _ -> Session.unsupported e r.token "this literal pattern")
-        | Core.VLit ((Core.Text _ | Core.Character _ | Core.Name _) as literal)
+        | Term.VLit ((Term.Text _ | Term.Character _ | Term.Name _) as literal)
           when id = r.kit.literal_string || id = r.kit.literal_char
                || id = r.kit.literal_name ->
             Session.P_literal (literal, r.token)
@@ -176,9 +176,9 @@ let clause_node
     let expr = register (Session.Generated_pattern pattern) in
     Mixfix.Leaf
       (match visibility with
-      | Core.Explicit -> expr
-      | Core.Implicit -> { expr with form = Parse.Braces expr }
-      | Core.Instance -> { expr with form = Parse.Double_braces expr })
+      | Term.Explicit -> expr
+      | Term.Implicit -> { expr with form = Parse.Braces expr }
+      | Term.Instance -> { expr with form = Parse.Double_braces expr })
   in
   let path, patterns =
     if

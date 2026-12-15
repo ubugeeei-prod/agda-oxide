@@ -3,53 +3,53 @@
    free variables in local arguments must cross the remaining binders. *)
 let specialized_member_type core ~shift arguments count type_ =
   let rec subst depth term =
-    Core.tick core;
-    Core.enter core;
+    Term.tick core;
+    Term.enter core;
     let result =
       match term with
-      | Core.Var index when index >= depth ->
+      | Term.Var index when index >= depth ->
           (* Module parameters are supplied in telescope order. *)
           let argument = arguments.(count - 1 - (index - depth)) in
           if shift && depth > 0 then
             Quotation.map_variables ~lambda_annotations:true core
-              (fun n i -> Core.Var (n + i + depth))
+              (fun n i -> Term.Var (n + i + depth))
               argument
           else argument
-      | Core.Var _ | Core.Def _ | Core.Con _ | Core.Meta _ | Core.Lit _
-      | Core.Sort
-          ( Core.Omega _ | Core.Strict_omega _ | Core.Proposition_omega _
-          | Core.Interval_universe | Core.Level_universe | Core.Size_universe )
+      | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
+      | Term.Sort
+          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
         ->
           term
-      | Core.Lam (binder, body) ->
+      | Term.Lam (binder, body) ->
           (* A lambda may inherit the original Pi's tactic and transport
              levels. Neither belongs to the reclosed lambda's scope. *)
-          Core.Lam (Context.context_binder binder, subst (depth + 1) body)
-      | Core.Pi (binder, domain, body) ->
-          Core.Pi
-            ( Core.map_binder_terms (subst depth) binder,
+          Term.Lam (Context.context_binder binder, subst (depth + 1) body)
+      | Term.Pi (binder, domain, body) ->
+          Term.Pi
+            ( Term.map_binder_terms (subst depth) binder,
               subst depth domain,
               subst (depth + 1) body )
-      | Core.App (fn, argument) ->
-          Core.App (subst depth fn, subst depth argument)
-      | Core.Proj (record, field, projection) ->
-          Core.Proj (subst depth record, field, projection)
-      | Core.Sort (Core.Universe level) ->
-          Core.Sort (Core.Universe (subst depth level))
-      | Core.Sort (Core.Proposition level) ->
-          Core.Sort (Core.Proposition (subst depth level))
-      | Core.Sort (Core.Strict level) ->
-          Core.Sort (Core.Strict (subst depth level))
+      | Term.App (fn, argument) ->
+          Term.App (subst depth fn, subst depth argument)
+      | Term.Proj (record, field, projection) ->
+          Term.Proj (subst depth record, field, projection)
+      | Term.Sort (Term.Universe level) ->
+          Term.Sort (Term.Universe (subst depth level))
+      | Term.Sort (Term.Proposition level) ->
+          Term.Sort (Term.Proposition (subst depth level))
+      | Term.Sort (Term.Strict level) ->
+          Term.Sort (Term.Strict (subst depth level))
     in
-    Core.restore_depth core (Core.depth core - 1);
+    Term.restore_depth core (Term.depth core - 1);
     result
   in
   let rec drop n term =
     if n = 0 then Some (subst 0 term)
     else
       match term with
-      | Core.Pi (_, _, body) ->
-          Core.tick core;
+      | Term.Pi (_, _, body) ->
+          Term.tick core;
           drop (n - 1) body
       (* The remaining telescope is visible only after reduction. *)
       | _ -> None
@@ -66,20 +66,20 @@ let specialized_member_type core ~shift arguments count type_ =
    Deferred metas continue through normal readback. *)
 let projection_arguments e ctx prefix values =
   let field_path = function
-    | Core.EProj _ ->
-        Core.tick e.Session.core;
+    | Term.EProj _ ->
+        Term.tick e.Session.core;
         true
-    | Core.EApp _ -> false
+    | Term.EApp _ -> false
   in
   let rec collect acc = function
     | [] -> Some (Array.of_list (List.rev acc))
     | value :: rest -> (
-        Core.tick e.Session.core;
-        match Core.force e.core value with
-        | Core.VRigid (level, []) when level >= 0 && level < ctx.Context.level
+        Term.tick e.Session.core;
+        match Eval.force e.core value with
+        | Term.VRigid (level, []) when level >= 0 && level < ctx.Context.level
           ->
-            collect (Core.Var (ctx.level - 1 - level) :: acc) rest
-        | Core.VRigid (level, spine) as forced
+            collect (Term.Var (ctx.level - 1 - level) :: acc) rest
+        | Term.VRigid (level, spine) as forced
           when level = ctx.level - 1
                && Option.is_some e.field_record
                && List.for_all field_path spine ->
@@ -91,7 +91,7 @@ let projection_arguments e ctx prefix values =
     && ((not e.defer_local_types)
        || (e.where_prefix = ctx.level && not e.shadowing))
     && e.core.operand_capture = None
-    && (not (Core.rewriting_active e.core))
+    && (not (Eval.rewriting_active e.core))
     && List.for_all Fun.id ctx.bound
   then collect [] values
   else None
@@ -104,7 +104,7 @@ let module_arguments e ctx (atoms : Parse.expr list) =
   | [] -> []
   | [ atom ] -> [ Mixfix.Leaf atom ]
   | first :: _ -> (
-      List.iter (fun _ -> Core.tick e.Session.core) atoms;
+      List.iter (fun _ -> Term.tick e.Session.core) atoms;
       let head =
         { Parse.first = first.first; last = first.first; form = Underscore }
       in
@@ -136,7 +136,7 @@ let module_arguments e ctx (atoms : Parse.expr list) =
         | Some arguments -> arguments
         | None -> Session.fail e first.first "could not parse module arguments"
       with Mixfix.Resource_exhausted ->
-        raise (Core.Resource_exhausted Core.Steps))
+        raise (Term.Resource_exhausted Term.Steps))
 
 (* Projection calls hide the module parameters. When a partially applied
    module copies a record module, the remaining parent parameters keep
@@ -147,18 +147,18 @@ let inherit_visibility e token ~skip ~remaining telescope member =
   let rec copy skip remaining parent member =
     if remaining = 0 then member
     else (
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       match (parent, member) with
-      | Core.Pi (_, _, rest), _ when skip > 0 ->
+      | Term.Pi (_, _, rest), _ when skip > 0 ->
           copy (skip - 1) remaining rest member
-      | Core.Pi (binder, _, rest), Core.Pi (field, domain, body) ->
-          let depth = Core.depth e.core in
-          Core.enter e.core;
+      | Term.Pi (binder, _, rest), Term.Pi (field, domain, body) ->
+          let depth = Term.depth e.core in
+          Term.enter e.core;
           let inner = copy 0 (remaining - 1) rest body in
-          Core.restore_depth e.core depth;
+          Term.restore_depth e.core depth;
           if field.visibility = binder.visibility && body == inner then member
           else
-            Core.Pi
+            Term.Pi
               ({ field with visibility = binder.visibility }, domain, inner)
       | _ ->
           Session.unsupported e token
@@ -173,11 +173,11 @@ let inherit_visibility e token ~skip ~remaining telescope member =
 let record_parameters e ctx contents head count arguments =
   match (contents.Scope.telescope, head, arguments) with
   | ( None,
-      Core.Def projection,
+      Term.Def projection,
       [ Mixfix.Leaf ({ Parse.form = Parse.Ident; first; last; _ } as atom) ] )
     when first = last && count > 1
          && e.Session.core.operand_capture = None
-         && (not (Core.rewriting_active e.core))
+         && (not (Eval.rewriting_active e.core))
          && List.for_all Fun.id ctx.Context.bound -> (
       let index = Context.lookup ctx (Session.text e first) in
       let field_type () =
@@ -199,31 +199,31 @@ let record_parameters e ctx contents head count arguments =
                 if n = 0 then Some term
                 else
                   match term with
-                  | Core.Pi (_, _, body) ->
-                      Core.tick e.core;
+                  | Term.Pi (_, _, body) ->
+                      Term.tick e.core;
                       drop (n - 1) body
                   | _ -> None
               in
-              drop prefix (Core.global e.core id).Core.type_
+              drop prefix (Term.global e.core id).Term.type_
           | _ -> None
       in
       match Session.Ids.find_opt e.session.fields projection with
       | Some (record, _) ->
           Option.bind (field_type ()) (fun term ->
-              match Core.spine_view [] term with
-              | Core.Def id, params
+              match Term.spine_view [] term with
+              | Term.Def id, params
                 when id = record
                      && List.length params + 1 = count
                      && List.exists
                           (fun p ->
-                            match Core.spine_view [] p with
-                            | Core.Def _, _ -> true
+                            match Term.spine_view [] p with
+                            | Term.Def _, _ -> true
                             | _ -> false)
                           params ->
                   Some
                     (List.map
                        (Quotation.map_variables ~lambda_annotations:true e.core
-                          (fun n i -> Core.Var (n + i + index + 1)))
+                          (fun n i -> Term.Var (n + i + index + 1)))
                        params)
               | _ -> None)
       | _ -> None)

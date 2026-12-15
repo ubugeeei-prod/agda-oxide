@@ -27,7 +27,7 @@ let default =
     option_warnings = [];
     verbosity = [];
     instance_search_depth = 500;
-    (* Upstream's default, as [Core.default_max_inversion_depth]. *)
+    (* Upstream's default, as [Term.default_max_inversion_depth]. *)
     inversion_max_depth = 50;
     termination_depth = 1;
     refused = [];

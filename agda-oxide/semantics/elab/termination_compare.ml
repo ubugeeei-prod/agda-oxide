@@ -7,12 +7,12 @@ let same_shape core size left right =
   left == right
   ||
   match (left, right) with
-  | Core.VRigid (left, []), Core.VRigid (right, []) -> left = right
-  | Core.VRigid (a, _), Core.VRigid (b, _) ->
+  | Term.VRigid (left, []), Term.VRigid (right, []) -> left = right
+  | Term.VRigid (a, _), Term.VRigid (b, _) ->
       a = b
-      && Core.equal_terms
-           (Core.quote core size left)
-           (Core.quote core size right)
+      && Term.equal_terms
+           (Eval.quote core size left)
+           (Eval.quote core size right)
   | _ -> false
 
 (* Under --sized-types, the successor of sizes counts as a constructor and
@@ -22,7 +22,7 @@ let same_shape core size left right =
    witness a decrease: one bound under a constructor pattern or after a
    coinductive projection. Agda compares the bound only with a pattern
    variable, never with a constructor or dot pattern as a whole. *)
-type sizes = { successor : int; bound : int -> Core.value option }
+type sizes = { successor : int; bound : int -> Term.value option }
 
 let no_sizes = { successor = -1; bound = (fun _ -> None) }
 
@@ -31,7 +31,7 @@ let no_sizes = { successor = -1; bound = (fun _ -> None) }
    fields, the sizes, and the cutoff, Agda's [--termination-depth] less
    one. *)
 type context = {
-  store : Core.t;
+  store : Term.t;
   zero : int;
   suc : int;
   offset : int -> int;
@@ -44,27 +44,27 @@ type context = {
    constructor form, as Agda's [constructorForm] gives it; a pattern of ℕ is
    a constructor pattern, as agx's case tree splits on the constructors. *)
 type shape =
-  | Variable of int * Core.value
-  | Constructor of int * Core.value list
-  | Successor of Core.value
+  | Variable of int * Term.value
+  | Constructor of int * Term.value list
+  | Successor of Term.value
   | Other
 
 let shape context value =
-  match Core.force context.store value with
-  | Core.VRigid (level, spine)
-    when List.for_all (function Core.EApp _ | Core.EProj _ -> true) spine ->
+  match Eval.force context.store value with
+  | Term.VRigid (level, spine)
+    when List.for_all (function Term.EApp _ | Term.EProj _ -> true) spine ->
       (* Agda strips the projections of an inductive record, so [x .fst]
          is [x], and an applied variable is the variable. *)
       Variable (level, value)
-  | Core.VCon (constructor, fields) ->
-      Constructor (constructor, Core.rev_values context.store fields [])
-  | Core.VLit (Core.Nat 0) when context.zero >= 0 ->
+  | Term.VCon (constructor, fields) ->
+      Constructor (constructor, Eval.rev_values context.store fields [])
+  | Term.VLit (Term.Nat 0) when context.zero >= 0 ->
       Constructor (context.zero, [])
-  | Core.VLit ((Core.Nat _ | Core.Wide_nat _) as number)
-    when context.suc >= 0 && not (Core.natural_zero number) ->
-      Constructor (context.suc, [ Core.VLit (Core.natural_pred number) ])
-  | Core.VDef (id, [ Core.EApp inner ]) when id = context.sizes.successor ->
-      let inner = Core.force_operand context.store inner in
+  | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
+    when context.suc >= 0 && not (Term.natural_zero number) ->
+      Constructor (context.suc, [ Term.VLit (Term.natural_pred number) ])
+  | Term.VDef (id, [ Term.EApp inner ]) when id = context.sizes.successor ->
+      let inner = Eval.force_operand context.store inner in
       Successor inner
   | _ -> Other
 
@@ -87,8 +87,8 @@ let rec sub_term context size term pattern =
 (* Agda's [equal] in [subTerm]: the same constructors over the same
    variables. *)
 and equal context size term pattern =
-  match (Core.force context.store term, shape context pattern) with
-  | (Core.VRigid (_, []) as variable), Variable (_, value) ->
+  match (Eval.force context.store term, shape context pattern) with
+  | (Term.VRigid (_, []) as variable), Variable (_, value) ->
       same_shape context.store size variable value
   | term, Constructor (constructor, fields) -> (
       match shape context term with
@@ -145,11 +145,11 @@ let rec compare_term context size argument pattern =
 and compare_variable context size level pattern =
   match shape context pattern with
   | Variable (_, value) -> (
-      if same_shape context.store size (Core.VRigid (level, [])) value then le
+      if same_shape context.store size (Term.VRigid (level, [])) value then le
       else
         (* A bound of sizes is compared with a bare pattern variable. *)
         match (context.sizes.bound level, value) with
-        | Some above, Core.VRigid (_, []) ->
+        | Some above, Term.VRigid (_, []) ->
             Size_change.set_usable true
               (Size_change.increase (-1)
                  (compare_term context size above pattern))
@@ -164,7 +164,7 @@ and compare_variable context size level pattern =
            (supremum (List.map (compare_variable context size level) fields)))
   | Other -> unknown
 
-type leaf = Core.operand list * int * (int * Core.value) list * int list Lazy.t
+type leaf = Term.operand list * int * (int * Term.value) list * int list Lazy.t
 
 type matrix = {
   graph : Size_change.t ref;
@@ -172,15 +172,15 @@ type matrix = {
   no_leaf : leaf;
   sized : bool;
   sizes : sizes;
-  opaque : Core.value;
+  opaque : Term.value;
   structural_column : int -> int -> bool;
   record :
     corner:Size_change.order ->
     int ->
-    Core.value list ->
+    Term.value list ->
     int ->
     int ->
-    Core.value list ->
+    Term.value list ->
     unit;
 }
 
@@ -209,7 +209,7 @@ let build e captures (group : Termination_group.t) =
             let parameters =
               with_confirmed (fun () ->
                   Termination_terms.structural_parameters e
-                    (Core.global core caller).Core.type_value)
+                    (Term.global core caller).Term.type_value)
             in
             Some parameters
           else None
@@ -233,7 +233,7 @@ let build e captures (group : Termination_group.t) =
           column < Array.length structural && structural.(column)
       | None -> true
   in
-  let opaque = Core.eval core [] (Core.Def Core.erased) in
+  let opaque = Eval.eval core [] (Term.Def Term.erased) in
   let graph = ref (Size_change.create ~cutoff ()) in
   (* The environment, its size, the types of the variables, and the
      variables usable for size decrease at the leaf whose calls are being
@@ -254,7 +254,7 @@ let build e captures (group : Termination_group.t) =
                 when level < size && List.mem level (Lazy.force usable) -> (
                   (* Read the type at the leaf, where splits may have
                      refined the variables it mentions. *)
-                  let type_ = Core.eval core env (Core.quote core size type_) in
+                  let type_ = Eval.eval core env (Eval.quote core size type_) in
                   match Sizes.size_type e type_ with
                   | Some (Some above) -> Some above
                   | _ -> None)
@@ -272,10 +272,10 @@ let build e captures (group : Termination_group.t) =
           (* Agda's [offsetFromConstructor]: a constructor of a record with
              eta, or of one not declared inductive, is not above its
              fields. *)
-          let data = (Core.constructor_info core constructor).Core.datatype in
+          let data = (Term.constructor_info core constructor).Term.datatype in
           match Session.datatype_of e data with
-          | Some { Core.record = true; _ }
-            when Core.eta_record core data
+          | Some { Term.record = true; _ }
+            when Term.eta_record core data
                  || not (Session.Ids.mem e.session.inductive_records data) ->
               0
           | _ -> 1);
@@ -323,9 +323,9 @@ let build e captures (group : Termination_group.t) =
         let other = ref [] and every = ref [] in
         for column = Array.length parameters - 1 downto 0 do
           if counts column then every := column :: !every;
-          match Core.force core parameters.(column) with
+          match Eval.force core parameters.(column) with
           | _ when not (counts column) -> ()
-          | Core.VRigid (level, []) ->
+          | Term.VRigid (level, []) ->
               let previous =
                 Option.value ~default:[] (Hashtbl.find_opt variables level)
               in
@@ -338,8 +338,8 @@ let build e captures (group : Termination_group.t) =
             else
               let row = row - 1 in
               let emit column order = emit (column + 1) order in
-              match Core.force core arguments.(row) with
-              | Core.VRigid (level, _) ->
+              match Eval.force core arguments.(row) with
+              | Term.VRigid (level, _) ->
                   let rec merge left right =
                     match (left, right) with
                     | col :: next, [] ->

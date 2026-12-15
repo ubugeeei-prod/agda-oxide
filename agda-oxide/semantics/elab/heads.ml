@@ -9,16 +9,16 @@ include Head_records
    unknown until that constructor's term is actually checked. *)
 let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
   let datatype_head = function
-    | Core.VDef (id, _) when Session.datatype_of e id <> None -> id
+    | Term.VDef (id, _) when Session.datatype_of e id <> None -> id
     | _ -> -1
   in
   let rec operand_head level type_ =
-    match Core.force e.Session.core type_ with
-    | Core.VPi (binder, _, closure) when binder.Core.visibility <> Core.Explicit
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (binder, _, closure) when binder.Term.visibility <> Term.Explicit
       ->
-        Core.tick e.core;
+        Term.tick e.core;
         operand_head (level + 1)
-          (Core.instantiate e.core closure (Core.VRigid (level, [])))
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
     | other -> datatype_head other
   in
   let named_head expr =
@@ -47,17 +47,17 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
   let heads =
     List.filter_map
       (fun argument ->
-        Core.tick e.core;
+        Term.tick e.core;
         match argument with
         | {
-         Operators.arg_visibility = Core.Explicit;
+         Operators.arg_visibility = Term.Explicit;
          Operators.arg_tree = Mixfix.Leaf atom;
          Operators.arg_binders = [];
          Operators.arg_checker = None;
          _;
         } ->
             Some (atom_head atom)
-        | { Operators.arg_visibility = Core.Explicit; _ } -> Some (-1)
+        | { Operators.arg_visibility = Term.Explicit; _ } -> Some (-1)
         | _ -> None)
       arguments
   in
@@ -65,12 +65,12 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
     match heads with
     | [] -> true
     | actual :: rest -> (
-        Core.tick e.core;
-        match Core.force e.core type_ with
-        | Core.VPi (binder, domain, closure) ->
-            if binder.Core.visibility <> Core.Explicit then
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VPi (binder, domain, closure) ->
+            if binder.Term.visibility <> Term.Explicit then
               matches (level + 1) heads
-                (Core.instantiate e.core closure (Core.VRigid (level, [])))
+                (Eval.instantiate e.core closure (Term.VRigid (level, [])))
             else
               (actual < 0
               ||
@@ -78,8 +78,8 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
               expected < 0 || actual = expected)
               && (rest = []
                  || matches (level + 1) rest
-                      (Core.instantiate e.core closure
-                         (Core.VRigid (level, []))))
+                      (Eval.instantiate e.core closure
+                         (Term.VRigid (level, []))))
         | target -> (
             (* A path constructor can consume a visible interval after
                its fields. Keep that candidate until the expected
@@ -89,14 +89,14 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
                 (actual < 0 || Session.builtin e "INTERVAL" = Some actual)
                 && (rest = []
                    || matches (level + 1) rest
-                        (Core.apply e.core family (Core.VRigid (level, []))))
+                        (Eval.apply e.core family (Term.VRigid (level, []))))
             | None -> false))
   in
   let rec choose selected = function
     | [] -> selected
     | id :: rest ->
-        Core.tick e.core;
-        if matches ctx.level heads (Core.global e.core id).Core.type_value then
+        Term.tick e.core;
+        if matches ctx.level heads (Term.global e.core id).Term.type_value then
           match selected with None -> choose (Some id) rest | Some _ -> None
         else choose selected rest
   in
@@ -106,17 +106,17 @@ let constructor_from_arguments e ctx ids (arguments : Operators.argument list) =
    point of the path family. The resulting head is only a candidate
    filter. The ordinary application check still verifies every endpoint. *)
 let rec constructor_result_head e level type_ =
-  Core.tick e.Session.core;
+  Term.tick e.Session.core;
   match force_indexed_type e type_ with
-  | Core.VPi (_, _, closure) ->
+  | Term.VPi (_, _, closure) ->
       constructor_result_head e (level + 1)
-        (Core.instantiate e.core closure (Core.VRigid (level, [])))
-  | Core.VDef (data, _) when Session.datatype_of e data <> None -> Some data
-  | Core.VDef _ as target -> (
+        (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+  | Term.VDef (data, _) when Session.datatype_of e data <> None -> Some data
+  | Term.VDef _ as target -> (
       match Session.path_type e target with
       | Some (_, family, _, _) ->
           constructor_result_head e (level + 1)
-            (Core.apply e.core family (Core.VRigid (level, [])))
+            (Eval.apply e.core family (Term.VRigid (level, [])))
       | None -> None)
   | _ -> None
 
@@ -130,17 +130,17 @@ let postpone_constructor e ctx token ~head ids arguments expected =
   in
   let no_instance_arguments id =
     let rec fields parameters type_ =
-      Core.tick e.Session.core;
+      Term.tick e.Session.core;
       match type_ with
-      | Core.Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
-      | Core.Pi ({ Core.visibility = Core.Instance; _ }, _, _) -> false
-      | Core.Pi ({ Core.visibility = Core.Implicit; _ }, _, rest) ->
+      | Term.Pi (_, _, rest) when parameters > 0 -> fields (parameters - 1) rest
+      | Term.Pi ({ Term.visibility = Term.Instance; _ }, _, _) -> false
+      | Term.Pi ({ Term.visibility = Term.Implicit; _ }, _, rest) ->
           fields 0 rest
-      | Core.Pi (_, _, rest) when applied -> fields 0 rest
+      | Term.Pi (_, _, rest) when applied -> fields 0 rest
       | _ -> true
     in
     let constructor = Session.constructor_of e id in
-    fields constructor.Core.parameters (Core.global e.core id).Core.type_
+    fields constructor.Term.parameters (Term.global e.core id).Term.type_
   in
   if
     not
@@ -180,8 +180,8 @@ let postpone_constructor e ctx token ~head ids arguments expected =
             operand_instances = e.scoped_instances;
           }
   in
-  Core.set_origin e.core token;
-  let constructor_meta = Core.meta_count e.core in
+  Term.set_origin e.core token;
+  let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx token expected in
   e.constructor_obligations <-
     {
@@ -203,25 +203,25 @@ let postpone_constructor e ctx token ~head ids arguments expected =
 let recursive_index e data forced body =
   let fields = Array.length forced in
   let rec premise hidden computed = function
-    | Core.App (fn, arg) ->
-        Core.tick e.Session.core;
+    | Term.App (fn, arg) ->
+        Term.tick e.Session.core;
         let computed =
           computed
           ||
           match arg with
-          | Core.App (_, Core.Var i) when i >= 0 && i < hidden ->
+          | Term.App (_, Term.Var i) when i >= 0 && i < hidden ->
               forced.(fields - hidden + i)
           | _ -> false
         in
         premise hidden computed fn
-    | Core.Def id -> computed && id = data
+    | Term.Def id -> computed && id = data
     | _ -> false
   in
   let rec skip hidden = function
-    | Core.Pi ({ visibility = Core.Implicit; _ }, _, rest) ->
-        Core.tick e.core;
+    | Term.Pi ({ visibility = Term.Implicit; _ }, _, rest) ->
+        Term.tick e.core;
         skip (hidden + 1) rest
-    | Core.Pi ({ visibility = Core.Explicit; _ }, input, _) when hidden < fields
+    | Term.Pi ({ visibility = Term.Explicit; _ }, input, _) when hidden < fields
       ->
         premise hidden false input
     | _ -> false
@@ -276,9 +276,9 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
     in
     let indexed =
       match (type_, arguments, expected) with
-      | ( Core.VPi ({ visibility = Core.Implicit; _ }, _, closure),
-          { Operators.arg_visibility = Core.Explicit; _ } :: _,
-          Core.VDef (data, _) ) -> (
+      | ( Term.VPi ({ visibility = Term.Implicit; _ }, _, closure),
+          { Operators.arg_visibility = Term.Explicit; _ } :: _,
+          Term.VDef (data, _) ) -> (
           let info = Session.constructor_of e id in
           match info.index_fields with
           | Some forced when info.datatype = data ->
@@ -292,28 +292,28 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
        A fully applied unindexed record returns its parameters unchanged. *)
     (if target_blocked && arguments <> [] then
        let info = Session.constructor_of e id in
-       match Session.datatype_of e info.Core.datatype with
-       | Some { Core.record = true; indices = 0; _ }
+       match Session.datatype_of e info.Term.datatype with
+       | Some { Term.record = true; indices = 0; _ }
          when List.compare_length_with arguments info.fields = 0 ->
            let rec compare level type_ = function
              | [] -> (
-                 match Core.force e.core type_ with
-                 | Core.VDef (data, _) as result when data = info.datatype ->
-                     ignore (Core.try_equate e.core ctx.level result expected)
+                 match Eval.force e.core type_ with
+                 | Term.VDef (data, _) as result when data = info.datatype ->
+                     ignore (Unify.try_equate e.core ctx.level result expected)
                  | _ -> ())
              | {
-                 Operators.arg_visibility = Core.Explicit;
+                 Operators.arg_visibility = Term.Explicit;
                  arg_name = None;
                  arg_checker = None;
                  arg_binders = [];
                  _;
                }
                :: rest -> (
-                 Core.tick e.core;
-                 match Core.force e.core type_ with
-                 | Core.VPi ({ visibility = Core.Explicit; _ }, _, next) ->
+                 Term.tick e.core;
+                 match Eval.force e.core type_ with
+                 | Term.VPi ({ visibility = Term.Explicit; _ }, _, next) ->
                      compare (level + 1)
-                       (Core.instantiate e.core next (Core.VRigid (level, [])))
+                       (Eval.instantiate e.core next (Term.VRigid (level, [])))
                        rest
                  | _ -> ())
              | _ -> ()
@@ -321,10 +321,10 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
            compare ctx.level type_ arguments
        | _ -> ());
     if indexed || List.exists clause_operand arguments then
-      check_application ~check ~apply e ctx token (Core.Con id) type_ arguments
+      check_application ~check ~apply e ctx token (Term.Con id) type_ arguments
         expected
     else
-      let term, type_ = apply e ctx token (Core.Con id) type_ arguments in
+      let term, type_ = apply e ctx token (Term.Con id) type_ arguments in
       check_implicit e ctx token term type_ expected
   in
   let choose message = function
@@ -337,8 +337,8 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
   let of_datatype data =
     List.filter
       (fun id ->
-        Core.tick e.Session.core;
-        (Session.constructor_of e id).Core.datatype = data)
+        Term.tick e.Session.core;
+        (Session.constructor_of e id).Term.datatype = data)
       ids
   in
   let known_candidates data =
@@ -352,12 +352,12 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               ^ Session.show e ctx expected)
         | candidates -> candidates)
   in
-  match Core.force e.core expected with
-  | Core.VDef (data, spine) when Session.datatype_of e data <> None ->
+  match Eval.force e.core expected with
+  | Term.VDef (data, spine) when Session.datatype_of e data <> None ->
       let id = choose "ambiguous constructor" (known_candidates data) in
       let info = Session.constructor_of e id in
       let parameters =
-        if info.Core.datatype = data then
+        if info.Term.datatype = data then
           Context.take info.parameters (Session.arguments_of_spine e spine)
         else []
       in
@@ -367,7 +367,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       | [ id ] ->
           let target_blocked =
             match type_ with
-            | Core.VBlocked (_, _, blocker) -> blocker >= 0
+            | Term.VBlocked (_, _, blocker) -> blocker >= 0
             | _ -> false
           in
           check_id ~target_blocked id []
@@ -385,8 +385,8 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               | Some id -> check_id id []
               | None
                 when match type_ with
-                     | Core.VFlex _ | Core.VPi _ -> true
-                     | Core.VBlocked (_, _, blocker) -> blocker >= 0
+                     | Term.VFlex _ | Term.VPi _ -> true
+                     | Term.VBlocked (_, _, blocker) -> blocker >= 0
                      | _ -> Option.is_some (Session.path_type e type_) ->
                   postpone_constructor e ctx token
                     ~head:(Session.Direct_constructor use) ids arguments

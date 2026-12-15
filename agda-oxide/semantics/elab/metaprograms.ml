@@ -21,7 +21,7 @@ let start e ctx token =
     token;
     kit = Quotation.kit e token ~outer:ctx.Context.level;
     holes = ref (Session.Generated.of_list []);
-    unit = (Core.datatype_info e.Session.core unit_type).Core.constructors.(0);
+    unit = (Term.datatype_info e.Session.core unit_type).Term.constructors.(0);
     operations =
       List.filter_map
         (fun operation ->
@@ -43,7 +43,7 @@ let start e ctx token =
 let capture_operands e (execute @ local) =
   match Session.builtin e "AGDATCMQUOTETERM" with
   | Some quotation ->
-      Core.with_operand_capture
+      Eval.with_operand_capture
         ?omega_quotation:(Session.builtin e "AGDATCMQUOTEOMEGATERM")
         e.Session.core ~quotation
         ~return:(Session.builtin e "AGDATCMRETURN")
@@ -59,8 +59,8 @@ let check_generated r generation =
       if Hashtbl.mem generation.reserved id then
         Session.fail e token ("Unbound name: " ^ spelling)
       else
-        match (Core.global e.Session.core id).Core.definition with
-        | Core.Function { Core.tree = None; _ } when Session.is_pending e id ->
+        match (Term.global e.Session.core id).Term.definition with
+        | Term.Function { Term.tree = None; _ } when Session.is_pending e id ->
             Session.fail e token ("Missing definition for " ^ spelling)
         | _ -> ())
     (List.rev generation.told)
@@ -87,7 +87,7 @@ let run_on_hole r ctx (tactic @ local) hole type_ =
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
   run_on_hole (start e ctx token) ctx
-    (Core.apply e.Session.core tactic)
+    (Eval.apply e.Session.core tactic)
     hole type_
 
 (* [unquote tactic] against [expected]: the tactic, of type [Term → TC ⊤], is
@@ -100,7 +100,7 @@ let unquote e ctx token tactic expected =
   let r = start e ctx token in
   let hole = Metas.typed_meta e ctx token expected in
   run_on_hole r ctx
-    (Core.apply_tactic e.Session.core ctx.Context.env tactic)
+    (Eval.apply_tactic e.Session.core ctx.Context.env tactic)
     hole expected;
   hole
 
@@ -116,21 +116,21 @@ let macro e ctx (atom : Parse.expr) trees expected =
   let id, prefix =
     match entity with
     | Session.Global { id; prefix; _ } -> (id, min prefix ctx.Context.level)
-    | _ -> raise (Core.Internal "a macro is a global")
+    | _ -> raise (Term.Internal "a macro is a global")
   in
   let term_type = Session.builtin e "AGDATERM"
   and name_type = Session.builtin e "QNAME" in
   (* The telescope as written, after the parameters supplied from the
      context and without the hole. *)
   let rec telescope skip = function
-    | Core.Pi (_, _, codomain) when skip > 0 -> telescope (skip - 1) codomain
-    | Core.Pi (binder, domain, (Core.Pi _ as codomain)) ->
+    | Term.Pi (_, _, codomain) when skip > 0 -> telescope (skip - 1) codomain
+    | Term.Pi (binder, domain, (Term.Pi _ as codomain)) ->
         (binder, domain) :: telescope 0 codomain
     | _ -> []
   in
-  let quoting (domain : Core.term) (argument : Operators.argument) =
+  let quoting (domain : Term.term) (argument : Operators.argument) =
     match (domain, argument.arg_tree) with
-    | Core.Def found, tree when Some found = term_type ->
+    | Term.Def found, tree when Some found = term_type ->
         {
           argument with
           arg_checker =
@@ -143,7 +143,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
                 Session.unify e ctx token reflected_type expected;
                 reflected);
         }
-    | Core.Def found, Mixfix.Leaf name when Some found = name_type ->
+    | Term.Def found, Mixfix.Leaf name when Some found = name_type ->
         {
           argument with
           arg_checker =
@@ -151,9 +151,9 @@ let macro e ctx (atom : Parse.expr) trees expected =
               (fun ctx expected ->
                 let literal, type_ = Heads.name_literal e ctx token name in
                 Session.unify e ctx token type_ expected;
-                Core.Lit literal);
+                Term.Lit literal);
         }
-    | Core.Def found, _ when Some found = name_type ->
+    | Term.Def found, _ when Some found = name_type ->
         Session.fail e token "quote: not a defined name"
     | _, Mixfix.Leaf atom ->
         (* A macro can determine both ends of a function through checkType
@@ -184,10 +184,10 @@ let macro e ctx (atom : Parse.expr) trees expected =
   let rec split binders (trees : Parse.expr Mixfix.tree list) taken =
     match (binders, trees) with
     | [], _ | _, [] -> (List.rev taken, trees)
-    | ((binder : Core.binder), domain) :: rest, tree :: later -> (
+    | ((binder : Term.binder), domain) :: rest, tree :: later -> (
         let argument = Operators.argument_of e tree in
         let fits =
-          argument.arg_visibility = binder.Core.visibility
+          argument.arg_visibility = binder.Term.visibility
           &&
           match argument.arg_name with
           | None -> true
@@ -196,16 +196,16 @@ let macro e ctx (atom : Parse.expr) trees expected =
         if fits then split rest later (quoting domain argument :: taken)
         else
           match binder.visibility with
-          | Core.Explicit -> (List.rev taken, trees)
-          | Core.Implicit | Core.Instance -> split rest trees taken)
+          | Term.Explicit -> (List.rev taken, trees)
+          | Term.Implicit | Term.Instance -> split rest trees taken)
   in
   let arguments, rest =
-    split (telescope prefix (Core.global e.Session.core id).Core.type_) trees []
+    split (telescope prefix (Term.global e.Session.core id).Term.type_) trees []
   in
   let head, head_type =
     match Heads.head_of_entity e ctx token entity with
     | Head_term (term, type_) -> (term, type_)
-    | _ -> raise (Core.Internal "a macro is a global")
+    | _ -> raise (Term.Internal "a macro is a global")
   in
   let tactic =
     Heads.check_application ~check:Expression.check_argument
@@ -216,7 +216,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
   match (expected, rest) with
   | Some expected, [] ->
       let hole = Metas.typed_meta e ctx token expected in
-      run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole expected;
+      run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole expected;
       (hole, expected, [])
   | _ ->
       (* Agda's [unquote v a b]: the hole is a function of new types, the
@@ -227,16 +227,16 @@ let macro e ctx (atom : Parse.expr) trees expected =
         | (argument : Operators.argument) :: later ->
             let binder =
               {
-                (Core.explicit "x") with
-                Core.visibility = argument.arg_visibility;
+                (Term.explicit "x") with
+                Term.visibility = argument.arg_visibility;
               }
             in
             let domain =
               Metas.typed_meta e inner token
-                (Core.VSort
+                (Term.VSort
                    (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
             in
-            Core.Pi
+            Term.Pi
               ( binder,
                 domain,
                 telescope
@@ -252,16 +252,16 @@ let macro e ctx (atom : Parse.expr) trees expected =
       (* As Agda checks the application against the type, before the
          tactic runs. *)
       Option.iter (Session.unify e ctx token type_) expected;
-      run_on_hole r ctx (Core.apply_tactic e.core ctx.env tactic) hole hole_type;
+      run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole hole_type;
       (applied, type_, [])
 
 (* [TC ⊤]. *)
 let tc_unit e token =
-  Core.App
-    ( Core.App
-        ( Core.Def (Reflection_values.need e token "AGDATCM"),
-          Core.Def Core.level_zero ),
-      Core.Def (Reflection_values.need e token "UNIT") )
+  Term.App
+    ( Term.App
+        ( Term.Def (Reflection_values.need e token "AGDATCM"),
+          Term.Def Term.level_zero ),
+      Term.Def (Reflection_values.need e token "UNIT") )
 
 (* Agda's [unquoteDecl x₁ … xₙ = m] and [unquoteDef x₁ … xₙ = m]. In [m],
    checked in compile-time mode against [TC ⊤], each [xᵢ] stands for its
@@ -284,8 +284,8 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
         | Parse.Unquote_def -> (
             match Definitions.function_of e spelling with
             | Some id
-              when match (Core.global e.Session.core id).Core.definition with
-                   | Core.Function { Core.tree = None; _ } -> true
+              when match (Term.global e.Session.core id).Term.definition with
+                   | Term.Function { Term.tree = None; _ } -> true
                    | _ -> false ->
                 Hashtbl.replace generation.definable id ();
                 id
@@ -301,13 +301,13 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       names
   in
   generation.told <- List.rev ids;
-  let name_type = Core.VDef (Reflection_values.need e token "QNAME", []) in
+  let name_type = Term.VDef (Reflection_values.need e token "QNAME", []) in
   let inner =
     List.fold_left2
       (fun inner name_token id ->
         let spelling = Session.text e name_token in
-        Context.define e.core inner spelling (Core.explicit spelling) name_type
-          (Core.VLit (Core.Name (Core.Defined_name id))))
+        Context.define e.core inner spelling (Term.explicit spelling) name_type
+          (Term.VLit (Term.Name (Term.Defined_name id))))
       ctx names ids
   in
   let computation =

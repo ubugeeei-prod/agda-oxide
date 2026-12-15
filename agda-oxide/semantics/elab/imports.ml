@@ -202,10 +202,10 @@ let select e (contents : Session.entity Scope.t) (directive : Parse.directive) =
             in
             let override = Session.reflected_fixity fixity in
             let refix = function
-              | Core.Defined_name id | Core.Refixed_name (id, _) ->
-                  Core.Refixed_name (id, override)
-              | Core.Copied_name previous ->
-                  Core.Copied_name { previous with refixed = Some override }
+              | Term.Defined_name id | Term.Refixed_name (id, _) ->
+                  Term.Refixed_name (id, override)
+              | Term.Copied_name previous ->
+                  Term.Copied_name { previous with refixed = Some override }
             in
             {
               entry with

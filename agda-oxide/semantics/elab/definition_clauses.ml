@@ -14,14 +14,14 @@ let end_group e =
               id >= 0
               && List.exists
                    (fun (other, _) ->
-                     Core.tick e.core;
+                     Term.tick e.core;
                      id = other)
                    e.group)
             ranges
         in
         if due <> [] then (
           e.deferred <- others;
-          Metas.finish_declaration e (Core.meta_count e.core)
+          Metas.finish_declaration e (Term.meta_count e.core)
             ~also:(List.map (fun (_, first, limit) -> (first, limit)) due)));
     (match e.cumulative_mutual with
     | None -> ()
@@ -53,7 +53,7 @@ let end_group e =
         (fun (id, _) ->
           match Session.Ids.find_opt e.session.seals id with
           | Some { Session.owner = Session.Non_terminating; _ } -> None
-          | Some seal when (Core.global e.core id).Core.sealed ->
+          | Some seal when (Term.global e.core id).Term.sealed ->
               Session.disclose e id seal;
               Some id
           | _ -> None)
@@ -72,8 +72,8 @@ let end_group e =
                 (Session.Ids.mem e.session.seals id
                 || Session.Ids.mem e.session.irrelevant id
                 || Session.Ids.mem e.session.not_projection_like id) ->
-        (Core.global e.core id).Core.projection_status <-
-          Core.Projection_candidate
+        (Term.global e.core id).Term.projection_status <-
+          Term.Projection_candidate
     | _ -> ());
   Positivity.close e;
   (* Observe coinductive clauses only after checking all recursive
@@ -83,7 +83,7 @@ let end_group e =
   then (
     let faces = List.rev e.coinductive_faces in
     e.coinductive_faces <- [];
-    let mark = Core.meta_count e.core in
+    let mark = Term.meta_count e.core in
     List.iter (fun (head, face) -> Copatterns.check_boundary e head face) faces;
     Metas.finish_declaration e mark)
 
@@ -102,7 +102,7 @@ let rec compare_patterns core earlier later =
         compare_arguments core left_fields right_fields
       else Disjoint
   | Session.P_literal (left, _), Session.P_literal (right, _) ->
-      if Core.equal_literals left right then More_patterns else Disjoint
+      if Term.equal_literals left right then More_patterns else Disjoint
   | ( (Session.P_con _ | Session.P_literal _),
       (Session.P_var _ | Session.P_wild | Session.P_dot _) ) ->
       Specialized
@@ -111,7 +111,7 @@ let rec compare_patterns core earlier later =
 
 and compare_arguments core (earlier : Session.arg_pattern list)
     (later : Session.arg_pattern list) =
-  Core.tick core;
+  Term.tick core;
   match (earlier, later) with
   | first :: earlier, second :: later
     when first.Session.visibility = second.Session.visibility
@@ -125,7 +125,7 @@ and compare_arguments core (earlier : Session.arg_pattern list)
    absorbed variables and wildcards. Compare the remaining patterns in slot
    order, including a constructor in a position the later clause leaves free. *)
 let rec compare_active core earlier later =
-  Core.tick core;
+  Term.tick core;
   match (earlier, later) with
   | [], _ -> More_patterns
   | (_, first) :: _, (_, second) :: rest when second < first ->
@@ -160,17 +160,17 @@ let rec check_catchalls e id = function
       | Session.Marked token ->
           Session.warn e token UselessPragma
             ("Superfluous CATCHALL pragma\nwhen checking the definition of "
-            ^ Core.short_name (Core.global e.Session.core id).Core.name)
+            ^ Term.short_name (Term.global e.Session.core id).Term.name)
       | Session.Unmarked | Session.Needed _ -> ());
       if node.children <> [] then check_catchalls e id node.children;
       check_catchalls e id rest
 
 let rec wrap count tree =
-  if count = 0 then tree else wrap (count - 1) (Core.Bind tree)
+  if count = 0 then tree else wrap (count - 1) (Term.Bind tree)
 
 let close_clause_tree ~parameters ~definitions tree =
   wrap parameters
-    (List.fold_left (fun tree term -> Core.Bound (term, tree)) tree definitions)
+    (List.fold_left (fun tree term -> Term.Bound (term, tree)) tree definitions)
 
 (* Agda.TypeChecking.Inlining checks the free variables of a single
    compiled Done body. Count the module parameters too, but not variables
@@ -179,37 +179,37 @@ let auto_inline core owner tree =
   match Termination.inline_body 0 tree with
   | None | Some (0, _) -> false
   | Some (arity, body) ->
-      Core.charge core arity;
+      Term.charge core arity;
       let seen = Bytes.make arity '\000' in
       let rec linear depth term =
-        Core.tick core;
-        let saved = Core.depth core in
-        Core.enter core;
+        Term.tick core;
+        let saved = Term.depth core in
+        Term.enter core;
         let accepted =
           match term with
-          | Core.Var index when index >= depth ->
+          | Term.Var index when index >= depth ->
               let slot = index - depth in
               if slot >= arity || Bytes.get seen slot <> '\000' then false
               else (
                 Bytes.set seen slot '\001';
                 true)
-          | Core.Lam (_, body) -> linear (depth + 1) body
-          | Core.Pi (binder, domain, body) ->
-              binder.Core.tactic = None && linear depth domain
+          | Term.Lam (_, body) -> linear (depth + 1) body
+          | Term.Pi (binder, domain, body) ->
+              binder.Term.tactic = None && linear depth domain
               && linear (depth + 1) body
-          | Core.App (fn, argument) -> linear depth fn && linear depth argument
-          | Core.Proj (record, _, _) -> linear depth record
-          | Core.Sort
-              (Core.Universe level | Core.Proposition level | Core.Strict level)
+          | Term.App (fn, argument) -> linear depth fn && linear depth argument
+          | Term.Proj (record, _, _) -> linear depth record
+          | Term.Sort
+              (Term.Universe level | Term.Proposition level | Term.Strict level)
             ->
               linear depth level
           (* A recursive cycle must not unfold while its termination
              check is still pending. Only follow older definitions. *)
-          | Core.Def id -> id < owner
-          | Core.Meta _ -> false
-          | Core.Var _ | Core.Con _ | Core.Lit _ | Core.Sort _ -> true
+          | Term.Def id -> id < owner
+          | Term.Meta _ -> false
+          | Term.Var _ | Term.Con _ | Term.Lit _ | Term.Sort _ -> true
         in
-        Core.restore_depth core saved;
+        Term.restore_depth core saved;
         accepted
       in
       linear 0 body && Bytes.contains seen '\000'
@@ -218,15 +218,15 @@ let remember_captures e id (ctx : Session.ctx) =
   if e.Session.where_prefix > 0 && e.where_prefix <= ctx.level then
     let ctx = Context.truncate ctx e.where_prefix in
     if List.exists not ctx.bound then (
-      Core.charge e.Session.core ctx.level;
+      Term.charge e.Session.core ctx.level;
       let level = ref ctx.level in
       let values =
         List.rev_map2
           (fun bound value ->
-            let value = Core.force_operand e.Session.core value in
+            let value = Eval.force_operand e.Session.core value in
             decr level;
             match value with
-            | Core.VRigid (slot, []) when slot = !level -> None
+            | Term.VRigid (slot, []) when slot = !level -> None
             | _ when bound -> None
             | _ -> Some value)
           ctx.bound ctx.env
@@ -248,15 +248,15 @@ let forwards_projection e owner tree =
     if !remaining = 0 then false
     else (
       decr remaining;
-      Core.tick core;
+      Term.tick core;
       true)
   in
   let rec selector owner count tree =
     if not (step ()) then None
     else
       match tree with
-      | Core.Bind rest -> selector owner (count + 1) rest
-      | Core.Body body when count > 0 -> (
+      | Term.Bind rest -> selector owner (count + 1) rest
+      | Term.Body body when count > 0 -> (
           match receiver owner body with
           | Some `Applied when count > 1 -> Some count
           | Some `Missing -> Some (count + 1)
@@ -267,22 +267,22 @@ let forwards_projection e owner tree =
       if not (step ()) then None
       else
         match fn with
-        | Core.App (fn, _) -> call (given + 1) fn
-        | Core.Def id when id >= 0 && id < owner -> (
+        | Term.App (fn, _) -> call (given + 1) fn
+        | Term.Def id when id >= 0 && id < owner -> (
             let arity =
               match Session.projection_site e id with
               | Some (origin, position) when origin = id -> Some (position + 1)
               | _ when Session.Ids.mem e.session.inline id -> (
-                  match (Core.global core id).definition with
-                  | Core.Function { tree = Some tree; _ } -> selector id 0 tree
+                  match (Term.global core id).definition with
+                  | Term.Function { tree = Some tree; _ } -> selector id 0 tree
                   | _ -> None)
               | _ -> None
             in
             match (arity, term) with
             | Some needed, _ when needed = given + 1 -> Some `Missing
-            | Some needed, Core.App (_, arg) when needed = given -> (
+            | Some needed, Term.App (_, arg) when needed = given -> (
                 match arg with
-                | Core.Var 0 -> Some `Applied
+                | Term.Var 0 -> Some `Applied
                 | _ when receiver owner arg = Some `Applied -> Some `Applied
                 | _ -> None)
             | _ -> None)
@@ -357,7 +357,7 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
    source clause under its own patterns and call it from selected branches. *)
 let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
     (p : Session.problem) =
-  let global = Core.global e.Session.core p.owner in
+  let global = Term.global e.Session.core p.owner in
   (* Only a later clause can need its own helper after specialization. *)
   match p.rows with
   | [] | [ _ ] -> Clauses.compile ~postpone e p
@@ -366,7 +366,7 @@ let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
         node.Session.rewrites <> [] || List.exists rewrites node.children
       in
       let rec has_pattern_lambda (expr : Parse.expr) =
-        Core.tick e.Session.core;
+        Term.tick e.Session.core;
         match expr.form with
         | Parse.Ext_lambda _ -> true
         | Parse.Raw_app atoms -> List.exists has_pattern_lambda atoms
@@ -420,17 +420,17 @@ let compile_clause_bodies ?(postpone = false) ~parameters ?(definitions = []) e
                     e.auxiliaries <- e.auxiliaries + 1;
                     let name =
                       Printf.sprintf "%s-clause-%d"
-                        (Core.short_name global.Core.name)
+                        (Term.short_name global.Term.name)
                         e.auxiliaries
                     in
                     let helper =
-                      Core.add_global e.core ~name:(Session.qualified e name)
+                      Term.add_global e.core ~name:(Session.qualified e name)
                         ~type_:global.type_ ~type_value:global.type_value
-                        (Core.Function
+                        (Term.Function
                            {
-                             Core.tree = None;
-                             Core.constant = None;
-                             Core.builtin = None;
+                             Term.tree = None;
+                             Term.constant = None;
+                             Term.builtin = None;
                            })
                     in
                     let tree =
