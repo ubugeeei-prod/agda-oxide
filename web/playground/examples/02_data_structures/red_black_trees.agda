@@ -16,9 +16,10 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 --
 -- Proved below:
 --   * invariants: colour, black height and order, by the types alone;
---   * member-sound, member-complete: search decides membership;
 --   * insert-correct, delete-correct: the in-order list of keys changes as
 --     a sorted list does under insertion and deletion.
+-- The companion red_black_search lesson proves that member decides
+-- membership for every tree of this type.
 
 ------------------------------------------------------------------------
 -- Strict order on keys and bounds
@@ -288,14 +289,6 @@ bounds (leaf p)      = p
 bounds (red x a b)   = <ᴮ-trans (bounds a) (bounds b)
 bounds (black x a b) = <ᴮ-trans (bounds a) (bounds b)
 
-lower : ∀ {x l u c n} {t : RB l u c n} → x ∈ t → l <ᴮ # x
-lower (red-here {a = a})      = bounds a
-lower (red-left m)            = lower m
-lower (red-right {a = a} m)   = <ᴮ-trans (bounds a) (lower m)
-lower (black-here {a = a})    = bounds a
-lower (black-left m)          = lower m
-lower (black-right {a = a} m) = <ᴮ-trans (bounds a) (lower m)
-
 upper : ∀ {x l u c n} {t : RB l u c n} → x ∈ t → # x <ᴮ u
 upper (red-here {b = b})     = bounds b
 upper (red-left {b = b} m)   = <ᴮ-trans (upper m) (bounds b)
@@ -306,44 +299,6 @@ upper (black-right m)        = upper m
 
 below : ∀ {x y} → # x <ᴮ # y → x < y
 below (#<# p) = p
-
-member-sound : ∀ {x l u c n} (t : RB l u c n) → member x t ≡ true → x ∈ t
-member-sound (leaf _) ()
-member-sound {x} (red y a b) p with tri x y
-... | lt _    = red-left (member-sound a p)
-... | eq refl = red-here
-... | gt _    = red-right (member-sound b p)
-member-sound {x} (black y a b) p with tri x y
-... | lt _    = black-left (member-sound a p)
-... | eq refl = black-here
-... | gt _    = black-right (member-sound b p)
-
--- Completeness uses the order: a key below y is never right of y.
-member-complete : ∀ {x l u c n} {t : RB l u c n} → x ∈ t → member x t ≡ true
-member-complete {x} red-here with tri x x
-... | lt x<x = ⊥-elim (<-irrefl x<x)
-... | eq _   = refl
-... | gt x<x = ⊥-elim (<-irrefl x<x)
-member-complete {x} (red-left {y = y} m) with tri x y
-... | lt _   = member-complete m
-... | eq _   = refl
-... | gt y<x = ⊥-elim (<-irrefl (<-trans y<x (below (upper m))))
-member-complete {x} (red-right {y = y} m) with tri x y
-... | lt x<y = ⊥-elim (<-irrefl (<-trans x<y (below (lower m))))
-... | eq _   = refl
-... | gt _   = member-complete m
-member-complete {x} black-here with tri x x
-... | lt x<x = ⊥-elim (<-irrefl x<x)
-... | eq _   = refl
-... | gt x<x = ⊥-elim (<-irrefl x<x)
-member-complete {x} (black-left {y = y} m) with tri x y
-... | lt _   = member-complete m
-... | eq _   = refl
-... | gt y<x = ⊥-elim (<-irrefl (<-trans y<x (below (upper m))))
-member-complete {x} (black-right {y = y} m) with tri x y
-... | lt x<y = ⊥-elim (<-irrefl (<-trans x<y (below (lower m))))
-... | eq _   = refl
-... | gt _   = member-complete m
 
 ------------------------------------------------------------------------
 -- Functional correctness: the keys in order, against sorted lists

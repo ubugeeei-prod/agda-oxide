@@ -189,3 +189,15 @@
     --max-steps
     1000000
     %{dep:02_data_structures/multi_precision_arithmetic.agda}))))
+
+(rule
+ (alias runtest)
+ (action
+  (with-stdout-to
+   %{null}
+   (run
+    %{exe:../../../agda-oxide/bin/ag2o.exe}
+    check
+    --max-steps
+    1000000
+    %{dep:02_data_structures/red_black_search.agda}))))

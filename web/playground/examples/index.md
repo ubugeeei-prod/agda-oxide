@@ -57,6 +57,10 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Multi-precision arithmetic](02_data_structures/multi_precision_arithmetic.agda): Limb lists in any base with carrying addition, schoolbook multiplication and short division, proved against the naturals.
 
+### Search proofs
+
+- [Search in red-black trees](02_data_structures/red_black_search.agda): Use key bounds to prove that search finds exactly the keys with a path through the tree.
+
 ## Algorithms
 
 ### Sorting
@@ -201,7 +205,8 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Parser combinators](06_languages_and_automata/parser_combinators.agda): Applicative parser combinators with ordered choice, proved to read back every printed expression.
 - [Monadic parser combinators](06_languages_and_automata/monadic_parser_combinators.agda): A parser monad with proved laws, used to read length-prefixed netstrings back exactly.
-- [A verified JSON parser](06_languages_and_automata/json_parser.agda): A JSON parser and printer proved inverse, so the parser accepts exactly the printed texts.
+- [A verified JSON parser](06_languages_and_automata/json_parser.agda): Prove that parsing a printed value always recovers it, with enough fuel for nested arrays and objects.
+- [Soundness of JSON parsing](06_languages_and_automata/json_soundness.agda): Prove that every accepted text prints back exactly, including the sign of negative zero.
 
 ## Type theory and λ-calculus
 

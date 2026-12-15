@@ -19,7 +19,32 @@ function checkedPaths(source: string) {
   return [...source.matchAll(/%\{dep:([\w/]+\.agda)\}/g)].map(([, path]) => path);
 }
 
+// Both lessons must work as standalone files. Compare the shared definitions
+// up to the blank line after the last declaration, including all its clauses.
+function definitions(id: string, first: string, last: string) {
+  const source = examples.find((example) => example.id === id)?.source ?? "";
+  const start = source.indexOf(first);
+  const final = source.indexOf(last, start);
+  const end = source.indexOf("\n\n", final);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(final).toBeGreaterThan(start);
+  expect(end).toBeGreaterThan(final);
+  return source.slice(start, end);
+}
+
 describe("Playground examples", () => {
+  it("should prove both JSON laws for exactly the same parser and printer", () => {
+    const parser = (id: string) => definitions(id, "infixr 4 _,_", "parse : Input → Maybe JSON");
+    expect(parser("json_soundness")).toEqual(parser("json_parser"));
+  });
+
+  it("should verify search on the same tree type used for insertion and deletion", () => {
+    const tree = (id: string) => definitions(id, "infix 4 _<_", "data RB (");
+    const search = (id: string) => definitions(id, "data _∈_", "member : ∀");
+    expect(tree("red_black_search")).toEqual(tree("red_black_trees"));
+    expect(search("red_black_search")).toEqual(search("red_black_trees"));
+  });
+
   it("should list every example module exactly once, by field", () => {
     expect(examples.map(({ path }) => path).sort(byName)).toEqual(modules);
     const fields = examples.slice(0, -1).map(({ path }) => path.split("/")[0]);
