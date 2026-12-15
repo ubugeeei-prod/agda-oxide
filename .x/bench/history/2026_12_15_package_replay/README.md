@@ -82,3 +82,33 @@ All four runs checked 175 definitions.
 Instructions rose 1.74%. Mean user time fell 0.40% and peak RSS
 fell 0.33%. Wall times varied with concurrent work. These observations
 do not establish a speedup on FullReduction.
+
+## Individual replays
+
+Relative to fb832f99, the [additional projects](../2026_12_15_full_reduction/current.txt)
+gained 69 paths and [agda-categories](../2026_12_15_local_builders/categories.txt)
+gained 21. No new paths are counted here. The [individual results](individual.tsv)
+use one process per file with `check --jobs 1 --diagnostics compact --eval-mode reference`.
+Each directory below is relative to `.x/fixtures/git` and takes a
+separate --include in the order shown.
+
+| Project | Roots | Files |
+| --- | --- | ---: |
+| Graded Type Theory | graded_type_theory, standard_library/src | 62 |
+| agda-categories | agda_categories/src, standard_library/src | 21 |
+| agda-unimath | agda_unimath/src | 3 |
+| LogRel-MLTT | logrel_mltt, standard_library/src | 3 |
+| Standard library meta | standard_library/src, standard_library_classes, standard_library_meta | 1 |
+
+At f5e04b16, 89 of 90 passed. The sole resource failure was
+EqRelInstance, restored by the termination change above. The merged
+394e44df check again returned 137 definitions. The table records
+the successful build on each row.
+
+## agda2hs
+
+At 394e44df all four modes also checked 103 of 103 agda2hs paths
+with empty stderr and identical stdout to the concatenation of the
+[earlier individual reports](../2026_12_13_package_coverage_014ef8eb/agda2hs.json).
+Pass all paths in report order under --jobs 1 --diagnostics compact
+with the include roots agda2hs/lib/base and agda2hs/lib/containers/agda.
