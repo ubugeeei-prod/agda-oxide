@@ -60,6 +60,7 @@ jobs:
           node-version: '24.22.2'
           package-manager-cache: false
       - name: Record LSP I/O benchmark
+        id: record_lsp
         env:
           AGX_BENCH_RUNNER: blacksmith-32vcpu-ubuntu-2404
           AGX_BENCH_SUITE: lsp
@@ -71,4 +72,13 @@ jobs:
           path: .tools/lsp_io_benchmarks/
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 30
+      - name: Retain incomplete LSP benchmark diagnostics
+        if: failure() && steps.record_lsp.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-lsp-io-${{ github.sha }}-${{ github.run_attempt }}
+          path: .tools/lsp_io_benchmarks/
+          include-hidden-files: true
+          if-no-files-found: warn
           retention-days: 30
