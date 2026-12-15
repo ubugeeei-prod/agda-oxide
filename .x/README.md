@@ -105,14 +105,14 @@ in the same worktree. Separate worktrees can run in parallel.
 
 ```sh
 ./x test
-./x test --status
 ./x test --wait
 ```
 
+Use `./x test --status` for a progress update. It returns 3 while work is
+in progress, so a script using `set -e` can stop before reaching `--wait`.
 Both observers default to the most recent background run in this worktree.
-Append the printed run ID to follow a specific run. The status command
-returns 3 while work is in progress. Once complete, both commands return
-the test exit code. Progress and final status stay in
+Append the printed run ID to follow a specific run. Once complete, both
+commands return the test exit code. Progress and final status stay in
 `.tools/test_runs/<ID>/`. A missing result after the worker exits is an
 error. Use `./x test --foreground` when the calling process needs the verdict
 directly. Windows, `test --full`, `test --no-cache`, `snap test` and `check`
@@ -180,9 +180,10 @@ behaviors, remain in `.tools/check_logs/`. Successful runs also print the log
 directory. `AGX_DEV_OUTPUT=compact` and `AGX_DEV_COLOR=never` set defaults;
 explicit flags take precedence.
 
-`--plan` prints exact argument vectors without executing commands. Tasks do not
-interpret command text through a shell. Child failures stop the task and retain
-their exit status. The native integration harness captures stdout and stderr
+`--plan` shows the planned commands without executing them. Tasks do not
+interpret command text through a shell. Foreground tasks propagate child
+failures. For background tests, `./x test --wait ID` returns the worker's
+exit code. The native integration harness captures stdout and stderr
 separately, bounds captured bytes and elapsed time, and reaps timed-out children.
 
 [Decisions](decisions/README.md) record rationale; implementation documentation stays

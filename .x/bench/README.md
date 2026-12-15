@@ -1216,11 +1216,12 @@ same paths and counts can go undetected.
 
 ## README snapshot
 
-After `./x check`, run `./x dashboard` to regenerate `dashboard.svg`. The command
-refuses a verification record whose implementation, test, or specification
-source hashes no longer match the checkout. The checked-in figure is dated;
-CI also renders a figure from each successful verification and retains it in
-the architecture-specific verification artifact.
+Run `./x check --full` to write `.tools/check_logs/verification.json`, then
+run `./x dashboard` to regenerate `dashboard.svg`. An incremental `./x check`
+leaves the report unchanged. The dashboard command rejects reports whose
+implementation, test, or specification hashes no longer match the checkout.
+The checked-in figure is dated. CI also renders a figure from each successful
+verification and retains it in the architecture-specific verification artifact.
 
 Verification reports count authored implementation modules with colocated tests
 and safe Agda specifications. They record line and branch coverage as
