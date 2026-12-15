@@ -3,6 +3,45 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let classes = Instances_class_sources_test.classes
 
 let register it =
+  it "should distinguish indexed families from constant product instances"
+    (fun () ->
+      let source choices =
+        {|
+open import Agda.Builtin.Sigma using (Σ)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data V (A : Set) : Nat → Set where
+  nil : V A zero
+record S (A : Set) : Set where
+  field code : Nat
+open S using (code)
+instance
+|}
+        ^ choices
+        ^ {|  pair : ∀ {A B : Set} → S (Σ A (λ _ → B))
+  pair .code = suc zero
+use : ∀ {A : Set} → ⦃ S A ⦄ → A → Nat
+use ⦃ s ⦄ _ = code s
+open import Agda.Builtin.Equality using (_≡_; refl)
+dependent : ∀ {A} (x : Σ Nat (V A)) → use x ≡ zero
+dependent x = refl
+constant : ∀ {A B} (x : Σ A (λ _ → B)) → use x ≡ suc zero
+constant x = refl
+|}
+      in
+      let single =
+        {|  single : ∀ {A} → S (Σ Nat (V A))
+  single .code = zero
+|}
+      in
+      accepts (source single);
+      rejects (source "") "No instance";
+      rejects
+        (source
+           (single
+          ^ {|  second : ∀ {A} → S (Σ Nat (V A))
+  second .code = suc zero
+|}))
+        "candidates single, second");
   it "should search once the expected type fixes the goal" (fun () ->
       accepts
         (classes

@@ -175,6 +175,62 @@ let pending_blockers e =
     ref (Some (blockers e))
   else ref None
 
+(* A candidate parameter introduced outside a family cannot depend on
+   the family's index. Reject only a direct escape through a relevant
+   final argument of a rigid datatype. An applied metavariable, a record
+   index admitting eta or a reducible family may still compare equal. *)
+let reject_escaping_index e level first before =
+  let st = e.Session.core in
+  let outer = function
+    | Term.EApp argument -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st argument) with
+        | Term.VRigid (v, []) -> v < level
+        | _ -> false)
+    | Term.EProj _ -> false
+  in
+  let rec relevant n = function
+    | Term.Pi (_, _, body) when n > 0 ->
+        Term.tick st;
+        relevant (n - 1) body
+    | Term.Pi (binder, Term.Def domain, Term.Sort (Term.Universe _)) -> (
+        (not (binder.irrelevant || binder.erased))
+        &&
+        match (Term.global st domain).definition with
+        | Term.Datatype { defined = true; record = false; _ } -> (
+            match (Term.global st domain).type_ with
+            | Term.Sort (Term.Universe _) -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  let check left right =
+    match (Eval.force st left, Eval.force st right) with
+    | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
+      when meta >= first && List.for_all outer args -> (
+        match Eval.force st (Eval.force_operand st last) with
+        | Term.VRigid (v, []) when v >= level -> (
+            match Session.datatype_of e id with
+            | Some { defined = true; _ }
+              when relevant (List.length rest) (Term.global st id).type_ ->
+                raise Term.Mismatch
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  let rec inspect equations =
+    if equations != before then
+      match equations with
+      | [] -> ()
+      | (q : Term.postponed) :: rest ->
+          Term.tick st;
+          if q.level > level && not q.guarded then (
+            check q.left q.right;
+            check q.right q.left);
+          inspect rest
+  in
+  if not (Eval.rewriting_active st) then inspect st.postponed
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
@@ -187,7 +243,10 @@ let check ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
         let term, result, instances =
           instantiate e ctx ~fresh:(raw_meta e ctx) candidate
         in
+        let before = e.core.postponed in
         Unify.equate e.core ctx.Context.level result goal;
+        if e.core.postponed != before then
+          reject_escaping_index e ctx.level first before;
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
