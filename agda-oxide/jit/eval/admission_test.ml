@@ -3,6 +3,7 @@ let describe, assert_eq, require = Test.(describe, assert_eq, require)
 module Admission = Eval_jit.Admission
 module R = Admission.Residual
 module S = R.Sample
+module Shared = S.Shared
 
 let estimate, select, select_bodies = Admission.(estimate, select, select_bodies)
 
@@ -203,6 +204,115 @@ let () =
       assert_eq ~expected:S.Undecided (review max_int 0 0);
       assert_eq ~expected:S.Undecided (review 1 max_int 0);
       assert_eq ~expected:S.Undecided (review max_int 0 (max_int - 1)));
+  it "should bound shared slots and reject invalid routes before use" (fun () ->
+      let create slots stride = Shared.create ~slots ~stride ~seed:0 in
+      List.iter
+        (fun slots -> assert_eq ~expected:None (create slots 1))
+        [ min_int; 0; Admission.max_sites + 1; max_int ];
+      assert_eq ~expected:None (create 3 3);
+      let t = Option.get (create 3 1) in
+      let bad slot =
+        match Shared.enter t ~first:true ~slot with
+        | exception Invalid_argument _ -> ()
+        | _ -> Test.fail "entered an absent slot"
+      in
+      bad (-1);
+      bad 3;
+      let k = Shared.enter t ~first:true ~slot:1 in
+      List.iter
+        (fun last ->
+          match Shared.finish k ~last with
+          | exception Invalid_argument _ -> ()
+          | () -> Test.fail "accepted an invalid end of the prefix")
+        [ 0; 3 ];
+      Shared.finish k ~last:2;
+      let p =
+        Option.get
+          (R.price ~width:1 ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0)
+      in
+      let r = Shared.review p t ~slot:1 in
+      assert_eq ~expected:(1, 1, 1) (r.reached, r.starts, r.credited));
+  it "should cancel an enclosing sample without letting a late stop hide work"
+    (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:1 ~saving_per_hit:1 ~extra_per_miss:0 ~setup:0)
+      in
+      let t = Option.get (Shared.create ~slots:4 ~stride:1 ~seed:0) in
+      let outer = Shared.enter t ~first:false ~slot:0 in
+      let inner = Shared.enter t ~first:false ~slot:1 in
+      Shared.finish inner ~last:1;
+      Shared.finish inner ~last:2;
+      Shared.finish outer ~last:0;
+      let late = Shared.enter t ~first:true ~slot:0 in
+      Shared.skip t ~first:false;
+      Shared.finish late ~last:0;
+      let counts slot =
+        let r = Shared.review p t ~slot in
+        (r.starts, r.reached, r.credited)
+      in
+      assert_eq ~expected:(2, 4, 0) (counts 0);
+      assert_eq ~expected:(2, 4, 1) (counts 1);
+      assert_eq ~expected:(2, 3, 0) (counts 2);
+      assert_eq ~expected:(2, 3, 0) (counts 3));
+  it "should follow independent clocks through early exits and partial phases"
+    (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:32 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:2)
+      in
+      let run slots stride seed length =
+        let t = Option.get (Shared.create ~slots ~stride ~seed) in
+        let separate =
+          Array.init slots (fun _ -> Option.get (S.create ~stride ~seed))
+        in
+        let first = Array.make slots true in
+        let check () =
+          Array.iteri
+            (fun slot stream ->
+              assert_eq ~expected:(S.review p stream) (Shared.review p t ~slot))
+            separate
+        in
+        check ();
+        for i = 0 to length - 1 do
+          let restart = i mod 19 = 0 || i mod 19 = 1 in
+          if restart then Array.fill first 0 slots true;
+          let slot = ((i * 13) + (i / 7)) mod slots in
+          let success = i mod 5 <> 2 in
+          let last =
+            if (not success) || i mod 3 = 1 then slots - 1
+            else if i mod 3 = 0 then slot
+            else slot + (i / 2 mod (slots - slot))
+          in
+          let due =
+            if (not success) && i mod 2 = 0 then (
+              Shared.skip t ~first:restart;
+              None)
+            else
+              let k = Shared.enter t ~first:(restart && i <> 0) ~slot in
+              if success then (
+                Shared.finish k ~last;
+                Shared.finish k ~last:(slots - 1));
+              Some (Shared.due k)
+          in
+          for j = 0 to last do
+            let k = S.enter separate.(j) ~first:first.(j) in
+            first.(j) <- false;
+            if j = slot then (
+              Option.iter
+                (fun actual -> assert_eq ~expected:(S.due k) actual)
+                due;
+              if success then S.credit separate.(j) k)
+          done;
+          if i < 24 || i mod 257 = 0 then check ()
+        done;
+        check ()
+      in
+      List.iter
+        (fun slots ->
+          List.iter (fun stride -> run slots stride (-7) 2051) [ 1; 2; 8; 32 ])
+        [ 1; 2; 3; 7; 8; 9; 31; Admission.max_sites ];
+      run 5 S.max_stride max_int 32771);
   it "should charge each restart before admitting an observation" (fun () ->
       let p =
         Option.get

@@ -157,5 +157,43 @@ module Residual : sig
         32 pairs, except for a census. On overflow, little evidence or
         disagreement, use the ordinary policy without a prior. [Try] only
         permits guarded local trials. *)
+
+    (** Multiple indexed alternatives at one dispatch. A single event reaches a
+        prefix of the slots and can credit at most one of them. *)
+    module Shared : sig
+      type t
+      type ticket : value & immediate & immediate & immediate & immediate
+
+      val create : slots:int -> stride:int -> seed:int -> t option
+      (** Prepare one worker-local group of [1 .. max_sites] slots. Keep the
+          assignment and ordering fixed throughout the recording. *)
+
+      val enter : t -> first:bool -> slot:int -> ticket
+      [@@zero_alloc]
+      (** Once per dispatch, use the zero-based slot selected by the caller's
+          index before running any recursive guard. Set [first] at each new
+          phase. A miss counts for every slot. *)
+
+      val skip : t -> first:bool -> unit
+      [@@zero_alloc]
+      (** Use instead of [enter] when the index rejects every alternative. Omit
+          work removed before reaching the group. *)
+
+      val due : ticket -> bool
+      [@@zero_alloc]
+      (** Uses the selected slot's own residual ordinal. *)
+
+      val finish : ticket -> last:int -> unit
+      [@@zero_alloc]
+      (** Call on every direct saving, even between probes. [last] is the last
+          zero-based slot reached, at least the selected slot. Use the last slot
+          of the group for a common population or the winning slot if success
+          cuts off all later rules. Duplicate and reentrant returns are ignored.
+          Fallback, failure and resumption earn nothing. *)
+
+      val review : policy -> t -> slot:int -> report
+      (** Same policy, lifecycle and projections as [Sample.review]. An
+          inspection pays setup for a slot only if it reached it. *)
+    end
   end
 end

@@ -187,3 +187,48 @@ module Residual where
     withhold cutoff z≤n _ = refl
     withhold zero (s≤s _) ()
     withhold (suc cutoff) (s≤s p) loss = withhold cutoff p loss
+
+    -- Each element is the inclusive last reached slot. The same
+    -- subtraction counts visits and nonempty phases, using phase maxima.
+    module Shared where
+      entries : List Nat → Nat
+      entries [] = zero
+      entries (_ ∷ xs) = suc (entries xs)
+
+      omitted reached : Nat → List Nat → Nat
+      omitted i [] = zero
+      omitted i (x ∷ xs) with beats i x
+      ... | true = suc (omitted i xs)
+      ... | false = omitted i xs
+
+      reached i [] = zero
+      reached i (x ∷ xs) with beats i x
+      ... | true = reached i xs
+      ... | false = suc (reached i xs)
+
+      shift : ∀ x y → suc (x + y) ≡ x + suc y
+      shift zero y = refl
+      shift (suc x) y rewrite shift x y = refl
+
+      split : ∀ i xs → entries xs ≡ omitted i xs + reached i xs
+      split i [] = refl
+      split i (x ∷ xs) with beats i x
+      ... | true rewrite split i xs = refl
+      ... | false rewrite split i xs = shift (omitted i xs) (reached i xs)
+
+      cancel : ∀ x y → (x + y) - x ≡ y
+      cancel zero y = refl
+      cancel (suc x) y = cancel x y
+
+      recover : ∀ i xs → entries xs - omitted i xs ≡ reached i xs
+      recover i xs rewrite split i xs = cancel (omitted i xs) (reached i xs)
+
+      -- Extending a phase leaves a slot unvisited exactly when both
+      -- the earlier maximum and the new dispatch fall short.
+      absent : ∀ i x y → beats i (larger x y) ≡ both (beats i x) (beats i y)
+      absent zero x y = refl
+      absent (suc i) zero y = refl
+      absent (suc i) (suc x) zero with beats i x
+      ... | false = refl
+      ... | true = refl
+      absent (suc i) (suc x) (suc y) = absent i x y
