@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Internal decidability tests](history/2026_12_15_internal_tests/README.md) verifies 1 more modules.
+
 [Wrapped function inputs](../decisions/1440_wrapped_input.md) compares operand scheduling on usage inversion.
 
 [Transport in the reduced James construction](history/2026_12_15_nested_transport/README.md) brings Cubical to 817 modules.
