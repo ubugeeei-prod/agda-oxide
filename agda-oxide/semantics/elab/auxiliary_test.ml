@@ -27,6 +27,52 @@ f : B → |}
       rejects ~bare:true (source "R" "x x" "eq") "A is not a function type";
       rejects ~bare:true (source "S" "x (A.defn x)" "eq") "A !=< B";
       rejects ~bare:true (source "B" "x x" "yes") "unsolved metavariable");
+  it "should retain hidden arguments of a function scrutinee" (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+id : {A : Set} → A → A
+id x = x
+select : Bool → Nat → Nat
+select true n = n
+select false n = suc n
+use : Nat
+use with id
+... | f = select (f true) (f zero)
+value : use ≡ zero
+value = refl
+merge : Nat → Maybe Nat
+merge n = just n
+verify : (n : Nat) → {z : Nat} → merge n ≡ just z → Nat
+verify _ = λ { refl → zero }
+check : Nat → Nat
+check n with merge n | verify n
+... | just z | proof = proof refl
+|}
+      in
+      accepts ~bare:true (source ^ "... | nothing | proof = zero\n");
+      rejects ~bare:true source "incomplete pattern matching");
+  it "should infer a hidden argument of a data-valued scrutinee" (fun () ->
+      accepts ~bare:true
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Marker : Set where
+  constructor mark
+scrutinee : {marker : Marker} → Bool
+scrutinee = true
+test : Bool
+test with scrutinee
+... | true = true
+... | false = false
+check : test ≡ true
+check = refl
+|});
   it "should settle hidden indices before abstracting a dependent scrutinee"
     (fun () ->
       let source branch =

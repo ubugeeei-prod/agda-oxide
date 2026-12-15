@@ -115,6 +115,30 @@ let rewrite e p ctx (equation : Parse.expr) (rhs : Session.rhs) =
         ("rewrite needs a proof of an equation, but this has type "
        ^ Session.show e ctx other)
 
+let infer_with_expression e ctx expr =
+  let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
+  let core = e.Session.core in
+  let rec returns_datatype level = function
+    | Core.VPi (binder, _, closure) when binder.Core.visibility <> Core.Explicit
+      ->
+        Core.tick core;
+        returns_datatype (level + 1)
+          (Core.force core
+             (Core.instantiate core closure (Core.VRigid (level, []))))
+    | Core.VDef (id, _) -> Option.is_some (Session.datatype_of e id)
+    | _ -> false
+  in
+  match Core.force core type_ with
+  | Core.VPi (binder, _, _) as hidden
+    when binder.Core.visibility <> Core.Explicit ->
+      (* Agda's inferExprForWith inserts hidden arguments only for an
+         eventual data or record result. A branch can use a function
+         scrutinee at several different hidden arguments. *)
+      if returns_datatype ctx.Context.level hidden then
+        Heads.insert_implicit e ctx term hidden
+      else (term, type_)
+  | reduced -> (term, reduced)
+
 let with_item e ctx ~prefix (with_ : Parse.with_expr) =
   let visibility, irrelevant, expr = Patterns.with_argument with_.expression in
   if
@@ -124,10 +148,7 @@ let with_item e ctx ~prefix (with_ : Parse.with_expr) =
     Session.unsupported e expr.first
       "a hidden or irrelevant with-equation or inversion";
   let term, type_ =
-    let infer () =
-      let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
-      Heads.insert_implicit e ctx term type_
-    in
+    let infer () = infer_with_expression e ctx expr in
     if not irrelevant then infer ()
     else
       let outer = e.Session.erasing in
