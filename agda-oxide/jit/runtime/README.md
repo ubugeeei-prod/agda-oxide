@@ -247,8 +247,9 @@ ag2o build --nat -o walk sample.agda
 Both print 0, 10 and 4950. Each input gets a fresh arena of 1 MiB.
 Choose another power of two from 16 bytes to 1 GiB with
 `--arena-bytes N`. The source cannot request memory. A run that needs
-more stops with status 3 and prints nothing. A field must be a natural,
-a Boolean or another data value. A fold over a list spine, such as
+more stops with status 3 and prints nothing. If an earlier operation
+overflows, both backends report the overflow first. A field must be a
+natural, a Boolean or another data value. A fold over a list spine, such as
 `sum (x ∷ xs) = x + sum xs`, is not compiled yet.
 [Design](../../../.x/decisions/1338_native_inductive_data.md) · [Measurements](../../../.x/bench/history/2026_12_14_list_arena/README.md)
 

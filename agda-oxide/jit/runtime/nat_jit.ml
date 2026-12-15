@@ -284,8 +284,8 @@ let emit ~check_input ~arena finish plan =
       guard (compare Cranelift.Unsigned_less limit n);
       n
     in
-    (* Both arms of a split run branch-free. An arm allocates, stores and
-       advances the top only while its path is selected. *)
+    (* Both arms of a split run branch-free. Only a selected path can
+       allocate, and its first failure determines the returned status. *)
     let rec run active body =
       Array.iter (step active) body.steps;
       get body.output
@@ -296,7 +296,11 @@ let emit ~check_input ~arena finish plan =
           let after = binary Cranelift.Add cell (literal (8 * words)) in
           let over = compare Cranelift.Unsigned_less (literal arena) after in
           let hit = binary Cranelift.And active over in
-          memory := binary Cranelift.Or !memory hit;
+          let first_failure =
+            binary Cranelift.And hit
+              (binary Cranelift.Xor !failed (literal (-1)))
+          in
+          memory := binary Cranelift.Or !memory first_failure;
           guard hit;
           let condition =
             binary Cranelift.And active (binary Cranelift.Xor over one)
@@ -489,8 +493,10 @@ let emit ~check_input ~arena finish plan =
                   Cranelift.binary header Cranelift.And active repeats
                 else repeats
               in
+              (* Allocation must see a failure from the loop's setup. *)
+              let incoming = if plan.heap then invalid else zero in
               let _, overflow, next, get =
-                compile ~active:running header zero successor
+                compile ~active:running header incoming successor
               in
               let repeat =
                 select
@@ -507,12 +513,13 @@ let emit ~check_input ~arena finish plan =
               in
               (result, failed, repeat, next)
           | _ ->
+              let incoming =
+                if guarded && not plan.heap then zero else invalid
+              in
               let result, failed, next, _ =
                 compile
                   ?active:(if guarded then Some active else None)
-                  header
-                  (if guarded then zero else invalid)
-                  body
+                  header incoming body
               in
               let failed =
                 if guarded then
