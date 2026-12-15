@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval unification modules](history/2026_12_15_unify_interval/README.md) preserve the native test output, fuel and measured allocation for three interval operations.
+
 [Editor viewport split](history/2026_12_15_editor_viewport/README.md) compares eight pairs of Chromium runs with identical final documents. Median typing and scrolling moved by at most 0.10 ms, and scroll p95 increased by 0.35 ms.
 
 [Splitting the lexer](history/2026_12_15_lex_modules/README.md) retained the cursor improvement across 2,823 files. Allocation matched throughout, and combined scan and parse time changed by −1.43% to +0.08%.

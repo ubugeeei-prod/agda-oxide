@@ -33,7 +33,7 @@
 (library
  (name unify)
  (public_name agx-semantics.unify)
- (modules unify)
+ (modules unify unify_interval)
  (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
