@@ -1,4 +1,4 @@
-# 2134. Preserve erasure when inferring constructor and record parameters
+# 2116. Preserve erasure when inferring constructor and record parameters
 
 Agda Core's `Syntax.Strengthening` first stopped at `TVar`. Its omitted
 constructor parameter was checked at run time even though the supplied

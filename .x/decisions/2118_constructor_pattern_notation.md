@@ -1,4 +1,4 @@
-# 2144. Resolve constructor notation in patterns
+# 2118. Resolve constructor notation in patterns
 
 Agda Core's `Reduce` declares `syntax EnvCons e x v = e , x ↦ v`.
 The pattern grammar admitted constructor operators and pattern

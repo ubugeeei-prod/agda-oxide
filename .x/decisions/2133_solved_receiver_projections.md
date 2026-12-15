@@ -1,4 +1,4 @@
-# 2148. Read a projected field together with its solved receiver
+# 2133. Read a projected field together with its solved receiver
 
 Rechecking the generalized type of `InjectivityDep` in Agda Core's
 `Rules.Unification` exposed a projection on an instance constructor.

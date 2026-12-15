@@ -1,4 +1,4 @@
-# 2146. Check pattern lambda instances in their enclosing declaration
+# 2128. Check pattern lambda instances in their enclosing declaration
 
 Agda Core `Checkers.Converter` first stopped at an equality continuation
 with `return` in its branch. The enclosing application still had to

@@ -1,4 +1,4 @@
-# 2147. Preserve overload and quantity information for partial constructors
+# 2131. Preserve overload and quantity information for partial constructors
 
 Agda Core `Checkers.TypeCheck` uses `(_,_) t` under a map. Checking
 the parenthesized name independently lost the arguments and expected

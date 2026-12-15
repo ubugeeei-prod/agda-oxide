@@ -1,4 +1,4 @@
-# 2145. Bind generalized parameters in separate datatype definitions
+# 2124. Bind generalized parameters in separate datatype definitions
 
 Agda Core's `Rules.Typing` first stopped at the definition of
 `TyTerm`. The definition explicitly binds a hidden scope parameter
