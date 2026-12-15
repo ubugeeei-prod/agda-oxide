@@ -176,6 +176,16 @@ let patterns_and_imports () =
          yes)\n"
       in
       Test.assert_eq ~expected:(Ok []) (check select);
+      let repeated =
+        "open import Agda.Builtin.Bool public using (Bool) public\n"
+      in
+      Test.assert_eq ~expected:(Ok []) (check repeated);
+      Test.assert_eq
+        ~expected:
+          (Error
+             "unsupported: --warning=error, as agx does not decide the warning \
+              UselessPublic")
+        (check (repeated ^ "import Agda.Builtin.Nat public\n"));
       Test.assert_eq ~expected:(Ok [])
         (check
            "private module Hidden where\n\

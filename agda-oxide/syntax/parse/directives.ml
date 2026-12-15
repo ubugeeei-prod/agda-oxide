@@ -43,7 +43,7 @@ let directive cursor : Concrete.directive =
   let using = ref None in
   let hiding = ref [] in
   let renaming = ref [] in
-  let public_keyword = ref None in
+  let public_keywords = ref [] in
   let running = ref true in
   while !running do
     if Cursor.accept_keyword cursor "using" then
@@ -53,14 +53,17 @@ let directive cursor : Concrete.directive =
       hiding := !hiding @ parenthesized cursor import_item
     else if Cursor.accept_keyword cursor "renaming" then
       renaming := !renaming @ parenthesized cursor rename
-    else if Cursor.keyword cursor "public" then (
+    else if Cursor.keyword cursor "public" then
       let token = Cursor.take cursor in
-      if !public_keyword = None then public_keyword := Some token)
+      public_keywords := token :: !public_keywords
     else running := false
   done;
   {
     using = !using;
     hiding = !hiding;
     renaming = !renaming;
-    public_keyword = !public_keyword;
+    public_keywords =
+      (match !public_keywords with
+      | ([] | [ _ ]) as tokens -> tokens
+      | tokens -> List.rev tokens);
   }

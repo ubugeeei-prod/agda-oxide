@@ -343,7 +343,7 @@ and declaration e ~where (d : Parse.declaration) =
                   Session.warn e public_token OpenImportPrivate
                     "`private' does not have any effect on `open public' so \
                      better place this statement outside of the private block")
-                directive.public_keyword)
+                (List.nth_opt directive.public_keywords 0))
             inner;
           if where.block = `Anonymous || not (privatizes inner) then
             Session.warn e token UselessPrivate

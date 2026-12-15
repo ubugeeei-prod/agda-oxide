@@ -198,7 +198,7 @@ let directive output depth (value : Parse.directive) =
         rename.fixity;
       token_ref output (depth + 1) "to" rename.to_)
     value.renaming;
-  if Option.is_some value.public_keyword then row output depth "public"
+  if value.public_keywords <> [] then row output depth "public"
 
 let rec markup output depth role (value : Parse.markup) =
   let node kind =

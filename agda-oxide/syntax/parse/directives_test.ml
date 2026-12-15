@@ -29,7 +29,7 @@ let () =
            | None -> []);
            clause "hiding" item directive.hiding;
            clause "renaming" rename directive.renaming;
-           Option.to_list (Option.map spelling directive.public_keyword);
+           List.map spelling directive.public_keywords;
            [ Printf.sprintf "rest %d" (cursor.count - cursor.position) ];
          ])
   in
@@ -48,7 +48,8 @@ let () =
   it "should join the directives of one kind in order" (fun () ->
       equal_string ~expected:"using (a; c) hiding (b; d) rest 0"
         (directive "using (a) hiding (b) using (c) hiding (d)");
-      equal_string ~expected:"renaming (a to b; module M to N) public rest 0"
+      equal_string
+        ~expected:"renaming (a to b; module M to N) public public rest 0"
         (directive "renaming (a to b; module M to N) public public"));
   it "should retain the associativity and fractional precedence of a rename"
     (fun () ->

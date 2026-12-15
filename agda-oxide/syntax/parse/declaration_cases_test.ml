@@ -211,7 +211,7 @@ let register it =
             (List.length (Option.value directive.using ~default:[]));
           equal_int ~expected:1 (List.length directive.hiding);
           equal_int ~expected:1 (List.length directive.renaming);
-          require (Option.is_some directive.public_keyword) "public was dropped"
+          require (directive.public_keywords <> []) "public was dropped"
       | _ -> fail "import directives were not parsed");
   it "should parse records and fixities" (fun () ->
       let file =

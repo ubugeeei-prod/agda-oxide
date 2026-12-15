@@ -260,7 +260,7 @@ and directive = {
   using : item list option;
   hiding : item list;
   renaming : rename list;
-  public_keyword : int option;
+  public_keywords : int list;
 }
 
 and item = { module_ : bool; name : int }

@@ -286,8 +286,8 @@ let checked_positions tokens declarations =
             Option.iter
               (fun token -> if Lex.kind tokens token = Name then mark token)
               alias;
-            if exports then Option.iter mark directive.public_keyword
-        | Open _ when exports -> Option.iter mark directive.public_keyword
+            if exports then List.iter mark directive.public_keywords
+        | Open _ when exports -> List.iter mark directive.public_keywords
         | _ -> ());
         if
           List.for_all

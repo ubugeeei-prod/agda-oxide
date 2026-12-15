@@ -84,7 +84,7 @@ let module_alias e ctx token ~opened ~name ~params ~(target : Parse.expr)
       if not e.private_ then
         e.exports <- Scope.add_module e.exports path applied;
       if opened then
-        let public = Option.is_some directive.public_keyword in
+        let public = directive.public_keywords <> [] in
         let selected = Imports.apply_directive e token applied directive in
         if params = [] && arguments = [] && public && ctx.level > 0 then
           Imports.reexport e token ~from:applied selected
@@ -95,7 +95,7 @@ let module_alias e ctx token ~opened ~name ~params ~(target : Parse.expr)
 
 let import (e : Session.state) (ctx : Session.ctx) token ~import_start ~opened
     ~name ~arguments ~alias ~(directive : Parse.directive) =
-  let public = Option.is_some directive.public_keyword in
+  let public = directive.public_keywords <> [] in
   let module_name = Parse.name_text e.tokens name in
   let loaded = e.hooks.load e token ~warning_token:import_start module_name in
   Session.note_module_name e ~first:name.first ~last:name.last module_name;
@@ -145,7 +145,7 @@ let import (e : Session.state) (ctx : Session.ctx) token ~import_start ~opened
 let open_module e ctx token ~name ~arguments ~(directive : Parse.directive) =
   match Session.opened_module e name with
   | Some contents ->
-      let public = Option.is_some directive.public_keyword in
+      let public = directive.public_keywords <> [] in
       let opened =
         apply_module e ctx token contents
           (Imports.apply_directive e token contents directive)
