@@ -52,6 +52,18 @@ record Pack : %s where
       rejects ~options:"{-# OPTIONS --two-level #-}\n"
         (source "P.Setω" "P.SSet level")
         reason);
+  it "should check only erased field types at compile time without K" (fun () ->
+      let options = "{-# OPTIONS --erasure --without-K #-}\n" in
+      let header =
+        "record R (@0 A : Set) : Set where\n  constructor mk\n  field\n"
+      in
+      let erased = header ^ "    @0 fieldA : A\n" in
+      let get = "get : {A : Set} → R A → A\nget = R.fieldA\n" in
+      accepts ~options (erased ^ "@0 " ^ get);
+      rejects ~options (erased ^ get) "[DefinitionIsErased]";
+      rejects ~options (header ^ "    fieldA : A\n") "[VariableIsErased]";
+      rejects ~options (erased ^ "    second : A\n") "[VariableIsErased]";
+      rejects ~options (header ^ "    @0 fieldA : Set\n") "a field does not fit");
   it "should use an erased level in the record sort only at compile time"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

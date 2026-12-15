@@ -225,7 +225,8 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                             match
                               Generalization.signature ~sorts:true
                                 ~compile_time:
-                                  (not (Options.without_k e.options))
+                                  (Option.is_some erasure
+                                  || not (Options.without_k e.options))
                                 e !fielded type_
                             with
                             | term, sort, 0 -> (term, sort)
