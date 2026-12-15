@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflection contexts](history/2026_12_16_reflection_contexts/README.md) checks three standard-library-meta tactic modules and their dependencies.
+
 [Reindexed relations](history/2026_12_16_reindexed_relations/README.md) checks four TypeTopology roots and retains generalized argument counts.
 
 [Record pragmas](history/2026_12_16_record_pragmas/README.md) checks imported projection notation and exact splits with inline constructors.
