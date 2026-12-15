@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Wide natural operands](history/2026_12_16_cubical_roots/README.md) let Cubical check all 87 root definitions within the default limits. The 85-definition control retired 0.05% more instructions.
+
 [Thirteen additional checks](history/2026_12_16_class_and_reflection_checks/README.md) complete stdlib-classes and cover agda-unimath reflection and TypeTopology dyadics.
 
 [Indexed family trials](history/2026_12_16_instance_indices/README.md) distinguish the two Semigroup candidates in Class.Null. User CPU time on Test.Measurable rose 3.12%.
