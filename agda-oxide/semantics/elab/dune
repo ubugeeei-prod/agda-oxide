@@ -846,7 +846,14 @@
 
 (test
  (name expression_test)
- (modules expression_test)
+ (modules
+  expression_test
+  expression_dependent_argument_test
+  expression_path_and_relation_test
+  expression_erasure_and_conversion_test
+  expression_binders_and_do_test
+  expression_record_and_instance_test
+  expression_projection_and_notation_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

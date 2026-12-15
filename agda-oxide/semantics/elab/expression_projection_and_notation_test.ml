@@ -1,0 +1,303 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should reject synthesis through an unsupplied instance parameter"
+    (fun () ->
+      rejects
+        {|
+record Item {{index : ℕ}} : Set where
+  field proof : index ≡ zero
+
+bad = record { proof = refl }
+|}
+        "inferring an instance or irrelevant record parameter");
+  it "should let a use fix the type of a lambda with clauses" (fun () ->
+      (* As [step] in the ring solver's [⊠-cons-hom]: a where definition
+         without a signature waits until the parent clause uses it. Pinned
+         Agda 2.8.0 accepts the module. *)
+      accepts
+        {|
+app : (ℕ → ℕ) → ℕ → ℕ
+app f n = f n
+
+g : ℕ → ℕ
+g n = app step n
+  where
+  step = λ { zero → zero ; (suc m) → m }
+|});
+  it "should let an enclosing use determine a split after an accumulator"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(element = "Pair") ?(result = "run xs") clause =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+fold : ∀ {A B : Set} → (B → A → B) → B → List A → B
+fold f z [] = z
+fold f z (x ∷ xs) = fold f (f z x) xs
+
+Pair : Set
+Pair = Σ Nat (λ _ → Bool)
+
+compute : List %s → Nat
+compute xs = %s
+  where run = fold (λ { %s }) zero
+|}
+          element result clause
+      in
+      let good = "n (d , _) → d" in
+      let reject text = rejects ~bare:true ~options text in
+      accepts ~bare:true ~options
+        (source good
+       ^ {|proof : compute ((suc zero , true) ∷ []) ≡ suc zero
+proof = refl
+|});
+      accepts ~bare:true ~options (source "_ (d , _) → d");
+      reject (source "n (d , p) → p") "Bool !=< Nat";
+      reject (source "n (zero , _) → n") "incomplete pattern matching";
+      reject (source ~element:"Nat" good) "incomplete pattern matching";
+      reject (source "n (d , _) → _") "unsolved metavariable";
+      reject (source ~result:"zero" good) "cannot match on a value");
+  it "should wait for the domain of a mixfix constructor pattern" (fun () ->
+      let program body =
+        {|
+data Other : Set where
+  [_] : ℕ → Other
+data Wrapped : Set where
+  [_] : ℕ → Wrapped
+postulate
+  D : Set → Set
+  d : D ℕ
+  map : {A B : Set} → (A → B) → (B → A) → D A → D B
+  _$_ : {A : Set} {B : A → Set} → ((x : A) → B x) → ((x : A) → B x)
+answer : D Wrapped
+answer = map [_] (λ where [ p ] → |}
+        ^ body ^ ") $ d\n"
+      in
+      accepts (program "p");
+      rejects (program "Set") "Set₁ !=<");
+  it "should refuse to infer the type of pattern syntax and hidden arguments"
+    (fun () ->
+      (* Checked against an unknown type, the lambda waits for a use that
+         never comes. Pinned Agda 2.8.0 reports UnsolvedConstraints. *)
+      rejects "f = λ { zero → zero ; (suc n) → n }\n" "unsolved constraint";
+      rejects "f = λ ()\n" "a pattern-matching lambda needs an expected type";
+      rejects "f = {zero}\n" "a hidden argument is not expected here";
+      rejects "f = {{zero}}\n" "a hidden argument is not expected here";
+      rejects "f = .zero\n" "this pattern syntax is not an expression";
+      rejects "f = ...\n" "this pattern syntax is not an expression");
+  it "should require the module that a record expression opens" (fun () ->
+      rejects "record R : Set where\n  field x : ℕ\nr : R\nr = record { M }\n"
+        "no module M in scope");
+  (* Pinned Agda 2.8.0 checks or rejects each of the following modules as
+     agx does. *)
+  it "should check a projected family after a later argument determines it"
+    (fun () ->
+      let program family =
+        {|
+open import Agda.Builtin.Sigma
+postulate
+  use : {B : ℕ → Set} → (Σ ℕ B → ℕ) → (C : ℕ → Set) → C ≡ B → ℕ
+test : ℕ
+test = use (λ e → e .snd .fst) |}
+        ^ family ^ " refl\n"
+      in
+      accepts (program "(λ n → Σ ℕ (λ _ → Bool))");
+      rejects (program "(λ n → Bool)") "!=<");
+  it "should project from the supplied record through an instance opening"
+    (fun () ->
+      let fields =
+        {|
+record C (A : Set) : Set where
+  field a : A
+record R (A : Set) {{c : C A}} : Set where
+  field f : A → A
+open R {{...}}
+record S : Set where
+  field f : ℕ → ℕ
+open S
+|}
+      in
+      accepts
+        (fields
+       ^ {|
+read : (c : C ℕ) → R ℕ {{c}} → ℕ
+read c r = f r 3
+named : (c : C ℕ) → R ℕ {{c}} → ℕ
+named c r = f {{c = c}} r 3
+postfix : (c : C ℕ) → R ℕ {{c}} → ℕ
+postfix c r = r .f 3
+postulate t : C ℕ
+computed : postfix t (record { f = λ n → n }) ≡ 3
+computed = refl
+|}
+        );
+      rejects
+        (fields
+       ^ "bad : (c d : C ℕ) → R ℕ {{c}} → ℕ\nbad c d r = f {ℕ} {{d}} r 3\n")
+        "d !=< c";
+      rejects
+        (fields
+       ^ "bad : (c : C ℕ) → R ℕ {{c}} → ℕ\nbad c r = f {{c}} {{r}} r 3\n")
+        "[InvalidProjectionParameter]";
+      rejects (fields ^ "bad : ℕ\nbad = f 3\n") "not a record type");
+  it "should let the record type choose an overloaded postfix projection"
+    (fun () ->
+      accepts
+        {|
+record A : Set where
+  field π : ℕ
+record B : Set where
+  field π : Bool
+open A
+open B
+
+f : A → ℕ
+f r = r .π
+
+g : B → Bool
+g r = r .π
+|});
+  it "should wait for a later use to fix an overloaded postfix receiver"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero)
+record Count : Set where
+  constructor count
+  field key : Nat
+record Flag : Set where
+  constructor flag
+  field key : Bool
+open Count using (key)
+open Flag using (key)
+record NoKey : Set where
+  field value : Nat
+data Tag : Set where
+  pack : Count → Tag
+  mark : Flag → Tag
+  absent : NoKey → Tag
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|
+data Witness : Tag → Set where
+  first : ∀ {x} → x .key ≡ zero → Witness (pack x)
+  second : ∀ {x} → x .key ≡ true → Witness (mark x)
+
+first-witness : Witness (pack (count zero))
+first-witness = first refl
+
+second-witness : Witness (mark (flag true))
+second-witness = second refl
+|}
+        );
+      rejects ~bare:true
+        (source
+       ^ "data Broken : Set where\n  missing : ∀ {x} → x .key ≡ zero → Broken\n"
+        )
+        "the type of its principal argument is not yet known";
+      let witness tag argument =
+        source ^ "data Broken : Tag → Set where\n  missing : ∀ {x} → x .key ≡ "
+        ^ argument ^ " → Broken (" ^ tag ^ " x)\n"
+      in
+      rejects ~bare:true (witness "absent" "zero") "no matching candidate found";
+      rejects ~bare:true (witness "pack" "true") "Nat !=< Bool");
+  it "should check a lambda only against a function type" (fun () ->
+      rejects "f : ℕ\nf = λ x → x\n" "a lambda cannot have the type");
+  it "should check sections against the function types they stand for"
+    (fun () ->
+      accepts
+        {|
+if_then_else_ : {A : Set} → Bool → A → A → A
+if true then x else y = x
+if false then x else y = y
+
+f : ℕ → ℕ → ℕ
+f = if true then_else_
+
+g : Bool → ℕ
+g = if_then 1 else 2
+
+h : ℕ → ℕ
+h = _+ 3
+
+k : ℕ → ℕ
+k = 2 *_
+
+apply : (ℕ → ℕ → ℕ) → ℕ
+apply op = op 1 2
+
+t : h 1 ≡ 4
+t = refl
+
+u : apply _*_ ≡ 2
+u = refl
+|};
+      (* A section is no polymorphic function. *)
+      rejects {|
+g : ({A : Set} → A → A) → ℕ
+g h = h 1
+
+t : ℕ
+t = g (_+ 0)
+|}
+        "!=<");
+  it "should desugar do statements without a binding to _>>_" (fun () ->
+      accepts
+        {|
+record M (F : Set → Set) : Set₁ where
+  field
+    _>>=_ : {A B : Set} → F A → (A → F B) → F B
+    _>>_ : {A B : Set} → F A → F B → F B
+open M {{...}}
+
+record Id (A : Set) : Set where
+  constructor box
+  field unbox : A
+
+instance
+  mId : M Id
+  mId = record { _>>=_ = λ x f → f (Id.unbox x) ; _>>_ = λ _ y → y }
+
+prog : Id ℕ
+prog = do
+  box 1
+  x ← box 2
+  box x
+
+t : Id.unbox prog ≡ 2
+t = refl
+|});
+  it "should infer do blocks and check them under implicit binders" (fun () ->
+      (* A do block that heads an application or an operator is inferred,
+         and an implicit binder of the expected type is introduced first.
+         Pinned Agda 2.8.0 accepts this module. *)
+      accepts
+        {|data Maybe (A : Set) : Set where
+  nothing : Maybe A
+  just : A → Maybe A
+_>>=_ : {A B : Set} → Maybe A → (A → Maybe B) → Maybe B
+nothing >>= _ = nothing
+just x >>= f = f x
+t1 : {A : Set} → Maybe ℕ
+t1 = do
+  x ← just 1
+  just (suc x)
+t2 : ℕ
+t2 = (do
+  let f = suc
+  f) 1
+t3 : Maybe ℕ
+t3 = ((do
+  x ← just 1
+  just x) >>= λ y → just y)
+|})
