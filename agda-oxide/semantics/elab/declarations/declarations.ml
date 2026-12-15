@@ -109,16 +109,10 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
         ~body:(fun over ~prepare qualifier list ->
           (* A later record method can determine an earlier method's type. *)
           let mark = Term.meta_count e.core in
-          let defer = e.defer_local_types in
-          e.defer_local_types <- true;
-          Fun.protect
-            ~finally:(fun () -> e.defer_local_types <- defer)
-            (fun () ->
-              enclosed e ~outer:ctx.level ~qualifier ~prepare over list
-                (fun _ contents ->
-                  e.defer_local_types <- defer;
-                  Metas.finish_declaration ~defer e mark;
-                  contents)))
+          enclosed e ~outer:ctx.level ~qualifier ~prepare over list
+            (fun _ contents ->
+              Metas.finish_declaration ~defer:e.defer_local_types e mark;
+              contents))
         ~between:(fun fielded list ->
           let private_ = e.private_ and pending = e.pending in
           let hold = e.positivity_hold in

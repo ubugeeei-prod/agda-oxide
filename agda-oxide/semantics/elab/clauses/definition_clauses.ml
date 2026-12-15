@@ -88,7 +88,9 @@ let end_group (e : Session.state) =
     Metas.finish_declaration e mark)
 
 let[@zero_alloc strict] declaration_deferral e ~defer_metas =
-  if defer_metas || e.Session.defer_local_types then Some true else None
+  if defer_metas || e.Session.defer_local_types || Option.is_some e.field_record
+  then Some true
+  else None
 
 type overlap = More_patterns | Specialized | Disjoint
 
