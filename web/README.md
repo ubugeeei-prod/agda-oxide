@@ -27,7 +27,8 @@ deeper back to them through the right number of parent directories. The
 tutorial imports the playground's checker and editor as `@ag2o/playground/…`.
 Dune must not read the apps' `dune` files again through pnpm's links, so
 each app's `dune` file excludes `node_modules`.
-[Split record](../.x/decisions/1368_site_apps.md)
+[Split record](../.x/decisions/1368_site_apps.md) ·
+[Workspace path record](../.x/decisions/1487_web_workspace.md)
 
 The Japanese [Agda tutorial](https://ag2o.dev/tutorial/) puts four editing
 exercises beside a Monaco editor connected to the playground's Wasm worker.
@@ -51,7 +52,7 @@ source to `docs/<path>index.html`: a title, a description and one
 `<article>`. The build then frames it with the frontispiece and its contents,
 a folio number, "On this page" and the previous and next links. The
 development server rebuilds the sources when a Markdown file changes; after a
-change to the Agda libraries, `dune build @apps/docs/runtest` reports the stale
+change to the Agda libraries, `dune build @web/docs/runtest` reports the stale
 generator and `dune promote` updates it. The single page's old anchors, such
 as `docs/#tools`, lead to their pages.
 [Documentation pages record](../.x/decisions/1357_documentation_pages.md) ·
@@ -277,19 +278,19 @@ in every app, `build` in dependency order so `site` assembles last, and
 
 ```sh
 opam install --switch=. --yes 'wasm_of_ocaml-compiler.6.4.1+ox'
-opam exec --switch=. -- dune build --profile wasm apps/playground/agx_worker.bc.wasm.js
-pnpm --dir apps install --frozen-lockfile
-pnpm --dir apps check
-pnpm --dir apps unit
-pnpm --dir apps build
-pnpm --dir apps exec playwright install chromium webkit
-pnpm --dir apps test
+opam exec --switch=. -- dune build --profile wasm web/playground/agx_worker.bc.wasm.js
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web check
+pnpm --dir web unit
+pnpm --dir web build
+pnpm --dir web exec playwright install chromium webkit
+pnpm --dir web test
 ```
 
-`pnpm --dir apps/docs dev` serves one app; links to the other apps work only
+`pnpm --dir web/docs dev` serves one app; links to the other apps work only
 in the assembled site.
 
-The deployable directory is `apps/site/dist/`. Serve it over HTTP and
+The deployable directory is `web/site/dist/`. Serve it over HTTP and
 keep the JavaScript loader beside its generated Wasm assets in
 `playground/backend/`. The browser tests serve the build under
 `/agda-oxide/`. [The landing test](site/landing_test.js) checks the heading, the

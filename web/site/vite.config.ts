@@ -51,7 +51,7 @@ export default defineConfig({
         for (const app of apps) {
           const built = fileURLToPath(new URL(`../${app}/dist/`, import.meta.url));
           if (!existsSync(join(built, "index.html"))) {
-            throw new Error(`Build apps/${app} before assembling the site`);
+            throw new Error(`Build web/${app} before assembling the site`);
           }
           cpSync(built, join(dir, app), { recursive: true });
         }

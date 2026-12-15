@@ -31,5 +31,5 @@ design.
 The browser tests run in Chromium, through EditContext, and in WebKit,
 through the textarea fallback (the `editor` and `editor-webkit` projects).
 
-`dune build @apps/editor/runtest` rebuilds the core and fails when
+`dune build @web/editor/runtest` rebuilds the core and fails when
 the committed copy is stale.

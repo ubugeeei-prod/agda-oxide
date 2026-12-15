@@ -454,12 +454,12 @@ module T (let open F using (value)) where
           with_specifications (fun _ ->
               List.iter
                 (fun path -> Unix.mkdir path 0o700)
-                [ "lib"; "apps"; ".x/fixtures"; ".x/fixtures/git" ];
+                [ "lib"; "web"; ".x/fixtures"; ".x/fixtures/git" ];
               List.iter
                 (fun path -> Out_channel.with_open_bin path ignore)
                 [
                   ".x/x.mli";
-                  "apps/worker.ml";
+                  "web/worker.ml";
                   ".x/fixtures/check_test.ml";
                   ".x/fixtures/git/example.ml";
                   ".x/fixtures/git/example.agda";
@@ -469,7 +469,7 @@ module T (let open F using (value)) where
                 (fun source -> require (contains rules source) rules)
                 [
                   "import-audit";
-                  "apps/worker.ml";
+                  "web/worker.ml";
                   ".x/x_test.ml";
                   ".x/x.mli";
                   ".x/fixtures/check_test.ml";

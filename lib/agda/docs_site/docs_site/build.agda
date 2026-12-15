@@ -1,9 +1,9 @@
 {-# OPTIONS --safe --without-K #-}
 
 -- The sources of the Ag2O documentation pages, built from Markdown. Each
--- page is what `apps/docs` expects of a page source: a title, a
+-- page is what `web/docs` expects of a page source: a title, a
 -- description and one `<article>`. The site's `layoutDocsPage` adds the
--- frame. `apps/docs` runs `build-encoded` compiled to JavaScript: it hands
+-- frame. `web/docs` runs `build-encoded` compiled to JavaScript: it hands
 -- it the encoded Markdown files and writes the pages it returns.
 module docs_site.build where
 

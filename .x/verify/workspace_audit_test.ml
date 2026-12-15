@@ -14,10 +14,10 @@ let () =
           "lib/agda/prelude/prelude.agda-lib";
           "lib/cranelift/Cargo.toml";
           ".x/fixtures/git/agda/test/Succeed/Issue760.agda";
-          "apps/pnpm-lock.yaml";
-          "apps/pnpm-workspace.yaml";
-          "apps/brand/public/design/agda-oxide/ASSET-SOURCES.md";
-          "apps/playground/vite.config.ts";
+          "web/pnpm-lock.yaml";
+          "web/pnpm-workspace.yaml";
+          "web/brand/public/design/agda-oxide/ASSET-SOURCES.md";
+          "web/playground/vite.config.ts";
         ]);
   it "should reject a stray snapshot and an unaligned name" (fun () ->
       assert_eq
@@ -30,8 +30,7 @@ let () =
         (problem "lib/agda/x/My-Lib.agda-lib");
       assert_eq ~expected:(Some "unaligned filename: lib/text/Cargo.toml")
         (problem "lib/text/Cargo.toml");
-      assert_eq ~expected:(Some "unaligned filename: apps/docs/pnpm-lock.yaml")
-        (problem "apps/docs/pnpm-lock.yaml");
-      assert_eq
-        ~expected:(Some "unaligned filename: apps/brand/public/Logo.svg")
-        (problem "apps/brand/public/Logo.svg"))
+      assert_eq ~expected:(Some "unaligned filename: web/docs/pnpm-lock.yaml")
+        (problem "web/docs/pnpm-lock.yaml");
+      assert_eq ~expected:(Some "unaligned filename: web/brand/public/Logo.svg")
+        (problem "web/brand/public/Logo.svg"))

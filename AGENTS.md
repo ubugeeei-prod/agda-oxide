@@ -24,6 +24,8 @@
   contracts become independent of Agda and the repository. Group text primitives
   in `lib/text/`. Put the Agda-specific implementation in `agda-oxide/`, including
   its `bin/` entrypoint and shared syntax, semantics, and tooling libraries.
+  Keep the browser-facing site workspace, including the documentation,
+  playground, and editor, in `web/`.
   Generic libraries must not depend on the processor. Keep development-only
   libraries outside the production dependency graph. `.x/` owns project-specific
   task entrypoints, verification, workloads, decision records, and fixtures.

@@ -113,7 +113,7 @@
 (rule
  (targets javascript_rules.inc)
  (deps
-  (glob_files_rec ../../apps/playground/examples/*.agda)
+  (glob_files_rec ../../web/playground/examples/*.agda)
   (glob_files owned/*.agda)
   (sandbox always))
  (action

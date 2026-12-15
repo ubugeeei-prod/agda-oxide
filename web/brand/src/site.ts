@@ -1,6 +1,6 @@
 // How an app of the site builds against the brand. Every app is built on its
 // own with a relative base and then mounted below the site root by
-// apps/site: the landing page at the root, the documentation at docs/, and
+// web/site: the landing page at the root, the documentation at docs/, and
 // so on. The brand's public files (the design handoff, the images, the
 // favicon) are served once, at the root, so an app's pages reach them
 // through as many parent directories as the page lies below the root.
@@ -13,7 +13,7 @@ export const brandPublic = fileURLToPath(new URL("../public/", import.meta.url))
 
 /** The checker's Wasm language server, which colours Agda code at build time. */
 export const checkerWorker = fileURLToPath(
-  new URL("../../../_build/default/apps/playground/agx_worker.bc.wasm.js", import.meta.url),
+  new URL("../../../_build/default/web/playground/agx_worker.bc.wasm.js", import.meta.url),
 );
 
 /** The design handoff's notices, and their names in the site's licenses/. */

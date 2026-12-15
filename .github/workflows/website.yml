@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - apps/**
+      - web/**
       - README.md
       - .github/workflows/website.yml
       - .x/x.ml
@@ -69,7 +69,7 @@ jobs:
         run: |
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c wasm-opt --version
           nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam install --switch=. --yes --no-depexts "$WASM_OF_OCAML_PACKAGE"
-          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm apps/playground/agx_worker.bc.wasm.js
+          nix develop -c nix shell "github:NixOS/nixpkgs/$BINARYEN_NIXPKGS#binaryen" -c opam exec --switch=. -- dune build --profile wasm web/playground/agx_worker.bc.wasm.js
       - name: Retain a freshly built local switch
         run: test -L _opam || cp -a _opam ~/.agx_opam/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -78,16 +78,16 @@ jobs:
           package-manager-cache: false
       - uses: useblacksmith/stickydisk@61dac6a8aa5927f7d3343d9dbdc8153787d08a1c # v1.8.0
         with:
-          key: agx-playwright-v2-${{ runner.arch }}-${{ hashFiles('apps/pnpm-lock.yaml') }}
+          key: agx-playwright-v2-${{ runner.arch }}-${{ hashFiles('web/pnpm-lock.yaml') }}
           path: ~/.cache/ms-playwright
           commit: if-missing
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: apps/package.json
-      # Every app builds on its own; apps/site builds last and assembles them
+          package_json_file: web/package.json
+      # Every app builds on its own; web/site builds last and assembles them
       # into the one Pages artifact.
       - name: Build, assemble and test the site
-        working-directory: apps
+        working-directory: web
         run: |
           pnpm install --frozen-lockfile
           pnpm check
@@ -97,7 +97,7 @@ jobs:
           pnpm test
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: apps/site/dist
+          path: web/site/dist
 
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.deploy

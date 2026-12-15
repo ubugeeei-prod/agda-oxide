@@ -875,7 +875,7 @@ let dump_rules () =
    playground example and every owned fixture at the top of the owned
    directory, in path order. *)
 let javascript_cases () =
-  let examples = "apps/playground/examples" in
+  let examples = "web/playground/examples" in
   let owned = ".x/fixtures/owned" in
   (files examples |> List.filter (suffix ".agda"))
   @ (files owned
@@ -1036,7 +1036,7 @@ let io_sources () =
 
 let import_sources () =
   let roots =
-    if Sys.file_exists "apps" then "apps" :: implementation_roots
+    if Sys.file_exists "web" then "web" :: implementation_roots
     else implementation_roots
   in
   let tests =

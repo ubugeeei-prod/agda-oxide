@@ -19,7 +19,7 @@ let filename_problem path =
   if
     String.starts_with ~prefix:".x/fixtures/git/" path
     (* The owner's design handoff keeps the names it was delivered with. *)
-    || String.starts_with ~prefix:"apps/brand/public/design/" path
+    || String.starts_with ~prefix:"web/brand/public/design/" path
   then None
   else if suffix ".snap" name && Filename.basename directory <> ".snap" then
     Some ("snapshot must be in .snap/: " ^ path)
@@ -34,7 +34,7 @@ let filename_problem path =
           (directory = "lib/cranelift"
           && List.mem name [ "Cargo.toml"; "Cargo.lock" ]))
     && (not
-          (directory = "apps"
+          (directory = "web"
           && List.mem name [ "pnpm-lock.yaml"; "pnpm-workspace.yaml" ]))
     && not (valid_name name)
   then Some ("unaligned filename: " ^ path)
@@ -42,8 +42,7 @@ let filename_problem path =
 
 (* The site's apps sit outside the implementation roots but follow the same
    naming and dependency rules. *)
-let audited_roots =
-  implementation_roots @ List.filter Sys.file_exists [ "apps" ]
+let audited_roots = implementation_roots @ List.filter Sys.file_exists [ "web" ]
 
 let check_naming () =
   List.concat_map files (audited_roots @ [ ".x/fixtures/owned" ])

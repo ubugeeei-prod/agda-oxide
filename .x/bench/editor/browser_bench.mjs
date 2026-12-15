@@ -1,8 +1,8 @@
 // Compare the Agda editor with Monaco in the same benchmark page, under
 // Playwright's Chromium (decision 1362).
 //
-//   pnpm --dir apps build
-//   pnpm --dir apps/site preview --port 4173 --base /agda-oxide/ &
+//   pnpm --dir web build
+//   pnpm --dir web/site preview --port 4173 --base /agda-oxide/ &
 //   node .x/bench/editor/browser_bench.mjs http://127.0.0.1:4173/agda-oxide/
 //
 // Each editor loads in a fresh page per input. Latencies run from the
@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const repository = fileURLToPath(new URL("../../../", import.meta.url));
-const require = createRequire(`${repository}apps/package.json`);
+const require = createRequire(`${repository}web/package.json`);
 const { chromium } = require("@playwright/test");
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173/agda-oxide/";

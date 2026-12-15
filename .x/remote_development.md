@@ -43,7 +43,7 @@ successful job ends. Concurrent jobs never share a live disk.
 | `agx-cargo-registry-v1` | `~/.cargo/registry` | arch, Cranelift `Cargo.toml` and `Cargo.lock` |
 | `agx-cranelift-v1` | `.tools/cranelift` (Cargo target) | arch, Cargo files, `flake.nix`, `flake.lock` |
 | `agx-wasm-nix-v1`, `agx-wasm-opam-v2` | as above, plus Binaryen and `wasm_of_ocaml` | as above, plus the pinned versions |
-| `agx-playwright-v1` | `~/.cache/ms-playwright` | arch, `apps/pnpm-lock.yaml` |
+| `agx-playwright-v2` | `~/.cache/ms-playwright` | arch, `web/pnpm-lock.yaml` |
 
 - **Key on what defines the content.** No key has a prefix fallback, so the opam
   key hashes the printed setup plan, not all of `.x/x.ml`. Editing a task keeps

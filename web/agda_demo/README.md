@@ -55,7 +55,7 @@ ag2o build --target wasm --include … --export counter-at --export todos-at \
 ```
 
 The generated files are committed so the site build needs only Vite.
-`dune build @apps/agda_demo/runtest` rebuilds them and fails when the
+`dune build @web/agda_demo/runtest` rebuilds them and fails when the
 committed copy is stale.
 [Backend record](../../.x/decisions/1341_compile_agda_to_javascript_and_wasm.md) ·
 [Foreign interface record](../../.x/decisions/1342_javascript_foreign_interface.md)

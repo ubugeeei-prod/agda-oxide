@@ -18,7 +18,7 @@ async function writeLabels() {
   if (!existsSync(labels) || readFileSync(labels, "utf8") !== source) writeFileSync(labels, source);
 }
 
-const generated = fileURLToPath(new URL("../../_build/default/apps/playground/", import.meta.url));
+const generated = fileURLToPath(new URL("../../_build/default/web/playground/", import.meta.url));
 const backend = [
   [join(root, "backend", "worker.js"), "worker.js"],
   [join(generated, "agx_worker.bc.wasm.js"), "agx_worker.bc.wasm.js"],

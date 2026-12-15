@@ -12,7 +12,7 @@ val filename_problem : string -> string option
     standard names ([README.md], [dune], [dune-project]), Agda interfaces,
     library files whose base name is aligned, Cargo's manifest and lock file in
     [lib/cranelift], and pnpm's lock and workspace files in [apps]. Pinned
-    fixture trees and the owner's design handoff in [apps/brand/public/design]
+    fixture trees and the owner's design handoff in [web/brand/public/design]
     are exempt. *)
 
 val check_dependencies : unit -> unit
