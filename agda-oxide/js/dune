@@ -1,7 +1,7 @@
 (library
  (name js_emit)
  (public_name agx-js.emit)
- (modules js_emit)
+ (modules js_emit js_names js_runtime)
  (modes native)
  (libraries agx-erase agx-text.unicode)
  (ocamlopt_flags
@@ -9,7 +9,7 @@
 
 (test
  (name js_emit_test)
- (modules js_emit_test)
+ (modules js_emit_test js_names_test js_runtime_test)
  (libraries
   agx-erase
   agx-js.emit
@@ -45,4 +45,4 @@
 
 (install
  (section lib)
- (files js_emit.agda))
+ (files js_emit.agda js_names.agda js_runtime.agda))

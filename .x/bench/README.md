@@ -18,6 +18,8 @@
 
 [Declaration elaboration](history/2026_12_15_declaration_elaboration/README.md) preserves 6,057 case results with a 224 KiB increase in median peak resident memory.
 
+[JavaScript emission](history/2026_12_15_javascript_emission/README.md) retains six byte-identical outputs. Median elapsed time held at 0.04 seconds with 80 KiB more median peak resident memory.
+
 [Interval unification modules](history/2026_12_15_unify_interval/README.md) preserve the native test output, fuel and measured allocation for three interval operations.
 
 [Wasm emission](history/2026_12_15_wasm_emit/README.md) produced eight byte-identical outputs and saved 1,536 bytes of allocation per round. Paired CPU times varied across runs.
