@@ -101,18 +101,21 @@ let stop child =
     ignore (Unix.waitpid [] child.pid);
     child.reaped <- true)
 
-(* Call [poll] and check whether the child has exited, until it exits or
-   [deadline] passes. *)
-let rec wait child ~deadline ~poll =
-  poll ();
+(* Split the first 10 ms into five waits for short commands. The extra
+   probes check exit and timeout only. Keep capture checks every 10 ms
+   and always check both sizes again before reading the final output. *)
+let rec wait child ~deadline ~poll ~short_waits =
   match Unix.waitpid [ Unix.WNOHANG ] child.pid with
   | 0, _ ->
       if Unix.gettimeofday () >= deadline then (
         stop child;
         Timed_out)
-      else (
-        ignore (Unix.select [] [] [] 0.01);
-        wait child ~deadline ~poll)
+      else
+        let delay = if short_waits > 0 then 0.002 else 0.01 in
+        ignore (Unix.select [] [] [] delay);
+        let short_waits = max 0 (short_waits - 1) in
+        if short_waits = 0 then poll ();
+        wait child ~deadline ~poll ~short_waits
   | _, status -> (
       child.reaped <- true;
       match status with
@@ -179,8 +182,11 @@ let run ?(environment = Unix.environment ()) ?(input = "") ?(timeout = 30.)
                   (fun (_, name) -> check_capture_size path ~max_output name)
                   captures
               in
+              (* Streaming callbacks still run before every exit check. *)
+              let short_waits = if Option.is_some on_output then 0 else 5 in
               let deadline = Unix.gettimeofday () +. timeout in
-              let status = wait child ~deadline ~poll in
+              poll ();
+              let status = wait child ~deadline ~poll ~short_waits in
               drain ();
               let read name =
                 check_capture_size path ~max_output name;

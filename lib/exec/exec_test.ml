@@ -14,6 +14,11 @@ let child () =
   | [ _; "--wait" ] ->
       ignore (Unix.select [] [] [] 5.);
       exit 0
+  | [ _; "--notify"; path ] ->
+      Exec.write_file path (string_of_int (Unix.getpid ()));
+      print_endline "ready";
+      Unix.sleepf 5.;
+      exit 0
   | [ _; "--large" ] ->
       print_string (String.make 65536 'x');
       prerr_string (String.make 65536 'y');
@@ -47,12 +52,32 @@ let () =
       assert_eq ~expected:Exec.Timed_out
         (Exec.run ~timeout:0.02 [ self; "--wait" ]).status);
   it "should ensure that large output is bounded" (fun () ->
-      let result = Exec.run [ self; "--large" ] in
+      let result = Exec.run ~max_output:65536 [ self; "--large" ] in
       equal_int ~expected:65536 (String.length result.stdout);
       equal_int ~expected:65536 (String.length result.stderr);
       raises ~expected:"bounded capture"
         ~matches:(function Failure _ -> true | _ -> false)
-        (fun () -> ignore (Exec.run ~max_output:16 [ self; "--large" ])));
+        (fun () -> ignore (Exec.run ~max_output:16 [ self; "--large" ]));
+      raises ~expected:"bounded streaming capture"
+        ~matches:(function Failure _ -> true | _ -> false)
+        (fun () ->
+          ignore
+            (Exec.run ~max_output:65535
+               ~on_output:(fun _ _ -> ())
+               [ self; "--large" ])));
+  it "should reap the child if a progress callback raises" (fun () ->
+      Exec.with_directory (fun directory ->
+          let path = Filename.concat directory "pid" in
+          raises ~expected:"callback failure" ~matches:(( = ) Exit) (fun () ->
+              ignore
+                (Exec.run
+                   ~on_output:(fun _ _ -> raise Exit)
+                   [ self; "--notify"; path ]));
+          let pid = int_of_string (Exec.read_file path) in
+          raises ~expected:"child already reaped"
+            ~matches:(function
+              | Unix.Unix_error (Unix.ECHILD, _, _) -> true | _ -> false)
+            (fun () -> ignore (Unix.waitpid [ Unix.WNOHANG ] pid))));
   it "should ensure that private cleanup preserves linked files" (fun () ->
       Exec.with_directory (fun outside ->
           let retained = Filename.concat outside "retained" in
