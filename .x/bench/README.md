@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constrained carrier levels](history/2026_12_16_constrained_carrier_levels/README.md) measures implicit level retries over 549 definitions.
+
 [Projected carriers](history/2026_12_16_projected_carriers/README.md) checks applications against 85 existing definitions.
 
 [Record open renaming](history/2026_12_16_record_open_renaming/README.md) checks value renamings against the retained exports.
