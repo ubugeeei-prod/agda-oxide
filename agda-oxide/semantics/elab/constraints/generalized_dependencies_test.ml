@@ -1,6 +1,51 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should retain an erased record index after resolving its instance receiver"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --erasure #-}
+module geneta where
+data N : Set where z : N
+record Key : Set where
+  constructor key
+  field
+    @0 tag : N
+    val : N
+record Global : Set where
+  no-eta-equality
+  field
+    F : Key → N
+record Family (@0 n : N) : Set where
+  field u : N
+@0 P : {{@0 g : Global}} → Key → Set
+P {{g}} k = Family (Global.F g k)
+data Branch {{@0 g : Global}} (@0 x : N) {@0 k : Key} (@0 v : P k) : Set where node : Branch x v
+module _ {{@0 g : Global}} where
+  variable
+    @0 k : Key
+    @0 v : P k
+    @0 x y : N
+  dup : N → Branch x {k} v → Branch y v
+|}
+      in
+      let call =
+        {|
+  call : {@0 k : Key} {@0 v : P k} → Branch z {k} v → Branch z {k} v
+  call a = dup z a
+|}
+      in
+      let named = source ^ "  dup {k = k} n node = node\n" in
+      accepts ~bare:true (named ^ call);
+      accepts ~bare:true (source ^ "  dup n node = node\n" ^ call);
+      rejects ~bare:true (source ^ "  dup {k = k} n node = z\n") "!=<";
+      rejects ~bare:true
+        (source ^ "  dup {missing = k} n node = node\n")
+        "unexpected hidden argument pattern";
+      rejects ~bare:true
+        (named ^ call ^ "  leak : Branch z {k} v → Key\n  leak {k = k} a = k\n")
+        "VariableIsErased");
   it "should infer a family after generalizing its universe levels" (fun () ->
       let declarations =
         {|

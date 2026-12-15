@@ -526,6 +526,10 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
         Expression.check_type e ctx type_)
   in
   e.sorts_unused <- unused;
+  (* An inferred record index may be equal to a written variable once
+     its projections have a common instance receiver. Retry before eta
+     expansion replaces the variable by unrelated field arguments. *)
+  if g.created <> [] && Term.postponed e.core <> [] then Metas.retry_equations e;
   if e.constructor_obligations == constructors then Metas.settle e;
   (match constructor with
   | Some id
