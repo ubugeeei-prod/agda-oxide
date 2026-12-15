@@ -23,6 +23,7 @@ let () =
           Agx_cli.Cli_io.link = (fun ~output:_ _ -> failwith "unexpected link");
           Agx_cli.Cli_io.write_files =
             (fun _ -> failwith "unexpected file write");
+          Agx_cli.Cli_io.clean = (fun ~dry_run:_ -> failwith "unexpected clean");
         }
       in
       Agx_cli.Cli_io.handle ~reader ~console (fun () ->

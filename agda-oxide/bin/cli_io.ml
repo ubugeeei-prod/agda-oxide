@@ -24,6 +24,7 @@ let resume k action =
         (Printexc.get_raw_backtrace ())
 
 type stream = Stdout | Stderr
+type clean_error = Clean_limit | Clean_io of string
 
 type console = {
   write : stream -> string -> unit;
@@ -33,6 +34,7 @@ type console = {
   serve_lsp : string list -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
+  clean : dry_run:bool -> (string list, clean_error) result;
 }
 
 type _ request =
@@ -44,6 +46,7 @@ type _ request =
   | Serve_lsp : string list -> int request
   | Link : string * Lower.object_file -> (unit, string) result request
   | Write_files : (string * string) list -> (unit, string) result request
+  | Clean : bool -> (string list, clean_error) result request
 
 type _ Effect.t += Io : 'a request -> 'a Effect.t
 
@@ -58,6 +61,7 @@ let use_binary_streams () = perform Use_binary_streams
 let serve_lsp includes = perform (Serve_lsp includes)
 let link ~output object_file = perform (Link (output, object_file))
 let write_files files = perform (Write_files files)
+let clean ~dry_run = perform (Clean dry_run)
 
 let handle ~reader ~console run =
   let interpret : type a. a request -> a = function
@@ -69,6 +73,7 @@ let handle ~reader ~console run =
     | Serve_lsp includes -> console.serve_lsp includes
     | Link (output, object_file) -> console.link ~output object_file
     | Write_files files -> console.write_files files
+    | Clean dry_run -> console.clean ~dry_run
   in
   Effect.Deep.try_with run ()
     {

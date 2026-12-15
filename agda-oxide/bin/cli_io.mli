@@ -53,6 +53,12 @@ val write_files : (string * string) list -> (unit, string) result
 (** Replace each named file with the given bytes, in order. A failure stops at
     the first file that could not be written. *)
 
+type clean_error = Clean_limit | Clean_io of string
+
+val clean : dry_run:bool -> (string list, clean_error) result
+(** Select generated artifacts in the current directory. Return their names
+    after deletion, or return the selection without deleting in a dry run. *)
+
 type console = {
   write : stream -> string -> unit;
   flush : stream -> unit;
@@ -61,6 +67,7 @@ type console = {
   serve_lsp : string list -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
+  clean : dry_run:bool -> (string list, clean_error) result;
 }
 
 (** {1 Handling} *)

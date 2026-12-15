@@ -13,6 +13,7 @@ let () =
       Agx_cli.Cli_io.serve_lsp = (fun _ -> fail "unexpected LSP session");
       Agx_cli.Cli_io.link = (fun ~output:_ _ -> fail "unexpected link");
       Agx_cli.Cli_io.write_files = (fun _ -> fail "unexpected file write");
+      Agx_cli.Cli_io.clean = (fun ~dry_run:_ -> fail "unexpected clean");
     }
   in
   it

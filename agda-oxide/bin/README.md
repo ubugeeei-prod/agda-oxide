@@ -112,6 +112,18 @@ Pass a single decimal list to the executable, for example `./cases 0,2,7`.
 The same input bounds and overflow behavior apply as for `run --nat`.
 `ag2o build object --nat FILE` emits the [unary C ABI](../aot/README.md#runtime-natural-inputs).
 
+Run `ag2o clean` in the output directory to remove generated JavaScript
+(`.js` and `.mjs`) and TypeScript declarations (`.d.ts` and `.d.mts`),
+including the declaration file emitted alongside a WebAssembly build.
+The command selects regular files bearing an Ag2O header and lists each
+removed name. Use `ag2o clean --dry-run` to list the selection.
+
+The scan is limited to the current directory. Git-tracked outputs and
+symbolic links are preserved. In a Git worktree with generated outputs,
+the command uses `git` from `PATH` to check the index. Native executables,
+object files, WebAssembly binaries, and their unmarked host modules lack
+the headers this command recognizes.
+
 `ag2o lsp [--include DIR]...` serves the language server over framed standard
 input/output. Open import files are checked against their editor contents.
 It shares cached analysis across diagnostics, formatting, and document symbols.

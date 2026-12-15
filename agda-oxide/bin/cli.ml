@@ -7,6 +7,7 @@ let usage =
   \       ag2o build object [OPTIONS] FILE\n\
   \       ag2o build [OPTIONS] -o OUTPUT FILE\n\
   \       ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\
+  \       ag2o clean [--dry-run]\n\
   \       ag2o lsp [--include DIR]..."
 
 let dump_usage =
@@ -33,6 +34,12 @@ let build_usage =
    module's top-level definitions, or of each --export NAME, with its .d.ts \
    beside it. Use --target wasm to write OUTPUT.wasm as a Wasm GC module and \
    its host module OUTPUT.mjs with OUTPUT.d.mts beside it."
+
+let clean_usage =
+  "Usage: ag2o clean [--dry-run]\n\n\
+   Remove marked JavaScript and declaration files from the current directory. \
+   Keep files tracked by Git. Use --dry-run to list the files without removing \
+   them."
 
 type dump = Lossless | Hir | Clif
 
@@ -1417,6 +1424,19 @@ let execute ~reader
         file
       |> finish
 
+let clean ~dry_run =
+  match Cli_io.clean ~dry_run with
+  | Ok files ->
+      List.iter (fun path -> write_stdout (one_line path ^ "\n")) files;
+      0
+  | Error error ->
+      let failure =
+        match error with
+        | Cli_io.Clean_limit -> Tooling_limit "clean"
+        | Cli_io.Clean_io message -> Io_failure ("clean", message)
+      in
+      write_failure (format_failure ~mode:Diag.Rich ~color:false failure)
+
 (* The language server accepts only bounded include directories. *)
 let parse_lsp_includes arguments =
   let includes = ref [] in
@@ -1474,6 +1494,10 @@ let main ~reader arguments =
   | _ :: "fmt" :: _ -> execute_mode ~binary:false Formatting ~words:1
   | _ :: "lint" :: _ -> execute_mode ~binary:false Linting ~words:1
   | _ :: "prove" :: _ -> execute_mode ~binary:false Proving ~words:1
+  | [ _; "clean" ] -> clean ~dry_run:false
+  | [ _; "clean"; "--dry-run" ] -> clean ~dry_run:true
+  | [ _; "clean"; ("--help" | "-h") ] -> print_line clean_usage
+  | _ :: "clean" :: _ -> raise (Arg.Bad clean_usage)
   | _ -> raise (Arg.Bad usage)
 
 (* The knee of the measured curve: decision 0455. *)
