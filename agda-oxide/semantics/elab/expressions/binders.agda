@@ -143,3 +143,18 @@ module Matchable where
   reconstruct : ∀ {A : Set} {B : A → Set} (p : Entry A B) →
                 entry (Entry.key p) (read p) ≡ p
   reconstruct (entry k v) = refl
+
+  record StreamStep (A : Set) : Set where
+    inductive
+    no-eta-equality
+    pattern
+    constructor step
+    field
+      head : A
+      tail : StreamStep A
+
+  next : ∀ {A} → StreamStep A → StreamStep A
+  next = λ (step _ rest) → rest
+
+  next-projects : ∀ {A} (s : StreamStep A) → next s ≡ StreamStep.tail s
+  next-projects s = refl

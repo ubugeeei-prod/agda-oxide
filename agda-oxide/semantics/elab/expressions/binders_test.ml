@@ -36,6 +36,36 @@ rebuild : (r : R) → mk (get r) ≡ r
 rebuild r = refl
 |})
         "!=<");
+  it "should project inductive pattern records without enabling eta" (fun () ->
+      let source field directive =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set where
+  inductive
+  no-eta-equality
+  %s
+  constructor mk
+  field b : %s
+get : R → %s
+get = λ (mk x) → x
+project : (r : R) → get r ≡ R.b r
+project r = refl
+local : R → %s
+local r = let mk x = r in x
+|}
+          directive field field field
+      in
+      List.iter
+        (fun field ->
+          let matching = source field "pattern" in
+          accepts ~bare:true matching;
+          rejects ~bare:true (source field "") "a pattern binder needs";
+          rejects ~bare:true
+            (matching ^ "rebuild : (r : R) → mk (get r) ≡ r\nrebuild r = refl\n")
+            "!=<")
+        [ "Nat"; "R" ]);
   it "should infer the types of untyped irrelevant binders" (fun () ->
       let declarations = {|
 At : .(n : ℕ) → Set

@@ -29,6 +29,18 @@ let record_pattern_type e ctx token entity type_ =
       else unknown
   | _, known -> known
 
+(* A pattern directive permits projecting an inductive record even when
+   eta is disabled. Keep inductive proof elimination out of this path. *)
+let permits_pattern e ctx data receiver =
+  let state = e.Session.session in
+  if Session.Ids.mem state.unmatchable data then false
+  else if not (Session.Ids.mem state.inductive_records data) then true
+  else if (Term.global e.core data).Term.sealed then false
+  else
+    match Option.map (Eval.force e.core) (Session.type_of e ctx receiver) with
+    | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> true
+    | _ -> false
+
 (* Take a value of a record type apart by a constructor pattern. A record
    with eta is its constructor applied to its projections, so the pattern
    cannot fail: each name it binds becomes a definition, local to what
@@ -57,15 +69,13 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
         Session.fail e token "cannot match on an irrelevant argument";
       let entity = Some (Session.plain_constructors ids) in
       match record_pattern_type e ctx token entity type_ with
-      | Term.VDef (data, spine) -> (
+      | Term.VDef (data, spine) as receiver -> (
           match Session.datatype_of e data with
           | Some ({ Term.record = true; _ } as info)
             when (info.eta
-                 || info.defined
-                    && (not (Session.Ids.mem e.session.inductive_records data))
-                    && not (Session.Ids.mem e.session.unmatchable data))
+                 || (info.defined && permits_pattern e ctx data receiver))
                  && List.mem info.Term.constructors.(0) ids ->
-              (* A nonrecursive record can allow patterns without eta.
+              (* A record can allow patterns without eta.
                  Bind the projections and keep the original scrutinee.
                  Never equate it with its constructor reconstruction. *)
               let constructor = info.constructors.(0) in
