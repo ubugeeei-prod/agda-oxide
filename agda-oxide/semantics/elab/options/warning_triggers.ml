@@ -41,8 +41,8 @@ let trigger options (warning : Warnings.name) =
       Decided
   (* Reported when a postulate reads the polarities of its pragma. *)
   | TooManyPolarities -> Decided
-  (* Reported when an instance is registered, and refused for instance
-     constructors and fields. *)
+  (* Reported when a definition or field projection is registered.
+     Instance constructor directives still have a separate refusal. *)
   | InstanceWithExplicitArg | WrongInstanceDeclaration -> Decided
   (* Reported for instance binders in function types, and refused for the
      other typed instance binders. *)
@@ -204,6 +204,31 @@ let checked_positions tokens declarations relevance_attributes =
     | Raw_app arguments -> List.iter signature arguments
     | _ -> ()
   in
+  (* An ellipsis inherits the parent's projection syntax. Its with-patterns
+     cannot change that syntax. Separators in the parent's list of scrutinees
+     also introduce no clause head. Mark only the corresponding bars. *)
+  let rec separator token =
+    if token >= 0 then
+      match Lex.kind tokens token with
+      | Bar -> mark token
+      | kind when Lex.is_trivia kind -> separator (token - 1)
+      | _ -> ()
+  in
+  let with_separators (clause : Parse.clause) =
+    (match clause.lhs.form with
+    | Ellipsis ->
+        List.iter
+          (fun (pattern : Parse.expr) -> separator (pattern.first - 1))
+          clause.with_patterns
+    | _ -> ());
+    match clause.withs with
+    | [] -> ()
+    | _ :: rest ->
+        List.iter
+          (fun (item : Parse.with_expr) ->
+            separator (item.expression.first - 1))
+          rest
+  in
   let record body =
     (* Mark only the first occurrence of each directive class.
        A second occurrence still triggers DuplicateRecordDirective. *)
@@ -215,6 +240,7 @@ let checked_positions tokens declarations relevance_attributes =
     List.iter
       (fun (member : Parse.declaration) ->
         match member.decl with
+        | Clause clause -> with_separators clause
         | Record_constructor _ -> first constructor member.token
         | Record_directive token -> (
             match Lex.text tokens token with
@@ -250,6 +276,9 @@ let checked_positions tokens declarations relevance_attributes =
     | _ -> ()
   in
   let rec visit ~exports (declaration : Parse.declaration) =
+    (match declaration.decl with
+    | Clause clause -> with_separators clause
+    | _ -> ());
     match declaration.decl with
     | Module { name; body; _ } ->
         List.iter (visit ~exports:(Option.is_some name)) body
@@ -329,6 +358,7 @@ let marks tokens declarations relevance_attributes =
     else index
   in
   let directive_list = ref (-1) in
+  let bars = ref `Absent in
   for index = 0 to count - 1 do
     match Lex.kind tokens index with
     | Keyword | Name -> (
@@ -371,6 +401,8 @@ let marks tokens declarations relevance_attributes =
             ()
         | word :: _ -> add ("{-# " ^ word) index
         | [] -> ())
+    | Bar when !bars <> `Unchecked ->
+        bars := if checked index then `Checked else `Unchecked
     | At when not (checked index) -> add attribute index
     (* A dot inside a qualified name follows a name directly. *)
     | Dot
@@ -386,7 +418,8 @@ let marks tokens declarations relevance_attributes =
   done;
   (match List.assoc_opt dot !found with
   | Some token
-    when List.mem_assoc "with" !found || List.mem_assoc "rewrite" !found ->
+    when (!bars <> `Checked && List.mem_assoc "with" !found)
+         || List.mem_assoc "rewrite" !found ->
       add dot_in_with token
   | _ -> ());
   !found

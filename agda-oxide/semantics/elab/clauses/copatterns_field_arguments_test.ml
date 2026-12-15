@@ -2,6 +2,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should inherit projection syntax at an ellipsis under fatal warnings"
+    (fun () ->
+      let header =
+        {|
+{-# OPTIONS -Werror #-}
+record R : Set₂ where
+  field f : Set₁
+|}
+      in
+      let parent = "test : R\ntest .R.f with R" in
+      let check body = accepts ~bare:true (header ^ body) in
+      let reject body = rejects ~bare:true (header ^ body) in
+      let inherited = parent ^ "\n... | _ = Set\n" in
+      check inherited;
+      check (parent ^ " | R\n... | _ | {- trivia -} _ = Set\n");
+      check
+        "record S : Set where\n\
+        \  test : R\n\
+        \  test .R.f with R\n\
+        \  ... | _ = Set\n";
+      reject (parent ^ "\n... | _ = Set₁\n") "Set₂ !=< Set₁";
+      let mismatch = "WithClauseProjectionFixityMismatch" in
+      reject (parent ^ "\nR.f test | _ = Set\n") mismatch;
+      reject "test : R\nR.f test with R\ntest .R.f | _ = Set\n" mismatch;
+      reject
+        (inherited ^ "other : R\nother .R.f with R\nR.f other | _ = Set\n")
+        mismatch);
   let sigma =
     {|
 record Σ (A : Set) (B : A → Set) : Set where
