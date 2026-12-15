@@ -16,14 +16,14 @@ let classify, constructor_tag, retained_count, enqueue, apply_rest, saturate =
 
 let literal ctx literal : Ir.expr =
   match literal with
-  | Core.Nat n -> Ir.Literal (Ir.Natural (string_of_int n))
-  | Core.Wide_nat n -> Ir.Literal (Ir.Natural (Natural.to_string n))
-  | Core.Text (bytes, start) ->
-      Ir.Literal (Ir.Text (Core.text_contents bytes start))
-  | Core.Character scalar -> Ir.Literal (Ir.Character scalar)
-  | Core.Word { high; low } -> Ir.Literal (Ir.Word (Core.word_text ~high ~low))
-  | Core.Float x -> Ir.Literal (Ir.Float x)
-  | Core.Name _ | Core.Metavariable _ ->
+  | Term.Nat n -> Ir.Literal (Ir.Natural (string_of_int n))
+  | Term.Wide_nat n -> Ir.Literal (Ir.Natural (Natural.to_string n))
+  | Term.Text (bytes, start) ->
+      Ir.Literal (Ir.Text (Term.text_contents bytes start))
+  | Term.Character scalar -> Ir.Literal (Ir.Character scalar)
+  | Term.Word { high; low } -> Ir.Literal (Ir.Word (Term.word_text ~high ~low))
+  | Term.Float x -> Ir.Literal (Ir.Float x)
+  | Term.Name _ | Term.Metavariable _ ->
       ignore ctx;
       refuse "reflected names and metavariables are not compiled"
 
@@ -43,10 +43,10 @@ let rec lower (ctx : Classification.context) env term : Ir.expr =
 and lower_spine ctx env term args =
   spend ctx;
   match term with
-  | Core.App (fn, argument) ->
+  | Term.App (fn, argument) ->
       lower_spine ctx env fn ((fun () -> lower ctx env argument) :: args)
-  | Core.Var index -> apply_rest (lookup env index) args
-  | Core.Lam (_, body) -> (
+  | Term.Var index -> apply_rest (lookup env index) args
+  | Term.Lam (_, body) -> (
       match args with
       | argument :: rest ->
           let value = argument () in
@@ -61,15 +61,15 @@ and lower_spine ctx env term args =
       | [] ->
           let local = fresh ctx in
           Ir.Lambda (local, lower ctx (Ir.Local local :: env) body))
-  | Core.Def id -> global ctx id args
-  | Core.Con id -> global ctx id args
-  | Core.Meta meta -> (
+  | Term.Def id -> global ctx id args
+  | Term.Con id -> global ctx id args
+  | Term.Meta meta -> (
       match Check.Hir.meta_term ctx.checked meta with
       | Some solution -> lower_spine ctx [] solution args
       | None -> refuse "an unsolved metavariable")
-  | Core.Lit value -> apply_rest (literal ctx value) args
-  | Core.Pi _ | Core.Sort _ -> Ir.Erased
-  | Core.Proj (record, field, projection) ->
+  | Term.Lit value -> apply_rest (literal ctx value) args
+  | Term.Pi _ | Term.Sort _ -> Ir.Erased
+  | Term.Proj (record, field, projection) ->
       let value = lower ctx env record in
       apply_rest (project ctx value field projection) args
 
@@ -80,13 +80,13 @@ and project ctx value field projection =
       (match definition ctx projection with
       | type_, _ -> (
           let rec record_of = function
-            | Core.Pi (binder, domain, codomain) ->
-                if binder.Core.visibility = Core.Explicit then head domain
+            | Term.Pi (binder, domain, codomain) ->
+                if binder.Term.visibility = Term.Explicit then head domain
                 else record_of codomain
             | _ -> None
           and head = function
-            | Core.Def id -> Some id
-            | Core.App (fn, _) -> head fn
+            | Term.Def id -> Some id
+            | Term.App (fn, _) -> head fn
             | _ -> None
           in
           match record_of type_ with
@@ -98,13 +98,13 @@ and project ctx value field projection =
         match definition ctx projection with
         | type_, _ -> (
             let rec record_of = function
-              | Core.Pi (binder, domain, codomain) ->
-                  if binder.Core.visibility = Core.Explicit then head domain
+              | Term.Pi (binder, domain, codomain) ->
+                  if binder.Term.visibility = Term.Explicit then head domain
                   else record_of codomain
               | _ -> None
             and head = function
-              | Core.Def id -> Some id
-              | Core.App (fn, _) -> head fn
+              | Term.Def id -> Some id
+              | Term.App (fn, _) -> head fn
               | _ -> None
             in
             match record_of type_ with
@@ -166,8 +166,8 @@ let parameter_value scope index =
 let tail ctx scope env term =
   let rec spine term args =
     match term with
-    | Core.App (fn, argument) -> spine fn (argument :: args)
-    | Core.Def id when id = scope.self && List.length args = scope.arity ->
+    | Term.App (fn, argument) -> spine fn (argument :: args)
+    | Term.Def id when id = scope.self && List.length args = scope.arity ->
         let kept =
           List.filteri (fun index _ -> not scope.mask.(index)) args
           |> List.map (lower ctx env)
@@ -200,24 +200,24 @@ let rec lower_tree (ctx : Classification.context) scope env size next bound tree
     : Ir.stmt =
   spend ctx;
   match tree with
-  | Core.Body term when next < scope.arity ->
+  | Term.Body term when next < scope.arity ->
       let rest =
         List.init (scope.arity - next) (fun offset ->
             let value = parameter_value scope (next + offset) in
             fun () -> value)
       in
       Ir.Return (lower_spine ctx env term rest)
-  | Core.Body term -> tail ctx scope env term
-  | Core.Bind rest ->
+  | Term.Body term -> tail ctx scope env term
+  | Term.Bind rest ->
       if next >= scope.arity then refuse "a case tree binds too many arguments";
       let value = parameter_value scope next in
       lower_tree ctx scope (value :: env) (size + 1) (next + 1)
         (bound @ [ value ]) rest
-  | Core.Bound (term, rest) ->
+  | Term.Bound (term, rest) ->
       bind_value ctx (lower ctx env term) (fun value ->
           lower_tree ctx scope (value :: env) (size + 1) next bound rest)
-  | Core.Unreachable -> Ir.Unreachable
-  | Core.Copattern { record; fields } ->
+  | Term.Unreachable -> Ir.Unreachable
+  | Term.Copattern { record; fields } ->
       let names = record_fields ctx record in
       let values = ref [] and kept = ref [] in
       Iarray.iteri
@@ -226,7 +226,7 @@ let rec lower_tree (ctx : Classification.context) scope env size next bound tree
           | None -> ()
           | Some name ->
               let value =
-                if helper = Core.erased then Ir.Erased
+                if helper = Term.erased then Ir.Erased
                 else global ctx helper (List.map (fun v () -> v) bound)
               in
               kept := name :: !kept;
@@ -240,7 +240,7 @@ let rec lower_tree (ctx : Classification.context) scope env size next bound tree
           (Ir.Construct
              (Ir.Record { datatype = record; names }, Array.to_list values))
       else Ir.Return (Ir.Lazy_record (names, values))
-  | Core.Split_literal { slot; cases; fallback } -> (
+  | Term.Split_literal { slot; cases; fallback } -> (
       match scrutinee_local env size slot with
       | Ir.Local scrutinee ->
           let arms =
@@ -260,7 +260,7 @@ let rec lower_tree (ctx : Classification.context) scope env size next bound tree
               default = lower_tree ctx scope env size next bound fallback;
             }
       | _ -> refuse "a literal split on an erased argument")
-  | Core.Split { slot; data; branches; _ } -> (
+  | Term.Split { slot; data; branches; _ } -> (
       let present =
         Iarray.to_list branches
         |> List.mapi (fun ordinal branch -> (ordinal, branch))
@@ -369,7 +369,7 @@ let lower_definition (ctx : Classification.context) id : Ir.definition =
   | Classification.Function_def { arity; mask }
   | Classification.Selector { arity; mask; _ } -> (
       match definition ctx id with
-      | _, Core.Function { tree = Some tree; _ } ->
+      | _, Term.Function { tree = Some tree; _ } ->
           let parameters = Array.init arity (fun _ -> fresh ctx) in
           let scope = { self = id; arity; mask; parameters; loops = false } in
           let body = lower_tree ctx scope [] 0 0 [] tree in

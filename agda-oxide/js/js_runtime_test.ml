@@ -11,20 +11,20 @@ let check path source =
 
 (* A saturated constructor of literals, read back as a closed term. A
    partially applied constructor is a function, which is not compared. *)
-let rec value_term checked (value : Core.value) =
+let rec value_term checked (value : Term.value) =
   match value with
-  | Core.VLit literal -> Some (Core.Lit literal)
-  | Core.VCon (id, fields) -> (
+  | Term.VLit literal -> Some (Term.Lit literal)
+  | Term.VCon (id, fields) -> (
       match Check.Hir.compiled_definition checked id with
-      | _, Core.Constructor info when info.fields = List.length fields ->
+      | _, Term.Constructor info when info.fields = List.length fields ->
           List.fold_left
             (fun acc field ->
-              match (acc, value_term checked field.Core.operand_raw) with
-              | Some fn, Some argument -> Some (Core.App (fn, argument))
+              match (acc, value_term checked field.Term.operand_raw) with
+              | Some fn, Some argument -> Some (Term.App (fn, argument))
               | _ -> None)
-            (Some (Core.Con id)) (List.rev fields)
+            (Some (Term.Con id)) (List.rev fields)
       | _ -> None)
-  | Core.VPi _ | Core.VSort _ | Core.VLevel _ -> Some (Core.Def Core.erased)
+  | Term.VPi _ | Term.VSort _ | Term.VLevel _ -> Some (Term.Def Term.erased)
   | _ -> None
 
 (* The module as emitted and again after lambda lifting, which native code
@@ -70,7 +70,7 @@ let compile checked ~module_name =
             | _ -> (
                 match
                   Check.Hir.normal_form checked ~steps:5_000_000
-                    (Core.Def export.target)
+                    (Term.Def export.target)
                 with
                 | None -> None
                 | Some value -> (

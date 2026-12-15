@@ -54,7 +54,7 @@
   agx-js.emit
   agx-wasm.emit
   agx-semantics.check
-  agx-semantics.core
+  agx-semantics.term
   agx-text-source
   agx-exec
   agx-test))

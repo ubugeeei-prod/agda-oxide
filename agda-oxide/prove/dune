@@ -7,7 +7,7 @@
   agx-text-source
   agx-syntax.lex
   agx-syntax.parse
-  agx-semantics.core
+  agx-semantics.term
   agx-semantics.elab
   agx-semantics.check)
  (ocamlopt_flags
@@ -16,7 +16,7 @@
 (test
  (name prove_test)
  (modules prove_test)
- (libraries agx-prove agx-test))
+ (libraries agx-prove agx-semantics.term agx-test))
 
 (install
  (section lib)

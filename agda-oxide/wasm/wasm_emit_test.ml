@@ -4,20 +4,20 @@ let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
    exported readers and compared with the evaluator's normal form, written as
    the JavaScript backend writes values. *)
 
-let rec value_term checked (value : Core.value) =
+let rec value_term checked (value : Term.value) =
   match value with
-  | Core.VLit literal -> Some (Core.Lit literal)
-  | Core.VCon (id, fields) -> (
+  | Term.VLit literal -> Some (Term.Lit literal)
+  | Term.VCon (id, fields) -> (
       match Check.Hir.compiled_definition checked id with
-      | _, Core.Constructor info when info.fields = List.length fields ->
+      | _, Term.Constructor info when info.fields = List.length fields ->
           List.fold_left
             (fun acc field ->
-              match (acc, value_term checked field.Core.operand_raw) with
-              | Some fn, Some argument -> Some (Core.App (fn, argument))
+              match (acc, value_term checked field.Term.operand_raw) with
+              | Some fn, Some argument -> Some (Term.App (fn, argument))
               | _ -> None)
-            (Some (Core.Con id)) (List.rev fields)
+            (Some (Term.Con id)) (List.rev fields)
       | _ -> None)
-  | Core.VPi _ | Core.VSort _ | Core.VLevel _ -> Some (Core.Def Core.erased)
+  | Term.VPi _ | Term.VSort _ | Term.VLevel _ -> Some (Term.Def Term.erased)
   | _ -> None
 
 let node_available =
@@ -138,7 +138,7 @@ let run ?strings source =
     List.map
       (fun (name, target) ->
         match
-          Check.Hir.normal_form checked ~steps:5_000_000 (Core.Def target)
+          Check.Hir.normal_form checked ~steps:5_000_000 (Term.Def target)
         with
         | None -> fail (name ^ ": the evaluator ran out of steps")
         | Some value -> (

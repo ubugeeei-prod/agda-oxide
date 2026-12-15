@@ -9,7 +9,7 @@
   agx-syntax.lex
   agx-text-source
   agx-semantics.check
-  agx-semantics.core)
+  agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

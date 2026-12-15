@@ -210,7 +210,7 @@ type datatype = {
 
 type export = { name : string; target : int; ty : ty; generic : string list }
 
-val closed_value : Check.t -> Core.term -> (expr, string) result
+val closed_value : Check.t -> Term.term -> (expr, string) result
 (** Lower a closed term that calls no definition, such as a normal form of
     constructors and literals read back from the evaluator. *)
 

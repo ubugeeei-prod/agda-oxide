@@ -63,27 +63,27 @@ let short_name full =
   | _ -> full
 
 let rec ends_in_prop = function
-  | Core.Sort (Core.Proposition _ | Core.Proposition_omega _) -> true
-  | Core.Pi (_, _, codomain) -> ends_in_prop codomain
+  | Term.Sort (Term.Proposition _ | Term.Proposition_omega _) -> true
+  | Term.Pi (_, _, codomain) -> ends_in_prop codomain
   | _ -> false
 
 let rec ends_in_sort = function
-  | Core.Sort _ -> true
-  | Core.Pi (_, _, codomain) -> ends_in_sort codomain
+  | Term.Sort _ -> true
+  | Term.Pi (_, _, codomain) -> ends_in_sort codomain
   | _ -> false
 
 (* A domain whose inhabitants are types or levels. *)
 let type_domain = function
-  | Core.Def id when id = Core.level_type -> true
+  | Term.Def id when id = Term.level_type -> true
   | domain -> ends_in_sort domain
 
 let rec drop_binders count = function
-  | Core.Pi (_, _, codomain) when count > 0 -> drop_binders (count - 1) codomain
+  | Term.Pi (_, _, codomain) when count > 0 -> drop_binders (count - 1) codomain
   | type_ -> type_
 
 let rec type_head = function
-  | Core.App (fn, _) -> type_head fn
-  | Core.Def id -> Some id
+  | Term.App (fn, _) -> type_head fn
+  | Term.Def id -> Some id
   | _ -> None
 
 (* A type whose values carry no information: a datatype or record with at
@@ -95,7 +95,7 @@ let rec type_head = function
    no information either. *)
 let rec proof_type ctx type_ =
   match type_ with
-  | Core.Pi (_, _, codomain) -> proof_type ctx codomain
+  | Term.Pi (_, _, codomain) -> proof_type ctx codomain
   | _ -> (
       match type_head type_ with
       | None -> false
@@ -123,43 +123,43 @@ and proof_datatype ctx id =
      ||
      match Check.Hir.compiled_definition ctx.checked id with
      (* A datatype in Prop: its values are definitionally irrelevant. *)
-     | type_, Core.Datatype _ when ends_in_prop type_ -> true
+     | type_, Term.Datatype _ when ends_in_prop type_ -> true
      | _ -> (
          false
          ||
          match Check.Hir.compiled_definition ctx.checked id with
-         | type_, Core.Function { tree = Some tree; _ } when ends_in_sort type_
+         | type_, Term.Function { tree = Some tree; _ } when ends_in_sort type_
            ->
              (* A type defined by a function, such as [¬ A = A → ⊥], is a proof
          type when every clause gives one. *)
              let rec leaves = function
-               | Core.Body body -> proof_type ctx body
-               | Core.Bind rest | Core.Bound (_, rest) -> leaves rest
-               | Core.Split { branches; _ } ->
+               | Term.Body body -> proof_type ctx body
+               | Term.Bind rest | Term.Bound (_, rest) -> leaves rest
+               | Term.Split { branches; _ } ->
                    Iarray.for_all
                      (function
                        | None -> true | Some (_, subtree) -> leaves subtree)
                      branches
-               | Core.Split_literal { cases; fallback; _ } ->
+               | Term.Split_literal { cases; fallback; _ } ->
                    leaves fallback
                    && Iarray.for_all (fun (_, subtree) -> leaves subtree) cases
-               | Core.Unreachable -> true
-               | Core.Copattern _ -> false
+               | Term.Unreachable -> true
+               | Term.Copattern _ -> false
              in
              leaves tree
-         | _, Core.Datatype info when info.defined -> (
+         | _, Term.Datatype info when info.defined -> (
              match info.constructors with
              | [||] -> true
              | [| constructor |] -> (
                  match
                    Check.Hir.compiled_definition ctx.checked constructor
                  with
-                 | type_, Core.Constructor c ->
+                 | type_, Term.Constructor c ->
                      let rec fields index type_ =
                        index >= c.fields
                        ||
                        match type_ with
-                       | Core.Pi (binder, domain, codomain) ->
+                       | Term.Pi (binder, domain, codomain) ->
                            let irrelevant =
                              index < Array.length info.irrelevant
                              && info.irrelevant.(index)
@@ -177,8 +177,8 @@ and proof_datatype ctx id =
    datatype under a new name whose constructors keep the original. *)
 and canonical ctx id =
   match Check.Hir.compiled_definition ctx.checked id with
-  | _, Core.Datatype { constructors = [||]; _ } -> id
-  | _, Core.Datatype info -> datatype_of ctx info.constructors.(0)
+  | _, Term.Datatype { constructors = [||]; _ } -> id
+  | _, Term.Datatype info -> datatype_of ctx info.constructors.(0)
   | _ -> id
 
 and uninspected ctx id =
@@ -188,7 +188,7 @@ and uninspected ctx id =
 
 and datatype_of ctx constructor =
   match Check.Hir.compiled_definition ctx.checked constructor with
-  | _, Core.Constructor info -> info.datatype
+  | _, Term.Constructor info -> info.datatype
   | _ -> -1
 
 (* A domain the elaborator left as a solved metavariable, such as the type
@@ -196,17 +196,17 @@ and datatype_of ctx constructor =
    an applied solution's lambdas are dropped without substituting. *)
 and solved ctx term =
   match term with
-  | Core.Meta meta -> (
+  | Term.Meta meta -> (
       match Check.Hir.meta_term ctx.checked meta with
       | Some solution -> solved ctx solution
       | None -> term)
-  | Core.App (fn, _) -> (
+  | Term.App (fn, _) -> (
       match solved ctx fn with
-      | Core.Lam (_, body) -> solved ctx body
+      | Term.Lam (_, body) -> solved ctx body
       | _ -> term)
   | _ -> term
 
-and erasable ctx (binder : Core.binder) domain =
+and erasable ctx (binder : Term.binder) domain =
   let domain = solved ctx domain in
   binder.erased || binder.irrelevant || type_domain domain
   || proof_type ctx domain
@@ -216,31 +216,31 @@ and erasable ctx (binder : Core.binder) domain =
    can also close over their domain and result types. *)
 let pointfree_telescope ctx type_ tree =
   match (type_, tree) with
-  | (Core.Def _ | Core.App _), Core.Body _ ->
+  | (Term.Def _ | Term.App _), Term.Body _ ->
       let rec expose remaining = function
-        | Core.Pi _ as telescope -> telescope
-        | Core.Def alias when remaining > 0 -> (
+        | Term.Pi _ as telescope -> telescope
+        | Term.Def alias when remaining > 0 -> (
             match Check.Hir.definition ctx.checked alias with
-            | _, Core.Function { tree = Some (Core.Body body); _ }
+            | _, Term.Function { tree = Some (Term.Body body); _ }
               when not (Check.Hir.rewrites ctx.checked alias) ->
                 spend ctx;
                 expose (remaining - 1) body
             | _ -> type_)
-        | Core.App _ as applied when remaining > 0 -> (
+        | Term.App _ as applied when remaining > 0 -> (
             spend ctx;
             let steps = min remaining ctx.fuel in
             match Check.Hir.pi_type ctx.checked ~steps applied with
-            | Ok (Some (binder, Core.VDef (domain, []), Core.VDef (result, [])))
+            | Ok (Some (binder, Term.VDef (domain, []), Term.VDef (result, [])))
               ->
                 (* Elaboration metadata can refer to the alias environment. *)
                 let binder =
                   {
                     binder with
-                    Core.tactic = None;
-                    transport_levels = Core.Unknown_levels;
+                    Term.tactic = None;
+                    transport_levels = Term.Unknown_levels;
                   }
                 in
-                Core.Pi (binder, Core.Def domain, Core.Def result)
+                Term.Pi (binder, Term.Def domain, Term.Def result)
             | Ok _ | Error `Exhausted -> type_)
         | _ -> type_
       in
@@ -252,7 +252,7 @@ let pointfree_telescope ctx type_ tree =
 let telescope_mask ctx count type_ =
   let mask = Array.make count false in
   let rec walk index = function
-    | Core.Pi (binder, domain, codomain) when index < count ->
+    | Term.Pi (binder, domain, codomain) when index < count ->
         mask.(index) <- erasable ctx binder domain;
         walk (index + 1) codomain
     | _ -> ()
@@ -261,27 +261,27 @@ let telescope_mask ctx count type_ =
   mask
 
 let rec pi_count = function
-  | Core.Pi (_, _, codomain) -> 1 + pi_count codomain
+  | Term.Pi (_, _, codomain) -> 1 + pi_count codomain
   | _ -> 0
 
 (* The most arguments any path of a case tree binds. A path that binds fewer
    applies its body to the remaining parameters. *)
 let tree_arity tree =
   let rec arity = function
-    | Core.Bind rest -> 1 + arity rest
-    | Core.Bound (_, rest) -> arity rest
-    | Core.Split { branches; _ } ->
+    | Term.Bind rest -> 1 + arity rest
+    | Term.Bound (_, rest) -> arity rest
+    | Term.Split { branches; _ } ->
         Iarray.fold_left
           (fun found branch ->
             match branch with
             | None -> found
             | Some (_, subtree) -> max found (arity subtree))
           0 branches
-    | Core.Split_literal { cases; fallback; _ } ->
+    | Term.Split_literal { cases; fallback; _ } ->
         Iarray.fold_left
           (fun found (_, subtree) -> max found (arity subtree))
           (arity fallback) cases
-    | Core.Body _ | Core.Copattern _ | Core.Unreachable -> 0
+    | Term.Body _ | Term.Copattern _ | Term.Unreachable -> 0
   in
   arity tree
 
@@ -289,7 +289,7 @@ let natural_datatype ctx id =
   match ctx.natural with
   | Some (zero, _) -> (
       match definition ctx zero with
-      | _, Core.Constructor info -> info.datatype = id
+      | _, Term.Constructor info -> info.datatype = id
       | _ -> false)
   | None -> false
 
@@ -297,13 +297,13 @@ let boolean_datatype ctx id =
   match ctx.boolean with
   | Some (false_, _) -> (
       match definition ctx false_ with
-      | _, Core.Constructor info -> info.datatype = id
+      | _, Term.Constructor info -> info.datatype = id
       | _ -> false)
   | None -> false
 
 let datatype_info ctx id =
   match definition ctx id with
-  | _, Core.Datatype info -> info
+  | _, Term.Datatype info -> info
   | _ -> refuse (name ctx id ^ " is not a datatype")
 
 (* The property names of a record's retained fields, by field ordinal. *)
@@ -315,7 +315,7 @@ let record_fields ctx data =
   in
   let type_, fields =
     match definition ctx constructor with
-    | type_, Core.Constructor c -> (drop_binders c.parameters type_, c.fields)
+    | type_, Term.Constructor c -> (drop_binders c.parameters type_, c.fields)
     | _ -> refuse "record constructor"
   in
   let mask = telescope_mask ctx fields type_ in
@@ -330,7 +330,7 @@ let record_fields ctx data =
 let retained names =
   Array.of_list (List.filter_map Fun.id (Array.to_list names))
 
-let constructor_class ctx id (info : Core.constructor) type_ =
+let constructor_class ctx id (info : Term.constructor) type_ =
   let fields = info.fields in
   let field_type = drop_binders info.parameters type_ in
   let mask = telescope_mask ctx fields field_type in
@@ -361,49 +361,49 @@ let constructor_class ctx id (info : Core.constructor) type_ =
 
 let constructor_tag ctx id =
   match definition ctx id with
-  | _, Core.Constructor info -> info.ordinal
+  | _, Term.Constructor info -> info.ordinal
   | _ -> refuse (name ctx id ^ " is not a constructor")
 
-let primitive_class ctx id type_ (primitive : Core.primitive) =
+let primitive_class ctx id type_ (primitive : Term.primitive) =
   let arity = pi_count type_ in
   let op op = Builtin_op { arity; mask = telescope_mask ctx arity type_; op } in
   match primitive with
-  | Core.Level_type | Core.Level_zero | Core.Level_suc | Core.Level_max
-  | Core.Text_type _ | Core.Word_type | Core.Interval_type ->
+  | Term.Level_type | Term.Level_zero | Term.Level_suc | Term.Level_max
+  | Term.Text_type _ | Term.Word_type | Term.Interval_type ->
       Type_like
-  | Core.Strict Core.Force -> op Ir.Force
-  | Core.Strict (Core.Force_lemma refl) -> Proof { arity; refl }
-  | Core.Erase_equality refl | Core.Conversion_injective (_, refl) ->
+  | Term.Strict Term.Force -> op Ir.Force
+  | Term.Strict (Term.Force_lemma refl) -> Proof { arity; refl }
+  | Term.Erase_equality refl | Term.Conversion_injective (_, refl) ->
       Proof { arity; refl }
-  | Core.Text_operation operation -> (
+  | Term.Text_operation operation -> (
       match operation with
-      | Core.Char_to_nat -> op Ir.Char_to_nat
-      | Core.Nat_to_char -> op Ir.Nat_to_char
-      | Core.Char_equal -> op Ir.Char_equal
-      | Core.Char_property property ->
+      | Term.Char_to_nat -> op Ir.Char_to_nat
+      | Term.Nat_to_char -> op Ir.Nat_to_char
+      | Term.Char_equal -> op Ir.Char_equal
+      | Term.Char_property property ->
           op
             (Ir.Char_property
                (match property with
-               | Core.Lower -> "isLower"
-               | Core.Digit -> "isDigit"
-               | Core.Alpha -> "isAlpha"
-               | Core.Space -> "isSpace"
-               | Core.Ascii -> "isAscii"
-               | Core.Latin1 -> "isLatin1"
-               | Core.Print -> "isPrint"
-               | Core.Hex_digit -> "isHexDigit"))
-      | Core.Char_upper -> op Ir.Char_upper
-      | Core.Char_lower -> op Ir.Char_lower
-      | Core.Show_char -> op Ir.Show_char
-      | Core.Show_string -> op Ir.Show_string
-      | Core.String_to_list { nil; cons } ->
+               | Term.Lower -> "isLower"
+               | Term.Digit -> "isDigit"
+               | Term.Alpha -> "isAlpha"
+               | Term.Space -> "isSpace"
+               | Term.Ascii -> "isAscii"
+               | Term.Latin1 -> "isLatin1"
+               | Term.Print -> "isPrint"
+               | Term.Hex_digit -> "isHexDigit"))
+      | Term.Char_upper -> op Ir.Char_upper
+      | Term.Char_lower -> op Ir.Char_lower
+      | Term.Show_char -> op Ir.Show_char
+      | Term.Show_string -> op Ir.Show_string
+      | Term.String_to_list { nil; cons } ->
           op
             (Ir.String_to_list
                {
                  nil = constructor_tag ctx nil;
                  cons = constructor_tag ctx cons;
                })
-      | Core.String_from_list { nil; cons } ->
+      | Term.String_from_list { nil; cons } ->
           (* The primitive reads the list, so its datatype is inspected. *)
           Hashtbl.replace ctx.inspected (canonical ctx (datatype_of ctx nil)) ();
           op
@@ -412,10 +412,10 @@ let primitive_class ctx id type_ (primitive : Core.primitive) =
                  nil = constructor_tag ctx nil;
                  cons = constructor_tag ctx cons;
                })
-      | Core.String_uncons { nothing; just; pair } ->
+      | Term.String_uncons { nothing; just; pair } ->
           let pair_data =
             match definition ctx pair with
-            | _, Core.Constructor info -> info.datatype
+            | _, Term.Constructor info -> info.datatype
             | _ -> refuse "string pair constructor"
           in
           op
@@ -425,43 +425,43 @@ let primitive_class ctx id type_ (primitive : Core.primitive) =
                  just = constructor_tag ctx just;
                  pair = retained (record_fields ctx pair_data);
                })
-      | Core.String_append -> op Ir.String_append
-      | Core.String_equal -> op Ir.String_equal
-      | Core.Show_nat -> op Ir.Show_nat
-      | Core.Show_int { positive; _ } ->
+      | Term.String_append -> op Ir.String_append
+      | Term.String_equal -> op Ir.String_equal
+      | Term.Show_nat -> op Ir.Show_nat
+      | Term.Show_int { positive; _ } ->
           Hashtbl.replace ctx.inspected
             (canonical ctx (datatype_of ctx positive))
             ();
           op (Ir.Show_int { positive = constructor_tag ctx positive }))
-  | Core.Word_operation Core.Word_to_nat -> op Ir.Word_to_nat
-  | Core.Word_operation Core.Word_from_nat -> op Ir.Word_from_nat
-  | Core.Float_operation operation -> (
+  | Term.Word_operation Term.Word_to_nat -> op Ir.Word_to_nat
+  | Term.Word_operation Term.Word_from_nat -> op Ir.Word_from_nat
+  | Term.Float_operation operation -> (
       match operation with
-      | Core.Float_equal -> op Ir.Float_equal
-      | Core.Float_less -> op Ir.Float_less
-      | Core.Float_le -> op Ir.Float_le
-      | Core.Float_infinite -> op Ir.Float_infinite
-      | Core.Float_nan -> op Ir.Float_nan
-      | Core.Float_negative_zero -> op Ir.Float_negative_zero
-      | Core.Float_safe_integer -> op Ir.Float_safe_integer
-      | Core.Float_add -> op Ir.Float_add
-      | Core.Float_sub -> op Ir.Float_sub
-      | Core.Float_mul -> op Ir.Float_mul
-      | Core.Float_div -> op Ir.Float_div
-      | Core.Float_negate -> op Ir.Float_negate
-      | Core.Float_sqrt -> op Ir.Float_sqrt
-      | Core.Float_from_nat -> op Ir.Float_from_nat
+      | Term.Float_equal -> op Ir.Float_equal
+      | Term.Float_less -> op Ir.Float_less
+      | Term.Float_le -> op Ir.Float_le
+      | Term.Float_infinite -> op Ir.Float_infinite
+      | Term.Float_nan -> op Ir.Float_nan
+      | Term.Float_negative_zero -> op Ir.Float_negative_zero
+      | Term.Float_safe_integer -> op Ir.Float_safe_integer
+      | Term.Float_add -> op Ir.Float_add
+      | Term.Float_sub -> op Ir.Float_sub
+      | Term.Float_mul -> op Ir.Float_mul
+      | Term.Float_div -> op Ir.Float_div
+      | Term.Float_negate -> op Ir.Float_negate
+      | Term.Float_sqrt -> op Ir.Float_sqrt
+      | Term.Float_from_nat -> op Ir.Float_from_nat
       | _ -> refuse ("the Float primitive " ^ name ctx id ^ " is not compiled"))
   | _ -> refuse ("the primitive " ^ name ctx id ^ " is not compiled")
 
 let builtin_op = function
-  | Core.Nat_plus -> Ir.Nat_add
-  | Core.Nat_minus -> Ir.Nat_sub
-  | Core.Nat_times -> Ir.Nat_mul
-  | Core.Nat_equal -> Ir.Nat_equal
-  | Core.Nat_less -> Ir.Nat_less
-  | Core.Nat_div_helper -> Ir.Nat_div_helper
-  | Core.Nat_mod_helper -> Ir.Nat_mod_helper
+  | Term.Nat_plus -> Ir.Nat_add
+  | Term.Nat_minus -> Ir.Nat_sub
+  | Term.Nat_times -> Ir.Nat_mul
+  | Term.Nat_equal -> Ir.Nat_equal
+  | Term.Nat_less -> Ir.Nat_less
+  | Term.Nat_div_helper -> Ir.Nat_div_helper
+  | Term.Nat_mod_helper -> Ir.Nat_mod_helper
 
 (* A function that splits a Boolean argument and returns one of its other
    arguments, such as [if_then_else_]. Evaluating both of those arguments
@@ -471,7 +471,7 @@ let builtin_op = function
    [true]. *)
 let boolean_selector ctx ~arity tree =
   let rec binds count = function
-    | Core.Bind rest -> binds (count + 1) rest
+    | Term.Bind rest -> binds (count + 1) rest
     | rest -> (count, rest)
   in
   (* A branch may bind the remaining arguments before returning one; the
@@ -479,13 +479,13 @@ let boolean_selector ctx ~arity tree =
   let chosen = function
     | Some (0, subtree) -> (
         match binds 0 subtree with
-        | _, Core.Body (Core.Var index) when index < arity ->
+        | _, Term.Body (Term.Var index) when index < arity ->
             Some (arity - 1 - index)
         | _ -> None)
     | _ -> None
   in
   match (binds 0 tree, ctx.boolean) with
-  | ( (count, Core.Split { slot; data; branches = [: first; second :]; _ }),
+  | ( (count, Term.Split { slot; data; branches = [: first; second :]; _ }),
       Some (false_, _) )
     when slot < count && boolean_datatype ctx data -> (
       let total branch =
@@ -505,19 +505,19 @@ let classify ctx id =
   | Some found -> found
   | None ->
       let found =
-        if id = Core.erased then Erased_def
+        if id = Term.erased then Erased_def
         else
           let type_, def = definition ctx id in
           let full = name ctx id in
           match def with
-          | Core.Datatype _ -> Type_like
+          | Term.Datatype _ -> Type_like
           | _ when ends_in_sort type_ -> Type_like
-          | (Core.Function _ | Core.Axiom | Core.Primitive _)
+          | (Term.Function _ | Term.Axiom | Term.Primitive _)
             when proof_type ctx type_ ->
               Type_like
-          | Core.Constructor info -> constructor_class ctx id info type_
-          | Core.Primitive primitive -> primitive_class ctx id type_ primitive
-          | Core.Function { builtin = Some builtin; tree; _ } ->
+          | Term.Constructor info -> constructor_class ctx id info type_
+          | Term.Primitive primitive -> primitive_class ctx id type_ primitive
+          | Term.Function { builtin = Some builtin; tree; _ } ->
               let arity =
                 match tree with Some tree -> tree_arity tree | None -> 2
               in
@@ -527,7 +527,7 @@ let classify ctx id =
                   mask = telescope_mask ctx arity type_;
                   op = builtin_op builtin;
                 }
-          | Core.Function { tree = Some tree; _ } -> (
+          | Term.Function { tree = Some tree; _ } -> (
               if Check.Hir.rewrites ctx.checked id then
                 refuse (full ^ " has active rewrite rules");
               (* Eta-expand to the type's arity, so an alias such as
@@ -539,9 +539,9 @@ let classify ctx id =
               | Some (scrutinee, on_false, on_true) ->
                   Selector { arity; mask; scrutinee; on_false; on_true }
               | None -> Function_def { arity; mask })
-          | Core.Function { tree = None; _ } ->
+          | Term.Function { tree = None; _ } ->
               refuse (full ^ " has no clauses to compile")
-          | Core.Axiom -> (
+          | Term.Axiom -> (
               match Hashtbl.find_opt ctx.foreign full with
               | Some code ->
                   if not (List.mem full ctx.trusted) then

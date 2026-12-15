@@ -100,10 +100,10 @@ let builtin_type (ctx : Classification.context) id =
   else if boolean_datatype ctx id then Some Ty_boolean
   else
     match definition ctx id with
-    | _, Core.Primitive (Core.Text_type Core.String_type) -> Some Ty_string
-    | _, Core.Primitive (Core.Text_type Core.Character_type) ->
+    | _, Term.Primitive (Term.Text_type Term.String_type) -> Some Ty_string
+    | _, Term.Primitive (Term.Text_type Term.Character_type) ->
         Some Ty_character
-    | _, Core.Primitive Core.Word_type -> Some Ty_word
+    | _, Term.Primitive Term.Word_type -> Some Ty_word
     | _ -> (
         match name ctx id with
         | "Agda.Builtin.String.String" -> Some Ty_string
@@ -117,15 +117,15 @@ let builtin_type (ctx : Classification.context) id =
 let generic_parameters ctx data =
   let type_, info =
     match definition ctx data with
-    | type_, Core.Datatype info -> (type_, info)
+    | type_, Term.Datatype info -> (type_, info)
     | _ -> refuse "datatype"
   in
   let rec walk index acc = function
-    | Core.Pi (binder, domain, codomain) when index < info.parameters ->
+    | Term.Pi (binder, domain, codomain) when index < info.parameters ->
         let generic =
           if ends_in_sort domain then
             Some
-              (if binder.Core.name = "" || binder.name = "_" then
+              (if binder.Term.name = "" || binder.name = "_" then
                  "T" ^ string_of_int index
                else binder.name)
           else None
@@ -138,15 +138,15 @@ let generic_parameters ctx data =
 let rec ty_of ctx env term =
   let rec spine term args =
     match term with
-    | Core.App (fn, argument) -> spine fn (argument :: args)
-    | Core.Var index -> (
+    | Term.App (fn, argument) -> spine fn (argument :: args)
+    | Term.Var index -> (
         match List.nth_opt env index with Some ty -> ty | None -> Ty_unknown)
-    | Core.Def id -> (
+    | Term.Def id -> (
         match builtin_type ctx id with
         | Some ty -> ty
         | None -> (
             match definition ctx id with
-            | _, Core.Datatype _ ->
+            | _, Term.Datatype _ ->
                 let generics = generic_parameters ctx id in
                 let args =
                   List.filteri
@@ -158,12 +158,12 @@ let rec ty_of ctx env term =
                   |> List.map (ty_of ctx env)
                 in
                 Ty_data (id, args)
-            | _, Core.Function { tree = Some tree; _ } -> (
+            | _, Term.Function { tree = Some tree; _ } -> (
                 (* Unfold a type alias such as [A × B = Σ A (λ _ → B)]. *)
                 spend ctx;
                 let rec binds count = function
-                  | Core.Bind rest -> binds (count + 1) rest
-                  | Core.Body body when count = List.length args -> Some body
+                  | Term.Bind rest -> binds (count + 1) rest
+                  | Term.Body body when count = List.length args -> Some body
                   | _ -> None
                 in
                 match binds 0 tree with
@@ -171,8 +171,8 @@ let rec ty_of ctx env term =
                     ty_of ctx (List.rev_map (ty_of ctx env) args) body
                 | None -> Ty_unknown)
             | _ -> Ty_unknown))
-    | Core.Lam (_, body) when args = [] -> ty_of ctx (Ty_unknown :: env) body
-    | Core.Pi (binder, domain, codomain) when args = [] ->
+    | Term.Lam (_, body) when args = [] -> ty_of ctx (Ty_unknown :: env) body
+    | Term.Pi (binder, domain, codomain) when args = [] ->
         let argument =
           if erasable ctx binder domain then Ty_unknown
           else ty_of ctx env domain
@@ -214,11 +214,11 @@ let export_type ctx ~arity ~mask type_ =
       (List.rev params, result)
     else
       match type_ with
-      | Core.Pi (binder, domain, codomain) ->
+      | Term.Pi (binder, domain, codomain) ->
           if mask.(index) then
             let ty =
               if ends_in_sort domain then
-                Ty_variable (generic_name used binder.Core.name)
+                Ty_variable (generic_name used binder.Term.name)
               else Ty_unknown
             in
             walk (index + 1) (ty :: env) params codomain
@@ -250,10 +250,10 @@ let datatype_declaration ctx data =
     |> List.filter_map (fun id ->
            match (classify ctx id, definition ctx id) with
            | ( Classification.Constructor_def { arity; mask; shape },
-               (type_, Core.Constructor c) ) ->
+               (type_, Term.Constructor c) ) ->
                let rec params index env type_ =
                  match type_ with
-                 | Core.Pi (_, _, codomain) when index < c.parameters ->
+                 | Term.Pi (_, _, codomain) when index < c.parameters ->
                      let ty =
                        match List.nth_opt generics index with
                        | Some (Some name) -> Ty_variable name
@@ -267,7 +267,7 @@ let datatype_declaration ctx data =
                  if index = arity then List.rev acc
                  else
                    match type_ with
-                   | Core.Pi (_, domain, codomain) ->
+                   | Term.Pi (_, domain, codomain) ->
                        let acc =
                          if mask.(index) then acc
                          else ty_of ctx env domain :: acc
@@ -365,7 +365,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
         for id = 0 to Check.Hir.global_count checked - 1 do
           if String.equal (name ctx id) agda_name then
             match definition ctx id with
-            | _, Core.Axiom -> found := true
+            | _, Term.Axiom -> found := true
             | _ ->
                 refuse ("COMPILE JS may bind only a postulate, not " ^ agda_name)
         done;
@@ -410,7 +410,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
               let type_, declared = definition ctx id in
               let type_ =
                 match declared with
-                | Core.Function { tree = Some tree; _ } ->
+                | Term.Function { tree = Some tree; _ } ->
                     pointfree_telescope ctx type_ tree
                 | _ -> type_
               in
@@ -444,7 +444,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
       }
   with
   | Classification.Refuse message -> Error message
-  | Core.Resource_exhausted _ ->
+  | Term.Resource_exhausted _ ->
       Error "the checker's budget ran out while lowering"
 
 (* A whole program can erase the values of a datatype it never inspects:
@@ -478,7 +478,7 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
         id = Check.Hir.first_definition to Check.Hir.global_count checked - 1
       do
         match Check.Hir.compiled_definition checked id with
-        | _, Core.Datatype info
+        | _, Term.Datatype info
           when info.defined && not (Hashtbl.mem exported (canonical first id))
           ->
             Hashtbl.replace erased (canonical first id) ()

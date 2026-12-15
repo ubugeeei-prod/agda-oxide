@@ -31,7 +31,7 @@ let rec synthesize remaining goal =
           name <> ""
           && (not (List.mem name seen))
           && Elab.goal_accepts goal index
-        then Some (Core.Var index)
+        then Some (Term.Var index)
         else
           assumption (index + 1) (if name = "" then seen else name :: seen) rest
   in
@@ -44,14 +44,14 @@ let rec synthesize remaining goal =
           let name = fresh names in
           Option.map
             (fun body ->
-              Core.Lam
+              Term.Lam
                 ( {
-                    Core.name;
+                    Term.name;
                     visibility;
                     irrelevant = false;
                     erased = false;
                     tactic = None;
-                    transport_levels = Core.Unknown_levels;
+                    transport_levels = Term.Unknown_levels;
                   },
                   body ))
             (synthesize remaining (Elab.goal_enter goal name)))
@@ -68,15 +68,15 @@ let render names term =
     Build.append build text
   in
   let rec print names = function
-    | Core.Var index -> (
+    | Term.Var index -> (
         match List.nth_opt names index with
         | Some name when name <> "" -> append name
         | _ -> raise Search_limit)
-    | Core.Lam (binder, body) ->
+    | Term.Lam (binder, body) ->
         append "λ ";
-        if binder.visibility = Core.Implicit then append "{";
+        if binder.visibility = Term.Implicit then append "{";
         append binder.name;
-        if binder.visibility = Core.Implicit then append "}";
+        if binder.visibility = Term.Implicit then append "}";
         append " → ";
         print (binder.name :: names) body
     | _ -> raise Search_limit

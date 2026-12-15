@@ -34,7 +34,7 @@ let () =
         (Result.is_error (prove "bad : (A : Set) → A\nbad = ?"))
         "an arbitrary inhabitant was invented";
       let solve _ _ =
-        Some (Core.Sort (Core.Universe (Core.Def Core.level_zero)))
+        Some (Term.Sort (Term.Universe (Term.Def Term.level_zero)))
       in
       match Check.run ~solve (Source.of_string "bad : Set\nbad = ?") with
       | Error diagnostic ->
