@@ -429,7 +429,7 @@
 (library
  (name copatterns)
  (public_name agx-semantics.copatterns)
- (modules copatterns)
+ (modules copatterns copatterns_mixed_heads copatterns_path_fields)
  (libraries
   agx-mixfix
   agx-syntax.lex

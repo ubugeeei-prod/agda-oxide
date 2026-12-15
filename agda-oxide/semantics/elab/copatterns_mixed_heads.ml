@@ -1,0 +1,393 @@
+let projected (_, _, lhs) =
+  match lhs with Patterns.Lhs_field _ -> true | _ -> false
+
+let same_atom e (a : Parse.expr) (b : Parse.expr) =
+  let rec tokens i =
+    if i > a.last then true
+    else (
+      Core.tick e.Session.core;
+      String.equal (Session.text e i) (Session.text e (b.first + i - a.first))
+      && tokens (i + 1))
+  in
+  a.last - a.first = b.last - b.first && tokens a.first
+
+(* In [fst (f (left x)), snd (f (left x)), …] grouping by field
+   would hide the first projection until its other branches are known.
+   Split first only for complete runs in declaration order. Each run
+   must bind the same names and start with a fresh constructor. *)
+let branch_fields e ctx data clauses =
+  let plain (clause : Parse.clause) =
+    clause.where_ = None && clause.withs = [] && clause.rewrites = []
+    && clause.using_ = [] && clause.with_patterns = []
+    && Option.is_some clause.rhs
+  in
+  let simple (child : Session.arg_pattern) =
+    match child.pattern with
+    | Session.P_var _ | Session.P_wild -> true
+    | _ -> false
+  in
+  let fresh seen arg =
+    match Patterns.pattern_of e ctx arg with
+    | Session.P_con ([ id ], children, _)
+      when (not (Session.Ids.mem seen id))
+           && (not
+                 (Core.eta_record e.core
+                    (Session.constructor_of e id).Core.datatype))
+           && List.for_all simple children ->
+        Session.Ids.replace seen id ();
+        true
+    | _ -> false
+  in
+  (* A constructor may need the first field to determine its hidden
+     parameters. Keep the shared field helpers for direct values. *)
+  let needs_parameters first = function
+    | ( _,
+        { Parse.rhs = Some { form = Raw_app (head :: _ :: _); _ }; _ },
+        Patterns.Lhs_field (_, [ field ], _, []) )
+      when field <> first -> (
+        Core.tick e.Session.core;
+        match
+          Option.map Session.alias_target (Session.named_entity e ctx head)
+        with
+        | Some (Session.Constructors uses) ->
+            List.exists
+              (fun use ->
+                Core.tick e.core;
+                (Session.constructor_of e use.Session.constructor)
+                  .Core.parameters > 0)
+              uses
+        | _ -> false)
+    | _ -> false
+  in
+  let run fields =
+    let count = Array.length fields in
+    let rec collect seen index first = function
+      | [] -> index = 0
+      | ( _,
+          clause,
+          Patterns.Lhs_field
+            ( Patterns.Lhs_name
+                (_, _, [ Mixfix.Leaf ({ form = Parse.Paren _; _ } as arg) ]),
+              [ field ],
+              atom,
+              [] ) )
+        :: rest
+        when field = fields.(index) && plain clause ->
+          Core.tick e.Session.core;
+          (match Session.field_of e ctx atom with
+          | Some (id, _) -> field = id
+          | None -> false)
+          &&
+          if index = 0 then fresh seen arg && collect seen 1 (Some arg) rest
+          else
+            Option.fold ~none:false
+              ~some:(fun start -> same_atom e start arg)
+              first
+            && collect seen ((index + 1) mod count) first rest
+      | _ -> false
+    in
+    count >= 2
+    && List.length clauses > count
+    && List.exists (needs_parameters fields.(0)) clauses
+    && collect (Session.Ids.create 4) 0 None clauses
+  in
+  match Session.datatype_of e data with
+  | Some info
+    when info.Core.record && info.eta && info.defined
+         && not (Session.Ids.mem e.session.coinductive data) ->
+      run info.projections
+  | _ -> false
+
+(* A split can determine that just one branch returns a record. Group
+   projections with identical argument patterns into a copattern
+   lambda checked at the refined branch type. Keep all field patterns
+   and bodies for the ordinary projection planner. *)
+let mixed_branches e ctx clauses =
+  let only_fields = List.for_all projected clauses in
+  let rec same left right =
+    match (left, right) with
+    | Mixfix.Leaf a, Mixfix.Leaf b -> same_atom e a b
+    | Mixfix.Operator (f, a, xs), Mixfix.Operator (g, b, ys) ->
+        Core.tick e.Session.core;
+        String.equal f g
+        && same (Mixfix.Leaf a) (Mixfix.Leaf b)
+        && List.equal same xs ys
+    | _ -> false
+  in
+  let rec mentions spelling = function
+    | Mixfix.Leaf (expr : Parse.expr) ->
+        let rec mentions i =
+          i <= expr.last
+          &&
+          (Core.tick e.core;
+           String.equal (Session.text e i) spelling || mentions (i + 1))
+        in
+        mentions expr.first
+    | Mixfix.Operator (_, atom, args) ->
+        Core.tick e.core;
+        mentions spelling (Mixfix.Leaf atom)
+        || List.exists (mentions spelling) args
+    | _ -> true
+  in
+  let field args (clause : Parse.clause) ids (atom : Parse.expr) after =
+    let token = atom.first in
+    (* The lambda resolves its projections inside the branch. Do not
+       reinterpret a field as a dot pattern under a shadowing binder. *)
+    let spelling = Session.text e token in
+    if
+      clause.withs <> [] || clause.rewrites <> [] || clause.using_ <> []
+      || clause.with_patterns <> []
+      || List.exists (mentions spelling) args
+      || not
+           (match Session.field_of e ctx atom with
+           | Some (id, _) -> ids = [ id ]
+           | _ -> false)
+    then Session.unsupported e token "a mixed projection clause in this form";
+    let argument = function
+      | Mixfix.Leaf expr -> expr
+      | _ ->
+          Session.unsupported e token
+            "an operator pattern after a mixed projection"
+    in
+    let patterns =
+      { atom with form = Parse.Dot atom } :: List.map argument after
+    in
+    let local_where =
+      match clause.where_ with
+      | None -> None
+      | Some (Parse.Local_where locals) when Option.is_some clause.rhs ->
+          Some locals
+      | Some _ ->
+          Session.unsupported e token "a mixed projection clause in this form"
+    in
+    { Parse.patterns; body = clause.rhs; local_where }
+  in
+  (* Unroll nested projections to the same sequence of dotted fields
+     that a copattern lambda would contain. Resolve each field before
+     lowering, and never move it past an intervening binder. *)
+  let flatten (token, clause, lhs) =
+    let rec collect suffix = function
+      | Patterns.Lhs_field
+          ((Patterns.Lhs_name (_, _, args) as root), ids, atom, []) ->
+          let after =
+            List.concat_map
+              (fun (ids, atom, after) ->
+                Core.tick e.core;
+                let part = field args clause ids atom after in
+                List.map (fun pattern -> Mixfix.Leaf pattern) part.patterns)
+              suffix
+          in
+          Patterns.Lhs_field (root, ids, atom, after)
+      | Patterns.Lhs_field
+          ((Patterns.Lhs_field (_, _, _, []) as inner), ids, atom, after) ->
+          Core.tick e.core;
+          collect ((ids, atom, after) :: suffix) inner
+      | _ -> lhs
+    in
+    match lhs with
+    | Patterns.Lhs_field (Patterns.Lhs_field _, _, _, _) ->
+        (token, clause, collect [] lhs)
+    | _ -> (token, clause, lhs)
+  in
+  (* Cross another branch only when the first differing argument
+     selects distinct constructors of the same datatype. An ordinary
+     clause or a possibly overlapping pattern remains a barrier. *)
+  let constructor = function
+    | Mixfix.Leaf ({ Parse.form = Parse.Ident | Parse.Paren _; _ } as atom) -> (
+        match Patterns.pattern_of e ctx atom with
+        | Session.P_con ([ id ], _, _) -> Some id
+        | _ -> None)
+    | _ -> None
+  in
+  let rec disjoint left right =
+    Core.tick e.core;
+    match (left, right) with
+    | a :: more, b :: rest when same a b -> disjoint more rest
+    | a :: _, b :: _ -> (
+        match (constructor a, constructor b) with
+        | Some x, Some y when x <> y ->
+            (Session.constructor_of e x).Core.datatype
+            = (Session.constructor_of e y).Core.datatype
+        | _ -> false)
+    | _ -> false
+  in
+  (* One field can spell out a leading implicit parameter. Keep that
+     pattern for the regular telescope check, and never introduce
+     its name into a field that already uses the spelling. *)
+  let explicit_name = function
+    | Mixfix.Leaf
+        {
+          Parse.form =
+            Parse.Braces
+              { form = Parse.Named (_, ({ form = Parse.Ident; _ } as atom)); _ };
+          _;
+        }
+      :: rest
+      when atom.first = atom.last
+           &&
+           match Patterns.pattern_of e ctx atom with
+           | Session.P_var _ -> true
+           | _ -> false ->
+        Some (Session.text e atom.first, rest)
+    | _ -> None
+  in
+  let absent name (clause : Parse.clause) =
+    let unused (expr : Parse.expr) =
+      let rec check i =
+        Core.tick e.core;
+        i > expr.last
+        || ((not (String.equal name (Session.text e i))) && check (i + 1))
+      in
+      check expr.first
+    in
+    (* Do not introduce an omitted binder into a local block whose
+       declarations may already refer to that name. *)
+    clause.where_ = None && unused clause.lhs
+    && Option.fold ~none:true ~some:unused clause.rhs
+  in
+  let merge arguments previous args clause =
+    if List.equal same arguments args then Some arguments
+    else
+      match (explicit_name arguments, explicit_name args) with
+      | Some (name, rest), None
+        when List.equal same rest args && absent name clause ->
+          Some arguments
+      | None, Some (name, rest)
+        when List.equal same arguments rest
+             && List.for_all (absent name) previous ->
+          Some args
+      | _ -> None
+  in
+  (* In [fst (f true x y)] and [snd (f true x .x) refl] only the
+     constructor selects the outer branch. Keep the trailing patterns
+     in the field clauses so splitting on [refl] can force [.x]. *)
+  let split args following =
+    let rec take suffix = function
+      (* The record witness after a constructor can use different field
+         names or wildcards in each projection. Leave each irrefutable
+         pattern inside its own clause, with coverage checked there. *)
+      | Mixfix.Leaf ({ Parse.form = Paren _; _ } as expr) :: rest
+        when only_fields
+             &&
+             match Patterns.pattern_of e ctx expr with
+             | Session.P_con ([ id ], fields, _) ->
+                 Core.eta_record e.core
+                   (Session.constructor_of e id).Core.datatype
+                 && List.for_all
+                      (fun (arg : Session.arg_pattern) ->
+                        match arg.pattern with
+                        | Session.P_var _ | Session.P_wild -> true
+                        | _ -> false)
+                      fields
+             | _ -> false ->
+          Core.tick e.core;
+          take (expr :: suffix) rest
+      | Mixfix.Leaf ({ Parse.form = Ident | Underscore | Dot _; _ } as expr)
+        :: rest
+        when match Patterns.argument_form expr with
+             | #(_, (Braces _ | Double_braces _)) -> false
+             | _ -> (
+                 match Patterns.pattern_of e ctx expr with
+                 | Session.P_var _ | Session.P_wild | Session.P_dot _ -> true
+                 | _ -> false) ->
+          Core.tick e.core;
+          take (expr :: suffix) rest
+      | head :: _ as reversed
+        when suffix <> [] && Option.is_some (constructor head) ->
+          let prefix = List.rev reversed in
+          (* Do not collapse a projection in front of a possible catch-all.
+             A whole-value clause may still need the trailing arguments. *)
+          if
+            List.for_all
+              (fun (_, _, lhs) ->
+                Core.tick e.core;
+                match lhs with
+                | Patterns.Lhs_name (_, _, other) -> disjoint prefix other
+                | Patterns.Lhs_field _ -> true
+                | Patterns.Lhs_ellipsis -> false)
+              following
+          then (prefix, suffix)
+          else (args, [])
+      | _ -> (args, [])
+    in
+    take [] (List.rev args)
+  in
+  let branch args prefix suffix clause ids at after =
+    let part = field args clause ids at after in
+    (* An inner binder cannot shadow an outer variable or capture a
+       reference in an earlier dot pattern. Check nested patterns too. *)
+    let check name token =
+      if List.exists (mentions name) prefix then
+        Session.unsupported e token
+          "a shadowed variable in a mixed projection clause"
+    in
+    let rec names pattern =
+      Core.tick e.core;
+      match pattern with
+      | Session.P_var (name, token) -> check name token
+      | Session.P_as (name, token, nested) ->
+          check name token;
+          names nested
+      | Session.P_con (_, children, _) | Session.P_forced (_, children, _) ->
+          List.iter
+            (fun (child : Session.arg_pattern) -> names child.Session.pattern)
+            children
+      | Session.P_dot _ | Session.P_literal _ | Session.P_wild
+      | Session.P_absurd _ ->
+          ()
+    in
+    List.iter (fun arg -> names (Patterns.pattern_of e ctx arg)) suffix;
+    List.iter
+      (fun arg -> names (Patterns.argument_pattern e ctx arg).Session.pattern)
+      after;
+    { part with patterns = suffix @ part.patterns }
+  in
+  let rec collect name arguments previous fields skipped = function
+    | (( _,
+         clause,
+         Patterns.Lhs_field
+           (Patterns.Lhs_name (other, _, args), ids, token, after) ) as entry)
+      :: rest as all
+      when String.equal name other -> (
+        let prefix, suffix = split args rest in
+        match merge arguments previous prefix clause with
+        | Some arguments ->
+            collect name arguments (clause :: previous)
+              (branch args prefix suffix clause ids token after :: fields)
+              skipped rest
+        | None when disjoint arguments prefix ->
+            collect name arguments previous fields (entry :: skipped) rest
+        | None -> (arguments, List.rev fields, List.rev_append skipped all))
+    | rest -> (arguments, List.rev fields, List.rev_append skipped rest)
+  in
+  let rec group acc = function
+    | [] -> List.rev acc
+    | ( token,
+        clause,
+        Patterns.Lhs_field (Patterns.Lhs_name (name, head, args), ids, at, after)
+      )
+      :: rest ->
+        let prefix, suffix = split args rest in
+        let args, fields, rest =
+          collect name prefix [ clause ]
+            [ branch args prefix suffix clause ids at after ]
+            [] rest
+        in
+        let rhs =
+          {
+            Parse.first = at.first;
+            last = at.last;
+            form = Parse.Ext_lambda (None, fields);
+          }
+        in
+        group
+          (( token,
+             { clause with rhs = Some rhs; where_ = None },
+             Patterns.Lhs_name (name, head, args) )
+          :: acc)
+          rest
+    | (token, _, Patterns.Lhs_field _) :: _ ->
+        Session.unsupported e token "a nested mixed projection"
+    | entry :: rest -> group (entry :: acc) rest
+  in
+  group [] (List.map flatten clauses)

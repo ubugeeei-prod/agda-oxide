@@ -23,6 +23,8 @@
   clauses_reachable_rows.agda
   context.agda
   copatterns.agda
+  copatterns_mixed_heads.agda
+  copatterns_path_fields.agda
   datatypes.agda
   declaration_blocks.agda
   declaration_lambdas.agda
