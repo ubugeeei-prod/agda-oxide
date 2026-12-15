@@ -404,16 +404,22 @@ and pi_type rules ?(shared = None) e ctx names body =
               match shared with
               | Some (previous, (domain, sort)) when previous == annotation ->
                   (Session.quote e ctx domain, sort, domain)
+              (* One written hole covers the whole group. As with an omitted
+                 domain, its sort may be LevelUniv, outside Set. Recover the
+                 sort after checking the codomain below. *)
+              | _
+                when e.core.level_universe
+                     && annotation.Parse.form = Parse.Underscore ->
+                  Term.set_origin e.core annotation.first;
+                  let term = Session.fresh_meta e ctx in
+                  (term, None, Session.eval e ctx term)
               | _ ->
                   let term, sort = check_type rules e ctx annotation in
-                  (term, sort, Session.eval e ctx term)
+                  (term, Some sort, Session.eval e ctx term)
             in
             if visibility = Term.Instance then
               instance_domain e ctx annotation domain;
-            ( term,
-              Some sort,
-              domain,
-              share_annotation annotation (domain, sort) rest )
+            (term, sort, domain, share_annotation annotation (domain, sort) rest)
         | None when e.core.level_universe || Options.cubical e.options <> `None
           ->
             (* A use of the binder in the codomain can determine its domain

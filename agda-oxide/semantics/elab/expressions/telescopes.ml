@@ -204,6 +204,13 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
           | Some type_ -> (
               match shared with
               | Some (previous, value) when previous == type_ -> value
+              (* In a module, a later parameter or the body may force the
+                 shared hole to Level. Leave it due at module close. *)
+              | _
+                when e.core.level_universe && Option.is_some local
+                     && type_.form = Parse.Underscore ->
+                  Term.set_origin e.core type_.first;
+                  Session.eval e ctx (Session.fresh_meta e ctx)
               | _ -> Expression.annotation_type e ctx type_)
           | None -> Session.eval e ctx (Session.fresh_meta e ctx)
         in

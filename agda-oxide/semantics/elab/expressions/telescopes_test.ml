@@ -3,6 +3,43 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "telescopes" @@ fun it ->
+  it "should infer one shared level domain for a written hole" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --level-universe #-}\nmodule test where\n"
+      in
+      accepts ~bare:true ~options
+        {|
+module Levels {ℓ k : _} (X : Set ℓ) (Y : Set k) where
+  left : X → Y → X
+  left x y = x
+first : {ℓ k : _} {X : Set ℓ} {Y : Set k} → X → Y → X
+first {ℓ} {k} {X} {Y} = Levels.left {ℓ} {k} X Y
+|};
+      rejects ~bare:true ~options
+        {|
+module Levels {ℓ X : _} (A : Set ℓ) (x : X) where
+  get : X
+  get = x
+|}
+        "Level is not a sort";
+      rejects ~bare:true ~options
+        {|
+bad : {ℓ X : _} (A : Set ℓ) (x : X) → X
+bad A x = x
+|}
+        "Level is not a sort";
+      rejects ~bare:true ~options
+        {|
+module Levels {ℓ : _} where
+  Id : Set → Set
+  Id A = A
+|}
+        "unsolved metavariable";
+      rejects ~bare:true ~options {|
+bad : {ℓ : _} → Set → Set
+bad A = A
+|}
+        "unsolved metavariable");
   it "should keep a hidden parameter label out of local scope" (fun () ->
       let signature = "ident : {A = X : Set} → X → X\n" in
       let use = signature ^ "ident x = x\nv : ℕ\nv = ident " in
