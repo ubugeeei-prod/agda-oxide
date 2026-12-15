@@ -407,8 +407,7 @@ and declaration e ~where (d : Parse.declaration) =
 
 (* The blocks that a declaration holds of its own. *)
 and nested e ~where (declaration : Parse.declaration) =
-  (* agx does not check the type of an instance constructor or field as Agda
-     does when it registers an instance. *)
+  (* Record directives and fields still need a separate instance check. *)
   let instances (declarations : Parse.declaration list) =
     List.iter
       (fun (inner : Parse.declaration) ->
@@ -423,7 +422,8 @@ and nested e ~where (declaration : Parse.declaration) =
   | Data { constructors = Some constructors; params; _ } ->
       not_affected e where declaration.token;
       List.iter (binding e ~where) params;
-      instances constructors;
+      (* Datatypes registers the checked constructor type with Instances.
+         The hidden parameters do not count as explicit fields. *)
       (* Agda makes an irrelevant constructor relevant with a warning. *)
       List.iter
         (fun (inner : Parse.declaration) ->

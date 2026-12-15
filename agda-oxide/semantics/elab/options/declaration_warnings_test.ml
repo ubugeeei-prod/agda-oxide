@@ -285,18 +285,27 @@ f = Set
         (warnings "private\n  postulate\n");
       assert_eq ~expected:(Ok [ "[UselessAbstract]" ])
         (warnings "abstract\n  abstract\n    data D : Set where\n");
-      (* agx does not check instance constructors and fields as Agda does
-         when it registers them, so under -Werror it refuses them. *)
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      List.iter
+        (fun body -> assert_eq ~expected:(Ok []) (warnings ~options body))
+        [
+          "data D : Set where\n  instance c : D\n";
+          "data D (T : Set) : Set where\n  instance c : D T\n";
+          "data D (T : Set) : Set where\n  instance c : {x : T} → D T\n";
+          "module N (T : Set) where\n  data D : Set where\n    instance c : D\n";
+        ];
+      let explicit =
+        "data D (T : Set) : Set where\n  instance c : {x : T} → T → D T\n"
+      in
+      assert_eq ~expected:(Ok [ "[InstanceWithExplicitArg]" ])
+        (warnings explicit);
+      assert_eq ~expected:true (Result.is_error (warnings ~options explicit));
+      (* Record instance directives still require their own check. *)
       let undecided =
         Error
           "unsupported: --warning=error, as agx does not decide the warning \
            InstanceWithExplicitArg here"
       in
-      assert_eq ~expected:undecided
-        (warnings
-           ~options:
-             "{-# OPTIONS -W ignore -WInstanceWithExplicitArg -Werror #-}\n"
-           "data D : Set where\n  instance c : D\n");
       assert_eq ~expected:undecided
         (warnings
            ~options:
