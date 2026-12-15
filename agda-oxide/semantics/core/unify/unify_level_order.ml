@@ -1,3 +1,6 @@
+module Metavariables = Unify_metavariables
+module Trials = Unify_trials
+
 let level_leq ~convertible st level left right =
   convertible st level (Eval.level_maximum st left right) right
 
@@ -24,7 +27,7 @@ let constrain_level_leq ~convertible ~equate st level left right =
                   || Eval.readback_has_meta st level pending
                        (Eval.level_make constant rigid))) ->
           let arity = List.length spine in
-          Unify_trials.trial ~commit:true st (fun () ->
+          Trials.trial ~commit:true st (fun () ->
               let lower = st.Term.metas.(meta).birth in
               let tail =
                 Term.fresh_meta_born ~default_level_arity:arity st lower
@@ -32,11 +35,11 @@ let constrain_level_leq ~convertible ~equate st level left right =
               let bound =
                 Eval.level_maximum st left (Term.VFlex (tail, spine))
               in
-              if not (Unify_metavariables.assign st level meta spine bound) then
+              if not (Metavariables.assign st level meta spine bound) then
                 raise Term.Mismatch)
-      | _ -> Unify_trials.Different
+      | _ -> Trials.Different
     in
-    if slack <> Unify_trials.Fits then equate st level maximum right
+    if slack <> Trials.Fits then equate st level maximum right
 
 (* Upstream's [leqSort]. The strict universes are above the fibrant ones
    at the same level, and [IUniv] is below the strict universes only.
@@ -110,7 +113,7 @@ let level_can_default ~convertible st id =
 let default_level_arity st id = st.Term.metas.(id).default_level_arity
 
 let default_level st id arity =
-  ignore (Unify_metavariables.install st id arity (Term.Def Term.level_zero))
+  ignore (Metavariables.install st id arity (Term.Def Term.level_zero))
 
 let is_level_equation st (equation : Term.postponed) =
   let level value =

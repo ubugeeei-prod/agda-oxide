@@ -8,9 +8,25 @@ include Unify_injectivity
 include Unify_faces
 include Unify_interval
 include Unify_paths
+include Unify_level_order
+module Arguments = Unify_arguments
+module ClauseHeads = Unify_clause_heads
+module Conversion = Unify_conversion
+module Faces = Unify_faces
+module Inference = Unify_inference
+module Injectivity = Unify_injectivity
+module Interval = Unify_interval
+module LevelOrder = Unify_level_order
+module Metavariables = Unify_metavariables
+module Paths = Unify_paths
+module ProjectedSystems = Unify_projected_systems
+module Sorts = Unify_sorts
+module Spines = Unify_spines
+module Trials = Unify_trials
+module Variance = Unify_variance
 
 (* The shared conversion operations retain no term state. *)
-let rec engine : Unify_spines.engine @ portable =
+let rec engine : Spines.engine @ portable =
   {
     unify;
     same;
@@ -48,96 +64,93 @@ and postpone st (mode @ local) level left right =
   else raise Term.Mismatch
 
 and same_field_transport st level left right =
-  Unify_spines.same_field_transport engine st level left right
+  Spines.same_field_transport engine st level left right
 
 and unify st (mode @ local) level left right =
-  Unify_conversion.unify engine st mode level left right
+  Conversion.unify engine st mode level left right
 
 and lossy_compare st level left right =
-  Unify_injectivity.lossy_compare engine st level left right
+  Injectivity.lossy_compare engine st level left right
 
 and unify_lambdas st (mode @ local) level a left b right =
-  Unify_spines.unify_lambdas engine st mode level a left b right
+  Spines.unify_lambdas engine st mode level a left b right
 
 and unify_transport st (mode @ local) level projections left right =
-  Unify_spines.unify_transport engine st mode level projections left right
+  Spines.unify_transport engine st mode level projections left right
 
 and unify_on_faces st (mode @ local) level id spine other =
-  Unify_projected_systems.unify_on_faces engine st mode level id spine other
+  ProjectedSystems.unify_on_faces engine st mode level id spine other
 
 and same_split_images st (mode @ local) level fn left right =
-  Unify_projected_systems.same_split_images engine st mode level fn left right
+  ProjectedSystems.same_split_images engine st mode level fn left right
 
 and compare_split_comp st (mode @ local) level fn prefix arg comp transport
     result =
-  Unify_projected_systems.compare_split_comp engine st mode level fn prefix arg
-    comp transport result
+  ProjectedSystems.compare_split_comp engine st mode level fn prefix arg comp
+    transport result
 
 and unify_composition st (mode @ local) level names left right =
-  Unify_projected_systems.unify_composition engine st mode level names left
-    right
+  ProjectedSystems.unify_composition engine st mode level names left right
 
 and unify_composition_system st (mode @ local) level names face sides sides'
     base other =
-  Unify_projected_systems.unify_composition_system engine st mode level names
-    face sides sides' base other
+  ProjectedSystems.unify_composition_system engine st mode level names face
+    sides sides' base other
 
 and unify_glue st (mode @ local) level names left right =
-  Unify_projected_systems.unify_glue engine st mode level names left right
+  ProjectedSystems.unify_glue engine st mode level names left right
 
 and glue_eta st (mode @ local) level id spine other =
-  Unify_projected_systems.glue_eta engine st mode level id spine other
+  ProjectedSystems.glue_eta engine st mode level id spine other
 
 and compare_glue_transport st (mode @ local) level names transport composition
     family psi base prefix side image =
-  Unify_projected_systems.compare_glue_transport engine st mode level names
-    transport composition family psi base prefix side image
+  ProjectedSystems.compare_glue_transport engine st mode level names transport
+    composition family psi base prefix side image
 
 and assign_blocked_path st level blocked blocker original forced =
-  Unify_paths.assign_blocked_path ~unify st level blocked blocker original
-    forced
+  Paths.assign_blocked_path ~unify st level blocked blocker original forced
 
 and assign_path ?pending st level blocked rhs =
-  Unify_paths.assign_path ~unify ?pending st level blocked rhs
+  Paths.assign_path ~unify ?pending st level blocked rhs
 
 and recover_function_line st level pending left right =
-  Unify_paths.recover_function_line ~unify st level pending left right
+  Paths.recover_function_line ~unify st level pending left right
 
 and unify_path st (mode @ local) level left left_spine right right_spine =
-  Unify_paths.unify_path ~unify st mode level left left_spine right right_spine
+  Paths.unify_path ~unify st mode level left left_spine right right_spine
 
 and unify_constructor_function st (mode @ local) level id spine constructor =
-  Unify_paths.unify_constructor_function engine st mode level id spine
-    constructor
+  Paths.unify_constructor_function engine st mode level id spine constructor
 
 and unify_partial_functions st (mode @ local) level left left_spine right
     right_spine =
-  Unify_injectivity.unify_partial_functions engine st mode level left left_spine
-    right right_spine
+  Injectivity.unify_partial_functions engine st mode level left left_spine right
+    right_spine
 
 and invert_successor_sum st level id spine result =
-  Unify_injectivity.invert_successor_sum engine st level id spine result
+  Injectivity.invert_successor_sum engine st level id spine result
 
 and use_injectivity st level id spine blocker other =
-  Unify_injectivity.use_injectivity engine st level id spine blocker other
+  Injectivity.use_injectivity engine st level id spine blocker other
 
 and invert_clause st level id spine blocker arguments clause other =
-  Unify_injectivity.invert_clause engine st level id spine blocker arguments
-    clause other
+  Injectivity.invert_clause engine st level id spine blocker arguments clause
+    other
 
 and unify_eta st (mode @ local) level constructor fields other constructor_left
     =
-  Unify_spines.unify_eta engine st mode level constructor fields other
+  Spines.unify_eta engine st mode level constructor fields other
     constructor_left
 
 and unify_interval st (mode @ local) level left right =
-  Unify_interval.unify_interval engine st mode level left right
+  Interval.unify_interval engine st mode level left right
 
 and interval_below st level left right =
-  Unify_interval.interval_below engine st level left right
+  Interval.interval_below engine st level left right
 
 and general_below st level left right =
-  Unify_interval.general_below engine st level left right
+  Interval.general_below engine st level left right
 
 (* Nested partial applications share the outer inspection. A successful
    read with no mode-dependent decisions discharges only the immediately
@@ -236,19 +249,19 @@ and unify_stuck_spines st (mode @ local) level id left right =
       ignore (go left right)
 
 and unify_sort st (mode @ local) level left right =
-  Unify_sorts.unify_sort engine st mode level left right
+  Sorts.unify_sort engine st mode level left right
 
 and level_equal st level left right =
-  Unify_sorts.level_equal engine st level left right
+  Sorts.level_equal engine st level left right
 
 and unify_level st (mode @ local) level left right =
-  Unify_sorts.unify_level engine st mode level left right
+  Sorts.unify_level engine st mode level left right
 
 and absorb_level_maximum st level left right =
-  Unify_sorts.absorb_level_maximum engine st level left right
+  Sorts.absorb_level_maximum engine st level left right
 
 and solve st level meta spine value left right =
-  Unify_metavariables.solve engine st level meta spine value left right
+  Metavariables.solve engine st level meta spine value left right
 
 let convertible st level left right = same st level left right
 
@@ -259,10 +272,10 @@ let equate st level left right =
     st.depth <- depth;
     raise Term.Mismatch
 
-let applied = Unify_arguments.applied
-let record_fields = Unify_arguments.record_fields
-let eta_unit_type = Unify_arguments.eta_unit_type
-let singleton_term = Unify_arguments.singleton_term
+let applied = Arguments.applied
+let record_fields = Arguments.record_fields
+let eta_unit_type = Arguments.eta_unit_type
+let singleton_term = Arguments.singleton_term
 
 (* [left = right] waits until [left] is no longer a metavariable, and is
    then checked as any postponed equation. *)
@@ -304,10 +317,10 @@ let try_equate st level left right =
 let probe_equate st level left right =
   try_equate_mode ~commit:false st level left right
 
-let proposition = Unify_arguments.proposition
-let eta_record_type = Unify_arguments.eta_record_type
+let proposition = Arguments.proposition
+let eta_record_type = Arguments.eta_record_type
 
-include Unify_arguments.Make (struct
+include Arguments.Make (struct
   let same = same
   let equate = equate
   let try_equate = try_equate
@@ -477,30 +490,27 @@ let retry st =
   done;
   !failed
 
-let uses_field = Unify_inference.uses_field
+let uses_field = Inference.uses_field
 
 let try_stuck_family ?projection st =
-  Unify_inference.try_stuck_family ~same ?projection st
-
-include Unify_level_order
+  Inference.try_stuck_family ~same ?projection st
 
 let level_leq st level left right =
-  Unify_level_order.level_leq ~convertible st level left right
+  LevelOrder.level_leq ~convertible st level left right
 
 let constrain_level_leq st level left right =
-  Unify_level_order.constrain_level_leq ~convertible ~equate st level left right
+  LevelOrder.constrain_level_leq ~convertible ~equate st level left right
 
 let sort_leq st level left right =
-  Unify_level_order.sort_leq ~convertible st level left right
+  LevelOrder.sort_leq ~convertible st level left right
 
 let constrain_sort_leq st level left right =
-  Unify_level_order.constrain_sort_leq ~convertible ~equate st level left right
+  LevelOrder.constrain_sort_leq ~convertible ~equate st level left right
 
-let level_can_default st id =
-  Unify_level_order.level_can_default ~convertible st id
+let level_can_default st id = LevelOrder.level_can_default ~convertible st id
 
 let solve_level_leq ~open_sort st level left right =
-  Unify_level_order.solve_level_leq ~try_equate ~open_sort st level left right
+  LevelOrder.solve_level_leq ~try_equate ~open_sort st level left right
 
 let solve_sort_leq ~open_sort st level left right =
-  Unify_level_order.solve_sort_leq ~try_equate ~open_sort st level left right
+  LevelOrder.solve_sort_leq ~try_equate ~open_sort st level left right

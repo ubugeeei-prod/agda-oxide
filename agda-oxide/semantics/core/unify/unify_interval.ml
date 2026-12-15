@@ -1,3 +1,5 @@
+module Spines = Unify_spines
+
 (* Keep products factored until a complete clause is ready. Appending a
    list at each meet or join copies the same prefix quadratically on a
    left-associated input. The two stacks below also keep the traversal off
@@ -91,6 +93,7 @@ let interval_form = Interval_form.form
 module Face_slots = Map.MakePortable (Int)
 
 let face_assignment st (inspect @ local) clause =
+  let module Slots = Face_slots in
   let add map i positive previous =
     match previous with
     | Some b when b <> positive -> None
@@ -111,7 +114,7 @@ let face_assignment st (inspect @ local) clause =
     walk (fun map i _ -> List.assoc_opt i map) [] clause [@nontail]
   else
     let dense = Bytes.make (min 65536 (List.length clause)) '\000' in
-    let sparse = ref (Face_slots.of_list []) in
+    let sparse = ref (Slots.of_list []) in
     let lookup _ i positive =
       Term.tick st;
       if i >= 0 && i < Bytes.length dense then
@@ -121,10 +124,10 @@ let face_assignment st (inspect @ local) clause =
             None
         | c -> Some (c = '\002')
       else
-        match Face_slots.find_opt i !sparse with
+        match Slots.find_opt i !sparse with
         | Some _ as old -> old
         | None ->
-            sparse := Face_slots.add i positive !sparse;
+            sparse := Slots.add i positive !sparse;
             None
     in
     walk lookup [] clause [@nontail]
@@ -145,6 +148,7 @@ module Rigid_clauses = struct
     || List.exists (fun c -> List.compare_length_with c 8 >= 0) form
 
   let below st level left right =
+    let module Slots = Face_slots in
     let exception General in
     let exception Top in
     let fresh () = { count = 0; seen = 0; clauses = [] } in
@@ -158,7 +162,7 @@ module Rigid_clauses = struct
     in
     let size = min width (max 0 level) in
     let dense = Array.make (2 * size) missing in
-    let sparse = ref (Face_slots.of_list []) in
+    let sparse = ref (Slots.of_list []) in
     let slot create = function
       | Term.VRigid (i, []), p -> (
           Term.tick st;
@@ -167,11 +171,11 @@ module Rigid_clauses = struct
             if create && dense.(key) == missing then dense.(key) <- fresh ();
             dense.(key))
           else
-            match Face_slots.find_opt i !sparse with
+            match Slots.find_opt i !sparse with
             | Some (yes, no) -> if p then yes else no
             | None when create ->
                 let yes = fresh () and no = fresh () in
-                sparse := Face_slots.add i (yes, no) !sparse;
+                sparse := Slots.add i (yes, no) !sparse;
                 if p then yes else no
             | None -> missing)
       | _ -> raise General
@@ -248,7 +252,8 @@ let interval_canonical form =
    a conjunction of the other. An expression that waits for a metavariable is
    compared as it stands, and otherwise waits. Unequal forms of bare
    variables differ for good; with other atoms they wait, as upstream. *)
-let rec unify_interval engine st (mode @ local) level left right =
+let rec unify_interval (engine : Spines.engine) st (mode @ local) level left
+    right =
   (* The only nullary interval expressions are endpoints. Two copies of
      the same endpoint have identical normal forms and no blockers. *)
   if
@@ -258,7 +263,7 @@ let rec unify_interval engine st (mode @ local) level left right =
   then ()
   else if interval_blocked st left || interval_blocked st right then (
     if not (same_interval_term st level left right) then
-      engine.Unify_spines.postpone st mode level left right)
+      engine.postpone st mode level left right)
   else
     let left_form = interval_form st left
     and right_form = interval_form st right in
@@ -269,22 +274,23 @@ let rec unify_interval engine st (mode @ local) level left right =
     then
       if interval_canonical left_form && interval_canonical right_form then
         raise Term.Mismatch
-      else engine.Unify_spines.postpone st mode level left right
+      else engine.postpone st mode level left right
 
 (* [left ≤ right]: every conjunction on the left is below some conjunction on
    the right, that is, contains all of its literals. *)
 and interval_below engine st level left right =
+  let module Rigid = Rigid_clauses in
   if
-    Rigid_clauses.large left && Rigid_clauses.large right
+    Rigid.large left && Rigid.large right
     && st.Term.operand_capture = None
     && not (Eval.rewriting_active st)
   then
-    match Rigid_clauses.below st level left right with
+    match Rigid.below st level left right with
     | Some result -> result
     | None -> general_below engine st level left right
   else general_below engine st level left right
 
-and general_below (engine : Unify_spines.engine) st level left right =
+and general_below (engine : Spines.engine) st level left right =
   let rec form_included related st level right = function
     | [] -> true
     | clause :: rest ->

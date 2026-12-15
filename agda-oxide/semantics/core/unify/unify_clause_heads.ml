@@ -1,3 +1,5 @@
+module Variance = Unify_variance
+
 (* Upstream [Agda.TypeChecking.Injectivity]. A clause's result head, and the
    clauses of a function grouped by it, let an equation [f us = v] with [f us]
    blocked on a metavariable pick the only clause that can produce the head of
@@ -128,7 +130,7 @@ let eta_result_head st id tree arguments =
   (* Notation such as [pair = Σ] can introduce a plain alias. Only a
      fixed datatype head survives, never a variable or another split. *)
   let datatype_head term =
-    match Unify_variance.application_head term with
+    match Variance.application_head term with
     | Term.Def head when head <> Term.erased -> (
         match (Term.global st head).Term.definition with
         | Term.Datatype _ -> Head_constant head
@@ -158,7 +160,7 @@ let eta_result_head st id tree arguments =
                Term.Function { Term.tree = Some alias; Term.builtin = None; _ };
              _;
             } -> (
-                match Unify_variance.alias_body 0 alias with
+                match Variance.alias_body 0 alias with
                 | Some (count, body)
                   when List.compare_length_with args count >= 0 ->
                     datatype_head body
@@ -205,7 +207,7 @@ and body_head st slots term arguments =
       match (Term.global st id).Term.definition with
       | Term.Datatype _ | Term.Axiom -> Head_constant id
       | Term.Function { Term.tree = Some tree; Term.builtin = None; _ } -> (
-          match Unify_variance.alias_body 0 tree with
+          match Variance.alias_body 0 tree with
           | Some (arity, body) when arity <= List.length arguments -> (
               let surplus = List.drop arity arguments in
               (* Charge forwarded arguments again on each unfolding. *)
@@ -222,7 +224,7 @@ and body_head st slots term arguments =
                   if extra = 0 && surplus = [] then
                     body_head st slots argument []
                   else
-                    match Unify_variance.application_head argument with
+                    match Variance.application_head argument with
                     | Term.Con constructor -> Head_constant constructor
                     | _ -> Head_unknown)
               (* A point-free alias may forward the remaining arguments

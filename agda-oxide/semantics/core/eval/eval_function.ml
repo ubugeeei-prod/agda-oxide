@@ -1,7 +1,12 @@
-module Build = Eval_operands.Build
+module Deferred = Eval_deferred
+module Interval = Eval_interval
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Build = Operands.Build
 
-let rec transport_field (engine : Eval_operands.engine) st id size face level
-    arg field =
+let rec transport_field (engine : Operands.engine) st id size face level arg
+    field =
   Term.charge st size;
   let outer =
     List.init size (fun i ->
@@ -12,14 +17,14 @@ let rec transport_field (engine : Eval_operands.engine) st id size face level
       ( Term.explicit "i",
         {
           Term.env = outer;
-          Term.body = Eval_readback.quote_line engine st (size + 1) value;
+          Term.body = Readback.quote_line engine st (size + 1) value;
         } )
   in
   engine.apply_global st id
-    [ line level; line arg; face; Eval_operands.force_operand st field ]
+    [ line level; line arg; face; Operands.force_operand st field ]
 
 (* Abstract the fresh point of a line once for all its components. *)
-and abstract_line (engine : Eval_operands.engine) st size =
+and abstract_line (engine : Operands.engine) st size =
   let env =
     List.init size (fun index ->
         { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
@@ -27,15 +32,13 @@ and abstract_line (engine : Eval_operands.engine) st size =
   fun value ->
     Term.VLam
       ( Term.explicit "i",
-        { Term.env; Term.body = Eval_readback.quote engine st (size + 1) value }
-      )
+        { Term.env; Term.body = Readback.quote engine st (size + 1) value } )
 
 (* Rebuild the part of a line that reads the fresh interval variable.
    Keep independent values in the environment so closing a line does
    not unfold their proofs. *)
-and close_transport_line (engine : Eval_operands.engine) st size ordinary value
-    =
-  if not (Eval_deferred.demand_enabled st) then ordinary value
+and close_transport_line (engine : Operands.engine) st size ordinary value =
+  if not (Deferred.demand_enabled st) then ordinary value
   else
     let exception Unsupported in
     let captures = Build.create () in
@@ -47,7 +50,7 @@ and close_transport_line (engine : Eval_operands.engine) st size ordinary value
       decr remaining;
       match value with
       | Term.VRigid (i, []) when i = size -> Term.Var 0
-      | _ when Eval_limits.transport_bound engine st value <= size ->
+      | _ when Limits.transport_bound engine st value <= size ->
           Build.capture captures value 1
       | Term.VDef (head, spine) -> apply depth head 0 spine
       | Term.VLam (p, { Term.env; body })
@@ -61,7 +64,7 @@ and close_transport_line (engine : Eval_operands.engine) st size ordinary value
       | Term.VCon (c, fields) when List.compare_length_with fields 8 <= 0 ->
           List.fold_right
             (fun v f ->
-              let v = Eval_operands.force_operand st v in
+              let v = Operands.force_operand st v in
               Term.App (f, read (depth + 1) v))
             fields (Term.Con c)
       | _ -> raise Unsupported
@@ -77,13 +80,13 @@ and close_transport_line (engine : Eval_operands.engine) st size ordinary value
       in
       List.fold_right
         (fun x f ->
-          Term.App (f, read (depth + 1) (Eval_operands.force_operand st x)))
+          Term.App (f, read (depth + 1) (Operands.force_operand st x)))
         env f
     and apply depth head n = function
       | [] -> Term.Def head
       | Term.EApp arg :: rest when n < 20 ->
           let fn = apply depth head (n + 1) rest in
-          Term.App (fn, read (depth + 1) (Eval_operands.force_operand st arg))
+          Term.App (fn, read (depth + 1) (Operands.force_operand st arg))
       | _ -> raise Unsupported
     in
     try
@@ -91,23 +94,23 @@ and close_transport_line (engine : Eval_operands.engine) st size ordinary value
       Term.VLam (binder, { Term.env = Build.environment captures; body })
     with Unsupported -> ordinary value
 
-and endpoint_faces (engine : Eval_operands.engine) st size face =
+and endpoint_faces (engine : Operands.engine) st size face =
   let positive v =
     match engine.force st v with Term.VRigid (i, []) -> i = size | _ -> false
   in
   let negative v =
-    match Eval_interval.interval_view st (engine.force st v) with
-    | Eval_interval.Interval_complement i -> positive i
+    match Interval.interval_view st (engine.force st v) with
+    | Interval.Interval_complement i -> positive i
     | _ -> false
   in
-  match Eval_interval.interval_view st (engine.force st face) with
-  | Eval_interval.Interval_join (x, y) ->
+  match Interval.interval_view st (engine.force st face) with
+  | Interval.Interval_join (x, y) ->
       (positive x && negative y) || (negative x && positive y)
   | _ -> false
 
 (* What [transp] does on a line whose value at the fresh variable [size] is
    [line]. *)
-and transport_line (engine : Eval_operands.engine) st names size line =
+and transport_line (engine : Operands.engine) st names size line =
   match line with
   | Term.VSort (Term.VUniverse _) -> `Base
   | Term.VDef (head, (Term.EApp _ :: _ as parameters))
@@ -124,7 +127,7 @@ and transport_line (engine : Eval_operands.engine) st names size line =
   | Term.VDef
       ( head,
         [ Term.EApp a; Term.EApp sides; Term.EApp face; Term.EApp type_; _ ] )
-    when let face = Eval_operands.force_operand st face in
+    when let face = Operands.force_operand st face in
          st.Term.transp_proof
          && (match (Term.global st head).Term.definition with
             | Term.Primitive (Term.Kan (Term.Homogeneous_composition, system))
@@ -132,9 +135,9 @@ and transport_line (engine : Eval_operands.engine) st names size line =
                 system = names
             | _ -> false)
          && endpoint_faces engine st size face -> (
-      let a = Eval_operands.force_operand st a in
-      let sides = Eval_operands.force_operand st sides in
-      let type_ = Eval_operands.force_operand st type_ in
+      let a = Operands.force_operand st a in
+      let sides = Operands.force_operand st sides in
+      let type_ = Operands.force_operand st type_ in
       match engine.force st type_ with
       | Term.VSort (Term.VUniverse la) -> (
           (* Opening a dependent function on all three edges substitutes a
@@ -156,12 +159,12 @@ and transport_line (engine : Eval_operands.engine) st names size line =
           Term.EApp lt;
           Term.EApp la;
         ] ) -> (
-      let equiv = Eval_operands.force_operand st equiv in
-      let side = Eval_operands.force_operand st side in
-      let face = Eval_operands.force_operand st face in
-      let a = Eval_operands.force_operand st a in
-      let lt = Eval_operands.force_operand st lt in
-      let la = Eval_operands.force_operand st la in
+      let equiv = Operands.force_operand st equiv in
+      let side = Operands.force_operand st side in
+      let face = Operands.force_operand st face in
+      let a = Operands.force_operand st a in
+      let lt = Operands.force_operand st lt in
+      let la = Operands.force_operand st la in
       match st.globals.(head).Term.definition with
       | Term.Primitive (Term.Kan (Term.Glue_type kit, _))
         when endpoint_faces engine st size face ->
@@ -200,7 +203,7 @@ and transport_line (engine : Eval_operands.engine) st names size line =
    along the interval. Without checked levels a variable or a stuck
    application counts as unknown. [level] is a fresh level for the codomain of a
    function type. *)
-and type_in_universe (engine : Eval_operands.engine) st level value =
+and type_in_universe (engine : Operands.engine) st level value =
   Term.tick st;
   match engine.force st value with
   | Term.VSort (Term.VUniverse _) -> true
@@ -237,7 +240,7 @@ and type_in_universe (engine : Eval_operands.engine) st level value =
                 | _ -> false)
           in
           target st.globals.(head).Term.type_value
-            (Eval_operands.arguments_of st spine)
+            (Operands.arguments_of st spine)
       | Term.Primitive Term.Path_apply -> (
           (* [p r] for [p : PathP A x y] is in [A r]. *)
           match spine with
@@ -249,8 +252,8 @@ and type_in_universe (engine : Eval_operands.engine) st level value =
            Term.EApp line;
            Term.EApp _;
           ] -> (
-              let point = Eval_operands.force_operand st point in
-              let line = Eval_operands.force_operand st line in
+              let point = Operands.force_operand st point in
+              let line = Operands.force_operand st line in
               match engine.force st (engine.apply st line point) with
               | Term.VSort (Term.VUniverse _) -> true
               | _ -> false)
@@ -275,8 +278,8 @@ and type_in_universe (engine : Eval_operands.engine) st level value =
      where v i = transp (λ j → A (i ∨ ~ j)) (φ ∨ i) u.
    Along the interval, [v i] is [u]. Abstract the two checked Set levels
    over the same fresh point. Keep the whole level for structural fallback. *)
-and transport_function (engine : Eval_operands.engine) st id
-    (names : Term.kan_names) size level levels face base
+and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
+    size level levels face base
     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
   let outer =
     List.init size (fun index ->
@@ -294,7 +297,7 @@ and transport_function (engine : Eval_operands.engine) st id
             ( binder "i",
               {
                 Term.env = outer;
-                Term.body = Eval_readback.quote engine st (size + 1) value;
+                Term.body = Readback.quote engine st (size + 1) value;
               } )
         in
         (line d, line c)
@@ -325,7 +328,7 @@ and transport_function (engine : Eval_operands.engine) st id
             ( binder "i",
               {
                 Term.env = outer;
-                Term.body = Eval_readback.quote_line engine st (size + 1) domain;
+                Term.body = Readback.quote_line engine st (size + 1) domain;
               } )
         in
         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
@@ -363,7 +366,7 @@ and transport_function (engine : Eval_operands.engine) st id
   let codomain =
     Term.Lam
       ( binder "x",
-        Eval_readback.quote_line engine st (size + 2)
+        Readback.quote_line engine st (size + 2)
           (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
   in
   let line, start =

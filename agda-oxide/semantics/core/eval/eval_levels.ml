@@ -1,4 +1,7 @@
-let rec eval_sort (engine : Eval_operands.engine) st env = function
+module Operands = Eval_operands
+module Readback = Eval_readback
+
+let rec eval_sort (engine : Operands.engine) st env = function
   | Term.Universe level -> Term.VUniverse (engine.eval st env level)
   | Term.Proposition level -> Term.VProposition (engine.eval st env level)
   | Term.Omega level -> Term.VOmega level
@@ -11,11 +14,11 @@ let rec eval_sort (engine : Eval_operands.engine) st env = function
       else Term.VUniverse Term.zero_level
   | Term.Size_universe -> Term.VSize_universe
 
-and level_view (engine : Eval_operands.engine) st value =
+and level_view (engine : Operands.engine) st value =
   let #(constant, atoms) = level_parts engine st value in
   (constant, atoms)
 
-and level_parts (engine : Eval_operands.engine) st value =
+and level_parts (engine : Operands.engine) st value =
   match engine.force st value with
   | Term.VLevel (constant, atoms) -> #(constant, atoms)
   | atom -> #(0, [ (atom, 0) ])
@@ -31,7 +34,7 @@ and level_make constant atoms =
   | [ (atom, 0) ] when constant = 0 -> atom
   | _ -> Term.VLevel (constant, atoms)
 
-and level_shift (engine : Eval_operands.engine) st value offset =
+and level_shift (engine : Operands.engine) st value offset =
   if offset = 0 then value
   else
     match engine.force st value with
@@ -41,10 +44,10 @@ and level_shift (engine : Eval_operands.engine) st value offset =
     (* The shifted atom already dominates the shifted zero constant. *)
     | atom -> Term.VLevel (0, [ (atom, offset) ])
 
-and level_successor (engine : Eval_operands.engine) st value =
+and level_successor (engine : Operands.engine) st value =
   level_shift engine st value 1
 
-and level_maximum (engine : Eval_operands.engine) st left right =
+and level_maximum (engine : Operands.engine) st left right =
   let #(left_constant, left_atoms) = level_parts engine st left in
   let #(right_constant, right_atoms) = level_parts engine st right in
   let rec insert atoms atom offset =
@@ -80,7 +83,7 @@ and level_maximum (engine : Eval_operands.engine) st left right =
 
 (* The views have already forced their atoms. Bare variable heads have
    the same normal form exactly when their tag and identifier agree. *)
-and same_atom (engine : Eval_operands.engine) st left right =
+and same_atom (engine : Operands.engine) st left right =
   left == right
   ||
   match (left, right) with
@@ -95,5 +98,5 @@ and same_atom (engine : Eval_operands.engine) st left right =
       false
   | _ ->
       Term.equal_terms
-        (Eval_readback.quote engine st Term.unknown_level left)
-        (Eval_readback.quote engine st Term.unknown_level right)
+        (Readback.quote engine st Term.unknown_level left)
+        (Readback.quote engine st Term.unknown_level right)

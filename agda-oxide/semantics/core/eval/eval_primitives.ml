@@ -1,4 +1,8 @@
-let rec apply_strict (engine : Eval_operands.engine) st id strict arguments =
+module Interval = Eval_interval
+module Literals = Eval_literals
+module Operands = Eval_operands
+
+let rec apply_strict (engine : Operands.engine) st id strict arguments =
   match arguments with
   | _ :: _ :: _ :: _ :: input :: continuation :: rest ->
       Term.tick st;
@@ -34,7 +38,7 @@ let rec apply_strict (engine : Eval_operands.engine) st id strict arguments =
       result
   | _ -> Term.VDef (id, Term.spine_of arguments)
 
-and apply_text (engine : Eval_operands.engine) st id operation arguments =
+and apply_text (engine : Operands.engine) st id operation arguments =
   let blocked first second =
     let blocker = function
       | Term.VFlex (meta, _) | Term.VBlocked (_, _, meta) -> meta
@@ -78,18 +82,18 @@ and apply_text (engine : Eval_operands.engine) st id operation arguments =
       | Term.Show_nat, Term.VLit (Term.Wide_nat number) ->
           Term.VLit (Term.text (Term.Wide.to_string number))
       | Term.Char_property property, Term.VLit (Term.Character scalar) ->
-          boolean (Eval_literals.character_property property scalar)
+          boolean (Literals.character_property property scalar)
       | Term.Char_upper, Term.VLit (Term.Character scalar) ->
           Term.VLit (Term.Character (Unicode.to_upper scalar))
       | Term.Char_lower, Term.VLit (Term.Character scalar) ->
           Term.VLit (Term.Character (Unicode.to_lower scalar))
       | Term.Show_char, Term.VLit (Term.Character scalar) ->
-          Term.VLit (Term.text (Eval_literals.display_character scalar))
+          Term.VLit (Term.text (Literals.display_character scalar))
       | Term.Show_string, Term.VLit (Term.Text (bytes, start)) ->
-          Term.VLit (Term.text (Eval_literals.display_string st bytes ~start))
+          Term.VLit (Term.text (Literals.display_string st bytes ~start))
       | Term.String_to_list constructors, Term.VLit (Term.Text (bytes, start))
         ->
-          Eval_literals.string_to_list st constructors bytes ~start
+          Literals.string_to_list st constructors bytes ~start
       | Term.String_from_list constructors, value -> (
           match string_from_list engine st constructors value with
           | Ok bytes -> Term.VLit (Term.text bytes)
@@ -129,7 +133,7 @@ and apply_text (engine : Eval_operands.engine) st id operation arguments =
       | ( Term.Show_int { positive; negative },
           Term.VCon (constructor, [ magnitude ]) )
         when constructor = positive || constructor = negative -> (
-          let magnitude = Eval_operands.force_operand st magnitude in
+          let magnitude = Operands.force_operand st magnitude in
           match engine.force st magnitude with
           | Term.VLit (Term.Nat number) ->
               let value =
@@ -209,7 +213,7 @@ and qualified_name st id =
 
 (* Name comparison uses definition and copy identities. Showing a name
    uses the spelling of the declaration or its copy. *)
-and apply_name (engine : Eval_operands.engine) st id operation arguments =
+and apply_name (engine : Operands.engine) st id operation arguments =
   let blocked value =
     let blocker =
       match value with
@@ -275,7 +279,7 @@ and apply_name (engine : Eval_operands.engine) st id operation arguments =
       | Term.VLit (Term.Name _), other | other, _ -> blocked other)
   | _ -> Term.VDef (id, Term.spine_of arguments)
 
-and apply_float (engine : Eval_operands.engine) st id operation arguments =
+and apply_float (engine : Operands.engine) st id operation arguments =
   let result x = Term.VLit (Term.Float x) in
   let boolean b =
     Term.VCon ((if b then st.Term.bool_true else st.bool_false), [])
@@ -284,12 +288,12 @@ and apply_float (engine : Eval_operands.engine) st id operation arguments =
   let just ids value =
     Term.VCon (ids.Term.some, [ { Term.operand_raw = value } ])
   in
-  let blocked value = Eval_interval.blocked_primitive id arguments value in
+  let blocked value = Interval.blocked_primitive id arguments value in
   let integer ids value consume =
     match engine.force st value with
     | Term.VCon (con, [ payload ]) when con = ids.Term.pos || con = ids.negsuc
       -> (
-        let payload = Eval_operands.force_operand st payload in
+        let payload = Operands.force_operand st payload in
         match engine.force st payload with
         | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
             consume (con = ids.negsuc) n
@@ -301,11 +305,11 @@ and apply_float (engine : Eval_operands.engine) st id operation arguments =
   | Term.Float_from_nat, [ input ] -> (
       match engine.force st input with
       | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as n) ->
-          result (Eval_literals.natural_float n)
+          result (Literals.natural_float n)
       | other -> blocked other)
   | Term.Float_from_int ids, [ input ] ->
       integer ids input (fun negative n ->
-          result (Eval_literals.integer_float negative n))
+          result (Literals.integer_float negative n))
   | Term.Float_encode (ids, optional), [ mantissa; exponent ] ->
       integer ids mantissa (fun neg_m m ->
           integer ids exponent (fun neg_e e ->
@@ -326,7 +330,7 @@ and apply_float (engine : Eval_operands.engine) st id operation arguments =
           | Term.VLit (Term.Float y) -> (
               match operation with
               | Term.Pow -> result (Float.pow x y)
-              | Term.Atan2 -> result (Eval_literals.haskell_atan2 x y))
+              | Term.Atan2 -> result (Literals.haskell_atan2 x y))
           | other -> blocked other)
       | other -> blocked other)
   | Term.Float_function operation, [ input ] -> (
@@ -392,34 +396,28 @@ and apply_float (engine : Eval_operands.engine) st id operation arguments =
           | Term.Float_round (mode, ids, optional) ->
               if Float.is_finite x then
                 just optional
-                  (Eval_literals.integral_float ids
-                     (Eval_literals.rounded_float mode x))
+                  (Literals.integral_float ids (Literals.rounded_float mode x))
               else nothing optional
-          | Term.Float_to_ratio (ids, pair) ->
-              Eval_literals.float_ratio ids pair x
+          | Term.Float_to_ratio (ids, pair) -> Literals.float_ratio ids pair x
           | Term.Float_decode (ids, optional, pair) ->
               if not (Float.is_finite x) then nothing optional
                 (* The pinned normalizer divides out factors of two until
                   odd. Neither signed zero reaches that stopping point. *)
               else if x = 0. then raise (Term.Resource_exhausted Term.Steps)
               else
-                let n, e = Eval_literals.decode_float x in
+                let n, e = Literals.decode_float x in
                 just optional
                   (Term.VCon
                      ( pair,
                        [
-                         {
-                           Term.operand_raw = Eval_literals.integer_value ids e;
-                         };
-                         {
-                           Term.operand_raw = Eval_literals.integer_value ids n;
-                         };
+                         { Term.operand_raw = Literals.integer_value ids e };
+                         { Term.operand_raw = Literals.integer_value ids n };
                        ] ))
           | _ -> raise (Term.Internal "unary float primitive"))
       | other -> blocked other)
   | _ -> Term.VDef (id, Term.spine_of arguments)
 
-and apply_word (engine : Eval_operands.engine) st id operation arguments =
+and apply_word (engine : Operands.engine) st id operation arguments =
   match arguments with
   | [ input ] -> (
       Term.tick st;
@@ -435,11 +433,11 @@ and apply_word (engine : Eval_operands.engine) st id operation arguments =
           if high > max_int lsr 32 then
             Term.VLit (Term.natural_of_wide (Term.Wide.of_word ~high ~low))
           else Term.VLit (Term.Nat ((high lsl 32) lor low))
-      | _, input -> Eval_interval.blocked_primitive id arguments input)
+      | _, input -> Interval.blocked_primitive id arguments input)
   | _ -> Term.VDef (id, Term.spine_of arguments)
 
-and string_from_list (engine : Eval_operands.engine) st { Term.nil; Term.cons }
-    value =
+and string_from_list (engine : Operands.engine) st { Term.nil; Term.cons } value
+    =
   (* A known neutral tail prevents conversion even if every unknown
      character is solved. Expose that rigidity to comparison, retaining
      the first character blocker when this list could still reduce.
@@ -448,7 +446,7 @@ and string_from_list (engine : Eval_operands.engine) st { Term.nil; Term.cons }
     | Term.VRigid _ as tail -> tail
     | Term.VBlocked (_, _, reason) as tail when reason = Term.rigid -> tail
     | Term.VCon (constructor, [ tail; _ ]) when constructor = cons ->
-        let tail = Eval_operands.force_operand st tail in
+        let tail = Operands.force_operand st tail in
         Term.tick st;
         blocker head tail
     | _ -> head
@@ -459,8 +457,8 @@ and string_from_list (engine : Eval_operands.engine) st { Term.nil; Term.cons }
     | Term.VCon (constructor, []) when constructor = nil ->
         Ok (Buffer.contents output)
     | Term.VCon (constructor, [ tail; head ]) when constructor = cons -> (
-        let tail = Eval_operands.force_operand st tail in
-        let head = Eval_operands.force_operand st head in
+        let tail = Operands.force_operand st tail in
+        let head = Operands.force_operand st head in
         match engine.force st head with
         | Term.VLit (Term.Character scalar) ->
             Term.charge st 4;

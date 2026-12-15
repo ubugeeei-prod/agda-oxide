@@ -1,3 +1,7 @@
+module Faces = Unify_faces
+module Metavariables = Unify_metavariables
+module Variance = Unify_variance
+
 let rec applied st count = function
   | [] -> count = 0
   | Term.EApp _ :: rest when count > 0 ->
@@ -57,7 +61,7 @@ let eta_unit_type st level type_ =
                   field)
                 irrelevant
             then true
-            else if Unify_metavariables.contains st id seen then false
+            else if Metavariables.contains st id seen then false
             else
               let type_ = record_fields st constructor spine in
               Term.enter st;
@@ -295,7 +299,7 @@ struct
     | Some maps ->
         let proof = Term.VDef (Term.erased, []) in
         let names = st.Term.faces.endpoints in
-        Unify_faces.compare_faces st names level maps left right
+        Faces.compare_faces st names level maps left right
           (fun map left right ->
             let type_ =
               Conversion.substitute_faces st names level map
@@ -309,7 +313,7 @@ struct
               match Eval.force st value with
               | Term.VBlocked (_, _, blocker) ->
                   Term.is_undefined blocker
-                  && Unify_variance.settled st blocker <> Term.rigid
+                  && Variance.settled st blocker <> Term.rigid
               | _ -> false
             in
             let depth = st.depth in

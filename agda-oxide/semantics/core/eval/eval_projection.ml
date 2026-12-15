@@ -1,8 +1,15 @@
+module Application = Eval_application
+module Faces = Eval_faces
+module Fields = Eval_fields
+module Identity = Eval_identity
+module Interval = Eval_interval
+module Operands = Eval_operands
+module Readback = Eval_readback
+
 (* Observe one or two fields immediately after applying a projected
    function. Each fused body consumes its ordinary depth and step. A
    miss on the second field still projects the first helper's result. *)
-let rec project_application (engine : Eval_operands.engine) st env fn arg i p j
-    q =
+let rec project_application (engine : Operands.engine) st env fn arg i p j q =
   let arg = engine.eval st env arg in
   let fn = engine.eval st env fn in
   let finish value = if j < 0 then value else project engine st value j q in
@@ -14,11 +21,11 @@ let rec project_application (engine : Eval_operands.engine) st env fn arg i p j
   | Term.VDef (id, spine) | Term.VCall (_, _, Term.VDef (id, spine)) ->
       let select first =
         let args =
-          Eval_operands.arguments_of st
+          Operands.arguments_of st
             (Term.EApp { Term.operand_raw = arg } :: spine)
         in
         let second =
-          if j < 0 then -1 else Eval_fields.pair_field st first spine j q
+          if j < 0 then -1 else Fields.pair_field st first spine j q
         in
         Term.enter st;
         Term.tick st;
@@ -33,12 +40,12 @@ let rec project_application (engine : Eval_operands.engine) st env fn arg i p j
           st.depth <- st.depth - 2;
           value)
       in
-      let first = Eval_fields.pair_field st id spine i p in
+      let first = Fields.pair_field st id spine i p in
       if first >= 0 then select first
       else
-        let target = Eval_fields.forwarded_pair st id spine in
+        let target = Fields.forwarded_pair st id spine in
         let first =
-          if target < 0 then -1 else Eval_fields.pair_field st target spine i p
+          if target < 0 then -1 else Fields.pair_field st target spine i p
         in
         if first < 0 then ordinary ()
         else (
@@ -60,14 +67,14 @@ and constructor_argument st id spine =
     | Term.VBlocked
         (op, [ Term.EApp base; Term.EApp _; Term.EApp _; Term.EApp _ ], _)
       when op = id && remaining > 0 ->
-        let base = Eval_operands.force_operand st base in
+        let base = Operands.force_operand st base in
         Term.tick st;
         concrete (remaining - 1) base
     | _ -> false
   in
   match spine with
   | Term.EApp argument :: _ ->
-      let argument = Eval_operands.force_operand st argument in
+      let argument = Operands.force_operand st argument in
       concrete 8 argument
   | _ -> false
 
@@ -75,12 +82,12 @@ and constructor_argument st id spine =
    input in the starting fiber and then along the corrected index.
    A direct field of a fixed parameterless datatype is unchanged by
    both moves. Never expose the rest of the record or the proof. *)
-and project_identity_cast (engine : Eval_operands.engine) st fn prefix con
-    family motive arg projection =
+and project_identity_cast (engine : Operands.engine) st fn prefix con family
+    motive arg projection =
   let data = (Term.constructor_info st con).Term.datatype in
   let info = Term.datatype_info st data in
   let cast () =
-    match Eval_identity.identity_split engine st data fn with
+    match Identity.identity_split engine st data fn with
     | Some
         ( n,
           x,
@@ -99,18 +106,18 @@ and project_identity_cast (engine : Eval_operands.engine) st fn prefix con
     match line with
     | Term.VDef (d, [ Term.EApp _; Term.EApp x; Term.EApp a; Term.EApp l ])
       when d = data ->
-        let x = Eval_operands.force_operand st x in
-        let a = Eval_operands.force_operand st a in
-        let l = Eval_operands.force_operand st l in
+        let x = Operands.force_operand st x in
+        let a = Operands.force_operand st a in
+        let l = Operands.force_operand st l in
         not
-          (Eval_readback.mentions_parent engine st size l
-          || Eval_readback.mentions_parent engine st size a
-          || Eval_readback.mentions_parent engine st size x)
+          (Readback.mentions_parent engine st size l
+          || Readback.mentions_parent engine st size a
+          || Readback.mentions_parent engine st size x)
     | _ -> false
   in
   let constant = function
     | Term.EApp ty -> (
-        match Eval_operands.force_operand st ty with
+        match Operands.force_operand st ty with
         | Term.VDef (ty, []) when ty >= 0 -> (
             let d = Term.global st ty in
             match (d.Term.definition, d.type_value) with
@@ -151,7 +158,7 @@ and project_identity_cast (engine : Eval_operands.engine) st fn prefix con
     && (not (Term.global st con).Term.sealed)
     && Array.length info.constructors = 1
     && info.constructors.(0) = con
-    && Eval_identity.identity_family st data con
+    && Identity.identity_family st data con
     && cast () && fixed_parameters ()
   then
     let #(_, record) = engine.open_record_line st motive in
@@ -164,21 +171,21 @@ and project_identity_cast (engine : Eval_operands.engine) st fn prefix con
     | _ -> Null
   else Null
 
-and project (engine : Eval_operands.engine) st record field projection =
+and project (engine : Operands.engine) st record field projection =
   match record with
   | Term.VField_transport (id, spine)
     when st.Term.call_inference = Term.Unique
          && st.operand_capture = None
-         && (not (Eval_operands.rewriting_active st))
+         && (not (Operands.rewriting_active st))
          && not (constructor_argument st id spine) ->
       Term.VField_transport (id, Term.EProj (field, projection) :: spine)
   | Term.VField_transport (id, spine) ->
       project engine st
-        (Eval_application.force_field_transport engine st id spine)
+        (Application.force_field_transport engine st id spine)
         field projection
   | Term.VCall (_, _, result) -> project engine st result field projection
   | Term.VCon (_, fields) ->
-      Eval_operands.force_operand st
+      Operands.force_operand st
         (Term.field_at fields (List.length fields - 1 - field))
   | Term.VRigid (level, spine) ->
       Term.VRigid (level, Term.EProj (field, projection) :: spine)
@@ -196,13 +203,13 @@ and project (engine : Eval_operands.engine) st record field projection =
     when match st.globals.(id).Term.definition with
          | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
          | _ -> false ->
-      let base = Eval_operands.force_operand st base in
-      let face = Eval_operands.force_operand st face in
-      let family = Eval_operands.force_operand st family in
+      let base = Operands.force_operand st base in
+      let face = Operands.force_operand st face in
+      let family = Operands.force_operand st family in
       Term.enter st;
       let result =
-        Eval_fields.project_transport engine st ~defer:true id spine family face
-          base field projection
+        Fields.project_transport engine st ~defer:true id spine family face base
+          field projection
       in
       st.depth <- st.depth - 1;
       result
@@ -216,17 +223,17 @@ and project (engine : Eval_operands.engine) st record field projection =
            Term.EApp _;
          ] as spine) )
     when id >= 0 && id = st.faces.hcomp && st.operand_capture = None
-         && not (Eval_operands.rewriting_active st) -> (
-      match Eval_operands.force_operand st carrier with
+         && not (Operands.rewriting_active st) -> (
+      match Operands.force_operand st carrier with
       | Term.VDef (head, parameters)
         when head >= 0 && not st.globals.(head).Term.sealed ->
-          let base = Eval_operands.force_operand st base in
-          let sides = Eval_operands.force_operand st sides in
-          let face = Eval_operands.force_operand st face in
+          let base = Operands.force_operand st base in
+          let sides = Operands.force_operand st sides in
+          let face = Operands.force_operand st face in
           Term.enter st;
           let result =
-            Eval_fields.project_composition engine st id spine head parameters
-              face sides base field projection
+            Fields.project_composition engine st id spine head parameters face
+              sides base field projection
           in
           st.depth <- st.depth - 1;
           result
@@ -246,10 +253,7 @@ and project (engine : Eval_operands.engine) st record field projection =
               :: Term.EApp motive
               :: prefix
               when blocker = Term.rigid && id >= 0 && field = 0 -> (
-                match
-                  Eval_operands.observed st
-                    (Eval_operands.force_operand st cast)
-                with
+                match Operands.observed st (Operands.force_operand st cast) with
                 | Term.VDef
                     ( transport,
                       [
@@ -258,25 +262,24 @@ and project (engine : Eval_operands.engine) st record field projection =
                         Term.EApp family;
                         Term.EApp _;
                       ] )
-                  when let face = Eval_operands.force_operand st face in
+                  when let face = Operands.force_operand st face in
                        transport >= 0
                        && transport = st.faces.transport
                        && (match (Term.global st transport).Term.definition with
                           | Term.Primitive (Term.Kan (Term.Transport, names)) ->
-                              Eval_interval.path_transport_ready st names
+                              Interval.path_transport_ready st names
                           | _ -> false)
                        && st.operand_capture = None
-                       && (not (Eval_operands.rewriting_active st))
+                       && (not (Operands.rewriting_active st))
                        && List.compare_length_with prefix 32 <= 0
                        && List.for_all
                             (function Term.EApp _ -> true | _ -> false)
                             prefix
-                       && Eval_interval.interval_endpoint st
-                            (engine.force st face)
+                       && Interval.interval_endpoint st (engine.force st face)
                           = Some Term.Interval_zero ->
-                    let arg = Eval_operands.force_operand st arg in
-                    let family = Eval_operands.force_operand st family in
-                    let motive = Eval_operands.force_operand st motive in
+                    let arg = Operands.force_operand st arg in
+                    let family = Operands.force_operand st family in
+                    let motive = Operands.force_operand st motive in
                     Term.enter st;
                     let result =
                       project_identity_cast engine st id (List.length prefix)
@@ -288,8 +291,7 @@ and project (engine : Eval_operands.engine) st record field projection =
             | [ Term.EApp composition ] when blocker = Term.rigid && id >= 0
               -> (
                 match
-                  Eval_operands.observed st
-                    (Eval_operands.force_operand st composition)
+                  Operands.observed st (Operands.force_operand st composition)
                 with
                 | Term.VDef
                     ( comp,
@@ -302,13 +304,13 @@ and project (engine : Eval_operands.engine) st record field projection =
                       ] )
                   when comp >= 0 && data >= 0 && comp = st.faces.hcomp
                        && st.operand_capture = None ->
-                    let base = Eval_operands.force_operand st base in
-                    let sides = Eval_operands.force_operand st sides in
-                    let face = Eval_operands.force_operand st face in
+                    let base = Operands.force_operand st base in
+                    let sides = Operands.force_operand st sides in
+                    let face = Operands.force_operand st face in
                     Term.enter st;
                     let result =
-                      Eval_faces.split_composition engine st id data comp face
-                        sides base [] 0 []
+                      Faces.split_composition engine st id data comp face sides
+                        base [] 0 []
                         (Some (field, projection))
                     in
                     st.depth <- st.depth - 1;
@@ -333,7 +335,7 @@ and project (engine : Eval_operands.engine) st record field projection =
 
 (* A definition by copatterns applied to all of its arguments is stuck until
    it is projected; the projection runs the function of that field. *)
-and project_copattern (engine : Eval_operands.engine) st id spine field =
+and project_copattern (engine : Operands.engine) st id spine field =
   match st.Term.globals.(id).Term.definition with
   | Term.Function { Term.tree = Some tree; _ } -> (
       let rec reach tree = function
@@ -353,6 +355,6 @@ and project_copattern (engine : Eval_operands.engine) st id spine field =
           else
             Some
               (engine.apply_global st auxiliary
-                 (Eval_operands.arguments_of st spine))
+                 (Operands.arguments_of st spine))
       | _ -> None)
   | _ -> None

@@ -1,6 +1,12 @@
-module Build = Eval_operands.Build
+module Fields = Eval_fields
+module Function = Eval_function
+module Interval = Eval_interval
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Build = Operands.Build
 
-let ( <@> ) = Eval_operands.( <@> )
+let ( <@> ) = Operands.( <@> )
 
 (* The checked equivalence function can itself be a projection applied
    to its fifth binder. Its parameter terms may mention all five inputs,
@@ -11,14 +17,14 @@ let glue_image_field st id =
     match tree with
     | Term.Bind next when n > 0 -> binders (n - 1) next
     | Term.Body (Term.App (parameters, Term.Var 0)) when n = 0 ->
-        Eval_fields.pending_field st 0 parameters
+        Fields.pending_field st 0 parameters
     | _ -> Term.Ordinary_call
   in
   match global.Term.definition with
   | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
     when st.call_inference = Term.Unique
          && st.operand_capture = None && (not global.sealed)
-         && not (Eval_operands.rewriting_active st) ->
+         && not (Operands.rewriting_active st) ->
       binders 5 tree
   | _ -> Term.Ordinary_call
 
@@ -31,25 +37,25 @@ let glue_inputs st family size inputs =
     match family with
     | Term.VLam (_, { Term.env; body = Term.App (Term.Var n, Term.Var 0) })
       when n > 0 && n <= 16 ->
-        Eval_operands.read_cell st env (n - 1)
+        Operands.read_cell st env (n - 1)
     | _ -> family
   in
   match source with
   | Term.VLam (_, closure) ->
-      let live = Eval_limits.closure_slots closure.body in
+      let live = Limits.closure_slots closure.body in
       let rec captured value mask limit = function
         | x :: xs when limit > 0 && mask <> 0 ->
-            let x = Eval_operands.force_operand st x in
+            let x = Operands.force_operand st x in
             mask land 1 <> 0
             && (value == x
                ||
                match x with
                | Term.VCon (_, [ a; b ]) ->
-                   let a = Eval_operands.force_operand st a in
-                   let b = Eval_operands.force_operand st b in
+                   let a = Operands.force_operand st a in
+                   let b = Operands.force_operand st b in
                    value == a || value == b
                | Term.VDef (_, Term.EApp last :: _) ->
-                   let last = Eval_operands.force_operand st last in
+                   let last = Operands.force_operand st last in
                    value == last
                | _ -> false)
             || captured value (mask asr 1) (limit - 1) xs
@@ -58,7 +64,7 @@ let glue_inputs st family size inputs =
       let rec check limit = function
         | [] -> true
         | value :: rest ->
-            let value = Eval_operands.force_operand st value in
+            let value = Operands.force_operand st value in
             limit > 0
             && (match value with
                | Term.VRigid (i, []) -> i >= 0 && i < size
@@ -74,7 +80,7 @@ let glue_inputs st family size inputs =
    erased proof. Only the first environment cell may depend on [i]. *)
 let glue_branches st (names : Term.kan_names) size family snd equiv =
   let branches system =
-    match Eval_operands.observed st system with
+    match Operands.observed st system with
     | Term.VDef
         ( head,
           [
@@ -88,13 +94,13 @@ let glue_branches st (names : Term.kan_names) size family snd equiv =
       when head >= 0 && head = st.Term.faces.union && neg >= 0
            && neg = names.Term.negation && j = size && left.env == right.env
       -> (
-        match Eval_operands.observed_spine st negated with
+        match Operands.observed_spine st negated with
         | [ Term.EApp { Term.operand_raw = Term.VRigid (i, []) } ] when i = size
           -> (
             let union = Term.global st head
             and complement = Term.global st neg in
             match
-              ( Eval_operands.observed_fields st left.env,
+              ( Operands.observed_fields st left.env,
                 union.definition,
                 complement.definition )
             with
@@ -117,7 +123,7 @@ let glue_branches st (names : Term.kan_names) size family snd equiv =
           body = Term.Proj (Term.App (Term.Var 1, _), 1, projection);
         } )
     when projection = snd ->
-      let system = Eval_operands.force_operand st system in
+      let system = Operands.force_operand st system in
       branches system
   | _ -> #(Null, Null, [])
 
@@ -125,23 +131,23 @@ let glue_branches st (names : Term.kan_names) size family snd equiv =
    uniform extent. At zero transport extent, unglueU transports back
    down the left edge, gcomp follows the base and transpProof at zero
    transports forward up the right edge. *)
-let rec transport_universe (engine : Eval_operands.engine) st id
+let rec transport_universe (engine : Operands.engine) st id
     (names : Term.kan_names) size la sides a base =
   let line =
-    Eval_function.close_transport_line engine st size
-      (Eval_function.abstract_line engine st size)
+    Function.close_transport_line engine st size
+      (Function.abstract_line engine st size)
   in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
   let levels = line la and system = line sides in
   let source =
-    Eval_interval.transport_back engine st names id
+    Interval.transport_back engine st names id
       (engine.apply st levels zero)
       (engine.apply st system zero)
       base
   in
   let target = engine.apply_global st id [ levels; line a; zero; source ] in
-  Eval_interval.transport_side engine st names id ~reverse:false
+  Interval.transport_side engine st names id ~reverse:false
     (engine.apply st levels one)
     (engine.apply st system one)
     target
@@ -151,7 +157,7 @@ let rec transport_universe (engine : Eval_operands.engine) st id
    closed datatypes. On the common face the equivalence stays fixed,
    so gcomp has two constant walls. Project the fibre extension's
    composition to its first field. *)
-and transport_uniform_glue (engine : Eval_operands.engine) st
+and transport_uniform_glue (engine : Operands.engine) st
     (names : Term.kan_names) size kit la lt a face side equiv extent base =
   let exception Unsupported in
   let require b = if not b then raise Unsupported in
@@ -161,28 +167,27 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
     let zero = Term.VDef (names.Term.endpoints.zero, []) in
     let one = Term.VDef (names.endpoints.one, []) in
     let erased = Term.VDef (Term.erased, []) in
-    let line = Eval_function.abstract_line engine st size in
+    let line = Function.abstract_line engine st size in
     let finish value = engine.force st (engine.apply st (line value) one) in
     let at value = engine.force st (engine.apply st value erased) in
     let uniform =
-      match Eval_interval.uniform_face engine st names size face with
+      match Interval.uniform_face engine st names size face with
       | Some u -> engine.force st u
       | None -> raise Unsupported
     in
     let literal v =
-      match (Eval_interval.interval_view st v, v) with
+      match (Interval.interval_view st v, v) with
       | _, Term.VRigid (slot, []) -> (slot, true)
-      | Eval_interval.Interval_complement (Term.VRigid (slot, [])), _ ->
-          (slot, false)
+      | Interval.Interval_complement (Term.VRigid (slot, [])), _ -> (slot, false)
       | _ -> raise Unsupported
     in
     let slot, positive = literal uniform in
     require
       (slot >= 0 && slot < size
-      && (Eval_interval.interval_endpoint st extent = Some Term.Interval_zero
+      && (Interval.interval_endpoint st extent = Some Term.Interval_zero
          || literal extent = (slot, positive)));
     require
-      (Eval_interval.interval_endpoint st (finish face) = Some Term.Interval_one);
+      (Interval.interval_endpoint st (finish face) = Some Term.Interval_one);
     let image =
       match engine.force st base with
       | Term.VDef (head, [ Term.EApp image; _; _; _; _; _; _; _ ])
@@ -192,12 +197,12 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
              | Term.Primitive (Term.Kan (Term.Glue f, other)) ->
                  f = kit.Term.equiv_fun && other = names
              | _ -> false ->
-          let image = Eval_operands.force_operand st image in
+          let image = Operands.force_operand st image in
           image
       | _ -> raise Unsupported
     in
     let restrict v =
-      let depth = max size (Eval_limits.rigid_bound engine st v) in
+      let depth = max size (Limits.rigid_bound engine st v) in
       require (depth < 4096);
       let env =
         List.init depth (fun n ->
@@ -209,8 +214,7 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
                  else Term.VRigid (i, []));
             })
       in
-      engine.force st
-        (engine.eval st env (Eval_readback.quote engine st depth v))
+      engine.force st (engine.eval st env (Readback.quote engine st depth v))
     in
     let data v =
       match engine.force st v with
@@ -246,9 +250,9 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
     let final = data target in
     let fixed = restrict (at equiv) in
     require
-      (Eval_limits.rigid_bound engine st fixed <= size
-      && Eval_limits.rigid_bound engine st la <= size
-      && Eval_limits.rigid_bound engine st lt <= size
+      (Limits.rigid_bound engine st fixed <= size
+      && Limits.rigid_bound engine st la <= size
+      && Limits.rigid_bound engine st lt <= size
       && fst (data (restrict (at side))) = fst final);
     let opp = engine.apply_global st names.negation [ uniform ] in
     let boundary =
@@ -272,7 +276,7 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
       if discrete initial then (
         ignore (point image);
         image)
-      else hcomp la a (Eval_fields.constant_line partial) image
+      else hcomp la a (Fields.constant_line partial) image
     in
     let final_equiv = at (finish equiv) in
     let pair =
@@ -301,15 +305,15 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
         (Term.VCon
            ( pair,
              [
-               { Term.operand_raw = Eval_fields.constant_line fixed_image };
+               { Term.operand_raw = Fields.constant_line fixed_image };
                { Term.operand_raw = restrict base };
              ] ))
     in
-    let level = max (Eval_limits.rigid_bound engine st path) size in
+    let level = max (Limits.rigid_bound engine st path) size in
     require (level < 4096);
     let wall =
       match
-        Eval_interval.path_body engine st (engine.force st path)
+        Interval.path_body engine st (engine.force st path)
           (Term.VRigid (level, []))
       with
       | This p -> engine.project st p 0 kit.fst
@@ -331,8 +335,7 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
                 cap uniform;
                 cap opp;
                 branch (cap target);
-                branch
-                  (cap (Eval_function.abstract_line engine st level wall) <@> k);
+                branch (cap (Function.abstract_line engine st level wall) <@> k);
                 branch (cap centre);
               ])
           0
@@ -343,12 +346,12 @@ and transport_uniform_glue (engine : Eval_operands.engine) st
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof
    selects the centre of the fibre of the final equivalence. *)
-and transport_glue (engine : Eval_operands.engine) st id
-    (names : Term.kan_names) size kit family la lt a side equiv base =
+and transport_glue (engine : Operands.engine) st id (names : Term.kan_names)
+    size kit family la lt a side equiv base =
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
   let base_lines () =
-    let line = Eval_function.abstract_line engine st size in
+    let line = Function.abstract_line engine st size in
     let levels = line la and types = line a in
     #(levels, types, line)
   in
@@ -374,11 +377,11 @@ and transport_glue (engine : Eval_operands.engine) st id
             let #(levels, types) =
               let captured v =
                 List.exists
-                  (fun cell -> Eval_operands.force_operand st cell == v)
+                  (fun cell -> Operands.force_operand st cell == v)
                   inputs
               in
               if captured la && captured a then
-                #(Eval_fields.constant_line la, Eval_fields.constant_line a)
+                #(Fields.constant_line la, Fields.constant_line a)
               else
                 let #(levels, types, _) = base_lines () in
                 #(levels, types)
@@ -394,7 +397,7 @@ and transport_glue (engine : Eval_operands.engine) st id
         let #(levels, types, line) = base_lines () in
         let equivalences = line equiv in
         let image =
-          Eval_interval.glue_image engine st kit.equiv_fun
+          Interval.glue_image engine st kit.equiv_fun
             (engine.apply st levels zero)
             (engine.apply st (line lt) zero)
             (engine.apply st types zero)
@@ -409,23 +412,22 @@ and transport_glue (engine : Eval_operands.engine) st id
 
 (* A validated pair of branches can also be applied directly. Keep their
    evaluation order, field projections and resource checks in one place. *)
-and glue_select (engine : Eval_operands.engine) st snd inputs body point erased
-    =
+and glue_select (engine : Operands.engine) st snd inputs body point erased =
   Term.tick st;
   let pair =
     engine.apply_body st ({ Term.operand_raw = point } :: inputs) body erased []
   in
   engine.project st pair 1 snd
 
-and glue_forward (engine : Eval_operands.engine) st field projection base e =
+and glue_forward (engine : Operands.engine) st field projection base e =
   Term.enter st;
   Term.tick st;
-  let f = Eval_interval.project_field_call engine st e field projection in
+  let f = Interval.project_field_call engine st e field projection in
   let image = engine.apply st f base in
   st.depth <- st.depth - 1;
   image
 
-and glue_centre (engine : Eval_operands.engine) st kit transported final =
+and glue_centre (engine : Operands.engine) st kit transported final =
   let proof =
     engine.project st (engine.project st final 1 kit.Term.snd) 0 kit.proof
   in

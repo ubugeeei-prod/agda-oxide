@@ -1,3 +1,5 @@
+module Operands = Eval_operands
+
 (* An argument of a demand call, evaluated at most once and only when its
    callee splits on it, reads it or gets stuck. A cell lives for one call:
    it is never stored in a value, the state or another domain. *)
@@ -36,7 +38,7 @@ let rec demand_costly st discards position = function
    node falls back to [apply_definition], which consults the cache. *)
 let[@inline] demand_enabled st =
   match (st.Term.operand_capture, st.call_inference) with
-  | None, Term.Unique -> not (Eval_operands.rewriting_active st)
+  | None, Term.Unique -> not (Operands.rewriting_active st)
   | (None | Some _), (Term.Unique | Term.Marked _ | Term.Lossy) -> false
 
 (* [extra] counts later operands that are already values. *)
@@ -157,8 +159,8 @@ let[@inline] demand_leaf st id =
 
 (* Inside a leaf with demand sites, look for a demand head before
    evaluating an operand that may cost work. *)
-let[@inline never] rec demand_operand (engine : Eval_operands.engine) st env
-    tail next head fn argument first rest =
+let[@inline never] rec demand_operand (engine : Operands.engine) st env tail
+    next head fn argument first rest =
   let evaluated = first :: rest in
   let id = demand_head st head evaluated in
   if id >= 0 then demand_call engine st env id head evaluated
@@ -172,12 +174,12 @@ let[@inline never] rec demand_operand (engine : Eval_operands.engine) st env
    reads, then charges the depth and step of [run]. Any other node
    evaluates every remaining operand and makes the ordinary call, which
    pays no step twice because a split charges none. *)
-and demand_call (engine : Eval_operands.engine) st env id term evaluated =
+and demand_call (engine : Operands.engine) st env id term evaluated =
   let rec collect cells = function
     | Term.App (fn, operand) ->
         let cell =
           match operand with
-          | Term.Var index -> Evaluated (Eval_operands.read_cell st env index)
+          | Term.Var index -> Evaluated (Operands.read_cell st env index)
           | operand when immediate_operand st operand ->
               Evaluated (engine.eval st env operand)
           | operand -> Deferred { operand; forced = Null }
@@ -191,7 +193,7 @@ and demand_call (engine : Eval_operands.engine) st env id term evaluated =
       demand_run engine st env id all plan.Term.demand [] 0 all
   | _ -> raise (Term.Internal "demand call without a plan")
 
-and demand_run (engine : Eval_operands.engine) st env id all demand cells size
+and demand_run (engine : Operands.engine) st env id all demand cells size
     remaining =
   match demand with
   | Term.Demand_bind rest -> (
@@ -236,12 +238,11 @@ and demand_run (engine : Eval_operands.engine) st env id all demand cells size
 (* Mirror [run]'s [branch]. A leaf that only aliases the newest value is
    charged one step without [case_body]; the diagonal leaf stays with the
    ordinary call. *)
-and demand_branch (engine : Eval_operands.engine) st env id all branches ordinal
+and demand_branch (engine : Operands.engine) st env id all branches ordinal
     fields cells size remaining =
   let[@tail_mod_cons] rec push = function
     | [] -> cells
-    | field :: more ->
-        Evaluated (Eval_operands.force_operand st field) :: push more
+    | field :: more -> Evaluated (Operands.force_operand st field) :: push more
   in
   match Iarray.get branches ordinal with
   | None -> demand_fallback engine st env id all
@@ -256,7 +257,7 @@ and demand_branch (engine : Eval_operands.engine) st env id all branches ordinal
       | _ ->
           let value =
             match fields with
-            | field :: _ -> Evaluated (Eval_operands.force_operand st field)
+            | field :: _ -> Evaluated (Operands.force_operand st field)
             | [] -> Term.lookup cells 0
           in
           let surplus = demand_values engine st env remaining in
@@ -274,19 +275,19 @@ and demand_branch (engine : Eval_operands.engine) st env id all branches ordinal
 
 (* Evaluate every operand from right to left, as the ordinary collector
    does, and make the ordinary call. *)
-and demand_fallback (engine : Eval_operands.engine) st env id all =
+and demand_fallback (engine : Operands.engine) st env id all =
   match demand_values engine st env all with
   | first :: rest ->
       engine.eval_application_from st [] [] 0 (Term.Def id) first rest
   | [] -> raise (Term.Internal "demand call without operands")
 
-and demand_values (engine : Eval_operands.engine) st env = function
+and demand_values (engine : Operands.engine) st env = function
   | [] -> []
   | cell :: more ->
       let rest = demand_values engine st env more in
       demand_force engine st env cell :: rest
 
-and demand_env (engine : Eval_operands.engine) st env cells reads =
+and demand_env (engine : Operands.engine) st env cells reads =
   let[@tail_mod_cons] rec build index = function
     | [] -> []
     | cell :: more ->
@@ -305,7 +306,7 @@ and demand_env (engine : Eval_operands.engine) st env cells reads =
 
   build 0 cells
 
-and demand_force (engine : Eval_operands.engine) st env = function
+and demand_force (engine : Operands.engine) st env = function
   | Evaluated value -> value
   | Deferred cell -> (
       match cell.forced with

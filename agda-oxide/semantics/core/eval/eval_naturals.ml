@@ -1,4 +1,4 @@
-module Constructor_tag = Eval_operands.Constructor_tag
+module Operands = Eval_operands
 
 (* A checked NATPLUS can recurse on either argument. Only the presentation
    splitting on its first argument exposes successors of a literal prefix
@@ -114,7 +114,7 @@ let diagonal_leaf st id body =
     st.Term.nat_zero < 0 || st.nat_suc < 0
     || st.call_inference <> Term.Unique
     || st.operand_capture <> None
-    || Eval_operands.rewriting_active st
+    || Operands.rewriting_active st
     || st.globals.(id).Term.sealed
   then false
   else
@@ -138,7 +138,7 @@ let diagonal_leaf st id body =
         | Null -> false)
     | _ -> false
 
-let builtin_nat (engine : Eval_operands.engine) st id builtin arguments =
+let builtin_nat (engine : Operands.engine) st id builtin arguments =
   let boolean value =
     if st.Term.bool_true < 0 || st.bool_false < 0 then Null
     else This (Term.VCon ((if value then st.bool_true else st.bool_false), []))
@@ -196,8 +196,8 @@ let builtin_nat (engine : Eval_operands.engine) st id builtin arguments =
    discarded field can normalize a proof proportional to a large literal.
    Trace checked binary calls to a point, then read the selected branch.
    No partial constructor or placeholder field escapes this traversal. *)
-and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
-    =
+and observe_binary_call (engine : Operands.engine) st observer producer x y =
+  let module Tag = Operands.Constructor_tag in
   (* The third argument is the result of the with-expression. Prefix
      bindings can reconstruct patterns but cannot select a branch. *)
   let observe fn =
@@ -207,16 +207,16 @@ and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
           Term.tick st;
           skip (n - 1) t
       | Term.Split { slot = 2; data; branches; _ } ->
-          ignore (Constructor_tag.ordinary st data);
+          ignore (Tag.ordinary st data);
           (data, branches)
-      | _ -> raise Constructor_tag.Unknown
+      | _ -> raise Tag.Unknown
     in
-    match Constructor_tag.root st fn with
+    match Tag.root st fn with
     | Term.Bind (Term.Bind (Term.Bind t)) -> skip 16 t
-    | _ -> raise Constructor_tag.Unknown
+    | _ -> raise Tag.Unknown
   in
   let rec walk depth result env size args t =
-    if depth = 0 then raise Constructor_tag.Unknown;
+    if depth = 0 then raise Tag.Unknown;
     Term.tick st;
     let next = walk (depth - 1) result in
     match (t, args) with
@@ -225,9 +225,7 @@ and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
     | Term.Bound (Term.Var i, t), _ ->
         next (Term.lookup env i :: env) (size + 1) args t
     | Term.Split { slot; data; branches; _ }, _ -> (
-        match
-          engine.force st (Eval_operands.read_cell st env (size - 1 - slot))
-        with
+        match engine.force st (Operands.read_cell st env (size - 1 - slot)) with
         | Term.VCon (c, fields)
           when (Term.constructor_info st c).Term.datatype = data
                && (not (Term.global st data).Term.sealed)
@@ -239,9 +237,9 @@ and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
               when n = (Term.constructor_info st c).Term.fields
                    && n <= 8
                    && List.compare_length_with fields n = 0 ->
-                next (Eval_operands.push_fields fields env) (size + n) args t
-            | _ -> raise Constructor_tag.Unknown)
-        | _ -> raise Constructor_tag.Unknown)
+                next (Operands.push_fields fields env) (size + n) args t
+            | _ -> raise Tag.Unknown)
+        | _ -> raise Tag.Unknown)
     | Term.Body (Term.App (Term.Con c, _)), []
       when (Term.constructor_info st c).Term.datatype = result
            && (Term.constructor_info st c).Term.fields = 1
@@ -256,12 +254,10 @@ and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
         let data, branches = observe map in
         let c =
           walk (depth - 1) data [] 0
-            [
-              Eval_operands.read_cell st env a; Eval_operands.read_cell st env b;
-            ]
-            (Constructor_tag.root st fn)
+            [ Operands.read_cell st env a; Operands.read_cell st env b ]
+            (Tag.root st fn)
         in
-        Constructor_tag.select ~through_apply:true st data branches c 0 result
+        Tag.select ~through_apply:true st data branches c 0 result
     (* Preserve the evaluation order of two explicit decisions. Both
        are real values. A blocked decision leaves normal reduction in charge. *)
     | ( Term.Body
@@ -276,25 +272,23 @@ and observe_binary_call (engine : Eval_operands.engine) st observer producer x y
         let left = engine.eval st env l in
         next [] 0
           [
-            Eval_operands.read_cell st env a;
-            Eval_operands.read_cell st env b;
+            Operands.read_cell st env a;
+            Operands.read_cell st env b;
             left;
             right;
           ]
-          (Constructor_tag.root st fn)
-    | _ -> raise Constructor_tag.Unknown
+          (Tag.root st fn)
+    | _ -> raise Tag.Unknown
   in
   try
     let data, branches = observe observer in
-    match Constructor_tag.target st 3 (Term.global st observer).Term.type_ with
+    match Tag.target st 3 (Term.global st observer).Term.type_ with
     | Term.Def d ->
-        let output = Constructor_tag.ordinary st d in
-        Constructor_tag.require
-          (output.Term.parameters = 0 && output.indices = 0);
-        let c = walk 48 data [] 0 [ x; y ] (Constructor_tag.root st producer) in
-        let result = Constructor_tag.select st data branches c 0 d in
-        Constructor_tag.require
-          ((Term.constructor_info st result).Term.fields = 0);
+        let output = Tag.ordinary st d in
+        Tag.require (output.Term.parameters = 0 && output.indices = 0);
+        let c = walk 48 data [] 0 [ x; y ] (Tag.root st producer) in
+        let result = Tag.select st data branches c 0 d in
+        Tag.require ((Term.constructor_info st result).Term.fields = 0);
         This (engine.eval st [] (Term.Con result))
     | _ -> Null
-  with Constructor_tag.Unknown -> Null
+  with Tag.Unknown -> Null

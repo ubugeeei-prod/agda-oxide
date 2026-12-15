@@ -1,13 +1,17 @@
-module Build = Eval_operands.Build
+module Fields = Eval_fields
+module Function = Eval_function
+module Interval = Eval_interval
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Build = Operands.Build
 
-let ( <@> ) = Eval_operands.( <@> )
+let ( <@> ) = Operands.( <@> )
 
 (* Only a saturated primitive on a PathP carrier can be observed
    at a point this way. Never reinterpret a projection spine. *)
 let path_composition st head spine =
   match
-    ( st.Term.globals.(head).Term.definition,
-      Eval_operands.observed_spine st spine )
+    (st.Term.globals.(head).Term.definition, Operands.observed_spine st spine)
   with
   | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, _)),
       [
@@ -41,11 +45,11 @@ let direct_path_constructor st = function
         ] )
     when st.Term.globals.(head).Term.definition = Term.Primitive Term.Path_apply
     -> (
-      let j = Eval_operands.force_operand st j in
-      let path = Eval_operands.force_operand st path in
-      let y = Eval_operands.force_operand st y in
-      let x = Eval_operands.force_operand st x in
-      match Eval_operands.observed st path with
+      let j = Operands.force_operand st j in
+      let path = Operands.force_operand st path in
+      let y = Operands.force_operand st y in
+      let x = Operands.force_operand st x in
+      match Operands.observed st path with
       | Term.VCon (id, fields) ->
           Some (id, j_operand :: fields, Line_faces (j, x, y))
       | Term.VDef
@@ -59,17 +63,17 @@ let direct_path_constructor st = function
               _;
             ] )
         when inner = head ->
-          let i = Eval_operands.force_operand st i in
+          let i = Operands.force_operand st i in
           Some (id, j_operand :: i_operand :: fields, Square_faces (i, j))
       | Term.VDef (inner, [ Term.EApp k; Term.EApp path; _; _; _; _ ])
         when inner = head ->
           (* Walk towards the constructor, collecting coordinates in source
              order. Only the branch environment stores them newest first. *)
-          let path = Eval_operands.force_operand st path in
+          let path = Operands.force_operand st path in
           let rec collect coordinates = function
             | Term.VDef (id, [ Term.EApp i; Term.EApp path; _; _; _; _ ])
               when id = head ->
-                let path = Eval_operands.force_operand st path in
+                let path = Operands.force_operand st path in
                 Term.tick st;
                 collect (i :: coordinates) path
             | Term.VCon (id, fields) ->
@@ -86,7 +90,7 @@ let direct_path_constructor st = function
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
    transport is the identity stays arbitrary when checking later domains. *)
-let transport_constructor (engine : Eval_operands.engine) st id
+let transport_constructor (engine : Operands.engine) st id
     (names : Term.kan_names) size face source head parameters constructor fields
     =
   let info = Term.constructor_info st constructor in
@@ -101,11 +105,11 @@ let transport_constructor (engine : Eval_operands.engine) st id
       ->
         inv >= 0 && inv = names.Term.negation
     | Term.VLam (_, closure) -> (
-        match Eval_fields.captured_path st closure.env closure.body with
+        match Fields.captured_path st closure.env closure.body with
         | This (Term.VLam _) -> true
         | _ ->
             not
-              (Eval_readback.mentions_parent engine st size
+              (Readback.mentions_parent engine st size
                  (Term.VDef (head, parameters))))
     | _ -> false
   in
@@ -131,7 +135,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
       follow
         (info.parameters - index - 1)
         entry.Term.type_value
-        (Eval_operands.arguments_of st parameters)
+        (Operands.arguments_of st parameters)
   in
   let rec telescope n type_ =
     match type_ with
@@ -144,7 +148,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
     let moved level arg =
       Term.enter st;
       let moved =
-        Eval_function.transport_field engine st id size face level arg field
+        Function.transport_field engine st id size face level arg field
       in
       st.Term.depth <- st.depth - 1;
       `Moved (Term.VCon (constructor, [ { Term.operand_raw = moved } ]))
@@ -156,13 +160,13 @@ let transport_constructor (engine : Eval_operands.engine) st id
         | None -> `Stuck domain)
     | Term.Pi _
       when st.operand_capture = None
-           && (not (Eval_operands.rewriting_active st))
+           && (not (Operands.rewriting_active st))
            && explicit_line () -> (
         (* Instantiate the nested datatype's own sort to obtain the level
            of this field, keeping the moving parameters in the line. *)
-        match Eval_function.transport_line engine st names size domain with
+        match Function.transport_line engine st names size domain with
         | `Data (owner, spine) when owner <> head -> (
-            let args = Eval_operands.arguments_of st spine in
+            let args = Operands.arguments_of st spine in
             match
               follow (List.length args) (Term.global st owner).Term.type_value
                 args
@@ -187,7 +191,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
       | Term.Var j when j > 0 -> parameter (j - 1)
       | t when original 1 info.parameters t ->
           follow info.parameters (Term.global st head).Term.type_value
-            (Eval_operands.arguments_of st parameters)
+            (Operands.arguments_of st parameters)
       | _ -> None
     in
     let initial x = function
@@ -212,10 +216,10 @@ let transport_constructor (engine : Eval_operands.engine) st id
         | Some (l, a), Some (m, b) ->
             Term.enter st;
             let first =
-              Eval_function.transport_field engine st id size face l a first
+              Function.transport_field engine st id size face l a first
             in
             let second =
-              Eval_function.transport_field engine st id size face m b second
+              Function.transport_field engine st id size face m b second
             in
             st.Term.depth <- st.depth - 1;
             `Moved
@@ -232,7 +236,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
     match engine.force st type_ with
     | Term.VPi (binder, domain, codomain) when remaining > 0 -> (
         let domain = engine.force st domain in
-        match Eval_function.transport_line engine st names level domain with
+        match Function.transport_line engine st names level domain with
         | `Base ->
             check (level + 1)
               (engine.instantiate st codomain (Term.VRigid (level, [])))
@@ -250,7 +254,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
                 | _ -> `Stuck domain)
             | _, [ second; first ]
               when st.operand_capture = None
-                   && not (Eval_operands.rewriting_active st) ->
+                   && not (Operands.rewriting_active st) ->
                 move_pair domain codomain.env first second
             | _ -> `Stuck domain))
     | Term.VDef (target, _) when target = head && remaining = 0 -> `Base
@@ -277,15 +281,14 @@ let transport_constructor (engine : Eval_operands.engine) st id
       when st.nat_suc >= 0
            && (not (first.Term.irrelevant || first.erased))
            && st.operand_capture = None
-           && (not (Eval_operands.rewriting_active st))
-           && fixed (Eval_operands.observed_spine st parameters) -> (
+           && (not (Operands.rewriting_active st))
+           && fixed (Operands.observed_spine st parameters) -> (
         match engine.force st input with
         | Term.VDef (nat, [])
           when nat = (Term.constructor_info st st.nat_suc).Term.datatype -> (
             match
               engine.force st
-                (engine.instantiate st body
-                   (Eval_operands.force_operand st index))
+                (engine.instantiate st body (Operands.force_operand st index))
             with
             | Term.VPi
                 ( binder,
@@ -308,7 +311,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
                         constant level;
                         constant domain;
                         face;
-                        Eval_operands.force_operand st payload;
+                        Operands.force_operand st payload;
                       ]
                   in
                   st.depth <- st.depth - 1;
@@ -353,22 +356,22 @@ let transport_constructor (engine : Eval_operands.engine) st id
     match (fields, engine.force st type_) with
     | [ proof; tail; index ], Term.VPi (first, input, body)
       when relevant first && st.operand_capture = None
-           && (not (Eval_operands.rewriting_active st))
+           && (not (Operands.rewriting_active st))
            && names.Term.negation >= 0
-           && Eval_interval.interval_endpoint st face = Some Term.Interval_zero
+           && Interval.interval_endpoint st face = Some Term.Interval_zero
            && List.for_all
                 (function
                   | Term.EApp { Term.operand_raw = Term.VDef (_, []) } ->
                       Term.tick st;
                       true
                   | _ -> false)
-                (Eval_operands.observed_spine st parameters)
-           && Eval_function.transport_line engine st names size
+                (Operands.observed_spine st parameters)
+           && Function.transport_line engine st names size
                 (engine.force st input)
               = `Base -> (
         match
           engine.force st
-            (engine.instantiate st body (Eval_operands.force_operand st index))
+            (engine.instantiate st body (Operands.force_operand st index))
         with
         | Term.VPi
             ( ({ Term.transport_levels = Term.Closed_levels (d, _); _ } as middle),
@@ -393,7 +396,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
               cap (Term.VLam (Term.explicit "x", { Term.env; body = payload }))
             in
             let phi = cap face
-            and tail = cap (Eval_operands.force_operand st tail) in
+            and tail = cap (Operands.force_operand st tail) in
             let move =
               Build.global id <@> const (level d) <@> const (cap domain)
             in
@@ -411,7 +414,7 @@ let transport_constructor (engine : Eval_operands.engine) st id
             let proof =
               engine.apply st
                 (engine.eval st env (move_payload 0))
-                (Eval_operands.force_operand st proof)
+                (Operands.force_operand st proof)
             in
             st.depth <- st.depth - 1;
             Some
@@ -447,6 +450,5 @@ let transport_constructor (engine : Eval_operands.engine) st id
     && info.parameters = List.length parameters
     && info.fields = List.length fields
     && not (Term.global st constructor).Term.sealed
-  then
-    open_parameters entry.type_value (Eval_operands.arguments_of st parameters)
+  then open_parameters entry.type_value (Operands.arguments_of st parameters)
   else `Stuck (Term.VDef (head, parameters))

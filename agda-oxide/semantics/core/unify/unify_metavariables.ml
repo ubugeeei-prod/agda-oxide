@@ -1,3 +1,6 @@
+module Spines = Unify_spines
+module Variance = Unify_variance
+
 let set_solution st meta value =
   let cell = st.Term.metas.(meta) in
   (match st.solution_trail with
@@ -254,7 +257,7 @@ let restrict_datatype_arguments ?projection st level meta spine value =
     && List.for_all
          (function Term.EApp _ -> true | Term.EProj _ -> false)
          arguments
-    && Unify_variance.nonvariant_arguments st id = 0
+    && Variance.nonvariant_arguments st id = 0
   in
   let rigid_type =
     match value with
@@ -373,7 +376,7 @@ let waits_on_guard st (equation : Term.postponed) =
   equation.Term.guarded
   && match Eval.force st equation.left with Term.VFlex _ -> true | _ -> false
 
-let rec solve engine st level meta spine value left right =
+let rec solve (engine : Spines.engine) st level meta spine value left right =
   if
     (not (assign st level meta spine value))
     && not
@@ -381,7 +384,7 @@ let rec solve engine st level meta spine value left right =
          && assign st level meta spine value)
   then (
     prune st level meta spine value;
-    engine.Unify_spines.postpone st Unify_spines.Solve level left right)
+    engine.postpone st Spines.Solve level left right)
 
 (* If every argument is headed by a rigid variable, a solution cannot
    inspect one with a pattern match. Drop arguments whose head is absent
@@ -504,8 +507,8 @@ and prune_neutral_arguments st level meta spine value =
         Term.tick st;
         let argument =
           match Eval.force st argument with
-          | Term.VDef (id, spine) as applied
-            when Unify_spines.path_application st id ->
+          | Term.VDef (id, spine) as applied when Spines.path_application st id
+            ->
               (* An interval application and subsequent projections
                  preserve the head of a path variable. For a blocked
                  call keep the actual interval argument. Never prune
@@ -530,7 +533,7 @@ and prune_neutral_arguments st level meta spine value =
         let keep =
           match argument with
           | Term.VBlocked (id, eliminations, blocker)
-            when blocker < Term.rigid && Unify_spines.path_application st id ->
+            when blocker < Term.rigid && Spines.path_application st id ->
               let rec result = function
                 | Term.EProj _ :: rest ->
                     Term.tick st;
@@ -597,7 +600,7 @@ let reuse_erased_evidence st (mode @ local) level left right =
     | other -> other
   in
   match (left, right) with
-  | [ Term.EApp left ], [ Term.EApp right ] when Unify_spines.can_solve mode ->
+  | [ Term.EApp left ], [ Term.EApp right ] when Spines.can_solve mode ->
       let left = Eval.force_operand st left in
       let right = Eval.force_operand st right in
       let left = evidence left and right = evidence right in

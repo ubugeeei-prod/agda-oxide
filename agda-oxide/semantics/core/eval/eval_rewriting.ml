@@ -1,3 +1,5 @@
+module Operands = Eval_operands
+
 (* The outcome of matching a rewrite rule: it applies, it cannot apply, it
    may apply once the blocker is resolved, or agx cannot decide whether two
    occurrences of a variable are convertible, which leaves the application
@@ -7,20 +9,19 @@ type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
 (* An application that its definition leaves stuck, which rewrite rules for
    its head may still reduce, as in Agda's [rewrite]: when a rule matches,
    its right-hand side replaces the arguments it consumes. *)
-let[@inline] rec stuck_run (engine : Eval_operands.engine) st id arguments stuck
-    =
-  if Eval_operands.rewriting_active st then rewrite engine st id arguments stuck
+let[@inline] rec stuck_run (engine : Operands.engine) st id arguments stuck =
+  if Operands.rewriting_active st then rewrite engine st id arguments stuck
   else stuck
 
-and rewrite (engine : Eval_operands.engine) st id arguments stuck =
+and rewrite (engine : Operands.engine) st id arguments stuck =
   match Term.rewrite_rules_for st id with
   | [] -> stuck
   | rules ->
       try_rewrite engine st arguments (List.length arguments) stuck Term.rigid
         rules
 
-and try_rewrite (engine : Eval_operands.engine) st arguments count stuck blocker
-    = function
+and try_rewrite (engine : Operands.engine) st arguments count stuck blocker =
+  function
   | [] -> (
       if
         (* No rule applies. One that may apply once a metavariable is solved
@@ -79,7 +80,7 @@ and try_rewrite (engine : Eval_operands.engine) st arguments count stuck blocker
 (* Agda's [match] of a non-linear pattern against a term: the term is
    reduced as far as the pattern needs. A value of a record type with eta
    is compared by its fields. *)
-and match_rewrite (engine : Eval_operands.engine) st bound pattern value =
+and match_rewrite (engine : Operands.engine) st bound pattern value =
   match pattern with
   | Term.Rewrite_variable level ->
       bound.(level) <- value;
@@ -97,14 +98,14 @@ and match_rewrite (engine : Eval_operands.engine) st bound pattern value =
             let rec applied arguments = function
               | [] -> Some arguments
               | Term.EApp argument :: rest ->
-                  let argument = Eval_operands.force_operand st argument in
+                  let argument = Operands.force_operand st argument in
                   applied (argument :: arguments) rest
               | Term.EProj _ :: _ -> None
             in
             match_all engine st bound patterns (applied [] spine)
         | Term.VCon (constructor, fields) when constructor = head ->
             match_all engine st bound patterns
-              (Some (Eval_operands.rev_values st fields []))
+              (Some (Operands.rev_values st fields []))
         | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
           when head = st.Term.nat_zero && st.nat_zero >= 0 ->
             if Term.natural_zero number then
@@ -141,7 +142,7 @@ and match_rewrite (engine : Eval_operands.engine) st bound pattern value =
       st.depth <- st.depth - 1;
       outcome
 
-and match_all (engine : Eval_operands.engine) st bound patterns = function
+and match_all (engine : Operands.engine) st bound patterns = function
   | None -> Unmatched
   | Some arguments ->
       let rec go patterns arguments =
@@ -164,7 +165,7 @@ and match_all (engine : Eval_operands.engine) st bound patterns = function
    to arguments that are not. A lambda or a stuck function could be
    convertible with something else, so those stay undecided. A mismatch
    is reported only when it is certain. *)
-and same_value (engine : Eval_operands.engine) st first_order left right =
+and same_value (engine : Operands.engine) st first_order left right =
   if left == right then Matched
   else (
     Term.tick st;
@@ -190,8 +191,8 @@ and same_value (engine : Eval_operands.engine) st first_order left right =
       match (left, right) with
       | [], [] -> Matched
       | Term.EApp left :: lefts, Term.EApp right :: rights -> (
-          let left = Eval_operands.force_operand st left in
-          let right = Eval_operands.force_operand st right in
+          let left = Operands.force_operand st left in
+          let right = Operands.force_operand st right in
           match same_value engine st false left right with
           | Matched -> spines certain lefts rights
           | Unmatched when not certain -> Undecided
@@ -204,8 +205,8 @@ and same_value (engine : Eval_operands.engine) st first_order left right =
     let rec fields first_order left right =
       match (left, right) with
       | left :: lefts, right :: rights -> (
-          let left = Eval_operands.force_operand st left in
-          let right = Eval_operands.force_operand st right in
+          let left = Operands.force_operand st left in
+          let right = Operands.force_operand st right in
           match same_value engine st first_order left right with
           | Matched -> fields first_order lefts rights
           | outcome -> outcome)
@@ -227,7 +228,7 @@ and same_value (engine : Eval_operands.engine) st first_order left right =
       | ( Term.VCon (constructor, [ predecessor ]),
           Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
         when constructor = st.nat_suc ->
-          let predecessor = Eval_operands.force_operand st predecessor in
+          let predecessor = Operands.force_operand st predecessor in
           if Term.natural_zero number then Unmatched
           else
             same_value engine st true
@@ -253,7 +254,7 @@ and same_value (engine : Eval_operands.engine) st first_order left right =
             | _ :: values when Term.irrelevant_field info field ->
                 go (field + 1) values
             | value :: values -> (
-                let value = Eval_operands.force_operand st value in
+                let value = Operands.force_operand st value in
                 match
                   same_value engine st false value
                     (engine.project st other field
@@ -282,7 +283,7 @@ and same_value (engine : Eval_operands.engine) st first_order left right =
     st.depth <- st.depth - 1;
     outcome)
 
-and match_literal (engine : Eval_operands.engine) st literal value =
+and match_literal (engine : Operands.engine) st literal value =
   Term.tick st;
   match (literal, engine.force st value) with
   | _, Term.VLit other ->
@@ -290,7 +291,7 @@ and match_literal (engine : Eval_operands.engine) st literal value =
   | ( ((Term.Nat _ | Term.Wide_nat _) as number),
       Term.VCon (constructor, [ predecessor ]) )
     when constructor = st.Term.nat_suc && st.nat_suc >= 0 ->
-      let predecessor = Eval_operands.force_operand st predecessor in
+      let predecessor = Operands.force_operand st predecessor in
       if Term.natural_zero number then Unmatched
       else match_literal engine st (Term.natural_pred number) predecessor
   | _, Term.VFlex (meta, _) -> Waiting meta

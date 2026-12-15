@@ -1,4 +1,7 @@
-module Recent = Eval_readback.Recent
+module Clauses = Eval_clauses
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Recent = Readback.Recent
 
 (* Quotation reads a value graph back as a term tree. Evaluation shares a
    value wherever an environment holds it, and the normal form of a copied
@@ -173,7 +176,7 @@ let[@inline always] share_read quotation level value (read @ local)
    their syntax walks. A match stops the
    traversal. Until then membership of this private table records
    absence only, so no syntax for the observed value is retained. *)
-let readback_matches (engine : Eval_operands.engine) st level query value =
+let readback_matches (engine : Operands.engine) st level query value =
   let quotation =
     {
       retain_calls = false;
@@ -184,7 +187,7 @@ let readback_matches (engine : Eval_operands.engine) st level query value =
   let rec visit level value =
     match value with
     | Term.VDef (id, []) -> (
-        match query with Eval_readback.Calls member -> member id | _ -> false)
+        match query with Readback.Calls member -> member id | _ -> false)
     | Term.VRigid (_, [])
     | Term.VCon (_, [])
     | Term.VLit _
@@ -195,8 +198,7 @@ let readback_matches (engine : Eval_operands.engine) st level query value =
         false
     | _ ->
         share_read quotation level value
-          (fun () ->
-            Eval_readback.readback_occurs engine st query visit level value)
+          (fun () -> Readback.readback_occurs engine st query visit level value)
           (fun table hash found ->
             if not found then
               Quoted.add table ~hash value level (Term.Def Term.erased))
@@ -204,25 +206,24 @@ let readback_matches (engine : Eval_operands.engine) st level query value =
   in
   visit level value
 
-let readback_has_meta (engine : Eval_operands.engine) st level pending value =
-  readback_matches engine st level (Eval_readback.Pending pending) value
+let readback_has_meta (engine : Operands.engine) st level pending value =
+  readback_matches engine st level (Readback.Pending pending) value
 
-let readback_may_call (engine : Eval_operands.engine) st level member value =
-  readback_matches engine st level (Eval_readback.Calls member) value
+let readback_may_call (engine : Operands.engine) st level member value =
+  readback_matches engine st level (Readback.Calls member) value
 
 (* Leaves need no forcing, evaluation, or depth: read them back directly. *)
 (* The binder of a [VPi] for a [Pi] over a context of [level] slots: its
    tactic and transport levels are scoped in the environment of [closure]. *)
-let quote_binder (engine : Eval_operands.engine) st level binder closure =
+let quote_binder (engine : Operands.engine) st level binder closure =
   Term.map_binder_terms
     (fun tactic ->
-      Eval_readback.quote engine st level
-        (engine.eval st closure.Term.env tactic))
+      Readback.quote engine st level (engine.eval st closure.Term.env tactic))
     binder
 
 exception Escaping_argument
 
-let rec quote_shared (engine : Eval_operands.engine) st quotation level value =
+let rec quote_shared (engine : Operands.engine) st quotation level value =
   match value with
   | Term.VRigid (variable, _)
     when quotation.retain_calls && (variable < 0 || variable >= level) ->
@@ -245,13 +246,13 @@ let rec quote_shared (engine : Eval_operands.engine) st quotation level value =
         (fun table hash term -> Quoted.add table ~hash value level term)
         Fun.id
 
-and read_back (engine : Eval_operands.engine) st quotation level value =
+and read_back (engine : Operands.engine) st quotation level value =
   Term.enter st;
   let term =
     match
       match value with
       | Term.VCall _ when quotation.retain_calls -> value
-      | _ -> Eval_readback.force_for_quote engine st value
+      | _ -> Readback.force_for_quote engine st value
     with
     | Term.VCall (id, spine, _) ->
         Term.tick st;
@@ -275,7 +276,7 @@ and read_back (engine : Eval_operands.engine) st quotation level value =
           | [] -> Term.Con constructor
           | field :: rest ->
               let head = apply_fields rest in
-              let value = Eval_operands.force_operand st field in
+              let value = Operands.force_operand st field in
               Term.App (head, quote_shared engine st quotation level value)
         in
         apply_fields fields
@@ -309,9 +310,9 @@ and read_back (engine : Eval_operands.engine) st quotation level value =
     | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
     | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
     | Term.VLit literal -> Term.Lit literal
-    | Term.VLevel (constant, []) -> Eval_operands.level_term constant []
+    | Term.VLevel (constant, []) -> Operands.level_term constant []
     | Term.VLevel (constant, atoms) ->
-        Eval_operands.level_term constant
+        Operands.level_term constant
           (List.map
              (fun (atom, offset) ->
                (quote_shared engine st quotation level atom, offset))
@@ -320,22 +321,22 @@ and read_back (engine : Eval_operands.engine) st quotation level value =
   st.Term.depth <- st.depth - 1;
   term
 
-and quote_elims (engine : Eval_operands.engine) st quotation level head spine =
+and quote_elims (engine : Operands.engine) st quotation level head spine =
   match spine with
   | [] -> head
   | Term.EApp argument :: rest ->
-      let argument = Eval_operands.force_operand st argument in
+      let argument = Operands.force_operand st argument in
       let fn = quote_elims engine st quotation level head rest in
       Term.App (fn, quote_shared engine st quotation level argument)
   | Term.EProj (field, projection) :: rest ->
       Term.Proj
         (quote_elims engine st quotation level head rest, field, projection)
 
-let quote (engine : Eval_operands.engine) st level value =
+let quote (engine : Operands.engine) st level value =
   let table =
     if
       st.Term.faces.path >= 0 && st.operand_capture = None
-      && not (Eval_operands.rewriting_active st)
+      && not (Operands.rewriting_active st)
     then Below_threshold Siblings
     else Below_threshold Primary
   in
@@ -347,11 +348,11 @@ let quote (engine : Eval_operands.engine) st level value =
    calls used by lossy inference. A discarded argument can mention a
    level outside the telescope. In that case restart ordinary readback
    without sharing entries from the speculative traversal. *)
-let quote_signature (engine : Eval_operands.engine) st level value =
+let quote_signature (engine : Operands.engine) st level value =
   if
     st.Term.call_inference = Term.Lossy
     && st.operand_capture = None
-    && not (Eval_operands.rewriting_active st)
+    && not (Operands.rewriting_active st)
   then (
     let depth = st.depth in
     try
@@ -367,7 +368,7 @@ let quote_signature (engine : Eval_operands.engine) st level value =
       quote engine st level value)
   else quote engine st level value
 
-let quote_faces (engine : Eval_operands.engine) st level value =
+let quote_faces (engine : Operands.engine) st level value =
   quote_shared engine st
     {
       retain_calls = false;
@@ -380,7 +381,7 @@ let quote_faces (engine : Eval_operands.engine) st level value =
    Its partial application retains values, not the checked arguments.
    Recover their syntax only for an unchanged spine of plain binders.
    The outermost App corresponds to the newest cell before the hole. *)
-let apply_tactic (engine : Eval_operands.engine) st env source hole =
+let apply_tactic (engine : Operands.engine) st env source hole =
   let fn = engine.eval st env source in
   let ordinary () = engine.apply st fn hole in
   match (st.Term.operand_capture, fn) with
@@ -409,7 +410,7 @@ let apply_tactic (engine : Eval_operands.engine) st env source hole =
       let rec remember source cells =
         match (source, cells) with
         | Term.App (head, body), _ :: rest ->
-            Eval_operands.remember_operand st capture (Term.Bound_operand cells)
+            Operands.remember_operand st capture (Term.Bound_operand cells)
               { Term.env; Term.body };
             remember head rest
         | _ -> ()
@@ -428,7 +429,7 @@ let apply_tactic (engine : Eval_operands.engine) st env source hole =
               remember source cells;
               Term.enter st;
               let result =
-                Eval_clauses.case_body engine st body
+                Clauses.case_body engine st body
                   ({ Term.operand_raw = hole } :: cells)
                   []
               in

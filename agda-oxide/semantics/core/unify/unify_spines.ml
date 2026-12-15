@@ -1,3 +1,5 @@
+module Faces = Unify_faces
+
 type lambda_read = {
   cost : int;
   mutable holds : int;
@@ -574,8 +576,8 @@ let rec unify_transport engine st (mode @ local) level projections left right =
              && x.erased = y.erased
              && x.visibility = y.visibility
              && st.Term.depth < st.max_depth
-             && Unify_faces.same_transport_line st level
-                  ~nested:(projections >= 2) l r)
+             && Faces.same_transport_line st level ~nested:(projections >= 2) l
+                  r)
       then engine.unify st mode level family family';
       engine.unify st mode level face face';
       engine.unify st mode level base base'

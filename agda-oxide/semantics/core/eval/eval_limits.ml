@@ -1,3 +1,5 @@
+module Operands = Eval_operands
+
 (* A set bit marks an environment slot read under [depth] binders,
    including arguments of unsolved metas. Bound both the walk and the
    mask. On overflow keep the full environment. *)
@@ -52,7 +54,7 @@ let with_record_lines st (check @ local) =
   let cache = st.Term.scope in
   if
     cache.Term.opening_at < 0 && st.operand_capture = None
-    && not (Eval_operands.rewriting_active st)
+    && not (Operands.rewriting_active st)
   then (
     cache.opening_at <- st.solved;
     cache.bounds_at <- st.solved;
@@ -86,7 +88,7 @@ let[@inline] [@zero_alloc] can_reuse_opening st =
   st.Term.scope.opening_at = st.solved
   && (not st.scope.reading_line)
   && st.operand_capture = None
-  && not (Eval_operands.rewriting_active st)
+  && not (Operands.rewriting_active st)
 
 (* Isolate the bounds of a read-only operation. Never enable line
    openings or other observations here. *)
@@ -121,23 +123,23 @@ let[@inline] with_line_bounds st (read @ local) =
     st.Term.scope.bounds_at >= 0
     || st.call_inference <> Term.Unique
     || st.operand_capture <> None
-    || Eval_operands.rewriting_active st
+    || Operands.rewriting_active st
   then read ()
   else with_fresh_bounds st read
 
 (* One more than the largest level of a rigid variable in [value], or 0. *)
-let rec rigid_bound (engine : Eval_operands.engine) st value =
+let rec rigid_bound (engine : Operands.engine) st value =
   variable_bound engine st false value
 
 (* Only the line being opened can refer to the fresh point. Keep the
    full traversal for uniform face tests, which inspect existing levels. *)
-and transport_bound (engine : Eval_operands.engine) st family =
+and transport_bound (engine : Operands.engine) st family =
   let live =
-    st.Term.operand_capture = None && not (Eval_operands.rewriting_active st)
+    st.Term.operand_capture = None && not (Operands.rewriting_active st)
   in
   variable_bound engine st live family
 
-and variable_bound (engine : Eval_operands.engine) st live value =
+and variable_bound (engine : Operands.engine) st live value =
   (* A traversal can skip a subtree once it has contributed to the
      running maximum. To share across traversals, store its own bound
      computed from zero, never the maximum of preceding siblings. *)
@@ -233,7 +235,7 @@ and variable_bound (engine : Eval_operands.engine) st live value =
     | Term.VCon (_, fields) ->
         List.fold_left
           (fun bound field ->
-            let field = Eval_operands.force_operand st field in
+            let field = Operands.force_operand st field in
             go bound field)
           bound fields
     | Term.VLam (binder, closure) -> captured bound binder closure
@@ -259,7 +261,7 @@ and variable_bound (engine : Eval_operands.engine) st live value =
       | _ -> true
     then slots bound (closure_slots closure.Term.body) closure.env
     else List.fold_left go_cell bound closure.env
-  and go_cell bound cell = go bound (Eval_operands.force_operand st cell)
+  and go_cell bound cell = go bound (Operands.force_operand st cell)
   and slots bound mask env =
     match (mask, env) with
     | 0, _ | _, [] -> bound
@@ -272,7 +274,7 @@ and variable_bound (engine : Eval_operands.engine) st live value =
     List.fold_left
       (fun bound -> function
         | Term.EApp value ->
-            let value = Eval_operands.force_operand st value in
+            let value = Operands.force_operand st value in
             go bound value
         | Term.EProj _ -> bound)
       bound spine

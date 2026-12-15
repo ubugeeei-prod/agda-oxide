@@ -1,3 +1,5 @@
+module Operands = Eval_operands
+
 (* Projected lines can repeatedly unfold the same closure under the same
    binder depth. Keep only completed reads within one quotation. The most
    recent entries replace older ones even when the structural hashes agree. *)
@@ -137,21 +139,20 @@ let rec field_result st = function
 
 (* Keep the unevaluated literal prefix for readback. Constructor
    consumers use [force] and expose one successor at a time. *)
-and force_for_quote (engine : Eval_operands.engine) st = function
+and force_for_quote (engine : Operands.engine) st = function
   | Term.VField_transport (_, spine) as value when field_result st spine ->
       engine.force st value
   | (Term.VField_transport _ | Term.VDef _) as value -> value
   | value -> engine.force st value
 
-and quote (engine : Eval_operands.engine) st level value =
+and quote (engine : Operands.engine) st level value =
   quote_part engine st None level value
 
 (* Test the same occurrence as [free_in 0 (quote st (parent + 1) value)].
    Quotation shifts the index under binders, but the parent's rigid
    level stays fixed. Include the terms on Pi binders as [free_in] does. *)
-and mentions_parent (engine : Eval_operands.engine) st parent value =
-  if st.Term.operand_capture = None && not (Eval_operands.rewriting_active st)
-  then
+and mentions_parent (engine : Operands.engine) st parent value =
+  if st.Term.operand_capture = None && not (Operands.rewriting_active st) then
     let query = Parent parent in
     let rec visit level value =
       readback_occurs engine st query visit level value
@@ -159,12 +160,12 @@ and mentions_parent (engine : Eval_operands.engine) st parent value =
     visit (parent + 1) value
   else Term.free_in 0 (quote engine st (parent + 1) value)
 
-and readback_occurs (engine : Eval_operands.engine) st query visit level value =
+and readback_occurs (engine : Operands.engine) st query visit level value =
   Term.enter st;
   let occurs value = visit level value in
   let argument = function
     | Term.EApp arg ->
-        let arg = Eval_operands.force_operand st arg in
+        let arg = Operands.force_operand st arg in
         occurs arg
     | Term.EProj _ -> false
   in
@@ -193,7 +194,7 @@ and readback_occurs (engine : Eval_operands.engine) st query visit level value =
     | Term.VCon (_, fields) ->
         List.exists
           (fun field ->
-            let field = Eval_operands.force_operand st field in
+            let field = Operands.force_operand st field in
             occurs field)
           fields
     | Term.VLam (_, closure) -> body closure
@@ -222,8 +223,8 @@ and readback_occurs (engine : Eval_operands.engine) st query visit level value =
    inference spines for calls made while opening its binders. Keep lossy
    reduction rules active and isolate this read from reusable openings
    and split observations, which can outlive quotation. *)
-and quote_line (engine : Eval_operands.engine) st level value =
-  if st.Term.operand_capture <> None || Eval_operands.rewriting_active st then
+and quote_line (engine : Operands.engine) st level value =
+  if st.Term.operand_capture <> None || Operands.rewriting_active st then
     quote engine st level value
   else
     let table = Some (Recent.create ()) in
@@ -239,7 +240,7 @@ and quote_line (engine : Eval_operands.engine) st level value =
           st.scope.reading_line <- false;
           raise error)
 
-and quote_part (engine : Eval_operands.engine) st recent level value =
+and quote_part (engine : Operands.engine) st recent level value =
   Term.enter st;
   let term =
     match recent with
@@ -252,7 +253,7 @@ and quote_part (engine : Eval_operands.engine) st recent level value =
   st.Term.depth <- st.depth - 1;
   term
 
-and quote_node (engine : Eval_operands.engine) st recent level value =
+and quote_node (engine : Operands.engine) st recent level value =
   match force_for_quote engine st value with
   | Term.VCall _ -> assert false
   | Term.VRigid (variable, _)
@@ -278,7 +279,7 @@ and quote_node (engine : Eval_operands.engine) st recent level value =
   | Term.VCon (constructor, fields) ->
       List.fold_right
         (fun field head ->
-          let field = Eval_operands.force_operand st field in
+          let field = Operands.force_operand st field in
           Term.App (head, quote_part engine st recent level field))
         fields (Term.Con constructor)
   | Term.VLam (binder, closure) ->
@@ -311,17 +312,17 @@ and quote_node (engine : Eval_operands.engine) st recent level value =
   | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
   | Term.VLit literal -> Term.Lit literal
   | Term.VLevel (constant, atoms) ->
-      Eval_operands.level_term constant
+      Operands.level_term constant
         (List.map
            (fun (atom, offset) ->
              (quote_part engine st recent level atom, offset))
            atoms)
 
-and quote_spine (engine : Eval_operands.engine) st recent level head spine =
+and quote_spine (engine : Operands.engine) st recent level head spine =
   match spine with
   | [] -> head
   | Term.EApp argument :: rest ->
-      let argument = Eval_operands.force_operand st argument in
+      let argument = Operands.force_operand st argument in
       let fn = quote_spine engine st recent level head rest in
       Term.App (fn, quote_part engine st recent level argument)
   | Term.EProj (field, projection) :: rest ->
@@ -331,12 +332,12 @@ and quote_spine (engine : Eval_operands.engine) st recent level head spine =
    target meta is already the solution body. On either failed check let
    ordinary renaming distinguish a rigid cycle, a flexible occurrence and
    optional transport levels. Only this read owns any completed subterms. *)
-let quote_full_solution (engine : Eval_operands.engine) st meta level value =
+let quote_full_solution (engine : Operands.engine) st meta level value =
   match value with
   | (Term.VCon _ | Term.VDef (_, _ :: _))
     when st.Term.faces.path >= 0 && st.operand_capture = None
          && st.call_inference <> Term.Lossy
-         && not (Eval_operands.rewriting_active st) -> (
+         && not (Operands.rewriting_active st) -> (
       let depth = st.depth in
       try
         This

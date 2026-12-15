@@ -1,3 +1,5 @@
+module Metavariables = Unify_metavariables
+
 (* After eta-expanding a record variable, a use of a sibling field does
    not mention this field. A bare occurrence still uses the whole record. *)
 let rec uses_field child index field = function
@@ -40,15 +42,14 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
     if st.Term.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
       match
-        ( Unify_metavariables.argument_heads st [] 0 true left,
-          Unify_metavariables.argument_heads st [] 0 true right )
+        ( Metavariables.argument_heads st [] 0 true left,
+          Metavariables.argument_heads st [] 0 true right )
       with
-      | ( Unify_metavariables.Variables (arity, xs, true),
-          Unify_metavariables.Variables (other, ys, true) )
+      | ( Metavariables.Variables (arity, xs, true),
+          Metavariables.Variables (other, ys, true) )
         when arity = other ->
           let solved = st.solved in
-          Unify_metavariables.narrow st meta arity (common xs ys) (fun keep ->
-              keep);
+          Metavariables.narrow st meta arity (common xs ys) (fun keep -> keep);
           st.solved <> solved
       | _ -> false
   in
@@ -72,10 +73,10 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         (source, [ Term.EProj (child, nested); Term.EProj (field, id) ])
       when relevant field id && relevant child nested -> (
         let drop other count rest =
-          match Unify_metavariables.argument_heads st [] 0 true rest with
-          | Unify_metavariables.Variables (arity, variables, true)
-            when Unify_metavariables.contains st source variables
-                 && Unify_metavariables.contains st other variables ->
+          match Metavariables.argument_heads st [] 0 true rest with
+          | Metavariables.Variables (arity, variables, true)
+            when Metavariables.contains st source variables
+                 && Metavariables.contains st other variables ->
               let body = Eval.quote st level value in
               let absent slot =
                 not (uses_field (Some child) (level - 1 - slot) field body)
@@ -87,7 +88,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                   else if count = 1 then [ false ]
                   else [ false; false ]
                 in
-                Unify_metavariables.narrow st meta (arity + count) (keep arity)
+                Metavariables.narrow st meta (arity + count) (keep arity)
                   (fun x -> x);
                 st.solved <> solved)
               else false
@@ -169,7 +170,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
     | None -> false
     | Some (arity, keep) ->
         let solved = st.solved in
-        Unify_metavariables.narrow st meta arity keep (fun keep -> keep);
+        Metavariables.narrow st meta arity keep (fun keep -> keep);
         st.solved <> solved
   in
   let rec field_variables = function
@@ -209,7 +210,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
     let rec collect info slot at seen = function
       | [] ->
           seen && at >= 0
-          && Unify_metavariables.install st meta slot
+          && Metavariables.install st meta slot
                (Term.Proj (Term.Var at, field, id))
       | Term.EProj _ :: _ -> false
       | Term.EApp arg :: rest -> (
@@ -289,7 +290,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                  && List.equal same_arg args rest -> (
               match (x, y) with
               | Term.VRigid (_, []), Term.VRigid (_, []) ->
-                  Unify_metavariables.assign st level meta args
+                  Metavariables.assign st level meta args
                     (Term.VCon
                        ( info.constructors.(0),
                          [ { Term.operand_raw = y }; { Term.operand_raw = x } ]
@@ -297,8 +298,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
               | ( Term.VRigid (a, [ Term.EProj (0, p) ]),
                   Term.VRigid (b, [ Term.EProj (1, q) ]) )
                 when a = b && p = first && q = second ->
-                  Unify_metavariables.assign st level meta args
-                    (Term.VRigid (a, []))
+                  Metavariables.assign st level meta args (Term.VRigid (a, []))
               | _ -> false)
           | _ -> false
         in
@@ -306,7 +306,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           (fun (p : Term.postponed) ->
             Term.tick st;
             p.Term.level = level
-            && (not (Unify_metavariables.waits_on_guard st p))
+            && (not (Metavariables.waits_on_guard st p))
             && (sibling p.left p.right || sibling p.right p.left))
           st.postponed
   in
@@ -335,7 +335,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                 | entry :: rest -> entry :: remove_fields rest
               in
               let width = arity + extra in
-              Unify_metavariables.install st meta width
+              Metavariables.install st meta width
                 (Rename.rename st meta width level (remove_fields map) value))
   in
   (* A pair eliminator can leave [?B Γ (fst (f Γ)) (snd (f Γ)) z = T]
@@ -372,18 +372,17 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                && i = Term.undefined f
                && st.operand_capture = None
                && (not
-                     (Unify_metavariables.contains st meta
-                        st.preserved_meta_scopes))
-               && Unify_metavariables.clause_neutral st f
+                     (Metavariables.contains st meta st.preserved_meta_scopes))
+               && Metavariables.clause_neutral st f
                && (not (Eval.rewriting_active st))
                && List.equal same_arg args xs
                && List.equal same_arg args ys -> (
             match
-              (eta_pair p, Unify_metavariables.argument_heads st [] 0 true args)
+              (eta_pair p, Metavariables.argument_heads st [] 0 true args)
             with
-            | Some info, Unify_metavariables.Variables (_, variables, true)
+            | Some info, Metavariables.Variables (_, variables, true)
               when info.Term.projections.(1) = q
-                   && not (Unify_metavariables.contains st fresh variables) -> (
+                   && not (Metavariables.contains st fresh variables) -> (
                 match Rename.invert st args with
                 | None -> false
                 | Some (arity, map) ->
@@ -391,21 +390,20 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                     let map = stack_ ((fresh, width - 1) :: map) in
                     let body = Rename.rename st meta width level map value in
                     let used = Rename.free_variables width body in
-                    Unify_metavariables.contains st (width - 1) used
+                    Metavariables.contains st (width - 1) used
                     && List.compare_length_with used arity <= 0
                     && (let rec has_companion same = function
                           | [] -> false
                           | (eq : Term.postponed) :: rest ->
                               Term.tick st;
                               eq.level = level + 1
-                              && (not
-                                    (Unify_metavariables.waits_on_guard st eq))
+                              && (not (Metavariables.waits_on_guard st eq))
                               && (confirms same body args eq.left eq.right
                                  || confirms same body args eq.right eq.left)
                               || has_companion same rest
                         in
                         has_companion same st.postponed)
-                    && Unify_metavariables.install st meta width body)
+                    && Metavariables.install st meta width body)
             | _ -> false)
         | _ -> false)
     | _ -> false
@@ -450,7 +448,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                     Rename.rename_pair st meta arity level map ~source:a
                       ~constructor:info.constructors.(0) value
                   in
-                  Unify_metavariables.install st meta arity body
+                  Metavariables.install st meta arity body
               | None -> false)
           | _ -> false
         in
@@ -475,7 +473,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           let field index id =
             Term.VRigid (source, [ Term.EProj (index, id) ])
           in
-          Unify_metavariables.assign st level meta spine
+          Metavariables.assign st level meta spine
             (Term.VCon
                ( info.constructors.(0),
                  [
@@ -525,8 +523,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
       | _, Term.VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | Term.EApp _ :: _ ->
-              Unify_metavariables.restrict_datatype_arguments ~projection st
-                level meta spine value
+              Metavariables.restrict_datatype_arguments ~projection st level
+                meta spine value
           | _ -> false)
           || prune_field level meta spine source value
           ||
@@ -538,8 +536,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
          only this retry knows which of their arguments are applications
          of a record projection. The family can be nested under a sum. *)
       | _, Term.VDef (_, _ :: _)
-        when Unify_metavariables.restrict_datatype_arguments ~projection st
-               level meta spine value ->
+        when Metavariables.restrict_datatype_arguments ~projection st level meta
+               spine value ->
           true
       | ( Term.EApp argument :: rest,
           (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) -> (
@@ -556,7 +554,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                   && Array.length info.projections = 1
                   && info.projections.(0) = id
                   && (not (Term.irrelevant_field info 0))
-                  && Unify_metavariables.assign st level meta spine
+                  && Metavariables.assign st level meta spine
                        (Term.VCon
                           ( info.constructors.(0),
                             [ { Term.operand_raw = field } ] ))
@@ -606,14 +604,14 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                       ((Rename.projected_key source field, arity)
                       :: remove_record map)
                   in
-                  Unify_metavariables.install st meta (arity + 1)
+                  Metavariables.install st meta (arity + 1)
                     (Rename.rename st meta (arity + 1) level map value))
           | _ -> false)
       | _ -> false
   in
   let rec search same = function
     | [] -> false
-    | equation :: rest when Unify_metavariables.waits_on_guard st equation ->
+    | equation :: rest when Metavariables.waits_on_guard st equation ->
         Term.tick st;
         search same rest
     | equation :: rest ->

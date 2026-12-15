@@ -1,7 +1,11 @@
-module Build = Eval_operands.Build
-module Constructor_tag = Eval_operands.Constructor_tag
+module Function = Eval_function
+module Interval = Eval_interval
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Build = Operands.Build
 
-let ( <@> ) = Eval_operands.( <@> )
+let ( <@> ) = Operands.( <@> )
 
 (* The family and its reflexivity constructor share the telescope
    (ℓ : Level) (A : Set ℓ) (x : A). Kan operations reuse that level.
@@ -48,14 +52,14 @@ let identity_family st data con =
 
 (* Open the actual signature at fresh variables. Only the first split,
    with plain binders through the proof argument, is eligible. *)
-let rec identity_split (engine : Eval_operands.engine) st data fn =
+let rec identity_split (engine : Operands.engine) st data fn =
   let rec walk i tree ty =
     Term.tick st;
     match (tree, engine.force st ty) with
     | Term.Bind next, Term.VPi (b, domain, c)
       when not (b.Term.irrelevant || b.erased) -> (
         let result = engine.instantiate st c (Term.VRigid (i, [])) in
-        match (next, Eval_operands.observed st (engine.force st domain)) with
+        match (next, Operands.observed st (engine.force st domain)) with
         | ( Term.Split { slot; data = d; branches; _ },
             Term.VDef
               ( id,
@@ -66,8 +70,8 @@ let rec identity_split (engine : Eval_operands.engine) st data fn =
                   Term.EApp l;
                 ] ) )
           when i = slot && slot >= 3 && d = data && id = d && x + 1 = y -> (
-            let carrier = Eval_operands.force_operand st carrier in
-            let l = Eval_operands.force_operand st l in
+            let carrier = Operands.force_operand st carrier in
+            let l = Operands.force_operand st l in
             let carrier =
               match carrier with
               | Term.VRigid (a, []) when a < x -> (
@@ -98,8 +102,8 @@ let rec identity_split (engine : Eval_operands.engine) st data fn =
    index with two walls. Transport of an existing trX first slides its
    index along the incoming line. Keep each resulting empty composition
    in the count until the target of elimination is known. *)
-and identity_line (engine : Eval_operands.engine) st (names : Term.kan_names)
-    level carrier base kind =
+and identity_line (engine : Operands.engine) st (names : Term.kan_names) level
+    carrier base kind =
   let b = Build.create () in
   let cap = Build.capture b in
   let l = cap level and a = cap carrier and x = cap base in
@@ -143,18 +147,18 @@ and identity_line (engine : Eval_operands.engine) st (names : Term.kan_names)
 (* Only admit closed point or type constants as endpoints. In particular,
    avoid comparing unrelated arguments of an arbitrary stuck application
    by record eta before inspecting its signature. *)
-and same_endpoint (engine : Eval_operands.engine) st u v =
+and same_endpoint (engine : Operands.engine) st u v =
   match (engine.force st u, engine.force st v) with
   | Term.VCon (a, []), Term.VCon (b, []) | Term.VDef (a, []), Term.VDef (b, [])
     ->
       a = b
   | _ -> false
 
-and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
-    data con endpoint proof =
+and identity_index (engine : Operands.engine) st (names : Term.kan_names) data
+    con endpoint proof =
   let same = same_endpoint engine st in
   let eq a x y value =
-    match Eval_operands.observed st value with
+    match Operands.observed st value with
     | Term.VDef
         ( d,
           [
@@ -174,12 +178,12 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
       | Term.VDef
           ( head,
             [ Term.EApp base; Term.EApp face; Term.EApp family; Term.EApp _ ] )
-        when let face = Eval_operands.force_operand st face in
+        when let face = Operands.force_operand st face in
              head = st.Term.faces.transport
-             && Eval_interval.interval_endpoint st (engine.force st face)
+             && Interval.interval_endpoint st (engine.force st face)
                 = Some Term.Interval_zero -> (
-          let base = Eval_operands.force_operand st base in
-          let family = Eval_operands.force_operand st family in
+          let base = Operands.force_operand st base in
+          let family = Operands.force_operand st family in
           let #(size, line) = engine.open_record_line st family in
           match (line, engine.force st base) with
           | ( Term.VDef
@@ -188,30 +192,30 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
                     Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp level;
                   ] ),
               Term.VCon (c, []) )
-            when let x = Eval_operands.force_operand st x in
-                 let carrier = Eval_operands.force_operand st carrier in
-                 let level = Eval_operands.force_operand st level in
+            when let x = Operands.force_operand st x in
+                 let carrier = Operands.force_operand st carrier in
+                 let level = Operands.force_operand st level in
                  id = data && c = con
-                 && Eval_limits.rigid_bound engine st level = 0
-                 && Eval_limits.rigid_bound engine st x = 0
-                 && Eval_limits.rigid_bound engine st carrier = 0
+                 && Limits.rigid_bound engine st level = 0
+                 && Limits.rigid_bound engine st x = 0
+                 && Limits.rigid_bound engine st carrier = 0
                  && same x endpoint
                  &&
                  match
-                   Eval_function.transport_line engine st names size
+                   Function.transport_line engine st names size
                      (engine.force st carrier)
                  with
                  | `Base -> true
                  | _ -> false ->
-              let y = Eval_operands.force_operand st y in
-              let x = Eval_operands.force_operand st x in
-              let carrier = Eval_operands.force_operand st carrier in
-              let level = Eval_operands.force_operand st level in
+              let y = Operands.force_operand st y in
+              let x = Operands.force_operand st x in
+              let carrier = Operands.force_operand st carrier in
+              let level = Operands.force_operand st level in
               Term.charge st size;
               let make = identity_line engine st names level carrier x in
               Some
                 ( make,
-                  make (`Correct (Eval_function.abstract_line engine st size y)),
+                  make (`Correct (Function.abstract_line engine st size y)),
                   0,
                   carrier )
           | _ -> None)
@@ -220,14 +224,14 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
           match (identity_split engine st data fn, spine) with
           | ( Some (n, x, `Term a, _, result, Term.Body (Term.Con constructor)),
               Term.EApp p :: Term.EApp r :: Term.EApp l :: rest )
-            when let r = Eval_operands.force_operand st r in
-                 let l = Eval_operands.force_operand st l in
+            when let r = Operands.force_operand st r in
+                 let l = Operands.force_operand st l in
                  n = x + 2
                  && constructor = con
                  && eq a (x + 1) x result
                  && List.compare_length_with rest x = 0
                  && same r endpoint && same l endpoint -> (
-              let p = Eval_operands.force_operand st p in
+              let p = Operands.force_operand st p in
               match view (fuel - 1) p with
               | Some (make, k, 0, carrier) ->
                   Some (make, make (`Reverse k), 0, carrier)
@@ -245,9 +249,9 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
               :: Term.EApp r
               :: Term.EApp l
               :: rest )
-            when let z = Eval_operands.force_operand st z in
-                 let r = Eval_operands.force_operand st r in
-                 let l = Eval_operands.force_operand st l in
+            when let z = Operands.force_operand st z in
+                 let r = Operands.force_operand st r in
+                 let l = Operands.force_operand st l in
                  n = x + 3
                  && (not (b.Term.erased || b.irrelevant))
                  && eq a (x + 1) (x + 2) (engine.force st dom)
@@ -256,8 +260,8 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
                          (engine.instantiate st c (Term.VRigid (n + 1, []))))
                  && List.compare_length_with rest x = 0
                  && same z endpoint && same l endpoint && same r endpoint -> (
-              let q = Eval_operands.force_operand st q in
-              let p = Eval_operands.force_operand st p in
+              let q = Operands.force_operand st q in
+              let p = Operands.force_operand st p in
               match (view (fuel - 1) p, view (fuel - 1) q) with
               | Some (make, k, m, carrier), Some (_, h, n, _)
                 when (3 * m) + n + 2 <= 16 ->
@@ -284,7 +288,8 @@ and identity_index (engine : Eval_operands.engine) st (names : Term.kan_names)
    returning a closed point can still observe the constructor selected
    by Agda's index transport clauses. Follow just that ordinal through
    constructor-producing splits. Never construct intermediate values. *)
-and observed_tag (engine : Eval_operands.engine) st id data slot scrutinee =
+and observed_tag (engine : Operands.engine) st id data slot scrutinee =
+  let module Tag = Operands.Constructor_tag in
   (* Check the head on neutral inputs. A result family computing
      by case analysis on the transported value is not sufficient. *)
   let rec codomain i n result value =
@@ -294,10 +299,10 @@ and observed_tag (engine : Eval_operands.engine) st id data slot scrutinee =
         codomain (i + 1) (n - 1) result
           (engine.instantiate st c (Term.VRigid (i, [])))
     | Term.VDef (d, _) when n = 0 && d = result -> ()
-    | _ -> raise Constructor_tag.Unknown
+    | _ -> raise Tag.Unknown
   in
   let rec tag depth moved d v =
-    if depth = 0 then raise Constructor_tag.Unknown;
+    if depth = 0 then raise Tag.Unknown;
     Term.tick st;
     match engine.force st v with
     | Term.VCon (c, xs)
@@ -310,65 +315,61 @@ and observed_tag (engine : Eval_operands.engine) st id data slot scrutinee =
     | Term.VDef
         (f, [ Term.EApp base; Term.EApp face; Term.EApp line; Term.EApp _ ])
       when f = st.Term.faces.transport -> (
-        let base = Eval_operands.force_operand st base in
-        let face = Eval_operands.force_operand st face in
-        let line = Eval_operands.force_operand st line in
-        Constructor_tag.require
-          (Eval_interval.interval_endpoint st (engine.force st face)
+        let base = Operands.force_operand st base in
+        let face = Operands.force_operand st face in
+        let line = Operands.force_operand st line in
+        Tag.require
+          (Interval.interval_endpoint st (engine.force st face)
           = Some Term.Interval_zero);
         (* A neutral base has no observable tag. Look for the point
            before opening any families or codomains along the way. *)
         let c = tag (depth - 1) true d base in
-        Constructor_tag.indexed st d;
-        let size = Eval_limits.transport_bound engine st line in
+        Tag.indexed st d;
+        let size = Limits.transport_bound engine st line in
         match
           engine.force st (engine.apply st line (Term.VRigid (size, [])))
         with
         | Term.VDef (head, Term.EApp _ :: Term.EApp _ :: params) when head = d
           ->
-            Constructor_tag.require
+            Tag.require
               (List.for_all
                  (function
                    | Term.EApp v ->
-                       let v = Eval_operands.force_operand st v in
-                       not (Eval_readback.mentions_parent engine st size v)
+                       let v = Operands.force_operand st v in
+                       not (Readback.mentions_parent engine st size v)
                    | _ -> false)
                  params);
             c
-        | _ -> raise Constructor_tag.Unknown)
+        | _ -> raise Tag.Unknown)
     | Term.VBlocked (f, sp, k) when k = Term.rigid && f >= 0 ->
-        let count, src, branches =
-          Constructor_tag.split st 0 (Constructor_tag.root st f)
-        in
-        Constructor_tag.require
-          ((Constructor_tag.ordinary st src).Term.indices = 2
+        let count, src, branches = Tag.split st 0 (Tag.root st f) in
+        Tag.require
+          ((Tag.ordinary st src).Term.indices = 2
           && List.compare_length_with sp 65 <= 0
           && List.for_all (function Term.EApp _ -> true | _ -> false) sp);
         let n = List.length sp in
-        Constructor_tag.require (n = count || n = count + 1);
+        Tag.require (n = count || n = count + 1);
         (* Spines store the latest argument first. *)
         let arg =
           match List.nth sp (n - count) with
           | Term.EApp v ->
-              let v = Eval_operands.force_operand st v in
+              let v = Operands.force_operand st v in
               v
-          | _ -> raise Constructor_tag.Unknown
+          | _ -> raise Tag.Unknown
         in
         let c = tag (depth - 1) moved src arg in
-        Constructor_tag.indexed st src;
+        Tag.indexed st src;
         codomain 0 n d (Term.global st f).Term.type_value;
-        Constructor_tag.select st src branches c (n - count) d
-    | _ -> raise Constructor_tag.Unknown
+        Tag.select st src branches c (n - count) d
+    | _ -> raise Tag.Unknown
   in
   try
-    let n, src, branches =
-      Constructor_tag.split st 0 (Constructor_tag.root st id)
-    in
-    Constructor_tag.require (n = slot + 1 && src = data);
-    match Constructor_tag.target st n (Term.global st id).Term.type_ with
+    let n, src, branches = Tag.split st 0 (Tag.root st id) in
+    Tag.require (n = slot + 1 && src = data);
+    match Tag.target st n (Term.global st id).Term.type_ with
     | Term.Def d ->
-        let info = Constructor_tag.ordinary st d in
-        Constructor_tag.require
+        let info = Tag.ordinary st d in
+        Tag.require
           (info.Term.parameters = 0 && info.indices = 0
           && Array.length info.constructors <= 32
           && Array.for_all
@@ -379,16 +380,15 @@ and observed_tag (engine : Eval_operands.engine) st id data slot scrutinee =
           | Term.VSort (Term.VUniverse _) -> true
           | _ -> false);
         let c = tag 32 false data scrutinee in
-        Constructor_tag.points st d info;
-        let source = Constructor_tag.ordinary st data in
-        if source.Term.indices = 0 then Constructor_tag.points st data source;
-        let out = Constructor_tag.select st data branches c 0 d in
+        Tag.points st d info;
+        let source = Tag.ordinary st data in
+        if source.Term.indices = 0 then Tag.points st data source;
+        let out = Tag.select st data branches c 0 d in
         This (engine.eval st [] (Term.Con out))
     | _ -> Null
-  with Constructor_tag.Unknown -> Null
+  with Tag.Unknown -> Null
 
-and split_index_transport (engine : Eval_operands.engine) st fn data slot env
-    args =
+and split_index_transport (engine : Operands.engine) st fn data slot env args =
   let root = Term.global st fn in
   let info = Term.datatype_info st data in
   match
@@ -402,14 +402,14 @@ and split_index_transport (engine : Eval_operands.engine) st fn data slot env
     when (not
             ((Term.global st data).Term.sealed
            || (Term.global st con).Term.sealed))
-         && (not (Eval_operands.rewriting_active st))
+         && (not (Operands.rewriting_active st))
          && info.defined && (not info.record) && info.indices = 1
          && info.parameters = 3
          && identity_family st data con
-         && Eval_interval.path_transport_ready st names -> (
-      let proof = Eval_operands.force_operand st proof in
-      let y = Eval_operands.force_operand st y in
-      let x = Eval_operands.force_operand st x in
+         && Interval.path_transport_ready st names -> (
+      let proof = Operands.force_operand st proof in
+      let y = Operands.force_operand st y in
+      let x = Operands.force_operand st x in
       match identity_split engine st data fn with
       | Some (n, i, carrier, result, codomain, branch)
         when n = slot && i = slot - 2 && same_endpoint engine st x y -> (
@@ -429,8 +429,8 @@ and split_index_transport (engine : Eval_operands.engine) st fn data slot env
 (* The identity eliminator at Set takes a value from the starting type to
    the final type. Its trX clause transports the argument in the fixed
    starting fiber, then transports the result along the corrected index. *)
-and eliminate_type_index (engine : Eval_operands.engine) st
-    (names : Term.kan_names) slot branch result codomain carrier x index args =
+and eliminate_type_index (engine : Operands.engine) st (names : Term.kan_names)
+    slot branch result codomain carrier x index args =
   match (branch, result, codomain, engine.force st carrier) with
   | ( Term.Bind (Term.Body (Term.Var 0)),
       Term.Pi (_, Term.Var 2, Term.Var 2),
@@ -464,7 +464,7 @@ and eliminate_type_index (engine : Eval_operands.engine) st
 (* Empty compositions disappear on concrete point constructors whose
    only fields are natural literals. Retain a neutral application for
    other targets until full composition on datatypes is available. *)
-and closed_point (engine : Eval_operands.engine) st v =
+and closed_point (engine : Operands.engine) st v =
   match engine.force st v with
   | Term.VCon (id, fields) ->
       let info = Term.constructor_info st id in
@@ -477,22 +477,22 @@ and closed_point (engine : Eval_operands.engine) st v =
       && List.compare_length_with fields info.fields = 0
       && List.for_all
            (fun f ->
-             let f = Eval_operands.force_operand st f in
+             let f = Operands.force_operand st f in
              match engine.force st f with
              | Term.VLit (Term.Nat _ | Term.Wide_nat _) -> true
              | _ -> false)
            fields
   | _ -> false
 
-and eliminate_index (engine : Eval_operands.engine) st root fn slot a env args
-    branch result codomain (names : Term.kan_names) make x index base depth =
+and eliminate_index (engine : Operands.engine) st root fn slot a env args branch
+    result codomain (names : Term.kan_names) make x index base depth =
   match (result, branch, env, args) with
   | ( Term.Pi
         (_, Term.App (Term.Var 3, Term.Var 2), Term.App (Term.Var 4, Term.Var 2)),
       Term.Bind (Term.Body (Term.Var 0)),
       _ :: _ :: _ :: motive :: prefix,
       arg :: rest ) -> (
-      let motive = Eval_operands.force_operand st motive in
+      let motive = Operands.force_operand st motive in
       let rec target type_ = function
         | [] -> (
             match engine.force st type_ with
@@ -503,7 +503,7 @@ and eliminate_index (engine : Eval_operands.engine) st root fn slot a env args
                 | _ -> Null)
             | _ -> Null)
         | a :: more -> (
-            let a = Eval_operands.force_operand st a in
+            let a = Operands.force_operand st a in
             Term.tick st;
             match engine.force st type_ with
             | Term.VPi (_, _, c) -> target (engine.instantiate st c a) more
@@ -548,7 +548,7 @@ and eliminate_index (engine : Eval_operands.engine) st root fn slot a env args
   | Term.App (Term.App (_, Term.Var 2), Term.Var 1), _, _ :: _ :: _ :: prefix, _
     when depth = 0 && a = slot - 3 ->
       let path =
-        match Eval_operands.observed st codomain with
+        match Operands.observed st codomain with
         | Term.VDef
             ( p,
               [
@@ -558,7 +558,7 @@ and eliminate_index (engine : Eval_operands.engine) st root fn slot a env args
                 _;
               ] )
           when p = st.faces.path && l = slot - 2 && r = slot - 1 -> (
-            let fam = Eval_operands.force_operand st fam in
+            let fam = Operands.force_operand st fam in
             match
               engine.force st (engine.apply st fam (Term.VRigid (slot + 1, [])))
             with
@@ -570,14 +570,14 @@ and eliminate_index (engine : Eval_operands.engine) st root fn slot a env args
       else
         let start =
           engine.apply_global st fn
-            (Eval_operands.rev_values st prefix [ x; x; base ])
+            (Operands.rev_values st prefix [ x; x; base ])
         in
 
         let i =
           Term.VRigid
             ( max
-                (Eval_limits.rigid_bound engine st start)
-                (Eval_limits.rigid_bound engine st x),
+                (Limits.rigid_bound engine st start)
+                (Limits.rigid_bound engine st x),
               [] )
         in
         if same_endpoint engine st (engine.apply st start i) x then

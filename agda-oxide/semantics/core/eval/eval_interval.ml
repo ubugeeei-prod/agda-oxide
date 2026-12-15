@@ -1,3 +1,7 @@
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Rewriting = Eval_rewriting
+
 type interval_view =
   | Interval_endpoint of Term.primitive
   | Interval_meet of Term.value * Term.value
@@ -8,44 +12,43 @@ type interval_view =
 (* The primitive compares untyped normal forms. Restrict comparison to
    data and bare variables, even under constructors. In particular neither
    normalizing a lambda body nor typed eta conversion is sound here (0664). *)
-let rec erase_endpoints (engine : Eval_operands.engine) st left right =
+let rec erase_endpoints (engine : Operands.engine) st left right =
   Term.tick st;
   Term.enter st;
   let rec fields left right =
     match (left, right) with
-    | [], [] -> Eval_rewriting.Matched
+    | [], [] -> Rewriting.Matched
     | x :: xs, y :: ys -> (
-        let x = Eval_operands.force_operand st x in
-        let y = Eval_operands.force_operand st y in
+        let x = Operands.force_operand st x in
+        let y = Operands.force_operand st y in
         match erase_endpoints engine st x y with
-        | Eval_rewriting.Matched -> fields xs ys
+        | Rewriting.Matched -> fields xs ys
         | outcome -> outcome)
-    | _ -> Eval_rewriting.Unmatched
+    | _ -> Rewriting.Unmatched
   in
   let result =
     match (engine.force st left, engine.force st right) with
     | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) ->
-        Eval_rewriting.Waiting meta
+        Rewriting.Waiting meta
     | Term.VBlocked (_, _, blocker), _ when blocker <> Term.rigid ->
-        Eval_rewriting.Waiting blocker
+        Rewriting.Waiting blocker
     | _, Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
-        Eval_rewriting.Waiting blocker
+        Rewriting.Waiting blocker
     | Term.VLit x, Term.VLit y ->
         (match x with
         | Term.Text (bytes, start) ->
             Term.charge st (String.length bytes - start)
         | _ -> ());
-        if Term.equal_literals x y then Eval_rewriting.Matched
-        else Eval_rewriting.Unmatched
-    | Term.VRigid (x, []), Term.VRigid (y, []) when x = y ->
-        Eval_rewriting.Matched
+        if Term.equal_literals x y then Rewriting.Matched
+        else Rewriting.Unmatched
+    | Term.VRigid (x, []), Term.VRigid (y, []) when x = y -> Rewriting.Matched
     | Term.VCon (x, xs), Term.VCon (y, ys) when x = y -> fields xs ys
-    | _ -> Eval_rewriting.Undecided
+    | _ -> Rewriting.Undecided
   in
   st.Term.depth <- st.depth - 1;
   result
 
-and apply_injective (engine : Eval_operands.engine) st id refl arguments =
+and apply_injective (engine : Operands.engine) st id refl arguments =
   match arguments with
   | [ _; _; proof ] -> (
       Term.tick st;
@@ -61,8 +64,8 @@ and apply_injective (engine : Eval_operands.engine) st id refl arguments =
    and moves inwards through the connections by De Morgan's laws. Anything
    else stays an application, and conversion compares those by their
    disjunctive normal forms. *)
-and interval_connection (engine : Eval_operands.engine) st id primitive left
-    right arguments =
+and interval_connection (engine : Operands.engine) st id primitive left right
+    arguments =
   Term.tick st;
   (* The unit of the connection and its absorbing element. *)
   let unit =
@@ -78,8 +81,7 @@ and interval_connection (engine : Eval_operands.engine) st id primitive left
       | Some endpoint -> if endpoint = unit then left else right
       | None -> interval_stuck id arguments [ left; right ])
 
-and interval_negation (engine : Eval_operands.engine) st id names operand
-    arguments =
+and interval_negation (engine : Operands.engine) st id names operand arguments =
   Term.tick st;
   let negate operand = engine.apply_global st id [ operand ] in
   let operand = engine.force st operand in
@@ -97,18 +99,18 @@ and interval_negation (engine : Eval_operands.engine) st id names operand
    fresh variable, in either polarity. Distribute through connections to
    avoid constructing the disjunctive normal form. A neutral depending
    on the binder keeps the quantification stuck. *)
-and face_forall (engine : Eval_operands.engine) st id names line arguments =
+and face_forall (engine : Operands.engine) st id names line arguments =
   match engine.force st line with
   | Term.VLam (_, closure) -> (
-      let size = Eval_limits.rigid_bound engine st line in
+      let size = Limits.rigid_bound engine st line in
       let body = engine.instantiate st closure (Term.VRigid (size, [])) in
       match uniform_face engine st names size body with
       | Some result -> result
       | None -> interval_stuck id arguments [ engine.force st body ])
   | line -> interval_stuck id arguments [ line ]
 
-and uniform_face (engine : Eval_operands.engine) st (names : Term.kan_names)
-    size body =
+and uniform_face (engine : Operands.engine) st (names : Term.kan_names) size
+    body =
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let rec visit value =
     Term.tick st;
@@ -124,7 +126,7 @@ and uniform_face (engine : Eval_operands.engine) st (names : Term.kan_names)
           match value with
           | Term.VRigid (slot, []) when slot = size -> Some zero
           | _ ->
-              if Eval_limits.rigid_bound engine st value <= size then Some value
+              if Limits.rigid_bound engine st value <= size then Some value
               else None)
     in
     st.Term.depth <- st.depth - 1;
@@ -138,8 +140,7 @@ and uniform_face (engine : Eval_operands.engine) st (names : Term.kan_names)
   visit body
 
 (* A projection body returns before its field takes any surplus arguments. *)
-and project_field_call (engine : Eval_operands.engine) st record field
-    projection =
+and project_field_call (engine : Operands.engine) st record field projection =
   Term.enter st;
   Term.tick st;
   let value = engine.project st record field projection in
@@ -147,20 +148,20 @@ and project_field_call (engine : Eval_operands.engine) st record field
   value
 
 (* On the glue face the equivalence maps the partial type to the base. *)
-and glue_image (engine : Eval_operands.engine) st equiv_fun la lt base family
-    equiv element =
+and glue_image (engine : Operands.engine) st equiv_fun la lt base family equiv
+    element =
   let at side = engine.apply st side (Term.VDef (Term.erased, [])) in
   engine.apply_global st equiv_fun
     [ lt; la; at family; base; at equiv; element ]
 
 (* On the total face a universe composition reduces to its final type.
    Both unglueU and the glueU boundary check transport back to the base. *)
-and transport_back (engine : Eval_operands.engine) st names transport level
-    family element =
+and transport_back (engine : Operands.engine) st names transport level family
+    element =
   transport_side engine st names transport ~reverse:true level family element
 
-and transport_side (engine : Eval_operands.engine) st names transport ~reverse
-    level family element =
+and transport_side (engine : Operands.engine) st names transport ~reverse level
+    family element =
   let level_line =
     Term.VLam
       ( Term.explicit "i",
@@ -185,8 +186,8 @@ and transport_side (engine : Eval_operands.engine) st names transport ~reverse
 
 (* [primSubOut] of an element of [Sub A φ u] is [u] applied to a proof where
    [φ] is [i1], and [x] for [inS x], as upstream [primSubOut'] reduces. *)
-and sub_out (engine : Eval_operands.engine) st id inclusion face partial element
-    rest arguments =
+and sub_out (engine : Operands.engine) st id inclusion face partial element rest
+    arguments =
   Term.tick st;
   let face = engine.force st face in
   match interval_endpoint st face with
@@ -197,14 +198,14 @@ and sub_out (engine : Eval_operands.engine) st id inclusion face partial element
   | _ -> (
       match engine.force st element with
       | Term.VDef (head, [ Term.EApp inner; _; _; _ ]) when head = inclusion ->
-          let inner = Eval_operands.force_operand st inner in
+          let inner = Operands.force_operand st inner in
           engine.apply_all st inner rest
       | element -> interval_stuck id arguments [ face; element ])
 
 (* A path applied at an endpoint is that endpoint of its type. A path
    lambda, or a function defined by interval clauses, is applied. Any other
    path is neutral, and the application keeps the endpoints for later. *)
-and path_apply (engine : Eval_operands.engine) st id left right path point rest
+and path_apply (engine : Operands.engine) st id left right path point rest
     arguments =
   Term.tick st;
   let point = engine.force st point in
@@ -236,12 +237,12 @@ and path_transport_ready st (names : Term.kan_names) =
       names = other
   | _ -> false
 
-and path_transport (engine : Eval_operands.engine) st head spine =
+and path_transport (engine : Operands.engine) st head spine =
   match (st.Term.globals.(head).Term.definition, spine) with
   | ( Term.Primitive (Term.Kan (Term.Transport, names)),
       [ Term.EApp _; Term.EApp _; Term.EApp family; Term.EApp _ ] )
     when path_transport_ready st names -> (
-      let family = Eval_operands.force_operand st family in
+      let family = Operands.force_operand st family in
       match engine.force st family with
       | Term.VLam _ as family -> (
           let #(_, line) = engine.open_record_line st family in
@@ -249,7 +250,7 @@ and path_transport (engine : Eval_operands.engine) st head spine =
       | _ -> false)
   | _ -> false
 
-and path_body (engine : Eval_operands.engine) st path point =
+and path_body (engine : Operands.engine) st path point =
   match path with
   | Term.VLam (_, closure) -> This (engine.instantiate st closure point)
   | Term.VDef (head, _) when awaits_arguments st head ->
@@ -266,8 +267,8 @@ and awaits_arguments st id =
 
 (* [primPOr i j u v] is [u] where [i] is [i1] or [j] is [i0], and [v] where
    [i] is [i0] or [j] is [i1], as upstream [primPOr] reduces. *)
-and partial_union (engine : Eval_operands.engine) st id left_face right_face
-    left right rest arguments =
+and partial_union (engine : Operands.engine) st id left_face right_face left
+    right rest arguments =
   Term.tick st;
   let left_face = engine.force st left_face in
   match interval_endpoint st left_face with
@@ -310,15 +311,15 @@ and interval_view st value =
           [] ) ->
           Interval_endpoint endpoint
       | Term.Primitive Term.Interval_min, [ Term.EApp right; Term.EApp left ] ->
-          let right = Eval_operands.force_operand st right in
-          let left = Eval_operands.force_operand st left in
+          let right = Operands.force_operand st right in
+          let left = Operands.force_operand st left in
           Interval_meet (left, right)
       | Term.Primitive Term.Interval_max, [ Term.EApp right; Term.EApp left ] ->
-          let right = Eval_operands.force_operand st right in
-          let left = Eval_operands.force_operand st left in
+          let right = Operands.force_operand st right in
+          let left = Operands.force_operand st left in
           Interval_join (left, right)
       | Term.Primitive (Term.Interval_negation _), [ Term.EApp operand ] ->
-          let operand = Eval_operands.force_operand st operand in
+          let operand = Operands.force_operand st operand in
           Interval_complement operand
       | _ -> Interval_atom)
   | _ -> Interval_atom

@@ -1,3 +1,7 @@
+module Metavariables = Unify_metavariables
+module Spines = Unify_spines
+module Trials = Unify_trials
+
 (* The application has already compared the four operands. Its image
    may be precisely the same level and endpoints, with the carrier
    under a constant interval lambda. Check the actual images: neither
@@ -50,7 +54,7 @@ let projected_line st x rhs =
       let entry = Term.global st fn in
       match entry.Term.definition with
       | Term.Function { Term.tree = Some t; _ } when projected t -> (
-          match Unify_spines.applied_type st entry prefix with
+          match Spines.applied_type st entry prefix with
           | Term.VDef (p, ([ _; _; _; _ ] as boundary)) when p = st.faces.path
             ->
               Term.VDef
@@ -116,7 +120,7 @@ let transposed_face st level = function
       match (force_path_operand st i, force_path_operand st edge) with
       | ( Term.VRigid (x, []),
           Term.VBlocked (op, [ Term.EApp j; Term.EApp square; _; _; _; _ ], _) )
-        when x = level - 2 && Unify_spines.path_application st op -> (
+        when x = level - 2 && Spines.path_application st op -> (
           match (force_path_operand st j, force_path_operand st square) with
           | Term.VRigid (y, []), Term.VFlex _ -> y = level - 1
           | _ -> false)
@@ -161,7 +165,7 @@ let older_path_result st point = function
 (* Solve [?p @ i @ j … = v] by abstracting the right side over
    consecutive fresh interval variables. Keep each path eliminator so
    both faces of each dimension compute after assignment. *)
-let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
+let rec assign_path ~(unify : Spines.convert) ?(pending = false) st level
     blocked rhs =
   (* The arms below look through operands of both sides. *)
   let blocked = Eval.observed_spine st blocked in
@@ -173,10 +177,10 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
   let transposed = pending && transposed_face st level blocked in
   let check (path, left, right) =
     let solution = Eval.force st path in
-    unify st Unify_spines.Solve level
+    unify st Spines.Solve level
       (Eval.apply st solution (Term.VDef (names.Term.zero, [])))
       left;
-    unify st Unify_spines.Solve level
+    unify st Spines.Solve level
       (Eval.apply st solution (Term.VDef (names.one, [])))
       right
   in
@@ -213,7 +217,7 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                               | _ -> false)
                           | _ -> false)
                         args ->
-                Unify_trials.trial ~commit:true st (fun () ->
+                Trials.trial ~commit:true st (fun () ->
                     let env =
                       List.init level (fun i ->
                           Term.tick st;
@@ -229,15 +233,15 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                     in
                     if
                       not
-                        (Unify_metavariables.assign st level meta
+                        (Metavariables.assign st level meta
                            (Term.EApp { Term.operand_raw = point } :: args)
                            candidate)
                     then raise Term.Mismatch;
                     check (path, left, right);
-                    unify st Unify_spines.Read level
+                    unify st Spines.Read level
                       (Eval.apply st (Eval.force st path) reversed)
                       rhs)
-                = Unify_trials.Fits
+                = Trials.Fits
             | _ -> false)
         (* When a square solution is checked on its inner faces the
            outer coordinate is no longer the newest variable. A point
@@ -251,8 +255,7 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
             let points = Term.EApp { Term.operand_raw = point } :: points in
             let faces = (path, left, right) :: faces in
             match Eval.force st path with
-            | Term.VBlocked (id, args, _)
-              when Unify_spines.path_application st id ->
+            | Term.VBlocked (id, args, _) when Spines.path_application st id ->
                 collect
                   (if transposed then level - 1 else x - 1)
                   points faces args
@@ -267,7 +270,7 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                 | (`Pairs | `Variables) as spine ->
                     (* Roll back the whole candidate if any face disagrees
                        or would leave an equation pending. *)
-                    Unify_trials.trial ~commit:true st (fun () ->
+                    Trials.trial ~commit:true st (fun () ->
                         let candidate =
                           match faces with
                           | [ _ ] -> projected_line st x rhs
@@ -275,7 +278,7 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                         in
                         if
                           not
-                            (Unify_metavariables.assign st level meta
+                            (Metavariables.assign st level meta
                                (List.rev_append points args)
                                candidate)
                         then raise Term.Mismatch;
@@ -288,11 +291,11 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                              | Term.VRigid (_, Term.EApp _ :: _) -> true
                              | _ -> false
                         then
-                          unify st Unify_spines.Read level
+                          unify st Spines.Read level
                             (List.fold_left (Eval.apply_elim st)
                                (Eval.force st path) points)
                             rhs)
-                    = Unify_trials.Fits)
+                    = Trials.Fits)
             | _ -> false)
         | _ -> false)
     | _ -> false
@@ -328,13 +331,13 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
          Solve the path with both faces intact and replay the full equation
          without making any further assignments. *)
       let path = Eval.force_operand st path in
-      Unify_trials.trial ~commit:true st (fun () ->
+      Trials.trial ~commit:true st (fun () ->
           if not (assign_path ~unify st level line (Term.VDef (op, other))) then
             raise Term.Mismatch;
-          unify st Unify_spines.Read level
+          unify st Spines.Read level
             (Eval.apply st (Eval.apply st (Eval.force st path) point) arg)
             rhs)
-      = Unify_trials.Fits
+      = Trials.Fits
   | ( [
         Term.EApp { Term.operand_raw = Term.VRigid (i, []) as point };
         Term.EApp path;
@@ -375,25 +378,25 @@ let rec assign_path ~(unify : Unify_spines.convert) ?(pending = false) st level
                         k < i
                     | _ -> false)
                   rest ->
-          Unify_trials.trial ~commit:true st (fun () ->
+          Trials.trial ~commit:true st (fun () ->
               if
                 not
-                  (Unify_metavariables.assign st level meta
+                  (Metavariables.assign st level meta
                      (Term.EApp { Term.operand_raw = point } :: args)
                      rhs)
               then raise Term.Mismatch;
               check (path, left, right);
-              unify st Unify_spines.Read level
+              unify st Spines.Read level
                 (Eval.apply st (Eval.force st path) point)
                 rhs)
-          = Unify_trials.Fits
+          = Trials.Fits
       | _ -> false)
   | _ -> collect (if transposed then level - 2 else level - 1) [] [] blocked
 
 (* In lossy mode the original call can hide the blocker. For a pending
    definition use its forced image, check all faces and replay the entire
    application without further assignments. *)
-let assign_blocked_path ~(unify : Unify_spines.convert) st level blocked blocker
+let assign_blocked_path ~(unify : Spines.convert) st level blocked blocker
     original forced =
   if blocker = Term.rigid then assign_path ~unify st level blocked original
   else
@@ -407,8 +410,8 @@ let assign_blocked_path ~(unify : Unify_spines.convert) st level blocked blocker
    from the other closure only if the new equations actually compare
    these lines at the fresh argument. The captured type, including both
    faces, must agree. Leave all constraints for the ordinary retry. *)
-let recover_function_line ~(unify : Unify_spines.convert) st level pending left
-    right =
+let recover_function_line ~(unify : Spines.convert) st level pending left right
+    =
   let recover flex named =
     match
       ( Eval.observed st (Eval.force st flex),
@@ -466,18 +469,18 @@ let recover_function_line ~(unify : Unify_spines.convert) st level pending left
                    | _ -> false)
                  args ->
             ignore
-              (Unify_trials.trial ~commit:true st (fun () ->
+              (Trials.trial ~commit:true st (fun () ->
                    let declared =
-                     Unify_spines.applied_type st (Term.global st fn) prefix
+                     Spines.applied_type st (Term.global st fn) prefix
                    in
-                   unify st Unify_spines.Read level declared
+                   unify st Spines.Read level declared
                      (Term.VDef (st.faces.path, boundary));
                    if
                      not
-                       (Unify_metavariables.assign st level meta args
+                       (Metavariables.assign st level meta args
                           (Term.VDef (fn, prefix)))
                    then raise Term.Mismatch;
-                   unify st Unify_spines.Read eq.Term.level eq.left eq.right))
+                   unify st Spines.Read eq.Term.level eq.left eq.right))
         | _ -> ())
     | _ -> ()
   in
@@ -504,9 +507,9 @@ let path_unfold st spine =
       List.fold_left (Eval.apply_elim st) (Eval.apply st path point) rest
   | _ -> raise Term.Mismatch
 
-let unify_path ~(unify : Unify_spines.convert) st (mode @ local) level left
-    left_spine right right_spine =
-  if Unify_spines.path_application st left then
+let unify_path ~(unify : Spines.convert) st (mode @ local) level left left_spine
+    right right_spine =
+  if Spines.path_application st left then
     unify st mode level
       (path_unfold st left_spine)
       (Term.VDef (right, right_spine))
@@ -554,9 +557,7 @@ let force_record st value =
                   when i >= 0
                        && (i = st.faces.endpoints.zero
                           || i = st.faces.endpoints.one) -> (
-                    match
-                      Unify_spines.applied_type st (Term.global st id) prefix
-                    with
+                    match Spines.applied_type st (Term.global st id) prefix with
                     | Term.VDef (p, [ Term.EApp r; Term.EApp l; _; _ ])
                       when p = st.faces.path ->
                         let r = Eval.force_operand st r in
@@ -579,9 +580,9 @@ let force_record st value =
    variable as its tail. Equal lengths still require comparing the tails
    at the caller's type, including their spines. *)
 
-let unify_constructor_function engine st (mode @ local) level id spine
-    constructor =
-  match Unify_spines.applied_type st (Term.global st id) spine with
+let unify_constructor_function (engine : Spines.engine) st (mode @ local) level
+    id spine constructor =
+  match Spines.applied_type st (Term.global st id) spine with
   | Term.VPi (binder, _, codomain)
     when binder.visibility = Term.Explicit
          && (not (binder.irrelevant || binder.erased))
@@ -605,7 +606,7 @@ let unify_constructor_function engine st (mode @ local) level id spine
                  &&
                  let data = Term.datatype_info st target in
                  data.defined && not data.record ->
-              engine.Unify_spines.unify st mode (level + 1)
+              engine.unify st mode (level + 1)
                 (Eval.apply st (Term.VDef (id, spine)) fresh)
                 (Eval.apply st constructor fresh)
           | _ -> raise Term.Mismatch)
@@ -623,17 +624,15 @@ let unify_constructor_function engine st (mode @ local) level id spine
             Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
             :: Term.EApp { Term.operand_raw = Term.VCon _ as actual }
             :: faces )
-        when Unify_spines.path_application st head
+        when Spines.path_application st head
              && i = level
              && List.compare_length_with faces 4 = 0 ->
-          engine.Unify_spines.unify_spine st mode (level + 1) boundary faces;
-          engine.Unify_spines.unify st mode (level + 1) actual constructor
+          engine.unify_spine st mode (level + 1) boundary faces;
+          engine.unify st mode (level + 1) actual constructor
       | Term.VBlocked (_, _, blocker) when blocker >= 0 ->
           (* Retry the original path, preserving the constructor boundary
              while an overloaded argument waits for its carrier. *)
-          engine.Unify_spines.postpone st mode level
-            (Term.VDef (id, spine))
-            constructor
+          engine.postpone st mode level (Term.VDef (id, spine)) constructor
       | _ -> raise Term.Mismatch)
   | _ -> raise Term.Mismatch
 

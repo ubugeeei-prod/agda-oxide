@@ -1,3 +1,9 @@
+module Function = Eval_function
+module Interval = Eval_interval
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Readback = Eval_readback
+
 (* A path elimination supplies its level, family and two endpoints before
    the path and the point. Recognizing the syntax never forces an operand. *)
 let[@inline always] path_prefix st prefix =
@@ -13,7 +19,7 @@ let[@inline always] path_application st = function
 let captured_eliminator st prefix =
   let id = st.Term.faces.path_elim in
   path_prefix st prefix && id < st.global_count && st.operand_capture = None
-  && (not (Eval_operands.rewriting_active st))
+  && (not (Operands.rewriting_active st))
   && (not st.globals.(id).Term.sealed)
   && st.globals.(id).Term.definition = Term.Primitive Term.Path_apply
 
@@ -22,7 +28,7 @@ let captured_eliminator st prefix =
 let captured_path st env = function
   | Term.App (Term.App (prefix, Term.Var slot), Term.Var 0)
     when slot > 0 && slot <= 32 && captured_eliminator st prefix ->
-      This (Eval_operands.read_cell st env (slot - 1))
+      This (Operands.read_cell st env (slot - 1))
   | _ -> Null
 
 let interior_family st family =
@@ -72,7 +78,7 @@ let applied_record_family st family =
   match family with
   | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
       (* [record] rejects the body [Var 1]. *)
-      match Eval_operands.force_operand st cell with
+      match Operands.force_operand st cell with
       | Term.VDef (id, spine) -> arguments st id 0 spine
       | _ -> false)
   | Term.VLam (_, closure) -> record st 0 closure.body
@@ -97,7 +103,7 @@ let constant_family st id spine =
     | _ -> false
   in
   id >= 0 && id < st.Term.global_count && st.operand_capture = None
-  && (not (Eval_operands.rewriting_active st))
+  && (not (Operands.rewriting_active st))
   &&
   let global = st.globals.(id) in
   match global.Term.definition with
@@ -206,10 +212,10 @@ let projected_family st family =
       match captured_path st env receiver with
       | This (Term.VDef (id, (Term.EApp pair :: _ as spine)))
         when id >= 0 && id < st.global_count && not st.globals.(id).sealed -> (
-          match Eval_operands.force_operand st pair with
+          match Operands.force_operand st pair with
           | Term.VCon (_, [ snd; fst ]) -> (
-              let snd = Eval_operands.force_operand st snd in
-              let fst = Eval_operands.force_operand st fst in
+              let snd = Operands.force_operand st snd in
+              let fst = Operands.force_operand st fst in
               match st.globals.(id).definition with
               | Term.Function { tree = Some tree; builtin = None; _ }
                 when constant_path 31 spine tree -> (
@@ -225,7 +231,7 @@ let projected_family st family =
 (* Project a homogeneous composition at a universe-valued record field.
    A direct parameter supplies its level. Project the partial element
    at its original interval and face witness as well as the base. *)
-let rec project_composition (engine : Eval_operands.engine) st id spine head
+let rec project_composition (engine : Operands.engine) st id spine head
     parameters face sides base field projection =
   let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
   let rec follow remaining type_ args =
@@ -275,7 +281,7 @@ let rec project_composition (engine : Eval_operands.engine) st id spine head
       match info.transport_parameters.(field) with
       | Term.Type_parameter pos ->
           follow pos st.globals.(head).Term.type_value
-            (Eval_operands.arguments_of st parameters)
+            (Operands.arguments_of st parameters)
       | _ -> stuck ())
   | _ -> stuck ()
 
@@ -285,7 +291,7 @@ let rec project_composition (engine : Eval_operands.engine) st id spine head
 and remember_line st family size line =
   let cache = st.Term.scope in
   match line with
-  | Term.VDef (head, _) when Eval_limits.can_reuse_opening st -> (
+  | Term.VDef (head, _) when Limits.can_reuse_opening st -> (
       match st.globals.(head).Term.definition with
       | Term.Datatype { Term.record = true; _ } ->
           let index = cache.Term.line_count mod Array.length cache.lines in
@@ -294,9 +300,9 @@ and remember_line st family size line =
       | _ -> ())
   | _ -> ()
 
-and open_record_line (engine : Eval_operands.engine) st family =
+and open_record_line (engine : Operands.engine) st family =
   let open_line () =
-    let size = Eval_limits.transport_bound engine st family in
+    let size = Limits.transport_bound engine st family in
     let line =
       engine.force st (engine.apply st family (Term.VRigid (size, [])))
     in
@@ -304,7 +310,7 @@ and open_record_line (engine : Eval_operands.engine) st family =
     #(size, line)
   in
   let cache = st.Term.scope in
-  if Eval_limits.can_reuse_opening st then
+  if Limits.can_reuse_opening st then
     let rec find i =
       if i < 0 then open_line ()
       else
@@ -321,8 +327,8 @@ and open_record_line (engine : Eval_operands.engine) st family =
    At i its type is B i (transp (λ j → A (i ∧ j)) (~ i) a).
    Close the three open lines before capturing the base. Its free
    variables need not be among those of the type family. *)
-and transport_second (engine : Eval_operands.engine) st id
-    (names : Term.kan_names) size face la a lb b first second =
+and transport_second (engine : Operands.engine) st id (names : Term.kan_names)
+    size face la a lb b first second =
   Term.charge st size;
   let env =
     List.init size (fun i ->
@@ -331,12 +337,10 @@ and transport_second (engine : Eval_operands.engine) st id
   let ordinary value =
     Term.VLam
       ( Term.explicit "i",
-        {
-          Term.env;
-          Term.body = Eval_readback.quote_line engine st (size + 1) value;
-        } )
+        { Term.env; Term.body = Readback.quote_line engine st (size + 1) value }
+      )
   in
-  let line = Eval_function.close_transport_line engine st size ordinary in
+  let line = Function.close_transport_line engine st size ordinary in
   let point =
     Term.App
       (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)
@@ -374,14 +378,14 @@ and transport_second (engine : Eval_operands.engine) st id
 (* A field type can be a parameter or a family applied to an earlier
    projection. When both the family and its universe ignore that
    projection, transport needs no filler for the earlier field. *)
-and project_transport (engine : Eval_operands.engine) st ~defer id spine family
-    face base field projection =
-  Eval_limits.with_line_bounds st (fun () ->
+and project_transport (engine : Operands.engine) st ~defer id spine family face
+    base field projection =
+  Limits.with_line_bounds st (fun () ->
       project_transport_line engine st ~defer id spine family face base field
         projection)
 
-and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
-    family face base field projection =
+and project_transport_line (engine : Operands.engine) st ~defer id spine family
+    face base field projection =
   let parent =
     match spine with
     | Term.EProj (index, name) :: _ -> Some (index, name)
@@ -397,7 +401,7 @@ and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
           | None -> base
           | Some (index, name) -> engine.project st base index name
         in
-        Eval_function.transport_field engine st id size face level arg
+        Function.transport_field engine st id size face level arg
           { Term.operand_raw = engine.project st base field projection }
     | _ -> stuck ()
   in
@@ -406,8 +410,8 @@ and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
     | Some (fst, level, args), Term.Primitive (Term.Kan (Term.Transport, names))
       when names.Term.negation >= 0 && names.endpoints.min >= 0
            && st.operand_capture = None
-           && (not (Eval_operands.rewriting_active st))
-           && Eval_interval.interval_endpoint st (engine.force st face)
+           && (not (Operands.rewriting_active st))
+           && Interval.interval_endpoint st (engine.force st face)
               = Some Term.Interval_zero -> (
         match
           engine.force st
@@ -477,8 +481,7 @@ and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
                   | _ -> Term.VDef (Term.erased, []))
             in
             instantiate_args st.globals.(outer).Term.type_value
-              (Eval_operands.arguments_of st params
-              @ [ Term.VRigid (size + 1, []) ])
+              (Operands.arguments_of st params @ [ Term.VRigid (size + 1, []) ])
         | _ -> Term.VDef (Term.erased, []))
     | _ -> Term.VDef (Term.erased, [])
   in
@@ -506,17 +509,17 @@ and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
             when parent <> None ->
               stuck ()
           | Term.Family_parameter { position; first_level } ->
-              let args = Eval_operands.arguments_of st parameters in
+              let args = Operands.arguments_of st parameters in
               let first = Some (info.projections.(0), first_level, args) in
               follow first position st.globals.(head).Term.type_value args
           | Term.Type_parameter position ->
               follow None position st.globals.(head).Term.type_value
-                (Eval_operands.arguments_of st parameters)
+                (Operands.arguments_of st parameters)
           | Term.Function_field _
             when defer && parent = None
                  && st.call_inference = Term.Unique
                  && st.operand_capture = None
-                 && not (Eval_operands.rewriting_active st) ->
+                 && not (Operands.rewriting_active st) ->
               Term.VField_transport (id, Term.EProj (field, projection) :: spine)
           | Term.Independent_field { level; domain }
           | Term.Function_field { level; domain } ->
@@ -535,9 +538,8 @@ and project_transport_line (engine : Eval_operands.engine) st ~defer id spine
               in
               if
                 parent <> None
-                && (Eval_readback.mentions_parent engine st (size + 1) level
-                   || Eval_readback.mentions_parent engine st (size + 1) domain
-                   )
+                && (Readback.mentions_parent engine st (size + 1) level
+                   || Readback.mentions_parent engine st (size + 1) domain)
               then stuck ()
               else move (Term.VSort (Term.VUniverse level)) domain)
       | _ -> stuck ())

@@ -1,6 +1,13 @@
-module Build = Eval_operands.Build
+module Fields = Eval_fields
+module Function = Eval_function
+module Interval = Eval_interval
+module Levels = Eval_levels
+module Limits = Eval_limits
+module Operands = Eval_operands
+module Readback = Eval_readback
+module Build = Operands.Build
 
-let ( <@> ) = Eval_operands.( <@> )
+let ( <@> ) = Operands.( <@> )
 
 (* The walls of a composition at Nat: every leaf reads the base literal,
    every leaf exposes a successor, or neither. *)
@@ -11,11 +18,11 @@ type nat_walls = Same_literal | Peeled of Term.term | Mixed_walls
    the interval or a type known to be in a universe, applied to [x], it is
    [hcomp {B x} {φ} (λ i o → u i o x) (a x)]. Path and natural number
    compositions have separate rules below. *)
-let rec composition (engine : Eval_operands.engine) st id
-    (names : Term.kan_names) level type_ face sides base rest arguments =
+let rec composition (engine : Operands.engine) st id (names : Term.kan_names)
+    level type_ face sides base rest arguments =
   Term.tick st;
   let face = engine.force st face in
-  match Eval_interval.interval_endpoint st face with
+  match Interval.interval_endpoint st face with
   | Some Term.Interval_one ->
       engine.apply_all st
         (engine.apply st
@@ -24,9 +31,7 @@ let rec composition (engine : Eval_operands.engine) st id
         rest
   | _ -> (
       let type_ = engine.force st type_ in
-      let stuck () =
-        Eval_interval.interval_stuck id arguments [ face; type_ ]
-      in
+      let stuck () = Interval.interval_stuck id arguments [ face; type_ ] in
       match type_ with
       | Term.VPi (binder, domain, codomain) -> (
           let fibrant =
@@ -34,8 +39,8 @@ let rec composition (engine : Eval_operands.engine) st id
             | Term.VDef (head, []) when head = names.interval -> true
             | domain ->
                 binder.Term.transport_levels <> Term.Unknown_levels
-                || Eval_function.type_in_universe engine st
-                     (Eval_limits.rigid_bound engine st type_)
+                || Function.type_in_universe engine st
+                     (Limits.rigid_bound engine st type_)
                      domain
           in
           if not fibrant then stuck ()
@@ -98,10 +103,10 @@ let rec composition (engine : Eval_operands.engine) st id
           (p, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp l ])
         when p = st.Term.faces.path && st.faces.path_elim >= 0
              && st.faces.union >= 0 -> (
-          let y = Eval_operands.force_operand st y in
-          let x = Eval_operands.force_operand st x in
-          let family = Eval_operands.force_operand st family in
-          let l = Eval_operands.force_operand st l in
+          let y = Operands.force_operand st y in
+          let x = Operands.force_operand st x in
+          let family = Operands.force_operand st family in
+          let l = Operands.force_operand st l in
           match rest with
           | [] -> stuck ()
           | point :: rest ->
@@ -150,7 +155,7 @@ let rec composition (engine : Eval_operands.engine) st id
              && head = (Term.constructor_info st st.nat_suc).Term.datatype
              && (not (Term.global st head).Term.sealed)
              && st.operand_capture = None
-             && not (Eval_operands.rewriting_active st) ->
+             && not (Operands.rewriting_active st) ->
           Term.enter st;
           let value =
             compose_successors engine st id level type_ face sides
@@ -169,15 +174,13 @@ let rec composition (engine : Eval_operands.engine) st id
    leaf exposes suc, keep the unions and the original extent and compose
    the predecessors over the predecessor of the base. A leaf read without
    the face constraint has the same head on each component. *)
-and compose_successors (engine : Eval_operands.engine) st id level type_ face
-    sides base arguments =
-  let stuck () =
-    Eval_interval.interval_stuck id arguments [ face; type_; base ]
-  in
+and compose_successors (engine : Operands.engine) st id level type_ face sides
+    base arguments =
+  let stuck () = Interval.interval_stuck id arguments [ face; type_; base ] in
   let literal, predecessor =
     match base with
     | Term.VCon (c, [ pred ]) when c = st.Term.nat_suc ->
-        let pred = Eval_operands.force_operand st pred in
+        let pred = Operands.force_operand st pred in
         (None, Some pred)
     | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) ->
         ( Some number,
@@ -189,8 +192,8 @@ and compose_successors (engine : Eval_operands.engine) st id level type_ face
   else
     let size =
       max
-        (Eval_limits.rigid_bound engine st face)
-        (Eval_limits.transport_bound engine st sides)
+        (Limits.rigid_bound engine st face)
+        (Limits.transport_bound engine st sides)
     in
     match
       (nat_walls engine st literal (predecessor <> None) size sides, predecessor)
@@ -219,7 +222,7 @@ and compose_successors (engine : Eval_operands.engine) st id level type_ face
    its predecessor, quoted under the coordinate, when [peel] is requested
    and every leaf exposes suc or a nonzero literal. The walk stops at the
    first leaf that rules out both. *)
-and nat_walls (engine : Eval_operands.engine) st literal peel size sides =
+and nat_walls (engine : Operands.engine) st literal peel size sides =
   let proof = Term.VRigid (size + 1, []) in
   let same = ref (literal <> None) in
   let leaf body =
@@ -236,8 +239,8 @@ and nat_walls (engine : Eval_operands.engine) st literal peel size sides =
           :: ([ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] as prefix)
         )
       when u = st.Term.faces.union -> (
-        let rhs = Eval_operands.force_operand st rhs in
-        let lhs = Eval_operands.force_operand st lhs in
+        let rhs = Operands.force_operand st rhs in
+        let lhs = Operands.force_operand st lhs in
         Term.enter st;
         let left = walk peeling lhs in
         let right =
@@ -248,8 +251,7 @@ and nat_walls (engine : Eval_operands.engine) st literal peel size sides =
         match (left, right) with
         | Some l, Some r ->
             let head =
-              Eval_readback.quote_line engine st (size + 1)
-                (Term.VDef (u, prefix))
+              Readback.quote_line engine st (size + 1) (Term.VDef (u, prefix))
             in
             Some (Term.App (Term.App (head, l), r))
         | _ -> None)
@@ -264,9 +266,9 @@ and nat_walls (engine : Eval_operands.engine) st literal peel size sides =
               leaf (Term.Lit (Term.natural_pred number))
             else None
         | Term.VCon (s, [ n ]) when peeling && s = st.nat_suc ->
-            let n = Eval_operands.force_operand st n in
+            let n = Operands.force_operand st n in
             same := false;
-            leaf (Eval_readback.quote_line engine st (size + 2) n)
+            leaf (Readback.quote_line engine st (size + 2) n)
         | _ ->
             same := false;
             None)
@@ -280,12 +282,12 @@ and nat_walls (engine : Eval_operands.engine) st literal peel size sides =
      hcomp {ℓ i1} {A i1} {φ} (λ i o → forward i (u i o)) (forward i0 a)
      where forward r x = transp {λ i → ℓ (i ∨ r)} (λ i → A (i ∨ r)) r x.
    Decision 0621 records the rule. *)
-and heterogeneous_composition (engine : Eval_operands.engine) st ~transport
+and heterogeneous_composition (engine : Operands.engine) st ~transport
     ~composition (names : Term.kan_names) level family face sides base rest =
   Term.tick st;
   let face = engine.force st face in
   let one = names.Term.endpoints.one in
-  match Eval_interval.interval_endpoint st face with
+  match Interval.interval_endpoint st face with
   | Some Term.Interval_one ->
       engine.apply_all st
         (engine.apply st
@@ -329,8 +331,8 @@ and heterogeneous_composition (engine : Eval_operands.engine) st ~transport
 
 (* A first split returning a dependent path has a generated hcomp
    clause. The result type follows the filler of the input box. *)
-and split_path_composition (engine : Eval_operands.engine) st fn data comp face
-    sides base rest codomain =
+and split_path_composition (engine : Operands.engine) st fn data comp face sides
+    base rest codomain =
   let transport = st.Term.faces.transport in
   match
     ( (Term.global st comp).Term.definition,
@@ -339,7 +341,7 @@ and split_path_composition (engine : Eval_operands.engine) st fn data comp face
   | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
       Term.VSort (Term.VUniverse level) )
     when transport >= 0 && comp = st.faces.hcomp
-         && Eval_interval.path_transport_ready st names
+         && Interval.path_transport_ready st names
          && st.operand_capture = None
          && (not (Term.global st transport).Term.sealed)
          && (not (Term.global st comp).Term.sealed)
@@ -351,9 +353,9 @@ and split_path_composition (engine : Eval_operands.engine) st fn data comp face
          | Term.Primitive (Term.Kan (Term.Transport, ns)) -> ns = names
          | _ -> false -> (
       let motive = Term.VLam (Term.explicit "x", codomain) in
-      let x = Term.VRigid (Eval_limits.rigid_bound engine st motive, []) in
+      let x = Term.VRigid (Limits.rigid_bound engine st motive, []) in
       match
-        Eval_operands.observed st
+        Operands.observed st
           (engine.force st (engine.instantiate st codomain x))
       with
       | Term.VDef
@@ -409,7 +411,7 @@ and split_path_composition (engine : Eval_operands.engine) st fn data comp face
           let result =
             heterogeneous_composition engine st ~transport ~composition:comp
               names
-              (Eval_fields.constant_line target)
+              (Fields.constant_line target)
               (run line) face (run walls)
               (engine.apply_global st fn [ base ])
               rest
@@ -433,8 +435,8 @@ and has_path_branch st constructors branches i =
    inductive datatype. A path branch binds interval coordinates in
    addition to the constructor fields. For a constant motive, map the
    function over the sides and base, keeping any trailing argument fixed. *)
-and split_composition (engine : Eval_operands.engine) st fn data comp face sides
-    base rest slot env projection =
+and split_composition (engine : Operands.engine) st fn data comp face sides base
+    rest slot env projection =
   let root = Term.global st fn in
   match
     ( (Term.global st comp).Term.definition,
@@ -453,13 +455,13 @@ and split_composition (engine : Eval_operands.engine) st fn data comp face sides
       Term.Function { Term.tree = Some tree; _ } )
     when (not root.sealed)
          && (not (Term.global st data).Term.sealed)
-         && (not (Eval_operands.rewriting_active st))
+         && (not (Operands.rewriting_active st))
          && (slot = 0 || rest = []) -> (
       (* A recursor can take its result type and its point and line
          cases before it splits. Only follow ordinary binders to the
          first split. Their values stay fixed over the composition. *)
       let prefix =
-        if slot = 0 then [] else Eval_operands.rev_values st (List.tl env) []
+        if slot = 0 then [] else Operands.rev_values st (List.tl env) []
       in
 
       let rec locate tree type_ args =
@@ -570,7 +572,7 @@ and split_composition (engine : Eval_operands.engine) st fn data comp face sides
                           params -> (
                   let parameter pos =
                     engine.force st
-                      (List.nth (Eval_operands.arguments_of st params) pos)
+                      (List.nth (Operands.arguments_of st params) pos)
                   in
                   match info.transport_parameters.(field) with
                   | Term.Type_parameter pos -> closed (parameter pos)
@@ -587,7 +589,7 @@ and split_composition (engine : Eval_operands.engine) st fn data comp face sides
               | _ -> Null)
           | Some _, _, _ -> Null
           | None, Term.VSort (Term.VUniverse level), [] ->
-              map (Eval_levels.level_successor engine st level) result
+              map (Levels.level_successor engine st level) result
           | _ when slot <> 0 -> Null
           | None, Term.VPi (_, Term.VDef (id, []), body), [ arg ]
             when id = data && not (Term.free_in 0 body.Term.body) ->

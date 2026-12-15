@@ -1,14 +1,18 @@
-let unify_sort engine st (mode @ local) level left right =
+module Injectivity = Unify_injectivity
+module Metavariables = Unify_metavariables
+module Spines = Unify_spines
+
+let unify_sort (engine : Spines.engine) st (mode @ local) level left right =
   match (left, right) with
   | Term.VUniverse left, Term.VUniverse right
   | Term.VProposition left, Term.VProposition right ->
-      engine.Unify_spines.unify st mode level left right
+      engine.unify st mode level left right
   | Term.VOmega left, Term.VOmega right
   | Term.VStrict_omega left, Term.VStrict_omega right
   | Term.VProposition_omega left, Term.VProposition_omega right ->
       if left <> right && not st.Term.omega_in_omega then raise Term.Mismatch
   | Term.VStrict left, Term.VStrict right ->
-      engine.Unify_spines.unify st mode level left right
+      engine.unify st mode level left right
   | Term.VInterval_universe, Term.VInterval_universe
   | Term.VLevel_universe, Term.VLevel_universe
   | Term.VSize_universe, Term.VSize_universe ->
@@ -58,8 +62,8 @@ let rec level_atoms_include related st level others = function
    convertible ([f x] and [f tt] by record eta). Equal counts with a one-sided
    inclusion would then let [f x ⊔ f tt] equal [f tt ⊔ c]; each side's atoms
    must be found among the other's. *)
-let level_equal (engine : Unify_spines.engine) st level
-    (left_constant, left_atoms) (right_constant, right_atoms) =
+let level_equal (engine : Spines.engine) st level (left_constant, left_atoms)
+    (right_constant, right_atoms) =
   left_constant = right_constant
   &&
   if List.compare_lengths left_atoms right_atoms = 0 then
@@ -74,7 +78,8 @@ let level_equal (engine : Unify_spines.engine) st level
     && level_atoms_include settled_level_atoms st level right_atoms left_atoms
     && level_atoms_include settled_level_atoms st level left_atoms right_atoms
 
-let rec unify_level engine st (mode @ local) level left right =
+let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
+    =
   let left_view = Eval.level_view st left in
   let right_view = Eval.level_view st right in
   if not (level_equal engine st level left_view right_view) then
@@ -154,8 +159,8 @@ let rec unify_level engine st (mode @ local) level left right =
           | Term.VFlex (meta, spine) -> (
               match subtract other offset with
               | Some value ->
-                  Unify_metavariables.solve engine st level meta spine value
-                    left right;
+                  Metavariables.solve engine st level meta spine value left
+                    right;
                   true
               | None -> false)
           | _ -> false)
@@ -206,22 +211,17 @@ let rec unify_level engine st (mode @ local) level left right =
           | Term.VBlocked (id, spine, blocker) ->
               if
                 not
-                  (Unify_injectivity.use_injectivity engine st level id spine
-                     blocker Term.zero_level)
-              then
-                engine.Unify_spines.postpone st Unify_spines.Solve level left
-                  right
-          | _ ->
-              engine.Unify_spines.unify st Unify_spines.Solve level atom
-                Term.zero_level)
+                  (Injectivity.use_injectivity engine st level id spine blocker
+                     Term.zero_level)
+              then engine.postpone st Spines.Solve level left right
+          | _ -> engine.unify st Spines.Solve level atom Term.zero_level)
       | atoms ->
           List.iter
             (fun (atom, _) ->
-              engine.Unify_spines.unify st Unify_spines.Solve level atom
-                Term.zero_level)
+              engine.unify st Spines.Solve level atom Term.zero_level)
             atoms
     in
-    if not (Unify_spines.can_solve mode) then raise Term.Mismatch
+    if not (Spines.can_solve mode) then raise Term.Mismatch
     else if absorb_level_maximum engine st level left right then ()
     else if assign left_view right_view then ()
     else if assign right_view left_view then ()
@@ -232,14 +232,14 @@ let rec unify_level engine st (mode @ local) level left right =
     else if left_view = (0, []) && all_zero right_view then
       zero_atoms (snd right_view)
     else if has_flexible left_view || has_flexible right_view then
-      engine.Unify_spines.postpone st mode level left right
+      engine.postpone st mode level left right
     else raise Term.Mismatch
 
 (* [a = a ⊔ b] constrains [b] without choosing it. The reciprocal
    equation [b = a ⊔ b] makes [a = b] necessary. For a local variable
    and an applied meta, require that variable in the same variable
    spine on both bounds, even when extra binders surround one of them. *)
-and absorb_level_maximum engine st level left right =
+and absorb_level_maximum (engine : Spines.engine) st level left right =
   (* Check syntax only. Pending applications need not yet be reducible. *)
   let same a b =
     match (Eval.observed st a, Eval.observed st b) with
@@ -361,8 +361,7 @@ and absorb_level_maximum engine st level left right =
                    && (same other a || same other b || same other c)
                    && (not (same single other))
                    && supported single other ->
-                engine.Unify_spines.unify st Unify_spines.Solve level single
-                  other;
+                engine.unify st Spines.Solve level single other;
                 true
             | _ -> false
           in
@@ -383,7 +382,7 @@ and absorb_level_maximum engine st level left right =
           ] )
       when same single a || same single b || same single c ->
         if not (triple single a b c) then
-          engine.Unify_spines.postpone st Unify_spines.Solve level left right;
+          engine.postpone st Spines.Solve level left right;
         true
     | _ -> (
         match bounds maximum with
@@ -407,10 +406,8 @@ and absorb_level_maximum engine st level left right =
                   || pending (remaining - 1) rest
             in
             if pending 32 st.postponed then
-              engine.Unify_spines.unify st Unify_spines.Solve level single bound
-            else
-              engine.Unify_spines.postpone st Unify_spines.Solve level left
-                right;
+              engine.unify st Spines.Solve level single bound
+            else engine.postpone st Spines.Solve level left right;
             true
         | _ -> false)
   in
