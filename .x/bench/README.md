@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recursive path images in the James construction](history/2026_12_15_recursive_path_images/README.md) brings Cubical to 819 modules.
+
 [Projection captures and 2-functors](history/2026_12_15_projection_captures/README.md) brings agda-categories to 484 checks.
 
 [Modality configurations and quantity translation](history/2026_12_15_configuration_families/README.md) verifies 6 more modules.
