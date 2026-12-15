@@ -190,3 +190,17 @@ separately, bounds captured bytes and elapsed time, and reaps timed-out children
 beside the corresponding source. [Fixtures](fixtures/README.md) retain their
 licenses and pinned revisions. [Benchmarks](bench/README.md) preserve raw samples;
 [remote validation](remote_development.md) describes the CI and Testbox workflow.
+
+## Source size
+
+Keep handwritten source files within 666 physical lines, including tests,
+proofs, build rules and runnable examples. Blank lines count. A final line
+without a newline also counts. Generated files, external fixtures, data and
+documentation are outside this check.
+
+Run `opam exec --switch=. -- dune exec .x/verify/verify.exe -- lines` at
+the repository root for a strict report. It ranks files largest first and exits
+with status 1 while any remain. During migration, `./x check` and CI reject
+new violations and growth beyond the per-file ceilings in
+[`line_limits.tsv`](verify/line_limits.tsv). Remove the row when a file is
+split. Keep all source, tests and proofs in the build.

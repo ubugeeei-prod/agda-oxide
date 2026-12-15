@@ -11,6 +11,12 @@
   `main` as soon as it is ready and check the combined head.
 - Make small commits using Conventional Commits. Never prefix titles with `[codex]`.
 - Record decisions, rationale, evidence, and open questions in `.x/decisions/`.
+- Keep each handwritten implementation, test, proof and example at or below
+  666 physical lines. This includes build rules and wrappers. Exclude generated
+  output, external fixtures, data and documentation. Split by responsibility
+  and preserve readable formatting, test coverage and proof obligations.
+  Remove the corresponding row from `.x/verify/line_limits.tsv` when splitting
+  a legacy source. Do not add rows or raise limits.
 - Use lowercase `snake_case` for authored filenames, except standard names such
   as `README.md`, `AGENTS.md`, and tool-required names. Align module basenames:
   `source.ml`, `source.mli`, `source.agda`, and `source_test.ml`.

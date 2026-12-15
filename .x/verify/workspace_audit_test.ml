@@ -33,4 +33,71 @@ let () =
       assert_eq ~expected:(Some "unaligned filename: web/docs/pnpm-lock.yaml")
         (problem "web/docs/pnpm-lock.yaml");
       assert_eq ~expected:(Some "unaligned filename: web/brand/public/Logo.svg")
-        (problem "web/brand/public/Logo.svg"))
+        (problem "web/brand/public/Logo.svg"));
+  it "should count a final partial line and count CRLF only once" (fun () ->
+      List.iter
+        (fun (text, n) ->
+          assert_eq ~expected:n (Workspace_audit.physical_lines text))
+        [ ("", 0); ("\n", 1); ("\r\n", 1); ("a\n\nb", 3); ("λ\r\nβ\r\n", 2) ]);
+  it "should check new sources and forbid growth of an oversized file"
+    (fun () ->
+      let paths = [ "lib/old.ml"; "lib/new_test.ml"; "lib/ok.agda" ] in
+      let read = function
+        | "lib/old.ml" -> String.make 668 '\n'
+        | "lib/new_test.ml" -> String.make 666 '\n' ^ "x"
+        | _ -> String.make 666 '\n'
+      in
+      let old = "lib/old.ml: 668 lines (limit 666)" in
+      let fresh = "lib/new_test.ml: 667 lines (limit 666)" in
+      let check limits = Workspace_audit.line_violations ~read ~limits paths in
+      assert_eq ~expected:[ old; fresh ] (check []);
+      assert_eq ~expected:[ fresh ] (check [ "lib/old.ml\t668" ]);
+      assert_eq
+        ~expected:[ "lib/old.ml: 668 lines (limit 667)"; fresh ]
+        (check [ "lib/old.ml\t667" ]));
+  it "should rank the largest files first and break ties by path" (fun () ->
+      let read path =
+        String.make (if path = "eval.ml" then 8234 else 720) '\n'
+      in
+      assert_eq
+        ~expected:
+          [
+            "eval.ml: 8234 lines (limit 666)";
+            "a.ml: 720 lines (limit 666)";
+            "z.ml: 720 lines (limit 666)";
+          ]
+        (Workspace_audit.line_violations ~read ~limits:[]
+           [ "z.ml"; "eval.ml"; "a.ml" ]));
+  it "should include owned fixtures, proofs, examples and build code" (fun () ->
+      let paths =
+        [
+          ".x/fixtures/owned/x.agda";
+          ".x/fixtures/dump_test.ml";
+          "web/playground/examples/lesson.agda";
+          "web/editor/src/view.ts";
+          "lib/cranelift/bridge.rs";
+          "x";
+          "x.ps1";
+          "dune";
+          "tests.inc";
+          "lib/text/scan.agda";
+          ".github/workflows/ci.yml";
+        ]
+      in
+      let ignored =
+        [
+          ".x/fixtures/git/agda/a.agda";
+          "web/docs/generated/site.ts";
+          "lib/doc.md";
+          "lib/data.csv";
+          "lib/.snap/foo.snap";
+        ]
+      in
+      let violations =
+        Workspace_audit.line_violations ~limits:[]
+          ~read:(fun path ->
+            assert_eq ~expected:true (List.mem path paths);
+            String.make 667 '\n')
+          (paths @ ignored)
+      in
+      assert_eq ~expected:(List.length paths) (List.length violations))

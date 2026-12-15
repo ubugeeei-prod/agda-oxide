@@ -23,3 +23,15 @@ val check_dependencies : unit -> unit
 val check_licenses : unit -> int
 (** Every locked crate of the Cranelift bridge has a reviewed license and
     notice. Returns the number of locked packages. *)
+
+val check_lines : strict:bool -> unit
+(** Check the physical length of authored sources. Strict mode reports every
+    file over 666 lines. The combined check also reads the remaining ceilings. *)
+
+val line_violations :
+  read:(string -> string) -> limits:string list -> string list -> string list
+(** Rank violations by decreasing line count, then path. Each limit is a
+    tab-separated path and count. *)
+
+val physical_lines : string -> int
+(** Count lines including the last one when it has no newline. *)

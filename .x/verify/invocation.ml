@@ -25,6 +25,7 @@ type action =
   | Fixtures
   | Oracle
   | Naming
+  | Lines
   | Dependencies
   | Io_boundaries
   | Licenses
@@ -43,7 +44,7 @@ type command =
 
 let usage =
   "Usage: verify \
-   <all|native|proofs|self|fixtures|oracle|naming|dependencies|io-boundaries|licenses> \
+   <all|native|proofs|self|fixtures|oracle|naming|lines|dependencies|io-boundaries|licenses> \
    [--agda PATH]\n\
    all, native, and proofs also accept [--full] [--no-cache].\n\
    oracle also accepts [--features [FILTER]] [--jobs N]: check only the owned\n\
@@ -70,6 +71,7 @@ let action = function
   | "fixtures" -> Some Fixtures
   | "oracle" -> Some Oracle
   | "naming" -> Some Naming
+  | "lines" -> Some Lines
   | "dependencies" -> Some Dependencies
   | "io-boundaries" -> Some Io_boundaries
   | "licenses" -> Some Licenses

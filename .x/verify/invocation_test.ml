@@ -12,6 +12,9 @@ let () =
       assert_eq
         ~expected:(verify ~agda:"/opt/agda" Proofs)
         (Invocation.parse [ "proofs"; "--agda"; "/opt/agda" ]));
+  it "should select the strict source line audit" (fun () ->
+      assert_eq ~expected:(verify Lines) (Invocation.parse [ "lines" ]);
+      assert_eq ~expected:None (Invocation.parse [ "lines"; "--full" ]));
   it "should let --no-cache win over --full in either order" (fun () ->
       assert_eq ~expected:(verify ~mode:Full Native)
         (Invocation.parse [ "native"; "--full" ]);

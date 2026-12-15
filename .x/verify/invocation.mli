@@ -29,6 +29,7 @@ and action =
   | Fixtures
   | Oracle
   | Naming
+  | Lines  (** Check all authored sources against the final line limit. *)
   | Dependencies
   | Io_boundaries
   | Licenses
