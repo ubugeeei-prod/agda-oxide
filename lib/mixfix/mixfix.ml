@@ -377,9 +377,14 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
      parts, in reverse, the position after the last part, and whether that
      part was written with its hole left open. *)
   and parts ~qualified (notation : notation) index position arguments =
+    (* Leave a longer expression to the normal hole parser so the syntax
+       elaborator can report that it is not a binder name. *)
     let binding =
       index < Array.length notation.binder_before
       && notation.binder_before.(index)
+      && position < count
+      && (notation.parts.(index) = " "
+         || part_is ~qualified (position + 1) notation index)
     in
     if index = Array.length notation.parts then (arguments, position, false)
     else if

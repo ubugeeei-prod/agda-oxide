@@ -44,3 +44,9 @@ Candidate binary SHA-256
 See the [verified addition](../bench/history/2026_12_15_type_topology_mixfix_binders/additions.txt),
 [replays](../bench/history/2026_12_15_type_topology_mixfix_binders/replay.tsv),
 and [raw ABBA samples](../bench/history/2026_12_15_type_topology_mixfix_binders/samples.tsv).
+
+The `notations` suite checks that a compound expression such as
+`Σ[ 1 + 1 ∈ ℕ ] ℕ` reports that a name is expected. Use the immediate
+binding read only if the delimiter follows the candidate token or the
+next hole is adjacent. Otherwise let the expression parser supply the
+argument and the syntax elaborator diagnose it.
