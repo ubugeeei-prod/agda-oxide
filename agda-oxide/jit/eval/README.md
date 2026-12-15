@@ -447,6 +447,55 @@ Retain that profile for the current inspection after a drop. Discard it
 at restart and on both exits. No closures, values or comparison results
 survive in the stream.
 
+### Share history across indexed alternatives
+
+Use `Admission.Residual.Sample.Shared` at a dispatch with a bounded
+index that can select at most one matching candidate. Keep the order
+of up to `Admission.max_sites` slots fixed. One dispatch reaches a
+prefix of that order. Earlier hooks that eliminate the whole dispatch
+create no entry. Use separate streams for unrelated populations.
+
+* Call `enter` once with the selected slot or `skip` once on an index
+  miss. Set `first` at the first dispatch of each phase. Initially
+  charge all slots. A nested dispatch makes the previous entry a full
+  miss, so a delayed return cannot retract work across recursion.
+* Keep the original guards and execute the selected candidate at most
+  once. If collecting for an inactive candidate, allow its bounded
+  training and probe whenever `due` requests it. Either the group or
+  the selected slot can request a probe. A direct hit earns credit
+  only on schedules that actually selected it.
+* Call `finish` on **every** direct saving, including unsampled ones.
+  The inclusive `last` index is the winner if the hit bypasses all
+  later work. Use the final index for a common population. On a
+  fallback or resumed comparison leave the full miss in place.
+* Use `review` to price a slot or `review_group` to price a single
+  dispatch shared by all slots. For the group, supply the total
+  startup allowance per phase and the cost of one lookup per dispatch.
+  This counts a common hit once. The group offer overlaps its members.
+  Never pass both to a selector that assumes independent savings.
+
+Two bounded Fenwick trees count short dispatches and short phases by
+the last slot reached. For slot `i`, subtract stops before `i` from the
+global count. This recovers its own sample position even when earlier
+alternatives shortened the stream. For setup fees, count a phase
+according to the highest slot reached by any dispatch in it. The
+current phase contributes to the report without closing it.
+
+For `k` slots, preparation and storage are O(k). Index misses and
+common arrivals take O(1) work. A short exit, a phase ending early or
+a selected slot affected by previous exits takes at most O(log k).
+No hot operation scans the slot array or allocates on the heap.
+Reviewing one slot takes O(log k) at most. The group review takes
+O(1). For one candidate use the simpler `Sample` stream.
+
+`Projected_family.Indexed` tries this protocol on 31 receiver offsets.
+A receiver at de Bruijn index `k` selects environment slot `k − 1`.
+The index only selects a bounded profile. All guards in the original
+family reader still apply. Keep one `history` per recording, use
+`start` on each inspection and restart, and call either `skip` or
+`read` on every reached comparison. Discard each profile on exit
+and use the same completion rules as for a single candidate.
+
 ## Decide which sites to compile
 
 Call `Admission.estimate` once per observed plan at preparation. Choose a

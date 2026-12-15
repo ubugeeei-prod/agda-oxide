@@ -162,7 +162,9 @@ module Residual : sig
         prefix of the slots and can credit at most one of them. *)
     module Shared : sig
       type t
-      type ticket : value & immediate & immediate & immediate & immediate
+
+      type ticket :
+        value & immediate & immediate & immediate & immediate & immediate
 
       val create : slots:int -> stride:int -> seed:int -> t option
       (** Prepare one worker-local group of [1 .. max_sites] slots. Keep the
@@ -181,7 +183,9 @@ module Residual : sig
 
       val due : ticket -> bool
       [@@zero_alloc]
-      (** Uses the selected slot's own residual ordinal. *)
+      (** Probe when either the slot's own residual ordinal or the group ordinal
+          is due. Execute at most once and credit each schedule only at its own
+          positions. *)
 
       val finish : ticket -> last:int -> unit
       [@@zero_alloc]
@@ -190,6 +194,11 @@ module Residual : sig
           of the group for a common population or the winning slot if success
           cuts off all later rules. Duplicate and reentrant returns are ignored.
           Fallback, failure and resumption earn nothing. *)
+
+      val review_group : policy -> t -> report
+      (** Price all alternatives as one indexed dispatch. Include the whole
+          group's setup per start in the supplied policy. This is an alternative
+          to selecting single slots. Never add both offers. *)
 
       val review : policy -> t -> slot:int -> report
       (** Same policy, lifecycle and projections as [Sample.review]. An

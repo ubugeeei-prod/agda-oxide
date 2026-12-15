@@ -424,6 +424,7 @@ module Residual = struct
         serial : int;
         slot : int;
         previous : int;
+        common : int;
         probe : int;
       }
 
@@ -499,9 +500,9 @@ module Residual = struct
             let n = serial - excluded t.counters false slot 0 in
             if position t.clock ((n - 1) / t.clock.stride) = n then n else 0
         in
-        #{ owner = t; serial; slot; previous; probe }
+        #{ owner = t; serial; slot; previous; common; probe }
 
-      let[@inline] due k = k.#probe <> 0
+      let[@inline] due k = k.#probe <> 0 || k.#common <> 0
 
       let finish k ~last =
         let t = k.#owner in
@@ -516,7 +517,10 @@ module Residual = struct
             t.widest <- Int.max k.#previous last;
             t.earliest <- Int.min t.earliest last;
             exclude t.counters false (last + 1));
-          if due k then
+          (* The group pays one lookup. Its own clock avoids adding
+             projections drawn from different residual populations. *)
+          if k.#common <> 0 then credit t.clock k.#common;
+          if k.#probe <> 0 then
             let c = t.counters.(k.#slot) in
             if (k.#probe - 1) land t.clock.stride = 0 then (
               c.last_left <- k.#probe;
@@ -524,6 +528,8 @@ module Residual = struct
             else (
               c.last_right <- k.#probe;
               c.right <- c.right + 1))
+
+      let review_group policy t = review policy t.clock
 
       let review policy t ~slot =
         let c = t.counters.(slot) in

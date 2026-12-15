@@ -266,8 +266,10 @@ let () =
         let separate =
           Array.init slots (fun _ -> Option.get (S.create ~stride ~seed))
         in
+        let common = Option.get (S.create ~stride ~seed) in
         let first = Array.make slots true in
         let check () =
+          assert_eq ~expected:(S.review p common) (Shared.review_group p t);
           Array.iteri
             (fun slot stream ->
               assert_eq ~expected:(S.review p stream) (Shared.review p t ~slot))
@@ -284,6 +286,8 @@ let () =
             else if i mod 3 = 0 then slot
             else slot + (i / 2 mod (slots - slot))
           in
+          let group = S.enter common ~first:restart in
+          if success then S.credit common group;
           let due =
             if (not success) && i mod 2 = 0 then (
               Shared.skip t ~first:restart;
@@ -300,7 +304,8 @@ let () =
             first.(j) <- false;
             if j = slot then (
               Option.iter
-                (fun actual -> assert_eq ~expected:(S.due k) actual)
+                (fun actual ->
+                  assert_eq ~expected:(S.due k || S.due group) actual)
                 due;
               if success then S.credit separate.(j) k)
           done;
@@ -313,6 +318,27 @@ let () =
           List.iter (fun stride -> run slots stride (-7) 2051) [ 1; 2; 8; 32 ])
         [ 1; 2; 3; 7; 8; 9; 31; Admission.max_sites ];
       run 5 S.max_stride max_int 32771);
+  it "should price one group without adding or duplicating individual offers"
+    (fun () ->
+      let p =
+        Option.get
+          (R.price ~width:32 ~saving_per_hit:1 ~extra_per_miss:1 ~setup:4)
+      in
+      let t = Option.get (Shared.create ~slots:4 ~stride:1 ~seed:0) in
+      for i = 0 to 31 do
+        let k = Shared.enter t ~first:(i = 0) ~slot:(i mod 4) in
+        Shared.finish k ~last:3;
+        Shared.finish k ~last:3
+      done;
+      for slot = 0 to 3 do
+        let r = Shared.review p t ~slot in
+        assert_eq ~expected:(8, S.Withhold) (r.credited, r.advice)
+      done;
+      let r = Shared.review_group p t in
+      assert_eq ~expected:(32, 32) (r.reached, r.credited);
+      match r.advice with
+      | S.Try offer -> assert_eq ~expected:28 offer.net
+      | _ -> Test.fail "rejected the common dispatch");
   it "should charge each restart before admitting an observation" (fun () ->
       let p =
         Option.get

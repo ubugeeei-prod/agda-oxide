@@ -305,7 +305,9 @@ let () =
       assert_eq ~expected:(2, n + 1, 1) (counts 0);
       assert_eq ~expected:(2, n, 0) (counts 1);
       assert_eq ~expected:(2, n, 1) (counts 4);
-      assert_eq ~expected:(2, n - 1, 0) (counts (Indexed.slots - 1)));
+      assert_eq ~expected:(2, n - 1, 0) (counts (Indexed.slots - 1));
+      let r = Indexed.review_group price history in
+      assert_eq ~expected:(2, n + 1, 2) (r.starts, r.reached, r.credited));
   it
     "should probe a withheld slot and propagate a failed indexed comparison \
      once" (fun () ->

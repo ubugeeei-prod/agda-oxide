@@ -146,6 +146,10 @@ module Indexed : sig
       continuation of [Projected_family.read]. An inactive alternative still
       trains its bounded profile and executes scheduled probes. *)
 
+  val review_group :
+    Admission.Residual.policy -> history -> Admission.Residual.Sample.report
+  (** Review all slots as a single dispatch under the supplied group price. *)
+
   val review :
     Admission.Residual.policy ->
     history ->

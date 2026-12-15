@@ -277,7 +277,7 @@ module Indexed = struct
   }
 
   let history ~stride ~seed = Shared.create ~slots ~stride ~seed
-  let review = Shared.review
+  let review, review_group = Shared.(review, review_group)
 
   let start history =
     { history; profiles = Array.make slots Null; first = true }
