@@ -407,7 +407,12 @@ let rename_pattern st meta level spine value @ local =
     let body = rename_with st meta width level (stack_ Dense positions) value in
     exclave_ Some { arity = width; body })
   else
-    match invert st spine with
+    let target =
+      match value with
+      | Term.VRigid (x, ([] | [ Term.EProj _ ])) -> This x
+      | _ -> Null
+    in
+    match invert_spine st target spine with
     | None -> None
     | Some (arity, map) ->
         let body = rename st meta arity level map value in

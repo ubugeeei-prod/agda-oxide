@@ -118,12 +118,12 @@ let[@zero_alloc strict] rec full_context size = function
 
 (* The positions of the arguments of a metavariable, when they make a
    pattern: how many there are, and the key of each with its position. *)
-let rec invert_spine st spine = exclave_
+let rec invert_spine st target spine = exclave_
   match spine with
   | [] -> Some (0, [])
   | Term.EApp argument :: rest -> (
       let argument = Eval.force_operand st argument in
-      match invert_spine st rest with
+      match invert_spine st target rest with
       | None -> None
       | Some (domain, map) -> (
           match Eval.force st argument with
@@ -174,7 +174,9 @@ let rec invert_spine st spine = exclave_
                       :: map )
               | This _ -> None
               | Null -> (
-                  match invert_fields st map domain constructor fields with
+                  match
+                    invert_fields st target map domain constructor fields
+                  with
                   | Some map ->
                       Some (domain + 1, (record_key domain, constructor) :: map)
                   | None -> None))
@@ -192,7 +194,8 @@ let rec invert_spine st spine = exclave_
    field first: each a distinct variable, or a projection or a projection
    of a projection of one, that no other argument mentions. The unique
    constructor of a fieldless eta record contributes no variables. *)
-and invert_fields st (initial @ local) domain constructor fields = exclave_
+and invert_fields st target (initial @ local) domain constructor fields
+    = exclave_
   let count = List.length fields in
   let rec go (map @ local) reused_projection index fields = exclave_
     match fields with
@@ -267,7 +270,7 @@ and invert_fields st (initial @ local) domain constructor fields = exclave_
                && (not (mapped (projected_key variable inner) map))
                && not (mapped (nested_key variable inner outer) map) ->
             next (nested_key variable inner outer)
-        | Term.VRigid (variable, Term.EProj _ :: _)
+        | Term.VRigid (variable, Term.EProj _ :: rest_of_projection)
           when match position variable map with
                | This at -> at >= 0
                | Null -> false ->
@@ -276,7 +279,15 @@ and invert_fields st (initial @ local) domain constructor fields = exclave_
                and binds [x₁], [x₂], and [y₂]. The field [fst x] is then
                determined by the earlier argument [x], which the solution
                reads instead. *)
-            go map true (index - 1) rest
+            (* When solving [?m Γ (fst p , snd p) = q] for a distinct
+               variable [q] or its projection, neither choice of where
+               to read [p] affects the solution. *)
+            let ambiguous =
+              match (rest_of_projection, target) with
+              | [], This other -> variable = other
+              | _ -> true
+            in
+            go map (reused_projection || ambiguous) (index - 1) rest
         | _ -> None)
   in
   if
@@ -285,4 +296,4 @@ and invert_fields st (initial @ local) domain constructor fields = exclave_
   then None
   else go initial false (count - 1) fields
 
-let invert st spine = exclave_ invert_spine st spine
+let invert st spine = exclave_ invert_spine st Null spine

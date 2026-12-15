@@ -34,6 +34,33 @@ let register it =
       in
       check right false;
       check (variable 1) true);
+  it "should recover an independent parameter beside a reconstructed pair"
+    (fun () ->
+      let st = Term.create () in
+      let constructor, first, second = pair st ~irrelevant:false in
+      let project v = Eval.project st v 0 first in
+      let p = variable 0 and q = variable 1 in
+      let operand value = { Term.operand_raw = value } in
+      let record =
+        Term.VCon
+          ( constructor,
+            [ operand (Eval.project st p 1 second); operand (project p) ] )
+      in
+      let args = List.map (fun v -> Term.EApp (operand v)) [ record; q; p ] in
+      let check target expected =
+        let meta = Term.fresh_meta st in
+        let solved = Unify.Metavariables.assign st 3 meta args target in
+        assert_eq ~expected solved;
+        assert_eq ~expected (Term.meta_solved st meta);
+        if solved then
+          assert_eq ~expected:(Eval.quote st 3 target)
+            (Eval.quote st 3 (Term.VFlex (meta, args)))
+      in
+      check q true;
+      check (project q) true;
+      check p false;
+      check (project p) false;
+      check (variable 2) false);
   it "should recover a uniquely supplied generalizable parameter" (fun () ->
       let st = Term.create () in
       let parameter = Term.fresh_meta st in
