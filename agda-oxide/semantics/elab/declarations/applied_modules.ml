@@ -192,23 +192,31 @@ let instance_application e namespace (ctx : Session.ctx) token
               | _ -> raise (Term.Internal "module parameter telescope")
             in
             let name = copy_name e namespace depth name member in
-            let copy =
-              Session.add_function e ctx name
-                (instance ctx.Context.level 0 type_)
+            let consumed = min member_prefix ctx.level in
+            let site = Session.projection_site e member in
+            let type_ = instance ctx.level 0 type_ in
+            let as_bound = Context.close ctx type_ in
+            let closed =
+              match site with
+              | Some (_, position) when consumed <= position ->
+                  Context.close_projection_copy ~keep_last:false ctx type_
+              | _ -> as_bound
             in
+            let copy = Session.add_closed_function e name closed in
+            if closed != as_bound then
+              Session.Ids.replace e.session.section_types copy as_bound;
             let rec bound count tree =
               if count = 0 then tree else bound (count - 1) (Term.Bind tree)
             in
             Session.install e copy (bound ctx.level (Term.Body term));
-            let consumed = min member_prefix ctx.level in
             register_copy e ~member ~copy ~prefix:ctx.level ~consumed
               ~last_variable:(fun () -> ctx.level = consumed);
             Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
             (* The record value is an instance argument: the copy projects. *)
-            (match Session.projection_site e member with
+            (match site with
             | Some (origin, position) ->
                 Session.Ids.replace e.session.field_origins copy
-                  (origin, ctx.level + position - min member_prefix ctx.level)
+                  (origin, ctx.level + position - consumed)
             | None -> ());
             Session.Global
               {

@@ -470,6 +470,36 @@ bad : {{r : R}} → Bool
 bad = Applied.hidden
 |}
         "[DefinitionIsErased] Identifier Applied.hidden");
+  it "should hide the captured parameters of an instance projection" (fun () ->
+      let source relation =
+        {|
+open import Agda.Builtin.Equality using (_≡_)
+
+module _ (G : Set) where
+  module _ (X : Set) where
+    record Action : Set where
+      infixl 5 _·_
+      field _·_ : G → X → X
+    open Action ⦃...⦄ public using (_·_)
+
+    record Space : Set where
+      field ⦃ act ⦄ : Action
+    open Space ⦃...⦄ public using (act)
+
+  module Abilities (X Y : Set) ⦃ _ : Space X ⦄ ⦃ _ : Space Y ⦄ where
+    record Hom : Set where
+      field
+        F : X → Y
+        equivariant : ∀ {g : G} {x : X} → |}
+        ^ relation ^ "\n"
+      in
+      let options = "{-# OPTIONS --safe #-}\n" in
+      accepts ~bare:true ~options (source "F (g · x) ≡ g · F x");
+      accepts ~bare:true ~options
+        (source "F (_·_ {X = X} g x) ≡ _·_ {X = Y} g (F x)");
+      rejects ~bare:true ~options
+        (source "F (_·_ X g x) ≡ _·_ Y g (F x)")
+        "Set !=< G");
   it "should make the parent's final parameter the instance under a submodule"
     (fun () ->
       let nested = {|  module Deep (m : ℕ) where
