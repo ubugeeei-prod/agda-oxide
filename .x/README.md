@@ -68,10 +68,11 @@ build session.
 | `setup` | Initialize fixtures and the pinned development switch |
 | `build` | Compile all targets with development warnings |
 | `clean` | Remove the build directory and other files that Dune generated |
-| `test` | Start native and integration tests in the background on Unix and print the run ID and log path |
+| `test` | Show progress and wait for native and integration tests to finish |
+| `test --background` | Start a detached run on Unix and print the run ID and log path |
 | `test --status [ID]` | Show recent progress and the outcome when available |
 | `test --wait [ID]` | Follow progress to completion and return the test exit code |
-| `test --foreground` | Run the same test graph synchronously, including in scripts |
+| `test --foreground` | Explicit alias for the default synchronous run |
 | `check` | Check formatting, dependency and production I/O boundaries, licenses, specifications (upstream Agda and Ag2O), and tests |
 | `fmt` / `fmt-check` | Apply / verify source formatting |
 | `oracle` | Check compatibility fixtures with pinned upstream Agda |
@@ -97,14 +98,19 @@ dashboard. Add `--no-cache` to bypass Agda proof stamps and Dune's shared build
 cache. `--no-cache` also implies `--full`. Dune still reuses unchanged artifacts
 in the existing build directory during a forced verification.
 
-On Unix, `./x test` and `nix run .#x test` return once the native test
-worker starts. Exit zero at launch confirms dispatch only. A second launch
+Both `./x test` and `nix run .#x test` wait for the native graph to finish
+and return its exit code. The launcher shows environment preparation before
+entering Nix, then verifier and test progress. The outer `nix run` may
+need time to fetch or build the launcher before it can print anything.
+
+On Unix, use `./x test --background` or `nix run .#x -- test --background`
+to detach. Exit zero at launch confirms dispatch only. A second launch
 while the worker is active points to the existing run. Start another run
 after it finishes to include later edits. The worker waits for other x tasks
 in the same worktree. Separate worktrees can run in parallel.
 
 ```sh
-./x test
+./x test --background
 ./x test --wait
 ```
 
@@ -114,9 +120,8 @@ Both observers default to the most recent background run in this worktree.
 Append the printed run ID to follow a specific run. Once complete, both
 commands return the test exit code. Progress and final status stay in
 `.tools/test_runs/<ID>/`. A missing result after the worker exits is an
-error. Use `./x test --foreground` when the calling process needs the verdict
-directly. Windows, `test --full`, `test --no-cache`, `snap test` and `check`
-continue to wait for completion.
+error. With Nix, use `nix run .#x -- test --wait ID` to pass the flags
+through to the launcher. Windows supports synchronous runs only.
 
 The worker prints its detailed log directory when the native phase starts. The status
 line shows elapsed time while Dune prepares the targets, then the pass count
@@ -173,7 +178,7 @@ of every invocation. Agda checks independent directories concurrently, with
 up to eight workers by default. Set `AGX_PROOF_JOBS` to a value from 1 to 16 to
 change the bound. Set `DUNE_JOBS` to control the separate native build graph.
 
-For a concise synchronous run, use `./x --output compact --color never test --foreground`.
+For a concise synchronous run, use `./x --output compact --color never test`.
 Compact mode keeps phase totals, hides live activity, and bounds failure
 excerpts to 1,600 characters. Complete child stdout and stderr, including named
 behaviors, remain in `.tools/check_logs/`. Successful runs also print the log

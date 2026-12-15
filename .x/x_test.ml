@@ -163,6 +163,35 @@ let () =
                            (Exec.read_file "build.log")
                            "Build workspace")
                         "the waiting build did not run")))));
+  it "should return the native test verdict by default without creating a run"
+    (fun () ->
+      Exec.with_directory (fun root ->
+          mock_tool root "opam";
+          Exec.in_directory root (fun () ->
+              Exec.write_file "dune-workspace" "";
+              let test code flags =
+                let environment =
+                  [|
+                    "PATH=" ^ root;
+                    "AGX_X_MOCK=1";
+                    "AGX_MOCK_EXIT=" ^ string_of_int code;
+                  |]
+                in
+                Exec.run ~timeout:5. ~environment
+                  (executable :: "--system" :: "test" :: flags)
+              in
+              List.iter
+                (fun flags ->
+                  let failed = test 37 flags in
+                  assert_eq ~expected:(Exec.Exited 37) failed.status;
+                  require
+                    (contains failed.stdout "native")
+                    "missing native test run";
+                  assert_eq ~expected:(Exec.Exited 0) (test 0 flags).status)
+                [ []; [ "--foreground" ]; [ "--full" ]; [ "--no-cache" ] ];
+              assert_eq ~expected:(Exec.Exited 2)
+                (test 0 [ "--background"; "--foreground" ]).status;
+              assert_eq ~expected:false (Sys.file_exists ".tools/test_runs"))));
   it "should keep progress for redirected tests unless compact mode is selected"
     (fun () ->
       Exec.with_directory (fun directory ->
@@ -170,9 +199,7 @@ let () =
           let environment = [| "PATH=" ^ directory; "AGX_X_MOCK=1" |] in
           List.iter
             (fun (arguments, mode) ->
-              let result =
-                invoke ~environment (arguments @ [ "test"; "--foreground" ])
-              in
+              let result = invoke ~environment (arguments @ [ "test" ]) in
               assert_eq ~expected:(Exec.Exited 0) result.status;
               require
                 (contains result.stdout ("output=" ^ mode))
@@ -211,7 +238,7 @@ let () =
                     ~finally:(fun () -> Unix.close lock)
                     (fun () ->
                       Unix.lockf lock Unix.F_LOCK 0;
-                      let start = test [] in
+                      let start = test [ "--background" ] in
                       require (start.status = Exec.Exited 0) start.stderr;
                       let id = Exec.read_file ".tools/test_runs/latest" in
                       require
@@ -226,7 +253,7 @@ let () =
                       require
                         (active.status = Exec.Exited 3)
                         (active.stdout ^ active.stderr);
-                      let duplicate = test [] in
+                      let duplicate = test [ "--background" ] in
                       require
                         (contains duplicate.stdout "already running")
                         duplicate.stderr;
@@ -244,7 +271,8 @@ let () =
                 require
                   (contains complete.stdout "native")
                   "the native suite did not run";
-                assert_eq ~expected:(Exec.Exited 0) (test ~code:37 []).status;
+                assert_eq ~expected:(Exec.Exited 0)
+                  (test ~code:37 [ "--background" ]).status;
                 let failure = test [ "--wait" ] in
                 require
                   (failure.status = Exec.Exited 37)

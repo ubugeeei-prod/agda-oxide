@@ -73,7 +73,9 @@ let supervise ready =
             [| Sys.executable_name; "-I"; "+unix"; "unix.cma" |]
           else [||]
         in
-        let argv = Array.concat [ prefix; Sys.argv; [| "--foreground" |] ] in
+        (* Only the final --background flag belongs to the supervisor. *)
+        let worker = Array.sub Sys.argv 0 (Array.length Sys.argv - 1) in
+        let argv = Array.append prefix worker in
         let failed error =
           Printf.eprintf "x: %s\n%!" (Printexc.to_string error);
           output_string ready ("error " ^ log id ^ "\n")
@@ -144,7 +146,7 @@ let launch ~status deadline =
             ("test launch failed, see "
             ^ String.sub message 6 (String.length message - 6))
       | Some id ->
-          status "›" "36" ("Native tests started · " ^ id);
+          status "›" "36" ("Native tests started in background · " ^ id);
           hint id;
           true
       | None -> failwith "could not start native tests")

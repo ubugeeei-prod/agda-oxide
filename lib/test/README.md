@@ -32,10 +32,10 @@ The GC counters are included in that region, so the action must repeat enough
 operations to tell constant overhead from allocation per call. The allocation
 tests of the runtime libraries use it.
 
-`./x test` starts a background run on Unix and prints its progress log.
-`./x test --wait` follows that log and returns the test exit code.
-`./x test --foreground` shows live counts on one terminal line.
-`./x --output compact --color never test --foreground` keeps phase summaries.
+`./x test` shows live counts and waits for the test exit code.
+On Unix, `./x test --background` prints a run ID and log path.
+`./x test --wait ID` follows that log and returns the test exit code.
+`./x --output compact --color never test` keeps phase summaries.
 All modes retain named behaviors in the full stdout and stderr logs under
 `.tools/check_logs/`.
 

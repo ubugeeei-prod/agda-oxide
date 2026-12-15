@@ -341,8 +341,8 @@ let usage =
    cases. oracle --upstream-accepted and oracle --upstream-rejected select one \
    upstream suite. oracle --proof-controls checks only the proof controls.\n\
    feature-matrix regenerates the feature READMEs from the snapshots.\n\
-   test starts native tests in the background on Unix. Use test --status or\n\
-   test --wait with an optional run ID, or test --foreground for scripts.\n\
+   test waits for the native test result. On Unix, test --background starts\n\
+   a detached run. Follow it with test --status or test --wait [ID].\n\
    check and test accept --full to rerun verification and --no-cache to also \
    bypass cached proofs and Dune's shared build cache.\n\
    dashboard accepts --output PATH for the generated SVG.\n\
@@ -356,6 +356,7 @@ let valid = function
     ] ->
       true
   | "oracle" :: _ -> true
+  | [ "test"; "--background" ] -> Sys.unix
   | [ "test"; "--foreground" ]
   | [ "test"; ("--status" | "--wait") ]
   | [ "test"; ("--status" | "--wait"); _ ] ->
@@ -498,12 +499,14 @@ let shell_environment cache =
          (name, Some (resolve mode name recorded)))
   |> environment_with
 
-let enter_environment () =
+let enter_environment ~testing =
   if
     (not !dry_run) && (not !system_environment)
     && Sys.getenv_opt "AGX_DEV_SHELL" <> Some "1"
     && on_path "nix"
   then (
+    if testing && !output_mode = Rich then
+      status "›" "36" "Prepare test environment";
     let executable =
       if Filename.is_relative Sys.executable_name then
         Filename.concat (Sys.getcwd ()) Sys.executable_name
@@ -627,10 +630,11 @@ let main () =
               Test_run.observe ~status ~wait:(action = "--wait") selected
             in
             if code <> 0 then raise (Child_failed code)
-      | [ "test" ] when Sys.unix && not !dry_run ->
-          Test_run.start ~status ~ensure_directory
+      | [ "test"; "--background" ] ->
+          if !dry_run then print_endline "test --background"
+          else Test_run.start ~status ~ensure_directory
       | _ ->
-          enter_environment ();
+          enter_environment ~testing:(List.hd arguments = "test");
           with_worktree_lock (fun () -> dispatch arguments));
       0
   | _ ->

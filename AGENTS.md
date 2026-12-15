@@ -84,10 +84,10 @@ See `/Users/nishimura/.codex/RTK.md` for the local shell convention.
 
 ## Run verification incrementally
 
-- Use `./x check` for routine verification and `./x test --foreground` when
-  native verification must return the test exit code directly. On Unix,
-  `./x test` starts a background run or points to the active one. Use
-  `./x test --wait ID` with the printed run ID to confirm the result.
+- Use `./x check` for routine verification and `./x test` for native tests.
+  Both wait for completion and return the verdict. On Unix, explicitly
+  request `./x test --background` to detach and use `./x test --wait ID`
+  with the printed run ID to confirm the result.
   Let Dune rerun test actions when their declared inputs change. Declare
   fixture inputs and transitive imports as dependencies so the sandbox and
   incremental build use the same inputs.
