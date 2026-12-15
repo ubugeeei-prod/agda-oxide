@@ -1,0 +1,2 @@
+.x/fixtures/git/plfa/src/plfa/part3/Adequacy.lagda.md
+.x/fixtures/git/plfa/src/plfa/part3/ContextualEquivalence.lagda.md

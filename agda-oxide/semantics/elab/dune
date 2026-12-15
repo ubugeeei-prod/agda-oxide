@@ -263,6 +263,7 @@
   agx-semantics.kernel
   agx-semantics.imports
   agx-semantics.applied_modules
+  agx-semantics.indices
   agx-semantics.quotation)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

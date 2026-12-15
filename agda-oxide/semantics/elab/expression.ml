@@ -23,6 +23,111 @@ let relation_on_hidden_variables e ctx expected =
   in
   inspect ctx.level expected
 
+(* A bare proof with an empty hidden domain can use the binder introduced
+   by the check itself. Keep ordinary type inference first, so an operand
+   whose type would still constrain an unknown family does not commit it. *)
+type empty_implicit = {
+  actual : Core.value;
+  expected : Core.value;
+  value : Core.value;
+  level : int;
+}
+
+let empty_witness_parameter e level actual expected =
+  let core = e.Session.core in
+  let neutral value =
+    match Core.force core value with
+    | Core.VDef (head, arguments) | Core.VBlocked (head, arguments, _) ->
+        Some (head, arguments)
+    | _ -> None
+  in
+  let rec shared left right =
+    match (left, right) with
+    | Core.EApp left :: left_rest, Core.EApp right :: right_rest ->
+        Core.tick core;
+        let left = Core.force_operand core left in
+        let term = Core.quote core (level + 1) left in
+        Core.free_in 0 term
+        && (not (Session.term_has_meta e term))
+        && Core.convertible core (level + 1) left
+             (Core.force_operand core right)
+        || shared left_rest right_rest
+    | _ -> false
+  in
+  match (Core.force core actual, Core.force core expected) with
+  | ( Core.VPi (_, actual_input, actual_output),
+      Core.VPi (_, expected_input, expected_output) )
+    when Core.convertible core level actual_input expected_input -> (
+      let variable = Core.VRigid (level, []) in
+      match
+        ( neutral (Core.instantiate core actual_output variable),
+          neutral (Core.instantiate core expected_output variable) )
+      with
+      | Some (actual_head, left), Some (expected_head, right)
+        when actual_head = expected_head ->
+          shared left right
+      | _ -> false)
+  | _ -> false
+
+let complete_empty_implicit e { actual; expected; value; level } =
+  if
+    Core.convertible e.Session.core level actual expected
+    || empty_witness_parameter e level actual expected
+       && Core.try_equate e.core level actual expected
+  then
+    ignore (Core.try_equate e.core (level + 1) value (Core.VRigid (level, [])))
+
+let empty_implicit e ctx inner ~expected ~first_meta atom argument =
+  match Core.force e.Session.core (Session.eval e inner argument) with
+  | Core.VFlex (meta, _) as value when meta >= first_meta -> (
+      match Heads.head_of_atom e ctx atom with
+      | Some (Heads.Head_term (_, actual)) -> (
+          match Core.force e.core actual with
+          | Core.VPi ({ Core.visibility = Core.Implicit; _ }, domain, _) -> (
+              match Core.force e.core domain with
+              | Core.VDef (data, _) -> (
+                  match Session.datatype_of e data with
+                  | Some info
+                    when info.Core.indices > 0 || info.constructors = [||] -> (
+                      match
+                        Indices.cases_of_type e ctx ~flexible:ctx.Context.level
+                          domain
+                      with
+                      | Some (_, cases)
+                        when Array.for_all
+                               (function
+                                 | _, _, Indices.Excluded -> true | _ -> false)
+                               cases ->
+                          Some { actual; expected; value; level = ctx.level }
+                      | _ -> None)
+                  | _ -> None)
+              | _ -> None)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
+let empty_implicit_operand e ctx (operand : Operators.argument) expected
+    ~first_meta checked =
+  let rec bare_name (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Ident -> Some atom
+    | Parse.Paren inner ->
+        Core.tick e.Session.core;
+        bare_name inner
+    | _ -> None
+  in
+  match (checked, operand) with
+  | ( Core.Lam
+        (({ visibility = Core.Implicit; _ } as binder), Core.App (_, argument)),
+      { arg_tree = Mixfix.Leaf atom; arg_binders = []; arg_checker = None; _ } )
+    -> (
+      match (bare_name atom, Core.force e.Session.core expected) with
+      | Some atom, Core.VPi (_, domain, _) ->
+          let inner = Context.bind e.core ctx "" binder domain in
+          empty_implicit e ctx inner ~expected ~first_meta atom argument
+      | _ -> None)
+  | _ -> None
+
 (* A polymorphic proof may take a level and a carrier before the
    relation's indices. Insert only the surplus parameters so that the
    indices are still rigid when we compare the two relations. *)
@@ -2799,7 +2904,17 @@ and check_argument e ctx (argument : Operators.argument) expected =
 
 and check_written_argument e ctx (argument : Operators.argument) expected =
   match argument.Operators.arg_binders with
-  | [] -> check_tree ~as_operand:true e ctx argument.arg_tree expected
+  | [] ->
+      let first_meta = Core.meta_count e.Session.core in
+      let checked =
+        check_tree ~as_operand:true e ctx argument.arg_tree expected
+      in
+      (match
+         empty_implicit_operand e ctx argument expected ~first_meta checked
+       with
+      | None -> ()
+      | Some proof -> complete_empty_implicit e proof);
+      checked
   | first :: _ as binders ->
       (* A syntax binder stands for an ordinary lambda, including a path
          lambda with both endpoint checks. Its body is already parsed. *)
@@ -3124,10 +3239,14 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
               (Core.App (term, erased))
               (Core.instantiate e.core closure argument_value)
               rest)
-          else if matches then
+          else if matches then (
+            let first_meta = Core.meta_count e.core in
             let value =
               Session.erased_position e binder.erased (fun () ->
                   check_argument e ctx argument domain)
+            in
+            let empty_implicit =
+              empty_implicit_operand e ctx argument domain ~first_meta value
             in
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
@@ -3136,10 +3255,27 @@ and apply_with_instances e ctx token uses pending term type_ arguments =
                 Session.argument_value e ctx value
               else Core.VDef (Core.erased, [])
             in
-            apply_with_instances e ctx token uses pending
-              (Core.App (term, value))
-              (Core.instantiate e.core closure argument_value)
-              rest
+            let applied = Core.App (term, value) in
+            let output = Core.instantiate e.core closure argument_value in
+            match (empty_implicit, rest) with
+            | None, _ | Some _, [] ->
+                apply_with_instances e ctx token uses pending applied output
+                  rest
+            | Some proof, _ :: _ ->
+                (* A following operand can determine the environment of this
+                   proof. Keep the pending check within this application. *)
+                let depth = Core.depth e.core in
+                Core.enter e.core;
+                Fun.protect
+                  ~finally:(fun () -> Core.restore_depth e.core depth)
+                  (fun () ->
+                    let checked =
+                      apply_with_instances e ctx token uses pending applied
+                        output rest
+                    in
+                    Metas.retry_equations e;
+                    complete_empty_implicit e proof;
+                    checked))
           else if binder.visibility = Core.Implicit && binder.irrelevant then (
             Core.set_origin e.core token;
             let evidence =
