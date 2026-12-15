@@ -436,10 +436,11 @@ and erasable ctx (binder : Core.binder) domain =
   || proof_type ctx domain
 
 (* A point-free definition gets its argument count and mask from its type.
-   Follow visible, closed aliases to that telescope. *)
+   Follow visible, closed aliases to that telescope. Applied unary aliases
+   can also close over their domain and result types. *)
 let pointfree_telescope ctx type_ tree =
   match (type_, tree) with
-  | Core.Def _, Core.Body _ ->
+  | (Core.Def _ | Core.App _), Core.Body _ ->
       let rec expose remaining = function
         | Core.Pi _ as telescope -> telescope
         | Core.Def alias when remaining > 0 -> (
@@ -449,6 +450,22 @@ let pointfree_telescope ctx type_ tree =
                 spend ctx;
                 expose (remaining - 1) body
             | _ -> type_)
+        | Core.App _ as applied when remaining > 0 -> (
+            spend ctx;
+            let steps = min remaining ctx.fuel in
+            match Check.Hir.pi_type ctx.checked ~steps applied with
+            | Ok (Some (binder, Core.VDef (domain, []), Core.VDef (result, [])))
+              ->
+                (* Elaboration metadata can refer to the alias environment. *)
+                let binder =
+                  {
+                    binder with
+                    Core.tactic = None;
+                    transport_levels = Core.Unknown_levels;
+                  }
+                in
+                Core.Pi (binder, Core.Def domain, Core.Def result)
+            | Ok _ | Error `Exhausted -> type_)
         | _ -> type_
       in
       expose 1024 type_
