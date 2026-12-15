@@ -87,6 +87,47 @@ example = record { relates = λ x y → x ≡ y ; checkLevel = witness 0 }
       rejects
         (header "(lsuc (a ⊔ b))" ^ "    missing : _\n" ^ level)
         "unsolved metavariable");
+  it "should infer the level of a record method from its later use" (fun () ->
+      let options = "{-# OPTIONS --safe #-}\n" in
+      let prefix =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+
+Pred : {α : Level} → Set α → (β : Level) → Set (α ⊔ lsuc β)
+Pred A β = A → Set β
+|}
+      in
+      let predicate = {|
+  P : Set _
+  P = Pred A _
+|} in
+      let row = {|
+  row : (x : A) → P
+  row x y = rel x y
+|} in
+      let record =
+        prefix
+        ^ {|
+record Relation {α β : Level} (A : Set α) : Set (α ⊔ lsuc β) where
+  field rel : A → A → Set β
+|}
+        ^ predicate
+      in
+      accepts ~bare:true ~options (record ^ row);
+      rejects ~bare:true ~options record "unsolved metavariable";
+      rejects ~bare:true ~options
+        (record ^ row ^ {|
+  conflict : (x : A) → P
+  conflict x y = A
+|})
+        "Set α !=< Set β";
+      rejects ~bare:true ~options
+        (prefix
+       ^ {|
+module Ordinary {α β : Level} (A : Set α) (rel : A → A → Set β) where
+|}
+       ^ predicate ^ row)
+        "unsolved metavariable");
   it "should ensure that a variable of the record's sort is a parameter"
     (fun () ->
       (* A record has no indices, so a generalizable variable that only its
