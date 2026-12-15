@@ -215,6 +215,20 @@ p A a = refl
       rejects ~bare:true
         (source ^ "bad : (A : Set) → Box\nbad A = Box.constructor A A\n")
         "!=");
+  it "should display an alias of a postulate under fatal warnings" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source = "postulate T : Set → Set\nS : Set → Set\nS = T\n" in
+      let display = "{-# DISPLAY S = T #-}\n" in
+      accepts ~bare:true ~options (source ^ display);
+      accepts ~bare:true ~options
+        ("postulate T : {X : Set} → X → X\nS : {X : Set} → X → X\nS = T\n"
+       ^ display);
+      List.iter
+        (fun form ->
+          rejects ~bare:true ~options
+            (source ^ display ^ "{-# DISPLAY " ^ form ^ " #-}\n")
+            "UselessPragma")
+        [ "T = S"; "S = S"; "S = Q" ]);
   it "should check acyclic application displays and named eta constructors"
     (fun () ->
       let options = "{-# OPTIONS --exact-split -Werror #-}\n" in

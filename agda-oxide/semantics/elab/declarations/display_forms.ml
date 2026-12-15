@@ -99,28 +99,68 @@ let field_display e body head =
   | Other -> false
   | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
+let bare name =
+  (not (String.contains name '_'))
+  &&
+  let tokens = Lex.scan (Source.of_string name) in
+  (not (Lex.has_errors tokens))
+  && Lex.kind tokens 0 = Lex.Name
+  && Lex.kind tokens 1 = Lex.End
+  && String.equal (Lex.text tokens 0) name
+
+let lookup e name =
+  match Scope.find e.Session.scope name with
+  | Some { entity = Session.Global { id; _ }; _ } -> Some id
+  | _ -> None
+
+(* A hidden parameter can become a solved meta application by the time
+   the clause is checked. Count hidden arguments without forcing them:
+   display forms are syntax, and their arguments are not type checked. *)
+let postulate_alias core type_ tree =
+  let rec head count = function
+    | Term.App (fn, _) when count > 0 ->
+        Term.tick core;
+        head (count - 1) fn
+    | Term.Def id
+      when count = 0 && (Term.global core id).definition = Term.Axiom ->
+        Some id
+    | _ -> None
+  in
+  let rec hidden count type_ tree =
+    Term.tick core;
+    match (type_, tree) with
+    | ( Term.Pi ({ visibility = Term.Implicit | Term.Instance; _ }, _, codomain),
+        Term.Bind rest ) ->
+        hidden (count + 1) codomain rest
+    | _, Term.Body body -> head count body
+    | _ -> None
+  in
+  hidden 0 type_ tree
+
+let alias_display e head target =
+  bare head && bare target
+  &&
+  match (lookup e head, lookup e target) with
+  | Some source, Some dest when dest < source -> (
+      let global = Term.global e.core source in
+      String.equal global.Term.name (Session.qualified e head)
+      && Session.copied_from e.session source < 0
+      && (not (Session.Ids.mem e.session.field_origins source))
+      &&
+      match global.definition with
+      | Term.Function { tree = Some tree; _ } ->
+          postulate_alias e.core global.type_ tree = Some dest
+      | _ -> false)
+  | _ -> false
+
 (* [DISPLAY D _ x = f x] can print a datatype application or an applied
    definition through a local function. For function heads only allow
    earlier targets. Together with the function-only target restriction
    that makes every accepted display chain acyclic. For [Not A = ¬ A]
    also check that [Not] forwards directly to the unique prefix [¬_]. *)
 let application_display ~prefix e head variable target =
-  let bare name =
-    (not (String.contains name '_'))
-    &&
-    let tokens = Lex.scan (Source.of_string name) in
-    (not (Lex.has_errors tokens))
-    && Lex.kind tokens 0 = Lex.Name
-    && Lex.kind tokens 1 = Lex.End
-    && String.equal (Lex.text tokens 0) name
-  in
-  let lookup name =
-    match Scope.find e.Session.scope name with
-    | Some { entity = Session.Global { id; _ }; _ } -> Some id
-    | _ -> None
-  in
   bare head && bare variable && bare target
-  && Scope.find e.scope variable = None
+  && Scope.find e.Session.scope variable = None
   && Scope.notations e.scope variable = []
   &&
   let name = if prefix then target ^ "_" else target in
@@ -131,7 +171,7 @@ let application_display ~prefix e head variable target =
      | [ notation ] -> String.equal notation.Mixfix.name name
      | _ -> false)
   &&
-  match (lookup head, lookup name) with
+  match (lookup e head, lookup e name) with
   | Some source, Some dest -> (
       let global = Term.global e.core dest in
       String.equal global.Term.name (Session.qualified e name)
@@ -149,6 +189,7 @@ let application_display ~prefix e head variable target =
   | _ -> false
 
 let checked e body = function
+  | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
   | "DISPLAY" :: head :: "_" :: _ when field_display e body head -> true
   | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]
     when String.equal variable argument ->
