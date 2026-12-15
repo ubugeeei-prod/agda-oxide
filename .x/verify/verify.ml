@@ -3,6 +3,8 @@
 
 exception Failed = Logged_command.Failed
 
+module Inputs = Verification_inputs
+
 let fail, make_directory, read_file =
   Logged_command.(fail, make_directory, read_file)
 
@@ -14,7 +16,7 @@ let files, implementation_roots, tested, suffix =
   Inventory.(files, implementation_roots, tested, suffix)
 
 let resolved_agda_libraries, library_modules, check_fixtures =
-  Verification_inputs.(resolved_agda_libraries, library_modules, check_fixtures)
+  Inputs.(resolved_agda_libraries, library_modules, check_fixtures)
 
 type verification = Native_build.verification = Incremental | Full | Uncached
 
@@ -76,8 +78,8 @@ let proof_workers () =
    source that checks. A failed concurrent
    [background] build stops the run; any other status of it is kept for the
    native phase. *)
-let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
-    groups =
+let run_proof_groups ?(background : Native_build.background option) progress
+    ~invocation ~completed ~total ~on_pass groups =
   let completed = ref completed in
   let pending = groups |> List.to_seq |> Queue.of_seq in
   let workers = proof_workers () in
@@ -104,7 +106,7 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
         done;
         let pid, status = Unix.waitpid [] (-1) in
         match background with
-        | Some background when pid = background.Native_build.pid ->
+        | Some background when pid = background.pid ->
             background.status <- Some status;
             if status <> Unix.WEXITED 0 then background_failure background
         | _ -> (
@@ -121,30 +123,31 @@ let run_proof_groups ?background progress ~invocation ~completed ~total ~on_pass
       done)
 
 let check_proofs ?background ~mode progress agda =
+  let module Stamp = Proof_stamp in
   phase ~announce:true progress "Check specifications with Agda" (fun () ->
-      let specifications = Verification_inputs.proof_targets () in
+      let specifications = Inputs.proof_targets () in
       let libraries = resolved_agda_libraries () in
       let modules =
         List.concat_map (fun (library, _) -> library_modules library) libraries
       in
       if libraries <> [] then (
-        Exec.make_directories (Filename.dirname Proof_stamp.libraries_file);
-        Exec.write_file Proof_stamp.libraries_file
+        Exec.make_directories (Filename.dirname Stamp.libraries_file);
+        Exec.write_file Stamp.libraries_file
           (Agda_library.libraries_file (List.map fst libraries)));
       let targets = specifications @ modules in
       let total = List.length targets in
       let checker =
         lazy
-          (match Proof_stamp.checker agda with
+          (match Stamp.checker agda with
           | Ok checker -> checker
           | Error message -> fail message)
       in
-      let invocation = Proof_stamp.invocation ~libraries ~agda in
-      let specification_inputs = Proof_stamp.inputs ~libraries in
-      let inputs = Proof_stamp.observe ~list:files in
+      let invocation = Stamp.invocation ~libraries ~agda in
+      let specification_inputs = Stamp.inputs ~libraries in
+      let inputs = Stamp.observe ~list:files in
       let stamp inputs path =
-        Filename.concat Proof_stamp.cache
-          (Proof_stamp.key ~checker:(Lazy.force checker)
+        Filename.concat Stamp.cache
+          (Stamp.key ~checker:(Lazy.force checker)
              (List.tl (invocation path))
              inputs)
       in
@@ -162,7 +165,7 @@ let check_proofs ?background ~mode progress agda =
          again next time. *)
       let passed = ref [] in
       let record () =
-        let current = Proof_stamp.observe ~list:files in
+        let current = Stamp.observe ~list:files in
         List.iter
           (fun path ->
             let now = specification_inputs current path in
@@ -171,7 +174,7 @@ let check_proofs ?background ~mode progress agda =
           !passed
       in
       let reused = List.length unchanged in
-      if mode <> Uncached && changed <> [] then make_directory Proof_stamp.cache;
+      if mode <> Uncached && changed <> [] then make_directory Stamp.cache;
       Fun.protect
         ~finally:(fun () ->
           (* A stamp that cannot be written only means the proof runs again. *)
@@ -180,7 +183,7 @@ let check_proofs ?background ~mode progress agda =
           run_proof_groups ?background progress ~invocation ~completed:reused
             ~total
             ~on_pass:(fun path -> passed := path :: !passed)
-            (Proof_stamp.groups changed));
+            (Stamp.groups changed));
       (* Foreign libraries hold trusted bindings, so they are counted apart
          from the safe library modules. *)
       let foreign =
@@ -206,9 +209,7 @@ let check_toolchain progress =
   phase progress "Check toolchain and licenses" (fun () ->
       if
         not
-          (Verification_inputs.contains
-             (run [ "ocamlopt"; "-help" ])
-             "-extension-universe")
+          (Inputs.contains (run [ "ocamlopt"; "-help" ]) "-extension-universe")
       then fail "native checks require OxCaml. Run nix run .#x -- setup.";
       let compiler = String.trim (run [ "ocamlopt"; "-version" ]) in
       let packages = Workspace_audit.check_licenses () in
@@ -242,13 +243,13 @@ let check_all ~mode progress agda =
           native :=
             Some (start_background ~mode (native_build ~mode ~format:true));
           Workspace_audit.check_naming ();
-          Verification_inputs.check_feature_summary ();
+          Inputs.check_feature_summary ();
           Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
       let background = Option.get !native in
       check_toolchain progress;
       check_proofs ~background ~mode progress agda;
       follow_native progress background;
-      background.Native_build.base)
+      background.base)
 
 let record_verification ~native_log =
   let native_cases =
@@ -327,30 +328,28 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       let prelude =
         if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
       in
-      print_string
-        (Check_rules.self ~prelude (Verification_inputs.specifications ()));
+      print_string (Check_rules.self ~prelude (Inputs.specifications ()));
       print_string
         (Check_rules.libraries ~modules:library_modules
            (resolved_agda_libraries ()));
       print_string
         (Check_rules.lint
            ~action:"(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
-           (Verification_inputs.io_sources ()));
+           (Inputs.io_sources ()));
       print_string
         (Check_rules.lint
            ~action:
              "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
-           (Verification_inputs.import_sources ()));
+           (Inputs.import_sources ()));
       0
   | Feature_rules ->
-      Verification_inputs.feature_rules ();
+      Inputs.feature_rules ();
       0
   | Dump_rules ->
-      Verification_inputs.dump_rules ();
+      Inputs.dump_rules ();
       0
   | Javascript_rules ->
-      print_string
-        (Fixture_rules.javascript (Verification_inputs.javascript_cases ()));
+      print_string (Fixture_rules.javascript (Inputs.javascript_cases ()));
       0
   | Upstream_accepted_rules ->
       Fixture_rules.upstream
@@ -361,18 +360,18 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
                  (fun warning ->
                    Printf.sprintf " %S" (Upstream_case.show_warning warning))
                  warnings))
-        (Verification_inputs.upstream_acceptances ())
+        (Inputs.upstream_acceptances ())
       |> print_string;
       0
   | Upstream_rejected_rules ->
       Fixture_rules.upstream
         ~arguments:(fun case ->
           Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case))
-        (Verification_inputs.upstream_rejections ())
+        (Inputs.upstream_rejections ())
       |> print_string;
       0
   | Feature_matrix ->
-      Verification_inputs.feature_matrix ();
+      Inputs.feature_matrix ();
       0
   | Fixtures ->
       phase progress "Check fixture revisions and notices" (fun () ->
@@ -394,7 +393,7 @@ let verification ({ action; agda; mode; scope } : Invocation.t) =
       0
   | Io_boundaries ->
       audit progress "Check production I/O boundaries" (fun () ->
-          Source_audit.check_io_boundaries (Verification_inputs.io_sources ()));
+          Source_audit.check_io_boundaries (Inputs.io_sources ()));
       0
   | Licenses ->
       phase progress "Check crate licenses" (fun () ->

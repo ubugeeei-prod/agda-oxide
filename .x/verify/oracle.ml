@@ -1,5 +1,8 @@
 (* Run the pinned Agda oracle against the selected suites. *)
 
+module Feature = Feature_case
+module Inputs = Verification_inputs
+
 let fail, make_directory, read_file, run =
   Logged_command.(fail, make_directory, read_file, run)
 
@@ -7,7 +10,7 @@ let log_directory, excerpt_limit = Logged_command.(log_directory, excerpt_limit)
 let sorted_entries, suffix = Inventory.(sorted_entries, suffix)
 
 let contains, fixtures_from_manifest, upstream_test_root =
-  Verification_inputs.(contains, fixtures_from_manifest, upstream_test_root)
+  Inputs.(contains, fixtures_from_manifest, upstream_test_root)
 
 (* Upstream Agda accepts each entrypoint of a fixture. *)
 let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
@@ -76,7 +79,7 @@ type oracle_scope = Invocation.oracle_scope = {
 let feature_timeout = 300.
 
 type feature_run = {
-  case : Feature_case.case;
+  case : Feature.case;
   directory : string;
   pid : int;
   started : float;
@@ -93,14 +96,14 @@ let copy_oracle_inputs ~root ~directory paths =
           output_string channel (read_file (Filename.concat root path))))
     paths
 
-let start_feature agda scratch cases index (case : Feature_case.case) =
+let start_feature agda scratch cases index (case : Feature.case) =
   let directory = Printf.sprintf "%s/%04d" scratch index in
   let paths =
-    match Feature_case.dependencies cases case with
+    match Feature.dependencies cases case with
     | Ok paths -> paths
     | Error message -> fail message
   in
-  copy_oracle_inputs ~root:Feature_case.root ~directory paths;
+  copy_oracle_inputs ~root:Feature.root ~directory paths;
   let descriptor =
     Unix.openfile
       (Filename.concat directory "agda.log")
@@ -127,18 +130,18 @@ let start_feature agda scratch cases index (case : Feature_case.case) =
 (* Agda's output with the private copy's paths shown at the include root. *)
 let feature_output run =
   let output = read_file (Filename.concat run.directory "agda.log") in
-  let root = Feature_case.root ^ "/" in
+  let root = Feature.root ^ "/" in
   (* The canonical path first: it contains the temporary one on macOS. *)
   replace_all
     (replace_all output ~pattern:(Unix.realpath run.directory ^ "/") ~by:root)
     ~pattern:(run.directory ^ "/") ~by:root
 
-let judge_feature run status =
+let judge_feature (run : feature_run) status =
   let output = feature_output run in
-  let path = Filename.concat Feature_case.root run.case.path in
+  let path = Filename.concat Feature.root run.case.path in
   let problem =
     match (status, run.case.expectation) with
-    | Some (Unix.WEXITED 0), Feature_case.Accept -> None
+    | Some (Unix.WEXITED 0), Accept -> None
     | Some (Unix.WEXITED 42), Reject error when contains output error -> None
     | Some (Unix.WEXITED 42), Reject error ->
         Some ("Agda rejected it without the expected error: " ^ error)
@@ -223,20 +226,18 @@ let run_features agda ~jobs cases selected =
   |> List.map snd
 
 let check_features agda ~version ~jobs ~filter =
-  let cases = Verification_inputs.feature_cases () in
+  let cases = Inputs.feature_cases () in
   let chapters =
     match filter with
-    | None -> Feature_case.chapters
+    | None -> Feature.chapters
     | Some filter -> (
-        match
-          List.filter (Feature_case.selects filter) Feature_case.chapters
-        with
+        match List.filter (Feature.selects filter) Feature.chapters with
         | [] -> fail ("no feature chapter matches " ^ filter)
         | chapters -> chapters)
   in
   let selected =
     List.filter
-      (fun (case : Feature_case.case) -> List.memq case.chapter chapters)
+      (fun (case : Feature.case) -> List.memq case.chapter chapters)
       cases
   in
   let count predicate = List.length (List.filter predicate selected) in
@@ -249,7 +250,7 @@ let check_features agda ~version ~jobs ~filter =
       (List.filter
          (fun chapter ->
            List.exists
-             (fun (case : Feature_case.case) -> case.chapter == chapter)
+             (fun (case : Feature.case) -> case.chapter == chapter)
              selected)
          chapters)
   in
@@ -380,7 +381,7 @@ let run_upstream agda (case : _ Upstream_case.t) =
       (original, source, result))
 
 let check_upstream_acceptances agda ~version =
-  let cases = Verification_inputs.upstream_acceptances () in
+  let cases = Inputs.upstream_acceptances () in
   List.iter
     (fun case ->
       let path, source, result = run_upstream agda case in
@@ -400,7 +401,7 @@ let check_upstream_acceptances agda ~version =
     (List.length cases) version
 
 let check_upstream_rejections agda ~version =
-  let cases = Verification_inputs.upstream_rejections () in
+  let cases = Inputs.upstream_rejections () in
   List.iter
     (fun case ->
       let path, source, result = run_upstream agda case in

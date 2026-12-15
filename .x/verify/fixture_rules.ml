@@ -2,6 +2,8 @@
    case inventories. Each generator writes into a buffer, so a rejected
    inventory publishes no partial rules. *)
 
+module Feature = Feature_case
+
 let ( let* ) = Result.bind
 
 (* Map over a list until the first error. *)
@@ -12,12 +14,12 @@ let rec all = function
       Ok (value :: rest)
   | (Error _ as error) :: _ -> error
 
-let feature_outcome (case : Feature_case.case) =
+let feature_outcome (case : Feature.case) =
   Filename.remove_extension
     (String.map (function '/' -> '.' | c -> c) case.path)
   ^ ".outcome"
 
-let feature_case_rule buffer root (case : Feature_case.case) paths =
+let feature_case_rule buffer root (case : Feature.case) paths =
   Printf.bprintf buffer "(rule\n (targets %s)\n (deps\n  (sandbox always)"
     (feature_outcome case);
   List.iter (fun path -> Printf.bprintf buffer "\n  %s/%s" root path) paths;
@@ -36,7 +38,7 @@ let feature_case_rule buffer root (case : Feature_case.case) paths =
     root case.path
 
 let feature_chapter_rule buffer chapter chapter_cases =
-  let directory = Feature_case.directory chapter in
+  let directory = Feature.directory chapter in
   Printf.bprintf buffer
     "(rule\n\
     \ (alias %s)\n\
@@ -60,20 +62,18 @@ let feature_chapter_rule buffer chapter chapter_cases =
 let feature cases =
   let root = "../owned/features" in
   let* dependencies =
-    all (List.map (fun case -> Feature_case.dependencies cases case) cases)
+    all (List.map (fun case -> Feature.dependencies cases case) cases)
   in
   let buffer = Buffer.create 65536 in
   List.iter2 (feature_case_rule buffer root) cases dependencies;
   List.iter
     (fun chapter ->
       match
-        List.filter
-          (fun (case : Feature_case.case) -> case.chapter == chapter)
-          cases
+        List.filter (fun (case : Feature.case) -> case.chapter == chapter) cases
       with
       | [] -> ()
       | chapter_cases -> feature_chapter_rule buffer chapter chapter_cases)
-    Feature_case.chapters;
+    Feature.chapters;
   Ok (Buffer.contents buffer)
 
 let dump_kinds =
@@ -88,11 +88,11 @@ type dumped = {
   dependencies : [ `Flat | `Below of string | `Files of string list ];
 }
 
-let feature_dumped cases (case : Feature_case.case) =
-  let* paths = Feature_case.dependencies cases case in
+let feature_dumped cases (case : Feature.case) =
+  let* paths = Feature.dependencies cases case in
   Ok
     {
-      group = Feature_case.directory case.chapter;
+      group = Feature.directory case.chapter;
       relative = "features/" ^ case.path;
       includes = [ "features" ];
       dependencies = `Files (List.map (fun path -> "features/" ^ path) paths);

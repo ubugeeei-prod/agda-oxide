@@ -207,11 +207,13 @@ let import_sources () =
   ocaml @ specifications ()
   @ List.concat_map library_modules (agda_libraries ())
 
+module Feature = Feature_case
+
 (* Owned feature cases, in path order. A file that is not a valid case fails
    discovery; chapter READMEs and Agda's ignored interface outputs are
    skipped. *)
 let feature_cases () =
-  let root = Feature_case.root in
+  let root = Feature.root in
   let errors = ref [] in
   let cases =
     if not (Sys.file_exists root) then []
@@ -232,7 +234,7 @@ let feature_cases () =
                       else
                         let path = entry ^ "/" ^ name in
                         match
-                          Feature_case.parse ~path
+                          Feature.parse ~path
                             (read_file (Filename.concat root path))
                         with
                         | Ok case -> Some case
@@ -242,7 +244,7 @@ let feature_cases () =
   in
   List.iter
     (fun case ->
-      match Feature_case.dependencies cases case with
+      match Feature.dependencies cases case with
       | Ok _ -> ()
       | Error message -> errors := message :: !errors)
     cases;
@@ -275,11 +277,11 @@ let known_wrong_acceptances = ".x/fixtures/feature_known_wrong_acceptances.txt"
 
 let known_wrong cases =
   let known =
-    match Feature_case.parse_known (read_file known_wrong_acceptances) with
+    match Feature.parse_known (read_file known_wrong_acceptances) with
     | Ok known -> known
     | Error message -> fail (known_wrong_acceptances ^ ": " ^ message)
   in
-  (match Feature_case.check_known known cases with
+  (match Feature.check_known known cases with
   | Ok () -> ()
   | Error message -> fail (known_wrong_acceptances ^ ": " ^ message));
   known
@@ -339,25 +341,25 @@ let feature_inputs () =
       (fun chapter ->
         let snapshot =
           Printf.sprintf ".x/fixtures/.snap/feature_%s.snap"
-            (Feature_case.directory chapter)
+            (Feature.directory chapter)
         in
         let records =
           if not (Sys.file_exists snapshot) then []
           else
-            match Feature_case.parse_records (read_file snapshot) with
+            match Feature.parse_records (read_file snapshot) with
             | Ok records -> records
             | Error message -> fail (snapshot ^ ": " ^ message)
         in
         ( chapter,
           List.filter
-            (fun (case : Feature_case.case) -> case.chapter == chapter)
+            (fun (case : Feature.case) -> case.chapter == chapter)
             cases,
           records ))
-      Feature_case.chapters
+      Feature.chapters
   in
   let readme = read_file "README.md" in
   let updated =
-    match Feature_case.update_readme ~known chapters readme with
+    match Feature.update_readme ~known chapters readme with
     | Ok updated -> updated
     | Error reason -> fail ("README.md: " ^ reason)
   in
@@ -375,14 +377,13 @@ let feature_matrix () =
       if cases <> [] then
         Out_channel.with_open_bin
           (Filename.concat
-             (Filename.concat Feature_case.root
-                (Feature_case.directory chapter))
+             (Filename.concat Feature.root (Feature.directory chapter))
              "README.md")
           (fun channel ->
             output_string channel
-              (Feature_case.chapter_readme ~known chapter cases records)))
+              (Feature.chapter_readme ~known chapter cases records)))
     chapters;
-  let path = Filename.concat Feature_case.root "README.md" in
+  let path = Filename.concat Feature.root "README.md" in
   Out_channel.with_open_bin path (fun channel ->
       output_string channel
         "# Owned feature cases\n\n\
@@ -405,7 +406,7 @@ let feature_matrix () =
          Ag2O rejected with an ordinary diagnostic a case that Agda accepts. An\n\
          unlisted wrong acceptance fails the parity gate, so it never appears \
          here.\n\n";
-      output_string channel (Feature_case.matrix ~known chapters));
+      output_string channel (Feature.matrix ~known chapters));
   if updated <> readme then
     Out_channel.with_open_bin "README.md" (fun channel ->
         output_string channel updated);
