@@ -215,7 +215,7 @@ let add_rewrite_rules e = function
 (* A metavariable of a record type with eta is a tuple of its fields. Agda
    compares a projection of it by expanding it, so a comparison that fails
    on one is tried again once it is expanded. *)
-let unify e ctx token inferred expected =
+let equate_types e ctx token inferred expected =
   Term.set_origin e.core token;
   let mismatch () =
     fail e token
@@ -568,3 +568,57 @@ let proposition_domain e ctx sort domain =
   | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe ->
       false
   | Term.VOmega _ -> e.sorts_unused && proposition e ctx domain
+
+(* Compare the universe of a solved type before the result of a
+   dependent application can hide that level in a maximum. The ordinary
+   obligation remains in the queue and checks the solution again. *)
+let infer_solution_levels e =
+  let core = e.core in
+  let inspect obligation =
+    match (obligation.obligation_type, obligation.obligation_meta) with
+    | Term.VSort (Term.VUniverse level), Term.VFlex (id, _)
+      when Term.meta_solved core id
+           &&
+           match Eval.force core level with Term.VFlex _ -> true | _ -> false
+      -> (
+        match Eval.force core obligation.obligation_meta with
+        | Term.VDef _ as ty -> (
+            let ctx = obligation.obligation_ctx in
+            match type_of e ctx ty with
+            | Some (Term.VSort (Term.VUniverse other)) -> (
+                match Eval.force core other with
+                | (Term.VLevel (0, _ :: _ :: _) | Term.VFlex _) as other ->
+                    ignore (Unify.try_equate core ctx.level level other)
+                | _ -> ())
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  let rec loop budget = function
+    | [] -> ()
+    | _ when budget = 0 -> ()
+    | x :: xs ->
+        Term.tick core;
+        inspect x;
+        loop (budget - 1) xs
+  in
+  loop 16 e.obligations
+
+let rec contains_join budget = function
+  | _ when budget <= 0 -> false
+  | [] -> false
+  | Term.EApp { Term.operand_raw = Term.VLevel (0, _ :: _ :: _) } :: _ -> true
+  | _ :: rest -> contains_join (budget - 1) rest
+
+let unify e ctx token inferred expected =
+  if
+    (match (inferred, expected) with
+    | Term.VDef (d, xs), Term.VDef (d', ys) when d = d' ->
+        contains_join 8 xs || contains_join 8 ys
+    | _ -> false)
+    && (not (Options.cumulativity e.options))
+    && Options.cubical e.options = `None
+    && (not (Eval.rewriting_active e.core))
+    && e.core.operand_capture = None
+  then infer_solution_levels e;
+  equate_types e ctx token inferred expected

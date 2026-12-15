@@ -1,6 +1,52 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the pair universe before comparing a dependent result"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data Tag (a b : Level) (T : Set a) (x : T) : Set where
+  tag : Tag a b T x
+
+give : ∀ {k} {T : Set k} (x : T) → Tag k k T x
+give _ = tag
+
+use : ∀ (i j : Level) {m} {T : Set ((i ⊔ j) ⊔ m)} {x : T} →
+      Tag ((i ⊔ j) ⊔ m) m T x → Level
+use i j {m} _ = m
+
+module _ {i j : Level} {A : Set i} {B : Set j} (x : A) (y : B) where
+  packed : Σ A (λ _ → B)
+  packed = x , y
+
+  direct : use i j (give (x , y)) ≡ (i ⊔ j)
+  direct = refl
+
+  named : use i j (give packed) ≡ (i ⊔ j)
+  named = refl
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source ^ "  wrong : use i j (give packed) ≡ i\n  wrong = refl\n")
+        "!=<");
+  it "should leave reciprocal level proofs without type evidence open"
+    (fun () ->
+      rejects ~bare:true
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+select : (i j : Level) {k : Level} →
+         ((i ⊔ j) ⊔ k) ≡ (i ⊔ j) → (k ⊔ (j ⊔ i)) ≡ k → Level
+select i j {k} _ _ = k
+value : Level → Level → Level
+value i j = select i j refl refl
+|}
+        "unsolved metavariable");
   it "should join universe lower bounds and allow a later larger level"
     (fun () ->
       let options = "{-# OPTIONS --cumulativity #-}\n" in
