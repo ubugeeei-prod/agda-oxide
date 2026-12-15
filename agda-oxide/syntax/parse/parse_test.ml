@@ -195,30 +195,42 @@ two = Set
       rejects "f = do\n  let x = m\n" "a do block must end with an expression");
   it "should keep the names of unquoting declarations and macro blocks"
     (fun () ->
-      (match
-         declarations
-           "unquoteDecl f g = m\n\
-            unquoteDef h = n\n\
-            unquoteDecl data D constructor c d = o\n\
-            unquoteDecl data E = p\n\
-            macro\n\
-           \  k = l\n"
-       with
+      let file =
+        parse
+          "unquoteDecl f g = m\n\
+           unquoteDef h = n\n\
+           unquoteDecl data D constructor c {- gap -} d = o\n\
+           unquoteDecl data E = p\n\
+           unquoteDecl data F constructor = q\n\
+           macro\n\
+          \  k = l\n"
+      in
+      match Parse.declarations file with
       | [
-       { decl = Parse.Unquote { kind = Unquote_decl; names = [ _; _ ]; _ }; _ };
+       { decl = Parse.Unquote { kind = Unquote_decl; names; _ }; _ };
        { decl = Parse.Unquote { kind = Unquote_def; names = [ _ ]; _ }; _ };
-       {
-         decl = Parse.Unquote { kind = Unquote_data; names = [ _; _; _ ]; _ };
-         _;
-       };
+       { decl = Parse.Unquote { kind = Unquote_data; names = data; _ }; _ };
+       { decl = Parse.Unquote { kind = Unquote_data; names = [ _ ]; _ }; _ };
        { decl = Parse.Unquote { kind = Unquote_data; names = [ _ ]; _ }; _ };
        { decl = Parse.Block (Parse.Macro, [ _ ]); _ };
       ] ->
-          ()
+          let spellings = List.map (Lex.text (Parse.tokens file)) in
+          assert_eq ~expected:[ "f"; "g" ] (spellings names);
+          assert_eq ~expected:[ "D"; "c"; "d" ] (spellings data)
       | _ -> fail "the reflection declarations were not kept");
-      rejects "unquoteDecl = m\n" "expected a name to define";
-      rejects "unquoteDecl data = m\n" "expected a datatype name";
-      rejects "unquoteDecl data D c = m\n" "expected equals");
+  it "should report the exact token and diagnostic for missing or extra names"
+    (fun () ->
+      let check text token message =
+        match parse text with
+        | exception Parse.Error error ->
+            assert_eq ~expected:{ Parse.token; message } error
+        | _ -> failf "accepted %S" text
+      in
+      check "unquoteDecl = m\n" 2 "expected a name to define";
+      check "unquoteDef data D = m\n" 2 "expected a name to define";
+      check "unquoteDecl data = m\n" 4 "expected a datatype name";
+      check "unquoteDecl data D c = m\n" 6 "expected equals";
+      check "infixl 5\nf = x\n" 4 "expected an operator name");
   it "should keep overlapping fields and the names an opaque block unfolds"
     (fun () ->
       (match
@@ -656,23 +668,26 @@ two = Set
           require (Option.is_some directive.public_keyword) "public was dropped"
       | _ -> fail "import directives were not parsed");
   it "should parse records and fixities" (fun () ->
-      match
-        declarations
-          "infixr 5 _∷_ _++_\n\
+      let file =
+        parse
+          "infixr 5 _∷_ -- continuation\n\
+          \  _++_\n\
            record R (A : Set) : Set where\n\
           \  constructor r\n\
           \  field\n\
           \    a b : A\n\
           \    c : A\n\
            x = record { a = y; b = z }\n"
-      with
+      in
+      match Parse.declarations file with
       | [
        { decl = Parse.Fixity { associativity = Parse.Right; level; names }; _ };
        { decl = Parse.Record { body = Some body; _ }; _ };
        declaration;
       ] -> (
           assert_eq ~expected:5.0 level;
-          equal_int ~expected:2 (List.length names);
+          assert_eq ~expected:[ "_∷_"; "_++_" ]
+            (List.map (Lex.text (Parse.tokens file)) names);
           equal_int ~expected:2 (List.length body);
           match (clause declaration).rhs with
           | Some { form = Parse.Record_expr [ _; _ ]; _ } -> ()

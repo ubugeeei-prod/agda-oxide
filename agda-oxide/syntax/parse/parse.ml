@@ -163,36 +163,39 @@ let unfolding cursor first =
   done;
   { token = first; decl = Unfolding (List.rev !names) }
 
+let[@tail_mod_cons] rec unqualified_names cursor =
+  if Cursor.kind cursor <> Lex.Name then []
+  else
+    let name = Cursor.take cursor in
+    name :: unqualified_names cursor
+
 (* [unquoteDecl x y = e], [unquoteDef x = e], or
    [unquoteDecl data D constructor c₁ c₂ = e]. *)
 let unquote cursor first =
   let definition = Cursor.word cursor "unquoteDef" in
   ignore (Cursor.take cursor);
-  let data = (not definition) && Cursor.keyword cursor "data" in
-  if data then ignore (Cursor.take cursor);
-  let names = ref [] in
-  let read () =
-    while Cursor.kind cursor = Lex.Name do
-      names := Cursor.take cursor :: !names
-    done
-  in
-  if data then (
-    if Cursor.kind cursor <> Lex.Name then
-      Cursor.fail cursor "expected a datatype name";
-    names := [ Cursor.take cursor ];
-    if Cursor.keyword cursor "constructor" then (
-      ignore (Cursor.take cursor);
-      read ()))
-  else read ();
-  if !names = [] then Cursor.fail cursor "expected a name to define";
-  Cursor.expect cursor Lex.Equals;
-  let value = Grammar.expression cursor in
   let kind =
     if definition then Unquote_def
-    else if data then Unquote_data
+    else if Cursor.accept_keyword cursor "data" then Unquote_data
     else Unquote_decl
   in
-  { token = first; decl = Unquote { kind; names = List.rev !names; value } }
+  let names =
+    match kind with
+    | Unquote_data ->
+        if Cursor.kind cursor <> Lex.Name then
+          Cursor.fail cursor "expected a datatype name";
+        let name = Cursor.take cursor in
+        if Cursor.accept_keyword cursor "constructor" then
+          name :: unqualified_names cursor
+        else [ name ]
+    | Unquote_decl | Unquote_def ->
+        let names = unqualified_names cursor in
+        if names = [] then Cursor.fail cursor "expected a name to define";
+        names
+  in
+  Cursor.expect cursor Lex.Equals;
+  let value = Grammar.expression cursor in
+  { token = first; decl = Unquote { kind; names; value } }
 
 (* [pattern p x {y} = e], or a lone [pattern] record directive at the end of
    a record. *)
@@ -439,15 +442,9 @@ and module_ cursor first ~opened =
 and fixity cursor first associativity =
   ignore (Cursor.take cursor);
   let level = Cursor.fixity_level cursor first in
-  let names = ref [] in
-  while Cursor.kind cursor = Lex.Name do
-    names := Cursor.take cursor :: !names
-  done;
-  if !names = [] then Cursor.fail cursor "expected an operator name";
-  {
-    token = first;
-    decl = Fixity { associativity; level; names = List.rev !names };
-  }
+  let names = unqualified_names cursor in
+  if names = [] then Cursor.fail cursor "expected an operator name";
+  { token = first; decl = Fixity { associativity; level; names } }
 
 and clause_or_signature ?(erasure = None) ?(tactic = None) cursor first =
   let lhs = Grammar.application cursor in
