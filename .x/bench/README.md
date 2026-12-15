@@ -280,6 +280,8 @@
 
 [Local where clause context](history/2026_12_14_local_where_clause_context/README.md) checks two standard-library modules with equal output and a 0.33% increase in median retired instructions while checking catchalls in their own context.
 
+[HTML character references](history/2026_12_15_markdown_entities/README.md) compares first and repeated rendering in 21 rounds. All 2,125 names produced identical HTML before and after the split.
+
 [Agda Markdown and SSG](history/2026_12_14_agda_markdown/README.md) checks all 55 modules of the eight `lib/agda` libraries with both checkers. The 14 Markdown modules took 25.7 s in Agda 2.8.0 and 3.4–7.3 s in the four Ag2O modes. Projection mode was exponential on `if_then_else_` with recursive arms.
 
 [Lists in an arena](history/2026_12_14_list_arena/README.md) let native code build and walk data in a bounded arena per input. A list step cost 43 instructions against 21.6 for a natural loop step, and 45 non-allocating programs kept identical objects.

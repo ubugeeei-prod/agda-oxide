@@ -53,7 +53,6 @@ agda-oxide/semantics/elab/sizes_test.ml	976
 agda-oxide/semantics/elab/warnings.ml	830
 agda-oxide/semantics/library/library.ml	1389
 lib/agda/markdown/markdown/block.agda	769
-lib/agda/markdown/markdown/entities.agda	2233
 lib/agda/markdown/markdown/inline.agda	1091
 lib/agda/markdown/markdown/site.agda	870
 lib/agda/ui/ui/compile.agda	1861
