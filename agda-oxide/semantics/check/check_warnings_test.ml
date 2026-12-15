@@ -547,18 +547,26 @@ let instance_binders () =
             (Result.is_error (module_ ~options domain))
             "a fatal instance warning was lost")
         [ "Set"; "A → B"; "{X : Set} → A → A" ]);
-  it "should refuse unchecked datatype and lambda instance binders" (fun () ->
-      (match
-         check
-           ~options:
-             "{-# OPTIONS -W ignore -WInstanceArgWithExplicitArg -Werror #-}\n"
-           (postulates ^ "data D ⦃ x : A ⦄ : Set where\n")
-       with
-      | Error message ->
+  it "should check datatype and record instance parameters at their domains"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      List.iter
+        (fun kind ->
+          let header domain =
+            postulates ^ kind ^ " D ⦃ d : " ^ domain ^ " ⦄ : Set where\n"
+          in
+          Test.assert_eq ~expected:(Ok []) (check ~options (header "A"));
+          Test.assert_eq ~expected:(Ok [])
+            (check ~options (header "{X : Set} → A"));
+          Test.assert_eq ~expected:(Ok [ "[InstanceArgWithExplicitArg]" ])
+            (check (header "A → A"));
+          Test.assert_eq ~expected:(Ok [ "[InstanceNoOutputTypeName]" ])
+            (check (header "Set"));
           require
-            (String.starts_with ~prefix:"unsupported: --warning=error" message)
-            message
-      | Ok _ -> fail "accepted an unchecked instance parameter");
+            (Result.is_error (check ~options (header "A → A")))
+            "accepted explicit instance field")
+        [ "data"; "record" ]);
+  it "should refuse an unchecked lambda instance binder" (fun () ->
       match
         check
           ~options:

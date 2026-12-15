@@ -419,9 +419,9 @@ and nested e ~where (declaration : Parse.declaration) =
       declarations
   in
   match declaration.decl with
-  | Data { constructors = Some constructors; params; _ } ->
+  | Data { constructors = Some constructors; params; signature; _ } ->
       not_affected e where declaration.token;
-      List.iter (binding e ~where) params;
+      List.iter (binding ~checked:(Option.is_some signature) e ~where) params;
       (* Datatypes registers the checked constructor type with Instances.
          The hidden parameters do not count as explicit fields. *)
       (* Agda makes an irrelevant constructor relevant with a warning. *)
@@ -442,10 +442,10 @@ and nested e ~where (declaration : Parse.declaration) =
       in
       block e ~where:{ where with block = block_kind } body
   | Module_alias { params; _ } -> List.iter (binding e ~where) params
-  | Record { body = Some body; params; _ } ->
+  | Record { body = Some body; params; signature; _ } ->
       not_affected e where declaration.token;
       instances body;
-      List.iter (binding e ~where) params;
+      List.iter (binding ~checked:(Option.is_some signature) e ~where) params;
       block e ~where body
   | Clause clause -> (
       expression e ~where clause.lhs;
@@ -467,7 +467,7 @@ and nested e ~where (declaration : Parse.declaration) =
   | _ -> ()
 
 (* Agda checks the type of every typed instance binder. agx checks it in
-   function types and module telescopes and refuses undecided cases. *)
+   function types and parameter telescopes and refuses undecided cases. *)
 and binding ?(checked = false) e ~where (binding : Parse.binding) =
   (match binding.local with
   | Some (Local_let (_, declarations)) -> block e ~where declarations

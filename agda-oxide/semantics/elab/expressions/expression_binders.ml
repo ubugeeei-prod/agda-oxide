@@ -356,8 +356,8 @@ and arrow_tail rules e ctx count (expr : Parse.expr) =
 (* Agda's check of an instance binder's type ([getOutputTypeName]): under its
    hidden and instance binders it must end in a name or a variable, else
    instance search never uses it. *)
-and instance_domain ?(module_parameter = false) e ctx (annotation : Parse.expr)
-    domain =
+and instance_domain ?(parameter = false) e ctx (annotation : Parse.expr) domain
+    =
   let rec instance_type_warning level type_ =
     match Eval.force e.Session.core type_ with
     | Term.VPi
@@ -367,7 +367,7 @@ and instance_domain ?(module_parameter = false) e ctx (annotation : Parse.expr)
     | Term.VPi _ -> Some Warnings.InstanceArgWithExplicitArg
     | Term.VSort _ -> Some Warnings.InstanceNoOutputTypeName
     | Term.VDef _ | Term.VRigid _ -> None
-    | _ when module_parameter ->
+    | _ when parameter ->
         Session.undecided e annotation.first InstanceArgWithExplicitArg;
         Session.undecided e annotation.first InstanceNoOutputTypeName;
         None
