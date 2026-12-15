@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Lift.agda
+.x/fixtures/git/graded_type_theory/Graded/Derived/Vec.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage/Inversion.agda
+.x/fixtures/git/graded_type_theory/Graded/Substitution/Decidable.agda
