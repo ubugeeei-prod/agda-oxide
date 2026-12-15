@@ -108,17 +108,18 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Let (declarations, body) -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
-        when binder.visibility <> Term.Explicit
-             && List.exists
-                  (fun (d : Parse.declaration) ->
-                    Term.tick e.core;
-                    match d.decl with
-                    | Clause { lhs = { form = Record_expr _; _ }; _ } -> true
-                    | _ -> false)
-                  declarations ->
-          (* The record may itself be an implicit function. Its inserted
-             argument must see the same hidden binder as the projected
-             field's use. Introduce it before checking the binding. *)
+        when binder.visibility = Term.Instance
+             || binder.visibility = Term.Implicit
+                && List.exists
+                     (fun (d : Parse.declaration) ->
+                       Term.tick e.core;
+                       match d.decl with
+                       | Clause { lhs = { form = Record_expr _; _ }; _ } -> true
+                       | _ -> false)
+                     declarations ->
+          (* The right-hand sides of the let can already need instance
+             evidence. A record pattern also needs any hidden parameter
+             shared by the record and its projections. *)
           let inner = Session.bind e ctx "" binder domain in
           Term.Lam
             ( binder,

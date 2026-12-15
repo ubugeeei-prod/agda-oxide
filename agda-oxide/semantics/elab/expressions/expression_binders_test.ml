@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should introduce an expected instance before checking a let" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Evidence : Set where
+  constructor ev
+  field key : Nat
+it : {{i : Evidence}} → Evidence
+it {{i}} = i
+use : ({{i : Evidence}} → Nat) → Nat
+use f = f {{ev zero}}
+test : ({{i : Evidence}} → Σ Nat (λ _ → Nat)) → Nat
+test hyp = |}
+      in
+      let check body = accepts ~bare:true (source ^ body ^ "\n") in
+      check "use (let x , y = hyp in x)";
+      check "use (let x = Evidence.key it in x)";
+      check "use (λ {{i}} → let x , y = hyp in x)";
+      rejects ~bare:true
+        (source ^ "let x , y = hyp in x\n")
+        "No instance of type Evidence";
+      rejects ~bare:true
+        (source ^ "use (let y = zero in λ {{i}} → y)\n")
+        "a lambda cannot have the type Nat");
   it "should ensure that lambdas need a function type" (fun () ->
       rejects "bad : ℕ\nbad = λ x → x\n" "a lambda cannot have the type";
       accepts "f : ℕ → ℕ → ℕ\nf = λ x y → x + y\n";
