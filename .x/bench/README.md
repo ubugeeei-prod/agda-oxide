@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kitcat Kan and pushouts](history/2026_12_16_kan_and_pushouts/README.md) checks eight more files, including a nested empty field.
+
 [Kan carrier levels](history/2026_12_16_kan_carrier_levels/README.md) verifies inferred levels in typed cubical comparisons.
 
 [Cubical Mini families](history/2026_12_16_cubical_mini_families/README.md) verifies seven more modules and 155 definitions per mode.

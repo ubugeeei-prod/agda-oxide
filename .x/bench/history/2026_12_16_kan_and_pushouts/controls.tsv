@@ -1,0 +1,17 @@
+case	revision	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+module	A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.06	0.05	24313856	430829484
+module	A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.02	0.01	18448384	94538374
+module	B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.06	0.05	24477696	427543128
+module	B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.02	0.01	18513920	94784534
+module	B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.06	0.05	24412160	428621633
+module	B	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.02	0.01	18530304	97455318
+module	A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Equivalence/Biinv.agda	27	0.06	0.05	24313856	429359579
+module	A	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Underlying.agda	49	0.02	0.01	18563072	94849184
+absurd	A	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.02	0.01	20971520	120271415
+absurd	A	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13697024	65272153
+absurd	B	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.02	0.01	20987904	120792548
+absurd	B	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13778944	64627912
+absurd	B	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.02	0.01	20987904	120145291
+absurd	B	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.01	0.00	13729792	64441638
+absurd	A	.x/fixtures/git/kitcat/src/Core/Sub.lagda.md	1	0.02	0.01	20987904	121116082
+absurd	A	.x/fixtures/git/kitcat/src/Core/Trait/Show.lagda.md	8	0.02	0.00	13762560	64491456

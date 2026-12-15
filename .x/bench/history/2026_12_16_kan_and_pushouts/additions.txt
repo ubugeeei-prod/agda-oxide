@@ -1,0 +1,8 @@
+.x/fixtures/git/kitcat/src/Core/Data/Dec.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Dec/Properties.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Irr.lagda.md
+.x/fixtures/git/kitcat/src/Core/Kan.lagda.md
+.x/fixtures/git/kitcat/src/HData/Pushout.lagda.md
+.x/fixtures/git/kitcat/src/HData/Pushout/Base.lagda.md
+.x/fixtures/git/kitcat/src/HData/Pushout/Properties.lagda.md
+.x/fixtures/git/kitcat/src/HData/Pushout/Suspension.lagda.md
