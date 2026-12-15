@@ -110,63 +110,23 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             (Session.refine e ctx ~flexible slot value)
             ~flexible rest
       in
+      let refine_record slot value =
+        (* Once every field is determined, the slot is a definition
+           and no longer an argument of new metavariables. *)
+        let ctx =
+          Context.refine e.core ctx
+            ~keep_bound:(Session.mentions e ctx slot value)
+            ~flexible slot value
+        in
+        unify_indices ~strict e ctx ~flexible rest
+      in
       let refine_field slot field projection replacement compatible =
         let type_ = Eval.force e.core (Context.slot_type ctx slot) in
-        match type_ with
-        | Term.VDef (data, _) -> (
-            match Session.datatype_of e data with
-            | Some
-                {
-                  Term.record = true;
-                  Term.eta = true;
-                  Term.projections;
-                  Term.constructors;
-                  Term.irrelevant;
-                  _;
-                }
-              when field < Array.length projections
-                   && projections.(field) = projection
-                   && (not irrelevant.(field))
-                   && compatible type_ ->
-                let value = Context.slot_value e.core ctx slot in
-                let rec fields index reversed =
-                  if index = Array.length projections then reversed
-                  else (
-                    Term.tick e.core;
-                    let field_value =
-                      if index = field then replacement
-                      else if irrelevant.(index) then Term.VDef (Term.erased, [])
-                      else Eval.project e.core value index projections.(index)
-                    in
-                    fields (index + 1)
-                      ({ Term.operand_raw = field_value } :: reversed))
-                in
-                let constructor = constructors.(0) in
-                let rec replace remaining reversed = function
-                  | head :: rest when remaining > 0 ->
-                      Term.tick e.core;
-                      replace (remaining - 1) (head :: reversed) rest
-                  | _ :: rest ->
-                      List.rev_append reversed
-                        ({ Term.operand_raw = replacement } :: rest)
-                  | [] -> raise (Term.Internal "refined record field")
-                in
-                let values =
-                  match value with
-                  | Term.VCon (id, current) when id = constructor ->
-                      replace (Array.length projections - 1 - field) [] current
-                  | _ -> fields 0 []
-                in
-                let value = Term.VCon (constructor, values) in
-                (* Once every field is determined, the slot is a definition
-                   and no longer an argument of new metavariables. *)
-                let ctx =
-                  Context.refine e.core ctx
-                    ~keep_bound:(Session.mentions e ctx slot value)
-                    ~flexible slot value
-                in
-                unify_indices ~strict e ctx ~flexible rest
-            | _ -> undecided ())
+        match eta_record_field e type_ field projection with
+        | Some record when compatible type_ ->
+            let value = Context.slot_value e.core ctx slot in
+            refine_record slot
+              (replace_eta_field e record value field replacement)
         | _ -> undecided ()
       in
       let solve_field slot other field projection other_field other_projection
@@ -375,6 +335,19 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           solve_projection slot field projection variable
       | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right
       | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left
+      | ( Term.VRigid
+            (slot, [ Term.EProj (0, inner); Term.EProj (later, parent) ]),
+          (Term.VRigid (other, [ Term.EProj (earlier, sibling) ]) as value) )
+      | ( (Term.VRigid (other, [ Term.EProj (earlier, sibling) ]) as value),
+          Term.VRigid
+            (slot, [ Term.EProj (0, inner); Term.EProj (later, parent) ]) )
+        when slot = other && slot >= flexible -> (
+          match
+            nested_eta_refinement e ctx ~domain slot (earlier, sibling)
+              (later, parent) inner value
+          with
+          | Some refined -> refine_record slot refined
+          | None -> undecided ())
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           Term.VRigid (y, [ Term.EProj (other_field, other_projection) ]) )
         when x <> y && max x y >= flexible ->

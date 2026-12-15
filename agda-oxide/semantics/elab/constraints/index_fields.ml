@@ -195,6 +195,102 @@ let same_first_field (e : Session.state) ctx ~domain slot other projection left
       | _ -> false)
   | _ -> false
 
+let eta_record_field e type_ field projection =
+  match type_ with
+  | Term.VDef (data, _) -> (
+      match Session.datatype_of e data with
+      | Some { Term.record = true; eta = true; projections; irrelevant; _ } as
+        record
+        when field < Array.length projections
+             && projections.(field) = projection
+             && not irrelevant.(field) ->
+          record
+      | _ -> None)
+  | _ -> None
+
+let replace_eta_field (e : Session.state) (record : Term.datatype) value field
+    replacement =
+  let projections = record.projections in
+  let constructor = record.constructors.(0) in
+  let replacement = { Term.operand_raw = replacement } in
+  let rec fields index reversed =
+    if index = Array.length projections then reversed
+    else (
+      Term.tick e.core;
+      let operand =
+        if index = field then replacement
+        else
+          let value =
+            if record.irrelevant.(index) then Term.VDef (Term.erased, [])
+            else Eval.project e.core value index projections.(index)
+          in
+          { Term.operand_raw = value }
+      in
+      fields (index + 1) (operand :: reversed))
+  in
+  let rec replace remaining reversed = function
+    | head :: rest when remaining > 0 ->
+        Term.tick e.core;
+        replace (remaining - 1) (head :: reversed) rest
+    | _ :: rest -> List.rev_append reversed (replacement :: rest)
+    | [] -> raise (Term.Internal "refined record field")
+  in
+  let values =
+    match value with
+    | Term.VCon (id, current) when id = constructor ->
+        replace (Array.length projections - 1 - field) [] current
+    | _ -> fields 0 []
+  in
+  Term.VCon (constructor, values)
+
+(* A field in a later nested record can be replaced by an earlier sibling.
+   The sibling and its type precede the updated field in the telescope.
+   Keep the remaining dependent fields as projections for context renewal. *)
+let nested_eta_refinement (e : Session.state) ctx ~domain slot
+    (earlier, earlier_projection) (later, later_projection) inner_projection
+    replacement =
+  let ( let* ) = Option.bind in
+  let live projection =
+    not
+      (Session.Ids.mem e.session.erased projection
+      || Session.Ids.mem e.session.irrelevant projection)
+  in
+  let binder = Context.slot_binder ctx slot in
+  if
+    later <= earlier || binder.Term.erased || binder.irrelevant
+    || not
+         (live earlier_projection && live later_projection
+        && live inner_projection)
+  then None
+  else
+    let parent = Eval.force e.core (Context.slot_type ctx slot) in
+    let* outer = eta_record_field e parent later later_projection in
+    let* _ = eta_record_field e parent earlier earlier_projection in
+    let value = Context.slot_value e.core ctx slot in
+    let* given =
+      Session.spine_type e parent value
+        [ Term.EProj (earlier, earlier_projection) ]
+    in
+    let* nested_type =
+      Session.spine_type e parent value [ Term.EProj (later, later_projection) ]
+    in
+    let nested_type = Eval.force e.core nested_type in
+    let* inner = eta_record_field e nested_type 0 inner_projection in
+    let nested = Eval.project e.core value later later_projection in
+    let* expected =
+      Session.spine_type e nested_type nested
+        [ Term.EProj (0, inner_projection) ]
+    in
+    let agrees = Unify.convertible e.core ctx.Context.level expected in
+    if
+      agrees given
+      && Option.fold ~none:true ~some:agrees domain
+      && Metas.usable_index_solution ~expected e ctx slot replacement
+    then
+      let nested = replace_eta_field e inner nested 0 replacement in
+      Some (replace_eta_field e outer value later nested)
+    else None
+
 (* A fresh constructor field may be bound by the pattern of a run-time
    index instead of its erased declaration. For both data and record
    constructors, only a full application exposes its run-time fields.
