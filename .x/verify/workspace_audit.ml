@@ -1,8 +1,7 @@
 (* Audits of the workspace inventory: authored filenames, the dependency
    boundaries of the Dune libraries, and the licenses of the locked crates. *)
 
-let fail, read_file, run, run_stdout =
-  Logged_command.(fail, read_file, run, run_stdout)
+let fail, read_file, run_stdout = Logged_command.(fail, read_file, run_stdout)
 
 let files, suffix, implementation_roots =
   Inventory.(files, suffix, implementation_roots)
@@ -56,7 +55,7 @@ let check_dependencies () =
     |> Dependency_policy.check_libraries ~read:read_file
     |> require
   in
-  run [ "dune"; "describe"; "external-lib-deps" ]
+  run_stdout [ "dune"; "describe"; "external-lib-deps" ]
   |> Dependency_policy.check_report declarations
   |> require
 
