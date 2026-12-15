@@ -172,6 +172,23 @@ proof = refl
       reject "if then x then x then x else zero" "ambiguous";
       reject "if then then then then then else zero"
         "too many names here are also parts of operators");
+  it "should recognize required delimiters in nested operators" (fun () ->
+      let source =
+        {|data Tag : Set where
+  low mid high : Tag
+
+infixr 0 pick_low_mid_high_
+pick_low_mid_high_ : Tag → ℕ → ℕ → ℕ → ℕ
+pick low low x mid y high z = x
+pick mid low x mid y high z = y
+pick high low x mid y high z = z
+
+nest : Tag → Tag → ℕ
+nest a b = pick a low 1 mid pick b low 2 mid 3 high 4 high 5
+proof : nest mid high ≡ |}
+      in
+      accepts (source ^ "4\nproof = refl\n");
+      rejects (source ^ "5\nproof = refl\n") "4 ≡ 4 !=< 4 ≡ 5");
   it "should ensure that a variable can be an operator" (fun () ->
       accepts
         {|

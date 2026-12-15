@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Auto/Lemmas.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/NF.agda
