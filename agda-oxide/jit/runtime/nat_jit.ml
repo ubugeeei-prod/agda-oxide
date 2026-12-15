@@ -689,8 +689,8 @@ let prepare ~front_end ?(native = true) ?(arena = default_arena) checked ~entry
         | None -> Ok (Portable (plan, arena))
         | Some code -> Ok code)
 
-let artifact plain arena_finish message ~front_end ?(arena = default_arena)
-    ~max_bytes checked ~entry =
+let artifact plain arena_finish message result ~front_end
+    ?(arena = default_arena) ~max_bytes checked ~entry =
   if not (valid_arena arena) then
     Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
   else
@@ -701,15 +701,21 @@ let artifact plain arena_finish message ~front_end ?(arena = default_arena)
         in
         let bytes = emit ~check_input:true ~arena finish plan in
         if String.length bytes > max_bytes then Error (Scalar.Limit message)
-        else Ok bytes)
+        else Ok (result ~arena:(if plan.heap then arena else 0) bytes))
 
-let object_code =
+type object_file = { bytes : string; arena : int }
+
+let object_artifact result =
   artifact Cranelift.unary_object Cranelift.arena_object
-    "native object byte budget exhausted"
+    "native object byte budget exhausted" result
+
+let object_file = object_artifact (fun ~arena bytes -> { bytes; arena })
+let bytes_only ~arena:_ bytes = bytes
+let object_code = object_artifact bytes_only
 
 let dump =
   artifact Cranelift.unary_dump Cranelift.arena_dump
-    "CLIF dump byte budget exhausted"
+    "CLIF dump byte budget exhausted" bytes_only
 
 let uses_arena ~front_end checked ~entry =
   with_plan ~front_end checked ~entry (fun plan -> Ok plan.heap)

@@ -100,6 +100,36 @@ main (N.suc (N.suc n)) = N._*_ n n
       assert_eq
         ~expected:(Error (Scalar.Limit "native object byte budget exhausted"))
         (emit (length - 1)));
+  it "should report the object ABI from one lowering" (fun () ->
+      let arena = 128 in
+      let verify body expected_arena =
+        let checked = check body in
+        let entry = Check.Hir.global_count checked - 1 in
+        let calls = ref 0 in
+        let front_end checked ~entry =
+          incr calls;
+          Nat_erased.front_end checked ~entry
+        in
+        let object_ =
+          Result.get_ok
+            (Nat_jit.object_file ~front_end ~arena ~max_bytes:max_int checked
+               ~entry)
+        in
+        assert_eq ~expected:1 !calls;
+        assert_eq ~expected:expected_arena object_.arena;
+        assert_eq ~expected:(Ok object_.bytes)
+          (Nat_jit.object_code ~arena ~max_bytes:max_int checked ~entry)
+      in
+      verify (main "x") 0;
+      verify
+        ({|data Box : Set where
+  box : N.Nat → Box
+
+unbox : Box → N.Nat
+unbox (box n) = n
+|}
+       ^ main "unbox (box x)")
+        arena);
   it "should evaluate one compiled expression at many distinct inputs"
     (fun () ->
       let body =

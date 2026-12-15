@@ -104,6 +104,18 @@ val batch : t -> int array -> (int array, Scalar.error) result
     storage on success. Failure publishes no partial results. Keep the inputs
     unchanged during the call. *)
 
+type object_file = { bytes : string; arena : int }
+
+val object_file :
+  front_end:front_end ->
+  ?arena:int ->
+  max_bytes:int ->
+  Check.t ->
+  entry:int ->
+  (object_file, Scalar.error) result
+(** Emit a host object and its arena requirement from one lowered plan. [arena]
+    is the requested capacity for [agx_entry_data], or zero for [agx_entry_nat]. *)
+
 val object_code :
   front_end:front_end ->
   ?arena:int ->

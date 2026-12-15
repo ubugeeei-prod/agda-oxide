@@ -916,11 +916,8 @@ let host_object ~unary ~arena checked ~entry =
   let max_bytes = object_byte_limit in
   if unary then
     let* kind = Nat_jit.kind checked ~entry in
-    let* allocates =
-      Nat_jit.uses_arena ~front_end:Nat_erased.front_end checked ~entry
-    in
-    let+ bytes =
-      Nat_jit.object_code ~front_end:Nat_erased.front_end ~arena ~max_bytes
+    let+ object_ =
+      Nat_jit.object_file ~front_end:Nat_erased.front_end ~arena ~max_bytes
         checked ~entry
     in
     let result_kind =
@@ -928,7 +925,7 @@ let host_object ~unary ~arena checked ~entry =
       | Nat_jit.Natural -> Lower.Nat_function
       | Nat_jit.Boolean -> Lower.Bool_function
     in
-    { Lower.bytes; result_kind; arena = (if allocates then arena else 0) }
+    { Lower.bytes = object_.bytes; result_kind; arena = object_.arena }
   else
     let* program = Lower.lower checked ~entry in
     Lower.object_file ~max_bytes program
