@@ -1,3 +1,5 @@
+module IntOption = Int_option
+
 type engine = {
   mutable revision : int;
   mutable next_id : int;
@@ -12,7 +14,7 @@ and reader = {
   engine : engine;
   mutable open_ : bool;
   mutable dependencies : dependency list;
-  seen : Int_option.t array;
+  seen : IntOption.t array;
 }
 
 and dependency = Dependency : 'a query * int -> dependency
@@ -20,7 +22,7 @@ and 'a recipe = Input | Derived of (reader -> 'a)
 
 and 'a query = {
   engine : engine;
-  id : Int_option.value;
+  id : IntOption.value;
   equal : 'a -> 'a -> bool;
   recipe : 'a recipe;
   mutable value : 'a option;
@@ -58,11 +60,11 @@ let create ?(max_steps = 1_000_000) ?(max_depth = 256) () =
   }
 
 let fresh_id engine =
-  let encoded = Int_option.of_int engine.next_id in
-  if Int_option.is_none encoded then
+  let encoded = IntOption.of_int engine.next_id in
+  if IntOption.is_none encoded then
     invalid_arg "Incremental: identity space exhausted";
   engine.next_id <- engine.next_id + 1;
-  Int_option.get encoded
+  IntOption.get encoded
 
 let input engine ~equal value =
   {
@@ -124,19 +126,19 @@ type membership = Recorded | Vacant of int | Uncached
    membership or growing a table. Query identities are nonnegative. *)
 let rec probe_membership seen id slot remaining =
   let entry = seen.(slot) in
-  if Int_option.matches entry id then Recorded
-  else if Int_option.is_none entry then Vacant slot
+  if IntOption.matches entry id then Recorded
+  else if IntOption.is_none entry then Vacant slot
   else if remaining = 1 then Uncached
   else probe_membership seen id ((slot + 1) land 15) (remaining - 1)
 
 let membership seen id =
-  probe_membership seen id (Int_option.to_int id land 15) 4
+  probe_membership seen id (IntOption.to_int id land 15) 4
 
 let rec ensure : type a. a query -> a =
  fun query ->
   if query.engine.remaining_steps = 0 then raise (Resource_exhausted Work_steps);
   query.engine.remaining_steps <- query.engine.remaining_steps - 1;
-  if query.running then raise (Cycle (Int_option.to_int query.id));
+  if query.running then raise (Cycle (IntOption.to_int query.id));
   if query.verified_at = query.engine.revision then cached query
   else
     match query.recipe with
@@ -170,7 +172,7 @@ let rec ensure : type a. a query -> a =
                   engine = query.engine;
                   open_ = true;
                   dependencies = [];
-                  seen = Array.make 16 Int_option.none;
+                  seen = Array.make 16 IntOption.none;
                 }
               in
               let previous_active = query.engine.active in
@@ -210,7 +212,7 @@ let read (reader : reader) (query : 'a query) =
       reader.dependencies <-
         Dependency (query, query.changed_at) :: reader.dependencies;
       match entry with
-      | Vacant slot -> reader.seen.(slot) <- Int_option.some query.id
+      | Vacant slot -> reader.seen.(slot) <- IntOption.some query.id
       | Recorded | Uncached -> ()));
   value
 

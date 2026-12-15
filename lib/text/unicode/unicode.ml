@@ -1,3 +1,5 @@
+module Tables = Unicode_tables
+
 let limit = 0x110000
 
 let ascii_control_names =
@@ -46,8 +48,7 @@ let[@inline always] lookup pages data scalar =
 
 let[@zero_alloc strict] properties scalar =
   if scalar < 0 || scalar >= limit then 0
-  else
-    lookup Unicode_tables.properties_pages Unicode_tables.properties_data scalar
+  else lookup Tables.properties_pages Tables.properties_data scalar
 
 let[@zero_alloc strict] is_lower scalar = properties scalar land 1 <> 0
 let[@zero_alloc strict] is_alpha scalar = properties scalar land 2 <> 0
@@ -67,9 +68,9 @@ let[@zero_alloc strict] convert pages data deltas scalar =
     scalar + delta - limit
 
 let[@zero_alloc strict] to_upper scalar =
-  convert Unicode_tables.uppercase_pages Unicode_tables.uppercase_data
-    Unicode_tables.uppercase_deltas scalar
+  convert Tables.uppercase_pages Tables.uppercase_data Tables.uppercase_deltas
+    scalar
 
 let[@zero_alloc strict] to_lower scalar =
-  convert Unicode_tables.lowercase_pages Unicode_tables.lowercase_data
-    Unicode_tables.lowercase_deltas scalar
+  convert Tables.lowercase_pages Tables.lowercase_data Tables.lowercase_deltas
+    scalar
