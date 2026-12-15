@@ -2,30 +2,71 @@ let rec pragma_token tokens index =
   if Lex.is_trivia (Lex.kind tokens index) then pragma_token tokens (index + 1)
   else index
 
+exception Other
+
+let require condition = if not condition then raise Other
+
+type cursor = { tokens : Lex.t; mutable index : int }
+
+let kind c = Lex.kind c.tokens c.index
+
+let take c expected =
+  require (kind c = expected);
+  let text = Lex.text c.tokens c.index in
+  c.index <- pragma_token c.tokens (c.index + 1);
+  text
+
+let start body =
+  let tokens = Lex.scan (Source.of_string body) in
+  require (not (Lex.has_errors tokens));
+  let c = { tokens; index = pragma_token tokens 0 } in
+  require (take c Lex.Name = "DISPLAY");
+  c
+
+let names c limit =
+  let rec loop n acc =
+    if kind c <> Lex.Name then List.rev acc
+    else (
+      require (n > 0);
+      loop (n - 1) (take c Lex.Name :: acc))
+  in
+  loop limit []
+
+let global scope name =
+  match Scope.find scope name with
+  | Some { entity = Session.Global { id; _ }; _ } -> id
+  | _ -> raise Other
+
+let owner_scope e owner =
+  match Scope.find_module e.Session.scope [ owner ] with
+  | Some scope when not scope.ambiguous -> scope
+  | _ -> raise Other
+
+let check_variables e variables =
+  require
+    (List.length (List.sort_uniq String.compare variables)
+    = List.length variables);
+  List.iter
+    (fun name ->
+      require
+        ((not (String.contains name '_'))
+        && Scope.find e.Session.scope name = None
+        && Scope.notations e.scope name = []))
+    variables
+
 (* A common display form drops the explicit record argument and prints
    the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
    have a different identity: an ordinary open would be recursive.
    Require a local original as the head and a distinct copy on the RHS,
    so the copy cannot itself be the head of another accepted form. *)
 let field_display e body head =
-  let exception Other in
-  let require condition = if not condition then raise Other in
-  let global scope name =
-    match Scope.find scope name with
-    | Some { entity = Session.Global { id; _ }; _ } -> id
-    | _ -> raise Other
-  in
   try
     let owner, field =
       match String.split_on_char '.' head with
       | [ owner; field ] -> (owner, field)
       | _ -> raise Other
     in
-    let scope =
-      match Scope.find_module e.Session.scope [ owner ] with
-      | Some scope when not scope.ambiguous -> scope
-      | _ -> raise Other
-    in
+    let scope = owner_scope e owner in
     let member = global scope field and copy = global e.scope field in
     let original = Term.global e.core member in
     require (copy <> member && Session.copied_from e.session member < 0);
@@ -45,41 +86,16 @@ let field_display e body head =
             Term.Function { tree = Some (Term.Body (Term.Def id)); _ } ) ->
             require (id = member)
         | _ -> raise Other));
-    let tokens = Lex.scan (Source.of_string body) in
-    require (not (Lex.has_errors tokens));
-    let index = ref (pragma_token tokens 0) in
-    let kind () = Lex.kind tokens !index in
-    let take expected =
-      require (kind () = expected);
-      let text = Lex.text tokens !index in
-      index := pragma_token tokens (!index + 1);
-      text
-    in
-    require (take Lex.Name = "DISPLAY");
-    require (take Lex.Name = owner);
-    ignore (take Lex.Dot);
-    require (take Lex.Name = field);
-    ignore (take Lex.Underscore);
-    let rec names limit acc =
-      if kind () <> Lex.Name then List.rev acc
-      else (
-        require (limit > 0);
-        names (limit - 1) (take Lex.Name :: acc))
-    in
-    let variables = names 8 [] in
-    ignore (take Lex.Equals);
-    let rhs = names 17 [] in
-    require (kind () = Lex.End && rhs <> []);
-    require
-      (List.length (List.sort_uniq String.compare variables)
-      = List.length variables);
-    List.iter
-      (fun name ->
-        require
-          ((not (String.contains name '_'))
-          && Scope.find e.scope name = None
-          && Scope.notations e.scope name = []))
-      variables;
+    let c = start body in
+    require (take c Lex.Name = owner);
+    ignore (take c Lex.Dot);
+    require (take c Lex.Name = field);
+    ignore (take c Lex.Underscore);
+    let variables = names c 8 in
+    ignore (take c Lex.Equals);
+    let rhs = names c 17 in
+    require (kind c = Lex.End && rhs <> []);
+    check_variables e variables;
     let classify name =
       match Scope.notations e.scope name with
       | [] -> Mixfix.Atom name
@@ -153,10 +169,66 @@ let alias_display e head target =
       | _ -> false)
   | _ -> false
 
+(* A postulate can display through a function, but never through an
+   alias of a postulate. Keep that restriction on all application
+   targets to exclude indirect cycles through earlier functions. *)
+let application_target e name id =
+  let g = Term.global e.Session.core id in
+  String.equal g.Term.name (Session.qualified e name)
+  &&
+  match g.definition with
+  | Term.Function { tree = Some tree; _ } ->
+      postulate_alias e.core g.type_ tree = None
+  | _ -> false
+
+(* A postulate applied to a single nested qualified definition and
+   variables. A constant inside the nested pattern is resolved as a
+   definition, never introduced as a display variable. The right side
+   can permute the variables but must use each exactly once. *)
+let nested_display e body =
+  try
+    let c = start body in
+    let name () = take c Lex.Name in
+    let head = name () in
+    let source = global e.Session.scope head in
+    require
+      (bare head
+      && Scope.notations e.scope head = []
+      && (Term.global e.core source).definition = Term.Axiom);
+    ignore (take c Lex.Left_paren);
+    let first = c.index in
+    let owner = name () in
+    ignore (take c Lex.Dot);
+    (* A separated dot would begin a dot pattern. *)
+    require (c.index = first + 2);
+    let fn = name () in
+    require (bare owner && bare fn);
+    let member = global (owner_scope e owner) fn in
+    (match (Term.global e.core member).definition with
+    | Term.Function { tree = Some _; _ } -> ()
+    | _ -> raise Other);
+    let constant = name () in
+    require (Scope.notations e.scope constant = []);
+    ignore (global e.scope constant);
+    let inner = names c 8 in
+    ignore (take c Lex.Right_paren);
+    let outer = names c (8 - List.length inner) in
+    require (inner <> [] && outer <> []);
+    let variables = inner @ outer in
+    check_variables e variables;
+    ignore (take c Lex.Equals);
+    let target = name () in
+    require (bare target && Scope.notations e.scope target = []);
+    require (application_target e target (global e.scope target));
+    let arguments = names c 8 in
+    kind c = Lex.End
+    && List.sort String.compare arguments = List.sort String.compare variables
+  with Other -> false
+
 (* [DISPLAY D _ x = f x] can print a datatype application or an applied
    definition through a local function. For function heads only allow
-   earlier targets. Together with the function-only target restriction
-   that makes every accepted display chain acyclic. For [Not A = ¬ A]
+   earlier function targets in addition to the restrictions above.
+   For [Not A = ¬ A]
    also check that [Not] forwards directly to the unique prefix [¬_]. *)
 let application_display ~prefix e head variable target =
   bare head && bare variable && bare target
@@ -173,11 +245,7 @@ let application_display ~prefix e head variable target =
   &&
   match (lookup e head, lookup e name) with
   | Some source, Some dest -> (
-      let global = Term.global e.core dest in
-      String.equal global.Term.name (Session.qualified e name)
-      && (match global.definition with
-         | Term.Function { tree = Some _; _ } -> true
-         | _ -> false)
+      application_target e name dest
       &&
       match (Term.global e.core source).definition with
       | Term.Datatype { defined = true; _ } -> not prefix
@@ -189,6 +257,8 @@ let application_display ~prefix e head variable target =
   | _ -> false
 
 let checked e body = function
+  | "DISPLAY" :: _ :: nested :: _ when String.starts_with ~prefix:"(" nested ->
+      nested_display e body
   | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
   | "DISPLAY" :: head :: "_" :: _ when field_display e body head -> true
   | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]

@@ -229,6 +229,37 @@ p A a = refl
             (source ^ display ^ "{-# DISPLAY " ^ form ^ " #-}\n")
             "UselessPragma")
         [ "T = S"; "S = S"; "S = Q" ]);
+  it "should check nested display patterns and reject indirect cycles"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source =
+        {|
+postulate T : Set → Set → Set → Set
+S : Set → Set → Set → Set
+S = T
+{-# DISPLAY S = T #-}
+module M where
+  f : Set → Set → Set → Set
+  f A B C = C
+data U : Set where
+V : Set → Set → Set → Set → Set
+V A B C D = T (M.f U B D) A C
+|}
+      in
+      let display form = source ^ "{-# DISPLAY " ^ form ^ " #-}\n" in
+      let valid = display "T (M.f U B D) A C = V A B C D" in
+      accepts ~bare:true ~options valid;
+      let reject code = rejects ~bare:true ~options code "UselessPragma" in
+      reject (valid ^ "{-# DISPLAY V _ B = S B #-}\n");
+      List.iter
+        (fun form -> reject (display form))
+        [
+          "T (M.g U B D) A C = V A B C D";
+          "T (M . f U B D) A C = V A B C D";
+          "T (M.f U B D) A C = V A B C C";
+          "T (M.f U B D) A C = T A B C D";
+          "T (M.f U B D) A C = Q A B C D";
+        ]);
   it "should check acyclic application displays and named eta constructors"
     (fun () ->
       let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
