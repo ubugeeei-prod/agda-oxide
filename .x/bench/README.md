@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solved receiver projections](history/2026_12_16_solved_receiver_projections/README.md) checks two Agda Core unification modules.
+
 [Named inline records](history/2026_12_16_named_inline_records/README.md) checks direct and qualified constructor pragmas.
 
 [Partial constructors](history/2026_12_16_partial_constructor_fields/README.md) checks erased parameters in Agda Core.
