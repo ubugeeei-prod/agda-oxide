@@ -10,6 +10,7 @@ let () =
   Eval_application_test.register it;
   Eval_readback_test.register it;
   Eval_clauses_test.register it;
+  Eval_natural_demand_test.register it;
   Eval_naturals_test.register it;
   Eval_primitives_test.register it;
   Eval_fields_test.register_eta it;

@@ -126,6 +126,7 @@
   eval_application_test
   eval_readback_test
   eval_clauses_test
+  eval_natural_demand_test
   eval_naturals_test
   eval_primitives_test
   eval_levels_test

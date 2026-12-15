@@ -33,7 +33,7 @@ late. Measure such cases before extending eligibility.
 
 ## Verification
 
-[Native tests](../../agda-oxide/semantics/core/eval/eval_naturals_test.ml)
+[Native tests](../../agda-oxide/semantics/core/eval/eval_natural_demand_test.ml)
 forward a record through three calls, project both fields separately and
 exercise a solved metavariable across rollback. Selecting the recursive
 field still exhausts the configured depth. The
