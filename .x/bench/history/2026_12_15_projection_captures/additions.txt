@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_categories/src/Categories/2-Functor.agda
+.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Grothendieck.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projection captures and 2-functors](history/2026_12_15_projection_captures/README.md) brings agda-categories to 484 checks.
+
 [Modality configurations and quantity translation](history/2026_12_15_configuration_families/README.md) verifies 6 more modules.
 
 [Paired projections](history/2026_12_15_paired_projections/README.md) records three more agda-unimath paths.
