@@ -464,6 +464,90 @@ let parameter_line e data ~first ~limit ~moving value =
   in
   first > 0 && line true (Core.force e.core value)
 
+(* A point [c : A → D] can carry a loop [f x] in an earlier closed
+   datatype A. Match the whole application, including its two endpoints.
+   Both outer edges must compute to [c x] at a fresh coordinate. *)
+let point_loop_square e data slot family left right x y =
+  let core = e.Session.core in
+  let force arg = Core.force core (Core.force_operand core arg) in
+  let field arg =
+    match force arg with Core.VRigid (i, []) -> i = slot - 1 | _ -> false
+  in
+  let coordinate arg =
+    match force arg with
+    | Core.VRigid (j, []) -> j = slot
+    | point -> (
+        match Core.interval_view core point with
+        | Core.Interval_complement (Core.VRigid (j, [])) -> j = slot
+        | _ -> false)
+  in
+  let applied_loop path =
+    match force path with
+    | Core.VBlocked (fn, [ Core.EApp arg ], blocker)
+      when blocker = Core.rigid && fn < data && field arg -> (
+        let entry = Core.global core fn in
+        (not entry.sealed)
+        &&
+        match entry.definition with
+        | Core.Function { tree = Some _; builtin = None; _ } -> true
+        | _ -> false)
+    | _ -> false
+  in
+  let closed_carrier line =
+    let fresh = Core.VRigid (slot + 1, []) in
+    match Core.force core (Core.apply core (force line) fresh) with
+    | Core.VDef (carrier, []) when carrier >= 0 && carrier < data -> (
+        match Session.datatype_of e carrier with
+        | Some ty ->
+            ty.defined && ty.parameters = 0 && ty.indices = 0 && not ty.record
+        | None -> false)
+    | _ -> false
+  in
+  let loop arg =
+    match force arg with
+    | Core.VDef
+        ( op,
+          [
+            Core.EApp i;
+            Core.EApp path;
+            Core.EApp b;
+            Core.EApp a;
+            Core.EApp line;
+            Core.EApp _;
+          ] )
+      when op = core.faces.path_elim ->
+        field a && field b && coordinate i && applied_loop path
+        && closed_carrier line
+    | _ -> false
+  in
+  match (Core.force core x, Core.force core y) with
+  | Core.VCon (c, [ a ]), Core.VCon (d, [ b ]) when c = d ->
+      let info = Session.constructor_of e c in
+      let fixed v =
+        match Core.force core v with
+        | Core.VCon (p, [ arg ]) -> p = c && field arg
+        | _ -> false
+      in
+      let boundary endpoint edge =
+        endpoint >= 0
+        &&
+        match
+          Session.path_type e
+            (Core.apply core family (Core.VDef (endpoint, [])))
+        with
+        | Some (level, family, a, b) ->
+            fixed a && fixed b
+            && fixed
+                 (Core.apply_global core core.faces.path_elim
+                    [ level; family; a; b; edge; Core.VRigid (slot, []) ])
+        | _ -> false
+      in
+      info.datatype = data && info.fields = 1
+      && ((field a && loop b) || (field b && loop a))
+      && boundary core.faces.endpoints.zero left
+      && boundary core.faces.endpoints.one right
+  | _ -> false
+
 (* Positivity inspects the two outer boundaries. Inside the family
    only a point or an earlier line applied to rigid fields may occur.
    The signature checker has already compared the four corners. *)
@@ -535,6 +619,11 @@ let constructor_square e data ~first slot family left right x y =
      | Some true, Some false | Some false, Some true -> true
      | _ -> false)
   && boundary "IZERO" left && boundary "IONE" right
+  || first = 0 && slot = 1
+     && (Core.datatype_info e.core data).indices = 0
+     && e.core.operand_capture = None
+     && (not (Core.rewriting_active e.core))
+     && point_loop_square e data slot family left right x y
 
 (* A cube without constructor fields may join two earlier squares.
    At a fresh coordinate, its middle edges are earlier constructors

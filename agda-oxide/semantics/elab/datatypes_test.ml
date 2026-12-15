@@ -142,6 +142,64 @@ module Family (X : Set) (x₀ : X) where
   square : (x : A) → PathP (λ i → point x ≡ wrap (line x (primINeg i))) (finish x) (start x)
 |}
         ));
+  it "should replay both directions of a loop carried by a point" (fun () ->
+      let header =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+import Agda.Builtin.Bool as B
+import Agda.Builtin.Cubical.Path as P
+import Agda.Primitive.Cubical as I
+
+refl : ∀ {A : Set} {x : A} → P._≡_ x x
+refl {x = x} i = x
+
+turn : (x : B.Bool) → P._≡_ x x
+turn B.false = refl
+turn B.true = refl
+
+data D : Set where
+  point : B.Bool → D
+|}
+      in
+      let cell side edges =
+        "  cell : (x : B.Bool) → P.PathP (λ i → P._≡_ (point x) (point (" ^ side
+        ^ "))) " ^ edges ^ "\n"
+      in
+      let reversed = "turn x (I.primINeg i)" in
+      let copy side clause =
+        header ^ cell side "refl refl"
+        ^ {|copy : D → D
+copy (point x) = point x
+|} ^ clause ^ "\n"
+      in
+      let body expr = "copy (cell x i j) = " ^ expr in
+      let same = body "cell x i j" in
+      accepts ~bare:true (copy "turn x i" same);
+      accepts ~bare:true
+        (copy reversed same
+       ^ {|side : (x : B.Bool) (i : I.I) → P._≡_ (cell x i I.i1) (point (turn x (I.primINeg i)))
+side x i = refl
+|}
+        );
+      rejects ~bare:true (copy reversed (body "point x")) "at the endpoint i1";
+      rejects ~bare:true
+        (copy reversed (body "cell x (I.primINeg i) j"))
+        "at the endpoint i1";
+      rejects ~bare:true (copy reversed "") "incomplete pattern matching";
+      rejects ~bare:true
+        (copy reversed (body "copy (cell x i j)"))
+        "termination checking failed";
+      let unsupported = "unsupported: higher inductive types" in
+      rejects ~bare:true
+        (header ^ cell "turn B.false i" "refl refl")
+        unsupported;
+      rejects ~bare:true
+        (header ^ cell "turn x (I.primIMax i (I.primINeg i))" "refl refl")
+        unsupported;
+      rejects ~bare:true
+        (header ^ "  line : (x : B.Bool) → P._≡_ (point x) (point x)\n"
+        ^ cell reversed "(line x) refl")
+        unsupported);
   it "should distinguish an arbitrary path field from a constructor line"
     (fun () ->
       rejects ~bare:true
