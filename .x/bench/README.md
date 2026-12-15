@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Indexed family trials](history/2026_12_16_instance_indices/README.md) distinguish the two Semigroup candidates in Class.Null. User CPU time on Test.Measurable rose 3.12%.
+
 [Test.Measurable](history/2026_12_15_measurable_ledger/README.md) brings stdlib-classes to 96/98 and the additional projects to 3,505 distinct paths.
 
 [Applied path positivity](history/2026_12_15_positivity_paths/README.md) saves 24 bytes per bare head and reduces median paired instructions by 5.40% on three scanner workloads.
