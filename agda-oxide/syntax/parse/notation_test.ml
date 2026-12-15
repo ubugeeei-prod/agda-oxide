@@ -4,6 +4,23 @@ let declarations, rejects, rejects_at =
   Parse_support_test.(declarations, rejects, rejects_at)
 
 let register it =
+  it "should leave the separator after a pattern directive for the record block"
+    (fun () ->
+      let check separator =
+        let text =
+          "record R : Set where\n  pattern" ^ separator ^ "no-eta-equality"
+        in
+        match declarations text with
+        | [ { decl = Parse.Record { body = Some [ first; second ]; _ }; _ } ] ->
+            assert_eq ~expected:(Parse.Record_directive first.token) first.decl;
+            assert_eq ~expected:(Parse.Record_directive second.token)
+              second.decl
+        | _ -> fail "expected two record directives"
+      in
+      check "\n  ";
+      check "; ";
+      check " {- gap -}; ";
+      rejects "pattern =;" "expected a name");
   it "should keep the parameters of pattern synonyms" (fun () ->
       (match declarations "pattern yes a = true because ofʸ a" with
       | [

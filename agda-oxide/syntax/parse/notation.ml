@@ -19,32 +19,33 @@ let hidden_pattern_parameter cursor =
   Grammar.close_group cursor visibility;
   (parameter, visibility)
 
-(* [pattern p x {y} = e], or a lone [pattern] record directive at the end of
-   a record. *)
+(* A bare [pattern] is a record directive. Leave an explicit separator
+   for the enclosing block, just as for a layout boundary. *)
 let pattern_synonym cursor first =
   ignore (Cursor.take cursor);
-  if Cursor.kind cursor = Lex.End then
-    { Concrete.token = first; decl = Concrete.Record_directive first }
-  else
-    let name = Cursor.name cursor in
-    let parameters = ref [] in
-    let running = ref true in
-    while !running do
-      match Cursor.kind cursor with
-      | Lex.Name ->
-          parameters := (Cursor.take cursor, Concrete.Explicit) :: !parameters
-      | Lex.Left_brace | Lex.Left_instance ->
-          parameters := hidden_pattern_parameter cursor :: !parameters
-      | _ -> running := false
-    done;
-    Cursor.expect cursor Lex.Equals;
-    let body = Grammar.expression cursor in
-    {
-      Concrete.token = first;
-      decl =
-        Concrete.Pattern_synonym
-          { name; parameters = List.rev !parameters; body };
-    }
+  match Cursor.kind cursor with
+  | Lex.End | Lex.Semicolon ->
+      { Concrete.token = first; decl = Concrete.Record_directive first }
+  | _ ->
+      let name = Cursor.name cursor in
+      let parameters = ref [] in
+      let running = ref true in
+      while !running do
+        match Cursor.kind cursor with
+        | Lex.Name ->
+            parameters := (Cursor.take cursor, Concrete.Explicit) :: !parameters
+        | Lex.Left_brace | Lex.Left_instance ->
+            parameters := hidden_pattern_parameter cursor :: !parameters
+        | _ -> running := false
+      done;
+      Cursor.expect cursor Lex.Equals;
+      let body = Grammar.expression cursor in
+      {
+        Concrete.token = first;
+        decl =
+          Concrete.Pattern_synonym
+            { name; parameters = List.rev !parameters; body };
+      }
 
 (* [syntax f x (λ y → B) = notation]: the notation of [f], with holes for
    its arguments and binders over them. *)

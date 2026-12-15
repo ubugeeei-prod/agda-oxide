@@ -297,6 +297,7 @@ f .(suc (suc a17)) (suc a13) (suc a17) refl (s≤s (s≤s a18)) (_ ∷ a7) = zer
       in
       rejects (recursive "") "cannot match on the record R";
       accepts (recursive "  pattern\n");
+      accepts (recursive "  pattern; no-eta-equality\n");
       (* Maybe guards the recursive occurrence, so L retains eta. *)
       accepts
         "data Maybe (A : Set) : Set where\n\
