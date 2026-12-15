@@ -213,6 +213,19 @@ let register_sealing it =
         "Missing type signature for abstract definition x.";
       rejects "opaque\n  x = 0\n"
         "Missing type signature for opaque definition x.");
+  it "should infer let annotations inside sealed definitions" (fun () ->
+      let check block =
+        let source rhs = block ^ "\n  f : ℕ\n  f = " ^ rhs ^ "\n" in
+        accepts (source "let x : _; x = 0 in x");
+        accepts (source "let p : _ ≡ 0; p = refl in 0");
+        rejects (source "let p : _ ≡ 0; p = true in 0") "Bool !=<";
+        rejects (source "let p : _ ≡ _; p = refl in 0") "unsolved metavariable";
+        rejects
+          (source "0 where p : _ ≡ 0; p = refl")
+          ("Missing type signature for " ^ block ^ " definition p.")
+      in
+      check "abstract";
+      check "opaque");
   it "should keep the enclosing index when checking a local opaque signature"
     (fun () ->
       let source ?(local = "make 1") ?(target = "use c f") ?(value = "c") proof

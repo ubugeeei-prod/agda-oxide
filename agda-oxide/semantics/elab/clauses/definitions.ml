@@ -572,7 +572,12 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   if not anonymous then (
     shadow_completed_let e spelling ~signature:true;
     Session.fresh e name spelling Session.Definition);
-  if e.sealing <> Session.Transparent && (not postulate) && limit > mark then
+  (* A let annotation belongs to the expression. As for an unannotated
+     let, its body may solve holes even inside an abstract or opaque block. *)
+  if
+    e.sealing <> Session.Transparent
+    && (not e.shadowing) && (not postulate) && limit > mark
+  then
     for meta = mark to limit - 1 do
       if not (Term.meta_solved e.core meta || Term.meta_frozen e.core meta) then
         missing_sealed_signature e name spelling
