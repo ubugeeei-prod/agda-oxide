@@ -1,4 +1,4 @@
-{-# OPTIONS --safe --without-K #-}
+{-# OPTIONS --safe --without-K --level-universe #-}
 
 module telescopes where
 
@@ -125,3 +125,15 @@ apply-gains = refl
 no-levels : ∀ n → gained n 0 ≡ n
 no-levels zero = refl
 no-levels (suc n) rewrite no-levels n = refl
+
+-- The two levels share one domain. The applications below
+-- instantiate them at distinct levels and compute the first argument.
+module Levels {ℓ k : _} (X : Set ℓ) (Y : Set k) where
+  left : X → Y → X
+  left x y = x
+
+first : {ℓ k : _} {X : Set ℓ} {Y : Set k} → X → Y → X
+first {ℓ} {k} {X} {Y} = Levels.left {ℓ} {k} X Y
+
+distinct-levels : first 2 ℕ ≡ 2
+distinct-levels = refl
