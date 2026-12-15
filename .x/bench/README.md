@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quoted pattern lambdas](history/2026_12_15_quoted_patterns/README.md) checks reflection definitions in agda-unimath.
+
 [Absurd pattern indices](history/2026_12_15_absurd_indices/README.md) covers three more modality modules and replays 30 additions.
 
 [Local opaque indices](history/2026_12_15_sealed_indices/README.md) checks two more modality modules.
