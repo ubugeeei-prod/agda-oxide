@@ -914,13 +914,26 @@ two = Set
       ] ->
           ()
       | _ -> fail "hidden parameters were not kept");
-      (match declarations "pattern two = suc (suc zero)" with
+      match declarations "pattern two = suc (suc zero)" with
       | [ { decl = Parse.Pattern_synonym { parameters = []; _ }; _ } ] -> ()
       | _ -> fail "a synonym without parameters");
-      rejects "pattern p {x = y} = c y" "cannot be renamed";
-      rejects "pattern p {x = x" "expected";
-      rejects "pattern p {x = } = c x" "expected the name of a parameter";
-      rejects "pattern p {} = q" "expected the name of a parameter");
+  it "should keep the name after a pattern parameter label" (fun () ->
+      match declarations "pattern p {x = {- gap -} x} = q" with
+      | [ { decl = Parse.Pattern_synonym { parameters; _ }; _ } ] ->
+          assert_eq ~expected:[ (11, Parse.Implicit) ] parameters
+      | _ -> fail "expected one pattern synonym");
+  it "should report the offending token in a hidden pattern parameter"
+    (fun () ->
+      let missing = "expected the name of a parameter" in
+      let renamed = "a pattern synonym parameter cannot be renamed" in
+      rejects_at "pattern p {} = q" 5 missing;
+      rejects_at "pattern p {x = } = c x" 9 missing;
+      rejects_at "pattern p {x =" 8 missing;
+      rejects_at "pattern p {x =\ny = q" 9 missing;
+      rejects_at "pattern p {x = y} = c y" 9 renamed;
+      rejects_at "pattern p {x = {- gap -} y} = q" 11 renamed;
+      rejects_at "pattern p {x = x" 10 "expected right_brace";
+      rejects_at "pattern p {{x = x}} = q" 8 "expected right_brace");
   it "should keep syntax arguments apart from the notation" (fun () ->
       (match declarations "syntax Σ-syntax A (λ x → B) = Σ[ x ∈ A ] B" with
       | [ { decl = Parse.Syntax { arguments; notation; _ }; _ } ] ->

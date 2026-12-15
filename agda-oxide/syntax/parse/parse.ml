@@ -191,6 +191,27 @@ let unquote cursor first =
   let value = Grammar.expression cursor in
   { token = first; decl = Unquote { kind; names; value } }
 
+let hidden_pattern_parameter cursor =
+  let visibility = Grammar.hidden_open cursor in
+  let require_name () =
+    if Cursor.kind cursor <> Lex.Name then
+      Cursor.fail cursor "expected the name of a parameter"
+  in
+  require_name ();
+  let first = Cursor.take cursor in
+  (* In [{x = x}], the first name is a label. Check the second name before
+     consuming it so that a rename points at the offending token. *)
+  let parameter =
+    if visibility = Implicit && Cursor.accept cursor Lex.Equals then (
+      require_name ();
+      if not (Cursor.word cursor (Lex.text cursor.tokens first)) then
+        Cursor.fail cursor "a pattern synonym parameter cannot be renamed";
+      Cursor.take cursor)
+    else first
+  in
+  Grammar.close_group cursor visibility;
+  (parameter, visibility)
+
 (* [pattern p x {y} = e], or a lone [pattern] record directive at the end of
    a record. *)
 let pattern_synonym cursor first =
@@ -205,27 +226,7 @@ let pattern_synonym cursor first =
       match Cursor.kind cursor with
       | Lex.Name -> parameters := (Cursor.take cursor, Explicit) :: !parameters
       | Lex.Left_brace | Lex.Left_instance ->
-          let visibility = Grammar.hidden_open cursor in
-          if Cursor.kind cursor <> Lex.Name then
-            Cursor.fail cursor "expected the name of a parameter";
-          let parameter = Cursor.take cursor in
-          (* A hidden parameter can repeat its own name as a label.
-             A pattern synonym cannot rename that parameter. *)
-          let parameter =
-            if visibility = Implicit && Cursor.accept cursor Lex.Equals then (
-              if Cursor.kind cursor <> Lex.Name then
-                Cursor.fail cursor "expected the name of a parameter";
-              if
-                not
-                  (Cursor.word cursor (Lex.text cursor.Cursor.tokens parameter))
-              then
-                Cursor.fail cursor
-                  "a pattern synonym parameter cannot be renamed";
-              Cursor.take cursor)
-            else parameter
-          in
-          Grammar.close_group cursor visibility;
-          parameters := (parameter, visibility) :: !parameters
+          parameters := hidden_pattern_parameter cursor :: !parameters
       | _ -> running := false
     done;
     Cursor.expect cursor Lex.Equals;
