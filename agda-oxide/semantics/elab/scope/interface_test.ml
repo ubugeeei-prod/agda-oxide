@@ -45,6 +45,30 @@ let () =
       | [ Imported ("Nat", imported); Bound ("X", 1) ] ->
           assert_eq ~expected:0 imported.id
       | _ -> Test.fail "the events are not those that happened");
+  it "should replay constructor marks into importing views and isolate forks"
+    (fun () ->
+      let loaded = Interface.view () in
+      let owner =
+        interface ~loaded 0
+          [
+            Constructor_mode (17, Inline_eta);
+            Constructor_mode (23, Inline_non_eta);
+          ]
+      in
+      let sibling, _ = check ~loaded 1 [] in
+      assert_eq ~expected:false (Interface.has_inline_non_eta sibling);
+      let relay = interface ~loaded 2 [ Imported ("Owner", owner) ] in
+      let user, _ =
+        check ~loaded 3 [ Imported ("Relay", relay); Imported ("Owner", owner) ]
+      in
+      assert_eq ~expected:Interface.Inline_eta
+        (Interface.constructor_mode user 17);
+      assert_eq ~expected:true (Interface.has_inline_non_eta user);
+      let copy = Interface.fork user in
+      Interface.happened ~loaded copy (Constructor_mode (23, Not_inline));
+      assert_eq ~expected:false (Interface.has_inline_non_eta copy);
+      assert_eq ~expected:Interface.Inline_non_eta
+        (Interface.constructor_mode user 23));
   it "should bring what an import and its imports bound" (fun () ->
       let loaded = Interface.view () in
       let nat =

@@ -303,7 +303,7 @@ let unsupported_inline e =
    constructors. Keep the checked fields behind projections. Open the
    result while enclosing copatterns are still installed: an earlier
    field may need to reduce to reveal this record. *)
-let inline_record e id marked tree =
+let inline_record e id view tree =
   let core = e.Session.core in
   let refuse () = unsupported_inline e in
   let arity, body =
@@ -319,7 +319,8 @@ let inline_record e id marked tree =
         Term.tick core;
         collect (field :: fields) fn
     | Term.Con con
-      when fields <> [] && Session.Ids.find_opt marked con = Some true ->
+      when fields <> []
+           && Interface.constructor_mode view con = Interface.Inline_non_eta ->
         ((Session.constructor_of e con).Term.datatype, Array.of_list fields)
     | _ -> refuse ()
   in
@@ -367,17 +368,17 @@ let inline_record e id marked tree =
 
 let translate_inline_constructors e id tree =
   let core = e.Session.core in
-  let marked = e.session.inline_constructors in
+  let view = e.session.view in
   let exception Translate in
   let rec head term =
     Term.tick core;
     match term with
     | Term.App (fn, _) | Term.Lam (_, fn) -> head fn
     | Term.Con id -> (
-        match Session.Ids.find_opt marked id with
-        | Some true -> raise Translate
-        | Some false -> true
-        | None -> false)
+        match Interface.constructor_mode view id with
+        | Interface.Inline_non_eta -> raise Translate
+        | Interface.Inline_eta -> true
+        | Interface.Not_inline -> false)
     | Term.Meta id -> (
         (* Inferred type fields of eta wrappers often retain a solved meta.
            A datatype head or a sort cannot reduce to a constructor. *)
@@ -414,7 +415,7 @@ let translate_inline_constructors e id tree =
   try
     visit tree;
     tree
-  with Translate -> inline_record e id marked tree
+  with Translate -> inline_record e id view tree
 
 let install_function e id parameters tree =
   let tree = wrap parameters tree in
@@ -422,7 +423,7 @@ let install_function e id parameters tree =
      even when its RHS returns an inline record constructor. *)
   let tree =
     if
-      e.Session.session.non_eta_inlines > 0
+      Interface.has_inline_non_eta e.Session.session.view
       && not (Session.Ids.mem e.session.inline id)
     then translate_inline_constructors e id tree
     else tree

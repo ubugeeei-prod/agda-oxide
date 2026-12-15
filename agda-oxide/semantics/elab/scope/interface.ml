@@ -1,5 +1,7 @@
+module ConstructorIds = Set.MakePortable (Int)
 module InferenceIds = Term.Inference_ids
 
+type constructor_mode = Not_inline | Inline_eta | Inline_non_eta
 type literal = From_nat | From_neg | From_string
 
 (* Identities are dense, so the key itself spreads them over the buckets. *)
@@ -33,12 +35,15 @@ and 'scope event =
   | Boolean of { value : bool; constructor : int }
   | Instance of { head : int; candidate : int }
   | Inference_mark of int
+  | Constructor_mode of int * constructor_mode
   | Rewrite_relation of int
   | Rewrite_rule of int
 
 type 'scope view = {
   builtins : (string, int) Hashtbl.t;
   instances : int list Ids.t;
+  mutable inline_eta : ConstructorIds.t;
+  mutable inline_non_eta : ConstructorIds.t;
   mutable inference_marks : InferenceIds.t;
   (* Global ids are dense. Nested imports allocate disjoint intervals
      inside the id range of the module being checked. *)
@@ -69,6 +74,8 @@ let view () =
   {
     builtins = Hashtbl.create 16;
     instances = Ids.create 8;
+    inline_eta = ConstructorIds.of_list [];
+    inline_non_eta = ConstructorIds.of_list [];
     inference_marks = InferenceIds.of_list [];
     imported_ranges = [];
     rewrite_relations = [];
@@ -94,6 +101,8 @@ let fork view =
   {
     builtins = Hashtbl.copy view.builtins;
     instances = Ids.copy view.instances;
+    inline_eta = view.inline_eta;
+    inline_non_eta = view.inline_non_eta;
     inference_marks = view.inference_marks;
     imported_ranges = view.imported_ranges;
     rewrite_relations = view.rewrite_relations;
@@ -156,6 +165,13 @@ let rec apply : type scope. scope view -> scope event -> unit =
         :: Option.value (Ids.find_opt view.instances head) ~default:[])
   | Inference_mark id ->
       view.inference_marks <- InferenceIds.add id view.inference_marks
+  | Constructor_mode (id, mode) ->
+      let update expected ids =
+        if mode = expected then ConstructorIds.add id ids
+        else ConstructorIds.remove id ids
+      in
+      view.inline_eta <- update Inline_eta view.inline_eta;
+      view.inline_non_eta <- update Inline_non_eta view.inline_non_eta
   | Rewrite_relation id ->
       if not (List.mem id view.rewrite_relations) then
         view.rewrite_relations <- id :: view.rewrite_relations
@@ -189,8 +205,7 @@ let imported_globals view ~first ~limit =
 
 let inference_marks view = view.inference_marks
 
-let mark_for_inference core ~loaded view id =
-  let event = Inference_mark id in
+let mark_definition core ~loaded view id event =
   if
     List.exists
       (fun (first, limit) ->
@@ -199,6 +214,19 @@ let mark_for_inference core ~loaded view id =
       view.imported_ranges
   then apply view event
   else happened ~loaded view event
+
+let mark_for_inference core ~loaded view id =
+  mark_definition core ~loaded view id (Inference_mark id)
+
+let mark_constructor core ~loaded view id mode =
+  mark_definition core ~loaded view id (Constructor_mode (id, mode))
+
+let has_inline_non_eta view = not (ConstructorIds.is_empty view.inline_non_eta)
+
+let constructor_mode view id =
+  if ConstructorIds.mem id view.inline_non_eta then Inline_non_eta
+  else if ConstructorIds.mem id view.inline_eta then Inline_eta
+  else Not_inline
 
 let builtin ~loaded view name =
   let found = Hashtbl.find_opt loaded.builtins name in
@@ -234,7 +262,7 @@ let conflict view interface =
             | From_string -> "FROMSTRING")
         else events rest
     | ( Naturals _ | Boolean _ | Instance _ | Inference_mark _
-      | Rewrite_relation _ | Rewrite_rule _ )
+      | Constructor_mode _ | Rewrite_relation _ | Rewrite_rule _ )
       :: rest ->
         events rest
   and visit interface =

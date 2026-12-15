@@ -3,6 +3,83 @@ let describe, require, equal_int, fail =
 
 let run () =
   describe "checked import cache" @@ fun it ->
+  it "should restore only the defining module's constructor marks" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --exact-split -Werror #-}\n"
+      in
+      let provider mark =
+        let padding =
+          List.init 256 (fun i ->
+              Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" i i)
+        in
+        Source.of_string
+          (options
+         ^ {|module Owner where
+record R : Set₁ where
+  no-eta-equality
+  constructor mk
+  field value : Set
+|}
+         ^ mark ^ String.concat "" padding)
+      in
+      let relay =
+        Source.of_string
+          (options
+         ^ {|module Relay where
+open import Owner public using (R; mk)
+{-# INLINE mk #-}
+|}
+          )
+      in
+      let exercise from_cache =
+        let owner = ref (provider "") in
+        let load = function
+          | "Owner" -> Check.Loaded ("Owner.agda", !owner, Check.No_library)
+          | "Relay" -> Check.Loaded ("Relay.agda", relay, Check.No_library)
+          | _ -> Check.Missing
+        in
+        let validations = ref 0 and rewinds = ref 0 in
+        let speculate () =
+          incr validations;
+          ( load,
+            fun () ->
+              incr rewinds;
+              load )
+        in
+        let check local =
+          let source =
+            Source.of_string
+              (options ^ "module Root where\nopen import Relay using (R; mk)\n"
+             ^ local ^ "f : Set → R\nf x = mk x\n")
+          in
+          let syntax =
+            Check.scan source |> Result.get_ok |> Check.parse |> Result.get_ok
+          in
+          match
+            from_cache ~max_steps:100_000 ~path:"Root.agda" ~load ~speculate
+              syntax
+          with
+          | Ok _ -> true
+          | Error (error : Check.diagnostic) ->
+              require
+                (String.starts_with ~prefix:"[InlineNoExactSplit]" error.message)
+                error.message;
+              false
+        in
+        let marked = "{-# INLINE mk #-}\n" in
+        require (check "") "exported a local INLINE";
+        require (check "") "an imported override changed the caller";
+        require (not (check marked)) "lost the caller's own INLINE";
+        require (check "") "an unsuccessful check leaked an override";
+        require (!validations > 0) "the import was never reused";
+        owner := provider marked;
+        require (not (check "")) "missed a transitive constructor mark";
+        require (!rewinds > 0) "stale owner was reused";
+        require (check "{-# NOINLINE mk #-}\n") "lost a local NOINLINE";
+        require (not (check "")) "a local NOINLINE changed the cached owner"
+      in
+      exercise (Check.from_syntax_cached (Check.import_cache ()));
+      exercise (Check.from_syntax_serial (Check.serial_import_cache ())));
   it "should restore the declaring cubical mode and invalidate it on change"
     (fun () ->
       let common mode =

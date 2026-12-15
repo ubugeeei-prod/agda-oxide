@@ -1,5 +1,6 @@
 @@ portable
 
+type constructor_mode = Not_inline | Inline_eta | Inline_non_eta
 type literal = From_nat | From_neg | From_string
 
 module Ids : Hashtbl.S with type key = int
@@ -48,6 +49,7 @@ and 'scope event =
   | Boolean of { value : bool; constructor : int }
   | Instance of { head : int; candidate : int }
   | Inference_mark of int
+  | Constructor_mode of int * constructor_mode
   | Rewrite_relation of int
       (** A relation bound by [BUILTIN REWRITE]. Agda keeps a set of them. *)
   | Rewrite_rule of int  (** The number of a checked rewrite rule. *)
@@ -69,6 +71,16 @@ val mark_for_inference :
   Term.t -> loaded:'scope view -> 'scope view -> int -> unit
 (** A mark on an imported function is local. Only a mark in the function's
     defining file travels with its interface. *)
+
+val mark_constructor :
+  Term.t -> loaded:'scope view -> 'scope view -> int -> constructor_mode -> unit
+(** Only the defining file exports an INLINE or NOINLINE constructor mark. An
+    annotation on an imported constructor affects the current file. *)
+
+val has_inline_non_eta : 'scope view -> bool
+
+val constructor_mode : 'scope view -> int -> constructor_mode
+(** Eta wrappers can expose nested marked constructors. *)
 
 val happened : loaded:'scope view -> 'scope view -> 'scope event -> unit
 (** The module being checked did something. Both views receive it, and it is

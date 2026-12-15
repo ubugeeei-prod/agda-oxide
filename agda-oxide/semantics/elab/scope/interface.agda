@@ -574,3 +574,33 @@ module RewriteViews where
   unchanged rules (imported quiet) = unchanged* rules quiet
   unchanged* rules [] = refl
   unchanged* rules (quiet ∷ rest) rewrite unchanged rules quiet = unchanged* rules rest
+
+-- One constructor identity in a checked import. Only the declaring
+-- file contributes changes to the mark seen by its importers.
+module ConstructorViews where
+  data Mode : Set where
+    ordinary eta non-eta : Mode
+
+  data Mark : Set where
+    defining local : Mode → Mark
+
+  exported : List Mark → List Mode
+  exported [] = []
+  exported (defining m ∷ es) = m ∷ exported es
+  exported (local _ ∷ es) = exported es
+
+  replay : Mode → List Mode → Mode
+  replay m [] = m
+  replay _ (m ∷ ms) = replay m ms
+
+  insert : List Mark → List Mark → List Mark
+  insert [] ys = ys
+  insert (x ∷ xs) ys = x ∷ insert xs ys
+
+  -- A local override at any position leaves the imported mode unchanged.
+  isolated : ∀ m before override after →
+    replay m (exported (insert before (local override ∷ after))) ≡
+    replay m (exported (insert before after))
+  isolated m [] override after = refl
+  isolated m (defining n ∷ es) override after = isolated n es override after
+  isolated m (local _ ∷ es) override after = isolated m es override after

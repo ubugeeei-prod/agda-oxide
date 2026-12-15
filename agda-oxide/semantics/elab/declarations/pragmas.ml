@@ -256,13 +256,12 @@ let invalid_catchall e token =
 
 let mark_constructor e word id ~eta =
   let session = e.Session.session in
-  let marked = session.inline_constructors in
-  if Session.Ids.find_opt marked id = Some true then
-    session.non_eta_inlines <- session.non_eta_inlines - 1;
-  if word = "INLINE" then (
-    Session.Ids.replace marked id (not eta);
-    if not eta then session.non_eta_inlines <- session.non_eta_inlines + 1)
-  else Session.Ids.remove marked id
+  let mode =
+    if word = "NOINLINE" then Interface.Not_inline
+    else if eta then Interface.Inline_eta
+    else Interface.Inline_non_eta
+  in
+  Interface.mark_constructor e.core ~loaded:session.loaded session.view id mode
 
 let useless_inline e token word =
   Session.warn e token UselessPragma
