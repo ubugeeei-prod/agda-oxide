@@ -81,6 +81,30 @@ let patterns_and_imports () =
       Test.assert_eq ~expected:(Ok []) (warnings ~options exact);
       Test.assert_eq ~expected:(Ok []) (warnings same));
 
+  it "should distinguish checked quantities and repeated record directives"
+    (fun () ->
+      let check body =
+        warnings ~options:"{-# OPTIONS --erasure --without-K -Werror #-}\n" body
+      in
+      let header = "record R (@0 A : Set) : Set where\n" in
+      let field = "  field @0 value : A\n" in
+      let record directives = header ^ directives ^ field in
+      Test.assert_eq ~expected:(Ok [])
+        (check (record "  constructor make\n  no-eta-equality\n"));
+      let duplicate directives =
+        Test.assert_eq
+          ~expected:
+            (Error
+               "unsupported: --warning=error, as agx does not decide the \
+                warning DuplicateRecordDirective")
+          (check (record directives))
+      in
+      duplicate "  constructor make\n  constructor build\n";
+      duplicate "  eta-equality\n  no-eta-equality\n";
+      require
+        (Result.is_error (check (record "" ^ "@0 bad x = x\n")))
+        "a misplaced attribute on a clause was accepted");
+
   it "should check each public selection independently under -Werror" (fun () ->
       let check body = warnings ~options:"{-# OPTIONS -Werror #-}\n" body in
       let select =

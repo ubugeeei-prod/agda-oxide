@@ -174,12 +174,51 @@ let decided warning = trigger Options.default warning = Decided
    and renamed target for overlap. Without [using], a rename can also
    collide with an unmentioned export. Keep the conservative trigger there,
    and for separate module selections. *)
-let checked_directives tokens declarations =
+let checked_positions tokens declarations =
   let checked = Bytes.make (Lex.count tokens) '\000' in
   let mark token = Bytes.set checked token '\001' in
+  (* A single parsed quantity on a typed parameter or a field is
+     neither an as-pattern nor an ignored or unknown attribute. *)
+  let quantity (annotation : Parse.erasure) = mark annotation.at in
+  let parameter (binding : Parse.binding) =
+    match binding with
+    | { type_ = Some _; pattern = None; tactic = None; erasure; _ } ->
+        Option.iter quantity erasure
+    | _ -> ()
+  in
+  let record body =
+    (* Mark only the first occurrence of each directive class.
+       A second occurrence still triggers DuplicateRecordDirective. *)
+    let constructor = ref false and eta = ref false in
+    let first seen token =
+      if not !seen then mark token;
+      seen := true
+    in
+    List.iter
+      (fun (member : Parse.declaration) ->
+        match member.decl with
+        | Record_constructor _ -> first constructor member.token
+        | Record_directive token -> (
+            match Lex.text tokens token with
+            | "no-eta-equality" | "eta-equality" -> first eta token
+            | _ -> ())
+        | Block (Field, fields) ->
+            List.iter
+              (fun (field : Parse.declaration) ->
+                match field.decl with
+                | Signature { erasure; tactic = None; _ } ->
+                    Option.iter quantity erasure
+                | _ -> ())
+              fields
+        | _ -> ())
+      body
+  in
   List.iter
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
+      | Record { params; body; _ } ->
+          List.iter parameter params;
+          Option.iter record body
       | Import { opened = true; directive; _ } | Open { directive; _ } -> (
           Option.iter mark directive.public_keyword;
           match directive.using with
@@ -201,7 +240,7 @@ let checked_directives tokens declarations =
 
 (* Each mark the source contains, with the first token that has it. *)
 let marks tokens declarations =
-  let checked = checked_directives tokens declarations in
+  let checked = checked_positions tokens declarations in
   let found = ref [] in
   let add mark token =
     if not (List.mem_assoc mark !found) then found := (mark, token) :: !found
@@ -221,7 +260,8 @@ let marks tokens declarations =
            unrelated directive must still be able to trigger a refusal. *)
         let resolved =
           match text with
-          | "public" -> checked index
+          | "public" | "constructor" | "eta-equality" | "no-eta-equality" ->
+              checked index
           | "renaming" ->
               let left = next (index + 1) in
               Lex.kind tokens left = Left_paren && checked (next (left + 1))
@@ -252,7 +292,7 @@ let marks tokens declarations =
             ()
         | word :: _ -> add ("{-# " ^ word) index
         | [] -> ())
-    | At -> add attribute index
+    | At when not (checked index) -> add attribute index
     (* A dot inside a qualified name follows a name directly. *)
     | Dot when index = 0 || Lex.kind tokens (index - 1) <> Name -> add dot index
     | Left_paren
