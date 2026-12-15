@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kitcat pairs](history/2026_12_16_kitcat_pairs/README.md) checks Sigma imports, unary display aliases and constructor guards.
+
 [Solved type universes](history/2026_12_16_solution_universes/README.md) verifies three more agda-unimath modules with joined levels.
 
 [Forwarded methods and checked applications](history/2026_12_16_forwarded_methods/README.md) adds 24 paths across five projects.
