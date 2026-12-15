@@ -1608,8 +1608,13 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   in
   let fresh_sizes = !(e.size_constraints) = [] in
   let term, sort, _ =
+    let outer = e.core.Core.signature_mark in
+    if e.defer_local_types && sealing <> Session.Transparent && not postulate
+    then e.core.signature_mark <- mark;
     Fun.protect
-      ~finally:(fun () -> e.sealing <- sealing)
+      ~finally:(fun () ->
+        e.sealing <- sealing;
+        e.core.signature_mark <- outer)
       (fun () ->
         Generalization.signature ~sorts:check_size_postulate e ctx type_)
   in

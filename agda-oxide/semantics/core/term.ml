@@ -912,6 +912,7 @@ type t = {
   mutable solved : int;
   mutable solution_trail : (int * value option) list option;
   mutable preserved_meta_scopes : int list;
+  mutable signature_mark : int;
   mutable operand_capture : operand_capture option;
   mutable fuel : int;
   mutable depth : int;
@@ -1076,6 +1077,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       solved = 0;
       solution_trail = None;
       preserved_meta_scopes = [];
+      signature_mark = 0;
       operand_capture = None;
       fuel = max_steps;
       depth = 0;
@@ -1178,6 +1180,7 @@ let fork st ~fuel =
     solved = st.solved;
     solution_trail = st.solution_trail;
     preserved_meta_scopes = st.preserved_meta_scopes;
+    signature_mark = st.signature_mark;
     operand_capture = None;
     fuel;
     depth = st.depth;

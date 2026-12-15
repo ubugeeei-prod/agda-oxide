@@ -306,6 +306,7 @@ end = struct
       || session.core.postponed <> []
       || Option.is_some session.core.solution_trail
       || session.core.preserved_meta_scopes <> []
+      || session.core.signature_mark <> 0
       || Option.is_some session.core.operand_capture
       || session.definitions <> 0 || steps < min_steps
     then None

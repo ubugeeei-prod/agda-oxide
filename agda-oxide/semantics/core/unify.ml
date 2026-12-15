@@ -2552,6 +2552,12 @@ and unify st (mode @ local) level left right =
                st.metas.(left_meta).Term.kept
                && ((not st.metas.(right_meta).Term.kept)
                   || right_meta > left_meta)
+               (* A sealed local signature must solve its own holes before
+                  checking the body. Prefer an existing outer unknown as the
+                  representative, leaving its enclosing check responsible. *)
+               || left_meta < st.signature_mark
+                  && right_meta >= st.signature_mark
+                  && not st.metas.(right_meta).Term.kept
              then
                assign st level right_meta right_spine (Eval.force st left)
                || assign st level left_meta left_spine (Eval.force st right)

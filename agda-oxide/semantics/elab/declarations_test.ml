@@ -1215,6 +1215,40 @@ b = refl
         "Missing type signature for abstract definition x.";
       rejects "opaque\n  x = 0\n"
         "Missing type signature for opaque definition x.");
+  it "should keep the enclosing index when checking a local opaque signature"
+    (fun () ->
+      let source ?(local = "make 1") ?(target = "use c f") ?(value = "c") proof
+          =
+        Printf.sprintf
+          {|
+postulate
+  F : ℕ → Set
+  make : {n : ℕ} → ℕ → F n
+  T : (n : ℕ) → F n → Set
+  witness : {n : ℕ} (x : F n) → T n x
+  use : {n : ℕ} (x : F n) → T n x → F n
+
+test : F 0
+test = %s
+  where
+  c = %s
+  opaque
+    f : T _ %s
+    f = %s
+|}
+          target local value proof
+      in
+      accepts (source "witness c");
+      accepts (source ~local:"make {0} 1" "witness c");
+      accepts (source ~target:"make {0} 1" "witness {1} c");
+      rejects (source "witness {1} c") "!=<";
+      rejects (source ~target:"make {0} 1" "witness c") "unsolved metavariable";
+      rejects
+        (source ~value:"(make 1)" "witness {0} c")
+        "Missing type signature for opaque definition f.";
+      rejects
+        (source "witness c" ^ "    g : F _\n    g = make {0} 1\n")
+        "Missing type signature for opaque definition g.");
   it "should keep earlier blocks sealed after an empty unfolding list"
     (fun () ->
       let block = "opaque\n  x : ℕ\n  x = 3\nopaque\n  unfolding\n" in
