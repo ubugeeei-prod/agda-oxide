@@ -96,15 +96,17 @@ let () =
       assert_eq ~expected:true (contains text "✗ Native behavior");
       assert_eq ~expected:false (contains text "✓ Native behavior"));
   it "should keep terminal activity on one bounded line" (fun () ->
-      let out = Buffer.create 64 in
+      let out = Buffer.create 64 and now = ref 0. in
       let progress =
         Progress.create ~mode:Rich ~interactive:true ~color:true
+          ~clock:(fun () -> !now)
           ~write:(fun text -> Buffer.add_string out text)
           ()
       in
       Progress.start progress "Native behavior";
       Buffer.clear out;
       for _ = 1 to 100 do
+        now := !now +. 0.2;
         Progress.feed progress Exec.Stdout
           ("test: " ^ String.make 500 'g' ^ " / should preserve values\n")
       done;
@@ -115,6 +117,8 @@ let () =
       assert_eq ~expected:false (contains text (String.make 29 'g'));
       assert_eq ~expected:true
         (contains text "\027[36m›\027[0m Native behavior · 0 groups · 0 passed");
+      assert_eq ~expected:true (String.ends_with ~suffix:"…" text);
+      assert_eq ~expected:2 (String.split_on_char '\r' text |> List.length);
       Progress.finish progress;
       assert_eq ~expected:true
         (contains (Buffer.contents out) "\027[32m✓\027[0m Native behavior"));

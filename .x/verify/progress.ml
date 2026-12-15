@@ -19,7 +19,7 @@ type t = {
   mutable started : float;
   mutable suites : int;
   mutable tests : int;
-  mutable active : bool;
+  mutable active : string option;
   mutable refreshed : float;
 }
 
@@ -36,7 +36,7 @@ let create ?(clock = Unix.gettimeofday) ~mode ~interactive ~color ~write () =
     started = 0.;
     suites = 0;
     tests = 0;
-    active = false;
+    active = None;
     refreshed = neg_infinity;
   }
 
@@ -45,9 +45,15 @@ let marker progress code symbol =
   else symbol ^ " "
 
 let clear progress =
-  if progress.active then (
+  if Option.is_some progress.active then (
     progress.write "\r\027[2K";
-    progress.active <- false)
+    progress.active <- None)
+
+let draw progress text =
+  if progress.active <> Some text then (
+    clear progress;
+    progress.write text;
+    progress.active <- Some text)
 
 let safe text =
   String.map
@@ -74,14 +80,16 @@ let activity progress detail name =
       let summary =
         if progress.interactive then progress.label ^ " · " ^ detail else detail
       in
+      let label = safe name in
+      let limit = min 28 (66 - String.length summary) in
       let label =
-        utf8_prefix (safe name) (max 0 (min 28 (66 - String.length summary)))
+        if limit <= 3 then ""
+        else if String.length label <= limit then label
+        else utf8_prefix label (limit - 3) ^ "…"
       in
       let status = if label = "" then summary else summary ^ " · " ^ label in
-      if progress.interactive then (
-        clear progress;
-        progress.write (marker progress "36" "›" ^ status);
-        progress.active <- true)
+      if progress.interactive then
+        draw progress (marker progress "36" "›" ^ status)
       else progress.write ("  " ^ status ^ "\n");
       progress.refreshed <- now)
 
@@ -108,9 +116,7 @@ let start ?(announce = true) ?since progress label =
   progress.tests <- 0;
   if announce then
     let heading = marker progress "36" "›" ^ label in
-    if progress.interactive && progress.mode = Rich then (
-      progress.write heading;
-      progress.active <- true)
+    if progress.interactive && progress.mode = Rich then draw progress heading
     else progress.write (heading ^ "\n")
 
 let named_count text =

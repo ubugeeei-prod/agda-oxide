@@ -56,8 +56,7 @@ let () =
           assert_eq ~expected:"warned\n"
             (Exec.read_file (background.base ^ ".stderr.log"));
           require
-            (Test.contains (Buffer.contents output)
-               "Build and test native targets")
+            (Test.contains (Buffer.contents output) "Native build and tests")
             (Buffer.contents output)));
   it "should report a failed background build with its logs" (fun () ->
       workspace (fun () ->

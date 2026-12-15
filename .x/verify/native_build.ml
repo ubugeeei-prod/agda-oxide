@@ -14,7 +14,7 @@ let progress_environment ~mode =
     (("AGX_TEST_PROGRESS", Some "1")
     :: (if mode = Uncached then [ ("DUNE_CACHE", Some "disabled") ] else []))
 
-let native_label = "Build and test native targets"
+let native_label = "Native build and tests"
 let native_timeout = 5400.
 let native_output_limit = 64 * 1024 * 1024
 
