@@ -13,7 +13,7 @@
 
 (install
  (section lib)
- (files index.agda))
+ (files index_columns.agda index.agda))
 
 (install
  (section share)
