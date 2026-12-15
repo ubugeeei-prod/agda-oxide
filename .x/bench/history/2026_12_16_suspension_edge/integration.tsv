@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/Sn/Multiplication.agda	113	11.04	10.28	658341888	102471485025
+cached	Cubical/HITs/Sn/Multiplication.agda	113	10.38	10.23	663764992	102363642325
+native	Cubical/HITs/Sn/Multiplication.agda	113	10.34	10.17	663896064	102388620870
+projection	Cubical/HITs/Sn/Multiplication.agda	113	10.52	10.35	661880832	103664831384

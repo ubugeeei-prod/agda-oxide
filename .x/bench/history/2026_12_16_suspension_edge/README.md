@@ -86,3 +86,12 @@ Run the original module command above with `mode=reference` and
 On this file, mean retired instructions differed by less than 0.02%
 and mean peak RSS fell 0.28%. Two observations per build are too few
 to infer a speedup.
+
+## Upstream Cubical coverage
+
+The [previous 820](../2026_12_16_cubical_roots/checked.txt) and
+[the new paths](additions.txt) bring the [cumulative list](checked.txt)
+to **821/1,257** (65.31%). The combined build at e4e18bcb includes
+the implementation from 38a0a7d9. Both direct dependents Group/Join
+and Whitehead still exceed the default resource budget.
+See the [integrated runs](integration.tsv) for all four modes.
