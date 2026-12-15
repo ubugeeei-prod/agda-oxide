@@ -52,6 +52,32 @@ module SubstitutionConversion where
   keep : ∀ x n → pair (wrap x) n ≡ pair (alternate x) n
   keep x n = map (λ y → pair y _) (same x)
 
+-- The first field determines the hidden index. Comparing the remaining
+-- fields then amounts to applying the same code to that solved argument.
+module SolvedCapture where
+  data Tree : Set where
+    leaf : ℕ → Tree
+    fork : Tree → Tree → Tree
+  build : ℕ → ℕ → Tree
+  build zero x = leaf x
+  build (suc n) x = fork (build n x) (build n x)
+  record Index : Set where
+    constructor index
+    field
+      key : ℕ
+      first second third : ℕ → Tree
+  make : {n : ℕ} → Index
+  make {n} = index n (λ x → build 12 n) (λ x → build 12 n) (λ x → build 12 n)
+  data Family (i : Index) : Set where
+    wrap : Family i
+  use : (i : Index) → Family i → ℕ
+  use i x = Index.key i
+  example : ∀ {n} → Family (make {n}) → ℕ
+  example x = use make x
+
+  selected : ∀ {n} (x : Family (make {n})) → example x ≡ n
+  selected x = refl
+
 -- Backoff decides whether to try a reflexivity proof. Skipping a probe
 -- falls through to the complete comparison, even after a long run of
 -- misses. An exact witness is the only way a probe can discharge a call.

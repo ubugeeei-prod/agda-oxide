@@ -386,6 +386,102 @@ let () =
                   Unify.equate st 3 left different));
           empty st)
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should compare a solved projection without caching a trial's result"
+    (fun () ->
+      let st = Term.create ~max_steps:50_000 () in
+      let binder = Term.explicit "x" and body = Term.Var 1 in
+      let meta = Term.fresh_meta st in
+      let args = Term.spine_of [ variable 1; variable 2 ] in
+      let close v =
+        let rec nest remaining v =
+          if remaining = 0 then v
+          else nest (remaining - 1) (Term.VRigid (0, Term.spine_of [ v ]))
+        in
+        { Term.body; env = cells [ nest 64 v ] }
+      in
+      let flexible = close (Term.VFlex (meta, args)) in
+      let left = close (variable 1) and right = close (variable 2) in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 8192;
+          let check index selected other =
+            let trial =
+              Unify.trial ~commit:false st (fun () ->
+                  let solution =
+                    eval st []
+                      (Term.Lam (binder, Term.Lam (binder, Term.Var index)))
+                  in
+                  Unify.set_solution st meta solution;
+                  require
+                    (Unify.same_captures st flexible selected)
+                    "missed solved projection";
+                  require
+                    (Unify.same_captures st selected flexible)
+                    "missed reversed projection";
+                  require
+                    (not (Unify.same_captures st flexible other))
+                    "accepted the wrong slot";
+                  require
+                    (not (Unify.matching_captures st 1024 flexible selected))
+                    "stored a solution-dependent witness";
+                  let wrap c = Term.VLam (binder, c) in
+                  require
+                    (not (Unify.convertible st 3 (wrap flexible) (wrap other)))
+                    "compared a different argument")
+            in
+            assert_eq ~expected:Unify.Fits trial;
+            assert_eq ~expected:None st.metas.(meta).solution;
+            require
+              (not (Unify.same_captures st flexible selected))
+              "reused a rolled-back projection"
+          in
+          check 1 left right;
+          check 0 right left));
+  it "should require an exactly saturated projection of a plain argument"
+    (fun () ->
+      let st = Term.create () in
+      let binder = Term.explicit "x" and body = Term.Var 1 in
+      let meta = Term.fresh_meta st in
+      Unify.set_solution st meta
+        (eval st [] (Term.Lam (binder, Term.Lam (binder, Term.Var 1))));
+      let close v = { Term.body; env = cells [ v ] } in
+      let x = variable 0 and y = variable 1 in
+      let compare args =
+        Unify.same_captures st (close (Term.VFlex (meta, args))) (close x)
+      in
+      Eval.with_record_lines st (fun () ->
+          require
+            (compare (Term.spine_of [ x; y ]))
+            "missed the oldest argument";
+          require (not (compare (Term.spine_of [ x ]))) "partial projection";
+          require (not (compare (Term.spine_of [ x; x; y ]))) "extra argument";
+          require
+            (not (compare (Term.EProj (0, 1) :: Term.spine_of [ x ])))
+            "projection elimination";
+          require
+            (not
+               (compare
+                  (Term.spine_of [ Term.VRigid (0, Term.spine_of [ y ]); y ])))
+            "applied variable";
+          require
+            (not
+               (Unify.matching_spines st
+                  (Term.spine_of [ Term.VFlex (meta, Term.spine_of [ x; y ]) ])
+                  (Term.spine_of [ x ])))
+            "used a solution for spine comparison";
+          let at_arity n =
+            let rec wrap count result =
+              if count = 0 then result
+              else wrap (count - 1) (Term.Lam (binder, result))
+            in
+            let id = Term.fresh_meta st in
+            Unify.set_solution st id (eval st [] (wrap n (Term.Var (n - 1))));
+            let spine = Term.spine_of (List.init n variable) in
+            Unify.same_captures st (close (Term.VFlex (id, spine))) (close x)
+          in
+          require (at_arity 32) "missed the last supported binder";
+          require (not (at_arity 33)) "exceeded the projection scan bound";
+          st.call_inference <- Term.Lossy;
+          require (not (compare (Term.spine_of [ x; y ]))) "lossy comparison"));
   it "should retain new completed captures after saturating a bucket" (fun () ->
       let st = Term.create ~max_steps:30_000 () in
       let body = Term.Var 1 in

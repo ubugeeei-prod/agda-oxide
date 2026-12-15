@@ -1709,10 +1709,10 @@ type graph_pair =
 
 (* Identical lambda code can close over independently built copies of the
    same value graph. Establish reflexivity on that graph before opening the
-   bodies. Never force a value, consult a solution or compare modulo erasure
-   here. The table records only exact, completed pairs for this conversion.
+   bodies. Only direct conversion can inspect a projection solution. Neither
+   spine comparison nor retained evidence depends on the current solutions.
    A different capture or a local limit leaves ordinary unification in charge. *)
-let matching_graph st budget (pair @ local) =
+let matching_graph st ~project budget (pair @ local) =
   let scope = st.Term.scope in
   let retain = match pair with Captures _ -> true | Spines _ -> false in
   let start = st.fuel in
@@ -1721,6 +1721,31 @@ let matching_graph st budget (pair @ local) =
     else (
       Term.tick st;
       true)
+  in
+  (* A solved meta can select one of its arguments without evaluating
+     any of them. The spine is newest first, just like de Bruijn indices.
+     Require exactly the supplied number of lambdas and a bare variable
+     in the selected slot. Count successful projections so no enclosing
+     pair can publish evidence that a trial might roll back. *)
+  let projections = ref 0 in
+  let selects id spine level =
+    let rec body arity args term =
+      arity <= 32 && step ()
+      &&
+      match (args, term) with
+      | Term.EApp _ :: rest, Term.Lam (_, inner) -> body (arity + 1) rest inner
+      | [ Term.EApp _ ], Term.Var index when index >= 0 && index < arity -> (
+          match List.nth spine index with
+          | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) }
+            when slot = level ->
+              incr projections;
+              true
+          | _ -> false)
+      | _ -> false
+    in
+    match st.metas.(id).solution with
+    | Some (Term.VLam (_, { Term.body = term; env = [] })) -> body 1 spine term
+    | _ -> false
   in
   let rec same depth a b =
     a == b
@@ -1731,6 +1756,9 @@ let matching_graph st budget (pair @ local) =
        | Term.VDef (i, []), Term.VDef (j, []) ->
            i = j
        | Term.VLit i, Term.VLit j -> i == j
+       | Term.VFlex (id, args), Term.VRigid (level, [])
+       | Term.VRigid (level, []), Term.VFlex (id, args) ->
+           project && selects id args level
        | _
          when (not retain)
               || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
@@ -1744,8 +1772,9 @@ let matching_graph st budget (pair @ local) =
            List.exists (fun (x, y) -> a == x && b == y) seen
            ||
            let before = st.fuel in
+           let count = !projections in
            let equal = node (depth - 1) a b in
-           (if equal && before - st.fuel >= 8 then
+           (if equal && count = !projections && before - st.fuel >= 8 then
               let pairs = scope.captures.(slot) in
               (* Repeated copies of the same graph hash alike but have
                  distinct identities. A full bucket must still admit
@@ -1820,7 +1849,8 @@ let matching_graph st budget (pair @ local) =
   | Spines (left, right) -> spine depth left right
 
 let matching_captures st budget left right =
-  matching_graph st budget (stack_ Captures (left, right)) [@nontail]
+  matching_graph st ~project:false budget
+    (stack_ Captures (left, right)) [@nontail]
 
 (* Exact agreement of the unforced arguments proves reflexivity without
    walking the clauses for polarity. Keep this probe below the threshold
@@ -1830,7 +1860,8 @@ let matching_spines st left right =
   st.Term.call_inference = Term.Unique
   && st.operand_capture = None
   && (not (Eval.rewriting_active st))
-  && (matching_graph st 64 (stack_ Spines (left, right)) [@nontail])
+  && (matching_graph st ~project:false 64
+        (stack_ Spines (left, right)) [@nontail])
 
 (* Failed spine tests cost up to 64 ticks. During one read-only inspection
    space further tests by both the last miss cost and the run of misses.
@@ -1855,7 +1886,14 @@ let probe_spines st (mode @ local) left right =
         false
 
 let same_captures st left right =
-  let equal = matching_captures st 65_536 left right in
+  let project =
+    st.Term.call_inference = Term.Unique
+    && st.scope.flexible_scrutinee = Null
+    && not st.scope.reading_line
+  in
+  let equal =
+    matching_graph st ~project 65_536 (stack_ Captures (left, right)) [@nontail]
+  in
   if not equal then st.Term.scope.capture_after <- st.fuel - 256;
   equal
 
