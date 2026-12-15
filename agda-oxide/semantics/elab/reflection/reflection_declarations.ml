@@ -55,8 +55,6 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       in
       if visibility = Term.Implicit then
         raise (Values.Failed ("Cannot declare hidden function " ^ spelling));
-      if visibility = Term.Instance then
-        Session.unsupported e r.token "declaring an instance";
       if postulate && Options.safe e.Session.options then
         Session.fail e r.token
           ("Cannot postulate " ^ spelling ^ " with safe flag");
@@ -71,6 +69,8 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       global.type_value <- Eval.eval e.core [] closed;
       if ctx.Context.level > 0 then
         Session.Ids.replace e.session.module_parameters id ctx.level;
+      if visibility = Term.Instance then
+        Instances.register ~prefix:ctx.level e token id;
       if e.root then e.session.definitions <- e.session.definitions + 1;
       generation.dirty <- true;
       Hashtbl.remove generation.reserved id;

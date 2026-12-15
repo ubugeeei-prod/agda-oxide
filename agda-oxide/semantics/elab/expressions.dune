@@ -218,6 +218,7 @@
   agx-semantics.heads
   agx-semantics.pragmas
   agx-semantics.quotation
+  agx-semantics.instances
   agx-semantics.expression
   agx-semantics.definitions)
  (ocamlopt_flags

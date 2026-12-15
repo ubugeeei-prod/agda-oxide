@@ -5,6 +5,35 @@ let header, run, generating, clause1, define, declared, identity =
     (header, run, generating, clause1, define, declared, identity)
 
 let register it =
+  it "should resolve a reflected instance only when declared as one" (fun () ->
+      let generated visibility declaration result =
+        generating ^ "\niArg : {A : Set} → A → Arg A\niArg = arg (arg-info "
+        ^ visibility ^ " (modality relevant quantity-ω))\n"
+        ^ "unquoteDecl generated = bindTC (quoteTC ℕ) λ t →\n  " ^ declaration
+        ^ {|
+choose : {{n : ℕ}} → ℕ
+choose {{n}} = n
+
+ok : choose ≡ |} ^ result
+        ^ "\nok = refl\n"
+      in
+      let function_ =
+        {|bindTC (declareDef (iArg generated) t) λ _ →
+  defineFun generated (clause [] [] (lit (nat 7)) ∷ [])|}
+      in
+      let axiom = "declarePostulate (iArg generated) t" in
+      accepts (generated "instance′" function_ "7");
+      rejects
+        (generating
+       ^ "unquoteDecl x = bindTC (quoteTC ℕ) λ t → declareDef (arg (arg-info \
+          instance′ (modality relevant quantity-ω)) x) t\n")
+        "Missing definition for x";
+      rejects (generated "visible" function_ "7") "No instance of type";
+      rejects (generated "instance′" function_ "8") "!=<";
+      accepts (generated "instance′" axiom "generated");
+      rejects ~options:"{-# OPTIONS --safe #-}\n"
+        (generated "instance′" axiom "generated")
+        "Cannot postulate generated with safe flag");
   it "should infer the universe of a quoted function from a field" (fun () ->
       let generated result =
         header ^ "\nidentity : ∀ {ℓ} {A : Set ℓ} → A → A\nidentity x = x\n"
@@ -349,9 +378,6 @@ ok = refl
             "declareDef inside catchTC" );
           ( "unquoteDecl x = bindTC (getType x) λ _ → returnTC tt\n",
             "a name that is not declared yet" );
-          ( "unquoteDecl x = bindTC (quoteTC ℕ) λ t → declareDef (arg \
-             (arg-info instance′ (modality relevant quantity-ω)) x) t\n",
-            "declaring an instance" );
           ( "f : ℕ → ℕ\nunquoteDecl x = defineFun (quote f) " ^ identity ^ "\n",
             "defining a function that the declaration does not" );
           ( define "p" (clause1 "[]" "vArg (var 0) ∷ []" "lit (nat 0)"),
