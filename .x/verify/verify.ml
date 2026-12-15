@@ -90,13 +90,16 @@ let implementation_roots, implementations, tested =
 
 (* The checkout of a fixture is the pinned revision, unchanged, with its
    reviewed notices, entrypoints, and compatibility roots. *)
-let check_fixture (fixture : Manifest.fixture) =
+let check_fixture gitlinks (fixture : Manifest.fixture) =
   let git arguments =
     run ([ "git"; "-C"; fixture.path ] @ arguments) |> String.trim
   in
   if git [ "rev-parse"; "HEAD" ] <> fixture.revision then
     fail ("fixture revision: " ^ fixture.name);
-  let gitlink = run [ "git"; "ls-files"; "--stage"; "--"; fixture.path ] in
+  let gitlink =
+    List.assoc_opt fixture.path (Lazy.force gitlinks)
+    |> Option.value ~default:""
+  in
   if
     not
       (String.starts_with ~prefix:("160000 " ^ fixture.revision ^ " ") gitlink)
@@ -138,7 +141,25 @@ let check_fixture (fixture : Manifest.fixture) =
 
 let check_fixtures () =
   let fixtures = fixtures_from_manifest () in
-  List.iter check_fixture fixtures;
+  let gitlinks =
+    lazy
+      (let paths =
+         List.map (fun (fixture : Manifest.fixture) -> fixture.path) fixtures
+       in
+       Logged_command.run_stdout
+         ([ "git"; "ls-files"; "--stage"; "-z"; "--" ] @ paths)
+       |> String.split_on_char '\000'
+       |> List.filter_map (fun entry ->
+              match String.index_opt entry '\t' with
+              | None -> None
+              | Some separator ->
+                  let path_start = separator + 1 in
+                  Some
+                    ( String.sub entry path_start
+                        (String.length entry - path_start),
+                      String.sub entry 0 separator )))
+  in
+  List.iter (check_fixture gitlinks) fixtures;
   List.length fixtures
 
 (* The Agda libraries under lib/agda, in directory order. Each directory
