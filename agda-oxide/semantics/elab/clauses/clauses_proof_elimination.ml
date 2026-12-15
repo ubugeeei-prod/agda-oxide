@@ -346,19 +346,27 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
     | Some id when Options.sized_types e.options -> id
     | _ -> -1
   in
-  let rec structural value =
+  let rec structural ~nested value =
     Term.tick e.core;
     match Eval.force e.core value with
     | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
     | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
         let inner = Eval.force_operand e.core inner in
-        structural inner
+        structural ~nested inner
     | Term.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
         match Session.datatype_of e constructor.Term.datatype with
-        | Some { Term.record = false; _ } ->
+        | Some info
+          when (not info.Term.record)
+               || nested
+                  && Term.eta_record e.core constructor.datatype
+                  && not
+                       (Session.Ids.mem e.session.coinductive
+                          constructor.datatype) ->
+            (* An eta wrapper inside a data constructor preserves the data
+               shape. The termination comparison gives the wrapper zero offset. *)
             List.length args = constructor.fields
-            && Eval.for_all_values e.core structural args
+            && Eval.for_all_values e.core (structural ~nested:true) args
         | _ -> false)
     | _ -> false
   in
@@ -373,7 +381,7 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
             match Eval.force e.core value with
             | ( Term.VLit (Term.Nat _ | Term.Wide_nat _)
               | Term.VCon _ | Term.VDef _ ) as shape
-              when structural shape ->
+              when structural ~nested:false shape ->
                 (index, Session.quote e after shape) :: found
             (* An index equation can also identify two variables. *)
             | Term.VRigid (_, []) as alias ->
