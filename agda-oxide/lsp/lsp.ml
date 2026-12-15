@@ -227,8 +227,10 @@ let is_notification = function
 
 (* The response, or for a notification the log message, that reports a
    handler failure. Unexpected exceptions propagate. *)
-let rec report ~reject = function
-  | Sync.Rejected_update (error, messages) -> report ~reject error @ messages
+let rec report session ~reject = function
+  | Sync.Rejected_update { uri; error; diagnostics } ->
+      Hashtbl.remove session.highlighted uri;
+      report session ~reject error @ diagnostics
   | Wire.Request_error (code, message) -> reject code message
   | Json.Duplicate_member name ->
       reject (-32602) ("duplicate field: " ^ Wire.bounded_text name)
@@ -354,7 +356,7 @@ let dispatch session (files @ local) (request : Json_rpc.request) =
       | Shutdown ->
           if notification then [] else reject (-32600) "server is shut down"
       | Running -> serve session files request method_ ~reply ~reject
-  with error -> report ~reject error
+  with error -> report session ~reject error
 
 let step session messages =
   {

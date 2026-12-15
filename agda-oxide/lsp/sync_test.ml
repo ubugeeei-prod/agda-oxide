@@ -54,7 +54,11 @@ let () =
   in
   let rejected run =
     raises ~expected:"an invalid request"
-      ~matches:(function Wire.Request_error (-32602, _) -> true | _ -> false)
+      ~matches:(function
+        | Wire.Request_error (-32602, _)
+        | Sync.Rejected_update { error = Wire.Request_error (-32602, _); _ } ->
+            true
+        | _ -> false)
       (fun () -> ignore (run ()))
   in
   it "should publish diagnostics for the opened version" (fun () ->
@@ -117,12 +121,20 @@ let () =
       let ranged =
         object_ [ ("range", object_ []); ("text", Json.string "x") ]
       in
-      raises ~expected:"a request to reopen"
-        ~matches:(function
-          | Wire.Request_error (-32602, message) ->
-              Test.contains message "reopen the document"
-          | _ -> false)
-        (fun () -> ignore (did_change workspace (change 2 [ ranged ])));
+      (match did_change workspace (change 2 [ ranged ]) with
+      | _ -> fail "applied a malformed range"
+      | exception
+          Sync.Rejected_update
+            {
+              uri = closed;
+              error = Wire.Request_error (-32602, message);
+              diagnostics;
+            } ->
+          equal_string ~expected:uri closed;
+          require
+            (Test.contains message "reopen the document")
+            "expected a request to reopen";
+          assert_eq ~expected:[ Wire.publish ~uri [] ] diagnostics);
       (* The client and the server no longer agree on the text. *)
       assert_eq ~expected:None (Workspace.find workspace ~uri));
   it "should bound the changes and edit work of one message" (fun () ->
@@ -134,7 +146,10 @@ let () =
       let exhausted run =
         raises ~expected:"a resource error"
           ~matches:(function
-            | Wire.Request_error (-32001, _) -> true | _ -> false)
+            | Sync.Rejected_update { error = Wire.Request_error (-32001, _); _ }
+              ->
+                true
+            | _ -> false)
           (fun () -> ignore (run ()))
       in
       let accepted changes =
@@ -366,11 +381,16 @@ let () =
       in
       match change_file sync disk base 2 [ reversed ] with
       | _ -> fail "a reversed range was applied"
-      | exception Sync.Rejected_update (Wire.Request_error (-32602, _), messages)
-        ->
-          assert_eq
-            ~expected:[ Json.string main ]
-            (List.map (fun message -> field (published message) "uri") messages);
+      | exception
+          Sync.Rejected_update
+            { uri; error = Wire.Request_error (-32602, _); diagnostics } ->
+          equal_string ~expected:base uri;
+          (match diagnostics with
+          | [ cleared; refreshed ] ->
+              assert_eq ~expected:(Wire.publish ~uri:base []) cleared;
+              assert_eq ~expected:(Json.string main)
+                (field (published refreshed) "uri")
+          | _ -> fail "expected to clear the import and refresh its dependent");
           assert_eq ~expected:None
             (Workspace.find (Sync.workspace sync) ~uri:base));
   it "should index long lines and reject positions inside a surrogate pair"
@@ -608,7 +628,9 @@ let () =
               ~expected:(diagnostics fresh_message)
               (diagnostics (List.hd messages));
             text := expected
-        | exception Wire.Request_error (-32602, _) when not accepted ->
+        | exception
+            Sync.Rejected_update { error = Wire.Request_error (-32602, _); _ }
+          when not accepted ->
             require
               (Workspace.find workspace ~uri = None)
               "a refused batch kept the document";

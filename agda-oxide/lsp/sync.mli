@@ -37,10 +37,11 @@ val did_change :
 (** Apply at most 4096 full-text or ranged changes, within 64 MiB of edit work,
     to a newer version. A file whose text changed is checked again with its
     dependents; an unchanged one republishes its last report. A rejected update
-    closes the document; when that also re-checks dependents, the error is
-    raised as [Rejected_update] with their diagnostics. *)
+    closes the document and raises [Rejected_update] with diagnostics to clear
+    the closed document and refresh its dependents. *)
 
-exception Rejected_update of exn * Json.t list
+exception
+  Rejected_update of { uri : string; error : exn; diagnostics : Json.t list }
 
 val did_change_watched_files :
   t -> files option @ local -> (string * Json.t) list -> Json.t list

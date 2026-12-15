@@ -26,8 +26,9 @@ checks and publishes the final snapshot once. Columns past the line end
 clamp to that end. Invalid lines, reversed ranges, and positions splitting a
 surrogate pair are rejected. Range work shares a per-notification budget.
 Stale versions are ignored. A rejected newer update invalidates the document's
-synchronized state: reopen it before requesting analysis. Closing clears
-diagnostics. Document versions use signed LSP integers.
+synchronized state. Reopen it before requesting analysis. Closing or invalidating
+a document clears its diagnostics and cached semantic token classes.
+Document versions use signed LSP integers.
 
 Range formatting returns complete formatter edits contained in the UTF-16
 selection. A nonempty selection reaching the end of the document can include

@@ -353,14 +353,18 @@ let change_snapshot workspace identifier document value =
       Workspace.close workspace document;
       raise error
 
-exception Rejected_update of exn * Json.t list
+exception
+  Rejected_update of { uri : string; error : exn; diagnostics : Json.t list }
 
-let close_file sync (files @ local) uri =
-  match (files, Document_imports.file_path uri) with
-  | Some files, Some path when Files.mem path sync.open_files ->
-      sync.open_files <- Files.remove path sync.open_files;
-      refresh_dependents sync files (Paths.singleton path) [@nontail]
-  | _ -> []
+let closed_diagnostics sync (files @ local) uri =
+  let dependents =
+    match (files, Document_imports.file_path uri) with
+    | Some files, Some path when Files.mem path sync.open_files ->
+        sync.open_files <- Files.remove path sync.open_files;
+        refresh_dependents sync files (Paths.singleton path) [@nontail]
+    | _ -> []
+  in
+  Wire.publish ~uri [] :: dependents
 
 (* Recheck a file only when its source changed, and then its dependents. *)
 let changed_diagnostics sync (files @ local) document ~changed =
@@ -387,14 +391,13 @@ let did_change sync (files @ local) value =
   | changed -> changed_diagnostics sync files document ~changed [@nontail]
   | exception error ->
       if Option.is_some (Workspace.find sync.workspace ~uri) then raise error;
-      let messages = close_file sync files uri in
-      if messages = [] then raise error;
-      raise (Rejected_update (error, messages))
+      let diagnostics = closed_diagnostics sync files uri in
+      raise (Rejected_update { uri; error; diagnostics })
 
 let did_close sync (files @ local) document =
   let uri = Workspace.uri document in
   Workspace.close sync.workspace document;
-  Wire.publish ~uri [] :: close_file sync files uri
+  closed_diagnostics sync files uri
 
 (* Local file URIs for the locations that navigation reports. *)
 let file_path = Document_imports.file_path

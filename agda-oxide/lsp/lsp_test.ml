@@ -195,14 +195,16 @@ let () =
       let session = Lsp.create ~workspace () in
       ignore (initialize session);
       ignore (open_document session ("-- 😀\n" ^ valid));
-      let message =
-        only
-          (change session 2 [ edit (0, 5) (0, 5) "x"; edit (0, 4) (0, 5) "" ])
+      let rejected =
+        change session 2 [ edit (0, 5) (0, 5) "x"; edit (0, 4) (0, 5) "" ]
       in
-      equal_string ~expected:"window/logMessage"
-        (match field message "method" with
-        | Json.String name -> name
-        | _ -> fail "expected a notification");
+      assert_eq ~show:render_messages
+        ~expected:
+          [
+            Wire.log "invalid UTF-16 edit position; reopen the document";
+            Wire.publish ~uri [];
+          ]
+        (messages rejected);
       assert_eq ~expected:None (Workspace.find workspace ~uri));
   it "should share one query graph between fmt, symbols, and check" (fun () ->
       let workspace = Workspace.create () in
@@ -348,18 +350,40 @@ let () =
       assert_eq ~expected:None (Json.member ignored "id");
       equal_int ~expected:2 (Workspace.version document);
       equal_string ~expected:goal (Source.bytes (Workspace.source document)));
-  it "should remove documents whose changes were rejected" (fun () ->
+  it
+    "should clear diagnostics and token classes when a rejected edit closes a \
+     document" (fun () ->
       let workspace = Workspace.create () in
       let session = Lsp.create ~workspace () in
       ignore (initialize session);
-      ignore (open_document session valid);
-      ignore
-        (change session 2
-           [ object_ [ ("text", Json.string ""); ("range", object_ []) ] ]);
+      let opened = field (only (open_document session goal)) "params" in
+      require
+        (field opened "diagnostics" <> Json.array [])
+        "expected diagnostics before the edit";
+      let tokens session =
+        result (call session "textDocument/semanticTokens/full" document_params)
+      in
+      ignore (tokens session);
+      let bad = [ edit (41, 0) (41, 0) "" ] in
+      assert_eq ~show:render_messages
+        ~expected:[ Wire.log "stale document version ignored" ]
+        (messages (change session 1 bad));
+      assert_eq ~show:render_messages
+        ~expected:
+          [
+            Wire.log "invalid UTF-16 edit position; reopen the document";
+            Wire.publish ~uri [];
+          ]
+        (messages (change session 2 bad));
       assert_eq ~expected:None (Workspace.find workspace ~uri);
       equal_int ~expected:(-32602)
         (error_code (call session "textDocument/formatting" format_params));
-      ignore (open_document session valid);
+      let unparsed = goal ^ "bad :\n" in
+      let fresh = Lsp.create () in
+      ignore (initialize fresh);
+      ignore (open_document fresh unparsed);
+      ignore (open_document session unparsed);
+      assert_eq ~show:Json.render ~expected:(tokens fresh) (tokens session);
       let close =
         only (notify session "textDocument/didClose" document_params)
       in
