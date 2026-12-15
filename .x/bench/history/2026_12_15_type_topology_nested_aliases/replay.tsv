@@ -1,0 +1,6 @@
+file	mode	exit	guard	wall_s	user_s	sys_s	peak_rss_bytes	definitions
+.x/fixtures/git/type_topology/source/gist/IntervalObject.lagda	reference	0		1.0400	0.1594	0.0147	42254336	200
+.x/fixtures/git/type_topology/source/gist/IntervalObject.lagda	cached	0		0.2607	0.1704	0.0100	42516480	200
+.x/fixtures/git/type_topology/source/gist/IntervalObject.lagda	native	0		0.2585	0.1492	0.0090	41959424	200
+.x/fixtures/git/type_topology/source/gist/IntervalObject.lagda	projection	0		0.2616	0.1429	0.0078	41582592	200
+.x/fixtures/git/type_topology/source/gist/IntervalObject.lagda	upstream	0		27.1040	21.4862	0.6665	271040512	-

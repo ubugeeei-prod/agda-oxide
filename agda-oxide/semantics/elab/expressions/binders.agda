@@ -59,6 +59,14 @@ nested : ∀ {A B C : Set} (p : Σ A (λ _ → Σ B (λ _ → C))) →
          p ≡ (fst p , (fst (snd p) , snd (snd p)))
 nested p = refl
 
+-- An alias names the scrutinee while the subpattern names its parts.
+module NamedParts (whole@(a , tail@(b , c)) : Σ ℕ (λ _ → Σ ℕ (λ _ → ℕ))) where
+  alias : tail ≡ snd whole
+  alias = refl
+
+  rebuild : whole ≡ (a , (b , c))
+  rebuild = refl
+
 -- Each let pattern can use the names bound by the preceding pattern.
 sum-three : Σ ℕ (λ _ → Σ ℕ (λ _ → ℕ)) → ℕ
 sum-three p = let a , rest = p

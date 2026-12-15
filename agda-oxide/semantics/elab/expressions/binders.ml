@@ -116,9 +116,14 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
       | _ ->
           Session.fail e token
             "a pattern binder needs the constructor of a record with eta")
-  | Session.P_literal (_, token)
-  | Session.P_absurd token
-  | Session.P_as (_, token, _) ->
+  | Session.P_as (name, token, inner) ->
+      variable token name binder term type_;
+      (* The alias already names this slot, including any instance it
+         supplies. The subpattern can still introduce its own fields. *)
+      visit
+        ~binder:{ binder with visibility = Term.Explicit }
+        ~charge ~irrelevant_error e ctx inner term type_ variable
+  | Session.P_literal (_, token) | Session.P_absurd token ->
       Session.fail e token "this is not a pattern for a binder"
   | Session.P_dot expr ->
       Session.fail e expr.first "this is not a pattern for a binder"

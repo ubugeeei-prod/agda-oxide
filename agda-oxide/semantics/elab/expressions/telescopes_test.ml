@@ -20,6 +20,65 @@ module M {A = X : Set} (x : X) where
 ok : M.get {A = ℕ} 3 ≡ 3
 ok = refl
 |});
+  it "should scope nested as-patterns over module parameters and bodies"
+    (fun () ->
+      let sigma = "open import Agda.Builtin.Sigma using (Σ; _,_; snd)\n" in
+      let source =
+        sigma
+        ^ {|
+Pair : Set
+Pair = Σ ℕ (λ _ → ℕ)
+Triple : Set
+Triple = Σ ℕ (λ _ → Pair)
+module Parts (whole@(a , tail@(b , c)) : Triple) (eq : tail ≡ snd whole) where
+  all : Triple
+  all = a , tail
+  middle : ℕ
+  middle = b
+  last : ℕ
+  last = c
+same : Parts.all (1 , (2 , 3)) refl ≡ (1 , (2 , 3))
+same = refl
+middle : Parts.middle (1 , (2 , 3)) refl ≡ 2
+middle = refl
+last : Parts.last (1 , (2 , 3)) refl ≡ 3
+last = refl
+|}
+      in
+      accepts source;
+      rejects
+        (source ^ "bad : Pair\nbad = Parts.tail (1 , (2 , 3)) refl\n")
+        "not in scope: Parts.tail";
+      rejects
+        (sigma
+       ^ {|
+module Duplicate ((a , tail@(tail , c)) : Σ ℕ (λ _ → Σ ℕ (λ _ → ℕ))) where
+  keep : ℕ
+  keep = a
+|}
+        )
+        "repeated pattern variable: tail";
+      accepts
+        (sigma
+       ^ {|
+Pair : Set
+Pair = Σ ℕ (λ _ → ℕ)
+module Shadow (tail@(a , tail@(b , c)) : Σ ℕ (λ _ → Pair)) where
+  keep : Pair
+  keep = tail
+same : Shadow.keep (1 , (2 , 3)) ≡ (2 , 3)
+same = refl
+|}
+        );
+      rejects
+        (sigma
+       ^ {|
+module Refutable ((a , whole@(suc n)) : Σ ℕ (λ _ → ℕ)) where
+  keep : ℕ
+  keep = a
+|}
+        )
+        "a pattern binder needs the constructor of a record with eta");
   let levels =
     {|
 open import Agda.Primitive using (Level; lzero; lsuc; _⊔_)
