@@ -38,6 +38,15 @@ jobs:
           submodules: true
           persist-credentials: false
       - run: jq -e '.schema == 1 and (.fixtures | length > 0)' .x/fixtures/manifest.json
+      - name: Compare checked-out fixture revisions with the manifest
+        shell: bash
+        run: |
+          export LC_ALL=C
+          jq -r '.fixtures[] | "\(.path) \(.revision)"' .x/fixtures/manifest.json | sort > "$RUNNER_TEMP/fixture_pins"
+          # Git sets sm_path inside each submodule's shell.
+          # shellcheck disable=SC2016
+          git submodule foreach --quiet 'printf "%s " "$sm_path" && git rev-parse --verify HEAD' |
+            sort | diff -u "$RUNNER_TEMP/fixture_pins" -
       - run: git submodule foreach 'git diff --exit-code HEAD'
 
   verification:
