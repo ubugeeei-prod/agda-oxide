@@ -131,7 +131,7 @@ module Hir = struct
             last.#start + last.#length - first.#start )
 
   let first_definition = Elab.first_definition
-  let core result = Elab.core result.session
+  let core result : Term.t = Elab.core result.session
   let rewriting_active result = Eval.rewriting_active (core result)
   let rewrites result id = Term.rewrite_rules_for (core result) id <> []
 
@@ -154,13 +154,13 @@ module Hir = struct
 
   let natural_constructors result =
     let core = core result in
-    if core.Term.nat_zero >= 0 && core.nat_suc >= 0 then
+    if core.nat_zero >= 0 && core.nat_suc >= 0 then
       Some (core.nat_zero, core.nat_suc)
     else None
 
   let boolean_constructors result =
     let core = core result in
-    if core.Term.bool_false >= 0 && core.bool_true >= 0 then
+    if core.bool_false >= 0 && core.bool_true >= 0 then
       Some (core.bool_false, core.bool_true)
     else None
 
@@ -168,15 +168,15 @@ module Hir = struct
     let core = core result in
     if id < 0 || id >= Term.meta_count core then None
     else
-      match core.Term.metas.(id).solution with
+      match core.metas.(id).solution with
       | None -> None
       | Some solution -> (
           match Eval.quote core 0 solution with
           | term -> Some term
           | exception Term.Resource_exhausted _ -> None)
 
-  let within_fuel core ~steps read =
-    let saved = core.Term.fuel in
+  let within_fuel (core : Term.t) ~steps read =
+    let saved = core.fuel in
     let depth = Term.depth core in
     core.fuel <- steps;
     Fun.protect
@@ -230,7 +230,7 @@ module Hir = struct
     let core = core result in
     if id < 0 || id >= Term.meta_count core then
       invalid_arg "Check.Hir.meta: invalid index";
-    let meta = core.Term.metas.(id) in
+    let meta = core.metas.(id) in
     (meta.origin, meta.frozen, meta.kept, meta.solution)
 end
 

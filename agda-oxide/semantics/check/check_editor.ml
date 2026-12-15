@@ -1,5 +1,6 @@
 module Imports = Check_cache
 module Request = Check_request
+module ImportSnapshot = Elab.Import_snapshot
 
 (* Checked import prefixes kept across editor rechecks. An entry is the
    structural checkpoint after a root's leading imports, found by the
@@ -9,7 +10,7 @@ module Request = Check_request
 type editor_entry = {
   key : string;
   inputs : Imports.import_input list;
-  checkpoint : Elab.Import_snapshot.serial;
+  checkpoint : ImportSnapshot.serial;
   sites : Resolutions.imported;
   entry_steps : int;
   entry_entries : int;
@@ -212,7 +213,7 @@ let record_prefix ?library cache ~session ~max_steps ?navigate ~path ~load ~key
     if !recording then
       match (!expected, !recorder) with
       | [ last ], Some recorder when String.equal observed last ->
-          (match Elab.Import_snapshot.capture_forked checked ~max_steps with
+          (match ImportSnapshot.capture_forked checked ~max_steps with
           | Some checkpoint ->
               let entry =
                 {
@@ -220,8 +221,8 @@ let record_prefix ?library cache ~session ~max_steps ?navigate ~path ~load ~key
                   inputs = List.rev !inputs;
                   checkpoint;
                   sites = Resolutions.imported recorder;
-                  entry_steps = Elab.Import_snapshot.serial_steps checkpoint;
-                  entry_entries = Elab.Import_snapshot.serial_entries checkpoint;
+                  entry_steps = ImportSnapshot.serial_steps checkpoint;
+                  entry_entries = ImportSnapshot.serial_entries checkpoint;
                   entry_bytes = !bytes;
                   used = 0;
                 }
@@ -293,8 +294,7 @@ let from_syntax_editor ?library cache ~max_steps ?navigate ~path ~load
                   record (rewind ()))
                 else
                   match
-                    Elab.Import_snapshot.restore_serial entry.checkpoint
-                      ~max_steps
+                    ImportSnapshot.restore_serial entry.checkpoint ~max_steps
                   with
                   | None -> fresh (rewind ())
                   | Some restored -> (

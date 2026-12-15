@@ -1,3 +1,5 @@
+module JsonRpc = Json_rpc
+
 let require, equal_string, equal_int, assert_eq, fail =
   Test.(require, equal_string, equal_int, assert_eq, fail)
 
@@ -63,10 +65,10 @@ let register it =
           let integer = Json.int in
           let frame body =
             let body = Json.render body in
-            Json_rpc.frame_header (String.length body) ^ body
+            JsonRpc.frame_header (String.length body) ^ body
           in
           let notify method_ fields =
-            frame (Json_rpc.notification ~method_ (json fields))
+            frame (JsonRpc.notification ~method_ (json fields))
           in
           let document ?version uri fields =
             ( "textDocument",
@@ -94,7 +96,7 @@ let register it =
           let point line =
             json [ ("line", integer line); ("character", integer 0) ]
           in
-          let raw body = Json_rpc.frame_header (String.length body) ^ body in
+          let raw body = JsonRpc.frame_header (String.length body) ^ body in
           let input =
             String.concat ""
               [
@@ -133,7 +135,7 @@ let register it =
             ch
           in
           let rec messages acc =
-            match Json_rpc.read_length next with
+            match JsonRpc.read_length next with
             | None -> List.rev acc
             | Some length -> (
                 let body =

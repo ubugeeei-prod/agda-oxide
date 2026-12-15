@@ -1,3 +1,5 @@
+module HirDump = Hir_dump
+
 let fail, failf = Test.(fail, failf)
 let assert_eq, invalid_argument = Test.(assert_eq, invalid_argument)
 let require = Test.require
@@ -34,9 +36,9 @@ let checked ?(path = "Demo.agda") text =
         diagnostic.message
 
 let rendered result =
-  match Hir_dump.render result with
+  match HirDump.render result with
   | Ok text -> text
-  | Error error -> fail (Hir_dump.error_message error)
+  | Error error -> fail (HirDump.error_message error)
 
 let register_names it =
   it
@@ -139,22 +141,22 @@ let register_limits it =
          definitions, case branches, and metavariable solutions. *)
       let nodes = 191 and depth = 13 in
       assert_eq ~expected:(Ok actual)
-        (Hir_dump.render ~max_bytes:bytes ~max_nodes:nodes ~max_depth:depth
+        (HirDump.render ~max_bytes:bytes ~max_nodes:nodes ~max_depth:depth
            result);
       List.iter
         (fun max_bytes ->
-          assert_eq ~expected:(Error Hir_dump.Output_limit)
-            (Hir_dump.render ~max_bytes result))
+          assert_eq ~expected:(Error HirDump.Output_limit)
+            (HirDump.render ~max_bytes result))
         [ 0; bytes - 1 ];
       List.iter
         (fun max_nodes ->
-          assert_eq ~expected:(Error Hir_dump.Node_limit)
-            (Hir_dump.render ~max_nodes result))
+          assert_eq ~expected:(Error HirDump.Node_limit)
+            (HirDump.render ~max_nodes result))
         [ 0; nodes - 1 ];
       List.iter
         (fun max_depth ->
-          assert_eq ~expected:(Error Hir_dump.Depth_limit)
-            (Hir_dump.render ~max_depth result))
+          assert_eq ~expected:(Error HirDump.Depth_limit)
+            (HirDump.render ~max_depth result))
         [ 0; depth - 1 ]);
   it "should name each exceeded limit in its message" (fun () ->
       assert_eq
@@ -164,8 +166,8 @@ let register_limits it =
             "HIR dump exceeded its node limit";
             "HIR dump exceeded its depth limit";
           ]
-        (List.map Hir_dump.error_message
-           [ Hir_dump.Output_limit; Node_limit; Depth_limit ]));
+        (List.map HirDump.error_message
+           [ HirDump.Output_limit; Node_limit; Depth_limit ]));
   it "should accept the exact node and depth limits of a single axiom"
     (fun () ->
       let result = checked "module Demo where\npostulate T : Set\n" in
@@ -173,24 +175,23 @@ let register_limits it =
          The level is at depth two. *)
       assert_eq
         ~expected:(Ok (rendered result))
-        (Hir_dump.render ~max_nodes:3 ~max_depth:2 result);
-      assert_eq ~expected:(Error Hir_dump.Node_limit)
-        (Hir_dump.render ~max_nodes:2 result);
-      assert_eq ~expected:(Error Hir_dump.Depth_limit)
-        (Hir_dump.render ~max_depth:1 result))
+        (HirDump.render ~max_nodes:3 ~max_depth:2 result);
+      assert_eq ~expected:(Error HirDump.Node_limit)
+        (HirDump.render ~max_nodes:2 result);
+      assert_eq ~expected:(Error HirDump.Depth_limit)
+        (HirDump.render ~max_depth:1 result))
 
 let register_overrides it =
   it "should reject invalid budget overrides" (fun () ->
       let result = checked "module Demo where\n" in
       invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_bytes:(-1) result));
+          ignore (HirDump.render ~max_bytes:(-1) result));
       invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_bytes:((1024 * 1024) + 1) result));
+          ignore (HirDump.render ~max_bytes:((1024 * 1024) + 1) result));
       invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_nodes:(-1) result));
+          ignore (HirDump.render ~max_nodes:(-1) result));
       invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_nodes:200_001 result));
+          ignore (HirDump.render ~max_nodes:200_001 result));
       invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_depth:(-1) result));
-      invalid_argument (fun () ->
-          ignore (Hir_dump.render ~max_depth:257 result)))
+          ignore (HirDump.render ~max_depth:(-1) result));
+      invalid_argument (fun () -> ignore (HirDump.render ~max_depth:257 result)))

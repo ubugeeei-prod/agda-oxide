@@ -1,6 +1,8 @@
+module OutputTest = Hir_output_test
+
 let describe, equal_string, equal_int = Test.(describe, equal_string, equal_int)
 let fail, require = Test.(fail, require)
-let sample, checked, rendered = Hir_output_test.(sample, checked, rendered)
+let sample, checked, rendered = OutputTest.(sample, checked, rendered)
 
 let () =
   describe "hir-dump" @@ fun it ->
@@ -20,7 +22,7 @@ let () =
         checked ~path:"/somewhere/else/Demo.agda" sample |> rendered
       in
       equal_string ~expected:first again);
-  Hir_output_test.register_names it;
+  OutputTest.register_names it;
   it
     "should group application arguments, binder domains, and projection \
      receivers" (fun () ->
@@ -249,7 +251,7 @@ opened = refl
       in
       Snap.check ~file:".snap/literal_values.snap"
         ~path:"agda-oxide/semantics/dump/.snap/literal_values.snap" actual);
-  Hir_output_test.register_limits it;
+  OutputTest.register_limits it;
   it "should print the omega universe of a checked axiom" (fun () ->
       let text =
         checked
@@ -465,7 +467,7 @@ q = quote N.x
       require
         (List.mem "  return name[\"Copies.N.x\" 0]" lines)
         "missing the copied name literal");
-  Hir_output_test.register_overrides it;
+  OutputTest.register_overrides it;
   it "should snapshot universe levels and solved level values" (fun () ->
       let text =
         checked ~path:"Sorts.agda"

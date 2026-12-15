@@ -1,6 +1,10 @@
 (* Load a source and its imports under one budget. Keep worker failures as
    values until the calling domain can publish them in input order. *)
 
+module Io = Cli_io
+module Request = Cli_request
+module AgdaLib = Agda_lib
+
 let ( let* ) = Result.bind
 let ( let+ ) result f = Result.map f result
 
@@ -37,8 +41,8 @@ type failure =
   | Internal of string
 
 let read_failure display = function
-  | Cli_io.Input_limit -> Source_limit display
-  | Cli_io.Io_error message -> Io_failure (display, message)
+  | Io.Input_limit -> Source_limit display
+  | Io.Io_error message -> Io_failure (display, message)
 
 let diagnostic_failure ?(recovered_output = "") display diagnostic =
   Diagnostic { display; diagnostic; recovered_output }
@@ -48,7 +52,7 @@ let resource_failure display message =
 
 let with_source ~read_source ~max_bytes budget path use =
   let display = if path = "-" then "<stdin>" else one_line path in
-  let input = if path = "-" then Cli_io.Stdin else Cli_io.File path in
+  let input = if path = "-" then Io.Stdin else Io.File path in
   let* source =
     read_source input ~limit:(min max_bytes budget.bytes)
     |> Result.map_error (read_failure display)
@@ -59,37 +63,34 @@ let with_source ~read_source ~max_bytes budget path use =
 (* The reads that checking a source performs: imported modules, and the
    directories and library files that decide which library owns a module. *)
 type files = {
-  canonical_directory : string -> (string option, Cli_io.read_error) result;
-  read_import :
-    string -> limit:int -> (Source.t option, Cli_io.read_error) result;
-  list_directory :
-    string -> (Agda_lib.directory option, Cli_io.read_error) result;
-  read_library : string -> limit:int -> (Source.t, Cli_io.read_error) result;
-  list_subdirectories : string -> (string list, Cli_io.read_error) result;
+  canonical_directory : string -> (string option, Io.read_error) result;
+  read_import : string -> limit:int -> (Source.t option, Io.read_error) result;
+  list_directory : string -> (AgdaLib.directory option, Io.read_error) result;
+  read_library : string -> limit:int -> (Source.t, Io.read_error) result;
+  list_subdirectories : string -> (string list, Io.read_error) result;
   use_libraries : bool;
 }
 
-(* Any read operation, whether it performs [Cli_io.read] on the calling domain
+(* Any read operation, whether it performs [Io.read] on the calling domain
    or calls a worker's portable reader directly. *)
 type read = {
-  read : 'a. 'a Cli_io.input -> limit:int -> ('a, Cli_io.read_error) result;
+  read : 'a. 'a Io.input -> limit:int -> ('a, Io.read_error) result;
 }
 
 let files_of_read ~use_libraries { read } =
   {
     canonical_directory =
-      (fun path -> read (Cli_io.Canonical_directory path) ~limit:0);
-    read_import = (fun path ~limit -> read (Cli_io.Import path) ~limit);
-    list_directory = (fun path -> read (Cli_io.Directory path) ~limit:0);
-    read_library = (fun path ~limit -> read (Cli_io.File path) ~limit);
-    list_subdirectories =
-      (fun path -> read (Cli_io.Subdirectories path) ~limit:0);
+      (fun path -> read (Io.Canonical_directory path) ~limit:0);
+    read_import = (fun path ~limit -> read (Io.Import path) ~limit);
+    list_directory = (fun path -> read (Io.Directory path) ~limit:0);
+    read_library = (fun path ~limit -> read (Io.File path) ~limit);
+    list_subdirectories = (fun path -> read (Io.Subdirectories path) ~limit:0);
     use_libraries;
   }
 
 let read_error_text = function
-  | Cli_io.Input_limit -> "the file is larger than 1 MiB"
-  | Cli_io.Io_error message -> message
+  | Io.Input_limit -> "the file is larger than 1 MiB"
+  | Io.Io_error message -> message
 
 let library_byte_limit = 1024 * 1024
 
@@ -99,9 +100,9 @@ let library_byte_limit = 1024 * 1024
    directories. *)
 type libraries = {
   files : files;
-  mutable owners : (string * (Agda_lib.owner option, string) result) list;
-  mutable parsed : (string * (Agda_lib.t, string) result) list;
-  mutable known : (string * (string * Agda_lib.t) list) list;
+  mutable owners : (string * (AgdaLib.owner option, string) result) list;
+  mutable parsed : (string * (AgdaLib.t, string) result) list;
+  mutable known : (string * (string * AgdaLib.t) list) list;
 }
 
 let libraries files = { files; owners = []; parsed = []; known = [] }
@@ -121,8 +122,8 @@ let library_owner libraries directory =
           libraries.files.list_directory path
           |> Result.map_error read_error_text
         in
-        Agda_lib.locate ~list directory
-        |> Result.map_error Agda_lib.locate_error_message)
+        AgdaLib.locate ~list directory
+        |> Result.map_error AgdaLib.locate_error_message)
   in
   libraries.owners <- owners;
   owner
@@ -136,8 +137,8 @@ let library_file libraries file =
               (Printf.sprintf "Failed to read library file %s.\nReason: %s" file
                  (read_error_text error))
         | Ok text ->
-            Agda_lib.parse (Source.bytes text)
-            |> Result.map_error (Agda_lib.error_message ~file))
+            AgdaLib.parse (Source.bytes text)
+            |> Result.map_error (AgdaLib.error_message ~file))
   in
   libraries.parsed <- files;
   parsed
@@ -158,7 +159,7 @@ let known_libraries libraries directory =
                 match
                   libraries.files.list_directory (Filename.concat root name)
                 with
-                | Ok (Some { Agda_lib.path; library_files = [ file ]; _ }) -> (
+                | Ok (Some { path; library_files = [ file ]; _ }) -> (
                     let file = Filename.concat path file in
                     match library_file libraries file with
                     | Ok library -> Some (file, library)
@@ -178,14 +179,14 @@ let library libraries ~module_name path : Check.library * string list =
     | Error message -> (Library_error ("[LibraryError] " ^ message), [])
     | Ok None -> (No_library, [])
     | Ok (Some owner) -> (
-        match Agda_lib.too_far_down owner ~module_name with
+        match AgdaLib.too_far_down owner ~module_name with
         | Some message -> (Library_error message, [])
         | None -> (
             match library_file libraries owner.file with
             | Error message -> (Library_error ("[LibraryError] " ^ message), [])
             | Ok parsed -> (
                 let directory = Filename.dirname owner.file in
-                let includes (file, (library : Agda_lib.t)) =
+                let includes (file, (library : AgdaLib.t)) =
                   List.map
                     (Filename.concat (Filename.dirname file))
                     library.includes
@@ -199,13 +200,13 @@ let library libraries ~module_name path : Check.library * string list =
                     (* The catalogue holds only the libraries beside this
                        one. Agda may find the others in its libraries
                        file, so they are left to [--include], as before. *)
-                    match Agda_lib.dependencies ~known parsed with
+                    match AgdaLib.dependencies ~known parsed with
                     | Ok (found, _missing) ->
                         ( Library { file = owner.file; flags = parsed.flags },
                           own @ List.concat_map includes found )
                     | Error error ->
-                        ( Library_error (Agda_lib.resolve_error_message error),
-                          [] )))))
+                        (Library_error (AgdaLib.resolve_error_message error), [])
+                    ))))
 
 (* Imported modules are files below the checked file's module root, an include
    directory of its library, or an explicit include directory. Their bytes
@@ -222,8 +223,8 @@ let loader ~libraries ~max_bytes ~includes budget path syntax =
         | Ok (Some text) ->
             budget.bytes <- budget.bytes - Source.length text;
             Check.Loaded (candidate, text, No_library)
-        | Error Cli_io.Input_limit -> Check.Refused (Import_limit candidate)
-        | Error (Cli_io.Io_error message) -> Check.Refused (Import_read message))
+        | Error Io.Input_limit -> Check.Refused (Import_limit candidate)
+        | Error (Io.Io_error message) -> Check.Refused (Import_read message))
   in
   fun name ->
     match resolve name with
@@ -439,9 +440,9 @@ let check_summary ~mode ~color budget display result =
     Printf.sprintf "checked %s (%d definitions)\n" display
       (Check.declarations result) )
 
-let check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
-    budget path =
-  with_source ~read_source:reader.Cli_io.read ~max_bytes budget path
+let check_file ~mode ~color ~cache ~(reader : Io.reader) ~use_libraries
+    ~max_bytes ~includes budget path =
+  with_source ~read_source:reader.read ~max_bytes budget path
     (fun ~display source ->
       let files = files_of_read ~use_libraries { read = reader.read } in
       let+ result =
@@ -453,13 +454,13 @@ let check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
 let byte_budget = 64 * 1024 * 1024
 
 let write_flushed stream text =
-  Cli_io.write stream text;
-  Cli_io.flush stream
+  Io.write stream text;
+  Io.flush stream
 
-let write_stdout = write_flushed Cli_io.Stdout
+let write_stdout = write_flushed Io.Stdout
 
 let write_checked (warnings, summary) =
-  if warnings <> "" then write_flushed Cli_io.Stderr warnings;
+  if warnings <> "" then write_flushed Io.Stderr warnings;
   write_stdout summary
 
 let publish_stdout text =
@@ -498,7 +499,7 @@ let format_failure ~mode ~color failure =
 
 let write_failure { status; out; err } =
   if out <> "" then write_stdout out;
-  if err <> "" then write_flushed Cli_io.Stderr err;
+  if err <> "" then write_flushed Io.Stderr err;
   status
 
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
@@ -516,13 +517,13 @@ let check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes ~max_steps
 
 (* Standard input is read on the calling domain, so only requests that name
    several files are checked on worker domains. *)
-let parallel_files ~jobs { Cli_request.first; rest } =
+let parallel_files ~jobs ({ first; rest } : Request.input_files) =
   if jobs > 1 && rest <> [] && first <> "-" && not (List.mem "-" rest) then
     Some (first :: rest)
   else None
 
 (* An import's checked image can first help its third use. *)
-let serial_cache ~safe ~rewriting ~eval_mode (files : Cli_request.input_files) =
+let serial_cache ~safe ~rewriting ~eval_mode (files : Request.input_files) =
   match files.rest with
   | [] | [ _ ] -> None
   | _ ->
@@ -545,13 +546,14 @@ let publish_checked results =
   | Error report -> write_failure report
 
 let process ~max_bytes budget run path =
-  with_source ~read_source:Cli_io.read ~max_bytes budget path
+  with_source ~read_source:Io.read ~max_bytes budget path
     (fun ~display source ->
       try run ~path ~display source
       with Lex.Resource_exhausted _ | Fmt.Resource_exhausted ->
         Error (Tooling_limit display))
 
-let process_inputs ~max_bytes budget run { Cli_request.first; rest } =
+let process_inputs ~max_bytes budget run ({ first; rest } : Request.input_files)
+    =
   let process = process ~max_bytes budget run in
   let* () = process first in
   process_files process rest

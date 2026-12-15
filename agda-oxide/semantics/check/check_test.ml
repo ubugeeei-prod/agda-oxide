@@ -1,3 +1,5 @@
+module WordSelect = Word_select
+
 let describe, require, equal_int, equal_string, fail =
   Test.(describe, require, equal_int, equal_string, fail)
 
@@ -118,7 +120,7 @@ b = refl
           require
             (native > 0
             = (mode = Term.Native
-              && Option.is_some (Word_select.compile ~if_false:0 ~if_true:1)))
+              && Option.is_some (WordSelect.compile ~if_false:0 ~if_true:1)))
             "unexpected native reduction count";
           Test.assert_eq
             ~expected:

@@ -1,3 +1,7 @@
+module Cli = Agx_cli.Cli
+module Io = Agx_cli.Cli_io
+module AgdaLib = Agda_lib
+
 let equal_int, equal_string, require = Test.(equal_int, equal_string, require)
 
 let register ~console it =
@@ -46,23 +50,19 @@ let register ~console it =
         :: (Filename.concat "include" "Own.agda", own)
         :: roots
       in
-      let read : type a.
-          a Agx_cli.Cli_io.input ->
-          limit:int ->
-          (a, Agx_cli.Cli_io.read_error) result =
+      let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Agx_cli.Cli_io.Stdin ->
-            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
-        | Agx_cli.Cli_io.File path -> (
+        | Io.Stdin -> Error (Io.Io_error "unexpected standard input")
+        | Io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
-        | Agx_cli.Cli_io.Import path ->
+            | None -> Error (Io.Io_error "missing in-memory file"))
+        | Io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
-        | Agx_cli.Cli_io.Directory _ -> Ok None
-        | Agx_cli.Cli_io.Subdirectories _ -> Ok []
+        | Io.Canonical_directory path -> Ok (Some path)
+        | Io.Directory _ -> Ok None
+        | Io.Subdirectories _ -> Ok []
       in
       List.iter
         (fun jobs ->
@@ -70,13 +70,11 @@ let register ~console it =
           let console =
             console (fun stream text ->
                 Buffer.add_string
-                  (match stream with
-                  | Agx_cli.Cli_io.Stdout -> out
-                  | Agx_cli.Cli_io.Stderr -> err)
+                  (match stream with Io.Stdout -> out | Io.Stderr -> err)
                   text)
           in
           let status =
-            Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
+            Cli.run ~reader:{ read } ~console
               (Array.of_list
                  ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
@@ -137,23 +135,19 @@ let register ~console it =
         List.init 4 (fun index -> root ("Pick" ^ string_of_int index))
       in
       let files = (Filename.concat "include" "Sealed.agda", sealed) :: roots in
-      let read : type a.
-          a Agx_cli.Cli_io.input ->
-          limit:int ->
-          (a, Agx_cli.Cli_io.read_error) result =
+      let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Agx_cli.Cli_io.Stdin ->
-            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
-        | Agx_cli.Cli_io.File path -> (
+        | Io.Stdin -> Error (Io.Io_error "unexpected standard input")
+        | Io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
-        | Agx_cli.Cli_io.Import path ->
+            | None -> Error (Io.Io_error "missing in-memory file"))
+        | Io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
-        | Agx_cli.Cli_io.Directory _ -> Ok None
-        | Agx_cli.Cli_io.Subdirectories _ -> Ok []
+        | Io.Canonical_directory path -> Ok (Some path)
+        | Io.Directory _ -> Ok None
+        | Io.Subdirectories _ -> Ok []
       in
       List.iter
         (fun jobs ->
@@ -161,13 +155,11 @@ let register ~console it =
           let console =
             console (fun stream text ->
                 Buffer.add_string
-                  (match stream with
-                  | Agx_cli.Cli_io.Stdout -> out
-                  | Agx_cli.Cli_io.Stderr -> err)
+                  (match stream with Io.Stdout -> out | Io.Stderr -> err)
                   text)
           in
           let status =
-            Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
+            Cli.run ~reader:{ read } ~console
               (Array.of_list
                  ([ "ag2o"; "check"; "--jobs"; jobs; "--include"; "include" ]
                  @ List.map fst roots))
@@ -247,28 +239,24 @@ test = refl
           ("/ws/bad", (Some "/ws", [ "bad.agda-lib" ]));
         ]
       in
-      let read : type a.
-          a Agx_cli.Cli_io.input ->
-          limit:int ->
-          (a, Agx_cli.Cli_io.read_error) result =
+      let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
        fun input ~limit:_ ->
         match input with
-        | Agx_cli.Cli_io.Stdin ->
-            Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
-        | Agx_cli.Cli_io.File path -> (
+        | Io.Stdin -> Error (Io.Io_error "unexpected standard input")
+        | Io.File path -> (
             match List.assoc_opt path files with
             | Some text -> Ok (Source.of_string text)
-            | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file"))
-        | Agx_cli.Cli_io.Import path ->
+            | None -> Error (Io.Io_error "missing in-memory file"))
+        | Io.Import path ->
             Ok (Option.map Source.of_string (List.assoc_opt path files))
-        | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
-        | Agx_cli.Cli_io.Directory path ->
+        | Io.Canonical_directory path -> Ok (Some path)
+        | Io.Directory path ->
             Ok
               (Option.map
                  (fun (parent, library_files) ->
-                   { Agda_lib.path; parent; library_files })
+                   { AgdaLib.path; parent; library_files })
                  (List.assoc_opt path directories))
-        | Agx_cli.Cli_io.Subdirectories path ->
+        | Io.Subdirectories path ->
             Ok
               (List.filter_map
                  (fun (directory, _) ->
@@ -282,13 +270,11 @@ test = refl
         let console =
           console (fun stream text ->
               Buffer.add_string
-                (match stream with
-                | Agx_cli.Cli_io.Stdout -> out
-                | Agx_cli.Cli_io.Stderr -> err)
+                (match stream with Io.Stdout -> out | Io.Stderr -> err)
                 text)
         in
         let status =
-          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
+          Cli.run ~reader:{ read } ~console
             (Array.of_list
                ([
                   "ag2o";
@@ -363,34 +349,30 @@ test = refl
             ("/c/b", (Some "/c", [ "b.agda-lib" ]));
           ]
         in
-        let read : type a.
-            a Agx_cli.Cli_io.input ->
-            limit:int ->
-            (a, Agx_cli.Cli_io.read_error) result =
+        let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result
+            =
          fun input ~limit:_ ->
           match input with
-          | Agx_cli.Cli_io.Stdin ->
-              Error (Agx_cli.Cli_io.Io_error "unexpected standard input")
-          | Agx_cli.Cli_io.File path -> (
+          | Io.Stdin -> Error (Io.Io_error "unexpected standard input")
+          | Io.File path -> (
               match List.assoc_opt path files with
               | Some text -> Ok (Source.of_string text)
-              | None -> Error (Agx_cli.Cli_io.Io_error "missing in-memory file")
-              )
-          | Agx_cli.Cli_io.Import path ->
+              | None -> Error (Io.Io_error "missing in-memory file"))
+          | Io.Import path ->
               Ok (Option.map Source.of_string (List.assoc_opt path files))
-          | Agx_cli.Cli_io.Canonical_directory path -> Ok (Some path)
-          | Agx_cli.Cli_io.Directory path ->
+          | Io.Canonical_directory path -> Ok (Some path)
+          | Io.Directory path ->
               Ok
                 (Option.map
                    (fun (parent, library_files) ->
-                     { Agda_lib.path; parent; library_files })
+                     { AgdaLib.path; parent; library_files })
                    (List.assoc_opt path directories))
-          | Agx_cli.Cli_io.Subdirectories _ -> Ok []
+          | Io.Subdirectories _ -> Ok []
         in
         let out = Buffer.create 128 in
         let console = console (fun _ text -> Buffer.add_string out text) in
         let status =
-          Agx_cli.Cli.run ~reader:{ Agx_cli.Cli_io.read } ~console
+          Cli.run ~reader:{ read } ~console
             [|
               "ag2o";
               "check";

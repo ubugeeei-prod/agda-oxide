@@ -1,10 +1,12 @@
-type error = Hir_output.error = Output_limit | Node_limit | Depth_limit
+module Output = Hir_output
 
-let error_message = Hir_output.error_message
-let add, visit, space = Hir_output.(add, visit, space)
-let int, bool, numbered = Hir_output.(int, bool, numbered)
-let def, con, meta = Hir_output.(def, con, meta)
-let binding, literal = Hir_output.(binding, literal)
+type error = Output.error = Output_limit | Node_limit | Depth_limit
+
+let error_message = Output.error_message
+let add, visit, space = Output.(add, visit, space)
+let int, bool, numbered = Output.(int, bool, numbered)
+let def, con, meta = Output.(def, con, meta)
+let binding, literal = Output.(binding, literal)
 
 (* Left operands of an application admit another application. Right operands
    admit projections and atoms. The receiver of a projection admits another
@@ -112,7 +114,8 @@ let rec value out depth (node : Term.value) =
       con out id;
       enclosed out "(" ")" (fun () ->
           separated out
-            (fun argument -> value out child argument.Term.operand_raw)
+            (fun (argument : Term.operand) ->
+              value out child argument.operand_raw)
             arguments)
   | VLam (binder, body) ->
       add out "λ ";
@@ -158,7 +161,8 @@ and closure out depth (body : Term.closure) =
       term out (depth + 1) Arrow body.body;
       enclosed out " | [" "]" (fun () ->
           separated out
-            (fun cell -> value out (depth + 1) cell.Term.operand_raw)
+            (fun (cell : Term.operand) ->
+              value out (depth + 1) cell.operand_raw)
             body.env))
 
 and eliminations out depth (spine : Term.spine) =
@@ -170,9 +174,7 @@ and eliminations out depth (spine : Term.spine) =
             (fun (elim : Term.elim) ->
               visit out depth;
               match elim with
-              | EApp argument ->
-                  let argument = argument.Term.operand_raw in
-                  value out (depth + 1) argument
+              | EApp argument -> value out (depth + 1) argument.operand_raw
               | EProj (index, id) -> projected out id index)
             spine)
 
@@ -202,7 +204,7 @@ let arm out (definition @ shared) ordinal =
       add out "[";
       attribute out "ordinal" int ordinal
 
-let rec tree out depth indent (node @ shared) =
+let rec tree (out : Output.output) depth indent (node @ shared) =
   visit out depth;
   line out indent;
   match (node : Term.tree) with
@@ -244,7 +246,7 @@ let rec tree out depth indent (node @ shared) =
       add out " : ";
       def out data;
       add out " {";
-      let _, datatype = Check.Hir.definition out.Hir_output.checked data in
+      let _, datatype = Check.Hir.definition out.checked data in
       for ordinal = 0 to Iarray.length branches - 1 do
         visit out (depth + 1);
         line out (indent + 1);
@@ -488,7 +490,7 @@ let declaration out id type_ (node @ shared) =
       primitive out implementation
 
 let byte_limit, node_limit, depth_limit =
-  Hir_output.(byte_limit, node_limit, depth_limit)
+  Output.(byte_limit, node_limit, depth_limit)
 
 let render ?(max_bytes = byte_limit) ?(max_nodes = node_limit)
     ?(max_depth = depth_limit) checked =
@@ -499,16 +501,14 @@ let render ?(max_bytes = byte_limit) ?(max_nodes = node_limit)
   try
     let count = Check.Hir.global_count checked in
     let definitions = count - Check.Hir.first_definition in
-    if definitions > max_nodes then raise_notrace (Hir_output.Limit Node_limit);
-    let out =
-      Hir_output.create checked count ~max_bytes ~max_nodes ~max_depth
-    in
+    if definitions > max_nodes then raise_notrace (Output.Limit Node_limit);
+    let out = Output.create checked count ~max_bytes ~max_nodes ~max_depth in
     add out "agx-ir hir v2\n";
     (match Check.Hir.module_name checked with
     | None -> add out "source"
     | Some (bytes, start, length) ->
         add out "module ";
-        Hir_output.name_slice out bytes ~start ~length);
+        Output.name_slice out bytes ~start ~length);
     add out " [";
     attribute out "bytes" int (Check.Hir.source_bytes checked);
     add out ", ";
@@ -542,4 +542,4 @@ let render ?(max_bytes = byte_limit) ?(max_nodes = node_limit)
       add out "\n"
     done;
     Ok (Build.contents out.text)
-  with Hir_output.Limit error -> Error error
+  with Output.Limit error -> Error error

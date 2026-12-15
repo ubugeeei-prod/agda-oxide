@@ -61,6 +61,9 @@ type command_kind =
 
 type input_files = { first : string; rest : string list }
 
+module NatJit = Nat_jit
+module RuntimeJit = Runtime_jit
+
 type command =
   | Check of {
       files : input_files;
@@ -73,7 +76,7 @@ type command =
   | Check_format of input_files
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
-  | Run of string * bool option * Runtime_jit.vector option
+  | Run of string * bool option * RuntimeJit.vector option
   | Run_naturals of string * int array * int
   | Build_object of { file : string; unary : bool; arena : int }
   | Build of { file : string; output : string; unary : bool; arena : int }
@@ -109,7 +112,7 @@ type settings = {
   mutable files : string list;
   mutable eval_mode : Term.eval_mode;
   mutable argument : bool option;
-  mutable vector : Runtime_jit.vector option;
+  mutable vector : RuntimeJit.vector option;
   mutable naturals : int array option;
   mutable unary : bool;
   mutable arena : int;
@@ -139,7 +142,7 @@ let default_settings () =
     vector = None;
     naturals = None;
     unary = false;
-    arena = Nat_jit.default_arena;
+    arena = NatJit.default_arena;
     check_format = false;
     max_search = 4096;
     jobs = None;
@@ -159,7 +162,7 @@ let nonnegative name set value =
   set value
 
 let vector_argument value =
-  match Runtime_jit.nonempty_vector_of_string value with
+  match RuntimeJit.nonempty_vector_of_string value with
   | Some xs -> xs
   | None -> raise (Arg.Bad "--vector expects comma-separated natural numbers")
 
@@ -200,7 +203,7 @@ let arena_option settings =
       (fun bytes ->
         if
           bytes < 16
-          || bytes > Nat_jit.maximum_arena
+          || bytes > NatJit.maximum_arena
           || bytes land (bytes - 1) <> 0
         then
           raise

@@ -1,4 +1,4 @@
-module Cli_io = Agx_cli.Cli_io
+module Io = Agx_cli.Cli_io
 
 (* The process root: every channel, file, directory, environment, process,
    and clock operation of the command line lives here. *)
@@ -35,7 +35,7 @@ let rec read_chunks channel limit build buffer =
     input channel buffer 0 (min (Bytes.length buffer) (remaining + 1))
   in
   if length = 0 then Ok (Source.of_string (Build.contents build))
-  else if length > remaining then Error Cli_io.Input_limit
+  else if length > remaining then Error Io.Input_limit
   else (
     Build.append_bytes_slice build buffer ~start:0 ~length;
     read_chunks channel limit build buffer)
@@ -53,7 +53,7 @@ let read_sized channel ~length ~limit =
     (* A file can change after the size was read. *)
     match In_channel.input_char channel with
     | None -> Ok (Source.of_string (publish_bytes bytes))
-    | Some _ when used = limit -> Error Cli_io.Input_limit
+    | Some _ when used = limit -> Error Io.Input_limit
     | Some byte ->
         let build = Build.create ~initial_capacity:(used + 1) ~limit in
         Build.append_bytes_slice build bytes ~start:0 ~length:used;
@@ -97,8 +97,10 @@ let read_import path ~limit =
         (fun () ->
           let stat = Unix.LargeFile.fstat fd in
           if stat.st_kind <> Unix.S_REG then
-            Error (Cli_io.Io_error (path ^ ": expected a regular import file"))
+            Error (Io.Io_error (path ^ ": expected a regular import file"))
           else Result.map Option.some (read_opened channel stat ~limit))
+
+module AgdaLib = Agda_lib
 
 (* A directory's library files, for finding the library that owns a module.
    As in Agda, a directory that cannot be listed for lack of permission ends
@@ -138,7 +140,7 @@ let list_directory path =
           Ok
             (Some
                {
-                 Agda_lib.path;
+                 AgdaLib.path;
                  parent =
                    (if String.equal parent path then None else Some parent);
                  library_files = List.sort String.compare library_files;
@@ -160,7 +162,7 @@ let list_subdirectories path =
         | exception Unix.Unix_error _ -> false
       in
       let rec entries count found =
-        if count >= Cli_io.subdirectory_limit then found
+        if count >= Io.subdirectory_limit then found
         else
           match Unix.readdir handle with
           | exception End_of_file -> found
@@ -174,38 +176,39 @@ let list_subdirectories path =
               ~finally:(fun () -> Unix.closedir handle)
               (fun () -> entries 0 [])))
 
-let read : type a. a Cli_io.input -> limit:int -> (a, Cli_io.read_error) result
-    =
+let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
  fun input ~limit ->
   try
     match input with
-    | Cli_io.Stdin -> read_channel stdin limit
-    | Cli_io.File path -> read_file path limit
-    | Cli_io.Import path -> read_import path ~limit
-    | Cli_io.Canonical_directory path -> (
+    | Io.Stdin -> read_channel stdin limit
+    | Io.File path -> read_file path limit
+    | Io.Import path -> read_import path ~limit
+    | Io.Canonical_directory path -> (
         match Unix.realpath path with
         | path -> Ok (Some path)
         | exception Unix.Unix_error ((Unix.ENOENT | Unix.ENOTDIR), _, _) ->
             Ok None)
-    | Cli_io.Directory path -> list_directory path
-    | Cli_io.Subdirectories path -> list_subdirectories path
+    | Io.Directory path -> list_directory path
+    | Io.Subdirectories path -> list_subdirectories path
   with
-  | Sys_error message -> Error (Cli_io.Io_error message)
+  | Sys_error message -> Error (Io.Io_error message)
   | Unix.Unix_error (error, _, path) ->
-      Error (Cli_io.Io_error (path ^ ": " ^ Unix.error_message error))
+      Error (Io.Io_error (path ^ ": " ^ Unix.error_message error))
 
 (* {1 The language server} *)
 
+module JsonRpc = Json_rpc
+
 let read_lsp_frame () =
-  match Json_rpc.read_length (fun () -> input_char stdin) with
+  match JsonRpc.read_length (fun () -> input_char stdin) with
   | None -> None
   | Some length -> (
       try Some (really_input_string stdin length)
       with End_of_file ->
-        raise (Json_rpc.Framing_error "truncated message body"))
+        raise (JsonRpc.Framing_error "truncated message body"))
 
 let write_lsp_frame body =
-  output_string stdout (Json_rpc.frame_header (String.length body));
+  output_string stdout (JsonRpc.frame_header (String.length body));
   output_string stdout body;
   Stdlib.flush stdout
 
@@ -223,10 +226,10 @@ let serve_lsp includes =
       includes;
       read =
         (fun path ~limit ->
-          read (Cli_io.Import path) ~limit
+          read (Io.Import path) ~limit
           |> Result.map_error (function
-               | Cli_io.Input_limit -> Check.Import_limit path
-               | Cli_io.Io_error message -> Check.Import_read message));
+               | Io.Input_limit -> Check.Import_limit path
+               | Io.Io_error message -> Check.Import_read message));
     }
   in
   Lsp.run (Lsp.create ~workspace ()) ~files ~next:read_lsp_frame
@@ -453,9 +456,11 @@ let generated_text_header path bytes =
              WebAssembly.Exports)"
           bytes
 
+module WasmEmit = Wasm_emit
+
 let generated_header path bytes =
   if Filename.check_suffix path ".wasm" then
-    Wasm_emit.has_cli_artifact_header bytes
+    WasmEmit.has_cli_artifact_header bytes
   else generated_text_header path bytes
 
 let generated_file buffer path =
@@ -493,7 +498,7 @@ let generated_files () =
       let rec collect remaining files =
         match Unix.readdir handle with
         | exception End_of_file -> Ok (List.sort compare files)
-        | _ when remaining = 0 -> Error Cli_io.Clean_limit
+        | _ when remaining = 0 -> Error Io.Clean_limit
         | name ->
             let files =
               match generated_file header name with
@@ -551,8 +556,8 @@ let git_index () =
           close_in_noerr channel;
           match (result, wait_for_child pid) with
           | Ok source, Unix.WEXITED 0 -> Ok (Source.bytes source)
-          | Error Cli_io.Input_limit, _ -> Error Cli_io.Clean_limit
-          | _ -> Error (Cli_io.Clean_io "could not read the Git index")))
+          | Error Io.Input_limit, _ -> Error Io.Clean_limit
+          | _ -> Error (Io.Clean_io "could not read the Git index")))
 
 let removable_files files =
   if files = [] then Ok []
@@ -600,17 +605,19 @@ let clean ~dry_run =
     |> Result.map
          (if dry_run then List.map fst else List.filter_map remove_generated)
   with
-  | Sys_error message -> Error (Cli_io.Clean_io message)
+  | Sys_error message -> Error (Io.Clean_io message)
   | Unix.Unix_error (error, operation, path) ->
       Error
-        (Cli_io.Clean_io
+        (Io.Clean_io
            (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error)))
 
 (* {1 The console and the runtime} *)
 
-let channel = function Cli_io.Stdout -> stdout | Cli_io.Stderr -> stderr
+module Cli = Agx_cli.Cli
 
-let console : Cli_io.console =
+let channel = function Io.Stdout -> stdout | Io.Stderr -> stderr
+
+let console : Io.console =
   {
     write = (fun stream text -> output_string (channel stream) text);
     flush = (fun stream -> Stdlib.flush (channel stream));
@@ -634,18 +641,18 @@ let () =
     | Some _ as parameters -> parameters
     | None -> Sys.getenv_opt "CAMLRUNPARAM"
   in
-  match Agx_cli.Cli.batch_space_overhead Sys.argv ~runtime_parameters with
+  match Cli.batch_space_overhead Sys.argv ~runtime_parameters with
   | Some space_overhead ->
       Gc.set { (Gc.get ()) with space_overhead };
       (* At the end of each major cycle: decision 0506. *)
-      let watch = Agx_cli.Cli.space_overhead_watch () in
+      let watch = Cli.space_overhead_watch () in
       ignore
         (Gc.create_alarm (fun () ->
-             Agx_cli.Cli.lowered_space_overhead watch
+             Cli.lowered_space_overhead watch
                ~heap_words:(Gc.quick_stat ()).heap_words
              |> Option.iter (fun space_overhead ->
                     Gc.set { (Gc.get ()) with space_overhead }))
           : Gc.alarm)
   | None -> ()
 
-let main () = exit (Agx_cli.Cli.run ~reader:{ read } ~console Sys.argv)
+let main () = exit (Cli.run ~reader:{ read } ~console Sys.argv)

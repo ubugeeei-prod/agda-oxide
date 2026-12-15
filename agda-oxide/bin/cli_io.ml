@@ -1,9 +1,11 @@
+module AgdaLib = Agda_lib
+
 type _ input =
   | Stdin : Source.t input
   | File : string -> Source.t input
   | Import : string -> Source.t option input
   | Canonical_directory : string -> string option input
-  | Directory : string -> Agda_lib.directory option input
+  | Directory : string -> AgdaLib.directory option input
   | Subdirectories : string -> string list input
 
 let subdirectory_limit = 256

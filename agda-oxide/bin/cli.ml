@@ -1,14 +1,18 @@
+module CliCheck = Cli_check
+module Io = Cli_io
+module Request = Cli_request
+
 let ( let* ) = Result.bind
 let ( let+ ) result f = Result.map f result
 
 let one_line, diagnostic_failure, resource_failure =
-  Cli_check.(one_line, diagnostic_failure, resource_failure)
+  CliCheck.(one_line, diagnostic_failure, resource_failure)
 
 let write_stdout, publish_stdout, write_failure, format_failure =
-  Cli_check.(write_stdout, publish_stdout, write_failure, format_failure)
+  CliCheck.(write_stdout, publish_stdout, write_failure, format_failure)
 
 let usage, clean_usage, build_usage, dump_usage, object_usage =
-  Cli_request.(usage, clean_usage, build_usage, dump_usage, object_usage)
+  Request.(usage, clean_usage, build_usage, dump_usage, object_usage)
 
 let native_entry checked path =
   let module_name = Check.module_name ~path (Check.syntax checked) in
@@ -26,20 +30,23 @@ let with_native_entry ~path ~display ~check source use =
     match native_entry checked path with
     | Some entry -> Ok entry
     | None ->
-        Error
-          (Cli_check.Native_rejection (display, "expected a top-level main"))
+        Error (CliCheck.Native_rejection (display, "expected a top-level main"))
   in
   use checked ~entry
   |> Result.map_error (function
        | Scalar.Limit reason -> resource_failure display reason
        | Scalar.Unsupported_entry reason ->
-           Cli_check.Native_rejection (display, "cannot lower main: " ^ reason)
-       | Scalar.Backend_error reason -> Cli_check.Internal reason)
+           CliCheck.Native_rejection (display, "cannot lower main: " ^ reason)
+       | Scalar.Backend_error reason -> CliCheck.Internal reason)
+
+module RuntimeJit = Runtime_jit
 
 let native_value_text = function
-  | Runtime_jit.Bool true -> "true\n"
-  | Runtime_jit.Bool false -> "false\n"
-  | Runtime_jit.Nat value -> string_of_int value ^ "\n"
+  | RuntimeJit.Bool true -> "true\n"
+  | RuntimeJit.Bool false -> "false\n"
+  | RuntimeJit.Nat value -> string_of_int value ^ "\n"
+
+module LosslessDump = Lossless_dump
 
 (* A rejected parse still dumps its tokens, unless parsing ran out of
    resources. *)
@@ -47,32 +54,37 @@ let dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source =
   let tokens = Lex.scan_literate ~path ~max_bytes source in
   try
     match Check.parse tokens with
-    | Ok parsed -> Ok (Lossless_dump.render ~max_bytes:max_dump_bytes parsed)
+    | Ok parsed -> Ok (LosslessDump.render ~max_bytes:max_dump_bytes parsed)
     | Error failure ->
         let recovered_output =
           if failure.kind = Check.Resource then ""
-          else Lossless_dump.render_tokens ~max_bytes:max_dump_bytes tokens
+          else LosslessDump.render_tokens ~max_bytes:max_dump_bytes tokens
         in
         Error (diagnostic_failure ~recovered_output display failure)
-  with Lossless_dump.Resource_exhausted _ ->
+  with LosslessDump.Resource_exhausted _ ->
     Error (resource_failure display "lossless dump budget exhausted")
 
+module HirDump = Hir_dump
+module ClifDump = Clif_dump
+module NatJit = Nat_jit
+module NatErased = Nat_erased
+
 let dump_ir ~path ~display ~max_bytes ~check
-    { Cli_request.stage; unary; arena; max_dump_bytes } source =
+    ({ stage; unary; arena; max_dump_bytes } : Request.dump_request) source =
   let dump_resource message = Error (resource_failure display message) in
   match stage with
   | Lossless -> dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source
   | Hir -> (
       let* checked = check source in
-      match Hir_dump.render ~max_bytes:max_dump_bytes checked with
+      match HirDump.render ~max_bytes:max_dump_bytes checked with
       | Ok text -> Ok text
-      | Error error -> dump_resource (Hir_dump.error_message error))
+      | Error error -> dump_resource (HirDump.error_message error))
   | Clif ->
       with_native_entry ~path ~display ~check source
         (if unary then
-           Nat_jit.dump ~front_end:Nat_erased.front_end ~arena
+           NatJit.dump ~front_end:NatErased.front_end ~arena
              ~max_bytes:max_dump_bytes
-         else Clif_dump.render ~max_bytes:max_dump_bytes)
+         else ClifDump.render ~max_bytes:max_dump_bytes)
 
 (* Proof search steps and solved goals are shared by every file of one
    request. *)
@@ -81,7 +93,7 @@ type search_budget = { mutable search : int; mutable goals : int }
 let prove_source ~files ~max_bytes ~includes budget search ~path ~display source
     =
   let+ result =
-    Cli_check.with_parsed_source ~files ~max_bytes ~includes budget ~path
+    CliCheck.with_parsed_source ~files ~max_bytes ~includes budget ~path
       ~display source (fun ~library ~load syntax ->
         Prove.from_syntax ~library ~max_steps:budget.steps ~path ~load
           ~max_search:search.search ~max_goals:search.goals syntax)
@@ -135,14 +147,14 @@ let lint_source ~mode ~color ~display ~source tokens =
   let result = Lint.inspect tokens in
   List.iter
     (fun diagnostic ->
-      Cli_io.write Cli_io.Stderr
+      Io.write Io.Stderr
         (Diag.render ~color mode (lint_diagnosis ~display ~source diagnostic)))
     result.diagnostics;
   if result.omitted <> 0 then (
-    Cli_io.write Cli_io.Stderr
+    Io.write Io.Stderr
       (Printf.sprintf "%s: %d more diagnostics omitted\n" display result.omitted);
-    Cli_io.flush Cli_io.Stderr);
-  if Lint.clean result then Ok () else Error Cli_check.Lint_findings
+    Io.flush Io.Stderr);
+  if Lint.clean result then Ok () else Error CliCheck.Lint_findings
 
 let natural_lines outputs =
   let buffer = Buffer.create (8 * Array.length outputs) in
@@ -162,11 +174,11 @@ let natural_lines outputs =
 
 let run_main ~argument ~vector checked ~entry =
   match argument with
-  | None -> Runtime_jit.run checked ~entry
+  | None -> RuntimeJit.run checked ~entry
   | Some input ->
       Result.map
-        (fun plan -> Runtime_jit.interpret plan input)
-        (Runtime_jit.specialize ?vector checked ~entry ~argument:(Some input))
+        (fun plan -> RuntimeJit.interpret plan input)
+        (RuntimeJit.specialize ?vector checked ~entry ~argument:(Some input))
 
 let boolean_lines outputs =
   String.concat ""
@@ -174,14 +186,14 @@ let boolean_lines outputs =
        (Array.map (fun b -> if b = 0 then "false\n" else "true\n") outputs))
 
 let run_naturals inputs arena checked ~entry =
-  let* kind = Nat_jit.kind checked ~entry in
+  let* kind = NatJit.kind checked ~entry in
   let* program =
-    Nat_jit.prepare ~front_end:Nat_erased.front_end ~arena checked ~entry
+    NatJit.prepare ~front_end:NatErased.front_end ~arena checked ~entry
   in
-  let+ outputs = Nat_jit.batch program inputs in
+  let+ outputs = NatJit.batch program inputs in
   match kind with
-  | Nat_jit.Natural -> natural_lines outputs
-  | Nat_jit.Boolean -> boolean_lines outputs
+  | NatJit.Natural -> natural_lines outputs
+  | NatJit.Boolean -> boolean_lines outputs
 
 let object_byte_limit = 1024 * 1024
 
@@ -198,15 +210,15 @@ let declaration_path output =
 let host_object ~unary ~arena checked ~entry =
   let max_bytes = object_byte_limit in
   if unary then
-    let* kind = Nat_jit.kind checked ~entry in
+    let* kind = NatJit.kind checked ~entry in
     let+ object_ =
-      Nat_jit.object_file ~front_end:Nat_erased.front_end ~arena ~max_bytes
+      NatJit.object_file ~front_end:NatErased.front_end ~arena ~max_bytes
         checked ~entry
     in
     let result_kind =
       match kind with
-      | Nat_jit.Natural -> Lower.Nat_function
-      | Nat_jit.Boolean -> Lower.Bool_function
+      | NatJit.Natural -> Lower.Nat_function
+      | NatJit.Boolean -> Lower.Bool_function
     in
     { Lower.bytes = object_.bytes; result_kind; arena = object_.arena }
   else
@@ -214,7 +226,7 @@ let host_object ~unary ~arena checked ~entry =
     Lower.object_file ~max_bytes program
 
 let styled = function
-  | Cli_request.Auto -> Cli_io.stderr_is_terminal ()
+  | Request.Auto -> Io.stderr_is_terminal ()
   | Always -> true
   | Never -> false
 
@@ -231,14 +243,17 @@ let format_source ~path ~max_bytes ~check ~display source =
   let* tokens = scan_lexically ~path ~max_bytes ~display source in
   if check then
     if Fmt.plan tokens = [] then Ok ()
-    else Error (Cli_check.Needs_formatting display)
+    else Error (CliCheck.Needs_formatting display)
   else (
-    Cli_io.write Cli_io.Stdout (Fmt.render tokens);
+    Io.write Io.Stdout (Fmt.render tokens);
     Ok ())
+
+module JsEmit = Js_emit
+module WasmEmit = Wasm_emit
 
 let wasm_artifacts ~module_name ~output ~reject program =
   let lifted = Erase.lift program in
-  let names = Js_emit.export_names lifted in
+  let names = JsEmit.export_names lifted in
   let exports =
     List.filter_map
       (fun (export : Erase.export) ->
@@ -247,7 +262,7 @@ let wasm_artifacts ~module_name ~output ~reject program =
       (Erase.exports lifted)
   in
   let+ emitted =
-    Wasm_emit.emit ~mark_cli_artifact:true ~exports lifted
+    WasmEmit.emit ~mark_cli_artifact:true ~exports lifted
     |> Result.map_error reject
   in
   let trusted =
@@ -259,7 +274,7 @@ let wasm_artifacts ~module_name ~output ~reject program =
   [
     (output, emitted.bytes);
     ( stem ^ ".mjs",
-      trusted ^ Js_emit.generated_header ~module_name ^ emitted.glue );
+      trusted ^ JsEmit.generated_header ~module_name ^ emitted.glue );
     ( stem ^ ".d.mts",
       "// Generated by ag2o. Do not edit.\n\
        export declare function imports(exports: () => WebAssembly.Exports): \
@@ -275,7 +290,7 @@ let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
     imports := (module_name, path, text) :: !imports
   in
   let* checked =
-    Cli_check.check_source ~observe ~files ~max_bytes ~includes budget ~path
+    CliCheck.check_source ~observe ~files ~max_bytes ~includes budget ~path
       ~display source
   in
   let module_name = Check.module_name ~path (Check.syntax checked) in
@@ -283,7 +298,7 @@ let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
     if wasm then ("WASM", "WebAssembly") else ("JS", "JavaScript")
   in
   let reject message =
-    Cli_check.Native_rejection
+    CliCheck.Native_rejection
       (display, "cannot compile to " ^ language ^ ": " ^ message)
   in
   let* foreign =
@@ -306,7 +321,7 @@ let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
   in
   if wasm then wasm_artifacts ~module_name ~output ~reject program
   else
-    let emitted = Js_emit.emit ~module_name (Erase.lift program) in
+    let emitted = JsEmit.emit ~module_name (Erase.lift program) in
     Ok
       [
         (output, emitted.javascript);
@@ -314,28 +329,31 @@ let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
       ]
 
 let execute ~reader
-    {
-      Cli_request.command;
-      max_bytes;
-      max_steps;
-      includes;
-      use_libraries;
-      diagnostic_mode;
-      color;
-    } =
+    ({
+       command;
+       max_bytes;
+       max_steps;
+       includes;
+       use_libraries;
+       diagnostic_mode;
+       color;
+     } :
+      Request.request) =
   let color = styled color in
-  let budget = { Cli_check.steps = max_steps; bytes = Cli_check.byte_budget } in
-  let reads = Cli_check.files_of_read ~use_libraries { read = Cli_io.read } in
+  let budget : CliCheck.budget =
+    { steps = max_steps; bytes = CliCheck.byte_budget }
+  in
+  let reads = CliCheck.files_of_read ~use_libraries { read = Io.read } in
   let check ~path ~display =
-    Cli_check.check_source ~files:reads ~max_bytes ~includes budget ~path
+    CliCheck.check_source ~files:reads ~max_bytes ~includes budget ~path
       ~display
   in
-  let process = Cli_check.process ~max_bytes budget in
-  let process_inputs = Cli_check.process_inputs ~max_bytes budget in
+  let process = CliCheck.process ~max_bytes budget in
+  let process_inputs = CliCheck.process_inputs ~max_bytes budget in
   let format ~check ~path ~display source =
     format_source ~path ~max_bytes ~check ~display source
   in
-  let finish = Cli_check.finish ~mode:diagnostic_mode ~color in
+  let finish = CliCheck.finish ~mode:diagnostic_mode ~color in
   let process_native ~produce ~publish file =
     process
       (fun ~path ~display source ->
@@ -349,7 +367,7 @@ let execute ~reader
   in
   match command with
   | Check { files; jobs; safe; rewriting; eval_mode } ->
-      Cli_check.run ~reader ~reads ~use_libraries ~mode:diagnostic_mode ~color
+      CliCheck.run ~reader ~reads ~use_libraries ~mode:diagnostic_mode ~color
         ~jobs ~max_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode budget
         files
   | Format file -> process (format ~check:false) file |> finish
@@ -385,9 +403,9 @@ let execute ~reader
       process_native
         ~produce:(host_object ~unary ~arena)
         ~publish:(fun object_file ->
-          Cli_io.link ~output object_file
+          Io.link ~output object_file
           |> Result.map_error (fun message ->
-                 Cli_check.Io_failure (one_line output, message)))
+                 CliCheck.Io_failure (one_line output, message)))
         file
   | Build_web { file; output; roots; wasm } ->
       process
@@ -396,9 +414,9 @@ let execute ~reader
             compile_web ~wasm ~roots ~output ~files:reads ~max_bytes ~includes
               budget ~path ~display source
           in
-          Cli_io.write_files artifacts
+          Io.write_files artifacts
           |> Result.map_error (fun message ->
-                 Cli_check.Io_failure (one_line output, message)))
+                 CliCheck.Io_failure (one_line output, message)))
         file
       |> finish
   | Dump (request, file) ->
@@ -413,15 +431,15 @@ let execute ~reader
       |> finish
 
 let clean ~dry_run =
-  match Cli_io.clean ~dry_run with
+  match Io.clean ~dry_run with
   | Ok files ->
       List.iter (fun path -> write_stdout (one_line path ^ "\n")) files;
       0
   | Error error ->
       let failure =
         match error with
-        | Cli_io.Clean_limit -> Cli_check.Tooling_limit "clean"
-        | Cli_io.Clean_io message -> Cli_check.Io_failure ("clean", message)
+        | Io.Clean_limit -> CliCheck.Tooling_limit "clean"
+        | Io.Clean_io message -> CliCheck.Io_failure ("clean", message)
       in
       write_failure (format_failure ~mode:Diag.Rich ~color:false failure)
 
@@ -437,8 +455,8 @@ let main ~reader arguments =
   in
   (* Native and dump output is binary; source tools write text. *)
   let execute_mode ~binary mode ~words =
-    if binary then Cli_io.use_binary_streams ();
-    Cli_request.parse_request mode (after words) |> execute ~reader
+    if binary then Io.use_binary_streams ();
+    Request.parse_request mode (after words) |> execute ~reader
   in
   match Array.to_list arguments with
   | [ _; "--help" ] | [ _; "-h" ] -> print_line usage
@@ -457,9 +475,9 @@ let main ~reader arguments =
   | _ :: "dump" :: "clif" :: _ ->
       execute_mode ~binary:true (Dumping Clif) ~words:2
   | _ :: "lsp" :: _ ->
-      let includes = Cli_request.parse_lsp_includes (after 1) in
-      Cli_io.use_binary_streams ();
-      Cli_io.serve_lsp includes
+      let includes = Request.parse_lsp_includes (after 1) in
+      Io.use_binary_streams ();
+      Io.serve_lsp includes
   | _ :: "check" :: _ -> execute_mode ~binary:false Checking ~words:1
   | _ :: "fmt" :: _ -> execute_mode ~binary:false Formatting ~words:1
   | _ :: "lint" :: _ -> execute_mode ~binary:false Linting ~words:1
@@ -509,20 +527,20 @@ let lowered_space_overhead watch ~heap_words =
     Some large_heap_space_overhead)
 
 let run ~reader ~console arguments =
-  Cli_io.handle ~reader ~console (fun () ->
+  Io.handle ~reader ~console (fun () ->
       let result =
         match main ~reader arguments with
         | status -> Ok status
         | exception Arg.Help message ->
-            Cli_io.write Cli_io.Stdout message;
+            Io.write Io.Stdout message;
             Ok 0
-        | exception Arg.Bad message -> Error (Cli_check.Usage message)
+        | exception Arg.Bad message -> Error (CliCheck.Usage message)
         | exception Sys_error message ->
-            Error (Cli_check.Io_failure ("ag2o", message))
+            Error (CliCheck.Io_failure ("ag2o", message))
         | exception Json_rpc.Framing_error message ->
-            Error (Cli_check.Protocol message)
+            Error (CliCheck.Protocol message)
         | exception error ->
-            Error (Cli_check.Internal (Printexc.to_string error))
+            Error (CliCheck.Internal (Printexc.to_string error))
       in
       match result with
       | Ok status -> status

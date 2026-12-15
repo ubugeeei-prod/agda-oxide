@@ -1,4 +1,5 @@
 module Request = Check_request
+module ImportSnapshot = Elab.Import_snapshot
 
 type import_input = {
   name : string;
@@ -19,7 +20,7 @@ type 'snapshot publication =
 
 type flight = {
   demand : bool Atomic.t;
-  publication : Elab.Import_snapshot.t publication Atomic.t;
+  publication : ImportSnapshot.t publication Atomic.t;
   ready : Semaphore.Counting.t;
 }
 
@@ -193,15 +194,15 @@ let check_cached ?library cache ~max_steps ~path ~load ~speculate syntax =
               (fun () ->
                 record_import ?library ~session ~max_steps ~path ~load ~name
                   ~demand:(fun () -> Atomic.get flight.demand)
-                  ~capture:Elab.Import_snapshot.capture
-                  ~publish:(publish flight) syntax)
+                  ~capture:ImportSnapshot.capture ~publish:(publish flight)
+                  syntax)
         | Follow flight -> (
             match await flight with
             | Unrequested -> run ()
             | Finished (Some prefix) ->
                 reuse_import ?library ~session ~max_steps ~path ~load ~speculate
-                  ~fits:Elab.Import_snapshot.fits
-                  ~restore:Elab.Import_snapshot.restore syntax prefix
+                  ~fits:ImportSnapshot.fits ~restore:ImportSnapshot.restore
+                  syntax prefix
             | Finished None | Pending -> fresh ())
       in
       run ()
@@ -210,9 +211,7 @@ let from_syntax_cached ?library cache ~max_steps ~path ~load ~speculate syntax =
   Request.guard (fun () ->
       check_cached ?library cache ~max_steps ~path ~load ~speculate syntax)
 
-type serial_entry =
-  | Seen
-  | Saved of Elab.Import_snapshot.serial import_prefix option
+type serial_entry = Seen | Saved of ImportSnapshot.serial import_prefix option
 
 type serial_import_cache = {
   eval_mode : Term.eval_mode;
@@ -252,14 +251,14 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
           match List.assoc_opt name cache.entries with
           | Some (Saved (Some prefix)) ->
               reuse_import ?library ~session ~max_steps ~path ~load ~speculate
-                ~fits:Elab.Import_snapshot.serial_fits
-                ~restore:Elab.Import_snapshot.restore_serial syntax prefix
+                ~fits:ImportSnapshot.serial_fits
+                ~restore:ImportSnapshot.restore_serial syntax prefix
           | Some Seen ->
               let publish = function
                 | Finished prefix ->
                     Option.iter
                       (fun saved ->
-                        if Elab.Import_snapshot.is_large saved.snapshot then
+                        if ImportSnapshot.is_large saved.snapshot then
                           cache.has_large <- true)
                       prefix;
                     cache.entries <-
@@ -270,7 +269,7 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
               record_import ?library ~session ~max_steps ~path ~load ~name
                 ~demand:(fun () -> true)
                 ~capture:
-                  (Elab.Import_snapshot.capture_serial
+                  (ImportSnapshot.capture_serial
                      ~allow_large:(not cache.has_large))
                 ~publish syntax
           | None ->

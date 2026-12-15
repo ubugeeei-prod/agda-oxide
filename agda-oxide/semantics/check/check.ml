@@ -1,17 +1,18 @@
 include Check_request
+module Imports = Check_cache
+module Editor = Check_editor
 
-type import_cache = Check_cache.import_cache
-type serial_import_cache = Check_cache.serial_import_cache
+type import_cache = Imports.import_cache
+type serial_import_cache = Imports.serial_import_cache
 
-let import_cache, from_syntax_cached =
-  Check_cache.(import_cache, from_syntax_cached)
+let import_cache, from_syntax_cached = Imports.(import_cache, from_syntax_cached)
 
 let serial_import_cache, from_syntax_serial =
-  Check_cache.(serial_import_cache, from_syntax_serial)
+  Imports.(serial_import_cache, from_syntax_serial)
 
-type editor_imports = Check_editor.editor_imports
+type editor_imports = Editor.editor_imports
 
-type editor_limits = Check_editor.editor_limits = {
+type editor_limits = Editor.editor_limits = {
   max_prefixes : int;
   max_steps : int;
   max_entries : int;
@@ -19,7 +20,7 @@ type editor_limits = Check_editor.editor_limits = {
   max_inputs : int;
 }
 
-type editor_statistics = Check_editor.editor_statistics = {
+type editor_statistics = Editor.editor_statistics = {
   prefixes : int;
   retained_steps : int;
   retained_entries : int;
@@ -33,7 +34,7 @@ type editor_statistics = Check_editor.editor_statistics = {
 
 let default_editor_limits, editor_imports, editor_statistics, from_syntax_editor
     =
-  Check_editor.
+  Editor.
     ( default_editor_limits,
       editor_imports,
       editor_statistics,

@@ -1,34 +1,33 @@
+module Io = Agx_cli.Cli_io
+
 let describe, equal_string = Test.(describe, equal_string)
 
 let () =
   describe "CLI effect handler" @@ fun it ->
   it "should raise a backend error at the I/O call and keep serving requests"
     (fun () ->
-      let reader =
-        { Agx_cli.Cli_io.read = (fun _ ~limit:_ -> failwith "unexpected read") }
+      let reader : Io.reader =
+        { read = (fun _ ~limit:_ -> failwith "unexpected read") }
       in
       let err = Buffer.create 32 in
-      let console =
+      let console : Io.console =
         {
-          Agx_cli.Cli_io.write =
+          write =
             (fun stream text ->
               match stream with
-              | Agx_cli.Cli_io.Stdout -> raise (Sys_error "broken pipe")
-              | Agx_cli.Cli_io.Stderr -> Buffer.add_string err text);
-          Agx_cli.Cli_io.flush = (fun _ -> ());
-          Agx_cli.Cli_io.stderr_is_terminal = (fun () -> false);
-          Agx_cli.Cli_io.use_binary_streams = (fun () -> ());
-          Agx_cli.Cli_io.serve_lsp =
-            (fun _ -> failwith "unexpected LSP session");
-          Agx_cli.Cli_io.link = (fun ~output:_ _ -> failwith "unexpected link");
-          Agx_cli.Cli_io.write_files =
-            (fun _ -> failwith "unexpected file write");
-          Agx_cli.Cli_io.clean = (fun ~dry_run:_ -> failwith "unexpected clean");
+              | Io.Stdout -> raise (Sys_error "broken pipe")
+              | Io.Stderr -> Buffer.add_string err text);
+          flush = (fun _ -> ());
+          stderr_is_terminal = (fun () -> false);
+          use_binary_streams = (fun () -> ());
+          serve_lsp = (fun _ -> failwith "unexpected LSP session");
+          link = (fun ~output:_ _ -> failwith "unexpected link");
+          write_files = (fun _ -> failwith "unexpected file write");
+          clean = (fun ~dry_run:_ -> failwith "unexpected clean");
         }
       in
-      Agx_cli.Cli_io.handle ~reader ~console (fun () ->
-          match Agx_cli.Cli_io.write Agx_cli.Cli_io.Stdout "message" with
+      Io.handle ~reader ~console (fun () ->
+          match Io.write Io.Stdout "message" with
           | () -> Test.fail "stdout should have raised"
-          | exception Sys_error message ->
-              Agx_cli.Cli_io.write Agx_cli.Cli_io.Stderr message);
+          | exception Sys_error message -> Io.write Io.Stderr message);
       equal_string ~expected:"broken pipe" (Buffer.contents err))
