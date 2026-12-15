@@ -105,8 +105,12 @@ let register_sealing it =
 private variable
   ℓ : I → Level
   F : (A : Set) → A → A
+  u v : Level
+  X : Set u
+  P : X → Set v
 postulate
   family : ∀ i → Set (ℓ i)
+  section : (x : X) → P x
 |}
         );
       let reject type_ =
@@ -114,7 +118,10 @@ postulate
       in
       reject "I → i0" "is not a sort";
       reject "_ → Level" "CantGeneralizeOverSorts";
-      reject "I → _" "CantGeneralizeOverSorts");
+      reject "I → _" "CantGeneralizeOverSorts";
+      let family = imports ^ "variable\n  u : Level\n  X : Set u\n  P : X → " in
+      accepts ~bare:true ~options (family ^ "Set _\n");
+      rejects ~bare:true ~options (family ^ "_\n") "CantGeneralizeOverSorts");
   it "should unfold abstract definitions only in abstract definitions"
     (fun () ->
       let block = "abstract\n  secret : ℕ\n  secret = 2\n" in
