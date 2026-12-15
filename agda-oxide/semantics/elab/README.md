@@ -65,6 +65,7 @@ reads or writes shared mutable state cannot satisfy.
 | `datatypes` | Datatype headers, parameters, constructors, universe fit |
 | `records` | Fields, projections, eta, record modules |
 | `pragmas` | `OPTIONS` and `BUILTIN`, with verified arithmetic builtins |
+| `display_forms` | Scope, variable use and recursion checks for supported `DISPLAY` forms |
 | `rewriting` | `BUILTIN REWRITE` relations and checked `REWRITE` rules |
 | `abstraction` | Abstracting a value out of a goal and context (`with`) |
 | `auxiliary` | `with` and `rewrite` clauses as auxiliary functions |

@@ -92,6 +92,7 @@
   (datatypes/positivity_scan.agda as positivity_scan.agda)
   (datatypes/positivity_walk.agda as positivity_walk.agda)
   (declarations/pragmas.agda as pragmas.agda)
+  (declarations/display_forms.agda as display_forms.agda)
   (declarations/builtin_signatures.agda as builtin_signatures.agda)
   (declarations/intrinsic_bindings.agda as intrinsic_bindings.agda)
   (declarations/builtin_datatypes.agda as builtin_datatypes.agda)
