@@ -4,15 +4,8 @@
 (library
  (name term)
  (public_name agx-semantics.term)
- (modules
-  term
-  term_values
-  term_state
-  term_occurrences)
- (private_modules
-  term_values
-  term_state
-  term_occurrences)
+ (modules term term_values term_state term_occurrences)
+ (private_modules term_values term_state term_occurrences)
  (libraries agx-natural agx-text-source agx-word-select)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
