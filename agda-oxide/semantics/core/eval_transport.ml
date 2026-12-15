@@ -31,200 +31,215 @@ and reduce_transport (engine : Eval_operands.engine) st id
     (names : Term.kan_names) level family face base rest arguments =
   Term.tick st;
   let face = engine.force st face in
-  let stuck line = Eval_interval.interval_stuck id arguments [ face; line ] in
   match Eval_interval.interval_endpoint st face with
   | Some Term.Interval_one -> engine.apply_all st base rest
-  | _ -> (
+  | _ ->
       let source = engine.force st family in
-      match
+      let family =
         Eval_fields.projected_family st (Eval_fields.interior_family st source)
+      in
+      if can_open_family st family then
+        transport_open_line engine st id names ~level ~source ~family ~face
+          ~base ~rest arguments
+      else stuck_transport id arguments face family
+
+and can_open_family st family =
+  (* A fully applied record can wait for a field projection. *)
+  if
+    st.Term.operand_capture = None
+    && (not (Eval_operands.rewriting_active st))
+    && Eval_fields.applied_record_family st family
+  then false
+  else
+    match family with
+    | Term.VLam _ -> true
+    | Term.VDef (head, _) -> Eval_interval.awaits_arguments st head
+    | _ -> false
+
+and stuck_transport id arguments face reason =
+  Eval_interval.interval_stuck id arguments [ face; reason ]
+
+and transport_open_line (engine : Eval_operands.engine) st id names ~level
+    ~source ~family ~face ~base ~rest arguments =
+  (* No live rigid variable of [family] is at [size] or above. Quotation at
+     [size + 1] abstracts the fresh interval variable introduced here. *)
+  let #(size, line) = engine.open_record_line st family in
+  let line = project_transported_path engine st face line in
+  match (Eval_function.transport_line engine st names size line, rest) with
+  | `Base, _ -> engine.apply_all st base rest
+  | `Glue (kit, la, lt, a, side, equiv), _
+    when Eval_interval.interval_endpoint st face = Some Term.Interval_zero ->
+      Term.enter st;
+      let result =
+        Eval_glue.transport_glue engine st id names size kit family la lt a side
+          equiv base
+      in
+      st.depth <- st.depth - 1;
+      engine.apply_all st result rest
+  | `Universe (la, sides, a), _
+    when Eval_interval.interval_endpoint st face = Some Term.Interval_zero ->
+      Term.enter st;
+      let result =
+        Eval_glue.transport_universe engine st id names size la sides a base
+      in
+      st.depth <- st.depth - 1;
+      engine.apply_all st result rest
+  | (`Glue _ | `Universe _), _ -> stuck_transport id arguments face line
+  | `Function (binder, _, _), [] -> delay_function_transport id arguments binder
+  | `Function (binder, domain, codomain), argument :: rest ->
+      let result =
+        Eval_function.transport_function engine st id names size level
+          binder.Term.transport_levels face base domain codomain argument
+      in
+      engine.apply_all st result rest
+  | `Data (head, parameters), _ ->
+      transport_data engine st id names size head parameters ~level ~source
+        ~family ~face ~base ~rest arguments
+  | `Stuck, [] -> (
+      match try_uniform_glue engine st names size line ~face ~base with
+      | Some value -> value
+      | None -> stuck_transport id arguments face line)
+  | `Stuck, point :: rest when Eval_interval.path_transport_ready st names ->
+      transport_path_at engine st id names size line ~level ~face ~base point
+        rest arguments
+  | `Stuck, _ -> stuck_transport id arguments face line
+
+(* A path projection can expose a composition of universes. Demand the
+   transported point only when it supplies the type line. Ordinary
+   projections keep the path's endpoints for conversion. *)
+and project_transported_path (engine : Eval_operands.engine) st face line =
+  match line with
+  | Term.VDef
+      ( elim,
+        [
+          Term.EProj (field, projection);
+          Term.EApp point;
+          Term.EApp path;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+        ] )
+    when elim >= 0
+         && elim = st.Term.faces.path_elim
+         && st.operand_capture = None
+         && (not (Eval_operands.rewriting_active st))
+         && Eval_interval.interval_endpoint st face = Some Term.Interval_zero
+         && is_transported_path engine st path ->
+      let point = Eval_operands.force_operand st point in
+      let path = Eval_operands.force_operand st path in
+      Term.enter st;
+      let projected =
+        engine.project st (engine.apply st path point) field projection
+      in
+      st.depth <- st.depth - 1;
+      projected
+  | _ -> line
+
+and is_transported_path engine st path =
+  match Eval_operands.force_operand st path with
+  | Term.VDef (head, spine) ->
+      head >= 0 && Eval_interval.path_transport engine st head spine
+  | _ -> false
+
+(* Upstream's type-directed conversion applies a suspended transport to
+   a fresh variable. Our untyped conversion needs that application in a
+   lambda until the caller supplies the argument. *)
+and delay_function_transport id arguments binder =
+  let transport = Term.VDef (id, Term.spine_of arguments) in
+  Term.VLam
+    ( binder,
+      {
+        Term.env = [ { Term.operand_raw = transport } ];
+        Term.body = Term.App (Term.Var 1, Term.Var 0);
+      } )
+
+and transport_data (engine : Eval_operands.engine) st id names size head
+    parameters ~level ~source ~family ~face ~base ~rest arguments =
+  match engine.force st base with
+  | Term.VCon (constructor, fields) as base -> (
+      match
+        Eval_paths.transport_constructor engine st id names size face source
+          head parameters constructor fields
       with
-      | family
-        when st.operand_capture = None
+      | `Base -> engine.apply_all st base rest
+      | `Moved value -> engine.apply_all st value rest
+      | `Stuck reason -> stuck_transport id arguments face reason)
+  | Term.VDef
+      ( comp,
+        [
+          Term.EApp bottom;
+          Term.EApp walls;
+          Term.EApp extent;
+          Term.EApp carrier;
+          Term.EApp _;
+        ] )
+    when rest = []
+         && can_transport_box st names ~transport:id ~composition:comp ~face
+         && is_hit_box engine st head carrier extent ->
+      transport_box engine st id comp names level family face
+        (Eval_operands.force_operand st extent)
+        (Eval_operands.force_operand st walls)
+        (Eval_operands.force_operand st bottom)
+  | other -> stuck_transport id arguments face other
+
+and can_transport_box st names ~transport ~composition ~face =
+  composition >= 0
+  && composition = st.Term.faces.hcomp
+  && transport = st.faces.transport
+  && st.operand_capture = None
+  && (not (Eval_operands.rewriting_active st))
+  && Eval_interval.path_transport_ready st names
+  && (not (Term.global st composition).sealed)
+  && (not (Term.global st transport).sealed)
+  && Eval_interval.interval_endpoint st face = Some Term.Interval_zero
+
+and try_uniform_glue (engine : Eval_operands.engine) st names size line ~face
+    ~base =
+  match line with
+  | Term.VDef
+      ( head,
+        [
+          Term.EApp equiv;
+          Term.EApp side;
+          Term.EApp phi;
+          Term.EApp a;
+          Term.EApp lt;
+          Term.EApp la;
+        ] )
+    when head >= 0 -> (
+      let equiv = Eval_operands.force_operand st equiv in
+      let side = Eval_operands.force_operand st side in
+      let phi = Eval_operands.force_operand st phi in
+      let a = Eval_operands.force_operand st a in
+      let lt = Eval_operands.force_operand st lt in
+      let la = Eval_operands.force_operand st la in
+      match st.globals.(head).definition with
+      | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
+        when other = names && st.operand_capture = None
              && (not (Eval_operands.rewriting_active st))
-             && Eval_fields.applied_record_family st family ->
-          stuck family
-      | family
-        when match family with
-             | Term.VLam _ -> true
-             | Term.VDef (head, _) -> Eval_interval.awaits_arguments st head
-             | _ -> false -> (
-          (* No live rigid variable of [family] is at [size] or above, so a
-             variable there is fresh, and quotation at [size + 1] abstracts
-             it. *)
-          let #(size, line) = engine.open_record_line st family in
-          (* A path projection can expose a composition of universes. Demand
-             the transported point only when it supplies the type line.
-             Ordinary projections keep the path's endpoints for conversion. *)
-          let line =
-            match line with
-            | Term.VDef
-                ( elim,
-                  [
-                    Term.EProj (field, projection);
-                    Term.EApp point;
-                    Term.EApp path;
-                    Term.EApp _;
-                    Term.EApp _;
-                    Term.EApp _;
-                    Term.EApp _;
-                  ] )
-              when elim >= 0
-                   && elim = st.Term.faces.path_elim
-                   && st.operand_capture = None
-                   && (not (Eval_operands.rewriting_active st))
-                   && Eval_interval.interval_endpoint st face
-                      = Some Term.Interval_zero
-                   &&
-                   match Eval_operands.force_operand st path with
-                   | Term.VDef (head, spine) ->
-                       head >= 0
-                       && Eval_interval.path_transport engine st head spine
-                   | _ -> false ->
-                let point = Eval_operands.force_operand st point in
-                let path = Eval_operands.force_operand st path in
-                Term.enter st;
-                let projected =
-                  engine.project st
-                    (engine.apply st path point)
-                    field projection
-                in
-                st.depth <- st.depth - 1;
-                projected
-            | _ -> line
+             && Eval_interval.path_transport_ready st names ->
+          Term.enter st;
+          let result =
+            Eval_glue.transport_uniform_glue engine st names size kit la lt a
+              phi side equiv face base
           in
-          match Eval_function.transport_line engine st names size line with
-          | `Base -> engine.apply_all st base rest
-          | `Glue (kit, la, lt, a, side, equiv)
-            when Eval_interval.interval_endpoint st face
-                 = Some Term.Interval_zero ->
-              Term.enter st;
-              let result =
-                Eval_glue.transport_glue engine st id names size kit family la
-                  lt a side equiv base
-              in
-              st.depth <- st.depth - 1;
-              engine.apply_all st result rest
-          | `Universe (la, sides, a)
-            when Eval_interval.interval_endpoint st face
-                 = Some Term.Interval_zero ->
-              Term.enter st;
-              let result =
-                Eval_glue.transport_universe engine st id names size la sides a
-                  base
-              in
-              st.depth <- st.depth - 1;
-              engine.apply_all st result rest
-          | `Glue _ | `Universe _ -> stuck line
-          | `Function (binder, domain, codomain) -> (
-              match rest with
-              | argument :: rest ->
-                  engine.apply_all st
-                    (Eval_function.transport_function engine st id names size
-                       level binder.Term.transport_levels face base domain
-                       codomain argument)
-                    rest
-              | [] ->
-                  (* Upstream keeps the transport of a function unreduced
-                     until it is applied, and its type-directed conversion
-                     applies it to a fresh variable. agx's conversion is
-                     untyped, so the transport is a lambda that applies it. *)
-                  Term.VLam
-                    ( binder,
-                      {
-                        Term.env =
-                          [
-                            {
-                              Term.operand_raw =
-                                Term.VDef (id, Term.spine_of arguments);
-                            };
-                          ];
-                        Term.body = Term.App (Term.Var 1, Term.Var 0);
-                      } ))
-          | `Data (head, parameters) -> (
-              match engine.force st base with
-              | Term.VCon (constructor, fields) as base -> (
-                  match
-                    Eval_paths.transport_constructor engine st id names size
-                      face source head parameters constructor fields
-                  with
-                  | `Base -> engine.apply_all st base rest
-                  | `Moved value -> engine.apply_all st value rest
-                  | `Stuck reason -> stuck reason)
-              | Term.VDef
-                  ( comp,
-                    [
-                      Term.EApp bottom;
-                      Term.EApp walls;
-                      Term.EApp extent;
-                      Term.EApp carrier;
-                      Term.EApp _;
-                    ] )
-                when rest = [] && comp >= 0 && comp = st.faces.hcomp
-                     && id = st.faces.transport && st.operand_capture = None
-                     && (not (Eval_operands.rewriting_active st))
-                     && Eval_interval.path_transport_ready st names
-                     && (not (Term.global st comp).sealed)
-                     && (not (Term.global st id).sealed)
-                     && Eval_interval.interval_endpoint st face
-                        = Some Term.Interval_zero
-                     && is_hit_box engine st head carrier extent ->
-                  transport_box engine st id comp names level family face
-                    (Eval_operands.force_operand st extent)
-                    (Eval_operands.force_operand st walls)
-                    (Eval_operands.force_operand st bottom)
-              | other -> stuck other)
-          | `Stuck when rest = [] -> (
-              match line with
-              | Term.VDef
-                  ( head,
-                    [
-                      Term.EApp equiv;
-                      Term.EApp side;
-                      Term.EApp phi;
-                      Term.EApp a;
-                      Term.EApp lt;
-                      Term.EApp la;
-                    ] )
-                when head >= 0 -> (
-                  let equiv = Eval_operands.force_operand st equiv in
-                  let side = Eval_operands.force_operand st side in
-                  let phi = Eval_operands.force_operand st phi in
-                  let a = Eval_operands.force_operand st a in
-                  let lt = Eval_operands.force_operand st lt in
-                  let la = Eval_operands.force_operand st la in
-                  match st.globals.(head).definition with
-                  | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
-                    when other = names && st.operand_capture = None
-                         && (not (Eval_operands.rewriting_active st))
-                         && Eval_interval.path_transport_ready st names -> (
-                      Term.enter st;
-                      let result =
-                        Eval_glue.transport_uniform_glue engine st names size
-                          kit la lt a phi side equiv face base
-                      in
-                      st.depth <- st.depth - 1;
-                      match result with Some v -> v | None -> stuck line)
-                  | _ -> stuck line)
-              | _ -> stuck line)
-          | `Stuck
-            when rest <> [] && Eval_interval.path_transport_ready st names -> (
-              match (line, rest) with
-              | ( Term.VDef
-                    ( p,
-                      [
-                        Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _;
-                      ] ),
-                  j :: rest )
-                when p = st.faces.path ->
-                  let y = Eval_operands.force_operand st y in
-                  let x = Eval_operands.force_operand st x in
-                  let family = Eval_operands.force_operand st family in
-                  transport_path engine st id names size level family x y face
-                    base j rest
-              | _ -> stuck line)
-          | `Stuck -> stuck line)
-      | family -> stuck family)
+          st.depth <- st.depth - 1;
+          result
+      | _ -> None)
+  | _ -> None
+
+and transport_path_at engine st id names size line ~level ~face ~base point rest
+    arguments =
+  match line with
+  | Term.VDef (p, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _ ])
+    when p = st.Term.faces.path ->
+      let y = Eval_operands.force_operand st y in
+      let x = Eval_operands.force_operand st x in
+      let family = Eval_operands.force_operand st family in
+      transport_path engine st id names size level family x y face base point
+        rest
+  | _ -> stuck_transport id arguments face line
 
 (* Keep this rule to one wall over a unary type parameter, optionally
    preceded by its universe level. More general extents would require
@@ -234,9 +249,11 @@ and is_hit_box (engine : Eval_operands.engine) st data carrier extent =
     | Term.Pi (_, _, body) when n > 0 ->
         Term.tick st;
         path (n - 1) body
-    | Term.App (Term.App (Term.App (Term.App (Term.Def p, _), _), _), _) ->
-        n = 0 && p = st.Term.faces.path
-    | _ -> false
+    | result -> (
+        match Term.spine4 result with
+        | Term.Applied4 (Term.Def p, _, _, _, _) ->
+            n = 0 && p = st.Term.faces.path
+        | _ -> false)
   in
   let info = Term.datatype_info st data in
   let coordinates = function
