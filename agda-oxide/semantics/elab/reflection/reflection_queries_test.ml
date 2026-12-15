@@ -2,6 +2,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should reflect a module parameter under local and signature binders"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Reflection using
+  (Term; TC; var; getType; bindTC; unify; pi; arg; abs; def)
+open import Agda.Builtin.Unit using (⊤)
+inspect : Term → Term → TC ⊤
+inspect (pi (arg _ (def (quote ℕ) [])) (abs _ (var %d []))) h =
+  unify h (quoteTerm zero)
+inspect _ h = unify h (quoteTerm (suc zero))
+
+module _ (A : Set) (a : A) where
+  value : ℕ → A
+  value n = a
+  test : ℕ → ℕ
+  test n = unquote λ h → bindTC (getType (quote value)) λ t → inspect t h
+  check : test 0 ≡ 0
+  check = refl
+|}
+          index
+      in
+      accepts (source 3);
+      rejects (source 2) "!=<");
   it "should expose a solved signature hole to getType" (fun () ->
       let source expected =
         Printf.sprintf

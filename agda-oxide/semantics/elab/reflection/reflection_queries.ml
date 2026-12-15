@@ -66,6 +66,30 @@ let reflected_sort (r : Values.run) ctx term =
 let sort_of (r : Values.run) ctx type_ =
   reflected_sort r ctx (Eval.quote r.e.core ctx.Context.level type_)
 
+(* A module reference supplies a prefix of the current context. Strip
+   exactly those binders, preserving the written syntax of the result.
+   Only plain variables can be transported by weakening alone. *)
+let signature_in_context core (ctx : Context.t) free signature =
+  let rec expose slot term =
+    if slot = free then
+      let extra = ctx.level - free in
+      if free = 0 || extra = 0 then Some term
+      else
+        Some
+          (Quotation.map_variables ~lambda_annotations:true core
+             (fun bound index -> Term.var (bound + index + extra))
+             term)
+    else
+      match term with
+      | Term.Pi (_, _, body)
+        when Quotation.variable_slot core ctx.level ctx.env
+               (ctx.level - 1 - slot) ->
+          Term.tick core;
+          expose (slot + 1) body
+      | _ -> None
+  in
+  expose 0 signature
+
 (* [getType] quotes the checked signature. Evaluating it first could
    unfold an alias before the tactic inspects its name. *)
 let get_type (r : Values.run) (ctx : Session.ctx) id =
@@ -74,11 +98,11 @@ let get_type (r : Values.run) (ctx : Session.ctx) id =
   let _, type_ = Session.global_reference e ctx id free in
   let sort = lazy (sort_of r ctx type_) in
   let reflected =
-    if free <> 0 then None
-    else
-      let signature = (Term.global e.core id).Term.type_ in
-      let instantiated = Unify.instantiate_solved e.core 0 signature in
-      Quotation.reflect_tc_term e ctx r.kit instantiated sort
+    let signature = (Term.global e.core id).Term.type_ in
+    let instantiated = Unify.instantiate_solved e.core 0 signature in
+    match signature_in_context e.core ctx free instantiated with
+    | None -> None
+    | Some term -> Quotation.reflect_tc_term e ctx r.kit term sort
   in
   match reflected with
   | Some term -> Session.eval e ctx term
