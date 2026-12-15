@@ -97,6 +97,31 @@ two = Set
       | _ -> fail "missing module header");
       equal_int ~expected:1 (List.length (Parse.preamble file));
       equal_int ~expected:2 (List.length (Parse.declarations file)));
+  it "should distinguish a header from an alias after leading imports"
+    (fun () ->
+      let leading = "import A\nopen A\n" in
+      let file = parse (leading ^ "module M (let x = y) where\nf = x\n") in
+      require (Option.is_some (Parse.header file)) "the let hid the header";
+      equal_int ~expected:2 (List.length (Parse.preamble file));
+      equal_int ~expected:1 (List.length (Parse.declarations file));
+      let alias = parse (leading ^ "module M = A\n") in
+      assert_eq ~expected:None (Parse.header alias);
+      assert_eq ~expected:[] (Parse.preamble alias);
+      match Parse.declarations alias with
+      | [
+       { decl = Import _; _ };
+       { decl = Open _; _ };
+       { decl = Module_alias _; _ };
+      ] ->
+          ()
+      | _ -> fail "the alias or its leading declarations moved");
+  it "should report a missing module where at EOF after an import" (fun () ->
+      let tokens = scan "import A\nmodule M (X : Set)\n" in
+      match Parse.parse tokens with
+      | exception Parse.Error { token; message } ->
+          equal_int ~expected:(Lex.count tokens) token;
+          equal_string ~expected:"expected module where" message
+      | _ -> fail "accepted a truncated module");
   it "should close empty blocks before the next sibling" (fun () ->
       match declarations "data Empty : Set where\nx : Set₁\nx = Set\n" with
       | [ { decl = Parse.Data { constructors = Some []; _ }; _ }; _; _ ] -> ()

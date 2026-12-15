@@ -676,30 +676,25 @@ let header_follows cursor =
   done;
   !result = Some true
 
-(* The option pragmas and imports that may precede the top-level module
-   header, in source order. Each is read at its own column. *)
+(* Each leading pragma, [open] or [import] starts at its own column.
+   Leave [module] for [parse] to distinguish a header from an alias. *)
 let leading_declarations cursor =
+  let starts_item () =
+    let position = cursor.Cursor.position in
+    match Cursor.raw_kind cursor position with
+    | Lex.Pragma -> true
+    | Lex.Keyword ->
+        Cursor.matches cursor position "open"
+        || Cursor.matches cursor position "import"
+    | _ -> false
+  in
   let leading = ref [] in
-  let running = ref true in
-  while !running do
-    if cursor.Cursor.position >= cursor.count || header_follows cursor then
-      running := false
-    else
-      let leads =
-        match Cursor.raw_kind cursor cursor.position with
-        | Lex.Pragma -> true
-        | Lex.Keyword ->
-            Cursor.matches cursor cursor.position "open"
-            || Cursor.matches cursor cursor.position "import"
-        | _ -> false
-      in
-      if leads then (
-        cursor.indent <- Cursor.column_at cursor cursor.position;
-        cursor.item <- cursor.position;
-        leading := declaration cursor :: !leading;
-        cursor.indent <- 0;
-        cursor.item <- -1)
-      else running := false
+  while starts_item () do
+    cursor.indent <- Cursor.column_at cursor cursor.position;
+    cursor.item <- cursor.position;
+    leading := declaration cursor :: !leading;
+    cursor.indent <- 0;
+    cursor.item <- -1
   done;
   List.rev !leading
 
