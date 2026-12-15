@@ -44,6 +44,36 @@ let () =
       match (definition program "use").body with
       | Erase.Return (Erase.Call (_, [ Erase.Local _ ])) -> ()
       | _ -> fail "expected a call with the natural argument only");
+  it "should erase a point-free definition at its named function type"
+    (fun () ->
+      let program =
+        lower ~roots:[ "main" ]
+          (header
+         ^ {|Word : Set
+Word = Nat
+
+Operation : Set
+Operation = Word → Word
+
+Entry : Set
+Entry = Operation
+
+main : Entry
+main = suc
+|}
+          )
+      in
+      let main = definition program "main" in
+      (match (main.parameters, main.body) with
+      | ( [ argument ],
+          Erase.Return
+            (Erase.Construct (Erase.Natural_suc, [ Erase.Local local ])) ) ->
+          assert_eq ~expected:argument local
+      | _ -> fail "expected the successor to take a natural argument");
+      let exported = List.hd (Erase.exports program) in
+      assert_eq
+        ~expected:(Erase.Ty_function ([ Erase.Ty_natural ], Erase.Ty_natural))
+        exported.ty);
   it "should erase the type of a generalized variable" (fun () ->
       let program =
         lower ~roots:[ "count" ]

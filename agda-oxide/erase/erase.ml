@@ -435,6 +435,25 @@ and erasable ctx (binder : Core.binder) domain =
   binder.erased || binder.irrelevant || type_domain domain
   || proof_type ctx domain
 
+(* A point-free definition gets its argument count and mask from its type.
+   Follow visible, closed aliases to that telescope. *)
+let pointfree_telescope ctx type_ tree =
+  match (type_, tree) with
+  | Core.Def _, Core.Body _ ->
+      let rec expose remaining = function
+        | Core.Pi _ as telescope -> telescope
+        | Core.Def alias when remaining > 0 -> (
+            match Check.Hir.definition ctx.checked alias with
+            | _, Core.Function { tree = Some (Core.Body body); _ }
+              when not (Check.Hir.rewrites ctx.checked alias) ->
+                spend ctx;
+                expose (remaining - 1) body
+            | _ -> type_)
+        | _ -> type_
+      in
+      expose 1024 type_
+  | _ -> type_
+
 (* Erasure of the first [count] binders of a type telescope. Binders that the
    telescope does not show syntactically are kept. *)
 let telescope_mask ctx count type_ =
@@ -719,6 +738,7 @@ let classify ctx id =
                 refuse (full ^ " has active rewrite rules");
               (* Eta-expand to the type's arity, so an alias such as
                  [_++_ = primStringAppend] is a function of two arguments. *)
+              let type_ = pointfree_telescope ctx type_ tree in
               let arity = max (tree_arity tree) (pi_count type_) in
               let mask = telescope_mask ctx arity type_ in
               match boolean_selector ctx ~arity tree with
@@ -1566,7 +1586,13 @@ let lower_once ?roots ~foreign ctx checked ~module_name =
               None
           | Function_def { arity; mask } | Selector { arity; mask; _ } ->
               enqueue ctx id;
-              let type_, _ = definition ctx id in
+              let type_, declared = definition ctx id in
+              let type_ =
+                match declared with
+                | Core.Function { tree = Some tree; _ } ->
+                    pointfree_telescope ctx type_ tree
+                | _ -> type_
+              in
               let ty, generic = export_type ctx ~arity ~mask type_ in
               Some { name = short_name (name ctx id); target = id; ty; generic }
           | _ -> None)
