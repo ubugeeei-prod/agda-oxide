@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solved type universes](history/2026_12_16_solution_universes/README.md) verifies three more agda-unimath modules with joined levels.
+
 [Forwarded methods and checked applications](history/2026_12_16_forwarded_methods/README.md) adds 24 paths across five projects.
 
 [Generalized parameters](history/2026_12_16_split_generalized_parameters/README.md) checks split definitions and telescope lets in Agda Core.
