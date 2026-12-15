@@ -40,8 +40,14 @@ let rec before_field e (list : Parse.declaration list) =
         | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
             false
         | _ -> true)
-    (* Preserve implicit and instance lambdas, checking the binder inside. *)
-    | Parse.Braces inner | Parse.Double_braces inner -> variable inner
+    (* A label selects a hidden argument. Only its value binds a variable.
+       The ordinary clause checker validates the label and visibility. *)
+    | Parse.Braces inner | Parse.Double_braces inner -> (
+        match inner.form with
+        | Parse.Named
+            (_, ({ form = Parse.Ident | Parse.Underscore; _ } as value)) ->
+            variable value
+        | _ -> variable inner)
     | _ -> false
   in
   let defines (clause : Parse.clause) =

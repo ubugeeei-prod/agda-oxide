@@ -427,6 +427,46 @@ record R : Set₁ where
           Source_cases.rejects ~bare:true ~options (source lhs)
             "this declaration cannot stand before the last field of a record")
         [ "(_♭) {zero} x"; "(_♯) {_} x" ]);
+  it "should check the binder selected by a hidden label between fields"
+    (fun () ->
+      let source clause =
+        {|
+record R : Set where
+  field
+    first : ℕ
+  select : {x y : ℕ} → ℕ → ℕ
+  |}
+        ^ clause
+        ^ {|
+  field
+    law : select {first} {zero} first ≡ zero
+
+sample : R
+sample = record { first = suc zero ; law = refl }
+|}
+      in
+      accepts (source "select {y = z} n = z");
+      accepts (source "select {y = _} n = zero");
+      rejects
+        (source "select {y = zero} n = zero")
+        "this declaration cannot stand before the last field of a record";
+      rejects
+        (source "select {w = z} n = z")
+        "unexpected hidden argument pattern";
+      rejects (source "select {y = z} n = y") "not in scope: y";
+      rejects (source "select {y = z} n = n") "!=<");
+  it "should select a later instance binder between fields" (fun () ->
+      accepts
+        {|
+record R : Set where
+  field first : ℕ
+  select : ⦃ x y : ℕ ⦄ → ℕ
+  select ⦃ y = z ⦄ = z
+  field law : select ⦃ first ⦄ ⦃ zero ⦄ ≡ zero
+
+sample : R
+sample = record { first = suc zero ; law = refl }
+|});
   it "should bind named and anonymous instance arguments between fields"
     (fun () ->
       accepts
