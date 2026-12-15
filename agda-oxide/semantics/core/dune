@@ -135,12 +135,15 @@
   eval_fields.agda
   eval_function.agda
   eval_glue.agda
+  eval_identity.agda
   eval_interval.agda
   eval_levels.agda
+  eval_limits.agda
   eval_literals.agda
   eval_naturals.agda
   eval_operands.agda
   eval_paths.agda
+  eval_primitives.agda
   eval_readback.agda
   eval_sealed.agda
   eval_transport.agda

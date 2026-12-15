@@ -4,12 +4,14 @@ module eval where
 
 -- The evaluator models remain available through one public module.
 open import eval_naturals public using
+  (module StrictDescent; module CommonDescent; module WideNaturals
+  ; module OpenAddition)
+open import eval_primitives public using
   (strict-ready; strict-witness; word-zero; word-low-boundary
-  ; word-high-boundary; word-tagged-maximum; module StrictDescent
-  ; module CommonDescent; module WideNaturals; word-injective-refl; char-code
+  ; word-high-boundary; word-tagged-maximum; word-injective-refl; char-code
   ; char-injective-refl; string-to-list-injective-refl
   ; string-from-list-injective-refl; string-list-round-trip
-  ; list-string-round-trip; module OpenAddition)
+  ; list-string-round-trip; module EraseEquality)
 open import eval_bounds public using
   (⌊_,_⌋; +-suc; +-∸-cancelˡ; +-zero; +-∸-cancelʳ; _≤_; ≤-refl; ≤-trans
   ; ≤-step; sym; z≤n; s≤s)
@@ -38,16 +40,18 @@ open import eval_clauses public using
   (module FaceClauses)
 open import eval_paths public using
   (module PathEndpoints; module Unchecked; module SquareCorner)
+open import eval_limits public using (module TransportScope)
 open import eval_transport public using
-  (module TransportSide; module TransportCasts; module TransportScope
+  (module TransportSide; module TransportCasts
   ; module GlueEndpoints; module SuccessorWall; module LiteralWalls
   ; module RecordTransport; module TransportSelection; module PointParameters)
+open import eval_identity public using (module IdentityCastProjection)
 open import eval_function public using
   (module ProjectedTransport; module SplitPathBox
-  ; module IdentityCastProjection; module TransportFunction)
+  ; module TransportFunction)
 open import eval_glue public using
   (module FaceForall; module GlueComposition)
 open import eval_readback public using
   (module CompletedReadback; module ConstructorObservation
   ; module ConstructorReadback; module FamilyEntry; module CaseProjection
-  ; module EraseEquality; module DemandedOperands)
+  ; module DemandedOperands)

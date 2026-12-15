@@ -155,30 +155,6 @@ module CaseProjection {V Origin : Set} (read : Origin → V) where
   alias (there i) = alias i
 
 ------------------------------------------------------------------------
--- Erasing equality evidence
-
--- The evaluator compares normal endpoint syntax. This model starts with
--- the equality evidence of a successful comparison and proves the two
--- outcomes using ordinary equality elimination.
-module EraseEquality where
-  data Comparison {a} {A : Set a} (x y : A) : Set a where
-    equal : x ≡ y → Comparison x y
-    stuck : Comparison x y
-
-  erase : ∀ {a} {A : Set a} {x y : A} →
-    Comparison x y → (proof : x ≡ y) → x ≡ y
-  erase (equal refl) _ = refl
-  erase stuck proof = proof
-
-  same-endpoints : ∀ {a} {A : Set a} {x : A} (proof : x ≡ x) →
-    erase (equal refl) proof ≡ refl
-  same-endpoints proof = refl
-
-  waits-for-endpoints : ∀ {a} {A : Set a} {x y : A} (proof : x ≡ y) →
-    erase stuck proof ≡ proof
-  waits-for-endpoints proof = refl
-
-------------------------------------------------------------------------
 -- Demanded operands
 
 -- A call to a function whose clause may discard an argument evaluates an
