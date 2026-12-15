@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Termination lookup windows](history/2026_12_15_package_replay/README.md#termination) cover both LogRel-MLTT roots.
+
 [Package replays](history/2026_12_15_package_replay/README.md) compare standard library diagnostics and Cubical results.
 
 [Full reduction in LogRel-MLTT](history/2026_12_15_full_reduction/README.md) measures a bounded traversal of shared applications.

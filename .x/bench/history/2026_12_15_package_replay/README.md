@@ -40,3 +40,45 @@ budget in individual reference checks. We stopped IterativeSets.Pi
 at 300.67 seconds with peak RSS 9,722,970,112 bytes. Sn.Multiplication
 stopped at 157:5 comparing endpoints. Agda 2.8.0 accepted that file
 with the library flags and --no-default-libraries. None was added.
+
+## Termination
+
+The [windowed traversal](../../../decisions/1446_termination_windows.md)
+restores [EqRelInstance](../2026_12_15_logrel_instance/README.md) while
+keeping [FullReduction](../2026_12_15_full_reduction/README.md) within
+the same default limits. Use the [same one-file command and pins](../2026_12_15_logrel_symmetry/README.md)
+under /usr/bin/time -lp with OxCaml 5.4.0+ox. These observations are
+from the window trial on 679c8480 before integration as 394e44df.
+All eight invocations exited successfully with no diagnostics and
+identical output per root across the four modes. The other modes
+ran in parallel after reference. Do not compare their timings directly.
+
+| Root | Mode | Definitions | Elapsed s | User s | Peak RSS bytes |
+| --- | --- | ---: | ---: | ---: | ---: |
+| EqRelInstance | reference | 137 | 59.33 | 58.12 | 5058707456 |
+| EqRelInstance | cached | 137 | 70.47 | 68.72 | 5035704320 |
+| EqRelInstance | native | 137 | 70.53 | 68.66 | 5020516352 |
+| EqRelInstance | projection | 137 | 71.08 | 68.94 | 5062508544 |
+| FullReduction | reference | 175 | 26.67 | 26.52 | 699006976 |
+| FullReduction | cached | 175 | 34.62 | 33.62 | 698990592 |
+| FullReduction | native | 175 | 35.12 | 33.99 | 698826752 |
+| FullReduction | projection | 175 | 35.09 | 34.00 | 696107008 |
+
+EqRelInstance previously ran out of steps after 54.49 user seconds
+at 679c8480. Its successful run uses more memory and time. A separate
+reference run of the final change on 679c8480 also
+checked all 137 definitions.
+
+For an equal-output control, alternate FullReduction in reference mode.
+All four runs checked 175 definitions.
+
+| Build | Elapsed s | User s | Peak RSS bytes | Instructions |
+| --- | ---: | ---: | ---: | ---: |
+| 679c8480 | 71.47 | 31.80 | 700891136 | 241737412649 |
+| Window | 67.62 | 32.01 | 698499072 | 245907603233 |
+| Window | 38.89 | 34.97 | 698580992 | 245703610175 |
+| 679c8480 | 36.01 | 35.45 | 700858368 | 241488150759 |
+
+Instructions rose 1.74%. Mean user time fell 0.40% and peak RSS
+fell 0.33%. Wall times varied with concurrent work. These observations
+do not establish a speedup on FullReduction.
