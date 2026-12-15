@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Quasi.agda	35	0.02	0.02	21970944	198929526
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Bi.agda	11	0.02	0.02	22265856	217611332
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Quasi.agda	35	0.02	0.02	21987328	198141584
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Bi.agda	11	0.02	0.02	22265856	217540055
+native	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Quasi.agda	35	0.02	0.02	21987328	198066618
+native	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Bi.agda	11	0.02	0.02	22265856	217562666
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Quasi.agda	35	0.02	0.02	21970944	198133449
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Bi.agda	11	0.02	0.02	22396928	219221851
+reference	.x/fixtures/git/kitcat/src/HData/Circle/Base.lagda.md	3	0.01	0.01	20987904	120549555
+reference	.x/fixtures/git/kitcat/src/HData/Join/Base.lagda.md	4	0.01	0.01	21004288	124241042
+cached	.x/fixtures/git/kitcat/src/HData/Circle/Base.lagda.md	3	0.01	0.01	21004288	120165832
+cached	.x/fixtures/git/kitcat/src/HData/Join/Base.lagda.md	4	0.01	0.01	20971520	123852846
+native	.x/fixtures/git/kitcat/src/HData/Circle/Base.lagda.md	3	0.01	0.01	20987904	119952008
+native	.x/fixtures/git/kitcat/src/HData/Join/Base.lagda.md	4	0.01	0.01	20955136	123822977
+projection	.x/fixtures/git/kitcat/src/HData/Circle/Base.lagda.md	3	0.01	0.01	20987904	120056698
+projection	.x/fixtures/git/kitcat/src/HData/Join/Base.lagda.md	4	0.01	0.01	20987904	123907761

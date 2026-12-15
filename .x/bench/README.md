@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record exports](history/2026_12_16_record_exports/README.md) checks two Cubical Mini and two Kitcat modules.
+
 [Erased Cubical splits](history/2026_12_16_erased_cubical_splits/README.md) verifies mixed imports and direct live splits.
 
 [Nested displays and local levels](history/2026_12_16_nested_display/README.md) checks 33 more modules in three projects.

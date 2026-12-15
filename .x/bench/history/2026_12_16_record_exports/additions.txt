@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Bi.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation/Invertibility/Quasi.agda
+.x/fixtures/git/kitcat/src/HData/Circle/Base.lagda.md
+.x/fixtures/git/kitcat/src/HData/Join/Base.lagda.md
