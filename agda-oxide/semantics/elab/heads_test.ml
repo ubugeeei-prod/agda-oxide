@@ -1348,6 +1348,43 @@ bad = compose wrap incompatible
         (declarations
        ^ "bad : ∀ m n → R ((suc m) + n) (m + n)\nbad = compose wrap add\n")
         "!=<");
+  it "should compare a blocked record result before specializing a field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source codomain argument =
+        {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Unit using (⊤; tt)
+
+F : Bool → Set
+F true = Nat
+F false = Bool
+
+Field : Set
+Field = {b : Bool} → |}
+        ^ codomain
+        ^ {|
+
+Choice : Bool → Set
+Choice true = Σ Field (λ _ → ⊤)
+Choice false = ⊤
+
+consume : {b : Bool} → Choice b → ⊤
+consume _ = tt
+
+test : Field → ⊤
+test f = consume |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true ~options (source "F b → F b" "(f , tt)");
+      accepts ~bare:true ~options (source "F b → F b" "{true} (f , tt)");
+      rejects ~bare:true ~options
+        (source "F b → F b" "((λ {b} → f {true}) , tt)")
+        "!=<";
+      rejects ~bare:true ~options (source "Bool" "(f , tt)")
+        "unsolved metavariable");
   it "should infer a binary family before specializing a polymorphic consumer"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

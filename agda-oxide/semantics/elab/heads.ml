@@ -2456,7 +2456,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
         needs_result atom
     | _ -> false
   in
-  let check_id id parameters =
+  let check_id ?(target_blocked = false) id parameters =
     (match use with
     | Session.Written_use token -> Session.note_global e token id
     | Session.Synonym_use _ -> ());
@@ -2490,6 +2490,40 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
           | _ -> false)
       | _ -> false
     in
+    (* A rigid record result can determine the carrier of a hidden function
+       before its field is checked. Otherwise [f] in [(f , q) : Choice ?b]
+       can be specialized at one hidden argument while the carrier is open.
+       A fully applied unindexed record returns its parameters unchanged. *)
+    (if target_blocked && arguments <> [] then
+       let info = Session.constructor_of e id in
+       match Session.datatype_of e info.Core.datatype with
+       | Some { Core.record = true; indices = 0; _ }
+         when List.compare_length_with arguments info.fields = 0 ->
+           let rec compare level type_ = function
+             | [] -> (
+                 match Core.force e.core type_ with
+                 | Core.VDef (data, _) as result when data = info.datatype ->
+                     ignore (Core.try_equate e.core ctx.level result expected)
+                 | _ -> ())
+             | {
+                 Operators.arg_visibility = Core.Explicit;
+                 arg_name = None;
+                 arg_checker = None;
+                 arg_binders = [];
+                 _;
+               }
+               :: rest -> (
+                 Core.tick e.core;
+                 match Core.force e.core type_ with
+                 | Core.VPi ({ visibility = Core.Explicit; _ }, _, next) ->
+                     compare (level + 1)
+                       (Core.instantiate e.core next (Core.VRigid (level, [])))
+                       rest
+                 | _ -> ())
+             | _ -> ()
+           in
+           compare ctx.level type_ arguments
+       | _ -> ());
     if indexed || List.exists clause_operand arguments then
       check_application ~check ~apply e ctx token (Core.Con id) type_ arguments
         expected
@@ -2534,7 +2568,13 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       check_id id parameters
   | type_ -> (
       match ids with
-      | [ id ] -> check_id id []
+      | [ id ] ->
+          let target_blocked =
+            match type_ with
+            | Core.VBlocked (_, _, blocker) -> blocker >= 0
+            | _ -> false
+          in
+          check_id ~target_blocked id []
       | _ -> (
           match constructor_result_head e ctx.Context.level type_ with
           | Some data ->
