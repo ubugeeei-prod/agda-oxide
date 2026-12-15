@@ -251,7 +251,7 @@
 
 (test
  (name binders_test)
- (modules binders_test)
+ (modules binders_test binders_implicit_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
