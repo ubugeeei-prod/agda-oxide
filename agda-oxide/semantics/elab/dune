@@ -47,6 +47,7 @@
   expression_systems.agda
   expression_trees.agda
   expression_waiting.agda
+  generalized_dependencies.agda
   generalization.agda
   head_application.agda
   head_elimination.agda

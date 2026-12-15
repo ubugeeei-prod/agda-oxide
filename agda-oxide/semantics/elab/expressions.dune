@@ -461,7 +461,11 @@
 (library
  (name generalization)
  (public_name agx-semantics.generalization)
- (modules generalization)
+ (modules
+  generalization
+  generalized_dependencies)
+ (private_modules
+  generalized_dependencies)
  (libraries
   agx-mixfix
   agx-syntax.lex

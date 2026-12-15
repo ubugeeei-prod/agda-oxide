@@ -272,7 +272,9 @@
 
 (test
  (name generalization_test)
- (modules generalization_test)
+ (modules
+  generalization_test
+  generalized_dependencies_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

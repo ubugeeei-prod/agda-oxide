@@ -5,8 +5,6 @@ agda-oxide/semantics/elab/applied_modules.ml	1059
 agda-oxide/semantics/elab/applied_modules_test.ml	1329
 agda-oxide/semantics/elab/binders_test.ml	749
 agda-oxide/semantics/elab/elab.ml	1328
-agda-oxide/semantics/elab/generalization.ml	1225
-agda-oxide/semantics/elab/generalization_test.ml	1191
 agda-oxide/semantics/elab/operators.ml	1149
 agda-oxide/semantics/elab/operators_test.ml	701
 agda-oxide/semantics/elab/records.ml	711
