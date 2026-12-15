@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Erased/Usage/No-eta.agda
+.x/fixtures/git/graded_type_theory/Graded/Heap/Usage/Reduction/Zero-one.agda
+.x/fixtures/git/standard_library_classes/Test/Monoid.agda
