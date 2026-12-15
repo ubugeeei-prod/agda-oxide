@@ -155,7 +155,9 @@ let trigger options (warning : Warnings.name) =
   | ClashesViaRenaming -> Around [ "renaming" ]
   | UselessPublic -> Around [ "public" ]
   | IllformedAsClause -> Around [ "as" ]
-  | InlineNoExactSplit -> Around (pragmas [ "INLINE" ])
+  (* Constructor inlining that can change exactness is refused on the
+     returning clause, or at the pragma when its target is unresolved. *)
+  | InlineNoExactSplit -> Decided
   | UnsupportedIndexedMatch ->
       if Options.cubical_compatible options then Anywhere else Decided
   | OldBuiltin -> Decided

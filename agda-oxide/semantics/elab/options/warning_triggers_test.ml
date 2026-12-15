@@ -50,8 +50,10 @@ let () =
         "module M where\nf : .Set → Set\nf x with x\n" ".";
       (* Trivia between the parentheses still makes an absurd pattern. *)
       named "AbsurdPatternRequiresAbsentRHS" "module M where\nf ( ) = x\n" "(";
-      named "InlineNoExactSplit" "module M where\n{-# INLINE f #-}\n"
-        "{-# INLINE f #-}";
+      assert_eq ~expected:None
+        (refusal
+           (only "InlineNoExactSplit")
+           "module M where\n{-# INLINE f #-}\n");
       (* A single parenthesis is no mark. *)
       assert_eq ~expected:None
         (refusal (only "AbsurdPatternRequiresAbsentRHS") "module M where\n(");
@@ -118,7 +120,7 @@ let () =
       in
       assert_eq ~expected:true (undecided > 0 && undecided < 157);
       assert_eq ~expected:true (Warning_triggers.decided CoverageNoExactSplit);
-      assert_eq ~expected:false (Warning_triggers.decided InlineNoExactSplit);
+      assert_eq ~expected:true (Warning_triggers.decided InlineNoExactSplit);
       assert_eq ~expected:false (Warning_triggers.decided ShadowingInTelescope));
 
   (* The verdict model in warning_triggers.agda assumes that every warning
@@ -149,6 +151,7 @@ let () =
              TooManyFields;
              UserWarning;
              UnsupportedIndexedMatch;
+             InlineNoExactSplit;
            ]));
 
   it "should find each mark in the source" (fun () ->
@@ -177,5 +180,7 @@ let () =
       assert_eq ~expected:None
         (refusal "AbsurdPatternRequiresAbsentRHS" "module M where\nf (x) = x\n");
       assert_eq
-        ~expected:(Some ("InlineNoExactSplit", "{-# INLINE\n  f #-}"))
-        (refusal "InlineNoExactSplit" "module M where\n{-# INLINE\n  f #-}\n"))
+        ~expected:
+          (Some ("InvalidTerminationCheckPragma", "{-# TERMINATING\n  #-}"))
+        (refusal "InvalidTerminationCheckPragma"
+           "module M where\n{-# TERMINATING\n  #-}\n"))

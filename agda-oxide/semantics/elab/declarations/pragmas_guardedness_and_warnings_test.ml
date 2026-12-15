@@ -70,6 +70,41 @@ let register it =
       refuse (instance "R.p r a = p a");
       refuse (instance "R.p _ a = R.p a");
       refuse (instance "R._⊗_ _ a b = a ⊗ a"));
+  it "should distinguish record constructor pragmas from function inlining"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --exact-split -Werror -WnoDuplicateRecordDirective \
+         -WnoUselessPatternDeclarationForRecord #-}\n"
+      in
+      let record =
+        "record R : Set₁ where\n  no-eta-equality\n  field val : Set\n"
+      in
+      let inline = "{-# INLINE R.constructor #-}\n" in
+      let define = "f : Set → R\n" in
+      let source = record ^ inline in
+      let accept = accepts ~bare:true ~options in
+      let reject = rejects ~bare:true ~options in
+      accept (source ^ define ^ "f X .R.val = X\n");
+      accept
+        (source ^ "{-# NOINLINE R.constructor #-}\n" ^ define
+       ^ "f X = R.constructor X\n");
+      accept "id : Set → Set\nid X = X\n{-# INLINE id #-}\n";
+      accept ("record R : Set₁ where\n  field val : Set\n" ^ inline);
+      let unsupported = "unsupported: copattern translation" in
+      reject (source ^ define ^ "f X = record { val = X }\n") unsupported;
+      reject (source ^ define ^ "f X = R.constructor X\n") unsupported;
+      reject
+        (source ^ "record Wrap : Set₁ where\n  field item : R\n"
+       ^ "{-# INLINE Wrap.constructor #-}\nf : Set → Wrap\n"
+       ^ "f X = Wrap.constructor (R.constructor X)\n")
+        unsupported;
+      reject (record ^ "{-# INLINE Q.constructor #-}\n") "Not in scope";
+      reject
+        ("record R : Set₁ where\n\
+         \  no-eta-equality\n\
+         \  pattern\n\
+         \  field val : Set\n" ^ inline)
+        "[UselessPragma]");
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";

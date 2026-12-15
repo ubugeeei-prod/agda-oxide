@@ -314,6 +314,8 @@ type session = {
   (* Functions marked INLINE. Termination looks through their definitions,
      and positivity exposes applications that they forward directly. *)
   inline : unit Ids.t;
+  (* Returning a marked non-eta constructor requires copattern translation. *)
+  inline_constructors : unit Ids.t;
   (* The private functions that stand for let variables. Only simple
      definitions stay readable while their group is checked. *)
   let_values : let_value Ids.t;

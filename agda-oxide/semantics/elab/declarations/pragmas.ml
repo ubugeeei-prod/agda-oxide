@@ -255,6 +255,36 @@ let invalid_catchall e token =
   Session.warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."
 
+(* The keyword [constructor] in a record namespace resolves to the
+   constructor itself, even when the record gives it no unqualified name. *)
+let inline_record e token word owner =
+  let scope = Scope.find_module e.Session.scope [ owner ] in
+  if Option.fold ~none:false ~some:(fun scope -> scope.Scope.ambiguous) scope
+  then Session.unsupported e token "an ambiguous inline record module";
+  match Option.bind scope (fun scope -> Scope.find scope "constructor") with
+  | Some { entity = Session.Constructors [ { constructor; fixed = None } ]; _ }
+    -> (
+      let data = (Session.constructor_of e constructor).Term.datatype in
+      if Session.Ids.mem e.session.coinductive data then
+        Session.unsupported e token "INLINE on a coinductive constructor";
+      match Session.datatype_of e data with
+      | Some info when info.Term.record && info.defined ->
+          if info.eta || Session.Ids.mem e.session.unmatchable data then
+            if word = "INLINE" then
+              Session.Ids.replace e.session.inline_constructors constructor ()
+            else Session.Ids.remove e.session.inline_constructors constructor
+          else
+            Session.warn e token UselessPragma
+              (word
+             ^ " directive only works on functions or constructors of records \
+                that allow copattern matching")
+      | _ -> Session.unsupported e token "an unresolved record constructor")
+  | None ->
+      Session.fail e token
+        ("[NotInScope] Not in scope: " ^ owner ^ ".constructor")
+  | Some _ ->
+      Session.unsupported e token "an ambiguous inline record constructor"
+
 (* A common display form drops the explicit record argument and prints
    the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
    have a different identity: an ordinary open would be recursive.
@@ -416,7 +446,15 @@ let pragma e (ctx : Context.t) token =
              copattern clauses, which can make a call guarded. *)
           Session.unsupported e token "INLINE on a coinductive constructor"
       (* Agda decides by the kind of constructor or name. *)
-      | Some _ -> Session.undecided e token UselessPragma)
+      | Some _ ->
+          Session.undecided e token UselessPragma;
+          if word = "INLINE" then Session.undecided e token InlineNoExactSplit)
+  | [ (("INLINE" | "NOINLINE") as word); name ]
+    when String.ends_with ~suffix:".constructor" name -> (
+      match String.split_on_char '.' name with
+      | [ owner; "constructor" ] when owner <> "" ->
+          inline_record e token word owner
+      | _ -> Session.unsupported e token "a nested inline constructor path")
   | [ "ETA"; name ] -> (
       (* Upstream's [EtaPragma]: eta for a coinductive record is unsafe,
          as expanding a value of it need not stop, and matching on the
@@ -463,7 +501,8 @@ let pragma e (ctx : Context.t) token =
         Session.undecided e token UselessPragma;
         Session.undecided e token InvalidDisplayForm;
         Session.undecided e token UnusedVariablesInDisplayForm)
-  | ("INLINE" | "NOINLINE" | "STATIC" | "COMPILE") :: _ ->
+  | (("INLINE" | "NOINLINE" | "STATIC" | "COMPILE") as word) :: _ ->
+      if word = "INLINE" then Session.undecided e token InlineNoExactSplit;
       (* Agda resolves the name, which may not be in scope or not name a
          definition of the right kind. *)
       List.iter

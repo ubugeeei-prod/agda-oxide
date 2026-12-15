@@ -294,7 +294,54 @@ let forwards_projection e owner tree =
   in
   Option.is_some (selector owner 0 tree)
 
+(* Agda's recordRHSToCopatterns may change definitional equality for
+   non-eta constructors. Refuse a matching leaf until the RHS can be
+   translated. Existing copatterns already have the intended semantics. *)
+let check_inline_constructors e marked tree =
+  let core = e.Session.core in
+  let refuse () =
+    Session.unsupported e (Term.origin core)
+      "copattern translation of an inline non-eta record constructor"
+  in
+  let rec head term =
+    Term.tick core;
+    match term with
+    | Term.App (fn, _) | Term.Lam (_, fn) -> head fn
+    | Term.Con id when Session.Ids.mem marked id -> (
+        let data = (Session.constructor_of e id).Term.datatype in
+        match Session.datatype_of e data with
+        | Some info when info.Term.eta -> true
+        | _ -> refuse ())
+    | Term.Meta _ -> refuse ()
+    | _ -> false
+  in
+  (* Expanding an eta constructor may expose a marked non-eta field. *)
+  let rec fields term =
+    Term.tick core;
+    match term with
+    | Term.App (fn, arg) ->
+        if head arg then fields arg;
+        fields fn
+    | Term.Lam (_, body) -> fields body
+    | _ -> ()
+  in
+  let rec visit tree =
+    Term.tick core;
+    match tree with
+    | Term.Body term -> if head term then fields term
+    | Term.Bind rest | Term.Bound (_, rest) -> visit rest
+    | Term.Split { branches; _ } ->
+        Iarray.iter (Option.iter (fun (_, branch) -> visit branch)) branches
+    | Term.Split_literal { cases; fallback; _ } ->
+        Iarray.iter (fun (_, branch) -> visit branch) cases;
+        visit fallback
+    | Term.Copattern _ | Term.Unreachable -> ()
+  in
+  visit tree
+
 let install_function e id parameters tree =
+  let marked = e.Session.session.inline_constructors in
+  if Session.Ids.length marked > 0 then check_inline_constructors e marked tree;
   let tree = wrap parameters tree in
   Session.install e id tree;
   if
