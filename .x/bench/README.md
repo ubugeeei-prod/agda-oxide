@@ -58,6 +58,8 @@
 
 [Elaboration session modules](history/2026_12_15_session_modules/README.md) compares two splits on three fixed inputs. The final version saves allocation on two inputs and adds 352 bytes per check on recursive instances.
 
+[Declaration keywords](history/2026_12_15_declaration_keywords/README.md) kept heap allocation equal on 43,463 inputs. Paired median CPU time fell by 19.14% on record declarations and rose by 0.53% on `λ where`.
+
 [Visiting significant tokens](history/2026_12_15_cursor_trivia/README.md) reduced median parser cursor construction time by 16.24% to 20.24% with unchanged allocation over 2,819 files.
 
 [Two token spelling experiments](history/2026_12_15_lex_spellings/README.md) reduced spelling read time across 2,819 files. The 46-root checks showed higher peak memory with shared strings and no consistent time savings with direct copies.

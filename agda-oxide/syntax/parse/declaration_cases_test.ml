@@ -239,6 +239,58 @@ let register it =
           | Some { form = Parse.Record_expr [ _; _ ]; _ } -> ()
           | _ -> fail "record expression was not parsed")
       | _ -> fail "records or fixities were not parsed");
+  it "should distinguish an interleaved constructor block from ordinary data"
+    (fun () ->
+      (match
+         declarations "interleaved mutual\n  data\n  _ where\n    c : D"
+       with
+      | [
+       { decl = Parse.Block (Interleaved, [ { token; decl = Data data } ]); _ };
+      ] -> (
+          assert_eq ~expected:5 token;
+          assert_eq ~expected:8 data.name;
+          match data.constructors with
+          | Some [ { token = 13; decl = Signature _ } ] -> ()
+          | _ -> fail "expected a single constructor signature")
+      | _ -> fail "expected an interleaved data declaration");
+      rejects_at "data _ where\n  c : D" 2 "expected a name";
+      rejects_at "interleaved {- gap -} private" 4 "expected mutual";
+      rejects_at "interleaved mutual\n  data _ nope" 9 "expected where");
+  it "should respect layout when extending open with import or module"
+    (fun () ->
+      (match
+         declarations
+           "module Root where\n\
+           \  open\n\
+           \    import M\n\
+           \  open module N = M\n\
+           \  open N"
+       with
+      | [
+       { token = 7; decl = Parse.Import { opened = true; _ } };
+       { token = 15; decl = Module_alias { opened = true; _ } };
+       { token = 26; decl = Open _ };
+      ] ->
+          ()
+      | _ -> fail "expected three declarations starting at open");
+      rejects_at "module Root where\n  open\n  import M" 10
+        "expected a module name";
+      rejects_at "open {- gap -} module N where\n" 8
+        "expected a module application");
+  it "should keep record patterns and unsupported keywords at their own tokens"
+    (fun () ->
+      (match declarations "record {- gap -} { a = x } = z" with
+      | [
+       {
+         token = 0;
+         decl = Parse.Clause { lhs = { form = Record_expr [ _ ]; _ }; _ };
+       };
+      ] ->
+          ()
+      | _ -> fail "expected a record pattern on the left of a clause");
+      rejects_at "record\n{ a = x } = z" 2 "expected an expression";
+      rejects_at "module T where\n  private\n    using" 10
+        "unsupported syntax: declaration using");
   it "should distinguish lambda binders from clauses" (fun () ->
       match
         declarations "f = λ {x} y → x\ng = λ { (c x) → x ; d → e }\nh = λ ()\n"

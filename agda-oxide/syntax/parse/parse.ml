@@ -213,6 +213,20 @@ let ends_declaration cursor =
       true
   | _ -> Cursor.matches cursor cursor.position "in"
 
+(* Lex.Keyword limits the copy to the fixed keyword vocabulary. Freeze the
+   fresh buffer after its only write and lend it to the string match. *)
+let[@inline always] keyword_spelling tokens first = exclave_
+  let token = Lex.token tokens first in
+  let copy = Bytes.create__stack token.#length in
+  Bytes.blit_string
+    (Source.bytes (Lex.source tokens))
+    token.#start copy 0 token.#length;
+  Bytes.unsafe_to_string copy
+
+(* The token after [data] or [record] disambiguates the form even across a
+   layout boundary. The selected parser still checks its own layout. *)
+let next_raw_kind cursor = Cursor.raw_kind cursor (cursor.Cursor.position + 1)
+
 (* A module telescope may interleave ordinary parameters with parenthesized
    openings and let blocks. Reuse the final parameter list as the tail. *)
 let[@tail_mod_cons] rec module_telescope cursor =
@@ -405,7 +419,11 @@ and declaration_in ~interleaved cursor =
     | Lex.At ->
         let erasure, tactic = Grammar.attributes cursor in
         clause_or_signature ~erasure ~tactic cursor first
-    | Lex.Keyword -> keyword_declaration ~interleaved cursor first
+    | Lex.Keyword when Lex.matches cursor.tokens first "data" ->
+        if interleaved && next_raw_kind cursor = Lex.Underscore then
+          interleaved_constructors cursor first
+        else data cursor first
+    | Lex.Keyword -> keyword_declaration cursor first
     | Lex.End -> Cursor.fail cursor "expected a declaration"
     | _ -> clause_or_signature cursor first
   in
@@ -414,64 +432,56 @@ and declaration_in ~interleaved cursor =
   Cursor.leave cursor;
   result
 
-(* A declaration introduced by its keyword. *)
-and keyword_declaration ~interleaved cursor first =
+and keyword_declaration cursor first =
   let block_of kind =
     ignore (Cursor.take cursor);
     { token = first; decl = Block (kind, Cursor.block cursor declaration) }
   in
-  if
-    interleaved && Cursor.word cursor "data"
-    && Cursor.raw_kind cursor (cursor.Cursor.position + 1) = Lex.Underscore
-  then interleaved_constructors cursor first
-  else if Cursor.word cursor "data" then data cursor first
-  else if Cursor.word cursor "record" then
-    if Cursor.raw_kind cursor (cursor.position + 1) = Lex.Left_brace then
+  match keyword_spelling cursor.tokens first with
+  | "record" when next_raw_kind cursor = Lex.Left_brace ->
       clause_or_signature cursor first
-    else record cursor first
-  else if Cursor.word cursor "module" then module_ cursor first ~opened:false
-  else if Cursor.word cursor "open" then (
-    ignore (Cursor.take cursor);
-    if Cursor.keyword cursor "import" then import cursor first ~opened:true
-    else if Cursor.keyword cursor "module" then
-      module_ cursor first ~opened:true
-    else opened_module cursor first)
-  else if Cursor.word cursor "import" then import cursor first ~opened:false
-  else if Cursor.word cursor "infix" then fixity cursor first Non
-  else if Cursor.word cursor "infixl" then fixity cursor first Left
-  else if Cursor.word cursor "infixr" then fixity cursor first Right
-  else if Cursor.word cursor "postulate" then block_of Postulate
-  else if Cursor.word cursor "primitive" then block_of Primitive
-  else if Cursor.word cursor "private" then block_of Private
-  else if Cursor.word cursor "abstract" then block_of Abstract
-  else if Cursor.word cursor "instance" then block_of Instance_block
-  else if Cursor.word cursor "mutual" then block_of Mutual
-  else if Cursor.word cursor "interleaved" then (
-    ignore (Cursor.take cursor);
-    Cursor.expect_word cursor "mutual";
-    let inner = Cursor.block cursor (declaration_in ~interleaved:true) in
-    { token = first; decl = Block (Interleaved, inner) })
-  else if Cursor.word cursor "variable" then block_of Variable
-  else if Cursor.word cursor "field" then block_of Field
-  else if Cursor.word cursor "opaque" then block_of Opaque
-  else if Cursor.word cursor "macro" then block_of Macro
-  else if Cursor.word cursor "overlap" then block_of Overlap
-  else if Cursor.word cursor "unfolding" then unfolding cursor first
-  else if Cursor.word cursor "unquoteDecl" || Cursor.word cursor "unquoteDef"
-  then unquote cursor first
-  else if Cursor.word cursor "constructor" then (
-    ignore (Cursor.take cursor);
-    { token = first; decl = Record_constructor (Cursor.name cursor) })
-  else if
-    Cursor.word cursor "inductive"
-    || Cursor.word cursor "coinductive"
-    || Cursor.word cursor "eta-equality"
-    || Cursor.word cursor "no-eta-equality"
-  then { token = first; decl = Record_directive (Cursor.take cursor) }
-  else if Cursor.word cursor "pattern" then
-    Notation.pattern_synonym cursor first
-  else if Cursor.word cursor "syntax" then Notation.syntax cursor first
-  else Cursor.unsupported cursor ("declaration " ^ Lex.text cursor.tokens first)
+  | "record" -> record cursor first
+  | "module" -> module_ cursor first ~opened:false
+  | "open" -> open_declaration cursor first
+  | "import" -> import cursor first ~opened:false
+  | "infix" -> fixity cursor first Non
+  | "infixl" -> fixity cursor first Left
+  | "infixr" -> fixity cursor first Right
+  | "postulate" -> block_of Postulate
+  | "primitive" -> block_of Primitive
+  | "private" -> block_of Private
+  | "abstract" -> block_of Abstract
+  | "instance" -> block_of Instance_block
+  | "mutual" -> block_of Mutual
+  | "interleaved" -> interleaved_mutual cursor first
+  | "variable" -> block_of Variable
+  | "field" -> block_of Field
+  | "opaque" -> block_of Opaque
+  | "macro" -> block_of Macro
+  | "overlap" -> block_of Overlap
+  | "unfolding" -> unfolding cursor first
+  | "unquoteDecl" | "unquoteDef" -> unquote cursor first
+  | "constructor" ->
+      ignore (Cursor.take cursor);
+      { token = first; decl = Record_constructor (Cursor.name cursor) }
+  | "inductive" | "coinductive" | "eta-equality" | "no-eta-equality" ->
+      { token = first; decl = Record_directive (Cursor.take cursor) }
+  | "pattern" -> Notation.pattern_synonym cursor first
+  | "syntax" -> Notation.syntax cursor first
+  | _ ->
+      Cursor.unsupported cursor ("declaration " ^ Lex.text cursor.tokens first)
+
+and open_declaration cursor first =
+  ignore (Cursor.take cursor);
+  if Cursor.keyword cursor "import" then import cursor first ~opened:true
+  else if Cursor.keyword cursor "module" then module_ cursor first ~opened:true
+  else opened_module cursor first
+
+and interleaved_mutual cursor first =
+  ignore (Cursor.take cursor);
+  Cursor.expect_word cursor "mutual";
+  let inner = Cursor.block cursor (declaration_in ~interleaved:true) in
+  { token = first; decl = Block (Interleaved, inner) }
 
 (* [data _ where cs] inside [interleaved mutual]: constructors of a datatype
    whose signature came earlier. *)
