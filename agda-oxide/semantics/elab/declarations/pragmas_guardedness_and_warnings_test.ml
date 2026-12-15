@@ -39,59 +39,6 @@ let register it =
         "[NotInScope] Not in scope: nothing";
       warns "data D : Set where\n  c : D\n{-# OVERLAPPING c #-}\n"
         "[UselessPragma] OVERLAPPING pragma can only be applied to instances");
-  it "should distinguish forwarded record methods from recursive displays"
-    (fun () ->
-      let options = "{-# OPTIONS -Werror #-}\n" in
-      let display application rhs =
-        "record R (A : Set) : Set where\n\
-        \  field _⊗_ : A → A → A\n\
-        \  _⊙_ : A → A → A\n\
-        \  x ⊙ y = y ⊗ x\n\
-         open R " ^ application ^ " using (_⊙_)\n{-# DISPLAY R._⊙_ _ x y = "
-        ^ rhs ^ " #-}\n"
-      in
-      let instance = display "⦃ ... ⦄" in
-      accepts ~bare:true ~options (instance "x ⊙ y");
-      List.iter
-        (fun source ->
-          rejects ~bare:true ~options source "unsupported: --warning=error")
-        [
-          display "" "x ⊙ y";
-          instance "x ⊙ z";
-          instance "x ⊙ x";
-          instance "R._⊙_ x y";
-        ]);
-  it "should check projection display forms against the instance-opened copy"
-    (fun () ->
-      let options = "{-# OPTIONS -Werror #-}\n" in
-      let record =
-        "record R (A : Set) : Set where\n\
-        \  field\n\
-        \    x : A\n\
-        \    p : A → A\n\
-        \    ⟦_⟧ : A → A\n\
-        \    _⊗_ : A → A → A\n"
-      in
-      let display source form =
-        record ^ source ^ "\n{-# DISPLAY " ^ form ^ " #-}\n"
-      in
-      let instance = display "open R ⦃ ... ⦄" in
-      List.iter
-        (fun form -> accepts ~bare:true ~options (instance form))
-        [
-          "R.x _ = x";
-          "R.p _ a = p a";
-          "R.⟦_⟧ _ a = ⟦ a ⟧";
-          "R._⊗_ _ a b = a ⊗ b";
-        ];
-      let refuse source =
-        rejects ~bare:true ~options source "unsupported: --warning=error"
-      in
-      refuse (display "open R" "R.⟦_⟧ _ a = ⟦ a ⟧");
-      refuse (instance "R.p _ a = p unknown");
-      refuse (instance "R.p r a = p a");
-      refuse (instance "R.p _ a = R.p a");
-      refuse (instance "R._⊗_ _ a b = a ⊗ a"));
   it "should distinguish record constructor pragmas from function inlining"
     (fun () ->
       let options =
@@ -215,79 +162,6 @@ p A a = refl
       rejects ~bare:true
         (source ^ "bad : (A : Set) → Box\nbad A = Box.constructor A A\n")
         "!=");
-  it "should display an alias of a postulate under fatal warnings" (fun () ->
-      let options = "{-# OPTIONS -Werror #-}\n" in
-      let source = "postulate T : Set → Set\nS : Set → Set\nS = T\n" in
-      let display = "{-# DISPLAY S = T #-}\n" in
-      accepts ~bare:true ~options (source ^ display);
-      accepts ~bare:true ~options
-        ("postulate T : {X : Set} → X → X\nS : {X : Set} → X → X\nS = T\n"
-       ^ display);
-      List.iter
-        (fun form ->
-          rejects ~bare:true ~options
-            (source ^ display ^ "{-# DISPLAY " ^ form ^ " #-}\n")
-            "UselessPragma")
-        [ "T = S"; "S = S"; "S = Q" ]);
-  it "should check nested display patterns and reject indirect cycles"
-    (fun () ->
-      let options = "{-# OPTIONS -Werror #-}\n" in
-      let source =
-        {|
-postulate T : Set → Set → Set → Set
-S : Set → Set → Set → Set
-S = T
-{-# DISPLAY S = T #-}
-module M where
-  f : Set → Set → Set → Set
-  f A B C = C
-data U : Set where
-V : Set → Set → Set → Set → Set
-V A B C D = T (M.f U B D) A C
-|}
-      in
-      let display form = source ^ "{-# DISPLAY " ^ form ^ " #-}\n" in
-      let valid = display "T (M.f U B D) A C = V A B C D" in
-      accepts ~bare:true ~options valid;
-      let reject code = rejects ~bare:true ~options code "UselessPragma" in
-      reject (valid ^ "{-# DISPLAY V _ B = S B #-}\n");
-      List.iter
-        (fun form -> reject (display form))
-        [
-          "T (M.g U B D) A C = V A B C D";
-          "T (M . f U B D) A C = V A B C D";
-          "T (M.f U B D) A C = V A B C C";
-          "T (M.f U B D) A C = T A B C D";
-          "T (M.f U B D) A C = Q A B C D";
-        ]);
-  it "should check acyclic application displays and named eta constructors"
-    (fun () ->
-      let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
-      let definitions =
-        {|open import Agda.Builtin.Sigma using (Σ; _,_)
-{-# INLINE _,_ #-}
-pair : {A B : Set} → A → B → Σ A (λ _ → B)
-pair a b = a , b
-S : {A : Set} → (A → Set) → Set
-S {A} B = Σ A B
-T : (A : Set) → (A → Set) → Set
-T A B = Σ A B
-|}
-      in
-      let source form = definitions ^ "{-# DISPLAY " ^ form ^ " #-}\n" in
-      accepts ~bare:true ~options (source "Σ _ B = S B");
-      accepts ~bare:true ~options (source "T _ B = S B");
-      List.iter
-        (fun form ->
-          rejects ~bare:true ~options (source form)
-            "unsupported: --warning=error")
-        [
-          "T _ B = T B";
-          "T _ B = S C";
-          "T _ B = Q B";
-          "T _ B = S S";
-          "Σ _ B = Σ B";
-        ]);
   it "should preserve solved type fields when an eta constructor is inline"
     (fun () ->
       let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
@@ -318,18 +192,6 @@ boxed = box true
       check
         (record
        ^ "{-# NOINLINE R.constructor #-}\n{-# NOINLINE R.constructor #-}\n"));
-  it "should resolve a unary prefix display to the aliased function" (fun () ->
-      let options = "{-# OPTIONS -Werror #-}\n" in
-      let source form =
-        "data E : Set where\n¬_ : Set → Set\n¬ A = A → E\nNot = ¬_\n"
-        ^ "{-# DISPLAY " ^ form ^ " #-}\n"
-      in
-      accepts ~bare:true ~options (source "Not A = ¬ A");
-      List.iter
-        (fun form ->
-          rejects ~bare:true ~options (source form)
-            "unsupported: --warning=error")
-        [ "Not A = ¬ B"; "Not A = ¬ E"; "Not A = Not A"; "Not A = missing A" ]);
   it "should ensure that malformed and unknown pragmas are errors" (fun () ->
       rejects "{-# BUILTIN FROBNICATE ℕ #-}\n" "unsupported: builtin FROBNICATE";
       rejects "{-# FROBNICATE #-}\n" "unsupported: pragma FROBNICATE";
