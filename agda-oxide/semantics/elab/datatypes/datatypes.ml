@@ -44,7 +44,7 @@ let data (e : Session.state) ctx token name params signature constructors =
         Session.fail e name ("duplicate definition of " ^ Session.text e name)
     | None, Some id ->
         untyped_parameters e params;
-        (id, reopen_parameters e ctx id params token)
+        (id, reopen_parameters ~separate:true e ctx id params token)
     | None, None ->
         Session.fail e name
           ("the datatype " ^ Session.text e name ^ " has no signature")

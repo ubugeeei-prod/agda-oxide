@@ -608,6 +608,21 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
   | [] | [ _ ] -> take parent 0 metas
   | _ -> take parent 0 (List.sort Int.compare metas)
 
+(* In a constructor, a written generalizable variable denotes a new
+   hidden field. Checking a later argument cannot silently identify it
+   with an existing parameter, even if that parameter is anonymous. *)
+let check_constructor_variables e (g : Session.generalization) =
+  List.iter
+    (fun (_, value, _) ->
+      Term.tick e.Session.core;
+      match Eval.force e.core value with
+      | Term.VRigid (slot, []) when slot >= 0 && slot < g.outer.level ->
+          Session.fail e g.token
+            "a generalized constructor variable cannot be identified with a \
+             parameter"
+      | _ -> ())
+    g.instances
+
 let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
   let created = g.created in
   List.iter

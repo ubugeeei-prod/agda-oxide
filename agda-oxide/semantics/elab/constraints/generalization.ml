@@ -654,6 +654,7 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
     (fun id ->
       let solved = Term.solved_count st in
       constrain_constructor e ctx g id term;
+      check_constructor_variables e g;
       if Term.solved_count st > solved && Term.postponed st <> [] then
         Metas.finish_declaration ~defer:true e (Term.meta_count st))
     constructor;

@@ -210,7 +210,8 @@ let instantiate_parameters (e : Session.state) (ctx : Session.ctx) id =
    its header names: a written name goes to the next parameter of its
    visibility, a hidden parameter that is not written is bound without a
    name, and every visible parameter must be written, by a name or [_]. *)
-let reopen_parameters e ctx id (params : Parse.binding list) token =
+let reopen_parameters ?(separate = false) e ctx id (params : Parse.binding list)
+    token =
   let info = Option.get (Session.datatype_of e id) in
   let names =
     List.concat_map
@@ -224,6 +225,9 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
         let label =
           match binding.pattern with
           | Some { form = Parse.Named (label, _); _ } ->
+              if info.record && separate then
+                Session.fail e label
+                  "a record parameter cannot have a named pattern";
               Some (Session.text e label)
           | _ -> None
         in
@@ -235,11 +239,14 @@ let reopen_parameters e ctx id (params : Parse.binding list) token =
   let type_ = ref (instantiate_parameters e ctx id) in
   let inner = ref ctx in
   let names = ref names in
-  (* Parameters that came from generalizable variables keep those names; the
-     names written here are for the parameters that were written there. *)
+  (* In a combined declaration, generalization introduces the first
+     binders under their original names. A separate definition can
+     rebind or omit them like any other hidden parameter. *)
   let generalized =
-    Option.value ~default:0
-      (Session.Ids.find_opt e.Session.session.generalized id)
+    if separate then 0
+    else
+      Option.value ~default:0
+        (Session.Ids.find_opt e.Session.session.generalized id)
   in
   let no_parameter label =
     Session.fail e token ("[NoParameterOfName] No parameter of name " ^ label)

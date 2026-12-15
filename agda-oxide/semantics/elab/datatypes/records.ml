@@ -59,7 +59,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
         Session.fail e name ("duplicate definition of " ^ Session.text e name)
     | None, Some id ->
         Datatypes.untyped_parameters e params;
-        (id, Datatypes.reopen_parameters e ctx id params token)
+        (id, Datatypes.reopen_parameters ~separate:true e ctx id params token)
     | None, None ->
         Session.fail e name
           ("the record " ^ Session.text e name ^ " has no signature")

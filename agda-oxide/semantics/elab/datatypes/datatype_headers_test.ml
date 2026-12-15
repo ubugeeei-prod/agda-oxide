@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should bind generalized parameters explicitly in a separate definition"
+    (fun () ->
+      let source =
+        {|module test where
+data N : Set where z : N
+data C (n : N) : Set where c : C n
+variable n : N
+|}
+      in
+      let data = source ^ "data D (x : C n) : Set\ndata D " in
+      let record = source ^ "record D (x : C n) : Set\nrecord D " in
+      let body = " x where\n  mk : C m → D {m} x\n" in
+      accepts ~bare:true (data ^ "{m}" ^ body);
+      accepts ~bare:true (data ^ "{n = m}" ^ body);
+      accepts ~bare:true (data ^ "x where\n  mk : D x\n");
+      accepts ~bare:true (record ^ "{m} x where\n  field val : C m\n");
+      accepts ~bare:true
+        (source ^ "data D (x : C n) : Set where\n  mk : C n → D {n} x\n");
+      accepts ~bare:true (data ^ "{m} x where\n  mk : C n → D {m} x\n");
+      rejects ~bare:true (data ^ "{other = m}" ^ body) "NoParameterOfName";
+      rejects ~bare:true
+        (record ^ "{n = m} x where\n  field val : C m\n")
+        "a record parameter cannot have a named pattern";
+      List.iter
+        (fun header ->
+          rejects ~bare:true
+            (data ^ header ^ "x where\n  mk : C n → D {n} x\n")
+            "a generalized constructor variable cannot be identified")
+        [ ""; "{m} " ]);
   it "should solve shared indices before generalizing datatype parameters"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
