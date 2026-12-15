@@ -38,6 +38,8 @@
   definition_body.agda
   definitions.agda
   elab.agda
+  elab_modules.agda
+  elab_session.agda
   expression.agda
   expression_arguments.agda
   expression_binders.agda

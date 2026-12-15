@@ -441,6 +441,8 @@
  (name elab_test)
  (modules
   elab_test
+  elab_session_test
+  elab_modules_test
   elab_core_judgments_test
   elab_path_and_partial_test
   elab_composition_and_split_test

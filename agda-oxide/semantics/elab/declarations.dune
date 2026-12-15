@@ -329,7 +329,7 @@
 (library
  (name elab)
  (public_name agx-semantics.elab)
- (modules elab)
+ (modules elab_session elab_modules elab)
  (libraries
   agx-semantics.declaration_warnings
   agx-semantics.interface

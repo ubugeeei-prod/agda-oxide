@@ -30,6 +30,8 @@
 
 [Editor viewport split](history/2026_12_15_editor_viewport/README.md) compares eight pairs of Chromium runs with identical final documents. Median typing and scrolling moved by at most 0.10 ms, and scroll p95 increased by 0.35 ms.
 
+[Elaboration sessions](history/2026_12_15_elaboration_sessions/README.md) preserved allocation on import cases and all four evaluator modes. Median paired CPU time varied from −1.49% to +1.50% in those checks.
+
 [Evaluator modules](history/2026_12_15_eval_modules/README.md) reduced allocation by 3,107,496 bytes in each evaluator mode. The CLI retired 1.70% to 2.24% more instructions on two successful checks.
 
 [Imported scopes](history/2026_12_15_imports_scope/README.md) retained 42 checker cases with 5,680 fewer allocated bytes per suite and 2.05% lower median paired CPU time.
