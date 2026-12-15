@@ -1,0 +1,87 @@
+diff --git resume/agda-oxide/semantics/core/eval/eval_limits.ml work/agda-oxide/semantics/core/eval/eval_limits.ml
+index 843d969..65ac0a5 100644
+--- resume/agda-oxide/semantics/core/eval/eval_limits.ml
++++ work/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -128,4 +128,30 @@ let[@inline] with_line_bounds st (read @ local) =
+   else with_fresh_bounds st read
+
++let census = Iarray.init 8208 (fun _ -> Iarray.init 14 (fun _ -> Atomic.make 0))
++let () = at_exit (fun () ->
++   Iarray.iteri (fun ix row ->
++     if Atomic.get (Iarray.get row 0)>0 then (
++       Printf.eprintf "walk %d" ix;
++       Iarray.iter (fun c -> Printf.eprintf " %d" (Atomic.get c)) row;
++       Printf.eprintf "\n%!")) census)
++let labels = Iarray.init 8192 (fun _ -> Atomic.make false)
++let bucket st live root =
++ if not live then 8192
++ else if st.Term.scope.bounds_at<>st.solved then 8193
++ else if st.scope.bounds=None then 8194
++ else if not (can_reuse_opening st) then 8195
++ else match root with
++ | Term.VLam(b,c) ->
++     let code=Hashtbl.hash c.body in
++     let i=code land 8191 in
++     if not (Atomic.exchange (Iarray.get labels i) true) then
++       Printf.eprintf "code %d %d %d %d %d\n" i code (List.length c.env)
++         (closure_slots c.body)
++         (Bool.to_int (b.Term.tactic=None && match b.transport_levels with
++          |Term.Open_levels _ ->false | _->true));
++     i
++ | Term.VDef _ -> 8196 | Term.VPi _ -> 8197 | Term.VRigid _ -> 8198
++ | _ -> 8199
++
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Eval_operands.engine) st value =
+@@ -142,4 +168,8 @@ and transport_bound (engine : Eval_operands.engine) st family =
+ and variable_bound (engine : Eval_operands.engine) st live value =
+   Eval_operands.taint st;
++  let first=st.fuel and d=st.depth in
++  let name=bucket st live value in
++  let active=st.trace<>Null in
++  let hits=ref 0 and writes=ref 0 and inputs=ref 0 and steps=ref 0 and layers=ref 0 in
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+@@ -178,4 +208,5 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+     Term.tick st;
+     Term.enter st;
++    incr steps;layers:=Int.max !layers (st.depth-d);
+     let bound =
+       if !remaining > 0 then (
+@@ -198,9 +229,10 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (incr hits;Int.max bound bounds.(hit))
+               else
+                 let before = st.fuel in
+                 let result = visit 0 value in
+                 if st.fuel < before then (
++                  incr writes;
+                   Array.blit keys slot keys (slot + 1) 3;
+                   Array.blit bounds slot bounds (slot + 1) 3;
+@@ -224,5 +256,5 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+       match value with
+       | Term.VField_transport _ -> value
+-      | _ -> engine.force st value
++      | _ -> let v=engine.force st value in if v!=value then incr inputs;v
+     in
+     match value with
+@@ -281,3 +313,16 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+       bound spine
+   in
+-  go 0 value
++  let result=go 0 value in
++  let collect row =
++    let add i n=ignore(Atomic.fetch_and_add (Iarray.get row i) n) in
++    add 0 1;add 1 (first-st.fuel); add 2 !steps;add 3 !hits;
++    add 4 !writes;add 5 !inputs;
++    if !steps=1 then add 6 1;
++    if !writes=1 && !layers=2 && !inputs=0 then (
++        add 7 1;add 8 !steps; if active then add 9 1);
++    if active then (add 10 1;add 11 (first-st.fuel));
++    if !steps>1 && !layers<=3 then add 12 1;
++    if st.watch=Term.Idle && st.prefix_watch=Term.Idle then add 13 1 in
++  collect (Iarray.get census name);
++  if name<8192 then collect (Iarray.get census 8200);
++  result

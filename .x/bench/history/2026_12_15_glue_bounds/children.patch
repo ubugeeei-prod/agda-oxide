@@ -1,0 +1,79 @@
+diff --git whole/agda-oxide/semantics/core/eval/eval_limits.ml children/agda-oxide/semantics/core/eval/eval_limits.ml
+index 65ac0a5..44bfadf 100644
+--- whole/agda-oxide/semantics/core/eval/eval_limits.ml
++++ children/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -128,4 +128,42 @@ let[@inline] with_line_bounds st (read @ local) =
+   else with_fresh_bounds st read
+
++type row={ sol:int; body:Term.term; mask:int; args:Term.value list; cost:int; answer:int;depth:int }
++type Term.trace += Trace_ring of (row or_null array * int ref)
++let shared (st:Term.t) = match st.history with
++| This (Trace_ring p) -> p
++| _ -> let p=Array.make 64 Null,ref 0 in st.history<-This (Trace_ring p);p
++let brief = function
++  | Term.VLam (_, c) -> Printf.sprintf "L%d.%d" (Hashtbl.hash c.body) (List.length c.env)
++  | Term.VDef (i,s) -> Printf.sprintf "D%d.%d" i (List.length s)
++  | Term.VRigid (i,s) -> Printf.sprintf "R%d.%d" i (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "F%d.%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "C%d.%d" i (List.length s)
++  | Term.VPi _ -> "pi"
++  | Term.VField_transport _ -> "tr"
++  | Term.VBlocked _ -> "blk"
++  | Term.VLevel _ -> "level"
++  | _ -> "other"
++let seen=Atomic.make 0
++let sample (st:Term.t) v cost answer depth inputs =
++ match v with
++ | Term.VLam(b,c) when st.solution_trail=None && Atomic.fetch_and_add seen 1 < 30000 ->
++ let mask=if b.tactic<>None || (match b.transport_levels with Term.Open_levels _ ->true|_->false) then -1 else closure_slots c.body in
++ let args=List.filter_map Fun.id (List.mapi (fun i x-> if mask=(-1) || mask land (1 lsl i)<>0 then Some(Eval_operands.force_operand st x) else None) c.env) in
++ let ring,head=shared st in
++ let miss=ref (-1) and gap=ref 0 and diff=ref false and near=ref [] in
++ let rec search k =
++   if k<=64 then match ring.((!head-k) land 63) with
++   | This p when p.sol=st.solved && p.body==c.body && p.mask=mask && List.length p.args=List.length args ->
++      let delta=ref 0 in
++      List.iteri (fun i arg-> if arg!=List.nth p.args i then delta:= !delta lor (1 lsl i)) args;
++      if !miss=(-1) then (miss:= !delta; near:=List.filter_map Fun.id (List.mapi (fun i a -> if !delta land (1 lsl i)=0 then None else Some(brief a)) args));
++      if !delta=0 then (gap:=k;diff:=cost<>p.cost || answer<>p.answer || depth<>p.depth)
++      else search(k+1)
++   | _ -> search(k+1)
++ in search 1;
++ ring.(!head land 63)<-This {sol=st.solved;body=c.body;mask;args;cost;answer;depth}; incr head;
++ Printf.eprintf "probe %d %d %d %d %d %d %d %d %d %d %d %s\n" st.origin st.solved (Hashtbl.hash c.body) mask (List.length args) cost answer inputs !miss !gap (Bool.to_int !diff) (String.concat "," !near)
++ | _ -> ()
++
+ let census = Iarray.init 8208 (fun _ -> Iarray.init 14 (fun _ -> Atomic.make 0))
+ let () = at_exit (fun () ->
+@@ -171,4 +209,5 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+   let name=bucket st live value in
+   let active=st.trace<>Null in
++  let children=ref [] and head=ref "" and part=ref 0 in
+   let hits=ref 0 and writes=ref 0 and inputs=ref 0 and steps=ref 0 and layers=ref 0 in
+   (* A traversal can skip a subtree once it has contributed to the
+@@ -208,5 +247,7 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+     Term.tick st;
+     Term.enter st;
+-    incr steps;layers:=Int.max !layers (st.depth-d);
++    let fuel=st.fuel+1 and step= !steps and depth=st.depth-d in
++    let prev= !inputs in
++    incr steps;layers:=Int.max !layers depth;
+     let bound =
+       if !remaining > 0 then (
+@@ -248,4 +289,8 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+             result)
+     in
++    if name=8193 && depth=2 then (
++      if !part=0 then head:=brief value;
++      incr part;
++      children:=(Printf.sprintf "%s:%d:%d:%d:%d" (brief value) step (fuel-st.fuel) (!inputs-prev) bound):: !children);
+     st.depth <- st.depth - 1;
+     bound
+@@ -314,4 +359,7 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+   in
+   let result=go 0 value in
++  if name=8193 && !steps>=64 then (
++    sample st value (first-st.fuel) result !layers !inputs;
++    Printf.eprintf "child %s %d %s\n" (brief value) (first-st.fuel) (String.concat " " (List.rev !children)));
+   let collect row =
+     let add i n=ignore(Atomic.fetch_and_add (Iarray.get row i) n) in

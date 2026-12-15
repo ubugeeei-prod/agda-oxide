@@ -122,6 +122,8 @@
 
 [Equivalence relation for conversion](history/2026_12_15_logrel_instance/README.md) brings LogRel-MLTT to 87 checked modules.
 
+[Private transport bounds](history/2026_12_15_glue_bounds/README.md) replace 4,287,309 traversal ticks with equivalent charges. Median retired instructions fell 1.66% on the Woset Simulation prefix. All 2,595 hits occurred before the first 100 million steps.
+
 [Projected Glue readback](history/2026_12_15_glue_path/README.md) reuses 72,220 quoted bodies on the Woset Simulation prefix. Median instructions fell 1.10% with readback alone. Direct path application saved another 3.6 MB of allocation.
 
 [Routing Glue comparisons](history/2026_12_15_glue_dispatch/README.md) keeps 20,638 left hits in 27,866 visits and measures the cost of opening rigid right faces. The process instruction ranges overlap.

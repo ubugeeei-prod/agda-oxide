@@ -1,0 +1,350 @@
+diff --git plain/agda-oxide/bin/ag2o.ml single/agda-oxide/bin/ag2o.ml
+index a1e6799..e9e30f2 100644
+--- plain/agda-oxide/bin/ag2o.ml
++++ single/agda-oxide/bin/ag2o.ml
+@@ -1 +1,3 @@
+-let () = Agx.main ()
++let () =
++  Eval_trial.setup ();
++  Agx.main ()
+diff --git plain/agda-oxide/bin/dune single/agda-oxide/bin/dune
+index e39bb88..9d14b90 100644
+--- plain/agda-oxide/bin/dune
++++ single/agda-oxide/bin/dune
+@@ -40,8 +40,11 @@
+  (public_name ag2o)
+  (package agx)
+- (modules ag2o agx)
++ (modules ag2o agx eval_trial)
+  (modes native)
+  (libraries
+   agx_cli
++  agx-semantics.term
++  agx-semantics.eval
++  agx-jit.eval
+   agx-text-build
+   agx-syntax.agda_lib
+diff --git single/agda-oxide/bin/eval_trial.ml single/agda-oxide/bin/eval_trial.ml
+new file mode 100644
+index 0000000..8f7cc05
+--- /dev/null
++++ single/agda-oxide/bin/eval_trial.ml
+@@ -0,0 +1,111 @@
++let snapshot (st : Term.t) =
++  let scope = st.scope in
++  let bounds =
++    Option.map
++      (fun (keys, levels) -> (Array.copy keys, Array.copy levels))
++      scope.bounds
++  in
++  {
++    st with
++    trace = Null;
++    evaluation = Term.fresh_evaluation_cache st.evaluation;
++    scope = { scope with bounds; lines = Array.copy scope.lines };
++  }
++
++module Bound = Eval_jit.Transport_bound
++
++type Term.trace += Bound_trace of Bound.t
++
++let bound_mode = Sys.getenv_opt "BOUNDS"
++let check_bound = bound_mode = Some "audit"
++let count_bound = check_bound || bound_mode = Some "count"
++let visits = Atomic.make 0
++let ready = Atomic.make 0
++let saves = Atomic.make 0
++let replaced = Atomic.make 0
++let validated = Atomic.make 0
++let owners = Atomic.make 0
++let vetoes = Atomic.make 0
++
++let () =
++  if count_bound then
++    at_exit (fun () ->
++        Printf.eprintf "bound_trial %d %d %d %d %d %d %d\n%!"
++          (Atomic.get owners) (Atomic.get visits) (Atomic.get ready)
++          (Atomic.get vetoes) (Atomic.get saves) (Atomic.get replaced)
++          (Atomic.get validated))
++
++let specialize_bound (st : Term.t) family (walk @ local) =
++  let t =
++    match st.history with
++    | This (Bound_trace t) -> t
++    | _ ->
++        if count_bound then Atomic.incr owners;
++        let t = Bound.create st in
++        st.history <- This (Bound_trace t);
++        t
++  in
++  let start = st.fuel in
++  if count_bound then Atomic.incr visits;
++  match Bound.run t st family with
++  | This bound ->
++      if count_bound then (
++        Atomic.incr saves;
++        ignore (Atomic.fetch_and_add replaced (start - st.fuel)));
++      if check_bound then (
++        let copy =
++          {
++            (snapshot st) with
++            fuel = start;
++            watch = Term.Tainted;
++            history = Null;
++          }
++        in
++        let before = copy.scope.bounds in
++        let expected = Eval.transport_bound copy family in
++        if
++          bound <> expected || st.fuel <> copy.fuel || st.depth <> copy.depth
++          || st.solved <> copy.solved
++          || st.meta_count <> copy.meta_count
++          || st.postponed != copy.postponed
++          || copy.scope.line_count <> st.scope.line_count
++          || copy.scope.bounds != before
++          || copy.scope.bounds_at <> st.scope.bounds_at
++        then failwith "divergent private transport bound";
++        Atomic.incr validated);
++      bound
++  | Null ->
++      let measure () =
++        let reset () =
++          st.prefix_watch <- Term.Idle;
++          st.depth_mark <- st.max_depth
++        in
++        st.prefix_watch <- Term.Watching;
++        st.depth_mark <- st.depth;
++        let answer =
++          try walk ()
++          with exn ->
++            reset ();
++            raise exn
++        in
++        let peak =
++          if
++            st.prefix_watch = Term.Watching
++            && st.max_depth - st.depth_mark >= 256
++          then st.depth_mark + 256
++          else -1
++        in
++        reset ();
++        if count_bound && start - st.fuel >= Bound.min_ticks then
++          Atomic.incr (if peak >= 0 then ready else vetoes);
++        #(answer, peak)
++      in
++      Bound.observe t st family ~walk:measure [@nontail]
++
++let setup () =
++  (match bound_mode with
++  | Some ("on" | "count" | "audit") ->
++      Atomic.set Eval.bound_handler (Some { Eval.specialize_bound })
++  | _ -> ());
++  at_exit (fun () ->
++      Printf.eprintf "stats isolated %.0f\n%!" (Gc.allocated_bytes ()))
+diff --git plain/agda-oxide/semantics/core/eval/eval_application.ml single/agda-oxide/semantics/core/eval/eval_application.ml
+index 8c95bb4..228f937 100644
+--- plain/agda-oxide/semantics/core/eval/eval_application.ml
++++ single/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -7,4 +7,26 @@ module Paths = Eval_paths
+ module Rewriting = Eval_rewriting
+
++let observing_bound (st : Term.t) =
++  st.prefix_watch = Term.Watching
++  && st.scope.bounds_at >= 0
++  && st.scope.bounds_at < st.solved
++
++(* Force may inspect a solved meta inside a bound. Admit plain projections
++   of ready operands. Veto arbitrary code and resumption of blocked calls. *)
++let projection solution spine =
++  let rec arity n = function
++    | [] -> n
++    | Term.EApp op :: rest when n < 32 && Operands.peek_operand op <> Null ->
++        arity (n + 1) rest
++    | _ -> -1
++  in
++  match (solution, arity 0 spine) with
++  | _, 0 -> true
++  | Term.VLam (_, c), n when n > 0 -> (
++      match Operands.applied_leaf c.body (n - 1) with
++      | This (Term.Var i) -> i >= 0 && i < n
++      | _ -> false)
++  | _ -> false
++
+ (* Every consumed operand is an in-scope variable. [supplied] starts with
+    the rightmost argument, and [tail] starts at the next unconsumed slot. *)
+@@ -354,4 +376,5 @@ and force (engine : Operands.engine) st value =
+   match value with
+   | Term.VField_transport (id, spine) ->
++      if observing_bound st then Operands.taint_prefix st;
+       force engine st (force_field_transport engine st id spine)
+   | Term.VCall (_, _, result) -> force engine st result
+@@ -391,5 +414,8 @@ and force (engine : Operands.engine) st value =
+   | Term.VFlex (meta, spine) -> (
+       match st.metas.(meta).Term.solution with
+-      | Some solution -> force engine st (apply_spine engine st solution spine)
++      | Some solution ->
++          if observing_bound st && not (projection solution spine) then
++            Operands.taint_prefix st;
++          force engine st (apply_spine engine st solution spine)
+       | None -> value)
+   | Term.VBlocked (id, spine, blocker) ->
+@@ -399,4 +425,5 @@ and force (engine : Operands.engine) st value =
+         if st.metas.(blocker).Term.solution = None then value
+         else (
++          if observing_bound st then Operands.taint_prefix st;
+           Term.tick st;
+           force engine st (reapply engine st id spine))
+@@ -404,4 +431,5 @@ and force (engine : Operands.engine) st value =
+         match st.globals.(Term.undefined_function blocker).Term.definition with
+         | Term.Function { Term.tree = Some _; _ } ->
++            if observing_bound st then Operands.taint_prefix st;
+             Term.tick st;
+             force engine st (reapply engine st id spine)
+diff --git plain/agda-oxide/semantics/core/eval/eval_limits.ml single/agda-oxide/semantics/core/eval/eval_limits.ml
+index 92ebdb1..154c1ed 100644
+--- plain/agda-oxide/semantics/core/eval/eval_limits.ml
++++ single/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -62,4 +62,7 @@ let with_record_lines st (check @ local) =
+     cache.capture_after <- st.fuel - 4096;
+     let clear () =
++      st.history <- Null;
++      st.trace <- Null;
++      st.watch <- Term.Idle;
+       cache.opening_at <- -1;
+       cache.bounds_at <- -1;
+@@ -128,4 +131,11 @@ let[@inline] with_line_bounds st (read @ local) =
+   else with_fresh_bounds st read
+
++type bound_handler = {
++  specialize_bound : Term.t -> Term.value -> (unit -> int) @ local -> int
++  @@ portable;
++}
++
++let bound_handler = Atomic.make (None : bound_handler option)
++
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Operands.engine) st value =
+@@ -141,4 +151,22 @@ and transport_bound (engine : Operands.engine) st family =
+
+ and variable_bound (engine : Operands.engine) st live value =
++  Operands.taint st;
++  if
++    live
++    && st.Term.scope.bounds_at >= 0
++    && st.scope.bounds_at < st.solved
++    && st.scope.opening_at = st.scope.bounds_at
++    && st.solution_trail = None && st.watch = Term.Idle
++    && st.prefix_watch = Term.Idle
++  then
++    match (value, Atomic.get bound_handler) with
++    | Term.VLam _, Some handler ->
++        handler.specialize_bound st value (fun () ->
++            walk_bound engine st live value)
++        [@nontail]
++    | _ -> walk_bound engine st live value
++  else walk_bound engine st live value
++
++and walk_bound (engine : Operands.engine) st live value =
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+diff --git plain/agda-oxide/semantics/core/eval/eval_operands.ml single/agda-oxide/semantics/core/eval/eval_operands.ml
+index 507447c..b3aeb39 100644
+--- plain/agda-oxide/semantics/core/eval/eval_operands.ml
++++ single/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,9 @@
++let taint_prefix st =
++  if st.Term.prefix_watch = Term.Watching then st.prefix_watch <- Term.Tainted
++
++let taint st =
++  taint_prefix st;
++  if st.Term.watch == Term.Watching then st.watch <- Term.Tainted
++
+ (* Fields pushed onto an environment, first field outermost, as [fields @
+    env] would place them. *)
+diff --git plain/agda-oxide/semantics/core/term/term.ml single/agda-oxide/semantics/core/term/term.ml
+index aa6c171..8ee1ff3 100644
+--- plain/agda-oxide/semantics/core/term/term.ml
++++ single/agda-oxide/semantics/core/term/term.ml
+@@ -193,4 +193,9 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
+     {
+       evaluation = evaluation_cache eval_mode;
++      trace = Null;
++      history = Null;
++      watch = Idle;
++      prefix_watch = Idle;
++      depth_mark = max_depth;
+       scope = evaluation_scope ();
+       globals = [||];
+@@ -296,4 +301,9 @@ let fork st ~fuel =
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    trace = Null;
++    history = Null;
++    watch = Idle;
++    prefix_watch = Idle;
++    depth_mark = st.max_depth;
+     scope = evaluation_scope ();
+     globals;
+@@ -440,5 +450,8 @@ let restore_depth st depth = st.depth <- depth
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+@@ -446,9 +459,15 @@ let charge st steps =
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+
+ let enter st =
+-  if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++  (* Use the ordinary ceiling outside observation. While watching, visit
++     the slow path only once for each new peak. The hard limit still wins. *)
++  if st.depth >= st.depth_mark then (
++    if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++    st.depth_mark <- st.depth + 1);
+   st.depth <- st.depth + 1
+
+diff --git plain/agda-oxide/semantics/core/term/term.mli single/agda-oxide/semantics/core/term/term.mli
+index 97685bd..c9c712a 100644
+--- plain/agda-oxide/semantics/core/term/term.mli
++++ single/agda-oxide/semantics/core/term/term.mli
+@@ -205,5 +205,13 @@ val infer_arguments : call_inference -> Inference_ids.elt -> bool
+ (** A single checking session owns these mutable tables and resource limits. *)
+
++type trace = ..
++type watch = Idle | Watching | Tainted
++
+ type t = {
++  mutable trace : trace or_null;
++  mutable history : trace or_null;
++  mutable watch : watch;
++  mutable prefix_watch : watch;
++  mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;
+diff --git plain/agda-oxide/semantics/core/term/term_state.ml single/agda-oxide/semantics/core/term/term_state.ml
+index aa8f797..0333588 100644
+--- plain/agda-oxide/semantics/core/term/term_state.ml
++++ single/agda-oxide/semantics/core/term/term_state.ml
+@@ -294,5 +294,13 @@ let infer_arguments mode id =
+   | Lossy -> true
+
++type trace = ..
++type watch = Idle | Watching | Tainted
++
+ type t = {
++  mutable trace : trace or_null;
++  mutable history : trace or_null;
++  mutable watch : watch;
++  mutable prefix_watch : watch;
++  mutable depth_mark : int;
+   evaluation : evaluation_cache;
+   scope : evaluation_scope;

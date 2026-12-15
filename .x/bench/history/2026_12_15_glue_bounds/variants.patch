@@ -1,0 +1,26 @@
+diff --git final/agda-oxide/jit/eval/transport_bound.ml work/agda-oxide/jit/eval/transport_bound.ml
+index 07e0b6c..6727e93 100644
+--- final/agda-oxide/jit/eval/transport_bound.ml
++++ work/agda-oxide/jit/eval/transport_bound.ml
+@@ -37,9 +37,11 @@ type t = {
+ }
+
+-let ways = 12
+-let buckets = 8
++let number key = int_of_string (Sys.getenv key)
++let ways = number "WAYS"
++let buckets = number "BUCKETS"
++let exact = Sys.getenv "FORM" = "exact"
+ let capacity = ways * buckets
+ let max_slots = 16
+-let min_ticks = 256
++let min_ticks = number "THRESHOLD"
+
+ let create (st : Term.t) =
+@@ -193,5 +195,5 @@ let install t (st : Term.t) binder (c : Term.closure) bound ticks headroom =
+   try
+     let #(root, first) = frame binder c in
+-    let leading = specialize first in
++    let leading = if exact then Exact else specialize first in
+     let plan =
+       This

@@ -1,0 +1,92 @@
+diff --git resume/agda-oxide/semantics/core/eval/eval_limits.ml work/agda-oxide/semantics/core/eval/eval_limits.ml
+index 843d969..1ed9d13 100644
+--- resume/agda-oxide/semantics/core/eval/eval_limits.ml
++++ work/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -128,4 +128,20 @@ let[@inline] with_line_bounds st (read @ local) =
+   else with_fresh_bounds st read
+
++let path_kind=Atomic.make 0
++let path_serial=Atomic.make 0
++let path_index=Atomic.make 0
++let start_path () =
++  Atomic.incr path_serial;Atomic.set path_index 0;Atomic.set path_kind 1
++
++let brief = function
++  | Term.VLam (_, c) -> Printf.sprintf "L%d.%d" (Hashtbl.hash c.body) (List.length c.env)
++  | Term.VDef (i,s) -> Printf.sprintf "D%d.%d" i (List.length s)
++  | Term.VRigid (i,s) -> Printf.sprintf "R%d.%d" i (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "F%d.%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "C%d.%d" i (List.length s)
++  | Term.VPi _ -> "pi"
++  | Term.VField_transport _ -> "tr"
++  | _ -> "other"
++
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Eval_operands.engine) st value =
+@@ -142,4 +158,9 @@ and transport_bound (engine : Eval_operands.engine) st family =
+ and variable_bound (engine : Eval_operands.engine) st live value =
+   Eval_operands.taint st;
++  let phase=Atomic.get path_kind in
++  let n=if phase>0 then Atomic.fetch_and_add path_index 1 else 0 in
++  let fuel0=st.Term.fuel and d0=st.depth in
++  let hits=ref 0 and writes=ref 0 and visited=ref 0 and forced=ref 0 and peak=ref 0 in
++  let table=if not live then 0 else if st.scope.bounds_at<>st.solved then 1 else if st.scope.bounds=None then 2 else 3 in
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+@@ -178,4 +199,5 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+     Term.tick st;
+     Term.enter st;
++    if phase>0 then (incr visited; peak:=Int.max !peak (st.depth-d0));
+     let bound =
+       if !remaining > 0 then (
+@@ -198,9 +220,10 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+               let slot = Hashtbl.hash value land 63 * 4 in
+               let hit = find keys value slot (slot + 4) in
+-              if hit >= 0 then Int.max bound bounds.(hit)
++              if hit >= 0 then (if phase>0 then incr hits;Int.max bound bounds.(hit))
+               else
+                 let before = st.fuel in
+                 let result = visit 0 value in
+                 if st.fuel < before then (
++                  if phase>0 then incr writes;
+                   Array.blit keys slot keys (slot + 1) 3;
+                   Array.blit bounds slot bounds (slot + 1) 3;
+@@ -224,5 +247,5 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+       match value with
+       | Term.VField_transport _ -> value
+-      | _ -> engine.force st value
++      | _ -> let v=engine.force st value in if phase>0 && v!=value then incr forced;v
+     in
+     match value with
+@@ -281,3 +304,8 @@ and variable_bound (engine : Eval_operands.engine) st live value =
+       bound spine
+   in
+-  go 0 value
++  let result=go 0 value in
++  if phase>0 && Atomic.get path_serial<=50000 then
++     Printf.eprintf "bound %d %d %d %d %s %d %d %d %d %d %d %d %d %d\n"
++       (Atomic.get path_serial) n phase table (brief value) (Hashtbl.hash value)
++       (fuel0-st.fuel) !visited !hits !writes !forced !peak result (Bool.to_int (can_reuse_opening st));
++  result
+diff --git resume/agda-oxide/jit/eval/glue_opening.ml work/agda-oxide/jit/eval/glue_opening.ml
+index 52ef196..f294c91 100644
+--- resume/agda-oxide/jit/eval/glue_opening.ml
++++ work/agda-oxide/jit/eval/glue_opening.ml
+@@ -346,4 +346,5 @@ let apply_path (plan : path) st value fresh fn =
+    nested transports and arbitrary reductions. Keep all of them live. *)
+ let open_path versions p st env fresh fn =
++  Eval.start_path (); let start=st.Term.fuel in
+   Term.enter st;
+   Term.tick st;
+@@ -359,4 +360,5 @@ let open_path versions p st env fresh fn =
+   st.depth <- st.depth - 1;
+   let path = Eval.force st original in
++  let split=st.fuel in Atomic.set Eval.path_kind 2;
+   (* Both consumers occur at the same left site. Route to one entry
+      before inspecting the partial application's spine. *)
+@@ -397,3 +399,5 @@ let open_path versions p st env fresh fn =
+   in
+   st.depth <- st.depth - 1;
++  Atomic.set Eval.path_kind 0;
++  if Atomic.get Eval.path_index>0 then Printf.eprintf "entry %d %d %d %d %s %s\n" (Atomic.get Eval.path_serial) (start-split) (split-st.fuel) p.head (Eval.brief path) (Eval.brief fn);
+   result

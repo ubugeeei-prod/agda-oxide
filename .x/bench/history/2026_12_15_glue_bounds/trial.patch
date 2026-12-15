@@ -1,0 +1,201 @@
+diff --git resume/agda-oxide/bin/eval_trial.ml final/agda-oxide/bin/eval_trial.ml
+index 80af066..17f9139 100644
+--- resume/agda-oxide/bin/eval_trial.ml
++++ final/agda-oxide/bin/eval_trial.ml
+@@ -98,5 +98,62 @@ let open_zero : _ @ portable =
+       #(false, line)
+
++module Bound = Eval_jit.Transport_bound
++type Term.trace += Bound_trace of Bound.t
++let bound_mode=Sys.getenv_opt "BOUNDS"
++let check_bound=bound_mode=Some "audit"
++let count_bound=check_bound || bound_mode=Some "count"
++let visits=Atomic.make 0
++let ready=Atomic.make 0
++let saves=Atomic.make 0
++let replaced=Atomic.make 0
++let validated=Atomic.make 0
++let owners=Atomic.make 0
++let vetoes=Atomic.make 0
++let () = if count_bound then at_exit (fun () ->
++    Printf.eprintf "bound_trial %d %d %d %d %d %d %d\n%!"
++       (Atomic.get owners) (Atomic.get visits) (Atomic.get ready)
++       (Atomic.get vetoes) (Atomic.get saves) (Atomic.get replaced) (Atomic.get validated))
++
++let specialize_bound (st:Term.t) family (walk @ local) =
++  let t=match st.history with
++   | This(Bound_trace t) -> t
++   | _ ->
++      if count_bound then Atomic.incr owners;
++      let t=Bound.create st in st.history<-This(Bound_trace t); t in
++  let start=st.fuel in
++  if count_bound then Atomic.incr visits;
++  match Bound.run t st family with
++  | This bound ->
++      if count_bound then (Atomic.incr saves;ignore(Atomic.fetch_and_add replaced (start-st.fuel)));
++      if check_bound then (
++        let copy={ (snapshot st) with fuel=start;watch=Term.Tainted;history=Null } in
++        let before=copy.scope.bounds in
++        let expected=Eval.transport_bound copy family in
++        if bound<>expected || st.fuel<>copy.fuel || st.depth<>copy.depth ||
++          st.solved<>copy.solved || st.meta_count<>copy.meta_count ||
++          st.postponed!=copy.postponed || copy.scope.line_count<>st.scope.line_count ||
++          copy.scope.bounds!=before || copy.scope.bounds_at<>st.scope.bounds_at then
++          failwith "divergent private transport bound";
++        Atomic.incr validated);
++      bound
++  | Null ->
++      let measure () =
++        let reset ()=st.prefix_watch<-Term.Idle;st.depth_mark<-st.max_depth in
++        st.prefix_watch<-Term.Watching;
++        st.depth_mark<-st.depth;
++        let answer=try walk () with exn -> reset (); raise exn in
++            let peak=if st.prefix_watch=Term.Watching && st.max_depth-st.depth_mark>=256
++              then st.depth_mark+256 else -1 in
++            reset ();
++            if count_bound && start-st.fuel>=Bound.min_ticks then
++              Atomic.incr (if peak>=0 then ready else vetoes);
++            #(answer,peak)
++      in
++      Bound.observe t st family ~walk:measure [@nontail]
++
+ let setup () =
++  (match bound_mode with
++   | Some ("on"|"count"|"audit") -> Atomic.set Eval.bound_handler (Some {Eval.specialize_bound})
++   | _ -> ());
+   let trial = Sys.getenv "TRIAL" in
+   let verify_prefix = trial = "verify" || trial = "check" in
+diff --git resume/agda-oxide/semantics/core/eval/eval_application.ml final/agda-oxide/semantics/core/eval/eval_application.ml
+index 2cec0ca..903abee 100644
+--- resume/agda-oxide/semantics/core/eval/eval_application.ml
++++ final/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -1,2 +1,22 @@
++let observing_bound (st:Term.t) =
++  st.prefix_watch=Term.Watching && st.scope.bounds_at>=0 &&
++  st.scope.bounds_at<st.solved
++
++(* Force may inspect a solved meta inside a bound. Admit plain projections
++   of ready operands. Veto arbitrary code and resumption of blocked calls. *)
++let projection solution spine =
++  let rec arity n = function
++  | [] -> n
++  | Term.EApp op :: rest when n<32 && Eval_operands.peek_operand op<>Null ->
++      arity (n+1) rest
++  | _ -> -1 in
++  match solution,arity 0 spine with
++  | _,0 -> true
++  | Term.VLam(_,c),n when n>0 -> (
++    match Eval_operands.applied_leaf c.body (n-1) with
++    | This (Term.Var i) -> i>=0 && i<n
++    | _ -> false)
++  | _ -> false
++
+ (* Every consumed operand is an in-scope variable. [supplied] starts with
+    the rightmost argument, and [tail] starts at the next unconsumed slot. *)
+@@ -351,4 +371,5 @@ and force (engine : Eval_operands.engine) st value =
+   match value with
+   | Term.VField_transport (id, spine) ->
++      if observing_bound st then Eval_operands.taint_prefix st;
+       force engine st (force_field_transport engine st id spine)
+   | Term.VCall (_, _, result) -> force engine st result
+@@ -389,5 +410,8 @@ and force (engine : Eval_operands.engine) st value =
+   | Term.VFlex (meta, spine) -> (
+       match st.metas.(meta).Term.solution with
+-      | Some solution -> force engine st (apply_spine engine st solution spine)
++      | Some solution ->
++          if observing_bound st && not (projection solution spine) then
++            Eval_operands.taint_prefix st;
++          force engine st (apply_spine engine st solution spine)
+       | None -> value)
+   | Term.VBlocked (id, spine, blocker) ->
+@@ -397,4 +421,5 @@ and force (engine : Eval_operands.engine) st value =
+         if st.metas.(blocker).Term.solution = None then value
+         else (
++          if observing_bound st then Eval_operands.taint_prefix st;
+           Term.tick st;
+           force engine st (reapply engine st id spine))
+@@ -402,4 +427,5 @@ and force (engine : Eval_operands.engine) st value =
+         match st.globals.(Term.undefined_function blocker).Term.definition with
+         | Term.Function { Term.tree = Some _; _ } ->
++            if observing_bound st then Eval_operands.taint_prefix st;
+             Term.tick st;
+             force engine st (reapply engine st id spine)
+diff --git resume/agda-oxide/semantics/core/eval/eval_limits.ml final/agda-oxide/semantics/core/eval/eval_limits.ml
+index 843d969..b08f67b 100644
+--- resume/agda-oxide/semantics/core/eval/eval_limits.ml
++++ final/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -60,4 +60,5 @@ let with_record_lines st (check @ local) =
+     cache.capture_after <- st.fuel - 4096;
+     let clear () =
++      st.history <- Null;
+       st.trace <- Null;
+       st.watch <- Term.Idle;
+@@ -128,4 +129,9 @@ let[@inline] with_line_bounds st (read @ local) =
+   else with_fresh_bounds st read
+
++type bound_handler = {
++  specialize_bound : Term.t -> Term.value -> (unit -> int) @ local -> int @@ portable;
++}
++let bound_handler=Atomic.make (None:bound_handler option)
++
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Eval_operands.engine) st value =
+@@ -142,4 +148,14 @@ and transport_bound (engine : Eval_operands.engine) st family =
+ and variable_bound (engine : Eval_operands.engine) st live value =
+   Eval_operands.taint st;
++  if live && st.Term.scope.bounds_at>=0 && st.scope.bounds_at<st.solved &&
++     st.scope.opening_at=st.scope.bounds_at && st.solution_trail=None &&
++     st.watch=Term.Idle && st.prefix_watch=Term.Idle then
++    match value,Atomic.get bound_handler with
++    | Term.VLam _,Some handler ->
++        handler.specialize_bound st value (fun ()-> walk_bound engine st live value) [@nontail]
++    | _ -> walk_bound engine st live value
++  else walk_bound engine st live value
++
++and walk_bound (engine : Eval_operands.engine) st live value =
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+diff --git resume/agda-oxide/jit/eval/dune final/agda-oxide/jit/eval/dune
+index 5ef2340..9555533 100644
+--- resume/agda-oxide/jit/eval/dune
++++ final/agda-oxide/jit/eval/dune
+@@ -11,4 +11,5 @@
+   glue_readback
+   glue_centre
++  transport_bound
+   transport_prefix
+   projected_family
+diff --git resume/agda-oxide/jit/eval/eval_jit.ml final/agda-oxide/jit/eval/eval_jit.ml
+index 4bed4c5..eca29e2 100644
+--- resume/agda-oxide/jit/eval/eval_jit.ml
++++ final/agda-oxide/jit/eval/eval_jit.ml
+@@ -5,4 +5,5 @@ module Glue = Glue
+ module Glue_opening = Glue_opening
+ module Glue_readback = Glue_readback
++module Transport_bound = Transport_bound
+ module Transport_prefix = Transport_prefix
+ module Projected_family = Projected_family
+@@ -262,5 +263,5 @@ let edge p st env =
+       let value = produce () in
+       Term.enter st;
+-      st.Term.depth <- st.depth - 1;
++      st.depth <- st.depth - 1;
+       value
+   | Discard, Term.VLam (_, { body = Term.Var k; env = captured })
+@@ -268,5 +269,5 @@ let edge p st env =
+       Term.enter st;
+       let value = Eval.read_cell st captured (k - 1) in
+-      st.Term.depth <- st.depth - 1;
++      st.depth <- st.depth - 1;
+       value
+   | _ -> Eval.apply st f (produce ())
+diff --git resume/agda-oxide/jit/eval/eval_jit.mli final/agda-oxide/jit/eval/eval_jit.mli
+index fa9bcb0..a93d122 100644
+--- resume/agda-oxide/jit/eval/eval_jit.mli
++++ final/agda-oxide/jit/eval/eval_jit.mli
+@@ -7,4 +7,5 @@ module Glue = Glue
+ module Glue_opening = Glue_opening
+ module Glue_readback = Glue_readback
++module Transport_bound = Transport_bound
+ module Transport_prefix = Transport_prefix
+ module Projected_family = Projected_family
