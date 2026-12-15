@@ -349,20 +349,22 @@ record S : Set where
         (warnings ~modules ~options:"{-# OPTIONS -WnoUserWarning #-}\n"
            "import Old\n"))
 
+let check ?(options = "") body =
+  match
+    Check.run ~path:"M.agda"
+      (Source.of_string (options ^ "module M where\n" ^ body))
+  with
+  | Ok checked ->
+      Ok
+        (List.map
+           (fun (diagnostic : Check.diagnostic) ->
+             List.hd (String.split_on_char ' ' diagnostic.message))
+           (Check.warnings checked))
+  | Error diagnostic -> Error diagnostic.message
+
 let opaque_blocks () =
   describe "check opaque warnings" @@ fun it ->
-  let warnings body =
-    match
-      Check.run ~path:"M.agda" (Source.of_string ("module M where\n" ^ body))
-    with
-    | Ok checked ->
-        Ok
-          (List.map
-             (fun (diagnostic : Check.diagnostic) ->
-               List.hd (String.split_on_char ' ' diagnostic.message))
-             (Check.warnings checked))
-    | Error diagnostic -> Error diagnostic.message
-  in
+  let warnings body = check body in
   it "should report opaque blocks that affect nothing" (fun () ->
       Test.assert_eq
         ~expected:(Ok [ "[NotAffectedByOpaque]"; "[UselessOpaque]" ])
@@ -494,19 +496,6 @@ let ignored_expressions () =
 
 let pragmas () =
   describe "check pragma warnings" @@ fun it ->
-  let check ?(options = "") body =
-    match
-      Check.run ~path:"M.agda"
-        (Source.of_string (options ^ "module M where\n" ^ body))
-    with
-    | Ok checked ->
-        Ok
-          (List.map
-             (fun (diagnostic : Check.diagnostic) ->
-               List.hd (String.split_on_char ' ' diagnostic.message))
-             (Check.warnings checked))
-    | Error diagnostic -> Error diagnostic.message
-  in
   let fatal flag = "{-# OPTIONS -W ignore -W" ^ flag ^ " -Werror #-}\n" in
   let defined = "postulate A : Set\nf : Set₁\nf = Set\n" in
   it "should report INLINE pragmas for unknown names and non-functions"
@@ -566,19 +555,6 @@ let pragmas () =
 
 let instance_binders () =
   describe "check instance binder warnings" @@ fun it ->
-  let check ?(options = "") body =
-    match
-      Check.run ~path:"M.agda"
-        (Source.of_string (options ^ "module M where\n" ^ body))
-    with
-    | Ok checked ->
-        Ok
-          (List.map
-             (fun (diagnostic : Check.diagnostic) ->
-               List.hd (String.split_on_char ' ' diagnostic.message))
-             (Check.warnings checked))
-    | Error diagnostic -> Error diagnostic.message
-  in
   let postulates = "postulate\n  A : Set\n  B : Set\n" in
   it "should report instance binders that instance search never uses" (fun () ->
       Test.assert_eq ~expected:(Ok [ "[InstanceArgWithExplicitArg]" ])
@@ -643,9 +619,6 @@ let instance_binders () =
             (String.starts_with ~prefix:"unsupported: --warning=error" message)
             message
       | Ok _ -> fail "accepted an unchecked instance binder")
-
-(* Editor rechecks restore checked imports. Every warm result must be the
-   cold result of [Check.from_syntax] with the same loader and budget. *)
 
 let run () =
   patterns_and_imports ();
