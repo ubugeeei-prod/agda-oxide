@@ -106,9 +106,7 @@ let unsafe_pragma = function
       Some ("[" ^ warning ^ "] Cannot use " ^ word ^ " pragma with safe flag.")
   | _ -> None
 
-let rec pragma_token tokens index =
-  if Lex.is_trivia (Lex.kind tokens index) then pragma_token tokens (index + 1)
-  else index
+let pragma_token = Display_forms.pragma_token
 
 let warning_message e token kind tokens message =
   if
@@ -300,152 +298,6 @@ let inline_record e token word owner =
   | Some _ ->
       Session.unsupported e token "an ambiguous inline record constructor"
 
-(* A common display form drops the explicit record argument and prints
-   the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
-   have a different identity: an ordinary open would be recursive.
-   Require a local original as the head and a distinct copy on the RHS,
-   so the copy cannot itself be the head of another accepted form. *)
-let field_display e body head =
-  let exception Other in
-  let require condition = if not condition then raise Other in
-  let global scope name =
-    match Scope.find scope name with
-    | Some { entity = Session.Global { id; _ }; _ } -> id
-    | _ -> raise Other
-  in
-  try
-    let owner, field =
-      match String.split_on_char '.' head with
-      | [ owner; field ] -> (owner, field)
-      | _ -> raise Other
-    in
-    let scope =
-      match Scope.find_module e.Session.scope [ owner ] with
-      | Some scope when not scope.ambiguous -> scope
-      | _ -> raise Other
-    in
-    let member = global scope field and copy = global e.scope field in
-    let original = Term.global e.core member in
-    require (copy <> member && Session.copied_from e.session member < 0);
-    require (String.equal original.name (Session.qualified e head));
-    (match Session.Ids.find_opt e.session.field_origins copy with
-    | Some (origin, _) ->
-        require (origin = member && Session.Ids.mem e.session.fields member)
-    | None -> (
-        (* Instance opening also forwards record methods. Check the
-           recorded origin and the unapplied body, since an ordinary
-           module application can supply other arguments. *)
-        require (Session.copied_from e.session copy = member);
-        require
-          (Option.is_some (Session.record_origin e (global e.scope owner)));
-        match (original.definition, (Term.global e.core copy).definition) with
-        | ( Term.Function { tree = Some _; _ },
-            Term.Function { tree = Some (Term.Body (Term.Def id)); _ } ) ->
-            require (id = member)
-        | _ -> raise Other));
-    let tokens = Lex.scan (Source.of_string body) in
-    require (not (Lex.has_errors tokens));
-    let index = ref (pragma_token tokens 0) in
-    let kind () = Lex.kind tokens !index in
-    let take expected =
-      require (kind () = expected);
-      let text = Lex.text tokens !index in
-      index := pragma_token tokens (!index + 1);
-      text
-    in
-    require (take Lex.Name = "DISPLAY");
-    require (take Lex.Name = owner);
-    ignore (take Lex.Dot);
-    require (take Lex.Name = field);
-    ignore (take Lex.Underscore);
-    let rec names limit acc =
-      if kind () <> Lex.Name then List.rev acc
-      else (
-        require (limit > 0);
-        names (limit - 1) (take Lex.Name :: acc))
-    in
-    let variables = names 8 [] in
-    ignore (take Lex.Equals);
-    let rhs = names 17 [] in
-    require (kind () = Lex.End && rhs <> []);
-    require
-      (List.length (List.sort_uniq String.compare variables)
-      = List.length variables);
-    List.iter
-      (fun name ->
-        require
-          ((not (String.contains name '_'))
-          && Scope.find e.scope name = None
-          && Scope.notations e.scope name = []))
-      variables;
-    let classify name =
-      match Scope.notations e.scope name with
-      | [] -> Mixfix.Atom name
-      | parts ->
-          require (Scope.find e.scope name = None);
-          Mixfix.Part (name, name, parts)
-    in
-    match Mixfix.resolve (Array.of_list (List.map classify rhs)) with
-    | Ok (Mixfix.Leaf name) -> variables = [] && String.equal field name
-    | Ok
-        (Mixfix.Apply (Mixfix.Leaf name, args) | Mixfix.Operator (name, _, args))
-      ->
-        String.equal name field
-        && args = List.map (fun name -> Mixfix.Leaf name) variables
-    | _ -> false
-  with
-  | Other -> false
-  | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
-
-(* [DISPLAY D _ x = f x] can print a datatype application or an applied
-   definition through a local function. For function heads only allow
-   earlier targets. Together with the function-only target restriction
-   that makes every accepted display chain acyclic. For [Not A = ¬ A]
-   also check that [Not] forwards directly to the unique prefix [¬_]. *)
-let application_display ~prefix e head variable target =
-  let bare name =
-    (not (String.contains name '_'))
-    &&
-    let tokens = Lex.scan (Source.of_string name) in
-    (not (Lex.has_errors tokens))
-    && Lex.kind tokens 0 = Lex.Name
-    && Lex.kind tokens 1 = Lex.End
-    && String.equal (Lex.text tokens 0) name
-  in
-  let lookup name =
-    match Scope.find e.Session.scope name with
-    | Some { entity = Session.Global { id; _ }; _ } -> Some id
-    | _ -> None
-  in
-  bare head && bare variable && bare target
-  && Scope.find e.scope variable = None
-  && Scope.notations e.scope variable = []
-  &&
-  let name = if prefix then target ^ "_" else target in
-  ((not prefix)
-  || Scope.find e.scope target = None
-     &&
-     match Scope.notations e.scope target with
-     | [ notation ] -> String.equal notation.Mixfix.name name
-     | _ -> false)
-  &&
-  match (lookup head, lookup name) with
-  | Some source, Some dest -> (
-      let global = Term.global e.core dest in
-      String.equal global.Term.name (Session.qualified e name)
-      && (match global.definition with
-         | Term.Function { tree = Some _; _ } -> true
-         | _ -> false)
-      &&
-      match (Term.global e.core source).definition with
-      | Term.Datatype { defined = true; _ } -> not prefix
-      | Term.Function { tree = Some (Term.Body (Term.Def id)); _ } when prefix
-        ->
-          dest < source && id = dest
-      | Term.Function { tree = Some _; _ } -> (not prefix) && dest < source
-      | _ -> false)
-  | _ -> false
-
 let pragma e (ctx : Context.t) token =
   let body = pragma_body e token in
   let words = pragma_words body in
@@ -559,22 +411,10 @@ let pragma e (ctx : Context.t) token =
   | [ "NOT_PROJECTION_LIKE"; name ] -> not_projection_like e ctx token name
   | "WARNING_ON_IMPORT" :: _ -> import_warning e token body
   | "WARNING_ON_USAGE" :: _ -> usage_warning e ctx token body
-  | "DISPLAY" :: head :: "_" :: _
+  | "DISPLAY" :: _
     when ctx.level = 0
          && Warnings.as_errors (Options.warning_mode e.options)
-         && field_display e body head ->
-      ()
-  | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]
-    when ctx.level = 0
-         && Warnings.as_errors (Options.warning_mode e.options)
-         && String.equal variable argument
-         && application_display ~prefix:false e head variable target ->
-      ()
-  | [ "DISPLAY"; head; variable; "="; target; argument ]
-    when ctx.level = 0
-         && Warnings.as_errors (Options.warning_mode e.options)
-         && String.equal variable argument
-         && application_display ~prefix:true e head variable target ->
+         && Display_forms.checked e body words ->
       ()
   | "DISPLAY" :: head :: _ ->
       (* Agda scope checks the head of a display form's left-hand side; the

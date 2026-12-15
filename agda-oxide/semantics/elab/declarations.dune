@@ -140,12 +140,14 @@
  (public_name agx-semantics.pragmas)
  (modules
   pragmas
+  display_forms
   builtin_signatures
   intrinsic_bindings
   builtin_datatypes
   reflection_builtins
   builtin_bindings)
  (private_modules
+  display_forms
   builtin_signatures
   intrinsic_bindings
   builtin_datatypes
