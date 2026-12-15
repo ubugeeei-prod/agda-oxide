@@ -92,6 +92,19 @@ f {t = |}
       rejects ~options (source "x op x" "z") "repeated pattern variable";
       rejects ~options (source "_ op .z" "z") "this dot pattern";
       rejects ~options (source "_ op _" "op") "!=< T");
+  it "should check a dot pattern at an erased constructor argument" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source indices second body =
+        {|data Indexed : (@0 n : ℕ) → Set where
+  wrap : (@0 n : ℕ) → Indexed n
+
+align : ∀ {@0 |}
+        ^ indices ^ "} → Indexed n → Indexed " ^ second
+        ^ " → ℕ\nalign (wrap n) (wrap .n) = " ^ body ^ "\n"
+      in
+      accepts ~options (source "n" "n" "0");
+      rejects ~options (source "n m" "m" "0") "this dot pattern";
+      rejects ~options (source "n" "n" "n") "[VariableIsErased]");
   it "should bind a final pattern matching the name part of a prefix operator"
     (fun () ->
       accepts

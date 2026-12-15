@@ -10,18 +10,23 @@ let check_dots (e : Session.state) ctx (row : Session.row) =
     (fun ((expr : Parse.expr), slot) ->
       match expr.form with
       | Parse.Underscore -> ()
-      | _ -> (
-          let term = Expression.check e ctx expr (Context.slot_type ctx slot) in
-          Term.set_origin e.core expr.first;
-          try
-            Unify.equate e.core ctx.Context.level (Session.eval e ctx term)
-              (Context.slot_value e.core ctx slot)
-          with Term.Mismatch ->
-            Session.fail e expr.first
-              (Printf.sprintf
-                 "this dot pattern is %s, but the position is forced to be %s"
-                 (Session.show_term e ctx term)
-                 (Session.show e ctx (Context.slot_value e.core ctx slot)))))
+      | _ ->
+          let binder = Context.slot_binder ctx slot in
+          Session.erased_position e binder.erased (fun () ->
+              let term =
+                Expression.check e ctx expr (Context.slot_type ctx slot)
+              in
+              Term.set_origin e.core expr.first;
+              try
+                Unify.equate e.core ctx.Context.level (Session.eval e ctx term)
+                  (Context.slot_value e.core ctx slot)
+              with Term.Mismatch ->
+                Session.fail e expr.first
+                  (Printf.sprintf
+                     "this dot pattern is %s, but the position is forced to be \
+                      %s"
+                     (Session.show_term e ctx term)
+                     (Session.show e ctx (Context.slot_value e.core ctx slot)))))
     (List.rev row.dots)
 
 (* A leaf that cannot reuse a clause's checked body. It checks the body
