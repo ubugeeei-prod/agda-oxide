@@ -193,23 +193,9 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
         | Some expected ->
             let agrees = Unify.convertible e.core ctx.level expected in
             Option.fold ~none:true ~some:agrees domain
-            && (match (replacement, Eval.force e.core expected) with
-               | Term.VCon (id, fields), Term.VDef (data, spine) ->
-                   let info = Session.constructor_of e id in
-                   info.Term.datatype = data
-                   && info.fields = List.length fields
-                   && (not (Session.Ids.mem e.session.erased id))
-                   && (not (Session.Ids.mem e.session.higher_inductive data))
-                   &&
-                   let arguments =
-                     Context.take info.parameters
-                       (Session.arguments_of_spine e spine)
-                   in
-                   List.length arguments = info.parameters
-                   && agrees
-                        (List.fold_left (Session.instantiate_pi e)
-                           (Term.global e.core id).Term.type_value
-                           (arguments @ Eval.rev_values e.core fields []))
+            && (match replacement with
+               | Term.VCon (id, fields) ->
+                   constructor_fits_field e ctx expected id fields
                | _ ->
                    Option.fold ~none:false ~some:agrees
                      (Session.type_of e ctx replacement))
@@ -299,6 +285,14 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             | _ -> undecided ())
         | _ -> undecided ()
       in
+      let solve_nested slot later parent field inner value =
+        match
+          nested_eta_refinement e ctx ~domain slot (later, parent)
+            (field, inner) value
+        with
+        | Some refined -> refine_record slot refined
+        | None -> undecided ()
+      in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
           blocked
@@ -337,17 +331,20 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left
       | ( Term.VRigid
             (slot, [ Term.EProj (0, inner); Term.EProj (later, parent) ]),
-          (Term.VRigid (other, [ Term.EProj (earlier, sibling) ]) as value) )
-      | ( (Term.VRigid (other, [ Term.EProj (earlier, sibling) ]) as value),
+          (Term.VRigid (other, [ Term.EProj _ ]) as value) )
+      | ( (Term.VRigid (other, [ Term.EProj _ ]) as value),
           Term.VRigid
             (slot, [ Term.EProj (0, inner); Term.EProj (later, parent) ]) )
-        when slot = other && slot >= flexible -> (
-          match
-            nested_eta_refinement e ctx ~domain slot (earlier, sibling)
-              (later, parent) inner value
-          with
-          | Some refined -> refine_record slot refined
-          | None -> undecided ())
+        when slot = other && slot >= flexible ->
+          solve_nested slot later parent 0 inner value
+      | ( Term.VRigid
+            (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]),
+          (Term.VCon (_, []) as value) )
+      | ( (Term.VCon (_, []) as value),
+          Term.VRigid
+            (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
+        when slot >= flexible ->
+          solve_nested slot later parent field inner value
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           Term.VRigid (y, [ Term.EProj (other_field, other_projection) ]) )
         when x <> y && max x y >= flexible ->

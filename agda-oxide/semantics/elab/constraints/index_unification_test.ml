@@ -1,6 +1,91 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine a nested equality after equating its endpoints" (fun () ->
+      let source equation result patterns =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; suc)
+
+record Fiber (f : Nat → Nat) (x : Nat) : Set where
+  constructor atPoint
+  field
+    other : Nat
+    path : f x ≡ f other
+record Pullback (f : Nat → Nat) : Set where
+  constructor pair
+  field
+    first : Nat
+    rest : Fiber f first
+open Fiber using (other; path)
+open Pullback using (first; rest)
+
+ap : (f : Nat → Nat) {x y : Nat} → x ≡ y → f x ≡ f y
+ap f refl = refl
+
+module _ (f : Nat → Nat) (t : Pullback f) where
+  rebuild : (p : first t ≡ other (rest t)) →
+    %s → %s
+  rebuild refl %s = refl
+
+|}
+          equation result patterns
+      in
+      let equation = "ap f p ≡ path (rest t)" in
+      let result = "t ≡ pair (first t) (atPoint (first t) refl)" in
+      let law =
+        {|
+law : (f : Nat → Nat) (n : Nat) →
+  rebuild f (pair n (atPoint n refl)) refl refl ≡ refl
+law f n = refl
+|}
+      in
+      accepts ~bare:true (source equation result "refl" ^ law);
+      accepts ~bare:true (source "path (rest t) ≡ ap f p" result "refl" ^ law);
+      rejects ~bare:true
+        (source equation "first t ≡ suc (first t)" "refl")
+        "!=<";
+      rejects ~bare:true
+        (source (equation ^ " → " ^ equation) result "refl refl")
+        "without K");
+  it "should require eta in both records before refining a nested proof"
+    (fun () ->
+      let source inner outer =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; suc)
+
+record Fiber (x : Nat) : Set where
+%s  constructor atPoint
+  field
+    other : Nat
+    path : x ≡ x
+record Pullback : Set where
+%s  constructor pair
+  field
+    first : Nat
+    rest : Fiber first
+open Fiber using (other; path)
+open Pullback using (first; rest)
+
+rebuild : (t : Pullback) → path (rest t) ≡ refl →
+  t ≡ pair (first t) (atPoint (other (rest t)) refl)
+rebuild t refl = refl
+
+|}
+          inner outer
+      in
+      let rigid = "  no-eta-equality\n" in
+      let blocked = "cannot decide whether the constructor refl applies" in
+      accepts ~bare:true (source "" "");
+      rejects ~bare:true (source rigid "") blocked;
+      rejects ~bare:true (source "" rigid) blocked);
   it "should ensure that solution instantiates a variable" (fun () ->
       accepts
         {|

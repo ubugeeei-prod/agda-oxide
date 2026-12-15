@@ -244,12 +244,31 @@ let replace_eta_field (e : Session.state) (record : Term.datatype) value field
   in
   Term.VCon (constructor, values)
 
-(* A field in a later nested record can be replaced by an earlier sibling.
-   The sibling and its type precede the updated field in the telescope.
-   Keep the remaining dependent fields as projections for context renewal. *)
+(* Reconstruct the constructor result at the field's parameters. The
+   datatype alone cannot certify a solution when it has indices. *)
+let constructor_fits_field (e : Session.state) ctx expected id fields =
+  match Eval.force e.core expected with
+  | Term.VDef (data, spine) ->
+      let info = Session.constructor_of e id in
+      info.Term.datatype = data
+      && info.fields = List.length fields
+      && (not (Session.Ids.mem e.session.erased id))
+      && (not (Session.Ids.mem e.session.higher_inductive data))
+      &&
+      let arguments =
+        Context.take info.parameters (Session.arguments_of_spine e spine)
+      in
+      List.length arguments = info.parameters
+      && Unify.convertible e.core ctx.Context.level expected
+           (List.fold_left (Session.instantiate_pi e)
+              (Term.global e.core id).Term.type_value
+              (arguments @ Eval.rev_values e.core fields []))
+  | _ -> false
+
+(* A nested field may be fixed by an earlier sibling or a constructor
+   with no fields. Keep both record telescopes available for renewal. *)
 let nested_eta_refinement (e : Session.state) ctx ~domain slot
-    (earlier, earlier_projection) (later, later_projection) inner_projection
-    replacement =
+    (later, later_projection) (field, inner_projection) replacement =
   let ( let* ) = Option.bind in
   let live projection =
     not
@@ -258,37 +277,38 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
   in
   let binder = Context.slot_binder ctx slot in
   if
-    later <= earlier || binder.Term.erased || binder.irrelevant
-    || not
-         (live earlier_projection && live later_projection
-        && live inner_projection)
+    binder.Term.erased || binder.irrelevant
+    || not (live later_projection && live inner_projection)
   then None
   else
     let parent = Eval.force e.core (Context.slot_type ctx slot) in
     let* outer = eta_record_field e parent later later_projection in
-    let* _ = eta_record_field e parent earlier earlier_projection in
     let value = Context.slot_value e.core ctx slot in
-    let* given =
-      Session.spine_type e parent value
-        [ Term.EProj (earlier, earlier_projection) ]
-    in
     let* nested_type =
       Session.spine_type e parent value [ Term.EProj (later, later_projection) ]
     in
     let nested_type = Eval.force e.core nested_type in
-    let* inner = eta_record_field e nested_type 0 inner_projection in
+    let* inner = eta_record_field e nested_type field inner_projection in
     let nested = Eval.project e.core value later later_projection in
     let* expected =
       Session.spine_type e nested_type nested
-        [ Term.EProj (0, inner_projection) ]
+        [ Term.EProj (field, inner_projection) ]
     in
     let agrees = Unify.convertible e.core ctx.Context.level expected in
     if
-      agrees given
-      && Option.fold ~none:true ~some:agrees domain
+      Option.fold ~none:true ~some:agrees domain
+      && (match replacement with
+         | Term.VRigid (other, [ (Term.EProj (earlier, projection) as sibling) ])
+           ->
+             field = 0 && slot = other && earlier < later && live projection
+             && Option.is_some (eta_record_field e parent earlier projection)
+             && Option.fold ~none:false ~some:agrees
+                  (Session.spine_type e parent value [ sibling ])
+         | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
+         | _ -> false)
       && Metas.usable_index_solution ~expected e ctx slot replacement
     then
-      let nested = replace_eta_field e inner nested 0 replacement in
+      let nested = replace_eta_field e inner nested field replacement in
       Some (replace_eta_field e outer value later nested)
     else None
 
