@@ -78,6 +78,12 @@ H.describe("ag2o client session", function(it)
     end
     H.assert_eq({ " ?0 : Nat", " ?1 : Nat" }, virtual)
 
+    -- Let the automatic update finish before requesting another position.
+    -- Only the newest request receives a callback.
+    H.wait_for(function()
+      return Infoview.source() == buffer
+    end, "the initial infoview")
+    local previous = #stub.sent("ag2o/infoview")
     vim.api.nvim_win_set_cursor(0, { 4, 10 })
     H.assert_eq("0", Goals.at_cursor(buffer).id)
     local drawn
@@ -90,7 +96,7 @@ H.describe("ag2o client session", function(it)
     end, "the infoview")
     H.assert_eq({ "Goal ?0 · 4:7", "  n : Nat", "  ────────────────────────", "  ⊢ Nat" }, drawn.lines)
     H.assert_eq(4, vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(Infoview.open())))
-    H.assert_eq({ line = 3, character = 10 }, stub.sent("ag2o/infoview")[1].params.position)
+    H.assert_eq({ line = 3, character = 10 }, stub.sent("ag2o/infoview")[previous + 1].params.position)
 
     Goals.jump(buffer, 1)
     H.assert_eq({ 6, 4 }, vim.api.nvim_win_get_cursor(0))
