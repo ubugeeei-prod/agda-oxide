@@ -372,6 +372,45 @@ renamed₁ = renamed
 shadowed : (old : T → T) → T → T
 shadowed old = old
 |})));
+  it "should scan the importing source once for several warned names" (fun () ->
+      let leaf names =
+        "module Leaf where\npostulate T : Set\n"
+        ^ String.concat ""
+            (List.map
+               (fun name ->
+                 Printf.sprintf
+                   "postulate %s : T\n\
+                    {-# WARNING_ON_USAGE %s \"Avoid %s\" #-}\n"
+                   name name name)
+               names)
+      in
+      let run names root =
+        let load = function
+          | "Leaf" ->
+              Check.Loaded
+                ("Leaf.agda", Source.of_string (leaf names), Check.No_library)
+          | _ -> Check.Missing
+        in
+        match Check.run ~path:"Root.agda" ~load (Source.of_string root) with
+        | Error diagnostic -> fail diagnostic.message
+        | Ok checked ->
+            ( 100_000_000 - Check.remaining_steps checked,
+              List.map
+                (fun (warning : Check.diagnostic) -> warning.message)
+                (Check.warnings checked) )
+      in
+      let padding = "-- " ^ String.make 4096 'x' ^ "\n" in
+      let root uses =
+        "module Root where\nopen import Leaf\n" ^ padding ^ uses
+      in
+      let one, none = run [ "old" ] (root "") in
+      let two, also_none = run [ "old"; "older" ] (root "") in
+      equal_int ~expected:0 (List.length none + List.length also_none);
+      (* A second scan of the padding alone would cost 512 steps. *)
+      require (two - one < 256) "each warned name rescanned the source";
+      let _, used = run [ "old"; "older" ] (root "use : T\nuse = older\n") in
+      equal_string ~expected:"[UserWarning] Avoid older"
+        (String.concat "\n" used));
   it "should report usage warnings for constructor terms and projections"
     (fun () ->
       match

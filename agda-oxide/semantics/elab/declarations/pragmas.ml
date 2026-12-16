@@ -157,10 +157,41 @@ let mentions (e : Session.state) name =
   in
   search 0
 
+(* Whether any of several names occurs, in one pass over the source.
+   Charge that pass once and each comparison at a matching first byte.
+   Without a match this saves one scan charge per further name. *)
+let mentions_any (e : Session.state) = function
+  | [] -> false
+  | [ name ] -> mentions e name
+  | names when List.exists (fun name -> String.length name = 0) names ->
+      List.exists (mentions e) names
+  | names ->
+      let source = Lex.source e.tokens in
+      let bytes = Source.bytes source in
+      let limit = String.length bytes in
+      let starts = Array.make 256 [] in
+      List.iter
+        (fun name ->
+          let first = Char.code name.[0] in
+          starts.(first) <- Source.of_string name :: starts.(first))
+        names;
+      Term.charge e.core ((limit + 7) lsr 3);
+      let rec search start =
+        start < limit
+        && (List.exists
+              (fun name ->
+                Term.tick e.core;
+                Source.equal_slice source ~start name ~other_start:0
+                  ~length:(Source.length name))
+              starts.(Char.code bytes.[start])
+           || search (start + 1))
+      in
+      search 0
+
 let possible_usage_warning e = function
   | Interface.No_usage -> false
   | Undecided -> true
-  | Ordinary names -> List.exists (mentions e) names
+  | Ordinary names -> mentions_any e names
 
 (* All local warning pragmas share the same source. Inspect it just
    once, including notation and renamings following the final pragma. *)
