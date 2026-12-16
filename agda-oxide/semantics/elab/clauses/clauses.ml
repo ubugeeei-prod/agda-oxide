@@ -475,14 +475,9 @@ let own_contexts e (p : Session.problem) =
          search for again. *)
       let rollback () =
         if not own.own_reached then (
-          List.iter
-            (fun (meta, previous) ->
-              core.metas.(meta).Term.solution <- previous)
-            (Option.value core.solution_trail ~default:[]);
-          if core.meta_count > count then
-            Array.fill core.metas count (core.meta_count - count)
-              (Term.dummy_meta ());
-          core.meta_count <- count;
+          Term.retract core
+            (Option.value core.solution_trail ~default:[])
+            ~count;
           core.solved <- solved;
           core.postponed <- postponed;
           core.depth <- depth;

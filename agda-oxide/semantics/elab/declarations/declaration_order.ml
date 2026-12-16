@@ -339,6 +339,9 @@ let check
   e.postponed_definitions <- Some [];
   let step token =
     Definitions.retry_postponed_definitions ~final:false e;
+    (* Cached instances serve repeated demands within one declaration.
+       Release them before the next one retains more values. *)
+    Term.release_instances e.Session.core;
     (* Outside let, a definition cannot take the name of a variable that is
        bound around it: a pattern variable or a module parameter. *)
     if not e.shadowing then

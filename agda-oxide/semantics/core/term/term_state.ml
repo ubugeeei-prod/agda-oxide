@@ -78,10 +78,23 @@ type global = {
   mutable demand_sites : demand_sites;
 }
 
+(* The weak head of a solution applied to the [arity] variables of its own
+   context. It stays valid while [of_solution] is the solution and no
+   retraction happened after [epoch]. Lossy and unique inference retain
+   calls differently, so each reads only its own entries. *)
+type meta_instance = {
+  of_solution : value;
+  arity : int;
+  epoch : int;
+  lossy : bool;
+  forced : value;
+}
+
 (* A frozen metavariable stands for something that is settled otherwise and
    may no longer be solved: an equation that would need to solve it waits. *)
 type meta = {
   mutable solution : value option;
+  mutable instance : meta_instance option;
   origin : int;
   (* Where this metavariable belongs: its own number, or that of the one it
      stands in for, which narrowing or an eta expansion replaced. A
@@ -319,6 +332,11 @@ type t = {
   mutable postponed : postponed list;
   mutable solved : int;
   mutable solution_trail : (int * value option) list option;
+  (* Counts the rollbacks that undid a solution or discarded a
+     metavariable. A cached instance from an earlier count is stale. *)
+  mutable retractions : int;
+  (* The metavariables that may hold an instance, for release. *)
+  mutable instanced : int list;
   mutable preserved_meta_scopes : int list;
   mutable signature_mark : int;
   mutable operand_capture : operand_capture option;
@@ -388,6 +406,7 @@ let dummy_global () =
 let dummy_meta () =
   {
     solution = None;
+    instance = None;
     origin = 0;
     birth = 0;
     frozen = false;
@@ -395,6 +414,20 @@ let dummy_meta () =
     irrelevant_goal = false;
     default_level_arity = -1;
   }
+
+let release_instances st =
+  List.iter
+    (fun meta -> if meta < st.meta_count then st.metas.(meta).instance <- None)
+    st.instanced;
+  st.instanced <- []
+
+let retract st trail ~count =
+  List.iter (fun (meta, previous) -> st.metas.(meta).solution <- previous) trail;
+  if trail <> [] || st.meta_count > count then (
+    st.retractions <- st.retractions + 1;
+    if st.meta_count > count then
+      Array.fill st.metas count (st.meta_count - count) (dummy_meta ()));
+  st.meta_count <- count
 
 (* Small de Bruijn indices are shared: quotation and metavariable terms build
    them constantly, and terms are immutable. *)

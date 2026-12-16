@@ -8,6 +8,31 @@ module Operands = Eval_operands
 module Paths = Eval_paths
 module Rewriting = Eval_rewriting
 
+(* The number of arguments when a spine applies exactly the variables
+   [0 .. n - 1] in order, as a metavariable sees its own context. Any
+   other spine gives -1. The newest argument comes first. *)
+let[@zero_alloc] identity_arity spine =
+  let rec length count = function
+    | [] -> count
+    | _ :: rest -> length (count + 1) rest
+  in
+  let rec check expected = function
+    | [] -> expected = 0
+    | Term.EApp { Term.operand_raw = Term.VRigid (level, []) } :: rest ->
+        level = expected - 1 && check level rest
+    | _ -> false
+  in
+  let arity = length 0 spine in
+  if check arity spine then arity else -1
+
+(* Unique and lossy inference produce the same instance on every use.
+   Captured syntax, rewriting and line reading observe evaluation. *)
+let[@inline] reusable_instance st =
+  st.Term.operand_capture = None
+  && (not (Operands.rewriting_active st))
+  && (not st.scope.reading_line)
+  && match st.call_inference with Term.Marked _ -> false | _ -> true
+
 (* Every consumed operand is an in-scope variable. [supplied] starts with
    the rightmost argument, and [tail] starts at the next unconsumed slot. *)
 let rec eval_variable_call (engine : Operands.engine) st env supplied tail index
@@ -345,6 +370,40 @@ and solve_spine (engine : Operands.engine) st original meta solution spine =
         value)
   else apply_spine engine st solution spine
 
+(* A solution is a closed body. Agda instantiates it once, whereas
+   evaluating that body again repeats every call it retains. Share the
+   weak head at the metavariable's own context until a retraction.
+   Retain only heads that cost at least 256 steps. Decision 2289. *)
+and force_solution (engine : Operands.engine) st original meta cell solution
+    spine =
+  let arity = identity_arity spine in
+  if arity < 0 || not (reusable_instance st) then
+    force engine st (solve_spine engine st original meta solution spine)
+  else
+    let lossy = st.Term.call_inference = Term.Lossy in
+    match cell.Term.instance with
+    | Some found
+      when found.Term.of_solution == solution
+           && found.arity = arity && found.lossy = lossy
+           && found.epoch = st.retractions ->
+        Term.tick st;
+        force engine st found.forced
+    | _ ->
+        let epoch = st.retractions and before = st.fuel in
+        let forced =
+          force engine st (solve_spine engine st original meta solution spine)
+        in
+        (match cell.solution with
+        | Some current
+          when current == solution && st.retractions = epoch
+               && before - st.fuel >= 256 ->
+            if Option.is_none cell.instance then
+              st.instanced <- meta :: st.instanced;
+            cell.instance <-
+              Some { Term.of_solution = solution; arity; epoch; lossy; forced }
+        | _ -> ());
+        forced
+
 and apply_spine (engine : Operands.engine) st value spine =
   match spine with
   | [] -> value
@@ -429,9 +488,9 @@ and force (engine : Operands.engine) st value =
             (List.length fields) value Term.rigid rules)
   | Term.VSort Term.VLevel_universe when not st.level_universe -> Term.set_zero
   | Term.VFlex (meta, spine) -> (
-      match st.metas.(meta).Term.solution with
-      | Some solution ->
-          force engine st (solve_spine engine st value meta solution spine)
+      let cell = st.metas.(meta) in
+      match cell.Term.solution with
+      | Some solution -> force_solution engine st value meta cell solution spine
       | None -> value)
   | Term.VBlocked (id, spine, blocker) ->
       (* Run the match again only once what it waited for has arrived, so

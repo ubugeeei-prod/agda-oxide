@@ -1,0 +1,17 @@
+order	build	input	steps	wall_s	peak_rss_kb	result
+1	base	GroupPath	39452813	4.07	574064	checked 127
+2	cand	GroupPath	36783156	3.78	555028	checked 127
+3	cand	GroupPath	36783156	3.77	555024	checked 127
+4	base	GroupPath	39452813	4.02	574320	checked 127
+5	base	gp206	30941388	3.61	515028	checked 121
+6	cand	gp206	28842624	3.31	524060	checked 121
+7	cand	gp206	28842624	3.50	523804	checked 121
+8	base	gp206	30941388	3.61	515028	checked 121
+9	base	Sigma	4305630	0.45	132864	checked 22
+10	cand	Sigma	3999495	0.45	132096	checked 22
+11	cand	Sigma	3999495	0.45	132352	checked 22
+12	base	Sigma	4305630	0.45	132864	checked 22
+13	base	Sum	4519150	0.45	130048	checked 14
+14	cand	Sum	4200584	0.45	132864	checked 14
+15	cand	Sum	4200584	0.45	132864	checked 14
+16	base	Sum	4519150	0.45	130304	checked 14

@@ -67,8 +67,17 @@ type global = {
   mutable demand_sites : demand_sites;
 }
 
+type meta_instance = {
+  of_solution : value;
+  arity : int;
+  epoch : int;
+  lossy : bool;
+  forced : value;
+}
+
 type meta = {
   mutable solution : value option;
+  mutable instance : meta_instance option;
   origin : int;
   mutable birth : int;
   mutable frozen : bool;
@@ -227,6 +236,8 @@ type t = {
   mutable postponed : postponed list;
   mutable solved : int;
   mutable solution_trail : (int * value option) list option;
+  mutable retractions : int;
+  mutable instanced : int list;
   mutable preserved_meta_scopes : int list;
   mutable signature_mark : int;
   mutable operand_capture : operand_capture option;
@@ -317,6 +328,14 @@ val charge : t -> int -> unit
 val enter : t -> unit
 val fresh_meta_born : ?default_level_arity:int -> t -> int -> int
 val fresh_meta : t -> int
+
+val retract : t -> (int * value option) list -> count:int -> unit
+(** Restore the solutions recorded in a trail and discard the metavariables from
+    [count] on. Either change makes every cached instance stale. *)
+
+val release_instances : t -> unit
+(** Drop every cached instance, releasing the values it retains. *)
+
 val meta_count : t -> int @@ stateless
 val meta_origin : t -> int -> int
 val meta_birth : t -> int -> int

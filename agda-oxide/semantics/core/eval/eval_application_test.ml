@@ -4,6 +4,30 @@ let require, equal_int, raises, assert_eq =
 let cells, set, add, install, function_ =
   Eval_fixture_test.(cells, set, add, install, function_)
 
+let naturals, numeral = Eval_fixture_test.(naturals, numeral)
+
+(* A closed solution [λ _ y → 1000 + y] whose weak head costs a clause
+   step per numeral, the metavariable holding it and its own context. *)
+let solved_meta () =
+  let st = Term.create ~max_depth:4096 ~max_steps:1_000_000 () in
+  let _, zero, suc, plus = naturals st in
+  let binder = Term.explicit "_" in
+  let sum =
+    Term.App (Term.App (Term.Def plus, numeral zero suc 1000), Term.Var 0)
+  in
+  let solution = Term.Lam (binder, Term.Lam (binder, sum)) in
+  let meta = Term.fresh_meta st in
+  st.Term.metas.(meta).Term.solution <- Some (Eval.eval st [] solution);
+  let variable level =
+    Term.EApp { Term.operand_raw = Term.VRigid (level, []) }
+  in
+  (st, meta, solution, variable)
+
+let force_cost st value =
+  let before = Term.remaining_steps st in
+  let forced = Eval.force st value in
+  (forced, before - Term.remaining_steps st)
+
 let register it =
   it "should avoid constructing a discarded partial field spine" (fun () ->
       let iterations = 100_000 in
@@ -141,4 +165,76 @@ let register it =
       let st = Term.create ~max_depth:1 ~max_steps:0 () in
       let result = Eval.eval st [] (Term.App (call, Term.Lit (Term.Nat 13))) in
       assert_eq ~expected:(Term.VLit (Term.Nat 13)) result;
-      equal_int ~expected:0 (Term.depth st))
+      equal_int ~expected:0 (Term.depth st));
+  it "should reuse a solution's weak head at its own context" (fun () ->
+      let st, meta, _, variable = solved_meta () in
+      let own = Term.VFlex (meta, [ variable 1; variable 0 ]) in
+      let first, paid = force_cost st own in
+      let again, reused = force_cost st own in
+      require (paid >= 256) "the solution should be worth an instance";
+      equal_int ~expected:1 reused;
+      require (again == first) "lost the shared weak head";
+      equal_int ~expected:0 (Term.depth st));
+  it "should evaluate a cheap solution again" (fun () ->
+      let st = Term.create ~max_depth:8 ~max_steps:1_000 () in
+      let binder = Term.explicit "_" in
+      let meta = Term.fresh_meta st in
+      let solution = Term.Lam (binder, Term.Lam (binder, Term.Var 1)) in
+      st.Term.metas.(meta).Term.solution <- Some (Eval.eval st [] solution);
+      let variable level =
+        Term.EApp { Term.operand_raw = Term.VRigid (level, []) }
+      in
+      let own = Term.VFlex (meta, [ variable 1; variable 0 ]) in
+      assert_eq ~expected:(Term.VRigid (0, [])) (fst (force_cost st own));
+      require
+        (st.Term.metas.(meta).Term.instance = None)
+        "kept a cheap instance";
+      assert_eq ~expected:[] st.Term.instanced);
+  it "should release instances on request" (fun () ->
+      let st, meta, _, variable = solved_meta () in
+      let own = Term.VFlex (meta, [ variable 1; variable 0 ]) in
+      let _, paid = force_cost st own in
+      ignore (force_cost st own);
+      assert_eq ~expected:[ meta ] st.Term.instanced;
+      Term.release_instances st;
+      require
+        (st.Term.metas.(meta).Term.instance = None)
+        "kept a released instance";
+      assert_eq ~expected:[] st.Term.instanced;
+      equal_int ~expected:paid (snd (force_cost st own)));
+  it "should evaluate any other spine again" (fun () ->
+      let st, meta, _, variable = solved_meta () in
+      let swapped = Term.VFlex (meta, [ variable 0; variable 1 ]) in
+      let _, paid = force_cost st swapped in
+      let _, again = force_cost st swapped in
+      equal_int ~expected:paid again;
+      let deeper = Term.VFlex (meta, [ variable 2; variable 1 ]) in
+      let _, deeper_paid = force_cost st deeper in
+      equal_int ~expected:paid deeper_paid);
+  it "should forget an instance after a retraction" (fun () ->
+      let st, meta, _, variable = solved_meta () in
+      let own = Term.VFlex (meta, [ variable 1; variable 0 ]) in
+      let _, paid = force_cost st own in
+      Term.retract st [] ~count:(Term.meta_count st);
+      equal_int ~expected:1 (snd (force_cost st own));
+      let other = Term.fresh_meta st in
+      Term.retract st [ (other, None) ] ~count:(Term.meta_count st);
+      equal_int ~expected:paid (snd (force_cost st own));
+      equal_int ~expected:1 (snd (force_cost st own));
+      ignore (Term.fresh_meta st : int);
+      Term.retract st [] ~count:(Term.meta_count st - 1);
+      equal_int ~expected:paid (snd (force_cost st own)));
+  it "should key an instance by solution and inference mode" (fun () ->
+      let st, meta, solution, variable = solved_meta () in
+      let own = Term.VFlex (meta, [ variable 1; variable 0 ]) in
+      let _, paid = force_cost st own in
+      st.Term.metas.(meta).Term.solution <- Some (Eval.eval st [] solution);
+      equal_int ~expected:paid (snd (force_cost st own));
+      st.call_inference <- Term.Lossy;
+      let _, lossy = force_cost st own in
+      require (lossy >= paid) "a unique instance answered a lossy force";
+      equal_int ~expected:1 (snd (force_cost st own));
+      st.call_inference <- Term.Marked Term.Inference_ids.empty;
+      let _, marked = force_cost st own in
+      require (marked >= paid) "a marked force reused an instance";
+      equal_int ~expected:marked (snd (force_cost st own)))

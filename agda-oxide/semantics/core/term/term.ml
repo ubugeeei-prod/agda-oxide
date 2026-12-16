@@ -202,6 +202,8 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       postponed = [];
       solved = 0;
       solution_trail = None;
+      retractions = 0;
+      instanced = [];
       preserved_meta_scopes = [];
       signature_mark = 0;
       operand_capture = None;
@@ -307,6 +309,8 @@ let fork st ~fuel =
     postponed = st.postponed;
     solved = st.solved;
     solution_trail = st.solution_trail;
+    retractions = st.retractions;
+    instanced = st.instanced;
     preserved_meta_scopes = st.preserved_meta_scopes;
     signature_mark = st.signature_mark;
     operand_capture = None;
@@ -471,6 +475,7 @@ let fresh_meta_born ?(default_level_arity = -1) st birth =
   st.metas.(id) <-
     {
       solution = None;
+      instance = None;
       origin = st.origin;
       birth = (if birth < 0 then st.meta_count else birth);
       frozen = false;

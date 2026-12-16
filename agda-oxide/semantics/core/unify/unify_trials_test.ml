@@ -33,23 +33,25 @@ let register it =
           assert_eq ~expected:(variable i) result;
           before - Term.remaining_steps st
         in
-        let cost = read 0 in
+        (* The variable 0 alone would be the metavariable's own context,
+           whose instance outlives this scope. *)
+        let cost = read 1 in
         require (cost >= 4096) "expected an expensive application";
         Eval.with_record_lines st (fun () ->
-            equal_int ~expected:cost (read 0);
-            require (read 0 < 16) "missed the completed application";
-            require (read 1 >= cost) "reused a different argument";
+            equal_int ~expected:cost (read 1);
+            require (read 1 < 16) "missed the completed application";
+            require (read 2 >= cost) "reused a different argument";
             let trial =
               Unify.trial ~commit:false st (fun () ->
                   Unify.set_solution st other set_value;
-                  equal_int ~expected:cost (read 0))
+                  equal_int ~expected:cost (read 1))
             in
             assert_eq ~expected:Unify.Fits trial;
-            require (read 0 < 16) "lost the restored entry";
+            require (read 1 < 16) "lost the restored entry";
             Unify.set_solution st other set_value;
-            equal_int ~expected:cost (read 0));
+            equal_int ~expected:cost (read 1));
         equal_int ~expected:0 (Array.length st.scope.call_reads);
-        equal_int ~expected:cost (read 0)
+        equal_int ~expected:cost (read 1)
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solution instances](history/2026_12_16_solution_instances/README.md) cut the steps of GroupPath and its first 206 lines by 6.8% on the Testbox, with identical reports on 823 Cubical modules.
+
 [Composition carriers](history/2026_12_16_composition_carrier/README.md) compare projection work on record boxes and the Group.Base prefix.
 
 [Field projection after case reuse](history/2026_12_16_path_lifetime/README.md) saves 841 MB of allocation in the 600M Simulation prefix. Instructions fall 0.0383% and peak RSS rises 3.50%.

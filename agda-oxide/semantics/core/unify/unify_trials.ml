@@ -10,12 +10,7 @@ let trial ~commit st (run @ local) =
   let count = st.meta_count and solved = st.solved in
   let postponed = st.postponed and depth = st.depth and origin = st.origin in
   let rollback () =
-    List.iter
-      (fun (meta, previous) -> st.metas.(meta).Term.solution <- previous)
-      (Option.get st.solution_trail);
-    if st.meta_count > count then
-      Array.fill st.metas count (st.meta_count - count) (Term.dummy_meta ());
-    st.meta_count <- count;
+    Term.retract st (Option.get st.solution_trail) ~count;
     st.solved <- solved;
     st.postponed <- postponed;
     st.depth <- depth;
@@ -58,12 +53,7 @@ let undo_on_error st (run @ local) =
           st.solution_trail <- Some (Option.get st.solution_trail @ earlier));
       result
   | exception error ->
-      List.iter
-        (fun (meta, previous) -> st.metas.(meta).Term.solution <- previous)
-        (Option.get st.solution_trail);
-      if st.meta_count > count then
-        Array.fill st.metas count (st.meta_count - count) (Term.dummy_meta ());
-      st.meta_count <- count;
+      Term.retract st (Option.get st.solution_trail) ~count;
       st.solved <- solved;
       st.postponed <- postponed;
       st.depth <- depth;
