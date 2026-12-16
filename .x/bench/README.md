@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Boolean rings with reexported fields](history/2026_12_17_reexported_fields/README.md) brings Cubical to 946 of 1,257.
+
 [Rechecking the six remaining agda-categories roots](history/2026_12_17_category_roots/README.md) records the resource limits at 485 of 502.
 
 [Checking Smith imports and integer matrix experiments](history/2026_12_17_integer_matrix_imports/README.md) brings Cubical to 941 of 1,257.

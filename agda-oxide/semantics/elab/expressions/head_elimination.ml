@@ -624,7 +624,7 @@ let projection_for_record e token candidates record =
   in
   match found with
   | [] -> refuse_projection e token "no matching candidate found"
-  | [ (_, candidate) ] -> candidate
+  | [ (_, candidate) ] -> Session.explicit_principal e candidate
   | found ->
       refuse_projection e token
         ("several matching candidates can be applied: "

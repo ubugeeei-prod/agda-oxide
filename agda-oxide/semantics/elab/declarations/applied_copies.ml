@@ -34,6 +34,32 @@ let parameters (contents : Session.entity Scope.t) =
   in
   search contents None
 
+(* A copied reexport can still project from the last module variable
+   when the record is applied to every preceding parameter in order.
+   An unrelated parameter would change its principal argument. *)
+let scoped_receiver e (ctx : Context.t) record position =
+  let rec parameters slot = function
+    | [] -> slot = -1
+    | Term.EApp argument :: rest when slot >= 0 -> (
+        Term.tick e.Session.core;
+        match Eval.force e.core (Eval.force_operand e.core argument) with
+        | Term.VRigid (level, []) when level = slot ->
+            parameters (slot - 1) rest
+        | _ -> false)
+    | _ -> false
+  in
+  (* Inside a record, the copy belongs to that enclosing record. *)
+  Option.is_none e.field_record
+  && position = ctx.level - 1
+  &&
+  match ctx.types with
+  | type_ :: _ -> (
+      match Eval.force e.core type_ with
+      | Term.VDef (id, spine) when id = record ->
+          parameters (position - 1) spine
+      | _ -> false)
+  | [] -> false
+
 (* Re-exporting an open record alongside its fields clears the foreign
    parameters, so that the exporting module cannot consume them. When
    applying the record itself, its own members again take the receiver.

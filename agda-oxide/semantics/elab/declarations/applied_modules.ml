@@ -521,6 +521,13 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               | None, Some (record, position) when position >= consumed ->
                   Session.Ids.replace e.session.field_scoped copy
                     (record, ctx.level + position - consumed)
+              | None, Some (record, position)
+                when depth = 0 && namespace = None
+                     && consumed = position + 1
+                     && variable position = Some (ctx.level - 1)
+                     && scoped_receiver e ctx record position ->
+                  Session.Ids.replace e.session.field_scoped copy
+                    (record, ctx.level - 1)
               | _ -> (
                   match e.field_record with
                   | Some site when Session.Ids.mem e.session.field_names member

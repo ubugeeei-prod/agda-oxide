@@ -1,0 +1,5 @@
+Cubical/Algebra/BooleanRing.agda
+Cubical/Algebra/BooleanRing/Base.agda
+Cubical/Algebra/BooleanRing/Initial.agda
+Cubical/Algebra/BooleanRing/Instances/Bool.agda
+Cubical/Algebra/CommRing/Instances/Bool.agda

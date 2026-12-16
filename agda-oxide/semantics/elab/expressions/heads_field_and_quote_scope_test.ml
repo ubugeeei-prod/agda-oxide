@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should supply the explicit record to an overloaded reexported field"
+    (fun () ->
+      let source ?(opened = "open Other") ?(extra = "") target =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Inner (A : Set) : Set where
+  constructor box
+  field get : A
+record Outer (A : Set) : Set where
+  constructor outer
+  field v : Inner A
+  open Inner v public
+record Other (A : Set) : Set where
+  field get : A
+module _ %s{A : Set} (s : Outer A) where
+  %s
+  open Outer s
+  %s
+|}
+          extra opened target
+      in
+      let same = "test : A\n  test = get s" in
+      accepts ~bare:true (source same);
+      accepts ~bare:true (source "test : Outer A → A\n  test t = get t");
+      accepts ~bare:true
+        (source "test : (x : A) → get (outer (box x)) ≡ x\n  test x = refl");
+      rejects ~bare:true
+        (source ~extra:"{X : Set} " same)
+        "no matching candidate found";
+      rejects ~bare:true ~options:"{-# OPTIONS --no-projection-like #-}\n"
+        (source same) "no matching candidate found";
+      rejects ~bare:true (source ~opened:"" same) "is not a function type";
+      rejects ~bare:true
+        (source "test : A\n  test = get")
+        "it is not applied to a visible argument";
+      rejects ~bare:true
+        (source "test : A\n  test = get zero")
+        "which is not a record type");
   it "should infer a first projection without evaluating an entire path"
     (fun () ->
       let project ty operand =

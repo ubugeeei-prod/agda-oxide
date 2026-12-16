@@ -456,6 +456,19 @@ let fields_of_entity e entity =
 
 let fields_of e ctx atom = fields_of_entity e (named_entity e ctx atom)
 
+(* An overloaded, reexported field may have been opened on the final
+   module variable. Its explicit principal argument replaces that slot.
+   Ordinary references still use the entire enclosing context. *)
+let explicit_principal e = function
+  | Global ({ id; prefix; _ } as use) as candidate -> (
+      match Ids.find_opt e.session.field_scoped id with
+      | Some (_, position)
+        when prefix = position + 1
+             && not (Ids.mem e.session.not_projection_like id) ->
+          Global { use with prefix = position }
+      | _ -> candidate)
+  | candidate -> candidate
+
 let field_of e ctx (atom : Parse.expr) =
   match named_entity e ctx atom with
   | Some entity -> (
