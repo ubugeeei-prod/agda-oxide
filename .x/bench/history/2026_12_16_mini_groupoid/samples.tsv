@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Path/Groupoid.agda	23	0.89	0.23	39469056	2294597193
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Path/Groupoid.agda	23	0.26	0.24	39370752	2278427788
+native	.x/fixtures/git/cubical_mini/src/Foundations/Path/Groupoid.agda	23	0.24	0.23	39337984	2276966539
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Path/Groupoid.agda	23	0.24	0.23	39239680	2286524303

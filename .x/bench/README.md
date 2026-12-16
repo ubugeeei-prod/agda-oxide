@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini path groupoid](history/2026_12_16_mini_groupoid/README.md) raises the additional projects to 3,783 checked files.
+
 [Reversed composition walls](history/2026_12_16_reversed_composition_walls/README.md) checks both boundary faces of a reversed path.
 
 [Pending path equations](history/2026_12_16_pending_path_equations/README.md) checks a delayed duality instance and 64 original Cubical Mini files.
