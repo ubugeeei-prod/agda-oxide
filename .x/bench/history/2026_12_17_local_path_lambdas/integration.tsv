@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/IntegerMatrix/Diagonalization.agda	221	91.35	85.20	2198355968	711620737993
+cached	Cubical/Algebra/IntegerMatrix/Diagonalization.agda	221	72.58	71.52	2118615040	711989993540
+native	Cubical/Algebra/IntegerMatrix/Diagonalization.agda	221	72.50	71.49	2144780288	712389012574
+projection	Cubical/Algebra/IntegerMatrix/Diagonalization.agda	221	73.77	72.71	2163113984	727844870583
+reference	Cubical/Algebra/IntegerMatrix/Elementaries.agda	247	80.73	78.45	2142404608	712175856353
+cached	Cubical/Algebra/IntegerMatrix/Elementaries.agda	247	96.24	89.28	2181873664	713501308586
+native	Cubical/Algebra/IntegerMatrix/Elementaries.agda	247	96.27	89.24	2233384960	713162888290
+projection	Cubical/Algebra/IntegerMatrix/Elementaries.agda	247	97.61	90.67	2204663808	728996891345

@@ -1,0 +1,2 @@
+Cubical/Algebra/IntegerMatrix/Diagonalization.agda
+Cubical/Algebra/IntegerMatrix/Elementaries.agda

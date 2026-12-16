@@ -528,6 +528,37 @@ let retry_postponed_definitions ~final e =
               else check ())
             (List.rev ready))
 
+(* The binder in [λ i → p i x] may be a path coordinate. Let the
+   enclosing expression choose between a path and a function. *)
+let rec delayed_local_lambda e (rhs : Parse.expr) =
+  match rhs.form with
+  | Parse.Paren inner when e.Session.shadowing ->
+      Term.tick e.core;
+      delayed_local_lambda e inner
+  | Parse.Lambda
+      ( { type_ = None; visibility = Explicit; pattern = None; names; _ } :: rest,
+        body ) -> (
+      (not e.shadowing)
+      ||
+      match (names, rest, body.form) with
+      | [ name ], [], Parse.Raw_app (_ :: args) ->
+          let rec applied = function
+            | (point : Parse.expr) :: (_ :: _ as rest) -> (
+                Term.tick e.core;
+                match point.form with
+                | Ident
+                  when point.first = point.last
+                       && String.equal
+                            (Session.text e point.first)
+                            (Session.text e name) ->
+                    true
+                | _ -> applied rest)
+            | _ -> false
+          in
+          applied args
+      | _ -> false)
+  | _ -> false
+
 (* As Agda's [letToAbstract], [let f x {y} = e] without a signature binds
    [f] to [λ x {y} → e], whose binders have unknown types. A variable stays
    a binder; any other pattern takes its argument apart as a lambda's

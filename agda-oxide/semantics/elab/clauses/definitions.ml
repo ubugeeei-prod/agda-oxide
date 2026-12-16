@@ -64,16 +64,9 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
           Session.fresh e token name Session.Definition;
         match arguments with
         | []
-          when e.defer_local_types && (not e.shadowing)
+          when e.defer_local_types
                && Options.cubical e.options = `Full
-               &&
-               match rhs.form with
-               | Parse.Lambda
-                   ( { type_ = None; visibility = Explicit; pattern = None; _ }
-                     :: _,
-                     _ ) ->
-                   true
-               | _ -> false ->
+               && delayed_local_lambda e rhs ->
             let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
             (Expression.check e ctx rhs expected, expected)
         | [] -> Expression.infer e ctx rhs

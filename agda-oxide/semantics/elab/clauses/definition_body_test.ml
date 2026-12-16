@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should let a use determine whether a local lambda describes a path"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source binder target =
+        Printf.sprintf
+          {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Primitive.Cubical using (I)
+
+use : {x y : Nat} → x ≡ y → x ≡ y
+use p = p
+
+test : (f g : Nat → Nat) → f ≡ g → %s
+test f g p = let inv = (λ %s → p t zero) in use inv
+|}
+          target binder
+      in
+      let path = "f zero ≡ g zero" in
+      accepts ~bare:true ~options (source "t" path);
+      rejects ~bare:true ~options (source "t" "g zero ≡ f zero") "f 0 != g 0";
+      rejects ~bare:true ~options (source "(t : I)" path) "I → Nat !=<";
+      let ordinary target body =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero)
+test : (f : Nat → Nat → Nat) → %s
+test f = let inv = (λ t → f t zero) in %s
+|}
+          target body
+      in
+      accepts ~bare:true ~options (ordinary "Nat → Nat" "inv");
+      rejects ~bare:true ~options
+        (ordinary "Nat" "inv zero")
+        "unsolved constraint");
   it "should infer a projected case motive from a path over a sibling field"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
