@@ -43,3 +43,7 @@ val response : t -> Json.t -> Json.t list option
 val after_publish : t -> Workspace.t -> Json.t list -> Json.t list
 (** Remember the diagnostics each message publishes, and for a client of the
     extension follow each versioned publication with [ag2o/didCheck]. *)
+
+val standard_capabilities : unit -> (string * Json.t) list
+(** The server capabilities of the standard requests the extension answers:
+    references, rename, workspace symbols, inlay hints, and code lenses. *)

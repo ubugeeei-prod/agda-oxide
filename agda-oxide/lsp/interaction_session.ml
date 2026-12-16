@@ -32,6 +32,24 @@ let goals_method = "ag2o/goals"
 let infoview_method = "ag2o/infoview"
 let execute_method = "workspace/executeCommand"
 
+(* Standard requests answered from the same checks, with their server
+   capabilities. *)
+let standard =
+  [
+    ("textDocument/references", "referencesProvider", Json.bool true);
+    ( "textDocument/rename",
+      "renameProvider",
+      Wire.object_ [ ("prepareProvider", Json.bool true) ] );
+    ("workspace/symbol", "workspaceSymbolProvider", Json.bool true);
+    ("textDocument/inlayHint", "inlayHintProvider", Json.bool true);
+    ( "textDocument/codeLens",
+      "codeLensProvider",
+      Wire.object_ [ ("resolveProvider", Json.bool false) ] );
+  ]
+
+let standard_capabilities () =
+  List.map (fun (_, name, value) -> (name, value)) standard
+
 let methods =
   [
     abbreviations_method;
@@ -39,7 +57,9 @@ let methods =
     infoview_method;
     execute_method;
     Synthesize.fills_method;
+    "textDocument/prepareRename";
   ]
+  @ List.map (fun (method_, _, _) -> method_) standard
 
 let serves name = List.mem name methods
 let command_names = Commands.names @ Synthesize.commands
@@ -70,6 +90,54 @@ let configure session capabilities =
 
 let open_document workspace value = snd (Wire.document workspace value)
 
+(* The open documents: those whose diagnostics were published. *)
+let documents session workspace =
+  Hashtbl.fold
+    (fun uri _ documents ->
+      match Workspace.find workspace ~uri with
+      | Some document -> document :: documents
+      | None -> documents)
+    session.published []
+  |> List.sort (fun left right ->
+         String.compare (Workspace.uri left) (Workspace.uri right))
+
+(* The byte ranges of the document's interaction points. *)
+let holes document =
+  match Workspace.tokens document with
+  | Error _ -> []
+  | Ok tokens ->
+      List.filter_map
+        (fun index ->
+          if Lex.kind tokens index = Lex.Hole then
+            let token = Lex.token tokens index in
+            Some (token.#start, token.#length)
+          else None)
+        (List.init (Lex.count tokens) Fun.id)
+
+(* References, rename, workspace symbols, inlay hints and code lenses. *)
+let serve_standard session sync (files @ local) workspace ~method_ params =
+  let document () = open_document workspace params in
+  let documents () = documents session workspace in
+  if method_ = "textDocument/references" then
+    References.references ~documents:(documents ()) sync files (document ())
+      params
+  else if method_ = "textDocument/prepareRename" then
+    References.prepare_rename sync files (document ()) params
+  else if method_ = "textDocument/rename" then
+    References.rename ~documents:(documents ()) sync files (document ()) params
+  else if method_ = "workspace/symbol" then
+    References.workspace_symbols (documents ()) params
+  else if method_ = "textDocument/inlayHint" then
+    let document = document () in
+    Hints.inlay_hints (Sync.navigation sync files document) document params
+  else
+    let document = document () in
+    Hints.code_lenses document
+      ~published:
+        (Option.value ~default:[]
+           (Hashtbl.find_opt session.published (Workspace.uri document)))
+      ~goals:(holes document)
+
 (* Send the edit for the client to apply and answer the command once it
    replies, or return the edit unapplied to a client that cannot. *)
 let edit session ~id ~reply command document ~start ~length text =
@@ -93,7 +161,11 @@ let serve session sync (files @ local) workspace ~method_ ~id request =
   if method_ = abbreviations_method then reply (Input.json ())
   else
     let params = Wire.params request in
-    if method_ = goals_method then
+    if
+      method_ = "textDocument/prepareRename"
+      || List.exists (fun (name, _, _) -> name = method_) standard
+    then reply (serve_standard session sync files workspace ~method_ params)
+    else if method_ = goals_method then
       let document = open_document workspace params in
       reply
         (Interaction.goals

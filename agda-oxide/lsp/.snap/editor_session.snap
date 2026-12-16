@@ -80,6 +80,11 @@
           ]
         }
       },
+      "referencesProvider": true,
+      "renameProvider": {"prepareProvider":true},
+      "workspaceSymbolProvider": true,
+      "inlayHintProvider": true,
+      "codeLensProvider": {"resolveProvider":false},
       "codeActionProvider": true
     },
     "serverInfo": {"name":"agx","version":"development"}

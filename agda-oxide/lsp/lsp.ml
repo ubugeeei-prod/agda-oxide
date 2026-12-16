@@ -137,6 +137,7 @@ let server_capabilities ~proof_actions =
              ("ag2o", Interaction_session.capabilities ());
            ] );
      ]
+    @ Interaction_session.standard_capabilities ()
     @ if proof_actions then [ ("codeActionProvider", Json.bool true) ] else [])
 
 let server_info =

@@ -300,6 +300,29 @@ whose `textEdit` replaces the whole goal. A code action request that the
 client sends on its own (`context.triggerKind` 2) only reads cached fills,
 so moving the cursor never starts a search.
 
+## Standard features
+
+These standard LSP requests come from the same checks, so clients without
+`ag2o/` support (Helix, Zed) get them too. They are advertised as ordinary
+server capabilities.
+
+- `textDocument/references`: the declaration and every resolved use of the
+  name at the cursor in the open documents (a variable: in its own document),
+  honouring `context.includeDeclaration`. At most 4096 locations.
+- `textDocument/prepareRename` and `textDocument/rename`: a versioned
+  `documentChanges` edit of every occurrence in the open documents. Refused
+  (`-32803`) for operators, qualified uses, builtin names, and a declaration
+  outside the open documents; a new name with spaces, brackets, `.`, `;`,
+  `@`, `"` or `_` is invalid (`-32602`).
+- `workspace/symbol`: the declared names of the open documents containing the
+  query, ignoring ASCII case.
+- `textDocument/inlayHint`: `: T` after each variable binder whose type the
+  check printed at a use, unless the binder is followed by its written type.
+- `textDocument/codeLens`: above each declaration that starts a line, `◯ n
+  goals`, `✗ does not check`, or `✓ checks`, from the published diagnostics
+  and the interaction points up to the next such declaration. The lens
+  command is empty: it is a label.
+
 ## Planned extensions
 
 Each extension is announced by its own member of
@@ -311,11 +334,11 @@ feature, the server implements the standard method so clients without
 | --- | --- | --- |
 | `explore` | Expand implicit arguments or normalise a sub-term of a printed `Display` | `ag2o/explore` |
 | `profile` | Steps spent per declaration, termination and coverage explanations | `ag2o/profile` |
-| (standard) | Inlay hints: implicit arguments, binder types, instance arguments | `textDocument/inlayHint` |
-| (standard) | Code lenses per definition: status, goal count, step cost | `textDocument/codeLens` |
+| (standard) | Inlay hints for implicit and instance arguments | `textDocument/inlayHint` |
+| (standard) | Step cost in code lenses | `textDocument/codeLens` |
 | (standard) | Completion with types outside goals | `textDocument/completion` |
 | (standard) | Signature help | `textDocument/signatureHelp` |
-| (standard) | References, rename, workspace symbols, call hierarchy | `textDocument/references`, `textDocument/rename`, `workspace/symbol`, `textDocument/prepareCallHierarchy` |
+| (standard) | Call hierarchy | `textDocument/prepareCallHierarchy` |
 | (standard) | Case split on a pattern variable | `textDocument/codeAction` (`refactor.rewrite`) |
 
 The shape of each planned message is fixed when it is implemented and

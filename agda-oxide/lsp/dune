@@ -137,6 +137,38 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name references)
+ (public_name agx-lsp.references)
+ (modules references)
+ (libraries
+  agx-json
+  agx-text-source
+  agx-text-utf8
+  agx-semantics.navigation
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.sync
+  agx-lsp.outline)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name hints)
+ (public_name agx-lsp.hints)
+ (modules hints)
+ (libraries
+  agx-json
+  agx-text-source
+  agx-text-index
+  agx-semantics.navigation
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.edits
+  agx-lsp.outline)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name interaction_session)
  (public_name agx-lsp.interaction_session)
  (modules interaction_session)
@@ -144,6 +176,9 @@
   agx-json
   agx-json-rpc
   agx-input
+  agx-syntax.lex
+  agx-lsp.references
+  agx-lsp.hints
   agx-workspace
   agx-lsp.wire
   agx-lsp.sync
@@ -234,9 +269,13 @@
   lsp_edits_test
   lsp_editor_imports_test
   interaction_test
-  synthesize_test)
+  synthesize_test
+  references_test
+  hints_test)
  (modules
   lsp_fixture_test
+  references_test
+  hints_test
   commands_test
   case_split_test
   interaction_session_test
@@ -285,6 +324,8 @@
   interaction_session.agda
   commands.agda
   case_split.agda
+  references.agda
+  hints.agda
   outline.agda
   sync.agda
   sync_utf16.agda
