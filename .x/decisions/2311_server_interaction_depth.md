@@ -33,6 +33,48 @@ goals, the goal buffer's spans, the builtin `Nat` location), and the
 stdio replay in `agx_protocol_test.ml`. `print.agda` models which
 arguments each mode shows; `goals.agda` models span moves in a join.
 
+## Case split as Agda writes it
+
+`ag2o.caseSplit` follows `Agda.Interaction.MakeCase.makeCase` of Agda
+2.8.0 (`.x/fixtures/git/agda/src/full/Agda/Interaction/MakeCase.hs`):
+
+- The clause is found in the document's syntax: the innermost clause whose
+  right-hand side holds the goal. Its left-hand side, with-patterns and
+  right-hand side come from token ranges, so a goal inside a larger
+  right-hand side, a multi-line clause, a `where` clause, a with-clause and
+  an operator clause all split. An ellipsis expands to the left-hand side of
+  the nearest earlier clause with a `with` when a split variable is bound
+  only there, as Agda's `anyEllipsisVar`.
+- Agda drops a generated clause whose telescope `isEmptyTel` shows empty,
+  unless every clause is (step 2 and 3 of makeCase's clean-up). The server
+  has no telescope, so it asks the checker: a variable of the clause whose
+  type may be empty (an indexed datatype or one without constructors, after
+  the datatype's parameters are applied) is replaced by `()`, and the clause
+  is dropped when that absurd clause checks. Agda's emptiness check also
+  splits once, so both decide the same one-level emptiness.
+- Agda names a field of the split variable's datatype after the variable
+  and freshens names against the context and the names in scope. Forms
+  classifies each field (recursive, may be empty, shadows a name in scope)
+  from the constructor type applied to the parameters; `Scope.find` on the
+  goal's scope tells which names are taken.
+- An inserted hidden variable shows its binder's name (`n`, not `_`), as
+  Agda's goal buffer does, so splitting it can name it; Agda then brings it
+  into scope as `{n}` without splitting.
+
+Evidence: `case_split_test.ml` asserts the clauses pinned Agda 2.8.0
+(`--interaction-json`, `Cmd_make_case`) gave for the same sources:
+`m fz = ?` (without `m (fs x)`), `t fz j = ?`, `t fz fz = ?`,
+`h {suc n} i = ?`, `h {n} fz = ?`/`h {n} (fs i) = ?`, `h {n} i = ?`,
+`e x zero = ?`/`e x (suc n) = ?` (every case empty), `f zero = suc ?`,
+`d (suc n) = λ x → ?`, `a (suc (suc n)) = ?`, `... | suc k = ?`,
+`w (suc n) | k = ?`, `g (x₁ ∷ ys) = ?`, `f (node t x₁ t₁) = ?`,
+`p (fst₁ , snd₁) = ?`, `u (mk a b) = ?`, `v record { c = c ; d = d } = ?`,
+`q (suc z) = ?` in a `where` block, `suc n +' m = ?`, and
+`Cannot split on module parameter m`. Two differences remain: Agda
+reprints a multi-line right-hand side on one line while the server keeps
+its layout, and for `b {m = k} i` Agda names the new field `m` (the
+binder's name) where the server writes `k`.
+
 ## Open questions
 
 - The infoview's `term` type comes from the navigation index, which keeps

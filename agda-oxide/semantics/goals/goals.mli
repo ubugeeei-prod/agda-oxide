@@ -31,15 +31,41 @@ val plain : string -> display
 val concat : display list -> display
 (** Displays one after another, with their spans moved along. *)
 
+type field = Forms.field = {
+  field_name : string;  (** The binder's name, ["x"] when anonymous. *)
+  recursive : bool;
+      (** Its type is the split variable's datatype: Agda names it after the
+          variable. *)
+  may_be_empty : bool;
+      (** Its type is an indexed or empty datatype, which a check can show
+          empty. *)
+  shadows : bool;  (** A name in scope at the goal is spelled the same. *)
+}
+(** An explicit field of a constructor pattern. *)
+
+type form = Forms.form =
+  | Applied  (** [c x y], parenthesized as an argument. *)
+  | Record_syntax  (** [record { a = a ; b = b }]. *)
+
+type split = Forms.split = {
+  constructor : string;
+  form : form;
+  fields : field list;
+}
+(** One constructor pattern of a split variable. *)
+
 type entry = {
   name : string;  (** ["_"] for an anonymous variable. *)
   type_ : display;
   value : display option;
       (** The definition of a let-bound or refined entry. *)
   hidden : bool;  (** The name cannot be written at the goal. *)
-  constructors : (string * string list) list option;
-      (** For a variable of an inductive datatype, its constructors with the
-          names of their explicit fields, as a case split writes them. *)
+  constructors : split list option;
+      (** For a variable of a datatype or record, its constructor patterns as a
+          case split writes them. *)
+  may_be_empty : bool;
+      (** Its type is an indexed or empty datatype, so a split of another
+          variable can leave it without values. *)
 }
 (** One variable of a goal's context. *)
 

@@ -8,8 +8,10 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- A model of the clauses a case split writes: one per combination of the
 -- split variables' patterns, so their number is the product of the
--- pattern counts. lsp_interaction_test.ml checks the native clauses; this
--- model does not prove them.
+-- pattern counts. Dropping the clauses a check shows empty never adds a
+-- clause, and keeps them all when it would drop every one.
+-- case_split_test.ml checks the native clauses; this model does not prove
+-- them.
 
 _++_ : {A : Set} → List A → List A → List A
 [] ++ ys = ys
@@ -63,3 +65,44 @@ clauses (patterns ∷ rest) =
   where
     trans : {a b c : Nat} → a ≡ b → b ≡ c → a ≡ c
     trans refl q = q
+
+-- Clauses shown empty are dropped, unless every clause is.
+data Bool : Set where
+  false true : Bool
+
+filter : {A : Set} → (A → Bool) → List A → List A
+filter p [] = []
+filter p (x ∷ xs) with p x
+... | true = filter p xs
+... | false = x ∷ filter p xs
+
+kept : {A : Set} → (A → Bool) → List A → List A
+kept p xs with filter p xs
+... | [] = xs
+... | y ∷ ys = y ∷ ys
+
+data _≤_ : Nat → Nat → Set where
+  z≤n : ∀ {n} → zero ≤ n
+  s≤s : ∀ {m n} → m ≤ n → suc m ≤ suc n
+
+≤-step : ∀ {m n} → m ≤ n → m ≤ suc n
+≤-step z≤n = z≤n
+≤-step (s≤s p) = s≤s (≤-step p)
+
+≤-refl : ∀ n → n ≤ n
+≤-refl zero = z≤n
+≤-refl (suc n) = s≤s (≤-refl n)
+
+filter-shrinks : {A : Set} (p : A → Bool) (xs : List A) →
+                 length (filter p xs) ≤ length xs
+filter-shrinks p [] = z≤n
+filter-shrinks p (x ∷ xs) with p x
+... | true = ≤-step (filter-shrinks p xs)
+... | false = s≤s (filter-shrinks p xs)
+
+kept-shrinks : {A : Set} (p : A → Bool) (xs : List A) →
+               length (kept p xs) ≤ length xs
+kept-shrinks p xs with filter p xs | filter-shrinks p xs
+... | [] | _ = ≤-refl (length xs)
+... | y ∷ ys | q = q
+

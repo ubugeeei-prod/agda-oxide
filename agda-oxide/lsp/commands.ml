@@ -328,11 +328,12 @@ let execute sync (files @ local) workspace command arguments =
       let check ~start ~removed text =
         Result.map ignore (check_region sync files request ~start ~removed text)
       in
-      match
-        Case_split.split ~check
-          (Workspace.source request.document)
-          request.goal variables
-      with
+      let syntax =
+        match Workspace.syntax request.document with
+        | Ok syntax -> syntax
+        | Error failure -> failed failure.message
+      in
+      match Case_split.split ~check syntax request.goal variables with
       | Ok (start, length, text) -> Edit { start; length; text }
       | Error message -> failed message)
     else raise (Wire.Request_error (-32601, "unknown command"))

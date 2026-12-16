@@ -38,12 +38,28 @@ let concat displays =
   in
   { text = Buffer.contents buffer; spans = List.rev spans }
 
+type field = Forms.field = {
+  field_name : string;
+  recursive : bool;
+  may_be_empty : bool;
+  shadows : bool;
+}
+
+type form = Forms.form = Applied | Record_syntax
+
+type split = Forms.split = {
+  constructor : string;
+  form : form;
+  fields : field list;
+}
+
 type entry = {
   name : string;
   type_ : display;
   value : display option;
   hidden : bool;
-  constructors : (string * string list) list option;
+  constructors : split list option;
+  may_be_empty : bool;
 }
 
 type goal = {
@@ -101,21 +117,43 @@ let printing_failure = function
 
 (* Print one goal's type and context. Values are read back at the goal's
    level, so every entry is printed with the names of the whole context. *)
+(* The names a goal's context is shown with, newest first. A variable that
+   the clause does not bind, such as an inserted hidden argument, takes the
+   name of its binder, as Agda shows it, made distinct from the others. *)
+let shown_names (ctx : Context.t) =
+  let written = List.filter (fun name -> name <> "") ctx.names in
+  List.fold_left2
+    (fun shown name (binder : Term.binder) ->
+      let base = binder.Term.name in
+      (if name <> "" then name
+       else if base = "" || base = "_" then "_"
+       else Forms.fresh (written @ shown) base)
+      :: shown)
+    [] (List.rev ctx.names) (List.rev ctx.binders)
+
 let print_goal ~print (recorded : Elab.goal) =
   let core = recorded.Session.goal_core in
   let ctx = recorded.goal_ctx in
   let level = ctx.Context.level in
   let names =
-    List.map (fun name -> if name = "" then "_" else name) ctx.names
+    match shown_names ctx with
+    | names -> names
+    | exception Invalid_argument _ ->
+        List.map (fun name -> if name = "" then "_" else name) ctx.names
   in
   let show value =
     match Eval.quote core level value with
     | term -> print names term
     | exception error when printing_failure error -> plain "…"
   in
-  let rec entries index names types env bound acc =
-    match (names, types, env, bound) with
-    | name :: names, type_ :: types, operand :: env, accessible :: bound ->
+  let in_scope name = Option.is_some (Scope.find recorded.goal_scope name) in
+  let rec entries index names shown types env bound acc =
+    match (names, shown, types, env, bound) with
+    | ( name :: names,
+        display :: shown,
+        type_ :: types,
+        operand :: env,
+        accessible :: bound ) ->
         let slot = level - 1 - index in
         let value =
           match Eval.force_operand core operand with
@@ -125,18 +163,22 @@ let print_goal ~print (recorded : Elab.goal) =
         in
         let entry =
           {
-            name = (if name = "" then "_" else name);
+            name = display;
             type_ = show type_;
             value;
             hidden =
               name = "" || name.[0] = '.' || ((not accessible) && value = None);
             constructors =
-              (match Forms.constructors core type_ with
+              (match Forms.constructors ~in_scope core ~level type_ with
               | found -> found
               | exception error when printing_failure error -> None);
+            may_be_empty =
+              (match Forms.may_be_empty core type_ with
+              | empty -> empty
+              | exception error when printing_failure error -> false);
           }
         in
-        entries (index + 1) names types env bound (entry :: acc)
+        entries (index + 1) names shown types env bound (entry :: acc)
     | _ -> acc
   in
   let intro =
@@ -154,7 +196,7 @@ let print_goal ~print (recorded : Elab.goal) =
     | exception error when printing_failure error -> []
   in
   ( show recorded.goal_type,
-    entries 0 ctx.names ctx.types ctx.env ctx.bound [],
+    entries 0 ctx.names names ctx.types ctx.env ctx.bound [],
     intro,
     arguments )
 
@@ -293,7 +335,12 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
         printing recorded (fun print ->
             let core = recorded.goal_core and ctx = recorded.goal_ctx in
             let names =
-              List.map (fun name -> if name = "" then "_" else name) ctx.names
+              match shown_names ctx with
+              | names -> names
+              | exception Invalid_argument _ ->
+                  List.map
+                    (fun name -> if name = "" then "_" else name)
+                    ctx.names
             in
             let show value =
               match Eval.quote core ctx.Context.level value with

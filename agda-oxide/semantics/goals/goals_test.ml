@@ -99,6 +99,28 @@ let () =
               ]
             (spans (List.nth first.context 1).type_)
       | _ -> Test.fail "expected two goals");
+  it "should show an unbound hidden variable by its binder's name" (fun () ->
+      let result =
+        collect
+          "open import Agda.Builtin.Nat\n\
+           data Fin : Nat → Set where\n\
+          \  fz : {n : Nat} → Fin (suc n)\n\
+           h : {n : Nat} → Fin n → Nat\n\
+           h i = ?\n"
+      in
+      match result.goals with
+      | [ goal ] ->
+          assert_eq
+            ~expected:[ ("n", "Nat", None); ("i", "Fin n", None) ]
+            (context goal);
+          assert_eq ~expected:[ true; false ]
+            (List.map (fun (entry : Goals.entry) -> entry.hidden) goal.context);
+          (* [i]'s indexed type can become empty when [n] is split. *)
+          assert_eq ~expected:[ false; true ]
+            (List.map
+               (fun (entry : Goals.entry) -> entry.may_be_empty)
+               goal.context)
+      | _ -> Test.fail "expected one goal");
   it "should move spans along when displays are joined" (fun () ->
       let span first last =
         { Goals.first; last; role = Goals.Bound; site = None }

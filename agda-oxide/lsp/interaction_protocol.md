@@ -327,16 +327,29 @@ changed, with the same imports, and never edits the document itself:
   budgets with exactly one checked fill. Agda's solve fills goals whose
   metavariable unification determined; an editor check keeps goals frozen,
   so the unique checked fill stands in for that.
-- `ag2o.caseSplit` rewrites the one-line clause whose whole right-hand side
-  is the goal: one clause per combination of the constructors of the named
-  variables, written as Agda writes them (`f (suc n) = ?`, `g (x ∷ xs) = ?`,
-  fresh names for anonymous fields), each with a new goal. A clause the
-  checker rejects is omitted, as Agda omits impossible cases; when none is
-  left the first variable becomes `()`. With no variables it binds the goal
-  type's explicit arguments (`h x x₁ = ?`). The edit replaces the clause.
-  Unlike Agda it keeps a case whose new field has an empty type, splits
-  only variables the left-hand side binds explicitly, and refuses a clause
-  with a `where` block or a goal inside a larger right-hand side.
+- `ag2o.caseSplit` rewrites the clause whose right-hand side holds the
+  goal, found in the document's syntax, including a clause in a `where`
+  block, a with-clause, and an operator's clause. It writes one clause per
+  combination of the constructors of the named variables, as Agda writes
+  them: `f (suc n) = ?`, `g (x ∷ xs) = ?`, `... | suc k = ?`,
+  `h {suc n} i = ?`, `u (mk a b) = ?`, `v record { c = c ; d = d } = ?`. A
+  field of the variable's own datatype is named after the variable (`f (node
+  t x t₁)`), and fresh names avoid the other variables and the names in
+  scope (`x₁` when a top-level `x` exists, `fst₁` beside `Σ`'s `fst`). Each
+  clause keeps the right-hand side, with every goal in it written `?`, and
+  its layout; Agda reprints a multi-line right-hand side on one line. A
+  clause the checker rejects is omitted, as Agda omits impossible cases; when
+  none is left the first variable becomes `()`. A clause is also omitted
+  when `()` checks in place of one of its variables whose type may be empty
+  (an indexed or constructorless datatype), as Agda omits a clause with an
+  empty telescope (`m fz = ?` for `Fin (suc zero)`, without `m (fs x)`),
+  unless every clause would be. A variable bound only by the clause's `...`
+  expands it (`w (suc n) | k = ?`); a hidden variable the clause does not
+  bind is brought into scope (`h {n} i = ?`) instead of split; a variable of
+  an enclosing clause fails with `Cannot split on module parameter n`. With
+  no variables it binds the goal type's explicit arguments (`h x x₁ = ?`). A
+  `where` block stays after the last clause. At most 64 clauses are written
+  and 16 emptiness probes checked.
 
 Every goal also offers its checked fills, at most five, as `quickfix` code
 actions titled ``Fill goal with …``, and as `textDocument/completion` items

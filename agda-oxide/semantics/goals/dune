@@ -12,6 +12,7 @@
   agx-semantics.context
   agx-semantics.session
   agx-semantics.elab
+  agx-semantics.scope
   agx-semantics.navigation
   agx-semantics.check)
  (ocamlopt_flags
