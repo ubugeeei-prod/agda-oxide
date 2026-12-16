@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Data/Int/Divisibility.agda	179	63.51	57.42	1673068544	461362374449
+cached	Cubical/Data/Int/Divisibility.agda	179	64.08	57.85	1723875328	462154507624
+native	Cubical/Data/Int/Divisibility.agda	179	63.62	57.57	1820721152	462209367867
+projection	Cubical/Data/Int/Divisibility.agda	179	64.35	58.31	1800486912	469791487881
+reference	Cubical/Data/Nat/GCD.agda	168	65.43	59.37	1955495936	475623686191
+cached	Cubical/Data/Nat/GCD.agda	168	65.37	59.23	1810776064	475735663098
+native	Cubical/Data/Nat/GCD.agda	168	60.72	57.41	1810661376	475635989632
+projection	Cubical/Data/Nat/GCD.agda	168	61.81	58.36	1812971520	483029651231

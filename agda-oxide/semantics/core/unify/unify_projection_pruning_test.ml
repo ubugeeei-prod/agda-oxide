@@ -4,6 +4,45 @@ let record_fixture = Unify_fixture_test.record_fixture
 let naturals, addition, pair = Unify_fixture_test.(naturals, addition, pair)
 
 let register it =
+  it "should drop only a projection absent from the entire path" (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(whole = false)
+          ?(used = false) ?(registered = true) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (Term.constructor_info st constructor).Term.datatype in
+        (Term.datatype_info st data).Term.eta <- eta;
+        let projection id = if id = second then Some (data, 1) else None in
+        let path =
+          Term.add_global st ~name:"PathP" ~type_:set
+            ~type_value:(eval st [] set) Term.Axiom
+        in
+        if registered then st.faces <- { st.faces with Term.path };
+        let record = variable 0 in
+        let fst = Term.VRigid (0, [ Term.EProj (0, first) ]) in
+        let snd = Term.VRigid (0, [ Term.EProj (1, second) ]) in
+        let meta = Term.fresh_meta st in
+        let left = Term.VFlex (meta, Term.spine_of [ record; snd ]) in
+        let endpoint = if whole then record else if used then snd else fst in
+        let right =
+          Term.VDef
+            ( path,
+              Term.spine_of [ Term.zero_level; eval st [] set; fst; endpoint ]
+            )
+        in
+        Unify.equate st 1 left right;
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 1 left right))
+      in
+      check true;
+      check ~eta:false false;
+      check ~irrelevant:true false;
+      check ~whole:true false;
+      check ~used:true false;
+      check ~registered:false false);
   it "should restrict arguments applied to a known relevant projection"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(wrong = false)

@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a projected case motive from a path over a sibling field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source sort right =
+        Printf.sprintf
+          {|open import Agda.Primitive using (SSet)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+case_return_of_ : ∀ {A : Set} (x : A) (B : A → %s) → (∀ y → B y) → B x
+case x return B of f = f x
+
+data Either (A B : Set) : Set where
+  left : A → Either A B
+  right : B → Either A B
+
+record R (n : Nat) : Set where
+  field
+    rem : Nat
+    b : Either (rem ≡ zero) (rem ≡ zero)
+open R using (rem; b)
+
+module _ (n : Nat) (r : R n) where
+  pick : Nat → r .rem ≡ zero
+  pick x = case r .b return _ of λ
+    { (left q) → q
+    ; (right q) → %s }
+|}
+          sort right
+      in
+      accepts ~bare:true ~options (source "Set" "q");
+      rejects ~bare:true ~options (source "SSet" "q") "Set !=< SSet";
+      rejects ~bare:true ~options (source "Set" "zero") "Nat !=<");
   it "should infer the carrier of a local path before applying its motive"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

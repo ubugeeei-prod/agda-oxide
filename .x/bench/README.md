@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferring path motives over sibling projections](history/2026_12_17_projected_path_motives/README.md) brings Cubical to 931 of 1,257.
+
 [Checking determinant lemmas, matrices and cohomology](history/2026_12_17_cubical_determinants/README.md) brings Cubical to 929 of 1,257.
 
 [Checking fields, ring algebras and AbPath](history/2026_12_17_cubical_fields_and_abpath/README.md) brings Cubical to 924 of 1,257.

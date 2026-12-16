@@ -107,9 +107,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         | _ -> false)
     | _ -> false
   in
-  (* Upstream expands projected variables before pruning. For a single
-     field among variables, check its head after that expansion
-     without constructing a new context or changing the result. *)
+  (* Check which projected variable disappears after eta expansion. *)
   let prune_field level meta spine source value =
     (* In [?m p F (snd p) = F (fst p)] the record belongs to the
        final argument, not to the rigid head of the result. *)
@@ -120,6 +118,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           match Eval.force st argument with
           | Term.VRigid (record, [ Term.EProj _ ]) -> #(record, true)
           | _ -> #(source, false))
+      | _, Term.VDef _ -> #(source, true)
       | _ -> #(source, false)
     in
     let rec absent = function
@@ -567,6 +566,10 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) -> (
           let argument = Eval.force_operand st argument in
           match (Eval.force st argument, value) with
+          | ( Term.VRigid (source, [ Term.EProj _ ]),
+              Term.VDef (id, [ _; _; _; _ ]) )
+            when id = st.faces.path ->
+              prune_field level meta spine source value
           (* A single-field eta projection can supply its whole record. *)
           | ( (Term.VRigid (source, [ Term.EProj (0, id) ]) as field),
               Term.VRigid (variable, []) )
