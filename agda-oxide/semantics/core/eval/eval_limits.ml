@@ -450,7 +450,7 @@ module Calls = struct
       scope.reducing <- false;
       scope.call_reads <- previous
     in
-    match reduce () with
+    match with_line_bounds st reduce with
     | result ->
         clear ();
         result

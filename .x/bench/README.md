@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Exact and Five](history/2026_12_16_reduction_bounds/README.md) bring upstream Cubical to 828 of 1,257. Sharing live bounds within a reduction cuts GroupPath instructions by 3.60%.
+
 [Calls within a path opening](history/2026_12_16_path_steps/README.md) reduce instructions by 1.30% and allocation by 2.78% in the 600M Simulation prefix with the experimental EvalJIT driver.
 
 [Unit group](history/2026_12_16_unit_group/README.md) brings upstream Cubical to 826 of 1,257. GroupPath used 3.63% fewer instructions and 8.94% less peak RSS.

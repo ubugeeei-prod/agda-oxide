@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Group/Exact.agda	24	27.65	20.56	1283096576	172988260409
+reference	Cubical/Algebra/Group/Five.agda	135	33.93	20.96	1298350080	181644311403
+cached	Cubical/Algebra/Group/Exact.agda	24	26.34	20.08	1276231680	172907725573
+cached	Cubical/Algebra/Group/Five.agda	135	31.01	20.66	1311866880	181666832345
+native	Cubical/Algebra/Group/Exact.agda	24	32.33	19.94	1284472832	173058260159
+native	Cubical/Algebra/Group/Five.agda	135	26.36	20.68	1313374208	181642706062
+projection	Cubical/Algebra/Group/Exact.agda	24	29.26	20.17	1301364736	174766307395
+projection	Cubical/Algebra/Group/Five.agda	135	28.29	20.87	1218789376	182995502771

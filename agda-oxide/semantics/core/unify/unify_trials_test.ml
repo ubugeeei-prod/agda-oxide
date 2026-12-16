@@ -53,6 +53,51 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should isolate repeated transport bounds across a trial" (fun () ->
+      let module Calls = Eval.Sealed.Calls in
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let meta = Term.fresh_meta st in
+        let tree =
+          Term.VCon
+            ( Term.erased,
+              List.init 256 (fun i ->
+                  let value =
+                    if i = 0 then Term.VFlex (meta, []) else variable 4
+                  in
+                  { Term.operand_raw = value }) )
+        in
+        let read level =
+          let before = Term.remaining_steps st in
+          equal_int ~expected:level (Eval.transport_bound st tree);
+          before - Term.remaining_steps st
+        in
+        let repeat level =
+          require (read level >= 257) "reused an unrelated bound";
+          ignore (read level);
+          equal_int ~expected:1 (read level)
+        in
+        Eval.with_record_lines st (fun () ->
+            repeat 5;
+            let trial =
+              Unify.trial ~commit:false st (fun () ->
+                  Unify.set_solution st meta (variable 8);
+                  raises ~expected:"interruption"
+                    ~matches:(function Exit -> true | _ -> false)
+                    (fun () ->
+                      Calls.within st (fun () ->
+                          repeat 9;
+                          raise Exit));
+                  require (read 9 >= 257) "leaked a failed reduction";
+                  Calls.within st (fun () -> repeat 9))
+            in
+            assert_eq ~expected:Unify.Fits trial;
+            equal_int ~expected:1 (read 5));
+        require (read 5 >= 257) "leaked the outer scope"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should distinguish a successful probe from mismatch and blocking"
     (fun () ->
       let st = Term.create () in
