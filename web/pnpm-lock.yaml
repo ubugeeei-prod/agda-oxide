@@ -203,6 +203,9 @@ importers:
       '@types/node':
         specifier: link:../../../web/node_modules/@types/node
         version: link:../../../web/node_modules/@types/node
+      '@vscode/codicons':
+        specifier: 0.0.45
+        version: 0.0.45
       vite-plus:
         specifier: link:../../../web/node_modules/vite-plus
         version: link:../../../web/node_modules/vite-plus
@@ -216,6 +219,9 @@ importers:
       '@ag2o/infoview':
         specifier: workspace:*
         version: link:../infoview
+      '@playwright/test':
+        specifier: link:../../../web/node_modules/@playwright/test
+        version: link:../../../web/node_modules/@playwright/test
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
@@ -936,6 +942,9 @@ packages:
     engines: {node: '>=20.0.0'}
     cpu: [x64]
     os: [win32]
+
+  '@vscode/codicons@0.0.45':
+    resolution: {integrity: sha512-1KAZ7XCMagp5Gdrlr4bbbcAqgcIL623iO1wW6rfcSVGAVUQvR0WP7bQx1SbJ11gmV3fdQTSEFIJQ/5C+HuVasw==}
 
   '@vscode/diff@0.0.2-145':
     resolution: {integrity: sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg==}
@@ -2000,6 +2009,8 @@ snapshots:
 
   '@voidzero-dev/vite-plus-win32-x64-msvc@1.10.0':
     optional: true
+
+  '@vscode/codicons@0.0.45': {}
 
   '@vscode/diff@0.0.2-145': {}
 

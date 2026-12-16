@@ -26,6 +26,7 @@
     "check": "vp check",
     "unit": "vp test run",
     "integration": "vp test run src/server_integration_test.ts",
+    "screens": "vp build && node scripts/package.ts && node scripts/vscode_screens.ts",
     "e2e": "vp build && vp build --mode e2e && node scripts/package.ts && node scripts/vscode_e2e.ts"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@ag2o/infoview": "workspace:*",
+    "@playwright/test": "link:../../../web/node_modules/@playwright/test",
     "@types/node": "24.19.4",
     "@types/vscode": "1.91.0",
     "@vscode/test-electron": "3.1.0",
