@@ -4,7 +4,9 @@
 import * as vscode from "vscode";
 import { Session } from "./client";
 import { GoalActions } from "./goal_actions";
-import { GoalStore } from "./goals";
+import { showCheatSheet } from "./cheat_sheet";
+import { GoalLens } from "./goal_lens";
+import { GoalStore, reveal } from "./goals";
 import { Infoview } from "./infoview_panel";
 import { InputMethod } from "./input_method";
 import { Results } from "./results";
@@ -46,6 +48,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
   );
   const infoview = new Infoview(context, session);
   const status = new Status(session, goals);
+  const lens = new GoalLens(session, goals);
   const activeEditor = () => {
     const editor = vscode.window.activeTextEditor;
     return editor?.document.languageId === "agda" ? editor : lastAgdaEditor;
@@ -60,6 +63,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
     shown,
     results,
     status,
+    lens,
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor?.document.languageId === "agda") lastAgdaEditor = editor;
     }),
@@ -92,6 +96,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
       await vscode.window.showTextDocument(document);
     }),
     vscode.commands.registerCommand("ag2o.infoview.toggle", () => shown.toggle()),
+    vscode.commands.registerCommand(
+      "ag2o.infoview.reveal",
+      (uri: string, position: vscode.Position) =>
+        shown.revealAt(
+          vscode.Uri.parse(uri),
+          new vscode.Position(position.line, position.character),
+        ),
+    ),
+    vscode.commands.registerCommand(
+      "ag2o.goal.show",
+      async (invocation?: { goal?: string; uri?: string }) => {
+        const uri = invocation?.uri === undefined ? undefined : vscode.Uri.parse(invocation.uri);
+        const editor =
+          uri === undefined ? activeEditor() : await vscode.window.showTextDocument(uri);
+        const goal =
+          editor && goals.get(editor.document.uri)?.goals.find((g) => g.id === invocation?.goal);
+        if (editor !== undefined && goal !== undefined) reveal(editor, goal);
+        shown.open();
+      },
+    ),
+    vscode.commands.registerCommand("ag2o.showCommands", () => showCheatSheet()),
     vscode.commands.registerCommand("ag2o.input.cancel", () => input.cancel()),
     vscode.commands.registerCommand("ag2o.goal.next", () => goals.move(1)),
     vscode.commands.registerCommand("ag2o.goal.previous", () => goals.move(-1)),
@@ -107,7 +132,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
     }),
     ...actions.register(activeEditor),
     vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("ag2o.server")) {
+      if (
+        event.affectsConfiguration("ag2o.server") ||
+        event.affectsConfiguration("ag2o.inlayHints")
+      ) {
         void vscode.window
           .showInformationMessage("The Agda server settings changed.", "Restart server")
           .then((choice) => (choice === undefined ? undefined : session.restart()));

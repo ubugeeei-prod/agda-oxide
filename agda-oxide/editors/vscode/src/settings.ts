@@ -53,3 +53,35 @@ export function inputSettings(configuration: Configuration): InputSettings {
     ),
   };
 }
+
+/** Which inlay hints the server sends (initializationOptions.ag2o.inlayHints). */
+export type InlayHintOptions = {
+  patternVariables: boolean;
+  letBindings: boolean;
+  implicitArguments: boolean;
+  maxLength: number;
+};
+
+/** The server's options, read once when it starts. */
+export function initializationOptions(configuration: Configuration): {
+  ag2o: { inlayHints: InlayHintOptions };
+} {
+  const flag = (name: string, fallback: boolean) => {
+    const value = configuration.get<unknown>(`inlayHints.${name}`);
+    return typeof value === "boolean" ? value : fallback;
+  };
+  const length = configuration.get<unknown>("inlayHints.maxLength");
+  return {
+    ag2o: {
+      inlayHints: {
+        patternVariables: flag("patternVariables", true),
+        letBindings: flag("letBindings", true),
+        implicitArguments: flag("implicitArguments", false),
+        maxLength:
+          typeof length === "number" && Number.isInteger(length) && length >= 8 && length <= 200
+            ? length
+            : 30,
+      },
+    },
+  };
+}

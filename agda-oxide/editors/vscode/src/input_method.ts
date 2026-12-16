@@ -34,9 +34,18 @@ export class InputMethod implements vscode.Disposable {
   private pending: Pending | undefined;
   private applying = 0;
   private readonly disposables: vscode.Disposable[] = [];
+  // The pending abbreviation: a dotted link-coloured underline, and its
+  // symbol in a chip styled like an inlay hint. Decoration CSS may name
+  // the theme's variables.
   private readonly underline = vscode.window.createTextEditorDecorationType({
-    textDecoration: "underline",
-    after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), margin: "0 0 0 2px" },
+    textDecoration:
+      "underline dotted var(--vscode-textLink-foreground); text-underline-offset: 3px",
+    after: {
+      color: new vscode.ThemeColor("editorInlayHint.foreground"),
+      backgroundColor: new vscode.ThemeColor("editorInlayHint.background"),
+      margin: "0 0 0 3px",
+      textDecoration: "none; border-radius: 3px; padding: 0 4px",
+    },
   });
 
   constructor() {
@@ -264,15 +273,21 @@ export class InputMethod implements vscode.Disposable {
         const range = new vscode.Range(document.positionAt(pending.start), position);
         const entries = completionEntries(this.table, pending.abbreviation, completionLimit);
         const items = entries.map(({ key, symbol }, index) => {
+          // The symbol leads, as the reader looks for it; the abbreviation
+          // that types it and its code point follow, muted.
+          const point = symbol.codePointAt(0) ?? 0;
           const item = new vscode.CompletionItem(
-            { label: `${this.table.leader}${key}`, description: symbol },
-            vscode.CompletionItemKind.Text,
+            {
+              label: symbol,
+              detail: `  ${this.table.leader}${key}`,
+              description: `U+${point.toString(16).toUpperCase().padStart(4, "0")}`,
+            },
+            vscode.CompletionItemKind.Operator,
           );
           item.insertText = symbol;
           item.filterText = `${this.table.leader}${key}`;
           item.sortText = String(index).padStart(4, "0");
           item.range = range;
-          item.detail = symbol;
           item.command = { command: "ag2o.input.cancel", title: "" };
           return item;
         });

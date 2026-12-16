@@ -26,6 +26,10 @@ export class Infoview implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private editor: vscode.TextEditor | undefined;
   private readonly relayed: string[] = [];
+  private closing = false;
+  private readonly closed = new vscode.EventEmitter<{ byUser: boolean }>();
+  /** Fires when the panel closes; `byUser` unless the extension closed it. */
+  readonly onDidClose = this.closed.event;
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(
@@ -70,6 +74,16 @@ export class Infoview implements vscode.Disposable {
     else this.panel.dispose();
   }
 
+  /** Shows `position` of `uri` in the editor and the infoview there. */
+  async revealAt(uri: vscode.Uri, position: vscode.Position): Promise<void> {
+    const editor = await vscode.window.showTextDocument(uri, {
+      selection: new vscode.Range(position, position),
+      preserveFocus: false,
+    });
+    this.follow(editor);
+    this.open();
+  }
+
   open(): void {
     if (this.panel !== undefined) {
       this.panel.reveal(undefined, true);
@@ -93,6 +107,9 @@ export class Infoview implements vscode.Disposable {
     });
     panel.onDidDispose(() => {
       this.panel = undefined;
+      // Only the extension's own disposal is not the reader's choice.
+      this.closed.fire({ byUser: !this.closing });
+      this.closing = false;
     });
     this.panel = panel;
   }
@@ -169,7 +186,9 @@ export class Infoview implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.closing = true;
     this.panel?.dispose();
+    this.closed.dispose();
     for (const disposable of this.disposables) disposable.dispose();
   }
 }

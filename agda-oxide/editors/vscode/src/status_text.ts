@@ -9,7 +9,10 @@ export type StatusSummary = {
   goals: number;
 };
 
-/** The item's text and tooltip, without the `vscode` module. */
+const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+
+/** The item's text and a one-line summary, without the `vscode` module.
+    The text is short: a Codicon and the count that matters most. */
 export function statusText(summary: StatusSummary): {
   text: string;
   tooltip: string;
@@ -17,7 +20,7 @@ export function statusText(summary: StatusSummary): {
 } {
   if (summary.server === "stopped") {
     return {
-      text: "$(circle-slash) Agda",
+      text: "$(debug-disconnect) Agda",
       tooltip: "The ag2o language server is not running",
       severity: "warning",
     };
@@ -30,24 +33,20 @@ export function statusText(summary: StatusSummary): {
     };
   }
   if (summary.checking)
-    return { text: "$(loading~spin) Agda", tooltip: "Checking…", severity: "ok" };
-  const goals = summary.goals === 1 ? "1 goal" : `${summary.goals} goals`;
+    return { text: "$(loading~spin) Checking", tooltip: "Checking…", severity: "ok" };
+  const goals = plural(summary.goals, "goal");
   if (summary.errors > 0) {
-    const errors = summary.errors === 1 ? "1 error" : `${summary.errors} errors`;
+    const errors = plural(summary.errors, "error");
     return {
-      text: `$(error) ${summary.errors} $(circle-large-outline) ${summary.goals}`,
+      text: `$(error) ${errors}${summary.goals > 0 ? `  $(target) ${summary.goals}` : ""}`,
       tooltip: `${errors}, ${goals}`,
       severity: "error",
     };
   }
   if (summary.goals > 0) {
-    return {
-      text: `$(check) Agda $(circle-large-outline) ${summary.goals}`,
-      tooltip: `Checked; ${goals} open`,
-      severity: "warning",
-    };
+    return { text: `$(target) ${goals}`, tooltip: `Checked; ${goals} open`, severity: "warning" };
   }
-  return { text: "$(check) Agda", tooltip: "Checked, no goals", severity: "ok" };
+  return { text: "$(pass) Agda", tooltip: "Checked, no goals", severity: "ok" };
 }
 
 /** One line of at most `limit` characters standing for `text`. */

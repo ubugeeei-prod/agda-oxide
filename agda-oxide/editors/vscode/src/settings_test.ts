@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { inputSettings, serverArguments, type Configuration } from "./settings";
+import {
+  initializationOptions,
+  inputSettings,
+  serverArguments,
+  type Configuration,
+} from "./settings";
 import { statusText } from "./status_text";
 
 function configuration(values: Record<string, unknown>): Configuration {
@@ -40,16 +45,50 @@ describe("input settings", () => {
   });
 });
 
+describe("inlay hint settings", () => {
+  it("should default to the server's selective hints", () => {
+    expect(initializationOptions(configuration({}))).toEqual({
+      ag2o: {
+        inlayHints: {
+          patternVariables: true,
+          letBindings: true,
+          implicitArguments: false,
+          maxLength: 30,
+        },
+      },
+    });
+  });
+
+  it("should read each category and a bounded length", () => {
+    const options = initializationOptions(
+      configuration({
+        "inlayHints.patternVariables": false,
+        "inlayHints.implicitArguments": true,
+        "inlayHints.maxLength": 50,
+      }),
+    ).ag2o.inlayHints;
+    expect(options).toMatchObject({ patternVariables: false, implicitArguments: true });
+    expect(options.maxLength).toBe(50);
+    for (const bad of [3, 1000, 2.5, "40"])
+      expect(
+        initializationOptions(configuration({ "inlayHints.maxLength": bad })).ag2o.inlayHints
+          .maxLength,
+      ).toBe(30);
+  });
+});
+
 describe("status text", () => {
   const ready = { server: "running", checking: false, errors: 0, warnings: 0, goals: 0 } as const;
 
   it("should summarise errors and goals", () => {
-    expect(statusText(ready).text).toBe("$(check) Agda");
+    expect(statusText(ready).text).toBe("$(pass) Agda");
     expect(statusText({ ...ready, goals: 2 })).toMatchObject({
+      text: "$(target) 2 goals",
       tooltip: "Checked; 2 goals open",
       severity: "warning",
     });
     expect(statusText({ ...ready, errors: 1, goals: 1 })).toMatchObject({
+      text: "$(error) 1 error  $(target) 1",
       tooltip: "1 error, 1 goal",
       severity: "error",
     });

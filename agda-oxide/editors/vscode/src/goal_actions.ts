@@ -24,6 +24,16 @@ export type GoalRequest = {
   expression?: string;
 };
 
+/** What a command receives from a code lens, a quick fix, a hover link or
+    the goal tree: a goal of a document, which need not be active. */
+type Invocation = {
+  editor?: vscode.TextEditor;
+  uri?: string | vscode.Uri;
+  goal?: string | { id: string };
+  expression?: string;
+  kind?: string;
+};
+
 export class GoalActions {
   constructor(
     private readonly session: Session,
@@ -101,7 +111,10 @@ export class GoalActions {
     if (command.mode !== undefined) args.mode = command.mode;
     try {
       if (command.kind === "edit") {
-        const result = await this.session.execute<EditResult | null>(protocol, args);
+        const flash = this.flashEdits(document);
+        const result = await this.session
+          .execute<EditResult | null>(protocol, args)
+          .finally(() => setTimeout(() => flash.dispose(), 1500));
         if (result !== null && result.applied === false) {
           void vscode.window.showWarningMessage(
             `${command.title}: the editor did not apply the server's edit.`,
@@ -119,15 +132,45 @@ export class GoalActions {
     }
   }
 
+  /** Briefly highlights what the server's edit to `document` inserts, so
+      the result of a give or a split is seen where it lands. */
+  private flashEdits(document: vscode.TextDocument): vscode.Disposable {
+    const ranges: vscode.Range[] = [];
+    const listener = vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document !== document) return;
+      for (const change of event.contentChanges) {
+        const start = change.range.start;
+        const end = document.positionAt(document.offsetAt(start) + change.text.length);
+        if (!start.isEqual(end)) ranges.push(new vscode.Range(start, end));
+      }
+      const editor = vscode.window.visibleTextEditors.find((shown) => shown.document === document);
+      if (editor === undefined || ranges.length === 0) return;
+      editor.setDecorations(this.inserted, ranges);
+      clearTimeout(this.flashTimer);
+      this.flashTimer = setTimeout(() => editor.setDecorations(this.inserted, []), 900);
+    });
+    return listener;
+  }
+
+  private readonly inserted = vscode.window.createTextEditorDecorationType({
+    backgroundColor: new vscode.ThemeColor("diffEditor.insertedTextBackground"),
+    borderRadius: "2px",
+  });
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
+
   /** Registers one VS Code command per entry of the command table. */
   register(activeEditor: () => vscode.TextEditor | undefined): vscode.Disposable[] {
-    return goalCommands.map((command) =>
-      vscode.commands.registerCommand(command.id, (request?: Partial<GoalRequest>) => {
-        const editor = request?.editor ?? activeEditor();
-        if (editor === undefined) return;
-        return this.run(command, { ...request, editor });
-      }),
-    );
+    return [
+      this.inserted,
+      ...goalCommands.map((command) =>
+        vscode.commands.registerCommand(command.id, async (invocation?: Invocation) => {
+          const editor = await editorFor(invocation, activeEditor);
+          if (editor === undefined) return;
+          const goal = typeof invocation?.goal === "object" ? invocation.goal.id : invocation?.goal;
+          return this.run(command, { editor, goal, expression: invocation?.expression });
+        }),
+      ),
+    ];
   }
 }
 
@@ -135,4 +178,21 @@ export function commandById(id: string): GoalCommand {
   const command = goalCommands.find((candidate) => candidate.id === id);
   if (command === undefined) throw new Error(`unknown goal command ${id}`);
   return command;
+}
+
+/** The editor an invocation means: its own, the one showing its document
+    (opened if needed), or the active Agda editor. */
+async function editorFor(
+  invocation: Invocation | undefined,
+  activeEditor: () => vscode.TextEditor | undefined,
+): Promise<vscode.TextEditor | undefined> {
+  if (invocation?.editor !== undefined) return invocation.editor;
+  const raw: unknown = invocation?.uri;
+  const uri =
+    typeof raw === "string" ? vscode.Uri.parse(raw) : raw instanceof vscode.Uri ? raw : undefined;
+  if (uri === undefined) return activeEditor();
+  const shown = vscode.window.visibleTextEditors.find(
+    (editor) => editor.document.uri.toString() === uri.toString(),
+  );
+  return shown ?? vscode.window.showTextDocument(uri, { preserveFocus: false });
 }

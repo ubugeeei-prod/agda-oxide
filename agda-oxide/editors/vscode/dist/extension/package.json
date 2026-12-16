@@ -143,14 +143,42 @@
           "type": "boolean",
           "default": true,
           "description": "List the goals of Agda files that are not open in the goal tree, from a scan of the workspace (at most 2,000 files of 1 MiB)."
+        },
+        "ag2o.goals.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show Agda's commands (Auto, Give, Refine, Split, Type) above each line with a goal."
+        },
+        "ag2o.inlayHints.patternVariables": {
+          "type": "boolean",
+          "default": true,
+          "description": "Inlay hints with the types of pattern variables. Applies after the server restarts."
+        },
+        "ag2o.inlayHints.letBindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "Inlay hints with the types of let bindings. Applies after the server restarts."
+        },
+        "ag2o.inlayHints.implicitArguments": {
+          "type": "boolean",
+          "default": false,
+          "description": "Inlay hints with inferred implicit arguments. Applies after the server restarts."
+        },
+        "ag2o.inlayHints.maxLength": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Longest inlay hint, in characters; longer types are left out."
         }
       }
     },
     "commands": [
       {
         "command": "ag2o.load",
-        "title": "Load (check) file",
-        "category": "Agda"
+        "title": "Check file",
+        "category": "Agda",
+        "icon": "$(check-all)"
       },
       {
         "command": "ag2o.restartServer",
@@ -166,7 +194,7 @@
         "command": "ag2o.infoview.toggle",
         "title": "Toggle infoview",
         "category": "Agda",
-        "icon": "$(preview)"
+        "icon": "$(open-preview)"
       },
       {
         "command": "ag2o.goal.typeAndContext",
@@ -196,7 +224,8 @@
       {
         "command": "ag2o.goal.auto",
         "title": "Auto (solve goal)",
-        "category": "Agda"
+        "category": "Agda",
+        "icon": "$(sparkle)"
       },
       {
         "command": "ag2o.goal.inferType",
@@ -242,14 +271,36 @@
         "command": "ag2o.newFile",
         "title": "New Agda file",
         "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.show",
+        "title": "Show goal in infoview",
+        "category": "Agda",
+        "icon": "$(target)"
+      },
+      {
+        "command": "ag2o.infoview.reveal",
+        "title": "Show in infoview",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.showCommands",
+        "title": "Commands and keys",
+        "category": "Agda",
+        "icon": "$(keyboard)"
       }
     ],
     "menus": {
       "editor/title": [
         {
+          "command": "ag2o.load",
+          "when": "editorLangId == agda",
+          "group": "navigation@1"
+        },
+        {
           "command": "ag2o.infoview.toggle",
           "when": "editorLangId == agda",
-          "group": "navigation"
+          "group": "navigation@2"
         }
       ],
       "commandPalette": [
@@ -300,6 +351,97 @@
         {
           "command": "ag2o.input.cancel",
           "when": "false"
+        },
+        {
+          "command": "ag2o.goal.show",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.infoview.reveal",
+          "when": "false"
+        }
+      ],
+      "editor/context": [
+        {
+          "submenu": "ag2o.goal",
+          "when": "editorLangId == agda",
+          "group": "1_agda"
+        }
+      ],
+      "ag2o.goal": [
+        {
+          "command": "ag2o.goal.give",
+          "when": "ag2o.cursorInGoal",
+          "group": "1_goal@1"
+        },
+        {
+          "command": "ag2o.goal.refine",
+          "when": "ag2o.cursorInGoal",
+          "group": "1_goal@2"
+        },
+        {
+          "command": "ag2o.goal.caseSplit",
+          "when": "ag2o.cursorInGoal",
+          "group": "1_goal@3"
+        },
+        {
+          "command": "ag2o.goal.auto",
+          "when": "ag2o.cursorInGoal",
+          "group": "1_goal@4"
+        },
+        {
+          "command": "ag2o.goal.typeAndContext",
+          "when": "ag2o.cursorInGoal",
+          "group": "2_query@1"
+        },
+        {
+          "command": "ag2o.goal.inferType",
+          "when": "ag2o.cursorInGoal",
+          "group": "2_query@2"
+        },
+        {
+          "command": "ag2o.goal.normalize",
+          "when": "ag2o.cursorInGoal",
+          "group": "2_query@3"
+        },
+        {
+          "command": "ag2o.goal.next",
+          "group": "3_move@1"
+        },
+        {
+          "command": "ag2o.goal.previous",
+          "group": "3_move@2"
+        },
+        {
+          "command": "ag2o.load",
+          "group": "4_file@1"
+        },
+        {
+          "command": "ag2o.input.pick",
+          "group": "4_file@2"
+        },
+        {
+          "command": "ag2o.showCommands",
+          "group": "4_file@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "ag2o.goal.auto",
+          "when": "view == ag2o.goals && viewItem == ag2o.goal",
+          "group": "inline@1"
+        },
+        {
+          "command": "ag2o.goal.show",
+          "when": "view == ag2o.goals && viewItem == ag2o.goal",
+          "group": "inline@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "ag2o.showCommands",
+          "when": "view == ag2o.goals",
+          "group": "navigation"
         }
       ]
     },
@@ -466,6 +608,44 @@
             ]
           }
         ]
+      }
+    ],
+    "submenus": [
+      {
+        "id": "ag2o.goal",
+        "label": "Agda"
+      }
+    ],
+    "colors": [
+      {
+        "id": "ag2o.goalBackground",
+        "description": "Background of a goal (? or {! !}) in Agda editors.",
+        "defaults": {
+          "dark": "#89d18524",
+          "light": "#2f8a3a1c",
+          "highContrast": "#00000000",
+          "highContrastLight": "#00000000"
+        }
+      },
+      {
+        "id": "ag2o.goalBorder",
+        "description": "Border of a goal in Agda editors.",
+        "defaults": {
+          "dark": "#00000000",
+          "light": "#00000000",
+          "highContrast": "#ffd700",
+          "highContrastLight": "#0f4a85"
+        }
+      },
+      {
+        "id": "ag2o.goalForeground",
+        "description": "Goal marks in the overview ruler and the goal tree.",
+        "defaults": {
+          "dark": "#89d185",
+          "light": "#2f8a3a",
+          "highContrast": "#ffd700",
+          "highContrastLight": "#0f4a85"
+        }
       }
     ]
   },

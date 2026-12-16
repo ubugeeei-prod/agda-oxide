@@ -6,6 +6,7 @@ import * as vscode from "vscode";
 import type { Session } from "./client";
 import { scannedGoals } from "./holes";
 import type { WorkspaceGoals } from "./workspace_goals";
+import { lensActions } from "./goal_menu";
 import { goalAt, neighbourGoal, type Goal, type Range } from "./protocol";
 
 export type DocumentGoals = {
@@ -32,15 +33,24 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
   private readonly treeChanged = new vscode.EventEmitter<GoalNode | undefined>();
   private readonly disposables: vscode.Disposable[] = [];
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  // One quiet mark per goal: a tint on the hole, its number in a chip
+  // styled like an inlay hint, a gutter target and an overview ruler tick.
+  // Decoration CSS may use the theme's variables and the contributed
+  // ag2o.goal* colours.
   private readonly goalDecoration = vscode.window.createTextEditorDecorationType({
-    backgroundColor: new vscode.ThemeColor("editor.wordHighlightBackground"),
+    backgroundColor: new vscode.ThemeColor("ag2o.goalBackground"),
+    border: "1px solid",
+    borderColor: new vscode.ThemeColor("ag2o.goalBorder"),
     borderRadius: "3px",
-    overviewRulerColor: new vscode.ThemeColor("editorOverviewRuler.warningForeground"),
+    overviewRulerColor: new vscode.ThemeColor("ag2o.goalForeground"),
     overviewRulerLane: vscode.OverviewRulerLane.Center,
+    light: { gutterIconPath: media("goal_light.svg"), gutterIconSize: "75%" },
+    dark: { gutterIconPath: media("goal_dark.svg"), gutterIconSize: "75%" },
     after: {
-      color: new vscode.ThemeColor("editorCodeLens.foreground"),
-      margin: "0 0 0 3px",
-      fontStyle: "italic",
+      color: new vscode.ThemeColor("editorInlayHint.foreground"),
+      backgroundColor: new vscode.ThemeColor("editorInlayHint.background"),
+      margin: "0 0 0 4px",
+      textDecoration: "none; border-radius: 3px; padding: 0 4px; font-size: 0.9em",
     },
   });
 
@@ -118,8 +128,13 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
     try {
       const result = await this.session.goals(uri);
       if (result === undefined || result.version !== document.version) return;
+      // A file that does not parse has no checked goals, but its holes are
+      // still on screen: keep them from the scan until it checks again.
+      const scanned = result.goals.length === 0 ? scannedGoals(document.getText()) : [];
       this.set(
-        { uri, version: result.version, goals: result.goals, source: "server" },
+        scanned.length > 0
+          ? { uri, version: result.version, goals: scanned, source: "scan" }
+          : { uri, version: result.version, goals: result.goals, source: "server" },
         this.get(uri),
       );
     } catch (error) {
@@ -156,7 +171,9 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
       const options =
         !enabled || entry === undefined
           ? []
-          : entry.goals.map((goal) => decoration(goal, entry.source));
+          : entry.goals.map((goal) =>
+              decoration(goal, entry.source, uri, this.session.supported.commands),
+            );
       editor.setDecorations(this.goalDecoration, options);
     }
   }
@@ -177,17 +194,30 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
 
   getTreeItem(node: GoalNode): vscode.TreeItem {
     if (node.kind === "file") {
+      // The file's name and icon from the file icon theme; its folder and
+      // goal count muted after it.
       const item = new vscode.TreeItem(node.uri, vscode.TreeItemCollapsibleState.Expanded);
-      item.description = `${node.goals.length} goal${node.goals.length === 1 ? "" : "s"}`;
+      const folder = vscode.workspace.asRelativePath(vscode.Uri.joinPath(node.uri, ".."), false);
+      const count = `${node.goals.length} goal${node.goals.length === 1 ? "" : "s"}`;
+      item.description = folder === "" || folder.endsWith("..") ? count : `${folder} · ${count}`;
       item.contextValue = "ag2o.file";
       return item;
     }
     const item = new vscode.TreeItem(`?${node.goal.id}`, vscode.TreeItemCollapsibleState.None);
     // Goals found by the scan have no type; show what the goal holds.
     const typed = node.goal.type.text !== "?";
-    item.description = typed ? node.goal.type.text : (node.goal.contents ?? "");
-    item.tooltip = new vscode.MarkdownString().appendCodeblock(node.goal.type.text, "agda");
-    item.iconPath = new vscode.ThemeIcon("circle-large-outline");
+    const line = node.goal.range.start.line + 1;
+    item.description = typed ? node.goal.type.text : (node.goal.contents ?? `line ${line}`);
+    const tooltip = new vscode.MarkdownString(undefined, true);
+    tooltip.appendMarkdown(`$(target) **Goal ?${node.goal.id}** · line ${line}\n`);
+    if (typed) tooltip.appendCodeblock(node.goal.type.text, "agda");
+    else tooltip.appendMarkdown("\nNot checked yet: the type appears after the next check.");
+    item.tooltip = tooltip;
+    item.iconPath = new vscode.ThemeIcon(
+      "target",
+      new vscode.ThemeColor(typed ? "ag2o.goalForeground" : "disabledForeground"),
+    );
+    item.contextValue = "ag2o.goal";
     item.accessibilityInformation = { label: `Goal ${node.goal.id}: ${node.goal.type.text}` };
     item.command = {
       command: "vscode.open",
@@ -232,11 +262,38 @@ export type GoalNode =
   | { kind: "file"; uri: vscode.Uri; goals: Goal[] }
   | { kind: "goal"; uri: vscode.Uri; goal: Goal };
 
-function decoration(goal: Goal, source: DocumentGoals["source"]): vscode.DecorationOptions {
+function media(name: string): vscode.Uri {
+  const extension = vscode.extensions.getExtension("ag2o.agda-oxide");
+  return extension === undefined
+    ? vscode.Uri.file(name)
+    : vscode.Uri.joinPath(extension.extensionUri, "media", name);
+}
+
+/** A goal's hover card: its type first, a muted caption, and its commands
+    as one row of links. */
+function decoration(
+  goal: Goal,
+  source: DocumentGoals["source"],
+  uri: vscode.Uri,
+  supported: ReadonlySet<string>,
+): vscode.DecorationOptions {
   const typed = source === "server" && goal.type.text !== "?";
-  const hover = new vscode.MarkdownString();
-  hover.appendMarkdown(`**Goal ?${goal.id}**`);
-  if (typed) hover.appendCodeblock(goal.type.text, "agda");
+  const actions = lensActions(goal, supported, true).slice(1);
+  const hover = new vscode.MarkdownString(undefined, true);
+  hover.isTrusted = { enabledCommands: ["ag2o.goal.show", ...actions.map((a) => a.command)] };
+  if (typed) hover.appendCodeblock(`?${goal.id} : ${goal.type.text}`, "agda");
+  hover.appendMarkdown(
+    `$(target) **goal ?${goal.id}** · line ${goal.range.start.line + 1}${typed ? "" : " · not checked yet"}`,
+  );
+  const argument = encodeURIComponent(JSON.stringify([{ goal: goal.id, uri: uri.toString() }]));
+  const links = [
+    ...actions.map(
+      (action) =>
+        `[${action.title}](command:${action.command}?${argument} "${action.tooltip ?? ""}")`,
+    ),
+    `[$(open-preview) Infoview](command:ag2o.goal.show?${argument})`,
+  ];
+  if (links.length > 1) hover.appendMarkdown(`\n\n---\n\n${links.join(" &nbsp;·&nbsp; ")}`);
   return {
     range: toRange(goal.range),
     hoverMessage: hover,

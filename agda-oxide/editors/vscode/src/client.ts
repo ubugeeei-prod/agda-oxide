@@ -24,7 +24,8 @@ import {
   type InfoviewResult,
   type Position,
 } from "./protocol";
-import { serverArguments } from "./settings";
+import { initializationOptions, serverArguments } from "./settings";
+import { quietCodeLens, quietDiagnostic, startFailure, trustedCommands } from "./server_view";
 
 export type SessionState = "stopped" | "starting" | "running";
 
@@ -86,12 +87,34 @@ export class Session implements vscode.Disposable {
         { scheme: "file", language: "agda" },
         { scheme: "untitled", language: "agda" },
       ],
+      initializationOptions: initializationOptions(vscode.workspace.getConfiguration("ag2o")),
       outputChannel: this.output,
       traceOutputChannel: this.trace,
       revealOutputChannelOn: RevealOutputChannelOn.Never,
       synchronize: { configurationSection: "ag2o" },
       middleware: {
-        handleDiagnostics: (uri, diagnostics, next) => {
+        // Goals are drawn by the extension; a lens per declaration that
+        // checks and a squiggle per goal would repeat them.
+        provideCodeLenses: async (document, token, next) =>
+          (await next(document, token))?.filter((lens) => !quietCodeLens(lens.command?.title)),
+        // Hovers render as Markdown with Agda code blocks, which the
+        // grammar highlights; links may run ag2o's own commands only.
+        provideHover: async (document, position, token, next) => {
+          const hover = await next(document, position, token);
+          for (const content of hover?.contents ?? []) {
+            if (content instanceof vscode.MarkdownString) {
+              content.isTrusted = { enabledCommands: trustedCommands };
+              content.supportThemeIcons = true;
+            }
+          }
+          return hover;
+        },
+        handleDiagnostics: (uri, published, next) => {
+          const diagnostics = published.map((diagnostic) => {
+            if (!quietDiagnostic(diagnostic.message)) return diagnostic;
+            diagnostic.severity = vscode.DiagnosticSeverity.Hint;
+            return diagnostic;
+          });
           next(uri, diagnostics);
           const converter = this.client?.code2ProtocolConverter;
           if (converter === undefined) return;
@@ -135,25 +158,41 @@ export class Session implements vscode.Disposable {
       (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         this.output.error(`Could not start ${command}: ${message}`);
+        const failure = startFailure(command, message);
         void vscode.window
-          .showErrorMessage(
-            `Agda Oxide could not start \`${command}\`: ${message}`,
-            "Open settings",
-            "Show output",
-          )
-          .then((choice) => {
-            if (choice === "Open settings") {
-              void vscode.commands.executeCommand("workbench.action.openSettings", "ag2o.server");
-            } else if (choice === "Show output") {
-              this.output.show();
-            }
-          });
+          .showErrorMessage(failure.message, ...failure.actions)
+          .then((choice) => this.recover(choice, command));
         this.client = undefined;
         this.features = noFeatures;
         this.stateEmitter.fire("stopped");
       },
     );
     return this.starting;
+  }
+
+  /** Runs the reader's choice after a failed start. */
+  private recover(choice: string | undefined, command: string): void {
+    switch (choice) {
+      case "Set path…":
+        void vscode.commands.executeCommand("workbench.action.openSettings", "ag2o.server.path");
+        return;
+      case "How to install":
+        void vscode.env.openExternal(
+          vscode.Uri.parse("https://github.com/ubugeeei-prod/agda-oxide#readme"),
+        );
+        return;
+      case "Run doctor": {
+        const terminal = vscode.window.createTerminal("ag2o doctor");
+        terminal.show();
+        terminal.sendText(`${JSON.stringify(command)} editor doctor`);
+        return;
+      }
+      case "Show output":
+        this.output.show();
+        return;
+      case "Retry":
+        void this.start();
+    }
   }
 
   async stop(): Promise<void> {
