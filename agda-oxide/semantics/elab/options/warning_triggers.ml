@@ -263,6 +263,9 @@ let checked_positions tokens declarations relevance_attributes =
         match member.decl with
         | Clause clause -> with_separators clause
         | Record_constructor _ -> first constructor member.token
+        | Block (Instance_block, [ { decl = Record_constructor _; token; _ } ])
+          ->
+            first constructor token
         | Record_directive token -> (
             match Lex.text tokens token with
             | "inductive" -> first inductive token
@@ -308,14 +311,23 @@ let checked_positions tokens declarations relevance_attributes =
         (* A module in a private block still exports its own
            members. The surrounding block does not. *)
         List.iter (visit ~exports:false) body
+    | Block (Variable, body) ->
+        (* A variable signature records its quantity when declared.
+           Generalization still checks its sort and each use. *)
+        List.iter
+          (fun (item : Parse.declaration) ->
+            match item.decl with
+            | Signature { erasure; tactic = None; _ } ->
+                Option.iter quantity erasure
+            | _ -> ())
+          body
     | Block (Opaque, body) ->
         (* Opacity changes unfolding. The same checks govern quantities in
            signatures and absurd lambdas in right-hand sides. *)
         List.iter
           (fun (item : Parse.declaration) ->
             match item.decl with
-            | Signature _ -> visit ~exports item
-            | Clause { rhs = Some body; _ } -> rhs body
+            | Signature _ | Clause _ -> visit ~exports item
             | _ -> ())
           body
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
@@ -345,7 +357,9 @@ let checked_positions tokens declarations relevance_attributes =
           match atom.form with
           | Absurd -> mark atom.first
           | Raw_app parts -> List.iter pattern parts
-          | Paren inner -> pattern inner
+          | Paren inner | Braces inner | Double_braces inner | Named (_, inner)
+            ->
+              pattern inner
           | _ -> ()
         in
         List.iter pattern atoms

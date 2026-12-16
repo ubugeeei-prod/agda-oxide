@@ -300,20 +300,15 @@ f = Set
       assert_eq ~expected:(Ok [ "[InstanceWithExplicitArg]" ])
         (warnings explicit);
       assert_eq ~expected:true (Result.is_error (warnings ~options explicit));
-      (* Record instance directives still require their own check. *)
-      let undecided =
-        Error
-          "unsupported: --warning=error, as agx does not decide the warning \
-           InstanceWithExplicitArg here"
+      let record = "record R : Set where\n  instance constructor mk\n" in
+      assert_eq ~expected:(Ok []) (warnings ~options record);
+      let field =
+        "record S (A : Set) : Set where\n\
+        \  instance constructor wrap\n\
+        \  field f : A\n"
       in
-      assert_eq ~expected:undecided
-        (warnings
-           ~options:
-             "{-# OPTIONS -W ignore -WInstanceWithExplicitArg -Werror #-}\n"
-           "record R : Set where\n  instance constructor mk\n");
-      (* A record's instance constructor is a directive, not a declaration. *)
-      assert_eq ~expected:(Ok [])
-        (warnings "record R : Set where\n  instance constructor mk\n"));
+      assert_eq ~expected:(Ok [ "[InstanceWithExplicitArg]" ]) (warnings field);
+      assert_eq ~expected:true (Result.is_error (warnings ~options field)));
 
   it "should check record module instances under the module telescope"
     (fun () ->

@@ -419,6 +419,9 @@ and nested e ~where (declaration : Parse.declaration) =
     List.iter
       (fun (inner : Parse.declaration) ->
         match inner.decl with
+        (* Records registers the constructor after its fields are checked.
+           Its actual telescope determines explicit-argument warnings. *)
+        | Block (Instance_block, [ { decl = Record_constructor _; _ } ]) -> ()
         | Block (Instance_block, members)
           when List.for_all ordinary_member members ->
             ()

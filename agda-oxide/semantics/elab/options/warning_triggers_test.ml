@@ -139,6 +139,17 @@ let () =
             (record name))
         [ "inductive"; "coinductive" ]);
 
+  it "should check quantities and named absurd patterns in nested blocks"
+    (fun () ->
+      let check flag body =
+        refusal ~parsed:true flag ("module M where\n" ^ body)
+      in
+      assert_eq ~expected:None
+        (check "MisplacedAttributes" "private variable\n  @0 A : Set\n");
+      let flag = "AbsurdPatternRequiresAbsentRHS" in
+      let clause = "opaque\n  f : {x : E} → E\n  f {x = ()}" in
+      assert_eq ~expected:None (check flag (clause ^ "\n"));
+      assert_eq ~expected:(Some (flag, "(")) (check flag (clause ^ " = f\n")));
   it "should classify every warning" (fun () ->
       let undecided =
         Warnings.fold
