@@ -101,7 +101,8 @@ let () =
       | Some (text, range_value) ->
           require (Test.contains text "suc : Nat → Nat") "constructor type";
           require
-            (Test.contains text "Constructor `Agda.Builtin.Nat.suc`")
+            (Test.contains text
+               "**constructor** of `Nat` · `Agda.Builtin.Nat.suc`")
             "constructor kind";
           require (Test.contains text "BUILTIN SUC") "builtin binding";
           assert_eq ~show:Json.render
@@ -124,7 +125,7 @@ let () =
       (match hover_text session 5 0 with
       | Some (text, range_value) ->
           require
-            (Test.contains text "Function `\u{1D538}`"
+            (Test.contains text "**function** · `\u{1D538}`"
             && not (Test.contains text "in module"))
             "a name made of a surrogate pair";
           assert_eq ~show:Json.render
@@ -342,7 +343,7 @@ let () =
       match hover_text session 12 10 with
       | Some (text, _) ->
           require
-            (Test.contains text "_++_ : {A : Set} → {m : Nat} → {n : Nat}"
+            (Test.contains text "_++_ : {A : Set} {m n : Nat} → Vec A m"
             || fail text)
             "the clause head's type"
       | None -> fail "expected a hover for the clause head");

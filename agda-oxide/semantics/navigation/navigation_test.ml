@@ -12,6 +12,7 @@ let () =
       module_name = Some "M";
       builtins = [];
       site;
+      relation = Navigation.Unrelated;
     }
   in
   let occurrence ?(name = "x") start length =
@@ -211,6 +212,7 @@ let () =
               type_ = Some "Nat → Nat";
               module_name = Some "Agda.Builtin.Nat";
               builtins = [ "SUC" ];
+              relation = Navigation.Constructor_of "Nat";
               site =
                 Some
                   {
@@ -225,8 +227,10 @@ let () =
           "```agda\n\
            suc : Nat → Nat\n\
            ```\n\n\
-           Constructor `Agda.Builtin.Nat.suc` in module `Agda.Builtin.Nat` · \
-           `{-# BUILTIN SUC #-}` · embedded builtin module\n\n\
+           **constructor** of `Nat` · `Agda.Builtin.Nat.suc` · module \
+           `Agda.Builtin.Nat` · `{-# BUILTIN SUC #-}` · embedded builtin \
+           module\n\n\
+           ---\n\n\
            Successor."
         (Navigation.hover occurrence));
   it "should describe a variable by its type in context" (fun () ->
@@ -242,5 +246,51 @@ let () =
             };
         }
       in
-      equal_string ~expected:"```agda\nn : Nat\n```\n\nLocal variable"
-        (Navigation.hover occurrence))
+      equal_string ~expected:"```agda\nn : Nat\n```\n\n**bound variable**"
+        (Navigation.hover occurrence));
+  it "should list a datatype's constructors and wrap a long signature"
+    (fun () ->
+      let member member_name member_type =
+        { Navigation.member_name; member_type = Some member_type }
+      in
+      let data =
+        {
+          Navigation.start = 0;
+          length = 3;
+          symbol =
+            {
+              (symbol ~kind:Navigation.Datatype ~type_:"Set" "Nat") with
+              relation =
+                Navigation.Constructors
+                  [ member "zero" "Nat"; member "suc" "Nat → Nat" ];
+            };
+        }
+      in
+      equal_string
+        ~expected:
+          "```agda\n\
+           data Nat : Set\n\
+           ```\n\n\
+           **data type** · `M.Nat` · module `M` · provided by the checker\n\n\
+           Constructors:\n\
+           ```agda\n\
+           zero : Nat\n\
+           suc  : Nat → Nat\n\
+           ```"
+        (Navigation.hover data);
+      equal_string
+        ~expected:
+          "transport\n\
+          \  : {A B : Set} {C : Set₁} (p : A ≡ B)\n\
+          \  → A\n\
+          \  → B\n\
+          \  → SomeVeryLongTypeName A B p"
+        (Navigation.signature "transport"
+           "{A : Set} → {B : Set} → {C : Set₁} → (p : A ≡ B) → A → B → \
+            SomeVeryLongTypeName A B p");
+      equal_string
+        ~expected:
+          "_++_ : {A : Set} {m n : Nat} → Vec A m → Vec A n → Vec A (n + m)"
+        (Navigation.signature "_++_"
+           "{A : Set} → {m : Nat} → {n : Nat} → Vec A m → Vec A n → Vec A (n + \
+            m)"))

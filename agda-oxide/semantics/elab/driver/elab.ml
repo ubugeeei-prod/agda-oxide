@@ -218,7 +218,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
   in
   let print names term =
     match
-      Print.print
+      Print.print ~arguments:Print.Arguments.Visible
         ~meta_name:(fun meta -> Session.Ids.find_opt session.meta_names meta)
         core names term
     with
@@ -255,6 +255,40 @@ let navigation (session : session) (recorder : Resolutions.t) =
     | Some name -> Some (shown name)
     | None -> None
   in
+  (* The constructors or fields a hover lists beside a declaration, and the
+     datatype or record of a constructor or field. *)
+  let relation id (entry : Term.global) =
+    let short id = Term.short_name (Term.global core id).Term.name in
+    let members ids =
+      Array.to_list ids
+      |> List.filteri (fun index _ -> index < 16)
+      |> List.map (fun member ->
+             {
+               Navigation.member_name = short member;
+               member_type =
+                 (match
+                    Eval.quote core 0 (Term.global core member).type_value
+                  with
+                 | term -> print [] term
+                 | exception
+                     ( Term.Resource_exhausted _ | Term.Internal _
+                     | Invalid_argument _ | Not_found | Failure _
+                     | Stack_overflow ) ->
+                     None);
+             })
+    in
+    match entry.Term.definition with
+    | Term.Datatype { Term.record = false; constructors; _ } ->
+        Navigation.Constructors (members constructors)
+    | Term.Datatype { Term.record = true; projections; _ } ->
+        Navigation.Fields (members projections)
+    | Term.Constructor { Term.datatype; _ } ->
+        Navigation.Constructor_of (short datatype)
+    | _ -> (
+        match Session.Ids.find_opt session.Session.fields id with
+        | Some (record, _) -> Navigation.Field_of (short record)
+        | None -> Navigation.Unrelated)
+  in
   let globals = Resolutions.Ints.create 64 in
   let global id =
     match Resolutions.Ints.find_opt globals id with
@@ -287,6 +321,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
                 (Resolutions.Ints.find_opt recorder.builtins id)
                 ~default:[];
             site;
+            relation = relation id entry;
           }
         in
         Resolutions.Ints.replace globals id symbol;
@@ -373,6 +408,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
           type_ = local_type site local;
           module_name = root_module;
           builtins = [];
+          relation = Navigation.Unrelated;
           site;
         }
     | Resolutions.Generalizable index ->
@@ -397,6 +433,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
           module_name =
             Option.map (fun site -> site.Navigation.site_module) site;
           builtins = [];
+          relation = Navigation.Unrelated;
           site;
         }
     | Resolutions.Module name ->
@@ -407,6 +444,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
           type_ = None;
           module_name = Some name;
           builtins = [];
+          relation = Navigation.Unrelated;
           site = Hashtbl.find_opt recorder.module_sites name;
         }
     | Resolutions.Sort name ->
@@ -417,6 +455,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
           type_ = None;
           module_name = Some "Agda.Primitive";
           builtins = [];
+          relation = Navigation.Unrelated;
           site = None;
         }
     | Resolutions.Literal (builtin, id) ->
@@ -428,6 +467,7 @@ let navigation (session : session) (recorder : Resolutions.t) =
           type_ = Some type_symbol.name;
           module_name = type_symbol.module_name;
           builtins = [ builtin ];
+          relation = Navigation.Unrelated;
           site = type_symbol.site;
         }
   in

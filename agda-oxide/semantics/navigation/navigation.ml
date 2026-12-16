@@ -8,7 +8,17 @@ and symbol = {
   module_name : string option;
   builtins : string list;
   site : site option;
+  relation : relation;
 }
+
+and relation =
+  | Unrelated
+  | Constructors of member list
+  | Fields of member list
+  | Constructor_of of string
+  | Field_of of string
+
+and member = { member_name : string; member_type : string option }
 
 and kind =
   | Function
@@ -322,33 +332,172 @@ let builtin_uri_module uri =
     if String.contains name '/' then None else Some name
   else None
 
+(* The width in characters of UTF-8 text. *)
+let width text =
+  String.fold_left
+    (fun count byte ->
+      if Char.code byte land 0xc0 = 0x80 then count else count + 1)
+    0 text
+
+(* A type split at its top-level arrows. *)
+let arrows type_ =
+  let length = String.length type_ in
+  let rec split depth start index acc =
+    if index >= length then
+      List.rev (String.sub type_ start (length - start) :: acc)
+    else
+      match type_.[index] with
+      | '(' | '{' | '[' -> split (depth + 1) start (index + 1) acc
+      | ')' | '}' | ']' -> split (depth - 1) start (index + 1) acc
+      | ' '
+        when depth = 0
+             && index + 5 <= length
+             && String.sub type_ index 5 = " \xe2\x86\x92 " ->
+          split depth (index + 5) (index + 5)
+            (String.sub type_ start (index - start) :: acc)
+      | _ -> split depth start (index + 1) acc
+  in
+  split 0 0 0 []
+
+let max_signature_width = 72
+
+(* A segment that is one named binder, [{x : A}] or [(x : A)]: its
+   brackets, names and type. *)
+let binder segment =
+  let length = String.length segment in
+  let closes_at_end opening closing =
+    length >= 2
+    && segment.[0] = opening
+    && segment.[length - 1] = closing
+    &&
+    let rec depth index level =
+      if index >= length - 1 then true
+      else
+        match segment.[index] with
+        | '(' | '{' | '[' -> depth (index + 1) (level + 1)
+        | ')' | '}' | ']' -> level > 1 && depth (index + 1) (level - 1)
+        | _ -> depth (index + 1) level
+    in
+    depth 0 0
+  in
+  let split opening closing =
+    let inner = String.sub segment 1 (length - 2) in
+    let rec colon index =
+      if index + 3 > String.length inner then None
+      else if String.sub inner index 3 = " : " then Some index
+      else colon (index + 1)
+    in
+    Option.map
+      (fun index ->
+        ( opening,
+          closing,
+          String.sub inner 0 index,
+          String.sub inner (index + 3) (String.length inner - index - 3) ))
+      (colon 0)
+  in
+  if closes_at_end '{' '}' then split "{" "}"
+  else if closes_at_end '(' ')' then split "(" ")"
+  else None
+
+(* Agda's telescope notation: consecutive named binders without arrows
+   between them, and adjacent ones of the same type and brackets together,
+   as in [{A : Set} {m n : Nat} → Vec A m]. *)
+let telescope segments =
+  let rec merge acc = function
+    | [] -> List.rev acc
+    | segment :: rest -> (
+        match (binder segment, acc) with
+        | Some (opening, closing, names, type_), `Binders groups :: earlier ->
+            let groups =
+              match groups with
+              | (o, c, previous, t) :: older
+                when o = opening && c = closing && String.equal t type_ ->
+                  (o, c, previous ^ " " ^ names, t) :: older
+              | _ -> (opening, closing, names, type_) :: groups
+            in
+            merge (`Binders groups :: earlier) rest
+        | Some group, _ -> merge (`Binders [ group ] :: acc) rest
+        | None, _ -> merge (`Plain segment :: acc) rest)
+  in
+  List.map
+    (function
+      | `Plain segment -> segment
+      | `Binders groups ->
+          String.concat " "
+            (List.rev_map
+               (fun (opening, closing, names, type_) ->
+                 opening ^ names ^ " : " ^ type_ ^ closing)
+               groups))
+    (merge [] segments)
+
+(* [name : type] on one line, or, when it is longer than the width, the
+   type below the name with one argument per line, as Agda's standard
+   library writes long signatures. *)
+let signature name type_ =
+  let segments = telescope (arrows type_) in
+  let line = name ^ " : " ^ String.concat " \xe2\x86\x92 " segments in
+  if width line <= max_signature_width then line
+  else
+    match segments with
+    | first :: rest ->
+        String.concat "\n"
+          (name :: ("  : " ^ first)
+          :: List.map (fun part -> "  \xe2\x86\x92 " ^ part) rest)
+    | [] -> line
+
+let caption_kind = function
+  | Function -> "function"
+  | Postulate -> "postulate"
+  | Primitive -> "primitive"
+  | Datatype -> "data type"
+  | Record -> "record"
+  | Constructor -> "constructor"
+  | Field -> "field"
+  | Macro -> "macro"
+  | Pattern_synonym -> "pattern synonym"
+  | Generalizable -> "generalizable variable"
+  | Variable -> "bound variable"
+  | Module -> "module"
+  | Sort -> "sort"
+  | Literal -> "literal"
+
+let max_members = 8
+
 let hover occurrence =
   let symbol = occurrence.symbol in
   let buffer = Buffer.create 256 in
   let add = Buffer.add_string buffer in
   add "```agda\n";
-  (match symbol.kind with
-  | Module ->
+  (match (symbol.kind, symbol.type_) with
+  | Module, _ ->
       add "module ";
       add symbol.qualified
-  | _ -> add symbol.name);
-  (match symbol.type_ with
-  | Some type_ ->
-      add " : ";
-      add type_
-  | None -> ());
-  add "\n```\n\n";
-  let kind = kind_name symbol.kind in
-  add (String.capitalize_ascii kind);
+  | Datatype, Some type_ ->
+      add "data ";
+      add (signature symbol.name type_)
+  | Record, Some type_ ->
+      add "record ";
+      add (signature symbol.name type_)
+  | _, Some type_ -> add (signature symbol.name type_)
+  | _, None -> add symbol.name);
+  add "\n```\n\n**";
+  add (caption_kind symbol.kind);
+  add "**";
+  (match symbol.relation with
+  | Constructor_of parent | Field_of parent ->
+      add " of `";
+      add parent;
+      add "`"
+  | Unrelated | Constructors _ | Fields _ -> ());
   (match symbol.kind with
-  | Variable | Literal -> ()
+  | Variable | Literal | Module -> ()
   | _ ->
-      add " `";
+      add " \xc2\xb7 `";
       add symbol.qualified;
       add "`");
   (match symbol.module_name with
   | Some name when symbol.kind <> Module && symbol.kind <> Variable ->
-      add " in module `";
+      add " \xc2\xb7 module `";
       add name;
       add "`"
   | Some _ | None -> ());
@@ -357,11 +506,11 @@ let hover occurrence =
     | builtin :: rest ->
         (* A primitive is bound under its own name. *)
         if String.equal builtin symbol.name then (
-          add " · `primitive ";
+          add " \xc2\xb7 `primitive ";
           add builtin;
           add "`")
         else (
-          add " · `{-# BUILTIN ";
+          add " \xc2\xb7 `{-# BUILTIN ";
           add builtin;
           add " #-}`");
         builtins rest
@@ -370,15 +519,49 @@ let hover occurrence =
   (match symbol.site with
   | Some site -> (
       match builtin_module ~path:site.path with
-      | Some _ -> add " · embedded builtin module"
+      | Some _ -> add " \xc2\xb7 embedded builtin module"
       | None -> ())
   | None -> (
       match symbol.kind with
       | Variable | Literal -> ()
-      | _ -> add " · provided by the checker"));
+      | _ -> add " \xc2\xb7 provided by the checker"));
+  let members title members =
+    if members <> [] then (
+      add "\n\n";
+      add title;
+      add ":\n```agda\n";
+      let shown = List.filteri (fun index _ -> index < max_members) members in
+      let column =
+        List.fold_left
+          (fun widest member -> max widest (width member.member_name))
+          0 shown
+      in
+      let rec rows = function
+        | [] -> ()
+        | member :: rest ->
+            add member.member_name;
+            (match member.member_type with
+            | Some type_ ->
+                add (String.make (column - width member.member_name) ' ');
+                add " : ";
+                add type_
+            | None -> ());
+            add "\n";
+            rows rest
+      in
+      rows shown;
+      add "```";
+      let hidden = List.length members - List.length shown in
+      if hidden > 0 then
+        add (Printf.sprintf "\n\n\xe2\x80\xa6 and %d more" hidden))
+  in
+  (match symbol.relation with
+  | Constructors list -> members "Constructors" list
+  | Fields list -> members "Fields" list
+  | Unrelated | Constructor_of _ | Field_of _ -> ());
   (match Option.bind symbol.site documentation with
   | Some text ->
-      add "\n\n";
+      add "\n\n---\n\n";
       add text
   | None -> ());
   Buffer.contents buffer

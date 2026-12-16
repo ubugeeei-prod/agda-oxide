@@ -20,7 +20,19 @@ and symbol = {
   module_name : string option;  (** The module that declares it. *)
   builtins : string list;  (** The [BUILTIN] names bound to it, in order. *)
   site : site option;  (** Its declaration, when a source declares it. *)
+  relation : relation;
 }
+
+(** What a hover shows beside a declaration. *)
+and relation =
+  | Unrelated
+  | Constructors of member list
+      (** A datatype's constructors, in order, at most 16. *)
+  | Fields of member list  (** A record's fields, in order, at most 16. *)
+  | Constructor_of of string  (** The datatype a constructor builds. *)
+  | Field_of of string  (** The record a field projects. *)
+
+and member = { member_name : string; member_type : string option }
 
 and kind =
   | Function
@@ -67,9 +79,18 @@ val at_cursor : t -> offset:int -> occurrence option
     right after a name still names it. *)
 
 val hover : occurrence -> string
-(** Markdown for an editor hover: the name and its type as the checker prints
-    them, the kind, the qualified name, the defining module, its [BUILTIN]
-    bindings, and the comment written right before its declaration. *)
+(** Markdown for an editor hover: an [agda] code block with the signature as the
+    checker prints it (one argument per line past 72 characters, [data] or
+    [record] before a type), a caption with the kind in bold (and the datatype
+    or record of a constructor or field), the qualified name, the defining
+    module and its [BUILTIN] bindings, a datatype's constructors or a record's
+    fields with their types (8 at most), and, after a rule, the comment written
+    right before its declaration. *)
+
+val signature : string -> string -> string
+(** [signature name type_]: [name : type_] on one line, or the type below the
+    name split at its top-level arrows when the line is longer than 72
+    characters. *)
 
 val kind_name : kind -> string
 
