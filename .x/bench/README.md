@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rewrite macros and isomorphisms](history/2026_12_16_rewrites_and_isomorphisms/README.md) adds one path each from standard library meta and Cubical Mini.
+
 [Local path actions](history/2026_12_16_local_path_actions/README.md) compares ordinary application and path mapping.
 
 [Mixfix pattern binders](history/2026_12_16_mixfix_pattern_binders/README.md) checks ordinary names inside a pending operator clause.

@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Isomorphism.agda
+.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda

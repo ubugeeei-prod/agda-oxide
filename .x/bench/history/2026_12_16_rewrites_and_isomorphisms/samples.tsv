@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda	105	5.92	5.14	331874304	45636180302
+cached	.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda	105	5.34	5.19	331284480	45642315584
+native	.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda	105	5.26	5.16	331218944	45660507069
+projection	.x/fixtures/git/standard_library_meta/Tactic/Rewrite.agda	105	6.15	5.82	333381632	47181155889
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Isomorphism.agda	66	0.54	0.52	61751296	5377216057
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Isomorphism.agda	66	0.58	0.53	61652992	5371789028
+native	.x/fixtures/git/cubical_mini/src/Foundations/Isomorphism.agda	66	0.54	0.52	61734912	5371113195
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Isomorphism.agda	66	0.54	0.53	61669376	5381373056
