@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Lazy solution types](history/2026_12_16_lazy_spine_types/README.md) cut GroupPath's own work by 8.22% before path eliminators and 1.22% after, with identical reports on the accepted Cubical modules.
+
 [Linked macro goals](history/2026_12_16_macro_heads/README.md) let CommRing.Univalence reach the resource limit and finish with diagnostic fuel.
 
 [Direct sums and products](history/2026_12_16_direct_sums/README.md) add four verified Cubical modules, bringing the lower bound to 845 of 1,257.

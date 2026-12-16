@@ -152,3 +152,74 @@ module AbstractScope where
 
   child-sealed : sees child sealed ≡ false
   child-sealed = refl
+
+------------------------------------------------------------------------
+-- The type of a neutral application
+
+-- `Session.spine_type` reads only the final type of a head applied to a
+-- spine. It keeps the arguments not yet applied to the head, newest first,
+-- and applies them only when a projection needs the head. Applying them
+-- then builds the head that applying each argument in turn would have.
+
+module SpineHeads (Value : Set) (apply : Value → Value → Value) where
+
+  eager : Value → List Value → Value
+  eager head [] = head
+  eager head (x ∷ xs) = eager (apply head x) xs
+
+  pending : List Value → Value → Value
+  pending [] head = head
+  pending (x ∷ xs) head = apply (pending xs head) x
+
+  deferred : List Value → Value → List Value → Value
+  deferred later head [] = pending later head
+  deferred later head (x ∷ xs) = deferred (x ∷ later) head xs
+
+  deferred-eager : ∀ later head xs →
+                   deferred later head xs ≡ eager (pending later head) xs
+  deferred-eager later head [] = refl
+  deferred-eager later head (x ∷ xs) = deferred-eager (x ∷ later) head xs
+
+  deferred-applies : ∀ head xs → deferred [] head xs ≡ eager head xs
+  deferred-applies head xs = deferred-eager [] head xs
+
+-- With another argument to follow, `Session.codomain` builds the closure of
+-- a syntactic function type's codomain directly. Instantiating the closure
+-- would also evaluate the domain, which the next step ignores.
+
+module SpineCodomains
+  (Term Value Env : Set)
+  (pi : Term → Term → Term)
+  (extend : Value → Env → Env)
+  (eval : Env → Term → Value)
+  where
+
+  record Closure : Set where
+    constructor closure
+    field
+      env : Env
+      body : Term
+
+  data View : Set where
+    function : Value → Closure → View
+    other : View
+
+  module Laws
+    (view : Value → View)
+    (eval-pi : ∀ env domain body →
+               view (eval env (pi domain body)) ≡
+               function (eval env domain) (closure env body))
+    where
+
+    instantiate : Closure → Value → Value
+    instantiate (closure env body) argument = eval (extend argument env) body
+
+    codomain : Env → Term → Value → Closure
+    codomain env body argument = closure (extend argument env) body
+
+    skips-domain : ∀ env domain body argument →
+                   view (instantiate (closure env (pi domain body)) argument) ≡
+                   function (eval (extend argument env) domain)
+                            (codomain env body argument)
+    skips-domain env domain body argument =
+      eval-pi (extend argument env) domain body

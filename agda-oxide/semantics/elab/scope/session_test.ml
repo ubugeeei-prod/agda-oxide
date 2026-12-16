@@ -38,6 +38,37 @@ module _ {i j : Level} {X : Set (%s ⊔ %s)} (x : X) where
       rejects ~bare:true (source "i" "j" "i") "!=<");
   it "should require the builtin type of a text literal" (fun () ->
       rejects "x : ℕ\nx = \"text\"\n" "needs the STRING builtin");
+  it "should read the type of a solution through applications and projections"
+    (fun () ->
+      (* Each solution is a neutral application of [wrap], so its type comes
+         from the function type, then from the projected field. *)
+      let source use =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record Box {a} (A : Set a) : Set a where
+  field
+    item : A
+    next : A → A
+open Box
+
+postulate
+  wrap : ∀ {a} (A : Set a) (x : A) → x ≡ x → Box A
+
+data Tag {a} {T : Set a} (x : T) : Set where
+  tag : Tag x
+
+give : ∀ {k} {T : Set k} (x : T) → Tag x
+give _ = tag
+
+module _ {a} (B : Set a) (b : B) where
+  value : |}
+        ^ use ^ "\n  value = give _\n"
+      in
+      accepts ~bare:true (source "Tag (item (wrap B b refl))");
+      accepts ~bare:true (source "Tag (next (wrap B b refl) b)");
+      accepts ~bare:true (source "Tag {T = B → B} (next (wrap B b refl))");
+      rejects ~bare:true (source "Tag {T = B} (next (wrap B b refl))") "!=<");
   it "should ensure that builtins are bound by the modules that declare them"
     (fun () ->
       (* Literals need NATURAL, which the prelude's import binds. *)

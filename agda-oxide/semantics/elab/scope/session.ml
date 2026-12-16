@@ -482,18 +482,17 @@ let rec type_of e ctx value =
   | Term.VCall _ | Term.VField_transport _ -> assert false
   | Term.VLam _ | Term.VCon _ -> None
 
-and spine_type e type_ head = function
+(* Only the final type is read. [pending] are arguments not yet applied to
+   [head], newest first: a projection alone needs the applied head. *)
+and spine_type ?(pending = []) e type_ head = function
   | [] -> Some type_
   | Term.EApp argument :: rest -> (
-      let argument = Eval.force_operand e.core argument in
       match Eval.force e.core type_ with
       | Term.VPi (_, _, closure) ->
-          spine_type e
-            (Eval.instantiate e.core closure argument)
-            (Eval.apply e.core head argument)
-            rest
+          codomain e closure head pending argument rest
       | _ -> None)
   | Term.EProj (field, projection) :: rest -> (
+      let head = List.fold_right (Fun.flip (Eval.apply e.core)) pending head in
       match Eval.force e.core type_ with
       | Term.VDef (data, spine) -> (
           match datatype_of e data with
@@ -520,6 +519,19 @@ and spine_type e type_ head = function
               | _ -> None)
           | _ -> None)
       | _ -> None)
+
+(* When another argument follows, instantiate a syntactic function type
+   without evaluating its domain, which nothing here reads. *)
+and codomain e (closure : Term.closure) head pending argument rest =
+  let argument = Eval.force_operand e.core argument in
+  match (closure.body, rest) with
+  | Term.Pi (_, _, body), Term.EApp next :: rest ->
+      let env = { Term.operand_raw = argument } :: closure.env in
+      codomain e { Term.env; body } head (argument :: pending) next rest
+  | _ ->
+      spine_type ~pending:(argument :: pending) e
+        (Eval.instantiate e.core closure argument)
+        head rest
 
 (* Whether a type lives in [Prop ℓ] or [Propω]. A function type has the
    kind of its codomain's sort, and the sort of any other type is read from
