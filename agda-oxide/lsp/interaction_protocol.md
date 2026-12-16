@@ -346,3 +346,21 @@ feature, the server implements the standard method so clients without
 
 The shape of each planned message is fixed when it is implemented and
 recorded here.
+
+### Proposed shape of `explore`
+
+The shared infoview (`agda-oxide/editors/infoview/`) already sends this
+shape when `explore` is announced, so the server can adopt or amend it.
+
+- A `Display` may carry `term?: string`, and each `Span` `term?: string`:
+  opaque handles of the printed term and of the sub-term the span prints,
+  valid for the document version of the reply that carried them.
+- `ag2o/explore`, params `{ term: string, action }` with `action` one of
+  `"implicit"` (print with implicit arguments), `"normalise"` (normal
+  form), `"unfold"` (unfold the head definition once) and `"type"` (the
+  sub-term's type). Result `{ display: Display }`, whose spans may carry
+  handles again so that exploring nests. A handle of an older version
+  fails with `-32602`.
+
+The view replaces the clicked sub-term with the result in place, with a
+control that restores it.
