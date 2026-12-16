@@ -46,6 +46,8 @@
 
 [Inline constructor scope](history/2026_12_16_inline_constructor_views/README.md) compares module-local overrides and inherited definitions.
 
+[Glue dispatch](history/2026_12_16_glue_dispatch/README.md) compares candidate selection at a computed path miss with checking every record-line opening.
+
 [Nested Glue openings](history/2026_12_16_glue_segments/README.md) measures guarded projection and path fusion after the earlier EvalJIT rules.
 
 [Bound queues](history/2026_12_16_bound_queues/README.md) compares four-way replacement and carrying free-variable bounds when building lines.

@@ -50,6 +50,19 @@ let[@inline always] [@zero_alloc] candidate ~(left : Term.closure)
       true
   | _ -> false
 
+(* The outer application was inspected by Glue.dispatch. Stop before
+   reading any capture, including the blocked receiver. *)
+let[@inline always] [@zero_alloc] projected_candidate = function
+  | Term.App
+      ( Term.Proj
+          ( Term.App
+              (Term.App (Term.Proj (Term.Var _, 1, _), Term.Var _), Term.Var _),
+            0,
+            _ ),
+        Term.Var _ ) ->
+      true
+  | _ -> false
+
 let eligible (st : Term.t) =
   match st.evaluation with
   | Term.Families { mode = Term.Native; _ } ->

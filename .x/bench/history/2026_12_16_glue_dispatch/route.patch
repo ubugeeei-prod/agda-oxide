@@ -1,0 +1,215 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -49,53 +49,4 @@
+   | _ -> failwith "not an endpoint Glue line"
+
+-let open_zero : _ @ portable =
+- fun (st:Term.t) transport names size family base ->
+-  let plan =
+-    match st.trace with
+-    | This (Active p) -> p
+-    | _ ->
+-        let p = Glue.create () in
+-        st.trace <- This (Active p);
+-        p
+-  in
+-  increment calls;
+-  let start = st.fuel in
+-  let before = if Atomic.get verify then Some (snapshot st) else None in
+-  match Glue.run plan st ~transport ~names ~size ~family ~base with
+-  | This moved ->
+-      Option.iter (compare st transport names size family base moved) before;
+-      increment hits;
+-      ignore (Atomic.fetch_and_add steps (start - st.fuel));
+-      #(true, moved)
+-  | Null ->
+-      let peak_depth =
+-        if Atomic.get profile_depth then (
+-          st.depth_mark <- st.depth;
+-          Some (fun () -> st.depth_mark))
+-        else None
+-      in
+-      st.watch <- Term.Watching;
+-      let stable () =
+-        if st.watch = Term.Watching then true
+-        else (
+-          increment tainted;
+-          false)
+-      in
+-      let line =
+-        try
+-          let #(ok, line) =
+-            Glue.observe ?peak_depth plan st ~transport ~names ~size ~family ~stable
+-          in
+-          st.depth_mark <- st.max_depth;
+-          st.watch <- Term.Idle;
+-          if ok then increment installed;
+-          line
+-        with exn ->
+-          st.depth_mark <- st.max_depth;
+-          st.watch <- Term.Idle;
+-          raise exn
+-      in
+-      #(false, line)
+-
+ module Bound = Eval_jit.Transport_bound
+ type Term.trace += Bound_trace of Bound.t
+@@ -159,4 +110,5 @@
+ let policy=Option.get (R.price ~width:1024 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:32)
+ let kind=Option.value ~default:"off" (Sys.getenv_opt "SEG")
++let enabled = kind <> "off"
+ let auditing=kind="audit"
+ let local_gate=kind="local"
+@@ -182,8 +134,13 @@
+  Eval.force st (Eval.apply st family (Term.VRigid (size,[])))
+
+-let segment (st:Term.t) size family =
+- if not (Segment.candidate family) || not (Eval.can_reuse_opening st)
++let routed = Atomic.make 0
++let stable_hits = Atomic.make 0
++let () = if report then at_exit (fun () ->
++ Printf.eprintf "route %d %d\n%!" (Atomic.get routed) (Atomic.get stable_hits))
++
++let segment (st:Term.t) size family ~(stable @ local) (observe @ local) =
++ if not (Eval.can_reuse_opening st)
+     || st.solution_trail<>None || Atomic.get checking
+- then ordinary st size family else
++ then observe () else
+  let p=match st.program with
+  | This (Segment p)->p
+@@ -197,5 +154,5 @@
+    (match p.vote with R.Keep->Atomic.incr kept| R.Drop->Atomic.incr dropped|_->());
+    This t) else Null in
+- if p.vote=R.Drop then ordinary st size family else
++ if p.vote=R.Drop then observe () else
+  let before=if auditing then Some (snapshot st) else None in
+  let #(result,done_pair)=match p.resume with
+@@ -217,12 +174,16 @@
+           || st.meta_count<>copy.meta_count || st.postponed!=copy.postponed
+           || st.scope.line_count<>copy.scope.line_count || st.scope.bounds_at<>copy.scope.bounds_at
++          || st.depth_mark<>copy.depth_mark
+           || st.watch<>copy.watch || st.prefix_watch<>copy.prefix_watch
+           || Stdlib.compare line reference<>0 || Stdlib.compare st.scope.bounds copy.scope.bounds<>0
+        then failwith "divergent segment";
+        Atomic.incr replayed);
+-     line
++     (* Completed openings never restart. Account for the enclosing
++        observation and record any foregone stable installation. *)
++     if stable () && report then Atomic.incr stable_hits;
++     #(false,line)
+  | Null ->
+      let start=st.fuel in
+-     let line=ordinary st size family in
++     let #(ok,line)=observe () in
+      if start-st.fuel >=512 then (
+         match Segment.observe st ~family ~line with
+@@ -230,8 +191,66 @@
+         | This plan -> p.resume<-This plan;
+             if report then Atomic.incr installed_segment);
+-     line
++     #(ok,line)
+
++let open_zero : _ @ portable =
++ fun (st:Term.t) transport names size family base ->
++  let plan =
++    match st.trace with
++    | This (Active p) -> p
++    | _ ->
++        let p = Glue.create () in
++        st.trace <- This (Active p);
++        p
++  in
++  increment calls;
++  let start = st.fuel in
++  let before = if Atomic.get verify then Some (snapshot st) else None in
++  let #(moved, path) = Glue.dispatch plan st ~transport ~names ~size ~family ~base in
++  match moved with
++  | This moved ->
++      Option.iter (compare st transport names size family base moved) before;
++      increment hits;
++      ignore (Atomic.fetch_and_add steps (start - st.fuel));
++      #(true, moved)
++  | Null ->
++      let peak_depth =
++        if Atomic.get profile_depth then (
++          st.depth_mark <- st.depth;
++          Some (fun () -> st.depth_mark))
++        else None
++      in
++      st.watch <- Term.Watching;
++      let stable () =
++        if st.watch = Term.Watching then true
++        else (
++          increment tainted;
++          false)
++      in
++      let line =
++        try
++          let observe () =
++            Glue.observe ?peak_depth plan st ~transport ~names ~size ~family ~stable
++          in
++          let #(ok, line) =
++            match path with
++            | This path when enabled ->
++                if report then Atomic.incr routed;
++                if Eval_jit.Glue_opening.projected_candidate path then
++                  segment st size family ~stable observe
++                else observe ()
++            | _ -> observe ()
++          in
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          if ok then increment installed;
++          line
++        with exn ->
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          raise exn
++      in
++      #(false, line)
++
+ let setup () =
+-  if kind<>"off" then Atomic.set Eval.segmented (Some {Eval.visit=segment});
+   (match bound_mode with
+    | Some ("on"|"count"|"audit") -> Atomic.set Eval.bound_handler (Some {Eval.specialize_bound})
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -436,10 +436,4 @@
+     mutable target : path or_null;
+   }
+-
+-  let[@inline] candidate = function
+-    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,
+-         Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
+-                     Term.Var _),Term.Var _),0,_),Term.Var _)), Term.Var 0));_})->true
+-    | _->false
+
+   let slot env i =
+--- a/agda-oxide/jit/eval/glue_opening.mli
++++ b/agda-oxide/jit/eval/glue_opening.mli
+@@ -73,5 +73,4 @@
+ module Segment : sig
+   type t
+-  val candidate : Term.value -> bool [@@zero_alloc]
+   val observe : Term.t -> family:Term.value -> line:Term.value -> t or_null
+   val run : t -> Term.t -> family:Term.value -> size:int -> #(Term.value or_null * bool)
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -319,7 +319,5 @@
+     let size = Limits.transport_bound engine st family in
+     let line =
+-      match Atomic.get Eval_operands.segmented with
+-      | Some obs -> obs.visit st size family
+-      | None -> engine.force st (engine.apply st family (Term.VRigid (size, [])))
++      engine.force st (engine.apply st family (Term.VRigid (size, [])))
+     in
+     remember_line st family size line;
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -4,6 +4,4 @@
+ }
+
+-type segment_observer = {visit : Term.t -> int -> Term.value -> Term.value @@ portable}
+-let segmented = Atomic.make (None : segment_observer option)
+ let workload = Atomic.make (None : observer option)
+ let taint_prefix st =

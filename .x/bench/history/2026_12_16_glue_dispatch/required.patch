@@ -1,0 +1,36 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -110,4 +110,5 @@
+ let policy=Option.get (R.price ~width:1024 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:32)
+ let kind=Option.value ~default:"off" (Sys.getenv_opt "SEG")
++let enabled = kind <> "off"
+ let auditing=kind="audit"
+ let local_gate=kind="local"
+@@ -222,5 +223,5 @@
+             let open_line =
+               match path with
+-              | This path when kind <> "off" && Segment.candidate path -> segment
++              | This path when enabled && Segment.candidate path -> segment
+               | _ -> ordinary
+             in
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -386,8 +386,5 @@
+   match path_argument body with This (Term.Var _) -> true | _ -> false
+
+-let ordinary st size family =
+-  Eval.force st (Eval.apply st family (Term.VRigid (size, [])))
+-
+-let observe ?peak_depth ?(open_line=ordinary) t (st : Term.t) ~transport ~names ~size ~family
++let observe ?peak_depth ~open_line t (st : Term.t) ~transport ~names ~size ~family
+     ~(stable @ local) =
+   let start = st.fuel in
+--- a/agda-oxide/jit/eval/glue.mli
++++ b/agda-oxide/jit/eval/glue.mli
+@@ -42,5 +42,5 @@
+ val observe :
+   ?peak_depth:(unit -> int) @ local ->
+-  ?open_line:(Term.t -> int -> Term.value -> Term.value) ->
++  open_line:(Term.t -> int -> Term.value -> Term.value) ->
+   t ->
+   Term.t ->

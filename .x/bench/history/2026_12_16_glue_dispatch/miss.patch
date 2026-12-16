@@ -1,0 +1,11 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -319,7 +319,5 @@
+     let size = Limits.transport_bound engine st family in
+     let line =
+-      match Atomic.get Eval_operands.segmented with
+-      | Some obs -> obs.visit st size family
+-      | None -> engine.force st (engine.apply st family (Term.VRigid (size, [])))
++      engine.force st (engine.apply st family (Term.VRigid (size, [])))
+     in
+     remember_line st family size line;

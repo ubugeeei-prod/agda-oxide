@@ -12,6 +12,13 @@ val candidate : left:Term.closure -> right:Term.closure -> bool
     observers, opening the right or testing any plan. The result establishes
     neither a primitive identity nor a conversion. *)
 
+val projected_candidate : Term.term -> bool
+[@@zero_alloc]
+(** Given the path argument from a [Glue.dispatch] miss, recognize
+    [((r.1 x y).0) w] with variable operands. This fixed syntax test only
+    selects a trial. Recheck the family, live receiver, eliminator and consumer
+    before charging or evaluating the opening. *)
+
 val observe :
   Term.t ->
   left:Term.closure ->

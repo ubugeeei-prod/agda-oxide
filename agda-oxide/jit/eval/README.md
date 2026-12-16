@@ -176,6 +176,29 @@ visits up to 48 syntax nodes, 16 environment cells and eight path
 arguments. It requires the same fresh point, scope, solution stamp,
 modes, primitive evidence and demand state.
 
+### Route a computed path after a miss
+
+If the driver has a second rule for nested openings, call
+`Glue.dispatch` in place of `Glue.run` at the same zero-extent site.
+It returns the transport result and an optional argument from the
+existing direct-path test in an unboxed pair.
+
+- A hit completes the transport. A direct path or an unrecognized
+  wrapper yields no hint. In those cases skip the second rule.
+- On `#(Null, This path)`, the driver can pass the live syntax to
+  [`Glue_opening.projected_candidate`](glue_opening.mli) without
+  reopening the family. It tests the shape `((r.1 x y).0) w` in
+  constant work and reads no environment cells. Count survivors
+  before the trial's dynamic guards.
+- Check the current family, primitive, operands and eligibility
+  before any specialized operation. A decline resumes the ordinary
+  opening once. After entering a nested call, retain its result
+  and resume from that point. Discard the hint at this opening.
+
+The [dispatch experiment](../../../.x/bench/history/2026_12_16_glue_dispatch/README.md)
+keeps this selector off the general record-line path. The driver owns
+the trial and its admission policy. The installed checker is unchanged.
+
 ### Which inputs can change
 
 Start with all source reads and every cell used to rebuild a branch.

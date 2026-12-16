@@ -1,0 +1,66 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -111,5 +111,5 @@
+ let kind=Option.value ~default:"off" (Sys.getenv_opt "SEG")
+ let enabled = kind <> "off"
+-let auditing=kind="audit"
++let auditing=kind="audit" || kind="limits"
+ let local_gate=kind="local"
+ let report=kind="census" || auditing || local_gate
+@@ -139,4 +139,47 @@
+  Printf.eprintf "route %d %d\n%!" (Atomic.get routed) (Atomic.get stable_hits))
+
++let boundaries = Atomic.make 0
++let () = if kind="limits" then at_exit (fun () ->
++  Printf.eprintf "boundaries %d\n%!" (Atomic.get boundaries))
++
++(* Both paths see copies of the same entry state. Stop at the first
++   divergence, including a normal return from a shortened request. *)
++let boundary plan (entry:Term.t) size family paid =
++  let result st f =
++    match f () with
++    | _ -> failwith "finished an incomplete opening"
++    | exception Term.Resource_exhausted reason ->
++      (reason, st.Term.fuel, st.depth, st.solved, st.meta_count,
++       st.scope.line_count, st.watch, st.prefix_watch, st.scope.bounds)
++  in
++  let attempt fuel depth =
++    let copy () = {(snapshot entry) with fuel; max_depth=depth;
++                       depth_mark=min depth entry.depth_mark} in
++    let a=copy () and b=copy () in
++    let reference = result a (fun () -> ordinary a size family) in
++    let trial = result b (fun () ->
++      match Segment.run plan b ~family ~size with
++      | #(This value,_) -> value
++      | #(Null,_) -> failwith "missing boundary dispatch") in
++    if Stdlib.compare reference trial <> 0 then failwith "resource drift"
++  in
++  attempt 0 entry.max_depth;
++  attempt 1 entry.max_depth;
++  attempt (paid/2) entry.max_depth;
++  attempt (paid-1) entry.max_depth;
++  attempt entry.fuel entry.depth;
++  attempt entry.fuel (entry.depth+1);
++  let decline (st:Term.t) family =
++    match Segment.run plan st ~family ~size with
++    | #(Null,false) when st.fuel=entry.fuel && st.depth=entry.depth -> ()
++    | _ -> failwith "stale or charged segment"
++  in
++  decline {entry with demand_depth=1} family;
++  decline {entry with faces={entry.faces with path_elim=(-1)}} family;
++  (match family with
++   |Term.VLam (b,c) ->decline (snapshot entry) (Term.VLam(b,{c with env=[]}))
++   |_->assert false);
++  Atomic.incr boundaries
++
+ let segment (st:Term.t) size family ~(stable @ local) (observe @ local) =
+  if not (Eval.can_reuse_opening st)
+@@ -169,4 +212,8 @@
+      |Some copy ->
+        Atomic.set checking true;
++       (match p.resume with
++        | This plan when kind="limits" && done_pair && Atomic.get boundaries < 32 ->
++           boundary plan copy size family (copy.fuel-st.fuel)
++        | _ -> ());
+        let reference=ordinary copy size family in
+        Atomic.set checking false;

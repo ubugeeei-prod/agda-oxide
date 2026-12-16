@@ -1,0 +1,53 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -182,12 +182,36 @@
+  Eval.force st (Eval.apply st family (Term.VRigid (size,[])))
+
++module Counts = struct
++  let create () = Iarray.init 4 (fun _ -> Iarray.init 6 (fun _ -> Atomic.make 0))
++  let buckets = Iarray.init 3 (fun _ -> create ())
++  let record k c idx = Atomic.incr (Iarray.get (Iarray.get (Iarray.get buckets k) c) idx)
++  let site (st:Term.t) = match st.watch with Term.Watching -> 0 | Term.Tainted->1 | Term.Idle->2
++  let consumer = function
++    | Term.VLam (_, {body=Term.App (Term.Var c,_); env})
++      when c>0 && List.compare_length_with env c>=0 ->
++      (match Eval.peek_operand (Term.lookup env (c-1)) with
++       | This (Term.VLam(_,{body=Term.Proj(Term.Var 0,(0|1),_);_})) -> 1
++       | This (Term.VLam(_,{body=Term.Var 0;_})) -> 2
++       | _->3)
++    | _ -> 0
++  let () = at_exit (fun () ->
++    Iarray.iteri (fun k a -> Iarray.iteri (fun c z ->
++      Printf.eprintf "site %d %d" k c;
++      Iarray.iter (fun x -> Printf.eprintf " %d" (Atomic.get x)) z;
++      Printf.eprintf "\n%!") a) buckets)
++end
++
+ let segment (st:Term.t) size family =
++ let k=Counts.site st in
++ Counts.record k 0 0;
+  if not (Segment.candidate family) || not (Eval.can_reuse_opening st)
+     || st.solution_trail<>None || Atomic.get checking
+  then ordinary st size family else
++ let recd = Counts.record k (Counts.consumer family) in
++ recd 1;
+  let p=match st.program with
+  | This (Segment p)->p
+  | _-> let p={resume=Null;meter=R.create policy;vote=R.Observe} in
+-    if report then Atomic.incr starts;
++    recd 2; if report then Atomic.incr starts;
+     st.program<-This(Segment p);p in
+  if report then Atomic.incr reached;
+@@ -204,4 +228,5 @@
+  match result with
+  | This line ->
++     recd 4; if done_pair then recd 5;
+      if report then (
+         Atomic.incr entered;
+@@ -228,5 +253,5 @@
+         match Segment.observe st ~family ~line with
+         | Null -> ()
+-        | This plan -> p.resume<-This plan;
++        | This plan -> recd 3; p.resume<-This plan;
+             if report then Atomic.incr installed_segment);
+      line

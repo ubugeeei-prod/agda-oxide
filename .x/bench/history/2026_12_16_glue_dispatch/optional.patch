@@ -1,0 +1,237 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -49,53 +49,4 @@
+   | _ -> failwith "not an endpoint Glue line"
+
+-let open_zero : _ @ portable =
+- fun (st:Term.t) transport names size family base ->
+-  let plan =
+-    match st.trace with
+-    | This (Active p) -> p
+-    | _ ->
+-        let p = Glue.create () in
+-        st.trace <- This (Active p);
+-        p
+-  in
+-  increment calls;
+-  let start = st.fuel in
+-  let before = if Atomic.get verify then Some (snapshot st) else None in
+-  match Glue.run plan st ~transport ~names ~size ~family ~base with
+-  | This moved ->
+-      Option.iter (compare st transport names size family base moved) before;
+-      increment hits;
+-      ignore (Atomic.fetch_and_add steps (start - st.fuel));
+-      #(true, moved)
+-  | Null ->
+-      let peak_depth =
+-        if Atomic.get profile_depth then (
+-          st.depth_mark <- st.depth;
+-          Some (fun () -> st.depth_mark))
+-        else None
+-      in
+-      st.watch <- Term.Watching;
+-      let stable () =
+-        if st.watch = Term.Watching then true
+-        else (
+-          increment tainted;
+-          false)
+-      in
+-      let line =
+-        try
+-          let #(ok, line) =
+-            Glue.observe ?peak_depth plan st ~transport ~names ~size ~family ~stable
+-          in
+-          st.depth_mark <- st.max_depth;
+-          st.watch <- Term.Idle;
+-          if ok then increment installed;
+-          line
+-        with exn ->
+-          st.depth_mark <- st.max_depth;
+-          st.watch <- Term.Idle;
+-          raise exn
+-      in
+-      #(false, line)
+-
+ module Bound = Eval_jit.Transport_bound
+ type Term.trace += Bound_trace of Bound.t
+@@ -183,5 +134,5 @@
+
+ let segment (st:Term.t) size family =
+- if not (Segment.candidate family) || not (Eval.can_reuse_opening st)
++ if not (Eval.can_reuse_opening st)
+     || st.solution_trail<>None || Atomic.get checking
+  then ordinary st size family else
+@@ -232,6 +183,60 @@
+      line
+
++let open_zero : _ @ portable =
++ fun (st:Term.t) transport names size family base ->
++  let plan =
++    match st.trace with
++    | This (Active p) -> p
++    | _ ->
++        let p = Glue.create () in
++        st.trace <- This (Active p);
++        p
++  in
++  increment calls;
++  let start = st.fuel in
++  let before = if Atomic.get verify then Some (snapshot st) else None in
++  let #(moved, path) = Glue.dispatch plan st ~transport ~names ~size ~family ~base in
++  match moved with
++  | This moved ->
++      Option.iter (compare st transport names size family base moved) before;
++      increment hits;
++      ignore (Atomic.fetch_and_add steps (start - st.fuel));
++      #(true, moved)
++  | Null ->
++      let peak_depth =
++        if Atomic.get profile_depth then (
++          st.depth_mark <- st.depth;
++          Some (fun () -> st.depth_mark))
++        else None
++      in
++      st.watch <- Term.Watching;
++      let stable () =
++        if st.watch = Term.Watching then true
++        else (
++          increment tainted;
++          false)
++      in
++      let line =
++        try
++          let #(ok, line) =
++            let open_line =
++              match path with
++              | This path when kind <> "off" && Segment.candidate path -> segment
++              | _ -> ordinary
++            in
++            Glue.observe ?peak_depth ~open_line plan st ~transport ~names ~size ~family ~stable
++          in
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          if ok then increment installed;
++          line
++        with exn ->
++          st.depth_mark <- st.max_depth;
++          st.watch <- Term.Idle;
++          raise exn
++      in
++      #(false, line)
++
+ let setup () =
+-  if kind<>"off" then Atomic.set Eval.segmented (Some {Eval.visit=segment});
+   (match bound_mode with
+    | Some ("on"|"count"|"audit") -> Atomic.set Eval.bound_handler (Some {Eval.specialize_bound})
+--- a/agda-oxide/jit/eval/glue.ml
++++ b/agda-oxide/jit/eval/glue.ml
+@@ -379,14 +379,18 @@
+ (* Reserve one entry for a path passed in a variable. Two alternating
+    computed paths can then stay resident, with no third comparison. *)
+-let direct_path = function
+-  | Term.App (_, Term.App (Term.App (_, Term.Var _), Term.Var 0)) -> true
+-  | _ -> false
++let[@inline] path_argument = function
++  | Term.App (_, Term.App (Term.App (_, path), Term.Var 0)) -> This path
++  | _ -> Null
+
+-let observe ?peak_depth t (st : Term.t) ~transport ~names ~size ~family
++let direct_path body =
++  match path_argument body with This (Term.Var _) -> true | _ -> false
++
++let ordinary st size family =
++  Eval.force st (Eval.apply st family (Term.VRigid (size, [])))
++
++let observe ?peak_depth ?(open_line=ordinary) t (st : Term.t) ~transport ~names ~size ~family
+     ~(stable @ local) =
+   let start = st.fuel in
+-  let line = match Atomic.get Eval.segmented with
+-    | Some obs -> obs.visit st size family
+-    | None -> Eval.force st (Eval.apply st family (Term.VRigid (size, []))) in
++  let line = open_line st size family in
+   let cost = start - st.fuel in
+   let installed =
+@@ -506,10 +510,22 @@
+   | _ -> Null
+
+-let run t st ~transport ~names ~size ~family ~base =
+-  match family with
+-  | Term.VLam (_, c) when direct_path c.body ->
+-      try_plan t.direct st ~transport ~names ~size ~family ~base
++(* Reuse the argument inspected for the direct slot. Forward it only on
++   a computed-path miss. A hint does not certify the primitive or any slot. *)
++let[@inline] dispatch t st ~transport ~names ~size ~family ~base =
++  let path =
++    match family with Term.VLam (_, c) -> path_argument c.body | _ -> Null
++  in
++  let probe entry = try_plan entry st ~transport ~names ~size ~family ~base in
++  match path with
++  | This (Term.Var _) -> #(probe t.direct, Null)
+   | _ -> (
+-      match try_plan t.last st ~transport ~names ~size ~family ~base with
+-      | This _ as value -> value
+-      | Null -> try_plan t.previous st ~transport ~names ~size ~family ~base)
++      let moved =
++        match probe t.last with This _ as hit -> hit | Null -> probe t.previous
++      in
++      match moved with
++      | This _ -> #(moved, Null)
++      | Null -> #(Null, path))
++
++let run t st ~transport ~names ~size ~family ~base =
++  let #(moved, _) = dispatch t st ~transport ~names ~size ~family ~base in
++  moved
+--- a/agda-oxide/jit/eval/glue.mli
++++ b/agda-oxide/jit/eval/glue.mli
+@@ -26,6 +26,21 @@
+     ordinary opening exactly once. *)
+
++val dispatch :
++  t ->
++  Term.t ->
++  transport:int ->
++  names:Term.kan_names ->
++  size:int ->
++  family:Term.value ->
++  base:Term.value ->
++  #(Term.value or_null * Term.term or_null)
++(** [run] with the computed path argument already inspected to select
++    the slot. A hit or a direct path never returns an argument. On a
++    miss the optional argument is a routing hint only. Check the actual
++    family, eliminator and current operands before any reduction. *)
++
+ val observe :
+   ?peak_depth:(unit -> int) @ local ->
++  ?open_line:(Term.t -> int -> Term.value -> Term.value) ->
+   t ->
+   Term.t ->
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -425,7 +425,6 @@
+
+   let[@inline] candidate = function
+-    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,
+-         Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
+-                     Term.Var _),Term.Var _),0,_),Term.Var _)), Term.Var 0));_})->true
++    | Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
++                     Term.Var _),Term.Var _),0,_),Term.Var _) -> true
+     | _->false
+
+--- a/agda-oxide/jit/eval/glue_opening.mli
++++ b/agda-oxide/jit/eval/glue_opening.mli
+@@ -66,5 +66,5 @@
+ module Segment : sig
+   type t
+-  val candidate : Term.value -> bool [@@zero_alloc]
++  val candidate : Term.term -> bool [@@zero_alloc]
+   val observe : Term.t -> family:Term.value -> line:Term.value -> t or_null
+   val run : t -> Term.t -> family:Term.value -> size:int -> #(Term.value or_null * bool)
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -4,6 +4,4 @@
+ }
+
+-type segment_observer = {visit : Term.t -> int -> Term.value -> Term.value @@ portable}
+-let segmented = Atomic.make (None : segment_observer option)
+ let workload = Atomic.make (None : observer option)
+ let taint_prefix st =

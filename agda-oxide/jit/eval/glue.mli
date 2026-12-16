@@ -25,6 +25,21 @@ val run :
     transport for the current base. A miss changes no checker state. Resume the
     ordinary opening exactly once. *)
 
+val dispatch :
+  t ->
+  Term.t ->
+  transport:int ->
+  names:Term.kan_names ->
+  size:int ->
+  family:Term.value ->
+  base:Term.value ->
+  #(Term.value or_null * Term.term or_null)
+(** [run] with the path argument inspected during slot selection. Only a miss on
+    a computed path can return [#(Null, This path)]. Use the original subterm to
+    route this opening to another guard. It certifies neither the primitive nor
+    the operands. On a hit return the result directly. Never call [run] and
+    [dispatch] for the same opening. *)
+
 val observe :
   ?peak_depth:(unit -> int) @ local ->
   t ->

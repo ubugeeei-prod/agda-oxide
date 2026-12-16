@@ -378,9 +378,12 @@ let prepare (st : Term.t) id names size family (source : Term.closure) cost
 
 (* Reserve one entry for a path passed in a variable. Two alternating
    computed paths can then stay resident, with no third comparison. *)
-let direct_path = function
-  | Term.App (_, Term.App (Term.App (_, Term.Var _), Term.Var 0)) -> true
-  | _ -> false
+let[@inline] [@zero_alloc] path_argument = function
+  | Term.App (_, Term.App (Term.App (_, path), Term.Var 0)) -> This path
+  | _ -> Null
+
+let direct_path body =
+  match path_argument body with This (Term.Var _) -> true | _ -> false
 
 let observe ?peak_depth t (st : Term.t) ~transport ~names ~size ~family
     ~(stable @ local) =
@@ -506,11 +509,23 @@ let try_plan opt (st : Term.t) ~transport ~names ~size ~family ~base =
       | _ -> Null)
   | _ -> Null
 
-let run t st ~transport ~names ~size ~family ~base =
-  match family with
-  | Term.VLam (_, c) when direct_path c.body ->
-      try_plan t.direct st ~transport ~names ~size ~family ~base
+(* Reuse the argument inspected for the direct slot. Forward it only on
+   a computed-path miss. A hint does not certify the primitive or any slot. *)
+let[@inline] dispatch t st ~transport ~names ~size ~family ~base =
+  let path =
+    match family with Term.VLam (_, c) -> path_argument c.body | _ -> Null
+  in
+  let probe entry = try_plan entry st ~transport ~names ~size ~family ~base in
+  match path with
+  | This (Term.Var _) -> #(probe t.direct, Null)
   | _ -> (
-      match try_plan t.last st ~transport ~names ~size ~family ~base with
-      | This _ as value -> value
-      | Null -> try_plan t.previous st ~transport ~names ~size ~family ~base)
+      let moved =
+        match probe t.last with
+        | This _ as hit -> hit
+        | Null -> probe t.previous
+      in
+      match moved with This _ -> #(moved, Null) | Null -> #(Null, path))
+
+let run t st ~transport ~names ~size ~family ~base =
+  let #(moved, _) = dispatch t st ~transport ~names ~size ~family ~base in
+  moved

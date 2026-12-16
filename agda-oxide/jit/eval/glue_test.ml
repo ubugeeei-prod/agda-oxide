@@ -36,6 +36,46 @@ let path_fixture () =
 
 let () =
   describe "EvalJIT Glue openings" @@ fun it ->
+  it "should forward only the computed path on a miss without reading slots"
+    (fun () ->
+      let st, transport, names, size, _ = fixture () in
+      let t = Glue.create () in
+      let family path point =
+        let call = Term.App (Term.App (Term.Var 6, path), point) in
+        Term.VLam (binder, { env = []; body = Term.App (Term.Var 1, call) })
+      in
+      let miss family =
+        let initial = (st.fuel, st.depth) in
+        let #(value, hint) =
+          Glue.dispatch t st ~transport ~names ~size ~family
+            ~base:Term.zero_level
+        in
+        assert_eq ~expected:initial (st.fuel, st.depth);
+        require (value = Null) "unexpected hit";
+        hint
+      in
+      let no_hint family =
+        match miss family with Null -> () | This _ -> fail "unexpected path"
+      in
+      let path first second witness =
+        let head = Term.Proj (Term.Var 2, first, 0) in
+        let args = Term.App (Term.App (head, Term.Var 3), Term.Var 4) in
+        Term.App (Term.Proj (args, second, 1), witness)
+      in
+      let check expected arg =
+        match miss (family arg point) with
+        | Null -> fail "lost the computed path"
+        | This term ->
+            require (term == arg) "copied the path";
+            assert_eq ~expected (Eval_jit.Glue_opening.projected_candidate term)
+      in
+      check true (path 1 0 (Term.Var 5));
+      check false (path 0 0 (Term.Var 5));
+      check false (path 1 1 (Term.Var 5));
+      check false (path 1 0 (Term.Def 5));
+      no_hint (family (Term.Var 2) point);
+      no_hint (family (path 1 0 (Term.Var 5)) (Term.Var 1));
+      no_hint Term.zero_level);
   it
     "should rebuild both endpoints with fresh spines and the current blocked \
      base" (fun () ->
@@ -183,6 +223,16 @@ let () =
       let next = make owner level Term.rigid in
       assert_eq ~expected:size (Eval.transport_bound st next);
       check_hit t st transport names size next;
+      let base = Term.VRigid (3, []) in
+      let resumed () =
+        match Glue.dispatch t st ~transport ~names ~size ~family:next ~base with
+        | #(This value, Null) -> value
+        | _ -> fail "expected a complete transport without a residual path"
+      in
+      let expected =
+        measure st 128 0 (fun () -> ordinary st transport names size next base)
+      in
+      assert_eq ~expected (measure st 128 0 resumed);
       let miss family = check_miss t st transport names size family in
       miss (make owner ty Term.rigid);
       miss (make other level Term.rigid);
