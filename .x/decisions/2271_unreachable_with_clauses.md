@@ -68,3 +68,33 @@ fixed in [`2265`](2265_missing_with_clauses.md). Of the 1,834 common
 rejections, 1,609 name the same line and 1,764 are within two lines. The
 other rejections report the first error of a different phase. Agda
 checks scope first and ag2o checks types first.
+
+## Larger run on a testbox
+
+After this change and 2265 the harness ran again on a 32-vCPU Blacksmith
+testbox, with three mutants per operator. It covered the 328
+specifications and the 93 modules of the `lib/agda` libraries. The
+libraries were checked through their `.agda-lib` files, with the same
+`--safe` choice as the self rules. The binary was built from `da1569901`.
+
+| Outcome | Specifications | Libraries |
+| --- | ---: | ---: |
+| mutants | 6,615 | 1,691 |
+| both reject | 5,357 | 1,278 |
+| both accept | 1,224 | 408 |
+| Agda rejects, ag2o accepts | 0 | 0 |
+| Agda accepts, ag2o rejects | 34 | 5 |
+| eval modes disagree | 0 | 0 |
+
+The 39 refusals of accepted inputs are:
+
+* duplicated `rewrite` clauses that are unreachable (29);
+* absurd clauses made unreachable (4, accepted after
+  [`2277`](2277_unreachable_absurd_clauses.md));
+* the linear quantity `@1` (4);
+* `quote` of a definition without a type signature inside its own body
+  (1).
+
+A first attempt reported 7 further refusals in the copattern
+specifications. Its binary predated the synced specification change
+`425583a0c`. After a rebuild those mutants agree with Agda.
