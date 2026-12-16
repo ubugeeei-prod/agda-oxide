@@ -48,3 +48,17 @@ module ExplicitQuantity where
 
   computes : (p q n : ℕ) → choose p q n ≡ q
   computes p q n = refl
+
+  -- An arrow domain written @ω, @plenty or @relevant is the plain domain,
+  -- so the function may use its argument.
+  sum : @ω ℕ → @plenty @relevant ℕ → ℕ
+  sum m n = m + n
+
+  sums : sum 2 3 ≡ 5
+  sums = refl
+
+  plain : (ℕ → ℕ → ℕ) → ℕ
+  plain f = f 1 2
+
+  same-type : plain sum ≡ 3
+  same-type = refl

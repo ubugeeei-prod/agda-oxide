@@ -213,6 +213,33 @@ let () =
       rejects "@irr @irrelevant A → B" "conflicting relevance annotations";
       rejects ".(@irr x : A) → B" "conflicting relevance annotations";
       rejects "(@0 @irr @0 x : A) → B" "conflicting erasure annotations");
+  it "should read the default relevance and quantity on arrows" (fun () ->
+      (match (expression "@relevant A → B").form with
+      | Concrete.Arrow ({ form = Ident; _ }, _) -> ()
+      | _ -> fail "@relevant changed the domain");
+      (match (expression "@ω @relevant A → B").form with
+      | Concrete.Erased_arrow ({ quantity = Omega; _ }, { form = Ident; _ }, _)
+        ->
+          ()
+      | _ -> fail "lost the unrestricted quantity of an arrow");
+      (match (expression "@plenty A → B").form with
+      | Concrete.Erased_arrow ({ quantity = Omega; _ }, _, _) -> ()
+      | _ -> fail "@plenty was not read as unrestricted");
+      (match (expression "(@relevant @0 x : A) → B").form with
+      | Concrete.Pi
+          ( [ { irrelevant = false; erasure = Some { quantity = Zero; _ }; _ } ],
+            _ ) ->
+          ()
+      | _ -> fail "@relevant changed a binder");
+      List.iter
+        (fun source -> rejects source "conflicting relevance annotations")
+        [
+          "@irr @relevant A → B";
+          "@relevant @relevant A → B";
+          ".(@relevant x : A) → B";
+          "(@relevant @irrelevant x : A) → B";
+        ];
+      rejects "@ω @0 A → B" "conflicting erasure annotations");
   it "should read tactic attributes with erasure in any order" (fun () ->
       (match (expression "{@0 @(tactic t x) i : A} → B").form with
       | Concrete.Pi

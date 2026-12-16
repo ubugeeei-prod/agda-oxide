@@ -48,11 +48,15 @@ let binder_name cursor =
   | Lex.Name | Lex.Underscore -> Cursor.take cursor
   | _ -> Cursor.fail cursor "expected a binder name"
 
-let erased ?(binder = false) cursor : Concrete.erasure =
+(* Binders and arrow domains also accept Agda's explicit unrestricted
+   quantity. Declarations keep their own attribute grammar. *)
+let erased ?(binder = false) ?(unrestricted = binder) cursor : Concrete.erasure
+    =
   let at = Cursor.take cursor in
   let quantity =
     if Cursor.word cursor "0" || Cursor.word cursor "erased" then Concrete.Zero
-    else if binder && (Cursor.word cursor "ω" || Cursor.word cursor "plenty")
+    else if
+      unrestricted && (Cursor.word cursor "ω" || Cursor.word cursor "plenty")
     then Concrete.Omega
     else if binder then
       Cursor.fail_at at
@@ -68,32 +72,39 @@ let erased ?(binder = false) cursor : Concrete.erasure =
 let optional_erasure cursor =
   if Cursor.kind cursor = Lex.At then Some (erased cursor) else None
 
-(* The two relevance attributes have the meaning of a dotted binder.
-   Keep the actual @ tokens separately for the warning pass. *)
+(* [@irr] and [@irrelevant] have the meaning of a dotted binder, and
+   [@relevant] spells the default. Keep the actual @ tokens separately for
+   the warning pass. *)
+let irrelevance_attribute (cursor : Cursor.cursor) name =
+  Cursor.matches cursor name "irr" || Cursor.matches cursor name "irrelevant"
+
 let relevance_attribute (cursor : Cursor.cursor) =
   let name = cursor.position + 1 in
   Cursor.visible cursor name
-  && (Cursor.matches cursor name "irr"
-     || Cursor.matches cursor name "irrelevant")
+  && (irrelevance_attribute cursor name || Cursor.matches cursor name "relevant")
 
-let take_irrelevant cursor previous =
+(* Agda rejects a second relevance annotation on the same domain, a dot
+   included. The result is whether the annotation marks irrelevance. *)
+let take_relevance cursor ~seen =
+  let irrelevant = irrelevance_attribute cursor (cursor.position + 1) in
   let at = Cursor.take cursor in
-  if previous then Cursor.fail_at at "conflicting relevance annotations";
+  if seen then Cursor.fail_at at "conflicting relevance annotations";
   ignore (Cursor.take cursor);
   Cursor.spend cursor;
-  cursor.relevance_attributes <- at :: cursor.relevance_attributes
+  cursor.relevance_attributes <- at :: cursor.relevance_attributes;
+  irrelevant
 
 let arrow_attributes cursor =
-  let rec read irrelevant quantity =
+  let rec read ~seen irrelevant quantity =
     if Cursor.kind cursor <> Lex.At then (irrelevant, quantity)
-    else if relevance_attribute cursor then (
-      take_irrelevant cursor irrelevant;
-      read true quantity)
+    else if relevance_attribute cursor then
+      let marked = take_relevance cursor ~seen in
+      read ~seen:true (irrelevant || marked) quantity
     else if Option.is_some quantity then
       Cursor.fail cursor "conflicting erasure annotations"
-    else read irrelevant (Some (erased cursor))
+    else read ~seen irrelevant (Some (erased ~unrestricted:true cursor))
   in
-  read false None
+  read ~seen:false false None
 
 let hidden_open (cursor : Cursor.cursor) =
   let position = cursor.position in

@@ -226,7 +226,7 @@ and ordinary_bindings cursor reversed visibility irrelevant erasure tactic =
 (* Binder relevance is independent of erasure and tactic attributes.
    Declarations retain their own attribute grammar. *)
 and attributes ~binder ~irrelevant cursor =
-  let irrelevant = ref irrelevant in
+  let seen = ref irrelevant and irrelevant = ref irrelevant in
   let erasure = ref None and tactic = ref None in
   while Cursor.kind cursor = Lex.At do
     if
@@ -244,8 +244,9 @@ and attributes ~binder ~irrelevant cursor =
       (* The attribute spans from its [@] to its closing parenthesis. *)
       tactic := Some (Cursor.node cursor at (Concrete.Paren inner)))
     else if binder && relevance_attribute cursor then (
-      take_irrelevant cursor !irrelevant;
-      irrelevant := true)
+      let marked = take_relevance cursor ~seen:!seen in
+      seen := true;
+      irrelevant := !irrelevant || marked)
     else if binder && Option.is_some !erasure then
       Cursor.fail cursor "conflicting erasure annotations"
     else erasure := Some (erased ~binder cursor)

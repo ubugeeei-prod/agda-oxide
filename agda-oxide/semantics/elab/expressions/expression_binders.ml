@@ -337,8 +337,10 @@ and arrow_tail rules e ctx count (expr : Parse.expr) =
   Term.set_origin e.Session.core expr.first;
   match expr.form with
   | Parse.Paren inner -> arrow_tail rules e ctx count inner
-  | Parse.Erased_arrow (_, domain, codomain) ->
-      arrow_type rules e ctx count expr ~erased:true domain codomain
+  | Parse.Erased_arrow (quantity, domain, codomain) ->
+      (* [@ω A → B] is the plain arrow. *)
+      let erased = Parse.is_erased (Some quantity) in
+      arrow_type rules e ctx count expr ~erased domain codomain
   | Parse.Arrow (domain, codomain) ->
       arrow_type rules e ctx count expr ~erased:false domain codomain
   | _ when count > 0 ->
