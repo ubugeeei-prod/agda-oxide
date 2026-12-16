@@ -38,17 +38,19 @@ let sealed_path_eta (engine : Spines.engine) st level line fn spine blocker =
   | _ -> false
 
 let rec unify (engine : Spines.engine) st (mode @ local) level left right =
-  if
-    left != right
-    && (not (Spines.congruent engine st mode level left right))
-    && not
-         (st.Term.call_inference <> Term.Unique
-         && mode = Spines.Solve
-         && Injectivity.lossy_compare engine st level left right)
-  then (
+  (* A failed trial restores its assignments. Reuse the exposed solutions
+     for ordinary forcing only. Postpone the original equation. *)
+  let #(equal, x, y) =
+    if left == right || Spines.congruent engine st mode level left right then
+      #(true, left, right)
+    else if st.call_inference <> Term.Unique && mode = Spines.Solve then
+      Injectivity.compare_calls engine st level left right
+    else #(false, left, right)
+  in
+  if not equal then (
     Term.tick st;
     Term.enter st;
-    (match (Paths.force_record st left, Paths.force_record st right) with
+    (match (Paths.force_record st x, Paths.force_record st y) with
     (* Structural equality of the raw captures survives a solution change.
        Keep evaluated openings and completed reads tied to their solutions. *)
     | Term.VLam (a, l), Term.VLam (b, r)
@@ -660,7 +662,3 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
         unify engine st mode level other (Paths.path_unfold st spine)
     | _ -> raise Term.Mismatch);
     st.depth <- st.depth - 1)
-
-(* Compare the unreduced application before ordinary conversion. Any
-   delay or disagreement, including in the final read-only check of the
-   images, restores all assignments before falling back. *)

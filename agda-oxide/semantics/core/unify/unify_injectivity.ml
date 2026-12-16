@@ -586,7 +586,7 @@ let frozen_eta (engine : Spines.engine) st level left right id spine fn args =
       | _ -> raise Term.Mismatch)
   = Trials.Fits
 
-let lossy_compare (engine : Spines.engine) st level left right =
+let compare_calls (engine : Spines.engine) st level left right =
   Term.tick st;
   Term.enter st;
   let expose = function
@@ -596,8 +596,10 @@ let lossy_compare (engine : Spines.engine) st level left right =
         | Some solution -> Eval.apply_spine st solution spine)
     | v -> v
   in
+  let solved = st.solved in
+  let x, y = (expose left, expose right) in
   let result =
-    match (expose left, expose right) with
+    match (x, y) with
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
       when id = other
            && Term.infer_arguments st.call_inference id
@@ -647,10 +649,18 @@ let lossy_compare (engine : Spines.engine) st level left right =
         = Trials.Fits
     | Term.VFlex (m, sp), (Term.VCall _ as v)
     | (Term.VCall _ as v), Term.VFlex (m, sp) ->
-        (* A solution can expose a second flex that has since been solved.
-           Leave that alias to conversion instead of replacing its target. *)
+        (* Leave solved aliases for ordinary conversion. *)
         (not (Term.meta_solved st m)) && Metavariables.assign st level m sp v
     | _ -> false
   in
   st.depth <- st.depth - 1;
-  result
+  if
+    st.call_inference = Term.Lossy
+    && st.solved = solved && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then #(result, x, y)
+  else #(result, left, right)
+
+let lossy_compare engine st level left right =
+  let #(ok, _, _) = compare_calls engine st level left right in
+  ok

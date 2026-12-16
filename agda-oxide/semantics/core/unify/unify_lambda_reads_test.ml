@@ -7,6 +7,46 @@ let cells, set, set_value, variable =
 let function_of = Unify_fixture_test.function_of
 
 let register it =
+  it "should apply a solved spine once when lossy comparison falls back"
+    (fun () ->
+      let check eval_mode inference copies =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- inference;
+        let binder = Term.explicit "x" in
+        let id =
+          function_of st "identity"
+            (Term.Pi (binder, set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let body = Term.App (Term.Def id, Term.Var 0) in
+        let solution = Term.VLam (binder, { Term.env = []; body }) in
+        let meta = Term.fresh_meta st in
+        Unify.set_solution st meta solution;
+        let spine = Term.spine_of [ variable 0 ] in
+        let flex = Term.VFlex (meta, spine) in
+        let before = st.fuel in
+        let exposed = Eval.apply_spine st solution spine in
+        let cost = before - st.fuel in
+        require (cost > 0) "expected a charged application";
+        let compare left right =
+          let start = st.fuel in
+          Unify.equate st 2 left right;
+          equal_int ~expected:0 (Term.depth st);
+          start - st.fuel
+        in
+        let expected = compare exposed (variable 0) + (copies * cost) in
+        equal_int ~expected (compare flex (variable 0));
+        equal_int ~expected (compare (variable 0) flex);
+        Unify_fixture_test.mismatch (fun () ->
+            Unify.equate st 2 flex (variable 1));
+        assert_eq ~expected:[] (Term.postponed st)
+      in
+      List.iter
+        (fun mode ->
+          check mode Term.Lossy 1;
+          check mode (Term.Marked Term.Inference_ids.empty) 2;
+          check mode Term.Unique 1)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   (* A partial call with a large prefix followed by two copies of a
      lambda pair. The sides have different code, and each copy has a
      newly constructed environment. *)

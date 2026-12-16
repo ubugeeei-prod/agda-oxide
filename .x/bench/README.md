@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Apply solved spines once](history/2026_12_16_solved_spines/README.md) reduces retired instructions by 4.84% and peak RSS by 5.51% on GroupPath at an extended budget.
+
 [Reuse lossy line bounds](history/2026_12_16_lossy_line_bounds/README.md) saves 5.55% of instructions on the extended GroupPath check at 3.67% higher peak RSS.
 
 [Preserve path parameters](history/2026_12_16_path_parameters/README.md) brings the 63-definition GroupPath reduction within the default budget.
