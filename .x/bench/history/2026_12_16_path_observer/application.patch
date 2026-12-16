@@ -1,0 +1,18 @@
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -22,5 +22,5 @@
+ let capacity = 64
+ let max_inputs = 32
+-let minimum_ticks = 3
++let minimum_ticks = 2
+ let period = 128
+
+@@ -102,5 +102,7 @@
+         let ticks = before - st.fuel in
+         if
+-          ticks >= minimum_ticks && peak >= depth && peak <= st.max_depth
++          (ticks >= minimum_ticks ||
++           (ticks = 1 && match body with Term.App _ -> true | _ -> false))
++          && peak >= depth && peak <= st.max_depth
+           && st.depth = depth && st.demand_depth = demand && eligible t st
+         then

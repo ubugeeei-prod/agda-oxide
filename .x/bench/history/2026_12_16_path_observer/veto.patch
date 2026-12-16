@@ -1,0 +1,18 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -205,5 +205,5 @@
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+-    | This (Hook h) when st.watch=Term.Idle && st.prefix_watch=Term.Idle ->
++    | This (Hook h) when st.watch=Term.Idle && st.prefix_watch<>Term.Watching ->
+       hit 1;
+       let before=st.fuel in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -709,5 +709,5 @@
+   match mode,right.body with
+   | Inspect p,Term.App (Term.Var k, Term.App (Term.App(_,Term.App _), Term.Var 0))
+-    when k > 0 && st.leaf = Null && st.watch=Term.Idle && st.prefix_watch=Term.Idle
++    when k > 0 && st.leaf = Null && st.watch=Term.Idle && st.prefix_watch<>Term.Watching
+       && st.call_inference=Term.Unique && st.operand_capture=None
+       && not st.scope.reading_line && not (Eval.rewriting_active st) ->

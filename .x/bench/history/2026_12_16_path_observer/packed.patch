@@ -1,0 +1,111 @@
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -2,5 +2,5 @@
+    a slot by repeating a completed call on a sampling pass. Each use
+    still needs a current witness from this very opening. *)
+-type entry = {
++type entry = #{
+   callee : int;
+   body : Term.term;
+@@ -12,7 +12,26 @@
+ }
+
++external make_slots : int -> entry -> entry array @@ portable
++  = "%makearray_dynamic"
++
++external get_slot : entry array -> int -> entry @@ portable = "%array_safe_get"
++
++external put_slot : entry array -> int -> entry -> unit @@ portable
++  = "%array_safe_set"
++
++let empty =
++  #{
++     callee = -1;
++     body = Term.Var 0;
++     env = [];
++     demand = 0;
++     value = Term.set_zero;
++     ticks = 0;
++     rise = 0;
++   }
++
+ type t = {
+   selected : int array;
+-  recent : entry or_null array;
++  recent : entry array;
+   mutable turn : int;
+   mutable owner : Term.t or_null;
+@@ -28,5 +47,5 @@
+   {
+     selected = Array.make capacity (-1);
+-    recent = Array.make capacity Null;
++    recent = make_slots capacity empty;
+     turn = 0;
+     owner = Null;
+@@ -41,5 +60,7 @@
+   let release () =
+     t.owner <- Null;
+-    Array.fill t.recent 0 capacity Null
++    for i = 0 to capacity - 1 do
++      put_slot t.recent i empty
++    done
+   in
+   match open_path () with
+@@ -86,30 +107,30 @@
+   else
+     let depth = st.depth and demand = st.demand_depth in
+-    match t.recent.(index) with
+-    | This e
+-      when e.callee = callee && e.body == body && e.demand = demand
+-           && e.ticks <= st.fuel
+-           && e.rise <= st.max_depth - depth
+-           && same max_inputs e.env env ->
+-        if t.turn = 0 then t.selected.(index) <- callee;
+-        let peak = depth + e.rise in
+-        Term.charge st e.ticks;
+-        if peak > st.scope.depth_bound then st.scope.depth_bound <- peak lor 255;
+-        #(This e.value, peak)
+-    | _ when ready max_inputs env ->
+-        let before = st.fuel in
+-        let #(value, peak) = observe () in
+-        let ticks = before - st.fuel in
+-        (* Applying a neutral head can build its spine entirely within
++    let e = get_slot t.recent index in
++    if
++      e.#callee = callee && e.#body == body && e.#demand = demand
++      && e.#ticks <= st.fuel
++      && e.#rise <= st.max_depth - depth
++      && same max_inputs e.#env env
++    then (
++      if t.turn = 0 then t.selected.(index) <- callee;
++      let peak = depth + e.#rise in
++      Term.charge st e.#ticks;
++      if peak > st.scope.depth_bound then st.scope.depth_bound <- peak lor 255;
++      #(This e.#value, peak))
++    else if ready max_inputs env then (
++      let before = st.fuel in
++      let #(value, peak) = observe () in
++      let ticks = before - st.fuel in
++      (* Applying a neutral head can build its spine entirely within
+            the case-body tick. A variable read pays the same tick. *)
+-        if
+-          (ticks >= minimum_ticks
+-          || (ticks = 1 && match body with Term.App _ -> true | _ -> false))
+-          && peak >= depth && peak <= st.max_depth && st.depth = depth
+-          && st.demand_depth = demand && eligible t st
+-        then
+-          t.recent.(index) <-
+-            This
+-              { callee; body; env; demand; value; ticks; rise = peak - depth };
+-        #(This value, -1)
+-    | _ -> #(Null, -1)
++      if
++        (ticks >= minimum_ticks
++        || (ticks = 1 && match body with Term.App _ -> true | _ -> false))
++        && peak >= depth && peak <= st.max_depth && st.depth = depth
++        && st.demand_depth = demand && eligible t st
++      then
++        put_slot t.recent index
++          #{ callee; body; env; demand; value; ticks; rise = peak - depth };
++      #(This value, -1))
++    else #(Null, -1)

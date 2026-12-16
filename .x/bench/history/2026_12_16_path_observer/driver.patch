@@ -1,0 +1,24 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -203,7 +203,11 @@
+     Iarray.iter (fun n->Printf.eprintf " %d" (Atomic.get n)) counters;
+     Printf.eprintf "\n%!")
++  (* A vetoed prefix can keep blocking nested prefix installation.
++     The path owns its effect counter and returns the maximum mark. *)
++  let[@inline] eligible (st:Term.t) =
++    st.watch=Term.Idle && st.prefix_watch<>Term.Watching
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+-    | This (Hook h) when st.watch=Term.Idle && st.prefix_watch=Term.Idle ->
++    | This (Hook h) when eligible st ->
+       hit 1;
+       let before=st.fuel in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -709,5 +709,5 @@
+   match mode,right.body with
+   | Inspect p,Term.App (Term.Var k, Term.App (Term.App(_,Term.App _), Term.Var 0))
+-    when k > 0 && st.leaf = Null && st.watch=Term.Idle && st.prefix_watch=Term.Idle
++    when k > 0 && st.leaf = Null && Eval.Clauses.Leaf.eligible st
+       && st.call_inference=Term.Unique && st.operand_capture=None
+       && not st.scope.reading_line && not (Eval.rewriting_active st) ->

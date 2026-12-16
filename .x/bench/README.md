@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Path calls after a prefix veto](history/2026_12_16_path_observer/README.md) reduce instructions by 0.69% and allocation by 1.17% in the 600M Simulation prefix. Peak RSS rises by 9.29%.
+
 [Blocked projections](history/2026_12_16_stuck_projections/README.md) compare lossy inference on a reduced integer lemma, IntMod and GroupPath.
 
 [Shared expression calls](history/2026_12_16_expression_calls/README.md) bring upstream Cubical to 829 of 1,257. IntMod used 6.82% fewer instructions and 8.03% less peak RSS at equal output.

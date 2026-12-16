@@ -1,0 +1,18 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -205,5 +205,5 @@
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+-    | This (Hook h) when st.watch=Term.Idle && st.prefix_watch=Term.Idle ->
++    | This (Hook h) when st.watch=Term.Idle ->
+       hit 1;
+       let before=st.fuel in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -743,5 +743,5 @@
+     (match Eval.peek_operand (Term.lookup right.env (k-1)) with
+     | This (Term.VLam (_,{body=Term.Proj (Term.Var 0,_,_);_})) ->
+-      track st (fun () -> if not (st.watch=Term.Idle && st.prefix_watch=Term.Idle) then Eval.instantiate st right fresh else
++      track st (fun () -> if not (st.watch=Term.Idle) then Eval.instantiate st right fresh else
+       let module Calls=Eval_jit.Path_calls in
+       let t,hook=match p.leaves with This pair->pair | Null->
