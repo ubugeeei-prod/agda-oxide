@@ -1,0 +1,3 @@
+Cubical/Algebra/CommRing/Ideal.agda
+Cubical/Algebra/Matrix/RowTransformation.agda
+Cubical/Algebra/Module/Instances/FinMatrix.agda

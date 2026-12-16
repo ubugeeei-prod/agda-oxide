@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Module/Instances/FinMatrix.agda	55	161.30	57.04	1833828352	466081996144
+cached	Cubical/Algebra/Module/Instances/FinMatrix.agda	55	96.52	55.81	1861844992	466563479716
+native	Cubical/Algebra/Module/Instances/FinMatrix.agda	55	84.73	54.90	1862090752	466295438497
+projection	Cubical/Algebra/Module/Instances/FinMatrix.agda	55	78.47	54.64	1826635776	473982883216
+reference	Cubical/Algebra/Matrix/RowTransformation.agda	255	104.09	68.91	1935736832	648169298878
+cached	Cubical/Algebra/Matrix/RowTransformation.agda	255	193.28	75.31	2021130240	650403460550
+native	Cubical/Algebra/Matrix/RowTransformation.agda	255	111.84	72.03	1991622656	650317561602
+projection	Cubical/Algebra/Matrix/RowTransformation.agda	255	139.74	76.48	1982005248	663920977772
+reference	Cubical/Algebra/CommRing/Ideal.agda	0	72.26	48.29	1781071872	434493179217
+cached	Cubical/Algebra/CommRing/Ideal.agda	0	121.06	53.17	1726464000	435750661033
+native	Cubical/Algebra/CommRing/Ideal.agda	0	81.06	52.43	1751400448	434901959061
+projection	Cubical/Algebra/CommRing/Ideal.agda	0	144.75	56.10	1700806656	441903868828

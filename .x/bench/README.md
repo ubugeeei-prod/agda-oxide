@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking row transformations and finite matrices](history/2026_12_16_cubical_row_transformations/README.md) adds 3 Cubical roots, bringing the verified count to 909 of 1,257.
+
 [Checking ideal closure with reflected ring proofs](history/2026_12_16_cubical_ideal_closure/README.md) adds 3 Cubical roots, bringing the verified count to 906 of 1,257.
 
 [Path macro operands](history/2026_12_16_path_macro_operands/README.md) compares a solver and a group proof across the change in argument order.
