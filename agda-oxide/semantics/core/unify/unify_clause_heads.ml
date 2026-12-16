@@ -487,3 +487,22 @@ let infer_call st id left right =
       | Term.Function { tree = Some _; _ } -> true
       | _ -> false)
   | _ -> false
+
+(* In lossy mode a wrapper can retain its own name after reducing to
+   the same blocked function as the other call. Expose that common head
+   only for a trial against a rigid application. The caller retains
+   both original calls for fallback. *)
+let aligned_calls st left right =
+  match (left, right) with
+  | ( Term.VCall (f, _, (Term.VBlocked (id, Term.EApp _ :: _, x) as a)),
+      Term.VCall (g, _, (Term.VBlocked (other, Term.EApp _ :: _, y) as b)) )
+    when f <> g && id = other && id >= 0
+         && (id = f || id = g)
+         && ((x >= 0 && y = Term.rigid) || (x = Term.rigid && y >= 0))
+         && st.Term.call_inference = Term.Lossy
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      match (Term.global st id).Term.definition with
+      | Term.Function { tree = Some _; _ } -> #(a, b)
+      | _ -> #(left, right))
+  | _ -> #(left, right)

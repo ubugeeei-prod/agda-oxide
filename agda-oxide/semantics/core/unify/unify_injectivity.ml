@@ -587,7 +587,8 @@ let compare_calls (engine : Spines.engine) st level left right =
   let solved = st.solved in
   let x, y = (Eval.expose_solution st left, Eval.expose_solution st right) in
   let result =
-    match (x, y) with
+    let #(lhs, rhs) = ClauseHeads.aligned_calls st x y in
+    match (lhs, rhs) with
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
     | (Term.VBlocked (id, xs, _) as a), (Term.VBlocked (other, ys, _) as b)
       when id = other

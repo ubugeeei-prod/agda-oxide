@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/BinomialThm.agda	69	25.87	24.50	1617002496	369142378560
+cached	Cubical/Algebra/CommRing/BinomialThm.agda	69	28.64	28.11	1630961664	369709146491
+native	Cubical/Algebra/CommRing/BinomialThm.agda	69	25.88	25.64	1632993280	369680057336
+projection	Cubical/Algebra/CommRing/BinomialThm.agda	69	30.09	29.68	1559969792	374720881137

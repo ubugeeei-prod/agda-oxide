@@ -43,6 +43,38 @@ Action A = IO A
          which enables erasure, as --erasure does. *)
       accepts ~options:"{-# OPTIONS --without-K --with-K #-}\n" "";
       accepts ~options:"{-# OPTIONS --erasure #-}\n" "");
+  it "should infer a fold argument through a wrapper only in lossy mode"
+    (fun () ->
+      let source last =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero; _+_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data Fin : Nat → Set where
+  fz : ∀ {n} → Fin (suc n)
+  fs : ∀ {n} → Fin n → Fin (suc n)
+
+fold : ∀ {n} → (Nat → Nat → Nat) → Nat → (Fin n → Nat) → Nat
+fold {zero} _ b _ = b
+fold {suc n} f b v = f (v fz) (fold f b (λ i → v (fs i)))
+
+sum : ∀ {n} → (Fin n → Nat) → Nat
+sum = fold _+_ zero
+
+law : ∀ {n} (v : Fin n → Nat) → fold _+_ zero v ≡ fold _+_ zero v
+law v _ = fold _+_ zero v
+
+test : ∀ {n} (x y : Fin n → Nat) → sum x ≡ sum %s
+test x y = law _
+|}
+          last
+      in
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      accepts ~bare:true ~options (source "x");
+      rejects ~bare:true ~options (source "y") "!=<";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        (source "x") "unsolved metavariable");
   it "should keep unmarked functions out of first-order inference" (fun () ->
       let options =
         "{-# OPTIONS --safe --no-require-unique-meta-solutions #-}\n"
