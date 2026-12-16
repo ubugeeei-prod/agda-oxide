@@ -1,0 +1,73 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,3 +1,5 @@
+ type field_observer = {
++  run_body : Term.t -> Term.operand list -> Term.term -> Term.value ->
++             Term.value or_null @@ portable;
+   run_field : Term.t -> Term.operand list -> Term.term -> Term.value ->
+               Term.value or_null @@ portable;
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -219,4 +219,13 @@
+           | Term.Var 0 -> argument
+           | Term.Var index -> Operands.read_cell st env (index - 1)
++          | Term.App (_, Term.App (_, Term.Var 0)) as body
++            when st.fields <> Null && st.scope.opening_at >= 0 ->
++              let ordinary () = engine.eval st ({ Term.operand_raw = argument } :: env) body in
++              (match Atomic.get Operands.field_handler with
++               | None -> ordinary ()
++               | Some h ->
++                   (match h.run_body st env body argument with
++                    | Null -> ordinary ()
++                    | This value -> value))
+           | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
+         in
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -310,13 +310,45 @@
+          failwith "field observation mismatch");
+   result
++
++let body_trials = Atomic.make 0
++let body_hits = Atomic.make 0
++let checked_bodies = Atomic.make 0
++let declined_bodies = Atomic.make 0
++let run_body (st:Term.t) env body point =
++  match st.fields with
++  | This (Fields t) when eligible_fields st ->
++      let n = if observe_fields then Atomic.fetch_and_add body_trials 1 else 0 in
++      let before =
++        if audit_fields && n mod 997 = 0 then Some { (snapshot st) with fields=This Plain }
++        else None in
++      let result=Field.resume_body t st ~env ~body ~point in
++      (match result with
++       | This _ when observe_fields -> Atomic.incr body_hits; add_field 6
++       | _ -> ());
++      (match before with
++       | None -> ()
++       | Some copy ->
++           (match result with
++            | Null -> Atomic.incr declined_bodies
++            | This actual ->
++                let expected=Eval.eval copy ({ Term.operand_raw = point } :: env) body in
++                if actual <> expected then failwith "path result mismatch";
++                Atomic.incr checked_bodies);
++           if copy.fuel <> st.fuel || copy.depth <> st.depth
++              || copy.depth_mark <> st.depth_mark || copy.watch <> st.watch
++              || copy.prefix_watch <> st.prefix_watch then
++             failwith "path observation mismatch");
++      result
++  | _ -> Null
+
+ let setup () =
+   (match Sys.getenv_opt "DROP" with
+    | Some ("on" | "count" | "audit") ->
+-       Atomic.set Eval.field_handler (Some {Eval.run_field})
++       Atomic.set Eval.field_handler (Some {Eval.run_field;run_body})
+    | _ -> ());
+   if observe_fields then at_exit (fun () ->
+       if audit_fields then Printf.eprintf "samples %d %d\n%!"
+         (Atomic.get checked_fields) (Atomic.get declined_fields);
++      Printf.eprintf "bodies %d %d %d %d\n%!" (Atomic.get body_trials) (Atomic.get body_hits) (Atomic.get checked_bodies) (Atomic.get declined_bodies);
+       Printf.eprintf "fields";
+       Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) field_stats;

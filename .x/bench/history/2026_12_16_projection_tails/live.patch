@@ -1,0 +1,60 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -219,13 +219,4 @@
+           | Term.Var 0 -> argument
+           | Term.Var index -> Operands.read_cell st env (index - 1)
+-          | Term.App (_, Term.App (_, Term.Var 0)) as body
+-            when st.fields <> Null && st.scope.opening_at >= 0 ->
+-              let ordinary () = engine.eval st ({ Term.operand_raw = argument } :: env) body in
+-              (match Atomic.get Operands.field_handler with
+-               | None -> ordinary ()
+-               | Some h ->
+-                   (match h.run_body st env body argument with
+-                    | Null -> ordinary ()
+-                    | This value -> value))
+           | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
+         in
+--- a/agda-oxide/semantics/core/eval/eval_interval.ml
++++ b/agda-oxide/semantics/core/eval/eval_interval.ml
+@@ -253,5 +253,16 @@
+ and path_body (engine : Operands.engine) st path point =
+   match path with
+-  | Term.VLam (_, closure) -> This (engine.instantiate st closure point)
++  | Term.VLam (_, closure) -> (
++      let ordinary () = This (engine.instantiate st closure point) in
++      match closure.body with
++      | Term.App (_, Term.App (_, Term.Var 0))
++        when st.fields <> Null && st.scope.opening_at >= 0 ->
++          (match Atomic.get Operands.field_handler with
++           | None -> ordinary ()
++           | Some h ->
++               (match h.run_body st closure.env closure.body point with
++                | Null -> ordinary ()
++                | This _ as result -> result))
++      | _ -> ordinary ())
+   | Term.VDef (head, _) when awaits_arguments st head ->
+       This (engine.apply st path point)
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -314,4 +314,5 @@
+
+ let run_body (st:Term.t) left right record field projection =
++  Term.enter st;
+   ignore (Eval.level_maximum st left right);
+   Term.tick st;
+@@ -325,5 +326,5 @@
+   Term.tick st;
+   let result = Eval.project st record field projection in
+-  st.depth <- st.depth - 1;
++  st.depth <- st.depth - 2;
+   This result
+
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -332,5 +332,5 @@
+             | Null -> Atomic.incr declined_bodies
+             | This actual ->
+-                let expected=Eval.eval copy ({ Term.operand_raw = point } :: env) body in
++                let expected=Eval.instantiate_body copy env body point in
+                 if actual <> expected then failwith "path result mismatch";
+                 Atomic.incr checked_bodies);

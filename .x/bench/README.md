@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Project a path before binding the point](history/2026_12_16_projection_tails/README.md) measures 7,155,586 early projections and 2.44% less allocation on a 600M Simulation prefix.
+
 [Cubical Mini dependent pairs](history/2026_12_16_sigma_properties/README.md) adds Sigma/Properties and its re-export.
 
 [Expose nested function carriers at written levels](history/2026_12_16_nested_quantifier_indices/README.md) compares 375 definitions with 0.071% fewer instructions and 16 KiB lower peak RSS.

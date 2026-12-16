@@ -1,0 +1,28 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -313,6 +313,25 @@
+   | _ -> Null
+
++let metrics = Iarray.init 72 (fun _ -> Atomic.make 0)
++let add i = Atomic.incr (Iarray.get metrics i)
++let () = at_exit (fun () ->
++  Printf.eprintf "levels";
++  Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) metrics;
++  Printf.eprintf "\n%!")
++let shape = function
++  | Term.VLevel (_, []) -> 0
++  | Term.VLevel (_, [(Term.VRigid (_,[]),_)]) -> 1
++  | Term.VLevel _ -> 2
++  | Term.VRigid (_,[]) -> 3
++  | Term.VDef _ -> 4
++  | Term.VFlex _ -> 5
++  | Term.VCall _ -> 6
++  | _ -> 7
+ let run_body (st:Term.t) left right record field projection =
++  add (8*shape left+shape right);
++  if left==right then add 64;
++  let fuel=st.fuel in
+   ignore (Eval.level_maximum st left right);
++  add (65+min 6 (fuel-st.fuel));
+   Term.tick st;
+   Term.enter st;

@@ -1,0 +1,129 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -6,6 +6,57 @@
+ (* Only group a whole parameter list. Every other position in the
+    chosen schedule must already be a pure drop. *)
+-type group = Separate | Adjacent of int | Repeated_maximum of int * int * int
++type witness =
++  | Empty_tail
++  | Soft of Term.operand list Weak.t
++  | Hard of Term.operand list
++type calls = { slot : int; mutable witness : witness }
++type group = Separate | Adjacent of calls | Repeated_maximum of int * int * int
+
++let mode = Sys.getenv_opt "TAIL"
++let weak = mode = Some "weak" || mode = Some "count"
++let strong = mode = Some "strong"
++let report = mode = Some "count"
++let counters = Iarray.init 6 (fun _ -> Atomic.make 0)
++let mark i = if report then Atomic.incr (Iarray.get counters i)
++let () = if report then at_exit (fun () ->
++  Printf.eprintf "witness";
++  Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) counters;
++  Printf.eprintf "\n%!")
++let certify calls env =
++  if calls.slot > 0 then
++    match env with
++    | [] -> ()
++    | _ :: tail ->
++        if weak then (
++          let cells = match calls.witness with
++          | Soft cells -> cells
++          | _ ->
++              mark 0;
++              let cells = Weak.create 1 in
++              calls.witness <- Soft cells;
++              cells
++          in
++          mark 1;
++          Weak.set cells 0 (Some tail))
++        else if strong then calls.witness <- Hard tail
++
++let recognized calls tail =
++  match calls.witness with
++  | Empty_tail -> false
++  | Soft cells -> (match Weak.get cells 0 with
++    | Some seen when seen == tail -> mark 2; true
++    | Some _ -> mark 3; false
++    | None -> mark 4; false)
++  | Hard seen -> seen == tail
++
++let[@inline] capture st env slot =
++  if slot = 0 then true
++  else
++    let cell = Term.lookup env (slot-1) in
++    match Eval.peek_operand cell with
++    | This _ -> true
++    | Null -> ignore (Eval.force_operand st cell); false
++
++
+ let group a b c d =
+   match (a.action, b.action, c.action, d.action) with
+@@ -15,5 +66,5 @@
+       Replay (Term.App (Term.Var j, Term.Var y)) )
+     when i = j + 1 && x = y ->
+-      Adjacent j
++      Adjacent { slot = j; witness = Empty_tail }
+   | ( Replay (Term.App (Term.App (Term.Def m, Term.Var i), Term.Var j)),
+       Replay (Term.App (Term.App (Term.Def n, Term.Var k), Term.Var l)),
+@@ -180,6 +231,6 @@
+       | _ -> false)
+   | Repeated_maximum _ -> false
+-  | Adjacent slot -> (
+-      match Eval.drop_variables env slot with
++  | Adjacent calls -> (
++      match Eval.drop_variables env calls.slot with
+       | right :: left :: _ -> (
+           match (Eval.peek_operand right, Eval.peek_operand left) with
+@@ -189,7 +240,8 @@
+               Term.enter st;
+               Term.enter st;
+-              if i > 0 then ignore (Eval.read_cell st xs (i - 1));
+-              if j > 0 then ignore (Eval.read_cell st ys (j - 1));
++              let right = capture st xs i in
++              let left = capture st ys j in
+               st.depth <- st.depth - 2;
++              if right && left then certify calls env;
+               true
+           | _ -> false)
+@@ -199,6 +251,10 @@
+    Every skipped body is a pure, zero-step construction. A replay or the
+    final field entry reaches the same depth check before any later work. *)
+-let run plan (st : Term.t) env record field projection =
+-  if not (together st env plan.group) then (
++let run plan (st : Term.t) env record field projection reuse =
++  if reuse then (
++    Term.enter st;
++    Term.enter st;
++    st.depth <- st.depth - 2)
++  else if not (together st env plan.group) then (
+     execute st env plan.d;
+     execute st env plan.c;
+@@ -228,13 +284,22 @@
+     | _ -> Term.Ordinary_call
+
++type validation = Invalid | Live | Reuse
++
++let[@inline] validate plan env =
++  match plan.group, env with
++  | Adjacent calls, op :: tail when recognized calls tail ->
++      if Eval.peek_operand op <> Null then Reuse else Invalid
++  | _ -> if ready plan.width env then Live else Invalid
++
+ let hit t (st : Term.t) env record key plan field projection =
+-  if
+-    matches st plan.a && matches st plan.b && matches st plan.c
+-    && matches st plan.d && ready plan.width env
+-  then (
++  let action =
++    if matches st plan.a && matches st plan.b && matches st plan.c
++       && matches st plan.d then validate plan env else Invalid
++  in
++  if action <> Invalid then (
+     if key <> t.recent then (
+       t.previous <- t.recent;
+       t.recent <- key);
+-    #(This (run plan st env record field projection), Hit))
++    #(This (run plan st env record field projection (action = Reuse)), Hit))
+   else (
+     t.entries.(key) <- Seen plan.source;

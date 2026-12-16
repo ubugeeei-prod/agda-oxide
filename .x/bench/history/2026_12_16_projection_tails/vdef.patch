@@ -1,0 +1,143 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,5 @@
++let body_frame = Atomic.make (None : (Term.term * Term.operand list) option)
++let record_frame = Atomic.make (None : (Term.term * Term.term * Term.operand list) option)
++
+ type field_observer = {
+   run_field : Term.t -> Term.operand list -> Term.term -> Term.value ->
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -150,4 +150,8 @@
+           match fn with
+           | Term.App _ | Term.Def _ ->
++              (match fn with
++              | Term.App (_,Term.App (_,Term.Var 0)) when st.scope.opening_at >= 0 ->
++                  Atomic.set Operands.record_frame (Some (fn,operand,env))
++              | _ -> ());
+               Application.eval_application engine st env fn argument []
+           | _ -> Application.apply engine st (eval st env fn) argument))
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -219,5 +219,11 @@
+           | Term.Var 0 -> argument
+           | Term.Var index -> Operands.read_cell st env (index - 1)
+-          | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
++          | body ->
++              let cells = { Term.operand_raw = argument } :: env in
++              if st.scope.opening_at < 0 then engine.eval st cells body else (
++                let saved = Atomic.exchange Operands.body_frame (Some (body,cells)) in
++                let result = engine.eval st cells body in
++                Atomic.set Operands.body_frame saved;
++                result)
+         in
+         #(value, rest)
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -228,4 +228,100 @@
+     | _ -> Term.Ordinary_call
+
++let shape_counts = Iarray.init 27 (fun _ -> Atomic.make 0)
++let add i = Atomic.fetch_and_add (Iarray.get shape_counts i) 1
++let () = at_exit (fun () ->
++  Printf.eprintf "cases";
++  Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) shape_counts;
++  Printf.eprintf "\n%!")
++let rec shape (st:Term.t) n t =
++  let pp = shape st (n-1) in
++  if n <= 0 then "_" else
++  match t with
++  | Term.Var i -> "v"^string_of_int i
++  | Term.Def id -> st.globals.(id).name
++  | Term.Con id -> "c"^string_of_int id
++  | Term.Meta i -> "m"^string_of_int i
++  | Term.App (f,x) -> pp f ^ "(" ^ pp x ^ ")"
++  | Term.Proj (r,i,_) -> pp r ^ "." ^ string_of_int i
++  | Term.Lam (_,b) -> "L" ^ pp b
++  | Term.Pi (_,a,b) -> "P(" ^ pp a ^ ") " ^ pp b
++  | _ -> "?"
++
++let inspect plan (st:Term.t) env record =
++  match plan.group with
++  | Adjacent _ ->
++    let t = add 0 in
++    (match Atomic.get Eval.record_frame with
++    | Some (head,arg,e) when head == plan.source && e == env ->
++        ignore (add 1);
++        (match arg with
++        | Term.App (Term.App (Term.App (Term.App (Term.App (Term.App (Term.Def _,_),_),_),_), Term.Var path), Term.Var 0) ->
++            ignore (add 12);
++            (match Eval.peek_operand (Term.lookup env path) with
++            | This (Term.VLam (_,c)) ->
++                ignore (add 13);
++                (match c.body with
++                 | Term.Var i -> ignore (add 14);
++                   if i>0 && i<=32 then ignore (add 15)
++                 | Term.App _ -> ignore (add 16)
++                 | Term.Proj _ -> ignore (add 17)
++                 | _ -> ignore (add 18));
++                if t<10 || t mod 100000=0 then Printf.eprintf "path %d %s\n%!" t (shape st 9 c.body)
++            | This (Term.VFlex _) -> ignore (add 19)
++            | This (Term.VDef (id,spine)) ->
++                ignore (add 20);
++                let n = List.length spine in
++                let rec tree i = function
++                  | Term.Bind u when i<32 -> tree (i+1) u
++                  | Term.Body b ->
++                      (match b with
++                      | Term.Var k when i=n+1 && k>0 && k<i ->
++                          ignore (add 24);
++                          (match List.nth spine (k-1) with
++                          | Term.EApp x when Eval.peek_operand x == This record -> ignore(add 25)
++                          | _ -> ())
++                      | _ -> ());
++                      string_of_int i ^ "->" ^ shape st 7 b
++                  | _ -> string_of_int i ^ "->other"
++                in
++                let body = match st.globals.(id).definition with
++                  | Term.Function {tree=Some code;builtin=None;_} -> tree 0 code
++                  | _ -> "other" in
++                (match Eval.peek_operand (Term.lookup env 7), Eval.peek_operand (Term.lookup env 6) with
++                | This a,This b when Rigid_level.holds a b -> ignore (add 26)
++                | _ -> ());
++                if t < 6 || t mod 100000=0 then Printf.eprintf "global %d %s %d %s\n%!" t st.globals.(id).name n body
++            | _ -> ignore (add 21));
++            (match Eval.peek_operand (Term.lookup env 0) with
++             | This (Term.VRigid (_,[])) -> ignore(add 22)
++             | _ -> ());
++            (match Eval.peek_operand (Term.lookup env path),Eval.peek_operand (Term.lookup env 0) with
++             | This (Term.VLam (_,{body=Term.Var i;_})),This (Term.VRigid (_,[])) when i>0 && i<=32 -> ignore(add 23)
++             | _ -> ())
++        | _ -> ());
++
++        let r = match arg with
++        | Term.Var i -> ignore (add 2); i
++        | Term.App (Term.Var _,Term.Var 0) -> ignore (add 3); -1
++        | Term.App _ -> ignore (add 4); -1
++        | Term.Proj _ -> ignore (add 5); -1
++        | _ -> ignore (add 6); -1
++        in
++        if r>0 then ignore (add 7);
++        if t < 9 || t mod 100000 = 0 then Printf.eprintf "record %d %s\n%!" t (shape st 12 arg)
++    | _ -> ());
++    (match Atomic.get Eval.body_frame with
++    | Some (term,env') when env' == env ->
++        ignore (add 8);
++        (match term with Term.App (h,_) when h == plan.source -> ignore (add 9) | _ -> ());
++        if t<9 || t mod 100000 = 0 then Printf.eprintf "body %d %s\n%!" t (shape st 11 term)
++    | _ -> ());
++    (match record with Term.VCon (_,fields) ->
++        ignore (add 10);
++        if List.length fields=2 then ignore (add 11)
++    | _ -> ());
++    if t=20 || t=60000 then Printf.eprintf "trace %s\n%!" (Printexc.raw_backtrace_to_string (Printexc.get_callstack 16))
++  | _ -> ()
++
+ let hit t (st : Term.t) env record key plan field projection =
+   if
+@@ -233,4 +329,5 @@
+     && matches st plan.d && ready plan.width env
+   then (
++    inspect plan st env record;
+     if key <> t.recent then (
+       t.previous <- t.recent;

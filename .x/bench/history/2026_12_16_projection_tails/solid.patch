@@ -1,0 +1,23 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -313,6 +313,8 @@
+   | _ -> Null
+
+-let run_body (st:Term.t) left right record field projection =
+-  ignore (Eval.level_maximum st left right);
++let run_body (st:Term.t) left right il ir record field projection =
++  if left != right then (
++    Term.tick st;
++    if il = ir then Term.tick st);
+   Term.tick st;
+   Term.enter st;
+@@ -337,7 +339,7 @@
+        let at i = Eval.peek_operand (Term.lookup env (i-1)) in
+        (match selector st fn,at i,at j with
+-       | This record,This left,This right ->
++       | This record,This (Term.VRigid (il,[]) as left),This (Term.VRigid (ir,[]) as right) ->
+            if key <> t.recent then (t.previous <- t.recent; t.recent <- key);
+-           run_body st left right record p.field p.projection
++           run_body st left right il ir record p.field p.projection
+        | _ -> Null)
+      | _ -> Null)

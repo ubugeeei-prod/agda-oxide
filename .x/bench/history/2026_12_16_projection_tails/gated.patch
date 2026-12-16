@@ -1,0 +1,29 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -219,14 +219,17 @@
+           | Term.Var 0 -> argument
+           | Term.Var index -> Operands.read_cell st env (index - 1)
+-          | Term.App (_, Term.App (_, Term.Var 0)) as body
+-            when st.fields <> Null && st.scope.opening_at >= 0 ->
++          | body ->
+               let ordinary () = engine.eval st ({ Term.operand_raw = argument } :: env) body in
+-              (match Atomic.get Operands.field_handler with
+-               | None -> ordinary ()
+-               | Some h ->
+-                   (match h.run_body st env body argument with
+-                    | Null -> ordinary ()
+-                    | This value -> value))
+-          | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
++              if st.fields == Null then ordinary () else
++              match body with
++              | Term.App (_, Term.App (Term.App (_, Term.Var 1), Term.Var 0))
++                when st.scope.opening_at >= 0 ->
++                  (match Atomic.get Operands.field_handler with
++                   | None -> ordinary ()
++                   | Some h ->
++                       (match h.run_body st env body argument with
++                        | Null -> ordinary ()
++                        | This value -> value))
++              | _ -> ordinary ()
+         in
+         #(value, rest)

@@ -1,0 +1,101 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -25,4 +25,5 @@
+
+ type plan = {
++  mutable saved : (Term.operand list * Term.value) or_null;
+   id : int;
+   group : group;
+@@ -100,5 +101,5 @@
+   let d = prepare_input st last nd in
+   let width = max (max na nb) (max nc nd) in
+-  { id; source; a; b; c; d; width; group = group a b c d }
++  { saved = Null; id; source; a; b; c; d; width; group = group a b c d }
+
+ (* Captures may differ. All reads are inside the checked prefix. *)
+@@ -228,4 +229,79 @@
+     | _ -> Term.Ordinary_call
+
++module Meter = struct
++  let hist = Iarray.init (3 * 112) (fun _ -> Atomic.make 0)
++  let () = at_exit (fun () ->
++    Printf.eprintf "tails";
++    Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) hist;
++    Printf.eprintf "\n%!")
++
++  let note plan env record =
++    let offset = match plan.group with
++    | Separate -> 0 | Adjacent _ -> 112 | Repeated_maximum _ -> 224 in
++    let add i n = ignore (Atomic.fetch_and_add (Iarray.get hist (offset+i)) n) in
++    let inc i = add i 1 in
++    inc 0;
++    add 1 plan.width;
++    let peek e i = Eval.peek_operand (Term.lookup e i) in
++    let rec shared n x y =
++      if n = 0 || x == y then n
++      else shared (n - 1) (List.tl x) (List.tl y)
++    in
++    (match plan.saved with
++    | Null -> ()
++    | This (old, prior) ->
++      inc 2;
++      let tail = shared plan.width old env in
++      let cut = plan.width - tail in
++      if record == prior then inc 3;
++      inc (8 + min cut 32);
++      if tail > 0 then (
++        inc 4;
++        add 5 tail;
++        let rec inspect i a b =
++          if i < cut then (
++            let x = Eval.peek_operand (List.hd a) in
++            let y = Eval.peek_operand (List.hd b) in
++            if x == y then inc 6;
++            (match x with
++            | This (Term.VRigid (_,[])) -> inc 41
++            | This (Term.VLam _) -> inc 42
++            | This (Term.VCon _) -> inc 43
++            | This (Term.VCall _) -> inc 44
++            | _ -> inc 45);
++            inspect (i+1) (List.tl a) (List.tl b))
++        in
++        add 7 cut;
++        inspect 0 env old;
++        (match plan.group with
++        | Adjacent slot ->
++            if cut <= slot then (
++              inc 46;
++              let count k = match peek env k with
++              | This (Term.VLam (_, {body = Term.Var i; _})) ->
++                  inc (50 + min 32 (max 0 i)); add 47 i
++              | _ -> inc 48
++              in
++              count slot; count (slot+1))
++        | Repeated_maximum (_,i,j) ->
++            if cut <= min i j then inc 46
++        | Separate ->
++            let inside p = match p.action with
++            | Drop -> true
++            | Replay (Term.App (Term.Var i,Term.Var j))
++            | Replay (Term.App (Term.App (Term.Def _,Term.Var i),Term.Var j)) -> min i j >= cut
++            | Replay (Term.App (Term.Def _,Term.Var i))
++            | Replay (Term.Proj (Term.Var i,_,_)) -> i >= cut
++            | _ -> false
++            in
++            if inside plan.a && inside plan.b && inside plan.c && inside plan.d then inc 46);
++        inc (83 + min 12 plan.width);
++        inc (96 + min 12 (match record with
++          | Term.VRigid _ -> 0 | Term.VCon _ -> 1 | Term.VCall _ -> 2
++          | Term.VFlex _ -> 3 | Term.VDef _ -> 4 | Term.VField_transport _ -> 5
++          | Term.VBlocked _ -> 6 | _ -> 7))));
++    plan.saved <- This (env,record)
++end
++
+ let hit t (st : Term.t) env record key plan field projection =
+   if
+@@ -233,4 +309,5 @@
+     && matches st plan.d && ready plan.width env
+   then (
++    Meter.note plan env record;
+     if key <> t.recent then (
+       t.previous <- t.recent;

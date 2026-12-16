@@ -1,0 +1,16 @@
+run,group,hits,ready_slots,prior,same_record,shared_tail,shared_slots,same_prefix_cells,rebuilt_prefix_cells,one_new_cell,bare_rigid_prefix,inputs_inside_tail,capture_distance,missing_variable_body
+m100,separate,555026,3049189,553290,49108,0,0,0,0,0,0,0,0,0
+m100,adjacent,966250,7730000,963517,962825,962847,6739929,0,962847,962847,962835,962847,15405310,22
+m100,repeated_maximum,162790,813950,162576,106863,0,0,0,0,0,0,0,0,0
+mhex,separate,4821,25970,4817,11,10,80,10,10,10,0,10,0,0
+mhex,adjacent,0,0,0,0,0,0,0,0,0,0,0,0,0
+mhex,repeated_maximum,1376,6880,1188,595,0,0,0,0,0,0,0,0,0
+msn,separate,4371,24586,3824,16,15,120,15,15,15,0,15,0,0
+msn,adjacent,0,0,0,0,0,0,0,0,0,0,0,0,0
+msn,repeated_maximum,2021,10105,1750,880,0,0,0,0,0,0,0,0,0
+mnat,separate,0,0,0,0,0,0,0,0,0,0,0,0,0
+mnat,adjacent,0,0,0,0,0,0,0,0,0,0,0,0,0
+mnat,repeated_maximum,0,0,0,0,0,0,0,0,0,0,0,0,0
+m600,separate,3694744,20297632,3686124,325127,26,88,8,26,26,0,26,0,0
+m600,adjacent,7253024,58024192,7234476,7228669,7228723,50601061,0,7228723,7228723,7228699,7228723,115658974,54
+m600,repeated_maximum,1080235,5401175,1079381,710808,0,0,0,0,0,0,0,0,0
