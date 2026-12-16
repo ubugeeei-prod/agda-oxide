@@ -1,0 +1,303 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -214,4 +214,5 @@
+       #(true, moved)
+   | Null ->
++      let outer=st.depth_mark in
+       let peak_depth =
+         if Atomic.get profile_depth then (
+@@ -241,10 +242,10 @@
+             | _ -> observe ()
+           in
+-          st.depth_mark <- st.max_depth;
++          st.depth_mark <- max outer st.depth_mark;
+           st.watch <- Term.Idle;
+           if ok then increment installed;
+           line
+         with exn ->
+-          st.depth_mark <- st.max_depth;
++          st.depth_mark <- max outer st.depth_mark;
+           st.watch <- Term.Idle;
+           raise exn
+--- a/agda-oxide/jit/eval/dune
++++ b/agda-oxide/jit/eval/dune
+@@ -16,4 +16,5 @@
+   projected_family
+   path_calls
++  path_sources
+   score
+   schedule
+--- a/agda-oxide/jit/eval/eval_jit.ml
++++ b/agda-oxide/jit/eval/eval_jit.ml
+@@ -10,4 +10,5 @@
+ module Projected_family = Projected_family
+ module Path_calls = Path_calls
++module Path_sources = Path_sources
+ module Rigid_level = Rigid_level
+ module Rigid_maximum = Rigid_maximum
+--- a/agda-oxide/jit/eval/eval_jit.mli
++++ b/agda-oxide/jit/eval/eval_jit.mli
+@@ -12,4 +12,5 @@
+ module Projected_family = Projected_family
+ module Path_calls = Path_calls
++module Path_sources = Path_sources
+ module Rigid_level = Rigid_level
+ module Rigid_maximum = Rigid_maximum
+--- /dev/null
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -0,0 +1,74 @@
++type entry = {
++  site:Term.term;
++  inputs:Term.operand list;
++  result:Term.value;
++  cost:int;
++  rise:int;
++  epoch:int;
++  solved:int;
++  metas:int;
++  mark:int;
++  retain:bool;
++  owner:Term.t;
++}
++type t = { slots:entry or_null array;mutable a:int; mutable b:int }
++let capacity=int_of_string (Option.value ~default:"4" (Sys.getenv_opt "ENTRIES"))
++let fixed=Sys.getenv_opt "PRICE"=Some "lookup"
++let create () = {slots=Array.make (capacity*2) Null;a=0;b=0}
++let eligible (st:Term.t) =
++  Eval.can_reuse_opening st && st.call_inference=Term.Unique &&
++  st.demand_depth=0 && st.scope.bounds_at=st.solved &&
++  match st.evaluation with Term.Families {mode=Term.Native;_} -> true | _ -> false
++let atom a b = a==b || match a,b with
++  | Term.VRigid(i,[]),Term.VRigid(j,[]) -> i=j
++  | _ -> false
++let rec same n l r =
++  l==r || match l,r with
++    | x::xs,y::ys when n>0 -> (match Eval.peek_operand x, Eval.peek_operand y with
++        | This a,This b ->atom a b && same (n-1) xs ys | _->false)
++    | _ ->false
++let rec ready n = function
++  | [] ->true
++  | x::xs -> n>0 && Eval.peek_operand x<>Null && ready (n-1) xs
++let rec live i a b c d l r =
++  l==r || (i>a && i>b && i>c && i>d) || match l,r with
++    | x::xs,y::ys when i<32 ->
++        ((i<>a && i<>b && i<>c && i<>d) ||
++          match Eval.peek_operand x,Eval.peek_operand y with
++          | This u,This v -> atom u v | _ ->false)
++        && live (i+1) a b c d xs ys
++    | _ ->false
++let fits path env e =
++  match path,e.site with
++  | Term.App(Term.Proj(Term.App(Term.App(Term.Proj(Term.Var a,i,p),Term.Var b),Term.Var c),j,q),Term.Var d),
++    Term.App(Term.Proj(Term.App(Term.App(Term.Proj(Term.Var w,k,r),Term.Var x),Term.Var y),l,s),Term.Var z)
++    -> a=w && b=x && c=y && d=z && i=k && j=l && p=r && q=s && live 0 a b c d env e.inputs
++  | _ -> path==e.site && same 32 env e.inputs
++let fetch t (st:Term.t) path env (measure @ local) =
++  let base=match path with Term.App (Term.Proj _,_)->0 | _->capacity in
++  let rec lookup slot =
++    if slot=base+capacity then Null else match t.slots.(slot) with
++    | This e when e.owner==st && e.epoch=st.retractions && e.solved=st.solved
++      && e.metas=st.meta_count && e.retain=st.retain_calls && e.mark=st.signature_mark
++      && e.cost<=st.fuel && e.rise<=st.max_depth-st.depth && fits path env e -> This e
++    | _ ->lookup (slot+1) in
++  let start=st.fuel and depth=st.depth and epoch=st.retractions and solved=st.solved
++  and metas=st.meta_count and mark=st.signature_mark and retain=st.retain_calls and lines=st.scope.line_count in
++  let allowed=eligible st in
++  match (if allowed then lookup base else Null) with
++  | This e ->
++     let peak=depth+e.rise in
++     Term.charge st (if fixed then 1 else e.cost);
++     if peak>st.scope.depth_bound then st.scope.depth_bound<-peak lor 255;
++     #(e.result,peak)
++  | Null ->
++    let #(result,peak)=measure () in
++    let cost=start-st.fuel in
++    if cost>=256 && allowed && peak>=depth && peak<=st.max_depth &&
++        st.depth=depth && epoch=st.retractions && solved=st.solved && metas=st.meta_count &&
++        mark=st.signature_mark && retain=st.retain_calls && lines=st.scope.line_count &&
++        eligible st && ready 32 env then (
++      let index=if base=0 then (let i=t.a in t.a<-(i+1) mod capacity;i)
++        else (let i=t.b in t.b<-(i+1) mod capacity; i) in
++      t.slots.(base+index)<-This {site=path;inputs=env;result;cost;rise=peak-depth;epoch;solved;metas;mark;retain;owner=st});
++    #(result,-1)
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -9,4 +9,64 @@
+ module Rewriting = Eval_rewriting
+
++module Sources = struct
++  let count = Sys.getenv_opt "FLOW"=Some "count"
++  let audit = Sys.getenv_opt "ORACLE"=Some "on"
++  let size = 30
++  let stats=Iarray.init size (fun _->Atomic.make 0)
++  let add k v=if count then ignore(Atomic.fetch_and_add (Iarray.get stats k) v)
++  let ()=if count then at_exit (fun ()->
++    Printf.eprintf "source15";
++    Iarray.iter (fun n->Printf.eprintf " %d" (Atomic.get n)) stats;
++    Printf.eprintf "\n")
++  let read (engine:Operands.engine) (st:Term.t) env path =
++    match st.leaf with
++    | This (Operands.Hook h) when h.site==This path ->
++      h.site<-Null;
++      let group=match path with Term.App (Term.Proj _,_)->0|_->12 in
++      let plus i n=add (group+i) n in
++      let before=st.fuel in
++      if count then plus 0 1;
++      let measure () =
++        let mark=st.depth_mark and start=st.effects in
++        h.soft<-0;
++        st.depth_mark<-st.depth;
++        let v=try engine.eval st env path with e -> st.depth_mark<-max mark st.depth_mark;raise e in
++        let peak=st.depth_mark in
++        st.depth_mark<-max mark peak;
++        let safe=start<>max_int && st.effects<max_int && h.soft=st.effects-start &&
++          st.watch=Term.Idle && st.prefix_watch<>Term.Watching in
++        if count then (plus 1 1;plus 2 (before-st.fuel);plus 3 (st.effects-start);
++                       plus 4 h.soft; if safe then plus 5 1);
++        #(v,if safe then peak else -1)
++      in
++      let #(value,peak)=h.fetch st path env measure in
++      if peak>=0 then (
++        if count then (plus 6 1;plus 7 (before-st.fuel));
++        if audit then (
++          let scope=st.scope in
++          let bounds=Option.map (fun (a,b)->Array.copy a,Array.copy b) scope.bounds in
++          let copy={st with
++            Term.fuel=before;leaf=Null;trace=Null;program=Null;fields=Null;history=Null;
++            depth_mark=st.depth;evaluation=Term.fresh_evaluation_cache st.evaluation;
++            scope={scope with bounds;lines=Array.copy scope.lines;call_reads=Array.copy scope.call_reads;
++                       retained=Array.copy scope.retained;captures=Array.copy scope.captures;
++                       nonvariant=Array.copy scope.nonvariant}} in
++          let original=engine.eval copy env path in
++          if Stdlib.compare original value<>0 ||
++            copy.solved<>st.solved || copy.retractions<>st.retractions ||
++            copy.meta_count<>st.meta_count || copy.instanced!=st.instanced ||
++            copy.postponed!=st.postponed || copy.depth<>st.depth ||
++            copy.demand_depth<>st.demand_depth || copy.scope.line_count<>st.scope.line_count ||
++            copy.scope.flexible_scrutinee!=st.scope.flexible_scrutinee ||
++            copy.watch<>st.watch || copy.prefix_watch<>st.prefix_watch
++          then failwith (Printf.sprintf "source diverged: %d %d" group before);
++          plus 8 1;plus 9 (before-copy.fuel);
++          if copy.fuel<>st.fuel then plus 10 1;
++          if peak<>copy.depth_mark then plus 11 1);
++        st.depth_mark<-max st.depth_mark peak);
++      value
++    | _ ->engine.eval st env path
++end
++
+ let observing_bound (st : Term.t) =
+   st.prefix_watch = Term.Watching
+@@ -177,5 +237,5 @@
+   | Some _ -> apply_all engine st (engine.eval st env right) rest
+   | None -> (
+-      let original = engine.eval st env path in
++      let original = if st.leaf==Null then engine.eval st env path else Sources.read engine st env path in
+       let path = force engine st original in
+       match Interval.path_body engine st path point with
+@@ -420,4 +480,5 @@
+ and force_solution (engine : Operands.engine) st original meta cell solution
+     spine =
++  if st.Term.leaf<>Null then Operands.veto st;
+   let arity = identity_arity spine in
+   if arity < 0 || not (reusable_instance st) then
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -190,14 +190,5 @@
+
+ module Leaf = struct
+-  type Term.trace += Hook of {
+-      considers : int -> bool;
+-      projects : int -> bool;
+-      project : Term.t -> projection:int -> field:int -> record:Term.value ->
+-        observe:(unit -> #(Term.value * int)) @ local ->
+-        #(Term.value or_null * int);
+-      invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
+-        observe:(unit -> #(Term.value * int)) @ local ->
+-        #(Term.value or_null * int)
+-    }
++  type Term.trace += Hook = Operands.Hook
+   let observe = Sys.getenv_opt "FLOW" = Some "count"
+   let counters=Iarray.init 11 (fun _ -> Atomic.make 0)
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -259,4 +259,5 @@
+ and open_record_line (engine : Operands.engine) st family =
+   Eval_operands.taint st;
++  if st.leaf<>Null then Eval_operands.soft st;
+   let open_line () =
+     let size = Limits.transport_bound engine st family in
+@@ -269,5 +270,5 @@
+   if Limits.can_reuse_opening st then
+     let #(found, size, line) = lookup_record_line st family in
+-    if found then #(size, line) else open_line ()
++    if found then (if st.leaf<>Null then Eval_operands.veto st; #(size, line)) else open_line ()
+   else open_line ()
+
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -191,4 +191,5 @@
+ and variable_bound (engine : Operands.engine) st live value =
+   Operands.taint st;
++  if st.leaf<>Null then Operands.soft st;
+   if
+     live
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,27 @@
++type Term.trace += Hook of {
++      mutable site : Term.term or_null;
++      mutable soft : int;
++      fetch : Term.t -> Term.term -> Term.operand list ->
++        (unit -> #(Term.value * int)) @ local -> #(Term.value * int);
++      considers : int -> bool;
++      projects : int -> bool;
++      project : Term.t -> projection:int -> field:int -> record:Term.value ->
++        observe:(unit -> #(Term.value * int)) @ local ->
++        #(Term.value or_null * int);
++      invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
++        observe:(unit -> #(Term.value * int)) @ local ->
++        #(Term.value or_null * int)
++    }
++
++let soft st =
++  match st.Term.leaf with
++  | This (Hook h) -> if h.soft>=0 then h.soft<-h.soft+1
++  | _ -> ()
++
++let veto st =
++  match st.Term.leaf with
++  | This (Hook h) -> h.soft<- -1
++  | _ -> ()
++
+ type field_observer = {
+   run_body : Term.t -> Term.closure -> Term.value ->
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -84,6 +84,7 @@
+                 (match Atomic.get Eval_operands.workload with
+                 | Some hook -> Eval_operands.taint_prefix st;
++                    if st.leaf<>Null then Eval_operands.soft st;
+                     let #(found, size, line) = Eval_fields.lookup_record_line st family in
+-                    if found then #(false,size,line) else
++                    if found then (if st.leaf<>Null then Eval_operands.veto st; #(false,size,line)) else
+                     let size = Limits.transport_bound engine st family in
+                     let #(moved, line) = hook.open_zero st id names size family base in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -724,5 +724,5 @@
+ let open_right (mode @ local) (st:Term.t) (right:Term.closure) fresh =
+   match mode,right.body with
+-  | Inspect p,Term.App (Term.Var k, Term.App (Term.App(_,Term.App _), Term.Var 0))
++  | Inspect p,Term.App (Term.Var k, Term.App (Term.App(_,(Term.App _ as site)), Term.Var 0))
+     when k > 0 && st.leaf = Null && Eval.Clauses.Leaf.eligible st
+       && st.call_inference=Term.Unique && st.operand_capture=None
+@@ -733,7 +733,8 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {site=Null;soft=0;fetch=Eval_jit.Path_sources.fetch (Eval_jit.Path_sources.create ());invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
++      (match hook with Eval.Operands.Hook h -> h.site<-This site | _ -> ());
+       st.leaf<-This hook;
+       st.effects<-0;

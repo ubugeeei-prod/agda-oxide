@@ -1,0 +1,135 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -9,4 +9,26 @@
+ module Rewriting = Eval_rewriting
+
++let observing_bound (st : Term.t) =
++  st.prefix_watch = Term.Watching
++  && st.scope.bounds_at >= 0
++  && st.scope.bounds_at < st.solved
++
++(* Force may inspect a solved meta inside a bound. Admit plain projections
++   of ready operands. Veto arbitrary code and resumption of blocked calls. *)
++let projection solution spine =
++  let rec arity n = function
++    | [] -> n
++    | Term.EApp op :: rest when n < 32 && Operands.peek_operand op <> Null ->
++        arity (n + 1) rest
++    | _ -> -1
++  in
++  match (solution, arity 0 spine) with
++  | _, 0 -> true
++  | Term.VLam (_, c), n when n > 0 -> (
++      match Operands.applied_leaf c.body (n - 1) with
++      | This (Term.Var i) -> i >= 0 && i < n
++      | _ -> false)
++  | _ -> false
++
+ (* The number of arguments when a spine applies exactly the variables
+    [0 .. n - 1] in order, as a metavariable sees its own context. Any
+@@ -114,6 +136,7 @@
+   match head with
+   | Term.App (prefix, path) when st.Term.faces.path >= 0 -> (
+-      match Term.spine4 prefix with
+-      | Term.Applied4 (Term.Def id, level, family, left, right)
++      match prefix with
++      | Term.App
++          (Term.App (Term.App (Term.App (Term.Def id, level), family), left), right)
+         when st.operand_capture = None
+              && (not (Operands.rewriting_active st))
+@@ -122,4 +145,18 @@
+         ->
+           eval_path engine st env id level family left right path first rest
++      | Term.App (Term.App (Term.App (Term.Def id, _), _), _)
++        when rest = [] && st.scope.opening_at >= 0 -> (
++          match path with
++          | Term.App (_, Term.Var 0) -> (
++              match st.globals.(id).call_plan with
++              | Term.Field_call { remaining_binders = 4; _ } -> (
++                  match Atomic.get Operands.field_handler with
++                  | None -> ordinary ()
++                  | Some h -> (
++                      match h.run_field st env head first with
++                      | This result -> result
++                      | Null -> ordinary ()))
++              | _ -> ordinary ())
++          | _ -> ordinary ())
+       | _ -> ordinary ())
+   | _ -> ordinary ()
+@@ -459,4 +496,5 @@
+   match value with
+   | Term.VField_transport (id, spine) ->
++      if observing_bound st then Operands.taint_prefix st;
+       force engine st (force_field_transport engine st id spine)
+   | Term.VCall (_, _, result) -> force engine st result
+@@ -497,5 +535,8 @@
+       let cell = st.metas.(meta) in
+       match cell.Term.solution with
+-      | Some solution -> force_solution engine st value meta cell solution spine
++      | Some solution ->
++          if observing_bound st && not (projection solution spine) then
++            Operands.taint_prefix st;
++          force_solution engine st value meta cell solution spine
+       | None -> value)
+   | Term.VBlocked (id, spine, blocker) ->
+@@ -505,4 +546,5 @@
+         if st.metas.(blocker).Term.solution = None then value
+         else (
++          if observing_bound st then Operands.taint_prefix st;
+           Term.tick st;
+           force engine st (reapply engine st id spine))
+@@ -510,4 +552,5 @@
+         match st.globals.(Term.undefined_function blocker).Term.definition with
+         | Term.Function { Term.tree = Some _; _ } ->
++            if observing_bound st then Operands.taint_prefix st;
+             Term.tick st;
+             force engine st (reapply engine st id spine)
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -193,4 +193,9 @@
+     {
+       evaluation = evaluation_cache eval_mode;
++      trace = Null;
++      history = Null; program = Null; fields = Null; leaf = Null; effects = 0;
++      watch = Idle;
++      prefix_watch = Idle;
++      depth_mark = max_depth;
+       scope = evaluation_scope ();
+       globals = [||];
+@@ -305,4 +310,9 @@
+   {
+     evaluation = fresh_evaluation_cache st.evaluation;
++    trace = Null;
++    history = Null; program = Null; fields = Null; leaf = Null; effects = 0;
++    watch = Idle;
++    prefix_watch = Idle;
++    depth_mark = st.max_depth;
+     scope;
+     globals;
+@@ -453,5 +463,8 @@
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+@@ -459,9 +472,15 @@
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
++      (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+
+ let enter st =
+-  if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++  (* Use the ordinary ceiling outside observation. While watching, visit
++     the slow path only once for each new peak. The hard limit still wins. *)
++  if st.depth >= st.depth_mark then (
++    if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++    st.depth_mark <- st.depth + 1);
+   st.depth <- st.depth + 1;
+   (* Entering a new block bounds the next 255 frames. Ordinary calls

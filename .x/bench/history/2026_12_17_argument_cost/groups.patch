@@ -1,0 +1,16 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -10,4 +10,5 @@
+
+ module Sources = struct
++  let only = Sys.getenv_opt "ONLY15"
+   let count = Sys.getenv_opt "FLOW"=Some "count"
+   let audit = Sys.getenv_opt "ORACLE"=Some "on"
+@@ -24,4 +25,7 @@
+       h.site<-Null;
+       let group=match path with Term.App (Term.Proj _,_)->0|_->12 in
++      if (group=0 && only=Some "application") || (group=12 && only=Some "projection") then
++        engine.eval st env path
++      else
+       let plus i n=add (group+i) n in
+       let before=st.fuel in

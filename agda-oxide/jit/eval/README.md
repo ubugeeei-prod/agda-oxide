@@ -397,6 +397,42 @@ argument order and failures. The [paired experiment](../../../.x/bench/history/2
 reopens every deferred pair and checks the ordinary judgment. The
 private drivers use TrustedEval. The normal checker stays independent of EvalJIT.
 
+## Reuse a path before building its arguments
+
+The [TrustedEval experiment](../../../.x/bench/history/2026_12_17_argument_cost/README.md)
+installs [`Path_sources`](path_sources.mli) on the selected right path
+during a projected family inspection. The existing `Path_calls` table
+starts empty on each opening. A source table spans those openings and
+ends with the inspection. The normal evaluator and RuntimeJIT have no
+dependency on this experiment.
+
+1. Force the point and dispatch the endpoints as usual. At an interior
+   point, try the selected path expression once before evaluating any
+   of its arguments. Always resume forcing, point application and
+   projection with the current point.
+2. For `((r.f x y).g z)`, peek at the four live values and compare
+   both field numbers and both projection identifiers. This allows
+   differently placed binders. Other applications require the same
+   syntax object and every environment cell. Require physical identity
+   except for bare rigid variables at equal levels. Limit each walk
+   to 32 cells and never force a suspended operand for a key.
+3. Run a miss once under a depth mark. The driver must veto effects,
+   dependencies outside the fixed inspection, and incomplete marks.
+   Only performance scratch may vary. Require unchanged solver,
+   definition and evaluator guards, balanced depth and unchanged
+   line count. Keep four completed observations per kind in insertion
+   order, each costing at least 256 ticks.
+4. Require fuel for the recorded cost and space for the relative
+   depth rise. Merge the translated peak and charge one lookup tick.
+   Earlier scratch reuse changes the cost of recomputation. In
+   particular, a hit can change progress under a fixed step limit.
+   The experiment does not promise identical exhaustion points.
+
+[The Agda law](path_sources.agda) proves that the four reads suffice
+under fixed pure operations and the same continuation at any current
+point. The driver checks its assumptions separately by replaying hits
+in a diagnostic build.
+
 ## Reuse a completed call inside a path opening
 
 The private TrustedEval driver can use [`Path_calls`](path_calls.mli)

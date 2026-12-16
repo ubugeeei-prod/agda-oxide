@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reusing path sources](history/2026_12_17_argument_cost/README.md) cuts retired instructions by 3.75% and allocation by 6.26% through the same 140th Woset Simulation inspection. The private EvalJIT driver saves 34,697,046 module steps.
+
 [Checking integer notation and typevariate polynomial imports](history/2026_12_17_cubical_polynomial_entries/README.md) adds 3 Cubical roots, bringing the verified count to 967 of 1,257.
 
 [Checking multivariate polynomial rings and quotients in Cubical](history/2026_12_17_cubical_multivariate_quotient/README.md) adds 2 Cubical roots, bringing the verified count to 964 of 1,257.

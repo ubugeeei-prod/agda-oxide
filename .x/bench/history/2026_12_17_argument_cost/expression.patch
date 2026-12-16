@@ -1,0 +1,134 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -40,4 +40,107 @@
+ module Sealed = Eval_sealed
+ module Transport = Eval_transport
++
++module Scan = struct
++  type visit = { site:Term.term; env:Term.operand list; demand:int; clean:bool }
++  let calls=Atomic.make 0
++  let roots=Atomic.make 0
++  let clock=Atomic.make 0
++  let stack=Atomic.make 0
++  let discount=Atomic.make 0
++  let watch=Atomic.make false
++  let prior=Atomic.make ([]:visit list)
++  let tally=Iarray.init 30 (fun _ -> Atomic.make 0)
++  let ()=at_exit (fun () ->
++    Printf.eprintf "trees %d" (Atomic.get roots);
++    Iarray.iter (fun k -> Printf.eprintf " %d" (Atomic.get k)) tally;
++    Printf.eprintf "\n")
++  let enter () =
++    if Atomic.fetch_and_add calls 1 mod 127=1 then (
++      Atomic.incr roots;Atomic.set watch true;Atomic.set clock 0;Atomic.set discount 0)
++  let leave () = Atomic.set watch false;Atomic.set prior []
++  let rec show d = function
++    | _ when d=0 -> "*"
++    | Term.App (f,a) -> "("^show (d-1) f^" "^show (d-1) a^")"
++    | Term.Var i -> "v"^string_of_int i
++    | Term.Def i -> "d"^string_of_int i
++    | Term.Meta i -> "m"^string_of_int i
++    | Term.Con i -> "c"^string_of_int i
++    | Term.Proj (x,id,_) -> show (d-1) x^"."^string_of_int id
++    | Term.Lam (_,t) -> "L"^show (d-1) t
++    | _ -> "?"
++  let tag = function
++    | Term.VCon(i,_) -> "c"^string_of_int i
++    | Term.VBlocked(i,_,_) -> "b"^string_of_int i
++    | Term.VDef(i,_) -> "d"^string_of_int i
++    | Term.VRigid(i,_) -> "r"^string_of_int i
++    | Term.VFlex(i,_) -> "m"^string_of_int i
++    | Term.VLam _ -> "L"
++    | Term.VLevel _ -> "lv"
++    | Term.VPi _ -> "Pi"
++    | Term.VSort _ -> "S"
++    | Term.VLit _ -> "lit"
++    | Term.VField_transport _ -> "trans"
++    | Term.VCall _ -> "call"
++  let rec find (st:Term.t) env k = function
++    | Term.App(f,_) -> find st env (k+1) f
++    | Term.Def id -> let g=st.globals.(id) in
++      let kind=match g.call_plan with
++        | Term.Field_call _ -> "field"
++        | Term.Demand_call _ -> "demand"
++        | Term.Pair_call _ -> "pair"
++        | Term.Pair_member _ -> "member"
++        | Term.Family_call _ -> "family"
++        | Term.Ordinary_call -> "global" in
++      Printf.sprintf "%s%d/%d:%s" kind id k (Term.short_name g.name)
++    | Term.Var i -> Printf.sprintf "slot%d/%d:%s" i k (tag (read_cell st env i))
++    | Term.Proj(_,i,p) -> Printf.sprintf "proj%d/%d:%d" p k i
++    | Term.Con id -> Printf.sprintf "con%d/%d" id k
++    | _ -> "?"
++  let rec compatible mask left right =
++    if mask=0 then true else match left,right with
++    | a::xs,b::ys ->
++       (mask land 1=0 || (match peek_operand a,peek_operand b with
++          | This x,This y -> x==y | _ -> false)) && compatible (mask asr 1) xs ys
++    | [],[] -> mask= -1
++    | _ -> false
++  let run (st:Term.t) env site (next @ local) =
++    let begin_words=int_of_float (Gc.minor_words ()) in
++    let serial=Atomic.fetch_and_add clock 1 in
++    if serial>=4096 then failwith "trace capacity";
++    let mask=term_slots 0 site in
++    let demand=st.demand_depth in
++    let bits=List.fold_left (fun flags v ->
++      if not v.clean || demand<>v.demand then flags
++      else if v.site==site then
++        if compatible (-1) env v.env then 7
++        else if compatible mask env v.env then flags lor 6 else flags
++      else if flags land 4=0 && mask>=0 && term_slots 0 v.site>=0 &&
++         v.site=site && compatible mask env v.env then flags lor 4 else flags)
++      0 (Atomic.get prior) in
++    let covered=Atomic.get stack in
++    Atomic.set stack ((covered lor bits) lor 8);
++    let before=st.fuel and start=st.effects and old=Atomic.get discount in
++    let mark=int_of_float (Gc.minor_words ()) in
++    let value=next () in
++    let stop=int_of_float (Gc.minor_words ()) in
++    let ticks=before-st.fuel and clean=start=st.effects && start<>max_int in
++    let words=stop-mark-(Atomic.get discount-old) in
++    Atomic.set stack covered;
++    Atomic.set prior ({site;env;demand;clean}::Atomic.get prior);
++    let add i n=ignore (Atomic.fetch_and_add (Iarray.get tally i) n) in
++    let row i = add i 1; add (i+1) ticks; add (i+2) words in
++    row 0;
++    if covered land 8=0 then row 3;
++    for k=0 to 2 do if bits land (1 lsl k)<>0 && clean then (
++      row (6+6*k);
++      if covered land (1 lsl k)=0 then row (9+6*k)) done;
++    if Atomic.get roots<=4 then
++      Printf.eprintf "expr %d %d %d %d %d %d %d %d %d %d %s %s %s\n"
++        (Atomic.get roots) serial (Atomic.get clock) ticks words (List.length env)
++        mask bits covered (Bool.to_int clean) (tag value) (find st env 0 site) (show 13 site);
++    ignore (Atomic.fetch_and_add discount
++      (int_of_float (Gc.minor_words ())-stop+mark-begin_words));
++    value
++end
+
+ (* Share the recursive entry points between the reduction rules. The
+@@ -61,4 +164,9 @@
+ and eval st env term =
+   match term with
++  | (Term.App _ | Term.Proj _) when st.Term.leaf<>Null && Atomic.get Scan.watch ->
++    Scan.run st env term (fun () -> inspected st env term)
++  | _ -> inspected st env term
++and inspected st env term =
++  match term with
+   | Term.Var index -> read_cell st env index
+   | Term.Def id -> Sealed.global_value engine st id
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -721,8 +721,8 @@
+       Eval.Clauses.Leaf.hit 0;
+       st.leaf<-This hook;
+-      st.effects<-0;
++      st.effects<-0;Eval.Scan.enter ();
+       (match Calls.within t st (fun () -> Eval.instantiate st right fresh) with
+-      | value -> st.leaf<-Null;value
+-      | exception e -> st.leaf<-Null;raise e)
++      | value -> Eval.Scan.leave ();st.leaf<-Null;value
++      | exception e -> Eval.Scan.leave ();st.leaf<-Null;raise e)
+     | _ -> Eval.instantiate st right fresh)
+   | _ -> Eval.instantiate st right fresh

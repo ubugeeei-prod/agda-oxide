@@ -1,0 +1,118 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -43,4 +43,59 @@
+ module Census = struct
+   let calls = Atomic.make 0
++  let idx=Atomic.make 0
++  let owners=Atomic.make 0
++  let on_install () = Atomic.incr owners;Atomic.set idx (Atomic.get calls)
++  let sums=Iarray.init 144 (fun _->Atomic.make 0)
++  let plus i n=ignore(Atomic.fetch_and_add (Iarray.get sums i) n)
++  let ()=at_exit (fun ()->Printf.eprintf "matches15 %d" (Atomic.get owners);
++      Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) sums;
++      Printf.eprintf "\n")
++  let matches st limit left right =
++    let remaining = ref limit in
++    let step () =
++      decr remaining;
++      !remaining >= 0
++    in
++    let rec list equal xs ys =
++      xs == ys
++      ||
++      match (xs, ys) with
++      | x :: xs, y :: ys -> step () && equal x y && list equal xs ys
++      | _ -> false
++    in
++    let rec same a b =
++      a == b
++      || step ()
++         &&
++         match (a, b) with
++         | Term.VRigid (x, m), Term.VRigid (y, n)
++         | Term.VDef (x, m), Term.VDef (y, n)
++         | Term.VFlex (x, m), Term.VFlex (y, n) ->
++             x = y && list elim m n
++         | Term.VBlocked (x, m, u), Term.VBlocked (y, n, v) ->
++             x = y && u = v && list elim m n
++         | Term.VCall (x, m, u), Term.VCall (y, n, v) ->
++             x = y && list elim m n && same u v
++         | Term.VCon (x, m), Term.VCon (y, n) -> x = y && list cell m n
++         | Term.VLam (x, m), Term.VLam (y, n) -> x == y && closure m n
++         | Term.VPi (x, d, m), Term.VPi (y, e, n) ->
++             x == y && same d e && closure m n
++         | Term.VLevel (i, []), Term.VLevel (j, []) -> i = j
++         | Term.VSort (Term.VUniverse a), Term.VSort (Term.VUniverse b) ->
++             same a b
++         | _ -> false
++    and closure (m : Term.closure) (n : Term.closure) =
++      m.body == n.body && list cell m.env n.env
++    and cell a b =
++      same (Operands.force_operand st a) (Operands.force_operand st b)
++    and elim a b =
++      match (a, b) with
++      | Term.EApp a, Term.EApp b -> cell a b
++      | Term.EProj (x, y), Term.EProj (i, j) -> i = x && j = y
++      | _ -> false
++    in
++    let equal = list cell left right in
++    equal,limit- !remaining
++
+   let tally = Iarray.init 144 (fun _ -> Atomic.make 0)
+   let add i n = ignore (Atomic.fetch_and_add (Iarray.get tally i) n)
+@@ -77,5 +132,5 @@
+     | _ -> label
+   let scan needle graph =
+-    let seen = ref [] and budget = ref 512 in
++    let seen = ref [] and budget = ref 16384 in
+     let rec walk v =
+       if v==needle then raise Exit;
+@@ -116,4 +171,5 @@
+     let bump i=add (off+i) 1 in
+     let start=st.fuel and before=st.effects and bound=st.scope.bounds_at in
++    let lines=st.scope.line_count in
+     let mem=int_of_float (Gc.minor_words ()) in
+     let v=next () in
+@@ -129,5 +185,17 @@
+       | Some (s,r,t,inputs,old,d) when s=st.solved && r=st.retractions && d=st.demand_depth ->
+         bump 8;
++        if n<>old && old>Atomic.get idx then plus off 1;
+         if t==term then (
++          let plusv k v=plus (off+k) v in
++          let same,need=matches st 4096 inputs env in
++          if same then (
++            plusv 1 1;plusv 2 need;plusv 3 ticks;
++            if need<=96 then plusv 4 1;
++            if need<=256 then plusv 5 1;
++            if need<=512 then plusv 6 1;
++            if n<>old && old>Atomic.get idx then plusv 7 1);
++          if lines=st.scope.line_count then plusv 8 1;
++          plusv 9 (st.effects-before);
++          if n<=3 then Printf.eprintf "eq15 %d %d %b %d %d %d\n" n group same need lines st.scope.line_count;
+           bump 9;
+           let rec check i same equal l r=match l,r with
+@@ -137,4 +205,8 @@
+               if a==b then bump (16+i);
+               if simple a b then bump (32+i);
++              let ok,used=matches st 512 [x] [y] in
++              if ok then plusv (16+i) 1;
++              plusv (32+i) used;
++              if n=2 && group=0 then Printf.eprintf "slot15 %d %d %b %s\n" i used ok (show st 2 a);
+               check (i+1) (same && a==b) (equal && simple a b) xs ys
+             | _ -> () in
+@@ -143,5 +215,5 @@
+       | _ -> ());
+       if n<=3 then Printf.eprintf "costarg %d %d %d %d %d %d %s <- %s\n" n group ticks words (st.effects-before) st.demand_depth (show st 1 v) (String.concat " " (List.map (fun c->show st 0 c.Term.operand_raw) env));
+-      if n mod 127=2 then Atomic.set pending ((group,v)::Atomic.get pending));
++      if n mod 2053=2 then Atomic.set pending ((group,v)::Atomic.get pending));
+     v
+ end
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -716,5 +716,5 @@
+       let module Calls=Eval_jit.Path_calls in
+       let t,hook=match p.leaves with This pair->pair | Null->
+-        let t=Calls.create () in
++        Eval.Census.on_install ();let t=Calls.create () in
+         let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
+         p.leaves<-This pair;pair in

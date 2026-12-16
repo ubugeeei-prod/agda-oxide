@@ -1,0 +1,136 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -40,4 +40,110 @@
+ module Sealed = Eval_sealed
+ module Transport = Eval_transport
++
++module Census = struct
++  let calls = Atomic.make 0
++  let tally = Iarray.init 144 (fun _ -> Atomic.make 0)
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get tally i) n)
++  let ()=at_exit (fun () ->
++    Printf.eprintf "cost15 %d" (Atomic.get calls);
++    Iarray.iter (fun n->Printf.eprintf " %d" (Atomic.get n)) tally;
++    Printf.eprintf "\n")
++  let pending = Atomic.make ([]:(int*Term.value) list)
++  let last = Iarray.init 3 (fun _ -> Atomic.make (None:(int * int * Term.term * Term.operand list * int * int) option))
++  let enter () = Atomic.incr calls
++  let tag = function
++    | Term.VCon(i,_) -> "c"^string_of_int i
++    | Term.VBlocked(i,_,_) -> "b"^string_of_int i
++    | Term.VDef(i,_) -> "d"^string_of_int i
++    | Term.VRigid(i,_) -> "r"^string_of_int i
++    | Term.VFlex(i,_) -> "m"^string_of_int i
++    | Term.VLam _ -> "L"
++    | Term.VLevel _ -> "lv"
++    | Term.VPi _ -> "Pi"
++    | Term.VSort _ -> "S"
++    | Term.VLit _ -> "lit"
++    | Term.VField_transport _ -> "trans"
++    | Term.VCall _ -> "call"
++  let rec show (st:Term.t) n value =
++    let spine xs=String.concat "," (List.rev_map (function
++      | Term.EApp v -> show st (n-1) v.Term.operand_raw
++      | Term.EProj (i,_) -> "." ^ string_of_int i) xs) in
++    let label = tag value in
++    if n<=0 then label else
++    match value with
++    | Term.VDef(i,xs) | Term.VBlocked(i,xs,_) when i>=0 ->
++      label^":"^Term.short_name st.globals.(i).name^"("^spine xs^")"
++    | Term.VCon(_,fields) -> label^"("^String.concat "," (List.rev_map (fun v -> show st (n-1) v.Term.operand_raw) fields)^")"
++    | _ -> label
++  let scan needle graph =
++    let seen = ref [] and budget = ref 512 in
++    let rec walk v =
++      if v==needle then raise Exit;
++      if !budget=0 then raise Not_found;
++      decr budget;
++      if not (List.exists (fun x -> x==v) !seen) then (
++        seen := v :: !seen;
++        match v with
++        | Term.VDef(_,xs) | Term.VBlocked(_,xs,_) | Term.VRigid(_,xs)
++        | Term.VFlex(_,xs) | Term.VField_transport(_,xs) -> spine xs
++        | Term.VCall(_,xs,r) -> spine xs;walk r
++        | Term.VCon(_,xs) -> env xs
++        | Term.VLam(_,c) -> env c.env
++        | Term.VPi(_,a,c) -> walk a;env c.env
++        | Term.VSort (Term.VUniverse a | Term.VProposition a | Term.VStrict a) -> walk a
++        | Term.VLevel(_,xs) -> List.iter (fun (a,_) -> walk a) xs
++        | _ -> ())
++    and env xs = List.iter (fun v -> walk v.Term.operand_raw) xs
++    and spine xs = List.iter (function Term.EApp v -> walk v.Term.operand_raw | _ -> ()) xs in
++    match walk graph with () -> 0 | exception Exit -> 1 | exception Not_found -> 2
++  let leave st value =
++    let n=Atomic.get calls in
++    if n<=2 then Printf.eprintf "final15 %d %s\n" n (show st 3 value);
++    List.iter (fun (group,v) ->
++      let result=scan v value in
++      add (group*48+12+result) 1)
++      (Atomic.exchange pending []);
++    value
++  let simple a b = a==b || match a,b with
++    | Term.VRigid(i,[]),Term.VRigid(j,[])
++    | Term.VFlex(i,[]),Term.VFlex(j,[])
++    | Term.VDef(i,[]),Term.VDef(j,[])
++    | Term.VLevel(i,[]),Term.VLevel(j,[])
++    | Term.VCon(i,[]),Term.VCon(j,[]) -> i=j
++    | _ -> false
++  let argument (st:Term.t) env term group (next @ local) =
++    let n=Atomic.get calls and off=group*48 in
++    let bump i=add (off+i) 1 in
++    let start=st.fuel and before=st.effects and bound=st.scope.bounds_at in
++    let mem=int_of_float (Gc.minor_words ()) in
++    let v=next () in
++    let words=int_of_float (Gc.minor_words ())-mem and ticks=start-st.fuel in
++    bump 0;
++    add (off+1) ticks;add (off+2) words;
++    if ticks>=64 then (
++      bump 3;add (off+4) ticks;add (off+5) words;
++      if before=st.effects then bump 6;
++      if bound=st.solved then bump 7;
++      let prior=Atomic.exchange (Iarray.get last group) (Some (st.solved,st.retractions,term,env,n,st.demand_depth)) in
++      (match prior with
++      | Some (s,r,t,inputs,old,d) when s=st.solved && r=st.retractions && d=st.demand_depth ->
++        bump 8;
++        if t==term then (
++          bump 9;
++          let rec check i same equal l r=match l,r with
++            | [],[] -> if same then bump 10;if equal then bump 11
++            | x::xs,y::ys when i<16 ->
++              let a=x.Term.operand_raw and b=y.Term.operand_raw in
++              if a==b then bump (16+i);
++              if simple a b then bump (32+i);
++              check (i+1) (same && a==b) (equal && simple a b) xs ys
++            | _ -> () in
++          check 0 true true env inputs);
++        if n=old then bump 15
++      | _ -> ());
++      if n<=3 then Printf.eprintf "costarg %d %d %d %d %d %d %s <- %s\n" n group ticks words (st.effects-before) st.demand_depth (show st 1 v) (String.concat " " (List.map (fun c->show st 0 c.Term.operand_raw) env));
++      if n mod 127=2 then Atomic.set pending ((group,v)::Atomic.get pending));
++    v
++end
+
+ (* Share the recursive entry points between the reduction rules. The
+@@ -140,4 +246,10 @@
+         match operand with
+         | Term.Var index -> read_cell st env index
++        | Term.App _ when st.leaf<>Null ->
++          (match fn with
++          | Term.App (Term.Con _,first) ->
++             let group=match first with Term.Var _->0 | Term.App _ ->1 | _->2 in
++             Census.argument st env operand group (fun ()->eval st env operand)
++          | _ -> eval st env operand)
+         | _ -> eval st env operand
+       in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -721,7 +721,7 @@
+       Eval.Clauses.Leaf.hit 0;
+       st.leaf<-This hook;
+-      st.effects<-0;
++      st.effects<-0;Eval.Census.enter ();
+       (match Calls.within t st (fun () -> Eval.instantiate st right fresh) with
+-      | value -> st.leaf<-Null;value
++      | value -> st.leaf<-Null;Eval.Census.leave st value
+       | exception e -> st.leaf<-Null;raise e)
+     | _ -> Eval.instantiate st right fresh)

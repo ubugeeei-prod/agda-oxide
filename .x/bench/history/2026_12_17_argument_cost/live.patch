@@ -1,0 +1,34 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -86,5 +86,9 @@
+          | _ -> false
+     and closure (m : Term.closure) (n : Term.closure) =
+-      m.body == n.body && list cell m.env n.env
++      m.body == n.body && live (term_slots 1 m.body) m.env n.env
++    and live bits a b =
++      a==b || bits=0 || match a,b with
++      | x::xs,y::ys -> step () && (bits land 1 = 0 || cell x y) && live (bits asr 1) xs ys
++      | _ -> false
+     and cell a b =
+       same (Operands.force_operand st a) (Operands.force_operand st b)
+@@ -208,4 +212,20 @@
+               if ok then plusv (16+i) 1;
+               plusv (32+i) used;
++              if n=2 && group=0 then (match a,b with
++                | Term.VLam(_,ca),Term.VLam(_,cb) ->
++                 let rec walk d x y =
++                  match x,y with
++                  | Term.VLam(_,c), Term.VLam(_,e) when d<6 ->
++                    let mask=term_slots 1 c.body in
++                    Printf.eprintf "deep15 %d %d %d %b %d %d %s\n" i d mask (c.body==e.body) (List.length c.env) (List.length e.env) (String.concat " " (List.map (fun x->tag x.Term.operand_raw) c.env));
++                    if List.length c.env=List.length e.env then (
++                      let idx=ref 0 in List.iter2 (fun u v ->
++                        let same,_=matches st 4096 [u] [v] in
++                        if mask land (1 lsl !idx)<>0 && not same then (
++                          Printf.eprintf "diff15 %d %d %d %s %s\n" i d !idx (show st 2 u.Term.operand_raw) (show st 2 v.Term.operand_raw);
++                          walk (d+1) u.Term.operand_raw v.Term.operand_raw);
++                        incr idx) c.env e.env)
++                  | _ -> () in walk 0 a b
++                | _ -> ());
+               if n=2 && group=0 then Printf.eprintf "slot15 %d %d %b %s\n" i used ok (show st 2 a);
+               check (i+1) (same && a==b) (equal && simple a b) xs ys

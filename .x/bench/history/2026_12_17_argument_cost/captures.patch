@@ -1,0 +1,229 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -1,74 +1,147 @@
+-type entry = {
+-  site:Term.term;
+-  inputs:Term.operand list;
+-  result:Term.value;
+-  cost:int;
+-  rise:int;
+-  epoch:int;
+-  solved:int;
+-  metas:int;
+-  mark:int;
+-  retain:bool;
+-  owner:Term.t;
++(* The interval point belongs to the consumer. The key covers only
++   the expression that supplies its path. *)
++type key =
++  | Applied of Term.term * Term.operand list
++  | Projected of {
++      field : int;
++      projection : int;
++      next : int;
++      outer : int;
++      receiver : Term.value;
++      left : Term.value;
++      right : Term.value;
++      argument : Term.value;
++    }
++
++type entry = { key : key; value : Term.value; ticks : int; rise : int }
++type table = { slots : entry or_null array; mutable cursor : int }
++
++type t = {
++  scope : Term.evaluation_scope;
++  solved : int;
++  retractions : int;
++  metas : int;
++  globals : int;
++  signature : int;
++  retain : bool;
++  level_universe : bool;
++  omega_in_omega : bool;
++  transp_proof : bool;
++  applied : table;
++  projected : table;
+ }
+-type t = { slots:entry or_null array;mutable a:int; mutable b:int }
+-let capacity=int_of_string (Option.value ~default:"4" (Sys.getenv_opt "ENTRIES"))
+-let fixed=Sys.getenv_opt "PRICE"=Some "lookup"
+-let create () = {slots=Array.make (capacity*2) Null;a=0;b=0}
+-let eligible (st:Term.t) =
+-  Eval.can_reuse_opening st && st.call_inference=Term.Unique &&
+-  st.demand_depth=0 && st.scope.bounds_at=st.solved &&
+-  match st.evaluation with Term.Families {mode=Term.Native;_} -> true | _ -> false
+-let atom a b = a==b || match a,b with
+-  | Term.VRigid(i,[]),Term.VRigid(j,[]) -> i=j
++
++let capacity = 4
++let max_inputs = 32
++let minimum_ticks = 256
++
++let create (st : Term.t) =
++  let table () = { slots = Array.make capacity Null; cursor = 0 } in
++  { scope = st.scope; solved = st.solved; retractions = st.retractions;
++    metas = st.meta_count; globals = st.global_count; signature = st.signature_mark;
++    retain = st.retain_calls; level_universe = st.level_universe;
++    omega_in_omega = st.omega_in_omega; transp_proof = st.transp_proof;
++    applied = table (); projected = table () }
++
++let clear t =
++  let reset table =
++    Array.fill table.slots 0 capacity Null;
++    table.cursor <- 0 in
++  reset t.applied;
++  reset t.projected
++
++let eligible t (st : Term.t) =
++  st.scope == t.scope && st.solved = t.solved && st.retractions = t.retractions
++  && st.meta_count = t.metas && st.global_count = t.globals
++  && st.signature_mark = t.signature && st.retain_calls = t.retain
++  && st.level_universe = t.level_universe && st.omega_in_omega = t.omega_in_omega
++  && st.transp_proof = t.transp_proof && st.call_inference = Term.Unique
++  && st.demand_depth = 0 && st.scope.bounds_at = st.solved
++  && Eval.can_reuse_opening st &&
++  match st.evaluation with
++  | Term.Families { mode = Term.Native; _ } -> true
+   | _ -> false
+-let rec same n l r =
+-  l==r || match l,r with
+-    | x::xs,y::ys when n>0 -> (match Eval.peek_operand x, Eval.peek_operand y with
+-        | This a,This b ->atom a b && same (n-1) xs ys | _->false)
+-    | _ ->false
+-let rec ready n = function
+-  | [] ->true
+-  | x::xs -> n>0 && Eval.peek_operand x<>Null && ready (n-1) xs
+-let rec live i a b c d l r =
+-  l==r || (i>a && i>b && i>c && i>d) || match l,r with
+-    | x::xs,y::ys when i<32 ->
+-        ((i<>a && i<>b && i<>c && i<>d) ||
+-          match Eval.peek_operand x,Eval.peek_operand y with
+-          | This u,This v -> atom u v | _ ->false)
+-        && live (i+1) a b c d xs ys
+-    | _ ->false
+-let fits path env e =
+-  match path,e.site with
+-  | Term.App(Term.Proj(Term.App(Term.App(Term.Proj(Term.Var a,i,p),Term.Var b),Term.Var c),j,q),Term.Var d),
+-    Term.App(Term.Proj(Term.App(Term.App(Term.Proj(Term.Var w,k,r),Term.Var x),Term.Var y),l,s),Term.Var z)
+-    -> a=w && b=x && c=y && d=z && i=k && j=l && p=r && q=s && live 0 a b c d env e.inputs
+-  | _ -> path==e.site && same 32 env e.inputs
+-let fetch t (st:Term.t) path env (measure @ local) =
+-  let base=match path with Term.App (Term.Proj _,_)->0 | _->capacity in
+-  let rec lookup slot =
+-    if slot=base+capacity then Null else match t.slots.(slot) with
+-    | This e when e.owner==st && e.epoch=st.retractions && e.solved=st.solved
+-      && e.metas=st.meta_count && e.retain=st.retain_calls && e.mark=st.signature_mark
+-      && e.cost<=st.fuel && e.rise<=st.max_depth-st.depth && fits path env e -> This e
+-    | _ ->lookup (slot+1) in
+-  let start=st.fuel and depth=st.depth and epoch=st.retractions and solved=st.solved
+-  and metas=st.meta_count and mark=st.signature_mark and retain=st.retain_calls and lines=st.scope.line_count in
+-  let allowed=eligible st in
+-  match (if allowed then lookup base else Null) with
++
++(* A freshly allocated bare variable denotes its level. Never equate
++   an elimination, a blocker or a closure by its head alone. *)
++let same a b =
++  a == b ||
++  match a,b with
++  | Term.VRigid (i,[]), Term.VRigid (j,[]) -> i=j
++  | _ -> false
++
++let rec ready remaining = function
++  | [] -> true
++  | x::xs -> remaining>0 && Eval.peek_operand x<>Null && ready (remaining-1) xs
++
++let rec matches remaining xs ys =
++  xs == ys ||
++  match xs,ys with
++  | a::xs,b::ys when remaining>0 -> (
++      match Eval.peek_operand a,Eval.peek_operand b with
++      | This a,This b -> same a b && matches (remaining-1) xs ys
++      | _ -> false)
++  | _ -> false
++
++let rec slot index = function
++  | x::_ when index=0 -> Eval.peek_operand x
++  | _::xs when index>0 && index<max_inputs -> slot (index-1) xs
++  | _ -> Null
++
++(* ((r.f x y).g z) has exactly four reads. Keep those values and the
++   two field operations. A rebuilt expression can have a different
++   environment layout. All other applications need the identical syntax
++   and the complete ready environment. *)
++let classify t site env = match site with
++  | Term.App
++      (Term.Proj
++         (Term.App
++            (Term.App (Term.Proj (Term.Var r,field,projection), Term.Var x),
++             Term.Var y),next,outer),Term.Var z) -> (
++     match slot r env,slot x env,slot y env,slot z env with
++     | This receiver,This left,This right,This argument ->
++         #(t.projected,This (Projected {field;projection;next;outer;receiver;left;right;argument}))
++     | _ -> #(t.projected,Null))
++  | Term.App _ when ready max_inputs env -> #(t.applied,This (Applied (site,env)))
++  | _ -> #(t.applied,Null)
++
++let agrees key saved =
++  match key,saved with
++  | Applied (site,env),Applied (other,inputs) ->
++      site == other && matches max_inputs env inputs
++  | Projected a,Projected b ->
++      a.field=b.field && a.projection=b.projection && a.next=b.next && a.outer=b.outer
++      && same a.receiver b.receiver && same a.left b.left && same a.right b.right
++      && same a.argument b.argument
++  | _ -> false
++
++let rec find (st:Term.t) table key index =
++  if index=capacity then Null
++  else match table.slots.(index) with
++  | This e when e.ticks<=st.fuel && e.rise<=st.max_depth-st.depth && agrees key e.key -> This e
++  | _ -> find st table key (index+1)
++
++let fetch t (st:Term.t) site env (observe @ local) =
++  let before=st.fuel and depth=st.depth and lines=st.scope.line_count in
++  let #(table,request) =
++    if eligible t st then classify t site env else #(t.applied,Null) in
++  match (match request with Null -> Null | This key -> find st table key 0) with
+   | This e ->
+-     let peak=depth+e.rise in
+-     Term.charge st (if fixed then 1 else e.cost);
+-     if peak>st.scope.depth_bound then st.scope.depth_bound<-peak lor 255;
+-     #(e.result,peak)
++      (* The bound walk depends on the current scratch table. The observed
++         price is an admission threshold and a conservative entry guard.
++         Charge the lookup itself, as for a saved solution instance. *)
++      let peak=depth+e.rise in
++      Term.tick st;
++      if peak>st.scope.depth_bound then st.scope.depth_bound<-peak lor 255;
++      #(e.value,peak)
+   | Null ->
+-    let #(result,peak)=measure () in
+-    let cost=start-st.fuel in
+-    if cost>=256 && allowed && peak>=depth && peak<=st.max_depth &&
+-        st.depth=depth && epoch=st.retractions && solved=st.solved && metas=st.meta_count &&
+-        mark=st.signature_mark && retain=st.retain_calls && lines=st.scope.line_count &&
+-        eligible st && ready 32 env then (
+-      let index=if base=0 then (let i=t.a in t.a<-(i+1) mod capacity;i)
+-        else (let i=t.b in t.b<-(i+1) mod capacity; i) in
+-      t.slots.(base+index)<-This {site=path;inputs=env;result;cost;rise=peak-depth;epoch;solved;metas;mark;retain;owner=st});
+-    #(result,-1)
++      let #(value,peak) =
++        try observe () with error -> clear t; #(raise error,-1) in
++      let ticks=before-st.fuel in
++      (match request with
++      | This key when ticks>=minimum_ticks && peak>=depth && peak<=st.max_depth
++        && st.depth=depth && lines=st.scope.line_count && eligible t st ->
++          table.slots.(table.cursor)<-This {key;value;ticks;rise=peak-depth};
++          table.cursor<-(table.cursor+1) mod capacity
++      | _ -> ());
++      #(value,-1)
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -733,5 +733,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {site=Null;soft=0;fetch=Eval_jit.Path_sources.fetch (Eval_jit.Path_sources.create ());invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {site=Null;soft=0;fetch=Eval_jit.Path_sources.fetch (Eval_jit.Path_sources.create st);invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
