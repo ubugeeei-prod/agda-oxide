@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Instance-selected paths](history/2026_12_16_path_result_instances/README.md) checks path results before function refinement.
+
 [Cubical Mini foundations](history/2026_12_16_mini_foundations/README.md) verifies 13 more original files in four modes.
 
 [Reversed path types](history/2026_12_16_reversed_path_types/README.md) checks Cubical Mini foundations and endpoint mutations.
