@@ -27,4 +27,27 @@ goal = %s {X : %s} → Σ (X → X) (λ h → h ∼ h)
       accepts (source "Setω" "{b a : Level}" "Set a");
       accepts (source "Set₁" "{b : Level}" "Set");
       rejects (source "Set₁" "{a b : Level}" "Set a") "!=<";
-      rejects (source "Setω" "{b : Level}" "Set") "!=<")
+      rejects (source "Setω" "{b : Level}" "Set") "!=<");
+  it "should give an untyped binder the type Level from a clause body"
+    (fun () ->
+      (* Reduced from TypeTopology's WeaklyCompactTypes. Under
+         --level-universe, Level lives in LevelUniv, outside the universe
+         that the binder's unknown type was first given. *)
+      let options = "{-# OPTIONS --level-universe #-}\n" in
+      let source body =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level)
+
+record One {l : Level} : Set l where
+  constructor ⋆
+
+g : ∀ {u w} (X : Set u) → Set u
+%s
+|}
+          body
+      in
+      accepts ~options
+        (source
+           "g {u} {w} X = h (⋆ {w})\n where\n  h : One {w} → Set u\n  h _ = X");
+      rejects ~options (source "g {u} {w} X = X") "unsolved")

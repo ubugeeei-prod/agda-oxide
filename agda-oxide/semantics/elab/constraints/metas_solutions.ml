@@ -459,16 +459,20 @@ let settle_obligations e =
                only the sort of the function type reads: a function type
                out of [I] has the sort of its codomain, as one out of
                [Set lzero] does. *)
+            (* Likewise [Level : LevelUniv] under --level-universe, when
+               only a clause body fixes the binder's type. *)
             let interval =
               obligation.obligation_binder
-              && Options.cubical e.options <> `None
+              && (Options.cubical e.options <> `None || e.core.level_universe)
               &&
               match
                 (Eval.force e.core solution, obligation.obligation_type)
               with
               | Term.VDef (id, []), Term.VSort (Term.VUniverse level)
-                when (Term.global e.core id).Term.definition
-                     = Term.Primitive Term.Interval_type -> (
+                when (e.core.level_universe && id = Term.level_type)
+                     || Options.cubical e.options <> `None
+                        && (Term.global e.core id).Term.definition
+                           = Term.Primitive Term.Interval_type -> (
                   try
                     Unify.equate e.core obligation.obligation_ctx.level level
                       Term.zero_level;
