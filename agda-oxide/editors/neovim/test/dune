@@ -1,0 +1,4 @@
+(executable
+ (name abbreviations_json)
+ (modules abbreviations_json)
+ (libraries agx-input agx-json))

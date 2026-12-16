@@ -1,0 +1,7 @@
+; The bundled table is the server's ag2o/abbreviations reply; see
+; ../neovim/dune.
+
+(rule
+ (alias runtest)
+ (action
+  (diff abbreviations.json ../neovim/abbreviations.json.expected)))

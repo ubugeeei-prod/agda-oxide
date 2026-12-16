@@ -1,0 +1,35 @@
+; Headless client tests. They run with `dune build @runtest` wherever
+; Neovim is installed, and on demand with `@editors`; see
+; .x/decisions/2284_editor_clients.md.
+
+(rule
+ (alias editors)
+ (deps
+  abbreviations.json
+  (source_tree ftdetect)
+  (source_tree ftplugin)
+  (source_tree lua)
+  (source_tree plugin)
+  (source_tree test))
+ (action
+  (run nvim --headless --clean -l test/run.lua)))
+
+(rule
+ (alias runtest)
+ (enabled_if %{bin-available:nvim})
+ (deps
+  (alias editors))
+ (action (progn)))
+
+; The bundled table is the server's ag2o/abbreviations reply. After the
+; input table changes, `dune promote` updates both editors' copies.
+
+(rule
+ (with-stdout-to
+  abbreviations.json.expected
+  (run test/abbreviations_json.exe)))
+
+(rule
+ (alias runtest)
+ (action
+  (diff abbreviations.json abbreviations.json.expected)))
