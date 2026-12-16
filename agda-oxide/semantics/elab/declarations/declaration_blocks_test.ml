@@ -368,9 +368,7 @@ keep f = f
       rejects
         (named ^ "    opaque\n      f : ℕ\n      f = 0\np : M.f ≡ 0\np = refl\n")
         "!=<";
-      rejects
-        (value ^ "  g : ℕ\n  g = 0\np : g ≡ 0\np = refl\n")
-        "!=<";
+      rejects (value ^ "  g : ℕ\n  g = 0\np : g ≡ 0\np = refl\n") "!=<";
       let local body =
         {|
 opaque
