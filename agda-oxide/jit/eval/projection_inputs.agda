@@ -153,3 +153,28 @@ module Body (State Outcome : Set) (depth-error lambda-error : State → Outcome)
   preserves env zero = refl
   preserves env (suc d)
     rewrite Inputs.preserves (env (next first)) (suc d) = refl
+
+  -- A scope hint can route to the guard even after eviction. Only a
+  -- successful current check supplies the selector premises. A miss
+  -- takes the original entry, including its depth check.
+  module Entry (Closure : Set) (run : Closure → Nat → State → Outcome) where
+    data Offer (c : Closure) : Set where
+      skip : Offer c
+      checked : (env : Slot 4 → Nat) →
+                (∀ d → run c d ≡ ordinary env d) → Offer c
+
+    reference : Closure → Nat → State → Outcome
+    reference c zero = depth-error
+    reference c (suc d) = run c d
+
+    dispatch : ∀ c → Offer c → Nat → State → Outcome
+    dispatch c skip room = reference c room
+    dispatch c (checked env sound) zero = depth-error
+    dispatch c (checked env sound) (suc d) = direct env d
+
+    preserves-entry : ∀ c offer room →
+      reference c room ≡ dispatch c offer room
+    preserves-entry c skip room = refl
+    preserves-entry c (checked env sound) zero = refl
+    preserves-entry c (checked env sound) (suc d)
+      rewrite sound d = preserves env d

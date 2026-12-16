@@ -129,6 +129,9 @@ let decline_path t (st : Term.t) env body point =
   (match Field.resume_body t st ~env ~body ~point with
   | Null -> ()
   | This _ -> fail "unexpected path projection");
+  (match Field.instantiate t st { Term.env; body } point with
+  | Null -> ()
+  | This _ -> fail "unexpected direct instantiation");
   assert_eq ~expected:before (st.fuel, st.depth)
 
 let () =
@@ -316,6 +319,60 @@ let () =
       compare t st b env record;
       miss t st a Field.Cold;
       miss t st b Field.Cold);
+  it "should enable the body entry only after preparing a candidate" (fun () ->
+      let st, selector, head, body = path_fixture () in
+      let t = Field.create () in
+      let closure = { Term.env = path_env st selector record; body } in
+      let point = rigid 9 in
+      assert_eq ~expected:false (Field.has_body_candidate t);
+      miss t st head Field.Cold;
+      assert_eq ~expected:false (Field.has_body_candidate t);
+      miss t st head Field.Prepared;
+      assert_eq ~expected:true (Field.has_body_candidate t);
+      let env = cell point :: closure.env in
+      (match Field.dispatch t st ~env ~head ~record with
+      | #(This _, Field.Hit) -> ()
+      | _ -> fail "expected a recent plan");
+      let expected = Eval.instantiate st closure point in
+      (match Field.instantiate t st closure point with
+      | This actual -> assert_eq ~expected actual
+      | Null -> fail "expected an early projection");
+      (* Evict the last-meta slot. The scope hint survives. The old plan
+         cannot be used, even if the original closure is still live. *)
+      for _ = 1 to 31 do
+        ignore (Term.fresh_meta st)
+      done;
+      let other =
+        match head with
+        | Term.App (prefix, _) -> Term.App (prefix, argument st 8 (Term.Var 0))
+        | _ -> fail "expected a projection"
+      in
+      miss t st other Field.Cold;
+      assert_eq ~expected:true (Field.has_body_candidate t);
+      st.depth <- st.max_depth;
+      st.fuel <- 0;
+      (match Field.instantiate t st closure point with
+      | Null -> ()
+      | This _ -> fail "used a displaced plan");
+      assert_eq ~expected:(0, st.max_depth) (st.fuel, st.depth);
+      assert_eq ~expected:false (Field.has_body_candidate (Field.create ())));
+  it "should keep the body entry dormant for incompatible field schedules"
+    (fun () ->
+      let st, id = fixture () in
+      let inputs width slot =
+        let invoke i = Term.App (Term.Var i, Term.Var 0) in
+        call id
+          (List.map (argument st width)
+             [ Term.Var 1; Term.Var 0; invoke (slot + 1); invoke slot ])
+      in
+      let check head =
+        let t = warm st head in
+        assert_eq ~expected:false (Field.has_body_candidate t)
+      in
+      check (inputs 3 1);
+      check (inputs 8 0);
+      let drop = argument st 8 (Term.Var 0) in
+      check (call id [ drop; drop; drop; drop ]));
   it "should resume a path body at each depth and fuel boundary" (fun () ->
       let st, selector, head, body = path_fixture () in
       let t = warm_path st selector head in
@@ -328,6 +385,7 @@ let () =
         (result, st.fuel, st.depth)
       in
       let run env point =
+        let closure = { Term.env; body } in
         for depth = st.max_depth - 4 to st.max_depth do
           for fuel = 0 to 5 do
             let expected =
@@ -343,7 +401,14 @@ let () =
                       st.depth <- st.depth - 1;
                       value)
             in
-            assert_eq ~expected actual
+            assert_eq ~expected actual;
+            let direct =
+              measure depth fuel (fun () ->
+                  match Field.instantiate t st closure point with
+                  | This value -> value
+                  | Null -> fail "expected a direct instantiation")
+            in
+            assert_eq ~expected direct
           done
         done;
         st.depth <- 0;

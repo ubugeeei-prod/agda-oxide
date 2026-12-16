@@ -576,11 +576,22 @@ cache is needed.
 
 ### Project a path before building the lambda environment
 
-The experimental driver can also call [`resume_body`](projection_inputs.mli)
-after entering a lambda, while its argument and captured environment are
-still separate. The caller owns the frame and any surplus applications.
-On a miss, bind the argument and evaluate the body once. A resource exit
-from a committed specialization propagates directly.
+Use [`Projection_inputs.has_body_candidate`](projection_inputs.mli)
+to select the closure entry once per evaluation scope. Start with ordinary
+instantiation. After each `Prepared` event, check the hint until it becomes
+true. The table sets it on the first plan for adjacent calls with both
+functions in the tail and room for the path arguments. It stays set until
+the table is discarded. A replacement can make an offer fruitless, so the
+entry still checks both recent slots and every current operand.
+
+The experimental driver tries [`instantiate`](projection_inputs.mli) on
+single closure applications in that scope. It leaves general lambda
+application alone. On `Null`, use ordinary instantiation with exactly the
+same closure and point. No frame was entered. On a hit, the specialization
+enters and releases the lambda frame. An evaluator already inside a lambda
+can instead call [`resume_body`](projection_inputs.mli) before binding the
+point. That caller owns the frame and any surplus applications. Both
+entries propagate resource failures without retrying.
 
 Use the two recent indices from field dispatch. Only a matching plan
 for adjacent calls can qualify. Check the current solutions, both

@@ -45,6 +45,19 @@ val dispatch :
     on this path. Preparation walks at most 32 applications and 31 lambdas per
     input. Neither preparation nor a decline evaluates an operand. *)
 
+val has_body_candidate : t -> bool
+[@@zero_alloc]
+(** After [Prepared], consult this hint until it becomes true. Then offer
+    [instantiate] for the rest of this scope. The hint survives eviction. It
+    selects an entry only. All live guards still apply. *)
+
+val instantiate :
+  t -> Term.t -> Term.closure -> Term.value -> Term.value or_null
+(** Try a single closure application before entering the lambda. On [Null] use
+    ordinary instantiation with the same closure and argument. A miss enters no
+    frame and evaluates no operand. A hit owns the frame, including its depth
+    check. Propagate exceptions without retrying. *)
+
 val resume_body :
   t ->
   Term.t ->

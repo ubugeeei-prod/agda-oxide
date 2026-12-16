@@ -45,11 +45,23 @@ type entry =
 (* An index suggests where to look in the current table. Do not retain
    the entry separately. A replacement or invalidation must take effect
    even when a projection calls the evaluator recursively. *)
-type t = { entries : entry array; mutable recent : int; mutable previous : int }
+type t = {
+  entries : entry array;
+  mutable recent : int;
+  mutable previous : int;
+  mutable bodies : bool;
+}
 
 let max_width = 32
 let slots = 32
-let create () = { entries = Array.make slots Empty; recent = 0; previous = 0 }
+
+let create () =
+  { entries = Array.make slots Empty; recent = 0; previous = 0; bodies = false }
+
+(* Decide once per scope whether to offer the earlier entry. A replacement
+   may leave the hint set. It cannot keep a plan alive or authorize a hit. *)
+let[@zero_alloc] has_body_candidate t = t.bodies
+let[@inline] candidate width slot = width >= 4 && slot > 0
 
 (* Other arguments of the same projection can have very different
    solutions. Index by the last meta, then check the entire source. *)
@@ -265,6 +277,10 @@ let lookup t (st : Term.t) env head record =
                 match prepare st id head a b c last nd with
                 | plan ->
                     t.entries.(key) <- Hot plan;
+                    (match plan.group with
+                    | Adjacent slot when candidate plan.width slot ->
+                        t.bodies <- true
+                    | _ -> ());
                     #(Null, Prepared)
                 | exception Unsupported ->
                     t.entries.(key) <- Declined (head, st.solved);
@@ -313,8 +329,7 @@ let variable_call operand =
   | _ -> false
 
 let checked_tail plan env slot =
-  slot > 0
-  && ready (plan.width - 1) env
+  ready (plan.width - 1) env
   &&
   match Eval.drop_variables env (slot - 1) with
   | right :: left :: _ -> variable_call right && variable_call left
@@ -367,7 +382,11 @@ let project_path (st : Term.t) record field projection =
   st.depth <- st.depth - 2;
   project st record field projection
 
-let try_body t (st : Term.t) env prefix key plan =
+(* A direct instantiation can decline before spending the lambda frame.
+   A caller already inside the lambda retains ownership of that frame. *)
+type frame = Enter | Borrow
+
+let try_body t (st : Term.t) env prefix key plan frame =
   match (plan.group, Term.spine4 prefix, env) with
   | ( Adjacent slot,
       Term.Applied4
@@ -377,7 +396,8 @@ let try_body t (st : Term.t) env prefix key plan =
           Term.Var 3,
           Term.Var 2 ),
       fn :: _ )
-    when plan.width >= 4 && i > 0 && j > 0 && i < plan.width && j < plan.width
+    when candidate plan.width slot && i > 0 && j > 0 && i < plan.width
+         && j < plan.width
          && primitive st path Term.Path_apply
          && primitive st m Term.Level_max -> (
       match eligible st plan.id with
@@ -386,18 +406,26 @@ let try_body t (st : Term.t) env prefix key plan =
         -> (
           match path_record st fn with
           | This record ->
+              if frame = Enter then Term.enter st;
               promote t key;
-              This (project_path st record p.field p.projection)
+              let result = project_path st record p.field p.projection in
+              if frame = Enter then st.depth <- st.depth - 1;
+              This result
           | Null -> Null)
       | _ -> Null)
   | _ -> Null
 
-let resume_body t (st : Term.t) ~env ~body ~point =
+let body_call t (st : Term.t) env body point frame =
   match (body, point) with
   | ( Term.App (head, Term.App (Term.App (prefix, Term.Var 1), Term.Var 0)),
       Term.VRigid (_, []) )
     when st.faces.path >= 0 -> (
       match recent t head with
-      | #(key, This plan) -> try_body t st env prefix key plan
+      | #(key, This plan) -> try_body t st env prefix key plan frame
       | #(_, Null) -> Null)
   | _ -> Null
+
+let instantiate t st (closure : Term.closure) point =
+  body_call t st closure.env closure.body point Enter
+
+let resume_body t st ~env ~body ~point = body_call t st env body point Borrow
