@@ -37,7 +37,9 @@ let same_arguments st s t =
        | Term.VBlocked (i, s, k), Term.VBlocked (j, t, l) ->
            i = j && k = l && spine s t
        | Term.VCon (i, xs), Term.VCon (j, ys) -> i = j && cells xs ys
-       | Term.VLit i, Term.VLit j -> i = j
+       (* Structural [=] identifies the two float zeros, which Agda's
+          [doubleDenotEq] distinguishes. *)
+       | Term.VLit i, Term.VLit j -> Term.equal_literals i j
        | Term.VLam (p, c), Term.VLam (q, d) -> p == q && closure c d
        | Term.VPi (p, x, c), Term.VPi (q, y, d) ->
            p == q && same x y && closure c d

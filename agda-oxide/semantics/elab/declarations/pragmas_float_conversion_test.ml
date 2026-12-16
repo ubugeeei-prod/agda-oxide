@@ -6,7 +6,20 @@ let register it =
       accepts (header ^ "p : primFloatEquality -0.0 0.0 ≡ true\np = refl\n");
       rejects (header ^ "p : -0.0 ≡ 0.0\np = refl\n") "!=";
       rejects (header ^ "p : primFloatDiv 0.0 0.0 ≡ 0.0\np = refl\n") "!=";
-      rejects (header ^ "f : Float → ℕ\nf 0.0 = 0\nf _ = 1\n") "not a pattern");
+      rejects (header ^ "f : Float → ℕ\nf 0.0 = 0\nf _ = 1\n") "not a pattern";
+      (* Two retained calls are equal by their arguments only if those
+         are. Agda 2.8.0 rejects both zeros, also with the lossy option. *)
+      let calls equation =
+        header ^ "F : Float → Set\nF x = x ≡ x\nH : Set → Set\nH A = A\n"
+        ^ "p : " ^ equation ^ "\np = refl\n"
+      in
+      let lossy = "{-# OPTIONS --lossy-unification #-}\n" in
+      accepts (calls "F -0.0 ≡ F -0.0");
+      accepts ~options:lossy (calls "H (F 0.0) ≡ H (F 0.0)");
+      rejects (calls "F 0.0 ≡ F -0.0") "!=";
+      rejects ~options:lossy (calls "F 0.0 ≡ F -0.0") "!=";
+      rejects (calls "H (F 0.0) ≡ H (F -0.0)") "!=";
+      rejects (calls "(λ (_ : Float) → F 0.0) ≡ (λ _ → F -0.0)") "!=");
   it "should compute the elementary Float functions as Agda does" (fun () ->
       let header = "open import Agda.Builtin.Float\n" in
       let equal (name, lhs, rhs) =

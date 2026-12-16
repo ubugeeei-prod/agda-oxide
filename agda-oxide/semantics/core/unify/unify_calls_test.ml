@@ -98,6 +98,16 @@ let register it =
          with
         | () -> false
         | exception Term.Mismatch -> true);
+      (* Agda distinguishes the two float zeros, unlike OCaml's [=]. *)
+      let zero sign = Term.VLit (Term.Float (Float.copy_sign 0. sign)) in
+      assert_eq ~expected:true
+        (match
+           Unify.equate st 2
+             (call 7 [ zero 1. ] (zero 1.))
+             (call 7 [ zero (-1.) ] (zero (-1.)))
+         with
+        | () -> false
+        | exception Term.Mismatch -> true);
       (* A different head is never compared by its arguments. *)
       assert_eq ~expected:true
         (match
