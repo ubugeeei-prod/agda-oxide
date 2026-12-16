@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking ring ideals, kernels and quotients](history/2026_12_16_ring_ideals/README.md) adds 4 Cubical roots, bringing the verified count to 872 of 1,257.
+
 [Editing sessions through the language server](history/2026_12_16_lsp_sessions/README.md) give the first keystroke, typing, hover and memory baselines. Checking a burst of queued keystrokes once makes eight keystrokes 4.2 to 4.4 times faster on three standard library modules.
 
 [Resumed functions](history/2026_12_16_resumed_spines/README.md) check Ring.Properties and Ring in all four modes.
