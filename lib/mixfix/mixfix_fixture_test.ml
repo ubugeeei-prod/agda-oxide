@@ -19,6 +19,7 @@ let operators =
     ("each_in_end with_", fixity Mixfix.Non 0.0);
     ("if_then_", fixity Mixfix.Non 0.0);
     ("[_]", Mixfix.default_fixity);
+    ("∣_∣", Mixfix.default_fixity);
     ("⟨_,_⟩", Mixfix.default_fixity);
     ("_!", fixity Mixfix.Non 9.0);
     ("_[_]≔_", fixity Mixfix.Left 6.0);

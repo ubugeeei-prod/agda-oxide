@@ -35,6 +35,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
   let remaining = ref max_steps in
   let delimiter_collision = ref false in
   let nested_before = ref 0 in
+  let nested_closed = ref false in
   let fail position =
     if position > !furthest then furthest := position;
     raise No_parse
@@ -164,6 +165,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
         position >= !nested_before
     | _ -> true
   in
+  let opens_closed = Delimiters.opens_closed tokens in
   let level (notation : notation) = notation.fixity.level in
   (* In [begin a = b by p], the tighter [_=_] in the operand of
      [begin_] would strand [by]. Leave [=] for the enclosing level's
@@ -579,7 +581,11 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     let arguments = ref [] in
     let position = ref position in
     let running = ref true in
-    while !running && !position < count && not (stops stop !position) do
+    while
+      !running && !position < count
+      && ((not (stops stop !position))
+         || (!nested_closed && opens_closed !position))
+    do
       match tokens.(!position) with
       | Atom atom ->
           arguments := Leaf atom :: !arguments;
@@ -595,45 +601,35 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     if !arguments = [] then (head, !position)
     else (Apply (head, List.rev !arguments), !position)
   in
-  (* For a chain of one non-associative ternary notation with identical
-     parts, only the middle hole admits another occurrence. Pair the
-     delimiters from the outside in, ignoring application widths. The
-     second half must close holes. Keep the general retry for mixed input. *)
-  let closing_suffix () =
-    let rec inward name left right =
-      spend ();
-      if left > right then left
-      else
-        match (tokens.(left), tokens.(right)) with
-        | Atom _, _ -> inward name (left + 1) right
-        | _, Atom _ -> inward name left (right - 1)
-        | Part (_, a, [ op ]), Part (_, b, [ other ])
-          when left < right && op.leading && op.trailing
-               && op.fixity.associativity = Non
-               && Array.length op.parts = 2
-               && Array.length op.adjacent = 0
-               && a = op.parts.(0)
-               && a = op.parts.(1)
-               && b = a && other.name = op.name && other.fixity = op.fixity
-               && (name = "" || name = op.name) ->
-            inward op.name (left + 1) (right - 1)
-        | _ -> count
-    in
-    inward "" 0 (count - 1)
-  in
   let parse () =
     match expression ~stop:None neg_infinity 0 with
     | tree, position when position = count -> Ok tree
     | _, position -> Error (min (count - 1) (max position !furthest))
     | exception No_parse -> Error (min (count - 1) !furthest)
   in
+  (* An application argument can itself be a closed operator that begins
+     with the delimiter its enclosing operator awaits. Only after every
+     other reading fails, let the argument take that delimiter first. *)
+  let nested_arguments failed =
+    let rec any position =
+      position < count && (opens_closed position || any (position + 1))
+    in
+    if any 0 then (
+      nested_closed := true;
+      Hashtbl.reset outcomes;
+      parse ())
+    else failed
+  in
   match parse () with
-  | Error _ when !delimiter_collision ->
+  | Error _ when !delimiter_collision -> (
       (* The first parse cut a hole short at a name part that can also
          continue it. Try that reading with the original step budget. *)
-      nested_before := closing_suffix ();
+      nested_before := Delimiters.closing_suffix ~spend tokens;
       Hashtbl.reset outcomes;
-      parse ()
+      match parse () with
+      | Error _ as failed -> nested_arguments failed
+      | result -> result)
+  | Error _ as failed -> nested_arguments failed
   | result -> result
 
 (* Every token is an atom. Build the arguments from right to left so the
