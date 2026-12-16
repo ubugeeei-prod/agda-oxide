@@ -180,7 +180,7 @@ test.describe("phone editing", () => {
     );
     expect(reply.available).toBe(true);
     expect(reply.result.contents.value).toContain("_++_ : {A : Set}");
-    await showInfo(page, "_++_ : {A : Set} → {m : Nat} → {n : Nat}", "Appending adds the lengths");
+    await showInfo(page, "_++_ : {A : Set} {m n : Nat}", "Appending adds the lengths");
     await editor.press("Escape");
     await page.getByRole("button", { name: "Jump", exact: true }).tap();
     await expect(page.locator("#cursor-position")).toContainText("Ln 14,");
