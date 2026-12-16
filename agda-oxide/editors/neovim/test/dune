@@ -1,4 +1,4 @@
 (executable
- (name abbreviations_json)
- (modules abbreviations_json)
+ (name generate_abbreviations_test)
+ (modules generate_abbreviations_test)
  (libraries agx-input agx-json))

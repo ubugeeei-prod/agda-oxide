@@ -27,7 +27,7 @@
 (rule
  (with-stdout-to
   abbreviations.json.expected
-  (run test/abbreviations_json.exe)))
+  (run test/generate_abbreviations_test.exe)))
 
 (rule
  (alias runtest)
