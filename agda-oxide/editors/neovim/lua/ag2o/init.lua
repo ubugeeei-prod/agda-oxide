@@ -193,7 +193,9 @@ local function enable_standard_features(client, buffer)
     end
   end
   if config.completion and vim.lsp.completion and Client.has_capability(client, "completionProvider") then
-    pcall(vim.lsp.completion.enable, true, client.id, buffer, { autotrigger = true })
+    -- A completion plugin already shows LSP items as the user types.
+    local plugin = package.loaded["cmp"] ~= nil or package.loaded["blink.cmp"] ~= nil
+    pcall(vim.lsp.completion.enable, true, client.id, buffer, { autotrigger = not plugin })
   end
 end
 
