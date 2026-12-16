@@ -54,8 +54,9 @@ module Recent = struct
            i >= 0 && i = j && same_variables (remaining - 1) xs ys
        | _ -> false
 
-  (* Keep the same binder and code in both modes. Only a sparse
-     solution read can reuse an opening across rebuilt variables.
+  (* Sparse solutions and lossy transport lines can reopen the same
+     application under a fresh prefix of bare levels. Both require
+     the original binder, code and shared remainder of the environment.
      A variable body itself may cost less to open than a charged hit. *)
   let[@zero_alloc strict] same captures x y =
     x == y
@@ -246,7 +247,11 @@ and quote_part (engine : Operands.engine) st recent level value =
     match recent with
     | None -> quote_node engine st recent level value
     | Some table ->
-        Recent.read table level value ~captures:Recent.Same_environment
+        let captures =
+          if st.scope.reading_line then Recent.Reopened_variables
+          else Recent.Same_environment
+        in
+        Recent.read table level value ~captures
           ~hit:(fun () -> ())
           (fun () -> quote_node engine st recent level value)
   in

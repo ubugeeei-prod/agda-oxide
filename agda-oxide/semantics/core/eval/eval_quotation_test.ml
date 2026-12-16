@@ -191,6 +191,46 @@ let register it =
         ~matches:(function
           | Term.Resource_exhausted Term.Depth -> true | _ -> false)
         (fun () -> ignore (Eval.quote_line limited 1 input)));
+  it "should share a reopened application only on a lossy transport line"
+    (fun () ->
+      let binder = Term.explicit "i" in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let close level =
+        let env = cells [ Term.VRigid (level, []) ] in
+        Term.VLam (binder, { Term.env; body })
+      in
+      let apply values =
+        Term.VDef
+          (Term.erased, List.rev_map (fun cell -> Term.EApp cell) (cells values))
+      in
+      (* Start the recent table before either copy is opened. *)
+      let rec tree n =
+        if n = 0 then Term.VRigid (0, [])
+        else
+          let child = tree (n - 1) in
+          apply [ child; child ]
+      in
+      let input = apply [ tree 14; close 1; close 1; close 0 ] in
+      List.iter
+        (fun eval_mode ->
+          let st = Term.create ~eval_mode () in
+          let check shared =
+            match Eval.quote_line st 2 input with
+            | Term.App (Term.App (Term.App (_, first), second), other) ->
+                assert_eq ~expected:shared (first == second);
+                assert_eq ~expected:(Term.Lam (binder, body)) first;
+                assert_eq ~expected:first second;
+                assert_eq
+                  ~expected:
+                    (Term.Lam (binder, Term.App (Term.Var 2, Term.Var 0)))
+                  other
+            | _ -> fail "missing reopened applications"
+          in
+          check false;
+          st.call_inference <- Term.Lossy;
+          check true;
+          require (not st.scope.reading_line) "left a line read active")
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should guard rebuilt variables even at a forced bucket collision"
     (fun () ->
       let table = Eval.Recent.create () in
