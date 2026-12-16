@@ -307,7 +307,9 @@ let checked_positions tokens declarations relevance_attributes =
         | None -> ())
     | _ -> ());
     match declaration.decl with
-    | Module { body; _ } ->
+    | Module { erasure; params; body; _ } ->
+        Option.iter quantity erasure;
+        List.iter parameter params;
         (* Anonymous modules also export through their enclosing scope. *)
         List.iter (visit ~exports:true) body
     | Block (Private, body) ->
@@ -373,6 +375,9 @@ let checked_positions tokens declarations relevance_attributes =
     | Open { directive; _ }
     | Module_alias { directive; _ } ->
         (match declaration.decl with
+        | Module_alias { erasure; params; _ } ->
+            Option.iter quantity erasure;
+            List.iter parameter params
         | (Import _ | Open _) when exports ->
             List.iter mark directive.public_keywords
         | _ -> ());

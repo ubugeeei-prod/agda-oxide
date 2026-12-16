@@ -265,6 +265,26 @@ read i j = Applied.payload i
       in
       accepts ~bare:true (applied "i");
       rejects ~bare:true (applied "j") "!=< Family j");
+  it "should check erased modules and aliases under fatal warnings" (fun () ->
+      let options = "{-# OPTIONS --safe --erasure -Werror #-}\n" in
+      let declarations =
+        {|
+module Demo where
+module @0 _ where
+  secret : Set₁
+  secret = Set
+module P (X : Set₁) where
+  Y = X
+module @erased Q (@0 X : Set₁) = P X
+|}
+      in
+      List.iter
+        (fun rhs ->
+          let value = "a : Set₁\na = " ^ rhs ^ "\n" in
+          accepts ~bare:true ~options (declarations ^ "@0 " ^ value);
+          rejects ~bare:true ~options (declarations ^ value)
+            "[DefinitionIsErased]")
+        [ "secret"; "Q.Y Set" ]);
   let options = "{-# OPTIONS --erasure #-}\n" in
   it "should keep explicit and inferred members of erased modules erased"
     (fun () ->
