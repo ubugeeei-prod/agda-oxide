@@ -1,0 +1,5 @@
+.x/fixtures/git/equality/src/Embedding.agda
+.x/fixtures/git/equality/src/Equivalence.agda
+.x/fixtures/git/equality/src/Equivalence/Erased/Basics.agda
+.x/fixtures/git/equality/src/Erased/Box-cong-axiomatisation.agda
+.x/fixtures/git/equality/src/Fin/Data.agda

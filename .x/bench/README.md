@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Equality equivalences](history/2026_12_16_equality_equivalence/README.md) adds five modules and 1,928 definitions per mode.
+
 [Eta-expanded field arguments](history/2026_12_16_expanded_field_arguments/README.md) checks 751 definitions in Equivalence with 0.049% more instructions on unchanged Groupoid.
 
 [Recover the universe of a projected family domain](history/2026_12_16_projected_family_domains/README.md) compares 375 definitions with 0.005% fewer instructions and 112 KiB higher peak RSS.
