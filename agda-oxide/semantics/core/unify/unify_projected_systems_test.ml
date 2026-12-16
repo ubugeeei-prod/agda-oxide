@@ -457,6 +457,19 @@ let register it =
         reject (spine ~face:(variable 4) one);
         let face = join i (negate i) in
         mismatch (fun () -> compare (spine ~face i) (spine ~face one));
+        let swapped = join (negate i) i in
+        (* [i ∨ ~ i] agrees with one on both boundary faces only. *)
+        mismatch (fun () -> Unify.equate st 5 face one);
+        let wall = spine ~face face and reversed = spine ~face:swapped one in
+        compare wall reversed;
+        compare reversed wall;
+        assert_eq ~expected:[] (Term.postponed st);
+        let reject other = mismatch (fun () -> compare wall other) in
+        reject (spine ~face:swapped i);
+        reject (spine ~face:swapped (negate i));
+        reject (spine ~face:swapped ~base:(variable 4) one);
+        reject (spine ~face:swapped ~target:(variable 4) one);
+        reject (spine ~face:(join (negate (variable 4)) i) one);
         equal_int ~expected:0 (Term.depth st)
       in
       List.iter check

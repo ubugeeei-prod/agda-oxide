@@ -293,7 +293,7 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
 
 (* Compare systems at a fresh interval restricted to their common face.
    Keep this rule for closed datatypes, paths and a local carrier with
-   one variable extent. Opening nested systems on a general extent can
+   one variable or its boundary. Opening systems on a general extent can
    duplicate the surrounding environment at every face. *)
 and unify_composition (engine : Spines.engine) st (mode @ local) level names
     left right =
@@ -302,6 +302,16 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
     | Term.VFlex (meta, _) as pending when Term.meta_solved st meta -> (
         match Eval.force st pending with Term.VRigid (x, []) -> x | _ -> -1)
     | _ -> -1
+  in
+  (* Reversing the coordinate swaps the two branches of [i ∨ ~ i].
+     The systems need only agree at the two endpoints of the same i. *)
+  let complement i neg =
+    match Eval.interval_view st (Eval.force st neg) with
+    | Eval.Interval_complement inner -> (
+        match Eval.force st inner with
+        | Term.VRigid (j, []) -> i = j
+        | _ -> false)
+    | _ -> false
   in
   let compare_on_face face face' carrier carrier' =
     match (carrier, carrier') with
@@ -315,12 +325,24 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
             && info.indices = 0
         | _ -> false)
     | _ -> (
+        let x = local_carrier carrier in
+        let valid i = i >= 0 && i < level && x <> i in
+        x >= 0 && x < level
+        && local_carrier carrier' = x
+        &&
         match (face, face') with
-        | Term.VRigid (i, []), Term.VRigid (j, [])
-          when i = j && i >= 0 && i < level ->
-            let x = local_carrier carrier in
-            x >= 0 && x < level && x <> i && local_carrier carrier' = x
-        | _ -> false)
+        | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j && valid i
+        | _ -> (
+            match
+              ( Eval.interval_view st (Eval.force st face),
+                Eval.interval_view st (Eval.force st face') )
+            with
+            | ( Eval.Interval_join (Term.VRigid (i, []), neg),
+                Eval.Interval_join (neg', Term.VRigid (j, [])) )
+            | ( Eval.Interval_join (neg, Term.VRigid (i, [])),
+                Eval.Interval_join (Term.VRigid (j, []), neg') ) ->
+                i = j && valid i && complement i neg && complement i neg'
+            | _ -> false))
   in
   match (Eval.observed_spine st left, Eval.observed_spine st right) with
   | ( Term.EApp base
