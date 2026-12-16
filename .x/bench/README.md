@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Share bounds across retained calls](history/2026_12_16_call_bounds/README.md) reduces GroupPath instructions by 3.26% with 3.25% higher peak RSS at 150 million steps.
+
 
 [Ordered-pair solutions](history/2026_12_16_iterative_w_solutions/README.md) traces the budget exhausted by Cubical `Data.IterativeSets.W` to one metavariable solved by an ordered-pair injectivity proof that readback normalizes.
 [Reuse nested calls](history/2026_12_16_nested_calls/README.md) cuts GroupPath instructions by 27.32% with 6.52% higher peak RSS at an extended budget.

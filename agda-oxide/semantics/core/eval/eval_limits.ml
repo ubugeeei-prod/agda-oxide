@@ -217,6 +217,15 @@ and variable_bound (engine : Operands.engine) st live value =
       else (
         if Array.length !seen = 0 then start ();
         if Array.length !levels <> 0 then (
+          (* Forcing a retained call immediately forces its result. A
+             bare transported field is different: [visit] reads its spine
+             without forcing, so it cannot share that key. *)
+          let value =
+            match value with
+            | Term.VCall (_, _, Term.VField_transport _) -> value
+            | Term.VCall (_, _, result) -> result
+            | _ -> value
+          in
           (* Probe all four entries before walking. Only a completed walk
              reveals its cost. Leaves cannot save a step on a later visit. *)
           match value with
