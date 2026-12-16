@@ -97,7 +97,7 @@ let () =
 
 let () =
   describe "warning trigger marks" @@ fun it ->
-  let refusal flag source =
+  let refusal ?(parsed = false) flag source =
     let options =
       match
         Options.apply Options.default [ "-W"; "ignore"; "-W"; flag; "-Werror" ]
@@ -106,10 +106,38 @@ let () =
       | Error message -> failwith message
     in
     let tokens = Lex.scan (Source.of_string source) in
+    let declarations =
+      if parsed then Parse.declarations (Parse.parse tokens) else []
+    in
     Option.map
       (fun (warning, token) -> (Warnings.name warning, Lex.text tokens token))
-      (Warning_triggers.refusal options tokens)
+      (Warning_triggers.refusal ~declarations options tokens)
   in
+
+  it
+    "should keep unresolved attributes and repeated induction directives \
+     visible" (fun () ->
+      let check flag body =
+        refusal ~parsed:true flag ("module M where\n" ^ body)
+      in
+      let quantity body =
+        check "MisplacedAttributes" ("opaque\n  " ^ body ^ "\n")
+      in
+      assert_eq ~expected:None (quantity "f : {@0 A : Set} → @0 A → Set");
+      assert_eq
+        ~expected:(Some ("MisplacedAttributes", "@"))
+        (quantity "f (x@_) = x");
+      let record directives =
+        check "DuplicateRecordDirective"
+          ("record R : Set where\n  inductive\n  " ^ directives ^ "\n")
+      in
+      assert_eq ~expected:None (record "eta-equality");
+      List.iter
+        (fun name ->
+          assert_eq
+            ~expected:(Some ("DuplicateRecordDirective", name))
+            (record name))
+        [ "inductive"; "coinductive" ]);
 
   it "should classify every warning" (fun () ->
       let undecided =

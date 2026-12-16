@@ -247,7 +247,7 @@ let checked_positions tokens declarations relevance_attributes =
   let record body =
     (* Mark only the first occurrence of each directive class.
        A second occurrence still triggers DuplicateRecordDirective. *)
-    let constructor = ref false and eta = ref false in
+    let constructor = ref false and eta = ref false and inductive = ref false in
     let first seen token =
       if not !seen then mark token;
       seen := true
@@ -259,6 +259,7 @@ let checked_positions tokens declarations relevance_attributes =
         | Record_constructor _ -> first constructor member.token
         | Record_directive token -> (
             match Lex.text tokens token with
+            | "inductive" -> first inductive token
             | "no-eta-equality" | "eta-equality" -> first eta token
             | _ -> ())
         | Open { directive; _ } | Import { opened = true; directive; _ } ->
@@ -308,6 +309,13 @@ let checked_positions tokens declarations relevance_attributes =
         (* A module in a private block still exports its own
            members. The surrounding block does not. *)
         List.iter (visit ~exports:false) body
+    | Block (Opaque, body) ->
+        (* Opacity changes unfolding, but the binder quantities in a
+           signature are checked just as outside the block. *)
+        List.iter
+          (fun (item : Parse.declaration) ->
+            match item.decl with Signature _ -> visit ~exports item | _ -> ())
+          body
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
     | Signature { type_; erasure; tactic; _ } ->
         if Option.is_none tactic then Option.iter quantity erasure;
@@ -386,7 +394,7 @@ let marks tokens declarations relevance_attributes =
         let resolved =
           match text with
           | "public" | "constructor" | "eta-equality" | "no-eta-equality"
-          | "pattern" ->
+          | "inductive" | "pattern" ->
               checked index
           | "as" -> checked (next (index + 1))
           | "renaming" ->
