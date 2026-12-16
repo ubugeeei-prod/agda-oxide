@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should wait for the type of a local pattern lambda with variable arguments"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source clause result =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero)
+use : (Nat → Nat → Nat) → Nat
+use f = f zero zero
+test : Nat
+test = let p = λ { %s } in %s
+|}
+          clause result
+      in
+      let valid = "i j → i" in
+      accepts ~bare:true ~options (source valid "use p");
+      rejects ~bare:true ~options
+        (source "i j → λ x → x" "use p")
+        "a lambda cannot have the type Nat";
+      rejects ~bare:true ~options
+        (source "i j k → i" "use p")
+        "too many arguments";
+      rejects ~bare:true ~options (source valid "zero") "unsolved constraint");
   it "should let the body determine an equality endpoint before splitting"
     (fun () ->
       let source equality proof =

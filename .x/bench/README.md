@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking variable patterns in a local lambda](history/2026_12_17_pattern_lambda_types/README.md) brings Cubical to 937 of 1,257.
+
 [Checking let-bound path lambdas](history/2026_12_17_local_path_lambdas/README.md) brings Cubical to 936 of 1,257.
 
 [Checking coprimality and integer matrices](history/2026_12_17_cubical_coprime/README.md) brings Cubical to 934 of 1,257.

@@ -1,0 +1,1 @@
+Cubical/Algebra/IntegerMatrix/Smith/NormalForm.agda

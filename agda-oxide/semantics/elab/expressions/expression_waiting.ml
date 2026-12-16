@@ -360,9 +360,12 @@ and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
         | _ -> false)
     | _ -> false
   in
-  List.exists
-    (fun (c : Parse.lam_clause) -> hidden ctx.level expected c.patterns)
-    clauses
+  (* Even a variable-only pattern lambda needs a telescope before its
+     clauses can be checked. A use can supply the entire function type. *)
+  (match Eval.force e.core expected with Term.VFlex _ -> true | _ -> false)
+  || List.exists
+       (fun (c : Parse.lam_clause) -> hidden ctx.level expected c.patterns)
+       clauses
   || List.exists
        (clause_matches
           (waits_for_telescope ~record_patterns:true e ctx expected))

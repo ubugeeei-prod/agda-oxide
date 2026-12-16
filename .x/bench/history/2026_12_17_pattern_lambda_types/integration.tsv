@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/IntegerMatrix/Smith/NormalForm.agda	112	73.87	67.47	1825275904	597913127607
+cached	Cubical/Algebra/IntegerMatrix/Smith/NormalForm.agda	112	83.05	74.96	1872510976	598667722838
+native	Cubical/Algebra/IntegerMatrix/Smith/NormalForm.agda	112	83.10	74.96	1835155456	598662401903
+projection	Cubical/Algebra/IntegerMatrix/Smith/NormalForm.agda	112	84.51	76.34	1950908416	610474774715
