@@ -196,6 +196,37 @@ module Make (Conversion : sig
     Term.value
 end) =
 struct
+  (* A projected field may itself be a type family. Supply the parameters
+     from the receiver's checked type before instantiating its projection.
+     The receiver is neutral, so its original spine witnesses dependencies
+     on earlier fields without requiring eta equality for this record. *)
+  let projected_family st level receiver type_ field projection =
+    match Eval.force st type_ with
+    | Term.VDef (data, arguments) when data >= 0 -> (
+        match (Term.global st data).Term.definition with
+        | Term.Datatype
+            {
+              Term.defined = true;
+              record = true;
+              parameters;
+              indices = 0;
+              projections;
+              _;
+            }
+          when field >= 0
+               && field < Array.length projections
+               && projections.(field) = projection
+               && projection >= 0
+               && applied st parameters arguments -> (
+            let entry = Term.global st projection in
+            match Unify_spines.applied_type st entry arguments with
+            | Term.VPi (_, domain, body)
+              when Conversion.same st level domain type_ ->
+                Eval.instantiate st body receiver
+            | _ -> raise Term.Mismatch)
+        | _ -> raise Term.Mismatch)
+    | _ -> raise Term.Mismatch
+
   (* Compare already checked arguments at their common type. Constructor
    parameters come from that type, and arguments determine the types of
    later fields. As upstream's [compareElims], two applications of the
@@ -373,7 +404,8 @@ struct
     | Term.VRigid (head, left), Term.VRigid (other, right)
       when head = other && head >= 0 && head < level ->
         ignore
-          (equate_spine st ~variable_type level (variable_type head) left right)
+          (equate_spine ~rigid:head st ~variable_type level (variable_type head)
+             left right)
     | Term.VDef (head, left), Term.VDef (other, right)
     | Term.VBlocked (head, left, _), Term.VBlocked (other, right, _)
       when head = other
@@ -444,17 +476,33 @@ struct
   (* Compare two spines of one head of type [type_], innermost argument
    first, and return the type of the applications. An irrelevant argument
    needs no comparison. *)
-  and equate_spine ?(defer_faces = false) st ~(variable_type @ local) level
-      type_ left right =
+  and equate_spine ?(rigid = -1) ?(defer_faces = false) st
+      ~(variable_type @ local) level type_ left right =
     match (left, right) with
     | [], [] -> type_
+    | Term.EProj (field, projection) :: left, Term.EProj (other, id) :: right
+      when rigid >= 0 && field = other && projection = id ->
+        Term.tick st;
+        Term.enter st;
+        let domain =
+          equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
+            right
+        in
+        let result =
+          projected_family st level
+            (Term.VRigid (rigid, left))
+            domain field projection
+        in
+        st.Term.depth <- st.depth - 1;
+        result
     | Term.EApp a :: left, Term.EApp b :: right -> (
         let a = Eval.force_operand st a in
         let b = Eval.force_operand st b in
         Term.tick st;
         Term.enter st;
         let type_ =
-          equate_spine ~defer_faces st ~variable_type level type_ left right
+          equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
+            right
         in
         match Eval.force st type_ with
         | Term.VPi (binder, domain, codomain) ->
@@ -474,11 +522,12 @@ struct
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
-  let at_telescope st ~(variable_type @ local) level ~defer_faces type_ left
-      right =
+  let at_telescope ?(rigid = -1) st ~(variable_type @ local) level ~defer_faces
+      type_ left right =
     match
       Eval.force st
-        (equate_spine ~defer_faces st ~variable_type level type_ left right)
+        (equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
+           right)
     with
     | Term.VSort _ -> ()
     | _ -> raise Term.Mismatch
@@ -507,7 +556,7 @@ struct
         st.depth <- st.depth - 1
     | Term.VRigid (head, left), Term.VRigid (other, right)
       when head = other && head >= 0 && head < level ->
-        at_telescope st ~variable_type level ~defer_faces:false
+        at_telescope ~rigid:head st ~variable_type level ~defer_faces:false
           (variable_type head) left right
     | Term.VDef (id, left), Term.VDef (other, right) when id = other -> (
         let entry = Term.global st id in

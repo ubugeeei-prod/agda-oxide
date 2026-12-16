@@ -63,3 +63,24 @@ module IrrelevantArguments where
 
   irrelevant-term : (y : ℕ) → Q y → ℕ
   irrelevant-term y q = apply-irrelevant {x = suc y} q
+
+-- The receiver need not support eta equality. Its projected family
+-- still takes arguments at the supplied parameter type.
+module ProjectedArguments where
+  record Unit : Set where
+    constructor unit
+
+  record Relation (A : Set) : Set₁ where
+    no-eta-equality
+    field
+      relates : A → A → Set
+      reflexive : (x : A) → relates x x
+
+  record Structure (A : Set) : Set₁ where
+    no-eta-equality
+    field
+      relation : Relation A
+
+  unique : (e : ℕ → Structure Unit) (x y : Unit) →
+           Relation.relates (Structure.relation (e zero)) x y
+  unique e x y = Relation.reflexive (Structure.relation (e zero)) x

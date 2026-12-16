@@ -275,6 +275,27 @@ record Wrapper (A : Set) : Set where
       rejects
         (prefix ^ "bad : (x y : Wrapper ℕ) → x ≡ y\nbad _ _ = refl\n")
         "!=<");
+  it "should compare arguments after projecting a local relation" (fun () ->
+      let source eta receiver =
+        "record U : Set where\n" ^ eta
+        ^ {|  constructor unit
+record R (A : Set) : Set₁ where
+  no-eta-equality
+  field
+    Rel : A → A → Set
+    refl : (x : A) → Rel x x
+record W (A : Set) : Set₁ where
+  no-eta-equality
+  field get other : R A
+law : (e f : U → W U) (x y : U) → R.Rel (W.get (e unit)) x y
+law e f x y = R.refl (|}
+        ^ receiver ^ ") x\n"
+      in
+      let receiver = "W.get (e unit)" in
+      accepts ~bare:true (source "" receiver);
+      rejects ~bare:true (source "  no-eta-equality\n" receiver) "!=<";
+      rejects ~bare:true (source "" "W.get (f unit)") "!=<";
+      rejects ~bare:true (source "" "W.other (e unit)") "!=<");
   it "should compare applications of one head at its argument types" (fun () ->
       (* As upstream's [compareElims]: arguments of type ⊤ are equal by
          eta, so the applications are equal too. *)
