@@ -416,10 +416,11 @@ and pi_type rules ?(shared = None) e ctx names body =
               | Some (previous, (domain, sort)) when previous == annotation ->
                   (Session.quote e ctx domain, sort, domain)
               (* One written hole covers the whole group. As with an omitted
-                 domain, its sort may be LevelUniv, outside Set. Recover the
+                 domain, its sort may be LevelUniv or IUniv. Recover the
                  sort after checking the codomain below. *)
               | _
-                when e.core.level_universe
+                when (e.core.level_universe
+                     || Options.cubical e.options <> `None)
                      && annotation.Parse.form = Parse.Underscore ->
                   Term.set_origin e.core annotation.first;
                   let term = Session.fresh_meta e ctx in

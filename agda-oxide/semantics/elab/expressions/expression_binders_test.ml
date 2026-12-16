@@ -1,6 +1,25 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer an interval sort for a written domain hole" (fun () ->
+      let source body =
+        {|
+open import Agda.Primitive.Cubical using (Partial; primIMax)
+open import Agda.Builtin.Nat using (Nat; zero)
+|}
+        ^ body
+      in
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      accepts ~bare:true ~options
+        (source "f : (i j : _) → Partial (primIMax i j) Nat\nf i j _ = zero");
+      accepts ~bare:true ~options
+        (source "f : {i : _} → Partial i Nat\nf _ = zero");
+      rejects ~bare:true ~options
+        (source "f : (i j : _) → Partial i Nat\nf i j _ = j")
+        "I !=< Nat";
+      rejects ~bare:true ~options
+        (source "f : (i : _) → Nat\nf i = zero")
+        "unsolved metavariable");
   it "should expose a projected local result before checking a second binder"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
