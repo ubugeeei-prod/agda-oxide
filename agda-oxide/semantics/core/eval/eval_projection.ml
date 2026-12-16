@@ -225,7 +225,7 @@ and project (engine : Operands.engine) st record field projection =
          ] as spine) )
     when id >= 0 && id = st.faces.hcomp && st.operand_capture = None
          && not (Operands.rewriting_active st) -> (
-      match Operands.force_operand st carrier with
+      match engine.force st (Operands.force_operand st carrier) with
       | Term.VDef (head, parameters)
         when head >= 0 && not st.globals.(head).Term.sealed ->
           let base = Operands.force_operand st base in

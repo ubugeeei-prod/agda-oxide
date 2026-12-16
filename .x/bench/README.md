@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Composition carriers](history/2026_12_16_composition_carrier/README.md) compare projection work on record boxes and the Group.Base prefix.
+
 [Field projection after case reuse](history/2026_12_16_path_lifetime/README.md) saves 841 MB of allocation in the 600M Simulation prefix. Instructions fall 0.0383% and peak RSS rises 3.50%.
 
 [Self-hosted specifications](history/2026_12_16_self_hosted_specifications/README.md) compare pinned Agda and Ag2O on the 477 self-checked files: 86.9 s against 15.3 s of CPU from source for 331 specifications, and no accepted mutant that Agda rejects among 8,306.

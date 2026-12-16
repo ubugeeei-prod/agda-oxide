@@ -7,6 +7,61 @@ let set, add, install, function_, naturals =
 let booleans = Eval_fixture_test.booleans
 
 let register it =
+  it "should project compositions through a computed record type" (fun () ->
+      let module Fixture = Eval_fixture_test in
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, _ = Fixture.transport_fixture st in
+        let hcomp =
+          add st "hcomp" set
+            (Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)))
+        in
+        st.faces <- { st.faces with Term.hcomp; endpoints = names.endpoints };
+        let ty = Term.Pi (Term.explicit "A", set, set) in
+        let box =
+          add st "Box" ty
+            (Fixture.datatype ~eta:true ~record:true ~parameters:1 ())
+        in
+        let field = add st "field" set Term.Axiom in
+        Fixture.complete st box [||] [| field |];
+        (match (Term.global st box).definition with
+        | Term.Datatype info ->
+            info.transport_parameters <- [| Term.Type_parameter 0 |]
+        | _ -> fail "missing Box");
+        let app value = Term.EApp { Term.operand_raw = value } in
+        let carrier = Term.VDef (box, [ app Term.set_zero ]) in
+        let rigid i = Term.VRigid (i, []) in
+        let project carrier =
+          let spine =
+            List.map app
+              [ rigid 0; rigid 1; rigid 2; carrier; Term.VLevel (1, []) ]
+          in
+          Eval.project st (Term.VDef (hcomp, spine)) 0 field
+        in
+        let expected = project carrier in
+        (match expected with
+        | Term.VDef
+            ( id,
+              [
+                Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _;
+              ] ) ->
+            equal_int ~expected:hcomp id
+        | _ -> fail "composition did not reduce to a field");
+        let alias = add st "alias" ty (function_ ()) in
+        assert_eq ~expected
+          (project (Term.VCall (alias, [ app Term.set_zero ], carrier)));
+        let meta = Term.fresh_meta st in
+        let pending = Term.VFlex (meta, []) in
+        (match project pending with
+        | Term.VDef (_, Term.EProj (0, id) :: _) -> equal_int ~expected:field id
+        | _ -> fail "unresolved carrier reduced");
+        st.metas.(meta).solution <- Some carrier;
+        assert_eq ~expected (project pending);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+
   it "should return call arguments and constructor fields through slot aliases"
     (fun () ->
       let trial mode =
