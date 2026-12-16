@@ -602,8 +602,19 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
               elaborate over ~prepare (Session.text e name) declarations
             in
             e.field_record <- field_record;
+            (* A public opening can export another field of the same name.
+               Keep the local projection available to copatterns and let
+               ordinary uses resolve the entire overload set. *)
             Scope.fold_names contents () (fun spelling entry () ->
-                space := Scope.add !space spelling entry);
+                let binding =
+                  match Scope.find !space spelling with
+                  | Some field
+                    when Imports.compatible_export e field.entity entry.entity
+                    ->
+                      Imports.overlay e field entry
+                  | _ -> entry
+                in
+                space := Scope.add !space spelling binding);
             Scope.fold_modules contents () (fun spelling inner () ->
                 space := Scope.add_module !space [ spelling ] inner));
       (* The constructor's name is in scope after the record, not inside it. *)

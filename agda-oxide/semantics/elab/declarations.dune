@@ -91,6 +91,7 @@
  (modules records records_fields)
  (private_modules records_fields)
  (libraries
+  agx-semantics.imports
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse

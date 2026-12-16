@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain a local copattern when an open exports a namesake"
+    (fun () ->
+      let source =
+        {|
+record R : Set where
+  constructor mk
+  field second : ℕ
+record S : Set where
+  no-eta-equality
+  field
+    first : ℕ
+    second : ℕ
+  value : R
+  value = mk 2
+  open R value public|}
+      in
+      let read = "\nread : S → ℕ\nread a = S.second a\n" in
+      accepts (source ^ {|
+make : S
+make .S.first = 0
+make .S.second = 1
+|});
+      rejects (source ^ read) "several matching candidates";
+      accepts (source ^ " hiding (second)" ^ read);
+      accepts (source ^ " renaming (second to other)" ^ read));
   it "should check a projected field level in a Setω record" (fun () ->
       let source sort =
         Printf.sprintf
