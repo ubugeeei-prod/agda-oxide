@@ -11,6 +11,7 @@ module Transport_bound = Transport_bound
 module Transport_prefix = Transport_prefix
 module Projected_family = Projected_family
 module Path_calls = Path_calls
+module Path_sources = Path_sources
 module Rigid_level = Rigid_level
 module Rigid_maximum = Rigid_maximum
 
