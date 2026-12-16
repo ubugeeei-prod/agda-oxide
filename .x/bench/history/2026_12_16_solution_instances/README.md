@@ -55,3 +55,16 @@ In a profile of `coh-coh` before
 after the clause body, settling 17 type obligations of implicit
 arguments. Each forced a solution such as `refl ∙∙ ΣPathP … ∙∙ refl`
 again for 0.24–1.2 million steps before comparing types.
+
+## Seeding from the assignment
+
+A follow-up stored the assigned value as the instance when renaming
+kept it whole, measured against `d3a2935ac` on the same Testbox with
+one job. GroupPath fell from 33,727,438 to 29,239,187 steps and gp206
+from 25,786,906 to 21,086,758. In the 823-module run with 32 jobs,
+`Cubical/Categories/Instances/Sets.agda` then failed at 140:15 with a
+`PathP` mismatch around a stuck `primTransp`, and the batch stopped
+after 88 modules. Requiring an unchanged solved count kept Sets
+checking but left GroupPath at 32,531,997 steps. Requiring it without
+seeding left GroupPath at 34,199,086. Neither variant is adopted.
+

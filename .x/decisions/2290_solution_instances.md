@@ -40,5 +40,19 @@ the scope table of 2269.
 
 [Measurements](../bench/history/2026_12_16_solution_instances/README.md)
 on the Testbox show 6.77% fewer steps on GroupPath and identical reports
-for 823 accepted Cubical modules. Can the first evaluation of a solution
-also be avoided by keeping the value it was assigned from?
+for 823 accepted Cubical modules.
+
+A cached head can be older than the latest solutions. Like any value
+the elaborator retains, it may hold a primitive that stopped on a
+metavariable without recording it as a blocker, and forcing does not
+retry that primitive. Requiring an unchanged solved count would rule
+this out, but then GroupPath took 34.2 million steps instead of 33.7
+million, more than before the cache. The accepted modules report the
+same results with and without the cache.
+
+Seeding the cache with the value an assignment came from, when renaming
+kept the whole value, cut GroupPath to 29.2 million steps. It changed
+`Cubical.Categories.Instances.Sets`, which Agda accepts, into a type
+error at 140:15 and is not adopted. Keyed on an unchanged solved count,
+seeding kept Sets and saved 3.6%. Which retained primitives become
+stale, and can forcing retry them once their metavariables are solved?
