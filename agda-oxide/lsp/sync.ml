@@ -80,7 +80,9 @@ let report ?(errors = []) result : report =
       Error
         (List.map unowned (match errors with [] -> [ error ] | _ -> errors))
 
-let check_file sync (files @ local) path entry =
+(* A check that [interrupt] stops raises [Check.Cancelled] and changes
+   nothing that a later check reads as its result. *)
+let check_file ?interrupt sync (files @ local) path entry =
   let max_steps = Workspace.max_steps sync.workspace in
   let outcome = ref None in
   let owned = ref false in
@@ -91,8 +93,10 @@ let check_file sync (files @ local) path entry =
         let imports = Workspace.imports sync.workspace in
         let recovered =
           Recovery.check ~max_steps ~path
-            ~run:(fun ?max_steps:(limit = max_steps) ~navigate syntax ->
-              Check.from_syntax_editor ~library imports ~max_steps:limit
+            ~run:(fun ?max_steps:limit ~navigate syntax ->
+              Check.from_syntax_editor ~library ?interrupt imports
+                ~further:(Option.is_some limit)
+                ~max_steps:(Option.value limit ~default:max_steps)
                 ~navigate ~path ~load ~speculate syntax)
             syntax
         in

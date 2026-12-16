@@ -204,12 +204,18 @@ type editor_limits = {
   max_entries : int;  (** Retained kernel globals and metavariables. *)
   max_bytes : int;  (** Source bytes of the retained imports. *)
   max_inputs : int;  (** Recorded module loads in one prefix. *)
+  max_checkpoints : int;
+      (** Checkpoints between top-level declarations, over every file. *)
+  max_checkpoint_entries : int;
+      (** Kernel globals and metavariables that the checkpoints hold. *)
 }
-(** Bounds on everything the cache retains, summed over its prefixes. *)
+(** Bounds on everything the cache retains, summed over its prefixes and
+    checkpoints. A checkpoint records at most [max_inputs] loads and [max_bytes]
+    of loaded source. *)
 
 val default_editor_limits : editor_limits
 (** Eight prefixes, 16M steps, 1M kernel entries, 32 MiB of source, and 4096
-    loads per prefix. *)
+    loads per prefix; eight checkpoints holding 1M kernel entries. *)
 
 val editor_imports :
   ?eval_mode:Term.eval_mode ->
@@ -220,8 +226,13 @@ val editor_imports :
   editor_imports
 (** An empty cache whose checks use these session options. *)
 
+exception Cancelled
+(** An editor check stopped by its [interrupt]. *)
+
 val from_syntax_editor :
   ?library:library ->
+  ?further:bool ->
+  ?interrupt:(unit -> bool) ->
   editor_imports ->
   max_steps:int ->
   ?navigate:(navigation -> unit) ->
@@ -243,7 +254,19 @@ val from_syntax_editor :
     checked, so a failed, exhausted, or interrupted import is never kept. The
     least recently used prefixes make room for a new one; one larger than the
     limits is not kept. [speculate]'s rewind restores the byte accounting of
-    [load] before checking from scratch. *)
+    [load] before checking from scratch.
+
+    The cache also keeps checkpoints of each file between its top-level
+    declarations. A check resumes from the deepest checkpoint whose file agrees
+    with its own up to there and in everything the root computes from its whole
+    file, when every module that the checkpoint's check loaded resolves through
+    [speculate]'s loader as before and the budget covers the steps before it. A
+    resumed check returns what a check from the start returns. A check takes a
+    checkpoint before the first top-level declaration that changed since the
+    file's last check and spaced ones before it; a [further] check, such as one
+    of error recovery's checks of a blanked text, takes none. Each check tests
+    [interrupt] between two of the root's top-level declarations and raises
+    [Cancelled] when it holds. *)
 
 type editor_statistics = {
   prefixes : int;
@@ -255,6 +278,9 @@ type editor_statistics = {
   invalidations : int;  (** Prefixes removed because an input changed. *)
   evictions : int;  (** Prefixes removed to make room. *)
   refusals : int;  (** Prefixes that could not be kept. *)
+  checkpoints : int;  (** Checkpoints kept. *)
+  resumed : int;  (** Checks that resumed from a checkpoint. *)
+  checkpoints_taken : int;  (** Checkpoints taken. *)
 }
 
 val editor_statistics : editor_imports -> editor_statistics

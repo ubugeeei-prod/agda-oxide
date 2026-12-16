@@ -1,8 +1,8 @@
 (library
  (name check)
  (public_name agx-semantics.check)
- (modules check check_cache check_editor check_request)
- (private_modules check_cache check_editor check_request)
+ (modules check check_cache check_checkpoints check_editor check_request)
+ (private_modules check_cache check_checkpoints check_editor check_request)
  (libraries
   agx-text-source
   agx-text-utf8
@@ -61,6 +61,7 @@
  (files
   check.agda
   check_cache.agda
+  check_checkpoints.agda
   check_editor.agda
   check_request.agda
   owning_library.agda
@@ -105,3 +106,15 @@
   agx-semantics.navigation
   agx-text-source
   agx-test))
+
+(test
+ (name check_checkpoints_test)
+ (modules check_checkpoints_test)
+ (libraries
+  agx-semantics.recovery
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-text-source
+  agx-test)
+ (deps
+  (glob_files_rec ../../../.x/fixtures/owned/features/*.agda)))

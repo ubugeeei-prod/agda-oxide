@@ -18,6 +18,8 @@ type editor_limits = Editor.editor_limits = {
   max_entries : int;
   max_bytes : int;
   max_inputs : int;
+  max_checkpoints : int;
+  max_checkpoint_entries : int;
 }
 
 type editor_statistics = Editor.editor_statistics = {
@@ -30,7 +32,12 @@ type editor_statistics = Editor.editor_statistics = {
   invalidations : int;
   evictions : int;
   refusals : int;
+  checkpoints : int;
+  resumed : int;
+  checkpoints_taken : int;
 }
+
+exception Cancelled = Check_checkpoints.Cancelled
 
 let default_editor_limits, editor_imports, editor_statistics, from_syntax_editor
     =

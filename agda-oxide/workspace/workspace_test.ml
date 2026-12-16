@@ -239,7 +239,12 @@ let () =
   describe "workspace imports" @@ fun it ->
   let cold () =
     Workspace.create
-      ~import_limits:{ Check.default_editor_limits with max_prefixes = 0 }
+      ~import_limits:
+        {
+          Check.default_editor_limits with
+          max_prefixes = 0;
+          max_checkpoints = 0;
+        }
       ()
   in
   let header =
@@ -310,7 +315,10 @@ let () =
             ])
         texts;
       let statistics = Check.editor_statistics (Workspace.imports warm) in
-      require (statistics.hits >= 10) "the checks restored too few imports";
+      (* A check that resumes from a checkpoint restores its imports too. *)
+      require
+        (statistics.hits + statistics.resumed >= 10)
+        "the checks restored too few imports";
       equal_int ~expected:2 statistics.prefixes;
       equal_int ~expected:0 statistics.invalidations;
       equal_int ~expected:0

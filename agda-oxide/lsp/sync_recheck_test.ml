@@ -111,7 +111,9 @@ let () =
   (* The reference elaborates every import again; the session under test
      restores the checked imports it can. *)
   let fresh chosen =
-    let import_limits = { Check.default_editor_limits with max_prefixes = 0 } in
+    let import_limits =
+      { Check.default_editor_limits with max_prefixes = 0; max_checkpoints = 0 }
+    in
     let sync = Sync.create (Workspace.create ~import_limits ()) in
     let table = Hashtbl.create 8 in
     List.iter

@@ -34,7 +34,12 @@ let () =
   let session ?(on_read = fun () -> ()) ~warm disk =
     let import_limits =
       if warm then Check.default_editor_limits
-      else { Check.default_editor_limits with max_prefixes = 0 }
+      else
+        {
+          Check.default_editor_limits with
+          max_prefixes = 0;
+          max_checkpoints = 0;
+        }
     in
     let workspace = Workspace.create ~import_limits () in
     let files =

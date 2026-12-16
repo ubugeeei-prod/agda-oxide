@@ -481,8 +481,28 @@ let navigated navigate session recorder outcome =
   | Some navigate, _, _ -> navigate (no_navigation ())
   | None, _, _ -> ()
 
-let check_syntax ?library ~session ~load ?solve ?interact ?observe ?navigate
-    ?recorder ~path syntax =
+let rec check_syntax ?library ?boundary ~session ~load ?solve ?interact ?observe
+    ?navigate ?recorder ~path syntax =
+  elaborate ?navigate ~path syntax (fun () ->
+      let session = session () in
+      let navigation =
+        Option.map
+          (fun _ ->
+            match recorder with
+            | Some recorder -> recorder ()
+            | None -> Resolutions.create ())
+          navigate
+      in
+      ( session,
+        navigation,
+        fun () ->
+          Elab.check ?boundary session ~load ?solve ?interact ?observe
+            ?navigation ?library ~path syntax ))
+
+(* Check [syntax] with the session, navigation, and elaboration that [start]
+   gives, reporting what stops it as a diagnostic. A check that continues
+   from a checkpoint starts with the checkpoint's session and navigation. *)
+and elaborate ?navigate ~path syntax start =
   let tokens = Parse.tokens syntax in
   let navigate_empty () =
     Option.iter (fun navigate -> navigate (no_navigation ())) navigate
@@ -493,28 +513,15 @@ let check_syntax ?library ~session ~load ?solve ?interact ?observe ?navigate
           navigate_empty ();
           Error diagnostic
       | None -> (
-          let session =
-            try session ()
+          let session, navigation, run =
+            try start ()
             with error ->
               navigate_empty ();
               raise error
           in
-          let navigation =
-            Option.map
-              (fun _ ->
-                match recorder with
-                | Some recorder -> recorder ()
-                | None -> Resolutions.create ())
-              navigate
-          in
+          let navigation = Option.bind navigate (fun _ -> navigation) in
           try
-            let outcome =
-              try
-                Ok
-                  (Elab.check session ~load ?solve ?interact ?observe
-                     ?navigation ?library ~path syntax)
-              with error -> Error error
-            in
+            let outcome = try Ok (run ()) with error -> Error error in
             navigated navigate session navigation outcome;
             let warnings =
               match outcome with

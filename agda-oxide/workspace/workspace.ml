@@ -73,13 +73,14 @@ let max_steps workspace = workspace.max_steps
 let imports workspace = workspace.imports
 
 (* A document checked without a file reader sees only the embedded library,
-   whose checked imports the workspace's cache keeps between edits. *)
+   whose checked imports the workspace's cache keeps between edits. Error
+   recovery's further checks give their remaining budget. *)
 let embedded_only _ = Check.Missing
 
-let check_embedded workspace ?max_steps:(limit = workspace.max_steps) ~navigate
-    syntax =
-  Check.from_syntax_editor workspace.imports ~max_steps:limit ~navigate
-    ~path:"<source>" ~load:embedded_only
+let check_embedded workspace ?max_steps ~navigate syntax =
+  Check.from_syntax_editor workspace.imports ~further:(Option.is_some max_steps)
+    ~max_steps:(Option.value max_steps ~default:workspace.max_steps)
+    ~navigate ~path:"<source>" ~load:embedded_only
     ~speculate:(fun () -> (embedded_only, fun () -> embedded_only))
     syntax
 

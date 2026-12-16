@@ -176,7 +176,9 @@ let suite_1 () =
       List.iter
         (fun name -> require (Result.is_ok (compare cache (own name))) name)
         [ "M"; "N"; "M" ];
-      equal_int ~expected:2 (statistics cache).hits;
+      (* The last check continues from a checkpoint before the datatype. *)
+      equal_int ~expected:2
+        ((statistics cache).hits + (statistics cache).resumed);
       let retained = (statistics cache).retained_entries in
       ignore (compare cache (root use));
       equal_int ~expected:retained (statistics cache).retained_entries);
