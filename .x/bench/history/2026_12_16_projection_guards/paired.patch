@@ -1,0 +1,131 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -107,10 +107,18 @@
+   | _ -> false
+
+-let rec ready n env =
+-  n = 0
+-  ||
+-  match env with
+-  | op :: tail when Eval.peek_operand op <> Null -> ready (n - 1) tail
+-  | _ -> false
++(* Check an interval without forcing anything. Keep the suffix so a
++   grouped operation can read its own slots in this same traversal. *)
++let rec advance n env =
++  if n = 0 then This env
++  else
++    match env with
++    | a :: b :: c :: d :: tail when n >= 4 ->
++        if
++          Eval.peek_operand a <> Null && Eval.peek_operand b <> Null
++          && Eval.peek_operand c <> Null && Eval.peek_operand d <> Null
++        then advance (n - 4) tail
++        else Null
++    | op :: tail when Eval.peek_operand op <> Null -> advance (n - 1) tail
++    | _ -> Null
+
+ (* The enclosing plan has checked both slots. A variable body still
+@@ -165,37 +173,50 @@
+       st.depth <- st.depth - 1
+
+-(* The ready prefix covers both functions and their common argument.
+-   A pair of variable bodies reaches the same two frames twice. Enter
+-   both frames before the first capture, read right to left, and leave
+-   only on success. No miss is possible after the first entry. *)
+-let together (st : Term.t) env = function
+-  | Separate -> false
+-  | Repeated_maximum (id, i, j) when primitive st id Term.Level_max -> (
+-      let peek k = Eval.peek_operand (Term.lookup env k) in
+-      match (peek i, peek j) with
+-      | This left, This right -> Rigid_level.holds left right
+-      | _ -> false)
+-  | Repeated_maximum _ -> false
++type replay = Unready | Individual | Grouped
++
++(* [i] and [j] are in the checked slice. Check the prefix, both
++   selected cells, the gap and the suffix before entering either
++   lambda. A repeated maximum tests identity, so the order of its
++   two speculative reads is immaterial. *)
++let[@inline] select width env i j =
++  match advance i env with
++  | This ((a :: tail) as suffix) -> (
++      let rest = if i = j then This suffix else advance (j - i - 1) tail in
++      match rest with
++      | This (b :: tail) when advance (width - j - 1) tail <> Null ->
++          #(Eval.peek_operand a, Eval.peek_operand b)
++      | _ -> #(Null, Null))
++  | _ -> #(Null, Null)
++
++let guarded (st : Term.t) env plan =
++  match plan.group with
++  | Separate ->
++      if advance plan.width env <> Null then Individual else Unready
++  | Repeated_maximum (id, i, j) -> (
++      match select plan.width env (min i j) (max i j) with
++      | #(This left, This right) ->
++          if primitive st id Term.Level_max && Rigid_level.holds left right then
++            Grouped
++          else Individual
++      | _ -> Unready)
+   | Adjacent slot -> (
+-      match Eval.drop_variables env slot with
+-      | right :: left :: _ -> (
+-          match (Eval.peek_operand right, Eval.peek_operand left) with
+-          | ( This (Term.VLam (_, { body = Term.Var i; env = xs })),
+-              This (Term.VLam (_, { body = Term.Var j; env = ys })) )
+-            when i >= 0 && i <= max_width && j >= 0 && j <= max_width ->
+-              Term.enter st;
+-              Term.enter st;
+-              if i > 0 then ignore (Eval.read_cell st xs (i - 1));
+-              if j > 0 then ignore (Eval.read_cell st ys (j - 1));
+-              st.depth <- st.depth - 2;
+-              true
+-          | _ -> false)
+-      | _ -> false)
++      match select plan.width env slot (slot + 1) with
++      | #( This (Term.VLam (_, { body = Term.Var i; env = xs })),
++           This (Term.VLam (_, { body = Term.Var j; env = ys })) )
++        when i >= 0 && i <= max_width && j >= 0 && j <= max_width ->
++          Term.enter st;
++          Term.enter st;
++          if i > 0 then ignore (Eval.read_cell st xs (i - 1));
++          if j > 0 then ignore (Eval.read_cell st ys (j - 1));
++          st.depth <- st.depth - 2;
++          Grouped
++      | #(This _, This _) -> Individual
++      | _ -> Unready)
+
+ (* [record] is already evaluated. Hidden inputs are next, right to left.
+    Every skipped body is a pure, zero-step construction. A replay or the
+    final field entry reaches the same depth check before any later work. *)
+-let run plan (st : Term.t) env record field projection =
+-  if not (together st env plan.group) then (
++let run plan (st : Term.t) env record field projection action =
++  if action = Individual then (
+     execute st env plan.d;
+     execute st env plan.c;
+@@ -226,11 +247,17 @@
+
+ let hit t (st : Term.t) env record key plan field projection =
+-  if
+-    matches st plan.a && matches st plan.b && matches st plan.c
+-    && matches st plan.d && ready plan.width env
+-  then #(This (run plan st env record field projection), Hit)
+-  else (
+-    t.entries.(key) <- Seen plan.source;
+-    #(Null, Invalidated))
++  let action =
++    if
++      matches st plan.a && matches st plan.b && matches st plan.c
++      && matches st plan.d
++    then guarded st env plan
++    else Unready
++  in
++  match action with
++  | Unready ->
++      t.entries.(key) <- Seen plan.source;
++      #(Null, Invalidated)
++  | Individual | Grouped ->
++      #(This (run plan st env record field projection action), Hit)
+
+ let lookup t (st : Term.t) env head record =

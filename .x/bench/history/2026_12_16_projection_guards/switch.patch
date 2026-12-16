@@ -1,0 +1,83 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -43,7 +43,4 @@
+   | Hot of plan
+
+-(* An index suggests where to look in the current table. Do not retain
+-   the entry separately. A replacement or invalidation must take effect
+-   even when a projection calls the evaluator recursively. *)
+ type t = { entries : entry array; mutable recent : int; mutable previous : int }
+
+@@ -211,6 +208,6 @@
+   result
+
+-(* The source fixes the global index, but the entry and mode can
+-   change independently. Always select the current field and projection. *)
++(* A hint identifies a slot, never a plan. Replacement and invalidation
++   are visible on the very next lookup, including a nested projection. *)
+ let[@inline] eligible (st : Term.t) id =
+   if id < 0 || id >= st.global_count then Term.Ordinary_call
+@@ -232,9 +229,5 @@
+     matches st plan.a && matches st plan.b && matches st plan.c
+     && matches st plan.d && ready plan.width env
+-  then (
+-    if key <> t.recent then (
+-      t.previous <- t.recent;
+-      t.recent <- key);
+-    #(This (run plan st env record field projection), Hit))
++  then #(This (run plan st env record field projection), Hit)
+   else (
+     t.entries.(key) <- Seen plan.source;
+@@ -252,4 +245,6 @@
+             match t.entries.(key) with
+             | Hot plan when plan.source == head ->
++                t.previous <- t.recent;
++                t.recent <- key;
+                 hit t st env record key plan p.field p.projection
+             | Declined (old, stamp) when old == head && stamp = st.solved ->
+@@ -269,4 +264,18 @@
+   | _ -> #(Null, Bypass)
+
++let mode = Sys.getenv_opt "HINT"
++let enabled = mode <> Some "off"
++let two = mode = Some "two" || mode = Some "report2"
++let report = mode = Some "report" || mode = Some "report2"
++let counts = Iarray.init 6 (fun _ -> Atomic.make 0)
++let note i plan =
++  if report then (
++    Atomic.incr (Iarray.get counts i);
++    ignore (Atomic.fetch_and_add (Iarray.get counts (i+2)) plan.width))
++let () = if report then at_exit (fun () ->
++  Printf.eprintf "lookups";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) counts;
++  Printf.eprintf "\n%!")
++
+ let[@inline] resume t (st : Term.t) env record key plan =
+   match eligible st plan.id with
+@@ -274,12 +283,18 @@
+   | _ -> #(Null, Bypass)
+
+-(* Physical identity of immutable syntax implies the same four inputs
+-   and the same last-meta index. Only these two walks may be skipped. *)
+ let dispatch t (st : Term.t) ~env ~head ~record =
+-  match t.entries.(t.recent) with
+-  | Hot plan when plan.source == head -> resume t st env record t.recent plan
+-  | _ -> (
+-      let key = t.previous in
+-      match t.entries.(key) with
+-      | Hot plan when plan.source == head -> resume t st env record key plan
++  let key = t.recent in
++  match t.entries.(key) with
++  | Hot plan when enabled && plan.source == head ->
++      note 0 plan;
++      resume t st env record key plan
++  | _ when two -> (
++      let other = t.previous in
++      match t.entries.(other) with
++      | Hot plan when plan.source == head ->
++          note 1 plan;
++          t.previous <- key;
++          t.recent <- other;
++          resume t st env record other plan
+       | _ -> lookup t st env head record)
++  | _ -> lookup t st env head record

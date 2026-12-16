@@ -1,0 +1,100 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -42,9 +42,64 @@
+   | Hot of plan
+
+-type t = entry array
++type sample = { hot : plan; args : Term.operand list; record : Term.value }
+
++type t = {
++  table : entry array;
++  recent : sample or_null array;
++  last : sample or_null array;
++  mutable next : int;
++}
++
++let meter = Iarray.init 76 (fun _ -> Atomic.make 0)
++let add i n = ignore (Atomic.fetch_and_add (Iarray.get meter i) n)
++let bump i = add i 1
++let () = at_exit (fun () ->
++  Printf.eprintf "visits";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) meter;
++  Printf.eprintf "\n%!")
++
++let note t key plan env record nd =
++  bump 0;
++  add 1 nd;
++  add 2 plan.width;
++  (match t.last.(key) with
++  | This prior when prior.hot == plan ->
++      bump 3;
++      if prior.args == env then bump 4;
++      if prior.record == record then bump 5;
++      let rec suffix n a b =
++        if n = 0 then ()
++        else if a == b then add 6 n
++        else suffix (n-1) (List.tl a) (List.tl b)
++      in
++      suffix plan.width prior.args env
++  | _ -> ());
++  let rec scan k code args both =
++    if k <= 16 && (code || args || both) then
++      match t.recent.((t.next - k) land 15) with
++      | Null -> ()
++      | This old ->
++          let p = old.hot == plan and e = old.args == env in
++          if code && p then bump (k+7);
++          if args && e then bump (k+23);
++          if both && p && e then bump (k+39);
++          scan (k+1) (code && not p) (args && not e) (both && not (p && e))
++  in
++  scan 1 true true true;
++  let x = This {hot=plan; args=env; record} in
++  t.recent.(t.next) <- x;
++  t.next <- (t.next+1) land 15;
++  t.last.(key) <- x;
++  bump (56 + min 16 plan.width);
++  (match plan.group with
++  | Separate -> bump 73
++  | Adjacent _ -> bump 74
++  | Repeated_maximum _ -> bump 75)
++
+ let max_width = 32
+ let slots = 32
+-let create () = Array.make slots Empty
++let create () =
++  { table = Array.make slots Empty; recent = Array.make 16 Null;
++    last = Array.make slots Null; next = 0 }
+
+ (* Other arguments of the same projection can have very different
+@@ -224,12 +279,12 @@
+           else
+             let key = last land (slots - 1) in
+-            match t.(key) with
++            match t.table.(key) with
+             | Hot plan when plan.source == head ->
+                 if
+                   matches st plan.a && matches st plan.b && matches st plan.c
+                   && matches st plan.d && ready plan.width env
+-                then #(This (run plan st env record p.field p.projection), Hit)
++                then (note t key plan env record nd; #(This (run plan st env record p.field p.projection), Hit))
+                 else (
+-                  t.(key) <- Seen head;
++                  t.table.(key) <- Seen head;
+                   #(Null, Invalidated))
+             | Declined (old, stamp) when old == head && stamp = st.solved ->
+@@ -238,11 +293,11 @@
+                 match prepare st head a b c last nd with
+                 | plan ->
+-                    t.(key) <- Hot plan;
++                    t.table.(key) <- Hot plan;
+                     #(Null, Prepared)
+                 | exception Unsupported ->
+-                    t.(key) <- Declined (head, st.solved);
++                    t.table.(key) <- Declined (head, st.solved);
+                     #(Null, Rejected))
+             | _ ->
+-                t.(key) <- Seen head;
++                t.table.(key) <- Seen head;
+                 #(Null, Cold))
+       | _ -> #(Null, Bypass))

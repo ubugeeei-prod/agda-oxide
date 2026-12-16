@@ -1,0 +1,62 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -40,5 +40,5 @@
+   | Empty
+   | Seen of Term.term
+-  | Declined of Term.term * int
++  | Declined of Term.term * int * int
+   | Hot of plan
+
+@@ -248,5 +248,7 @@
+                 t.recent <- key;
+                 hit t st env record key plan p.field p.projection
+-            | Declined (old, stamp) when old == head && stamp = st.solved ->
++            | Declined (old, _, stamp) when old == head && stamp = st.solved ->
++                t.previous <- t.recent;
++                t.recent <- key;
+                 #(Null, Skipped)
+             | Seen old when old == head -> (
+@@ -256,5 +258,5 @@
+                     #(Null, Prepared)
+                 | exception Unsupported ->
+-                    t.entries.(key) <- Declined (head, st.solved);
++                    t.entries.(key) <- Declined (head, id, st.solved);
+                     #(Null, Rejected))
+             | _ ->
+@@ -266,6 +268,7 @@
+ let mode = Sys.getenv_opt "HINT"
+ let enabled = mode <> Some "off"
+-let two = mode = Some "two" || mode = Some "report2"
+-let report = mode = Some "report" || mode = Some "report2"
++let negative = mode = Some "both" || mode = Some "count"
++let two = mode <> Some "one" && enabled
++let report = mode = Some "count"
+ let counts = Iarray.init 6 (fun _ -> Atomic.make 0)
+ let note i plan =
+@@ -283,4 +286,10 @@
+   | _ -> #(Null, Bypass)
+
++let[@inline] reject st id which =
++  if report then Atomic.incr (Iarray.get counts (4+which));
++  match eligible st id with
++  | Term.Field_call _ -> #(Null, Skipped)
++  | _ -> #(Null, Bypass)
++
+ let dispatch t (st : Term.t) ~env ~head ~record =
+   let key = t.recent in
+@@ -289,4 +298,6 @@
+       note 0 plan;
+       resume t st env record key plan
++  | Declined (old, id, stamp) when negative && old == head && stamp = st.solved ->
++      reject st id 0
+   | _ when two -> (
+       let other = t.previous in
+@@ -297,4 +308,8 @@
+           t.recent <- other;
+           resume t st env record other plan
++      | Declined (old, id, stamp) when negative && old == head && stamp = st.solved ->
++          t.previous <- key;
++          t.recent <- other;
++          reject st id 1
+       | _ -> lookup t st env head record)
+   | _ -> lookup t st env head record

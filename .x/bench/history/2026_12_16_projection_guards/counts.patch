@@ -1,0 +1,41 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -241,5 +241,21 @@
+     #(Null, Invalidated))
+
++let stats = Iarray.init 6 (fun _ -> Atomic.make 0)
++let add i n = ignore (Atomic.fetch_and_add (Iarray.get stats i) n)
++let note k plan =
++  add k 1;
++  match Term.spine4 plan.source with
++  | Term.Applied4 (Term.Def id, _, _, _, d) ->
++      let #(last, n) = slice 0 d in
++      if id <> plan.id || last <> plan.d.meta then failwith "decode mismatch";
++      add (k+2) n
++  | _ -> failwith "not a field"
++let () = at_exit (fun () ->
++  Printf.eprintf "lookups";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) stats;
++  Printf.eprintf "\n%!")
++
+ let lookup t (st : Term.t) env head record =
++  add 4 1;
+   match Term.spine4 head with
+   | Term.Applied4 (Term.Def id, a, b, c, d) -> (
+@@ -247,4 +263,5 @@
+       | Term.Field_call p -> (
+           let #(last, nd) = slice 0 d in
++          add 5 nd;
+           if last < 0 then #(Null, Bypass)
+           else
+@@ -278,8 +295,8 @@
+ let dispatch t (st : Term.t) ~env ~head ~record =
+   match t.entries.(t.recent) with
+-  | Hot plan when plan.source == head -> resume t st env record t.recent plan
++  | Hot plan when plan.source == head -> note 0 plan; resume t st env record t.recent plan
+   | _ -> (
+       let key = t.previous in
+       match t.entries.(key) with
+-      | Hot plan when plan.source == head -> resume t st env record key plan
++      | Hot plan when plan.source == head -> note 1 plan; resume t st env record key plan
+       | _ -> lookup t st env head record)

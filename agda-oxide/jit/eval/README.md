@@ -519,6 +519,20 @@ before executing anything. No plan keeps a record, closure environment
 or result. The meta bodies read only the slice. A function found there
 can read its own live captures.
 
+Two recent indices let the worker avoid walking the four applications
+and the last parameter slice on a repeated call. Consult the current
+table at each index and require physical identity of the whole head
+with a prepared source. This recovers the global number and table slot
+in constant time. A miss uses the original lookup. Update the indices
+after the live guards pass and before executing a potentially nested
+call. A collision or invalidation immediately replaces what that index
+can find.
+
+The [routing experiment](../../../.x/bench/history/2026_12_16_projection_guards/README.md)
+found repeated plans with different environments. Keep checking the
+current global, mode, solutions and operands on both routes. The
+readiness walk remains linear in the widest slice.
+
 * Drop unused pure constructions, including lambdas and products with a
   variable domain. They spend no steps. The next live body or the field
   itself must perform the same depth check.

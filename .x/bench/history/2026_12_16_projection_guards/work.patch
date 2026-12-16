@@ -1,0 +1,44 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -225,9 +225,40 @@
+     | _ -> Term.Ordinary_call
+
++let counts = Iarray.init 46 (fun _ -> Atomic.make 0)
++let add i n = ignore (Atomic.fetch_and_add (Iarray.get counts i) n)
++let bump i = add i 1
++let () = at_exit (fun () ->
++  Printf.eprintf "guard_steps";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) counts;
++  Printf.eprintf "\n%!")
++
++let seen plan =
++  let measure x =
++    match x.action with
++    | Replay (Term.App (Term.Var i, Term.Var j))
++    | Replay (Term.App (Term.App (Term.Def _, Term.Var i), Term.Var j)) ->
++        add 8 (i+j+2)
++    | Replay (Term.App (Term.Def _, Term.Var i))
++    | Replay (Term.Proj (Term.Var i, _,_)) -> add 8 (i+1)
++    | _ -> ()
++  in
++  bump 0;
++  add 1 plan.width;
++  (match plan.group with
++  | Separate -> bump 2;
++      measure plan.a; measure plan.b; measure plan.c; measure plan.d
++  | Adjacent slot -> bump 3; add 4 (slot+2); bump (10+min 15 slot)
++  | Repeated_maximum (_,i,j) ->
++      bump 5; add 6 (i+j+2); add 7 (max i j+1); bump (26+min 15 (max i j)));
++  if plan.a.meta = plan.b.meta then bump 42;
++  if plan.c.meta = plan.d.meta then bump 43;
++  if plan.a.meta = plan.c.meta then bump 44;
++  if plan.b.meta = plan.d.meta then bump 45
++
+ let hit t (st : Term.t) env record key plan field projection =
+   if
+     matches st plan.a && matches st plan.b && matches st plan.c
+     && matches st plan.d && ready plan.width env
+-  then #(This (run plan st env record field projection), Hit)
++  then (seen plan; #(This (run plan st env record field projection), Hit))
+   else (
+     t.entries.(key) <- Seen plan.source;
