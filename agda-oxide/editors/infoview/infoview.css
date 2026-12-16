@@ -637,3 +637,10 @@ kbd {
   font-size: 0.85em;
   margin-left: auto;
 }
+
+.tip-type {
+  margin: 2px 0;
+  font: inherit;
+  white-space: pre-wrap;
+  color: var(--ink);
+}

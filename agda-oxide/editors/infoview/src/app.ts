@@ -9,7 +9,7 @@ import { renderFills, type FillsResult, type Search } from "./fills_view";
 import { renderGoal, type RenderedGoal } from "./goal_view";
 import { Rpc, RpcError, type Transport } from "./host";
 import { installKeys } from "./keys";
-import { installNames, type ExploreAction } from "./names";
+import { hoverText, installNames, type ExploreAction } from "./names";
 import {
   fileName,
   sameCursor,
@@ -80,6 +80,7 @@ export class Infoview {
   #goalsCache: GoalsResult & { uri: string } = { uri: "", version: Number.NaN, goals: [] };
   #published = new Map<string, Diagnostic[]>();
   #fills = new Map<string, Search>();
+  #signatures = new Map<string, Promise<string | undefined>>();
   #scheduled = false;
   #status = "connecting";
   readonly #main: HTMLElement;
@@ -132,6 +133,7 @@ export class Infoview {
       explore: this.capabilities?.explore
         ? (term, action) => this.explore(term, action)
         : undefined,
+      signature: (location) => this.signature(location),
     }));
     installKeys(this);
     this.rpc.on("infoview/cursor", (params) => this.follow(params as Cursor));
@@ -327,6 +329,28 @@ export class Infoview {
     this.rpc
       .request("infoview/reveal", { uri: location.uri, range: location.range, takeFocus: true })
       .catch(() => {});
+  }
+
+  /** The hover at a definition, once per location and document version. */
+  signature(location: Location): Promise<string | undefined> {
+    const { uri, range } = location;
+    const key = `${uri}:${range.start.line}:${range.start.character}:${this.timeline.latest?.state.info?.version}`;
+    let found = this.#signatures.get(key);
+    if (!found) {
+      if (this.#signatures.size >= 256) this.#signatures.clear();
+      found = this.rpc
+        .request<{ contents?: unknown } | null>(
+          "textDocument/hover",
+          { textDocument: { uri }, position: range.start },
+          5000,
+        )
+        .then(
+          (hover) => hoverText(hover?.contents),
+          () => undefined,
+        );
+      this.#signatures.set(key, found);
+    }
+    return found;
   }
 
   explore(term: string, action: ExploreAction) {

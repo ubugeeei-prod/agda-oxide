@@ -102,6 +102,10 @@ test("jumps to definitions and expands names in place", async ({ page }) => {
   // The demo editor follows the jump; come back to the goal.
   await expect(page.locator(".empty")).toHaveText("No goal at the cursor.");
   await moveCursor(page, 6, 23);
+  await page.locator(".goal-type .tok.k-datatype").hover();
+  await expect(page.locator(".tooltip .tip-type")).toHaveText(
+    "data _≡_ {A : Set} (x : A) : A → Set",
+  );
   await page.locator(".goal-type .tok.k-datatype").click({ modifiers: ["Shift"] });
   await expect(page.locator(".goal-type .explored")).toContainText("_≡_ {A = Nat}");
   await page.locator(".goal-type .explored .restore").click();

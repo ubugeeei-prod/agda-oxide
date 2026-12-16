@@ -12,6 +12,8 @@ export type NameActions = {
   reveal: (location: Location) => void;
   /** Expand a sub-term, or `undefined` when exploring is unavailable. */
   explore?: (term: string, action: ExploreAction) => Promise<Display>;
+  /** The signature the server's hover gives at a definition. */
+  signature?: (location: Location) => Promise<string | undefined>;
 };
 
 const kindLabel: Record<Span["kind"], string> = {
@@ -80,6 +82,15 @@ export const installNames = (root: HTMLElement, layer: HTMLElement, actions: () 
           .join(" · "),
       ),
     );
+    const { signature } = actions();
+    if (span.definition && signature) {
+      const slot = h("pre", { class: "tip-type" });
+      tooltip.insertBefore(slot, tooltip.children[1] ?? null);
+      void signature(span.definition).then((text) => {
+        if (shownFor === element && text) slot.textContent = text;
+        else slot.remove();
+      });
+    }
     tooltip.hidden = false;
     const box = element.getBoundingClientRect();
     const host = layer.getBoundingClientRect();
@@ -138,4 +149,25 @@ export const firstDefinition = (element: Element): Location | undefined => {
     if (span?.definition) return span.definition;
   }
   return undefined;
+};
+
+/** The plain text of an LSP hover's contents, without Markdown code fences,
+    bounded to a few lines for a tooltip. */
+export const hoverText = (contents: unknown): string | undefined => {
+  const piece = (value: unknown): string =>
+    typeof value === "string"
+      ? value
+      : typeof value === "object" && value !== null && "value" in value
+        ? String((value as { value: unknown }).value)
+        : "";
+  const text = (Array.isArray(contents) ? contents.map(piece) : [piece(contents)])
+    .join("\n")
+    .split("\n")
+    .filter((line) => !line.startsWith("```"))
+    .join("\n")
+    .trim();
+  if (!text) return undefined;
+  const lines = text.split("\n");
+  const shown = lines.slice(0, 6).join("\n");
+  return shown.length > 400 || lines.length > 6 ? `${shown.slice(0, 400)}…` : shown;
 };

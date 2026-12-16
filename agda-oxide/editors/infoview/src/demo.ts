@@ -174,6 +174,14 @@ const answer = (method: string, params: Record<string, unknown>): unknown => {
         messages: [],
       };
     }
+    case "textDocument/hover": {
+      const line = (params.position as Cursor["position"]).line;
+      const signatures: Record<number, string> = {
+        1: "```agda\ndata Nat : Set\n```",
+        2: "```agda\ndata _≡_ {A : Set} (x : A) : A → Set\n```",
+      };
+      return signatures[line] ? { contents: { kind: "markdown", value: signatures[line] } } : null;
+    }
     case "ag2o/fills": {
       const position = params.position as Cursor["position"];
       const goal = goals().find((g) => inside(g, position));
