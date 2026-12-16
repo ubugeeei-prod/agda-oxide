@@ -122,4 +122,4 @@ AG2O=/path/to/ag2o AG2O_STRICT=1 pnpm --filter agda-oxide integration
 
 The infoview's rendering is interim: the shared infoview app of
 `agda-oxide/editors/infoview/` replaces it, and this panel will host that
-app's bundle. See [the decision record](../../../.x/decisions/2291_vscode_extension.md).
+app's bundle. See [the decision record](../../../.x/decisions/2292_vscode_extension.md).

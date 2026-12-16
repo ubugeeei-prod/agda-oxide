@@ -1,4 +1,4 @@
-# 2291. Build the VS Code extension with the site's toolchain
+# 2292. Build the VS Code extension with the site's toolchain
 
 Owner goal, 2026-12-16: editor integration richer than Lean 4's VS Code
 extension, set up from the `ag2o` CLI. This record covers the VS Code client
