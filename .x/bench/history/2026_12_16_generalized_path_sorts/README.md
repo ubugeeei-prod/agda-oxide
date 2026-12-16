@@ -1,6 +1,6 @@
 # Generalized point and path sorts
 
-[Decision 2163](../../../decisions/2163_generalized_path_sorts.md)
+[Decision 2164](../../../decisions/2164_generalized_path_sorts.md)
 
 Agda 2.8.0 accepted Cubical Mini `fba95bc9622375fa5920851f13e7492f1adaf36e`
 with `agda --no-default-libraries src/Foundations/Base.agda`.
