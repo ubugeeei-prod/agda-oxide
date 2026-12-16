@@ -414,6 +414,12 @@ let rec build_nodes ~allow_named e ctx name
           | rest -> (List.rev children, rest)
         in
         let children, rest = split [] rest in
+        (* Agda's scope checker requires clauses below an ordinary with,
+           even when the abstracted type is empty. *)
+        if children = [] then
+          Session.fail e token
+            ("[Syntax.MissingWithClauses] Missing with-clauses for function "
+           ^ name);
         node.Session.children <-
           build_nodes ~allow_named:false e ctx name children (Some node);
         node :: build_nodes ~allow_named:false e ctx name rest parent

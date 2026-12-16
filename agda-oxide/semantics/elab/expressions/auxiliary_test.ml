@@ -373,7 +373,12 @@ f n b with b
 f n b | true = n
 f n b | false = 0
 |};
-      rejects "f : ℕ → ℕ\nf n with n\n" "incomplete pattern matching";
+      (* Agda requires the clauses even when the abstracted type is
+         empty, where coverage alone would accept. *)
+      rejects "f : ℕ → ℕ\nf n with n\n"
+        "[Syntax.MissingWithClauses] Missing with-clauses for function f";
+      rejects "elim : {A : Set} → ⊥ → A\nelim x with x\n"
+        "[Syntax.MissingWithClauses] Missing with-clauses for function elim";
       rejects "f : ℕ → ℕ\nf n with n\n... | zero = 0\n"
         "incomplete pattern matching");
   it "should reject dangling with-patterns even if the clause body checks"
