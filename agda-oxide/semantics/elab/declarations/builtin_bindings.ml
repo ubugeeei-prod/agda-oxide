@@ -366,6 +366,22 @@ let bind_builtin e token builtin name =
             "The argument to BUILTIN IO must be a postulated name")
   | "ITISONE" | "ISONE1" | "ISONE2" | "ISONEEMPTY" | "PATHP" | "SUBIN" ->
       BuiltinData.cubical_postulate e token builtin name
+  | "TRANSPPROOF"
+    when not (String.equal e.qualifier "Agda.Builtin.Cubical.HCompU") -> (
+      if Options.cubical e.options = `None then
+        Session.fail e token "TRANSPPROOF requires cubical mode";
+      match Scope.find e.scope name with
+      | Some { entity = Session.Global { id; _ }; _ } ->
+          let required = Signatures.transport_proof_type e token in
+          if not (has_type id required) then
+            Session.fail e token
+              "TRANSPPROOF does not have the type of the builtin";
+          (match (Term.global core id).definition with
+          | Term.Function { tree = Some _; _ } -> ()
+          | _ -> Session.fail e token "TRANSPPROOF needs a checked function");
+          bind builtin id;
+          core.Term.transp_proof <- true
+      | _ -> Session.fail e token ("not in scope: " ^ name))
   | "TRANSPPROOF" | "EQUIV" | "EQUIVFUN" | "EQUIVPROOF" -> (
       Signatures.require_embedded e token builtin
         (if builtin = "TRANSPPROOF" then "Agda.Builtin.Cubical.HCompU"

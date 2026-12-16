@@ -334,3 +334,96 @@ let require_embedded e token name module_name =
          && String.equal source (Source.bytes (Lex.source e.tokens)) ->
       ()
   | _ -> Session.fail e token (name ^ " is declared only by " ^ module_name)
+
+(* Build the closed types from the bound operations. The context depths in
+   these telescopes count from the level parameter, so that the same family
+   and boundary can be used under additional binders. *)
+let cubical_id (e : Session.state) token name =
+  match Interface.bound e.session.view name with
+  | Some id -> id
+  | None -> Session.fail e token ("missing builtin " ^ name)
+
+let cubical_application e token name arguments =
+  let id = cubical_id e token name in
+  List.fold_left (fun head arg -> Term.App (head, arg)) (Term.Def id) arguments
+
+let glue_universe_type e token ~introduction =
+  let app = cubical_application e token in
+  let interval = app "INTERVAL" [] in
+  let hidden name ty rest =
+    Term.Pi
+      ({ (Term.explicit name) with Term.visibility = Term.Implicit }, ty, rest)
+  in
+  let arrow domain result = Term.Pi (Term.explicit "", domain, result) in
+  (* {ℓ} {φ} {T} {A} *)
+  let level depth = Term.Var (depth - 1) in
+  let set depth = Term.Sort (Term.Universe (level depth)) in
+  let successor depth = Term.App (Term.Def Term.level_suc, level depth) in
+  let face depth = Term.Var (depth - 2) in
+  let family depth = Term.Var (depth - 3) in
+  let wall = arrow interval (app "PARTIAL" [ successor 3; face 3; set 3 ]) in
+  let sub depth =
+    [
+      successor depth;
+      set depth;
+      face depth;
+      Term.App (family depth, app "IZERO" []);
+    ]
+  in
+  let base depth = app "primSubOut" (sub depth @ [ Term.Var (depth - 4) ]) in
+  let composition depth =
+    app "primHComp"
+      [ successor depth; set depth; face depth; family depth; base depth ]
+  in
+  let result =
+    if introduction then
+      arrow
+        (app "PARTIALP" [ level 4; face 4; Term.App (family 4, app "IONE" []) ])
+        (arrow (base 5) (composition 6))
+    else arrow (composition 4) (base 5)
+  in
+  hidden "ℓ" (Term.Def Term.level_type)
+    (hidden "φ" interval
+       (hidden "T" wall (hidden "A" (app "SUB" (sub 3)) result)))
+
+(* The witness for transport is the fiber of moving a point along E.
+   Keep the boundary in the Sub type and its projection identical. *)
+let transport_proof_type e token =
+  let app = cubical_application e token in
+  let interval = app "INTERVAL" [] in
+  let explicit name ty rest = Term.Pi (Term.explicit name, ty, rest) in
+  let zero = app "IZERO" [] and one = app "IONE" [] in
+  (* {ℓ} E φ a b *)
+  let level d = Term.Var (d - 1) and family d = Term.Var (d - 2) in
+  let face d = Term.Var (d - 3) in
+  let at d i = Term.App (family d, i) in
+  let transport d value =
+    app "primTransp"
+      [ Term.Lam (Term.explicit "i", level (d + 1)); family d; zero; value ]
+  in
+  let boundary d =
+    let proof = { (Term.explicit "o") with Term.irrelevant = true } in
+    Term.Lam
+      ( proof,
+        transport (d + 1)
+          (Term.App
+             (Term.Var (d - 3), Term.App (Term.Def Term.erased, Term.Var 0))) )
+  in
+  let sub d = [ level d; at d one; face d; boundary d ] in
+  let point = app "primSubOut" (sub 6 @ [ Term.Var 1 ]) in
+  let path =
+    app "PATH" [ level 6; at 6 one; transport 6 (Term.Var 0); point ]
+  in
+  let result =
+    app "SIGMA"
+      [ level 5; level 5; at 5 zero; Term.Lam (Term.explicit "x", path) ]
+  in
+  Term.Pi
+    ( { (Term.explicit "ℓ") with Term.visibility = Term.Implicit },
+      Term.Def Term.level_type,
+      explicit "E"
+        (explicit "i" interval (Term.Sort (Term.Universe (level 2))))
+        (explicit "φ" interval
+           (explicit "a"
+              (app "PARTIAL" [ level 3; face 3; at 3 zero ])
+              (explicit "b" (app "SUB" (sub 4)) result))) )

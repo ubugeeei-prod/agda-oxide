@@ -178,6 +178,8 @@ let primitives e (ctx : Session.ctx) token inner =
                   Session.happened e (Interface.Bound ("primIMax", id))
               | Term.Primitive (Term.Interval_negation _) ->
                   Session.happened e (Interface.Bound ("primINeg", id))
+              | Term.Primitive (Term.Sub_out _) ->
+                  Session.happened e (Interface.Bound ("primSubOut", id))
               | Term.Primitive (Term.Partial_union _) ->
                   e.core.faces <- { e.core.faces with Term.union = id };
                   Session.happened e (Interface.Bound ("primPOr", id))
@@ -190,7 +192,10 @@ let primitives e (ctx : Session.ctx) token inner =
                   Session.happened e (Interface.Bound ("primHComp", id));
                   Pragmas.complete_composition e names ~composition:id
               | Term.Primitive
-                  (Term.Kan ((Term.Glue_universe _ | Term.Glue _), _)) ->
+                  (Term.Kan
+                    ( ( Term.Glue_universe _ | Term.Unglue_universe _
+                      | Term.Face_forall | Term.Glue _ ),
+                      _ )) ->
                   Session.happened e (Interface.Bound (name, id))
               | Term.Primitive Term.Unevaluated when name = "primComp" ->
                   Session.happened e (Interface.Bound (name, id))

@@ -385,18 +385,28 @@ let primitive e token name expected =
         (Term.Name_operation Term.Show_name)
   | "primSubOut" ->
       (* Only the embedded Agda.Builtin.Cubical.Sub declares it. *)
-      if not (String.equal e.qualifier "Agda.Builtin.Cubical.Sub") then
-        Session.fail e token
-          (name ^ " is declared only by Agda.Builtin.Cubical.Sub");
+      Builtin_signatures.require_embedded e token name
+        "Agda.Builtin.Cubical.Sub";
       Term.Primitive (Term.Sub_out (builtin_id "SUBIN"))
   | "prim^glueU" | "prim^unglueU" | "primFaceForall" | "primGlue" | "prim^glue"
   | "prim^unglue" ->
-      Builtin_signatures.require_embedded e token name
-        (match name with
+      let external_universe =
+        match name with
         | "primGlue" | "prim^glue" | "prim^unglue" ->
-            "Agda.Builtin.Cubical.Glue"
-        | _ -> "Agda.Builtin.Cubical.HCompU");
-      let transport = builtin_id "primTransp" in
+            Builtin_signatures.require_embedded e token name
+              "Agda.Builtin.Cubical.Glue";
+            false
+        | _ when String.equal e.qualifier "Agda.Builtin.Cubical.HCompU" ->
+            Builtin_signatures.require_embedded e token name e.qualifier;
+            false
+        | _ ->
+            if Options.cubical e.options = `None then
+              Session.fail e token (name ^ " requires cubical mode");
+            if Interface.bound e.session.view name <> None then
+              Session.fail e token ("duplicate binding for primitive " ^ name);
+            true
+      in
+      let transport = Builtin_signatures.cubical_id e token "primTransp" in
       let names =
         match (Term.global e.core transport).Term.definition with
         | Term.Primitive (Term.Kan (Term.Transport, names)) -> names
@@ -437,10 +447,30 @@ let primitive e token name expected =
                 glue = builtin_id "prim^glue";
               }
         | "prim^unglueU" ->
-            Term.Unglue_universe { transport; glue = builtin_id "prim^glueU" }
+            Term.Unglue_universe
+              {
+                transport;
+                glue = Builtin_signatures.cubical_id e token "prim^glueU";
+              }
         | _ -> Term.Face_forall
       in
-      Term.Primitive (Term.Kan (operation, names))
+      let primitive = Term.Kan (operation, names) in
+      if not external_universe then Term.Primitive primitive
+      else
+        let required =
+          match operation with
+          | Term.Face_forall ->
+              let interval =
+                Term.Def (Builtin_signatures.cubical_id e token "INTERVAL")
+              in
+              arrow (arrow interval interval) interval
+          | Term.Glue_universe _ ->
+              Builtin_signatures.glue_universe_type e token ~introduction:true
+          | Term.Unglue_universe _ ->
+              Builtin_signatures.glue_universe_type e token ~introduction:false
+          | _ -> raise (Term.Internal "universe primitive")
+        in
+        validate required primitive
   | "primPOr" | "primTransp" | "primHComp" | "primComp" ->
       (* Only the embedded Agda.Primitive.Cubical declares these, with
          upstream's types. *)

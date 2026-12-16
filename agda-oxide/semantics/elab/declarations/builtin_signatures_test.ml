@@ -2,6 +2,84 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let nat = Pragmas_builtin_sources_test.nat
 
 let register it =
+  it "should check declared universe primitives against the imported operations"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source binder lid output face =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level)
+open import Agda.Primitive.Cubical using (I; i0; i1; Partial; PartialP; primHComp)
+open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut)
+primitive
+  prim^glueU : %s {i : I} {T : I → Partial i (Set l)}
+    {A : Sub (Set l) i (T i0)} →
+    PartialP i (T %s) → primSubOut A → primHComp T (primSubOut A)
+  prim^unglueU : {l : Level} {i : I} {T : I → Partial i (Set l)}
+    {A : Sub (Set l) i (T i0)} →
+    %s → primSubOut A
+  primFaceForall : %s
+|}
+          binder lid output face
+      in
+      let output = "primHComp T (primSubOut A)" and face = "(I → I) → I" in
+      let hidden = source "{l : Level}" in
+      let good = hidden "i1" output face in
+      accepts ~options ~bare:true good;
+      rejects ~options ~bare:true
+        ("import Agda.Builtin.Cubical.HCompU\n" ^ good)
+        "duplicate binding for primitive prim^glueU";
+      rejects ~options ~bare:true
+        (good ^ "import Agda.Builtin.Cubical.HCompU\n")
+        "duplicate binding for builtin prim^glueU";
+      List.iter
+        (fun body ->
+          rejects ~options ~bare:true body
+            "does not have the type of the primitive")
+        [
+          source "(l : Level)" "i1" output face;
+          hidden "i0" output face;
+          hidden "i1" "primSubOut A" face;
+          hidden "i1" output "I → I";
+        ]);
+  it
+    "should check the transported point and its fiber before enabling transport"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source binder result =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; SSetω)
+open import Agda.Primitive.Cubical using (I; i0; i1; Partial; primTransp)
+open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ)
+Witness : SSetω
+Witness = %s (E : I → Set l) (i : I)
+  (a : Partial i (E i0))
+  (b : Sub (E i1) i (λ o → primTransp E i0 (a o))) → %s
+postulate raw : Witness
+witness : Witness
+witness = raw
+{-# BUILTIN TRANSPPROOF witness #-}
+|}
+          binder result
+      in
+      let fiber rhs = "Σ (E i0) (λ x → primTransp E i0 x ≡ " ^ rhs ^ ")" in
+      let result = fiber "primSubOut b" in
+      let hidden = source "{l : Level}" in
+      accepts ~options ~bare:true (hidden result);
+      rejects ~options ~bare:true
+        (hidden result ^ "{-# BUILTIN TRANSPPROOF witness #-}\n")
+        "duplicate binding for builtin TRANSPPROOF";
+      List.iter
+        (fun body ->
+          rejects ~options ~bare:true body "TRANSPPROOF does not have the type")
+        [
+          source "(l : Level)" result;
+          hidden (fiber "primTransp E i0 x");
+          hidden "E i0";
+        ]);
   it "should check the conversion signatures of machine words" (fun () ->
       let safe = "{-# OPTIONS --safe #-}\n" in
       let open_word = "open import Agda.Builtin.Word using (Word64)\n" in
