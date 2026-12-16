@@ -1,0 +1,50 @@
+{-# OPTIONS --safe --without-K #-}
+
+module projection_inputs where
+
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import glue_opening using (Slot; read; bind; selected)
+
+-- The field consumes only the record. Read-only guards have established
+-- that each other operand either constructs an unused value without
+-- spending fuel or runs a live operation on one or two ready slots.
+-- Duplicate the slot for a unary operation. The continuation restores
+-- the caller's depth. State can include fuel, observations and caches.
+module Schedule (State Outcome : Set) (depth-error : State → Outcome)
+                (project : Nat → State → Outcome) where
+
+  Step = State → Outcome
+  Action = Nat → Nat → Nat → Step → Step
+
+  data Input : Set where
+    pure : Input
+    live : ∀ {n} → (Slot n → Nat) → Slot n → Slot n → Action → Input
+
+  -- The ordinary evaluator enters each input, then the field. The
+  -- field operation includes its tick, projection and any failure.
+  ordinary : List Input → Nat → Step
+  ordinary _ zero = depth-error
+  ordinary [] (suc d) = project d
+  ordinary (pure ∷ xs) (suc d) = ordinary xs (suc d)
+  ordinary (live {n} env i j f ∷ xs) (suc d) =
+    let cells = bind n env
+    in f (read cells i) (read cells j) d (ordinary xs (suc d))
+
+  direct : List Input → Nat → Step
+  direct (pure ∷ xs) d = direct xs d
+  direct [] zero = depth-error
+  direct [] (suc d) = project d
+  direct (live _ _ _ _ ∷ _) zero = depth-error
+  direct (live env i j f ∷ xs) (suc d) =
+    f (env i) (env j) d (direct xs (suc d))
+
+  preserves : ∀ xs d → ordinary xs d ≡ direct xs d
+  preserves [] zero = refl
+  preserves [] (suc d) = refl
+  preserves (pure ∷ xs) zero = preserves xs zero
+  preserves (pure ∷ xs) (suc d) = preserves xs (suc d)
+  preserves (live _ _ _ _ ∷ _) zero = refl
+  preserves (live env i j f ∷ xs) (suc d)
+    rewrite selected env i | selected env j | preserves xs (suc d) = refl

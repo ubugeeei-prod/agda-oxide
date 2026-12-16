@@ -1,0 +1,38 @@
+@@ portable
+
+type t
+(** One worker's history for four-parameter field calls. Keep for one read-only
+    evaluation scope. The 32 entries retain syntax only. Discard the table on
+    scope exit, rollback or a change of earlier rules. *)
+
+val create : unit -> t
+
+type event =
+  | Bypass
+  | Cold
+  | Prepared
+  | Rejected
+  | Skipped
+  | Invalidated
+  | Hit
+      (** Count only [Hit] as specialized work. The first visit reserves a slot.
+          The second can prepare a plan. A rejected source can be retried when
+          the solution counter changes. This counter never authorizes a hit. *)
+
+val dispatch :
+  t ->
+  Term.t ->
+  env:Term.operand list ->
+  head:Term.term ->
+  record:Term.value ->
+  #(Term.value or_null * event)
+(** Try the call [head record] with no surplus arguments at the entry to
+    [Eval.eval_application]. The caller has already evaluated [record]. On
+    [Null] run the ordinary application once with that same value. On [This] use
+    the returned projection. Propagate resource failures.
+
+    Only native direct field calls with four solved, consecutive variable slices
+    qualify. Guard every solution body and ready slot before work. Execute live
+    leaves right to left and project the current record. Preparation walks at
+    most 32 applications and 31 lambdas per input. Neither preparation nor a
+    decline evaluates an operand. *)

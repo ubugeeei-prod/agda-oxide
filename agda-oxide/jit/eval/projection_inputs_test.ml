@@ -1,0 +1,197 @@
+module Field = Eval_jit.Projection_inputs
+
+let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
+let binder = Term.explicit "x"
+let lam x = Term.Lam (binder, x)
+let cell operand_raw = { Term.operand_raw }
+let rigid i = Term.VRigid (i, [])
+let rec repeat n f x = if n = 0 then x else repeat (n - 1) f (f x)
+
+let define st name arity body =
+  let f = { Term.tree = None; builtin = None; constant = None } in
+  let id =
+    Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+      ~type_value:Term.set_zero (Term.Function f)
+  in
+  let tree = repeat arity (fun t -> Term.Bind t) (Term.Body (body id)) in
+  f.tree <- Some tree;
+  st.globals.(id).call_plan <- Term.compile_call tree;
+  id
+
+let fixture ?(mode = Term.Native) () =
+  let st = Term.create ~max_depth:8 ~eval_mode:mode () in
+  let field = define st "field" 5 (fun id -> Term.Proj (Term.Var 0, 0, id)) in
+  (st, field)
+
+let argument st width leaf =
+  let id = Term.fresh_meta st in
+  st.metas.(id).solution <- Some (Eval.eval st [] (repeat width lam leaf));
+  let rec apply n fn =
+    if n = 0 then fn else apply (n - 1) (Term.App (fn, Term.Var (n - 1)))
+  in
+  apply width (Term.Meta id)
+
+let call id args =
+  List.fold_left (fun head arg -> Term.App (head, arg)) (Term.Def id) args
+
+let env = [ cell (rigid 8); cell (rigid 9) ]
+let record = rigid 7
+
+let miss ?(env = env) t (st : Term.t) head expected =
+  let before = (st.fuel, st.depth) in
+  let #(result, event) = Field.dispatch t st ~env ~head ~record in
+  assert_eq ~expected event;
+  (match result with Null -> () | This _ -> fail "unexpected projection");
+  assert_eq ~expected:before (st.fuel, st.depth)
+
+let warm st head =
+  let t = Field.create () in
+  miss t st head Field.Cold;
+  miss t st head Field.Prepared;
+  t
+
+let compare t (st : Term.t) head env record =
+  let measure depth fuel action =
+    st.depth <- depth;
+    st.fuel <- fuel;
+    let result =
+      try Ok (action ()) with Term.Resource_exhausted r -> Error r
+    in
+    (result, st.fuel, st.depth)
+  in
+  for depth = st.max_depth - 5 to st.max_depth do
+    for fuel = 0 to 6 do
+      let expected =
+        measure depth fuel (fun () ->
+            Eval.eval_application st env head record [])
+      in
+      let actual =
+        measure depth fuel (fun () ->
+            match Field.dispatch t st ~env ~head ~record with
+            | #(This x, Field.Hit) -> x
+            | _ -> fail "expected a guarded field application")
+      in
+      assert_eq ~expected actual
+    done
+  done;
+  st.depth <- 0;
+  st.fuel <- 100
+
+let () =
+  describe "EvalJIT field calls" @@ fun it ->
+  it
+    "should project each current record with the ordinary fuel and depth limits"
+    (fun () ->
+      let st, id = fixture () in
+      let head =
+        call id
+          (List.map (argument st 2)
+             [
+               Term.Var 1;
+               Term.Sort (Term.Universe (Term.Var 0));
+               Term.Pi (binder, Term.Var 1, Term.Var 2);
+               lam (Term.Var 1);
+             ])
+      in
+      let t = warm st head in
+      List.iter (compare t st head env)
+        [
+          record;
+          Term.VCon (id, [ cell (rigid 5) ]);
+          Term.VFlex (Term.fresh_meta st, []);
+        ]);
+  it "should run live applications and projections on the current operands"
+    (fun () ->
+      let st, id = fixture () in
+      let unary = define st "unary" 1 (fun _ -> Term.Var 0) in
+      let binary = define st "binary" 2 (fun _ -> Term.Var 1) in
+      let charge = Term.App (Term.Def unary, Term.Var 0) in
+      let head =
+        call id
+          (List.map (argument st 2)
+             [
+               Term.Proj (Term.Var 0, 0, id);
+               Term.App (Term.Var 1, Term.Var 0);
+               call binary [ Term.Var 1; Term.Var 0 ];
+               charge;
+             ])
+      in
+      let t = warm st head in
+      compare t st head env record;
+      let fn = Eval.eval st [] (lam charge) in
+      compare t st head [ cell (rigid 1); cell fn ] record);
+  it "should guard all four solutions before entering any live body" (fun () ->
+      let st, id = fixture () in
+      let unary = define st "tick" 1 (fun _ -> Term.Var 0) in
+      let head =
+        call id
+          (List.init 4 (fun _ ->
+               argument st 2 (Term.App (Term.Def unary, Term.Var 1))))
+      in
+      for meta = 0 to 3 do
+        let t = warm st head in
+        let saved = st.metas.(meta).solution in
+        st.metas.(meta).solution <-
+          Some (Eval.eval st [] (lam (lam (Term.Var 0))));
+        miss t st head Field.Invalidated;
+        st.metas.(meta).solution <- saved
+      done);
+  it "should bound slices and check the longest one before replay" (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.Var 0) in
+      let prefix n =
+        call id [ arg; argument st n (Term.Var (n - 1)); arg; arg ]
+      in
+      let head = prefix 32 in
+      let t = warm st head in
+      compare t st head (List.init 32 (fun i -> cell (rigid i))) record;
+      miss t st head Field.Invalidated;
+      let long = prefix 33 in
+      miss t st long Field.Cold;
+      miss t st long Field.Rejected;
+      miss t st long Field.Skipped;
+      miss t st head Field.Cold);
+  it "should decline unsolved, captured, partial and nonconsecutive inputs"
+    (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.Var 0) in
+      let unsolved = call id [ arg; arg; arg; arg ] in
+      let t = Field.create () in
+      let saved = st.metas.(0).solution in
+      st.metas.(0).solution <- None;
+      miss t st unsolved Field.Cold;
+      miss t st unsolved Field.Rejected;
+      st.metas.(0).solution <- saved;
+      st.solved <- st.solved + 1;
+      miss t st unsolved Field.Cold;
+      miss t st unsolved Field.Prepared;
+      List.iter
+        (fun input ->
+          let head = call id [ arg; input; arg; arg ] in
+          miss t st head Field.Cold;
+          miss t st head Field.Rejected)
+        [
+          argument st 2 (Term.Var 2);
+          argument st 1 (Term.Var 0);
+          Term.App (Term.App (Term.Meta 0, Term.Var 2), Term.Var 0);
+          argument st 2 (Term.App (Term.Var 1, lam (Term.Var 0)));
+        ]);
+  it "should recheck the direct field entry and evaluation mode" (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.Var 1) in
+      let head = call id [ arg; arg; arg; arg ] in
+      let t = warm st head in
+      st.call_inference <- Term.Lossy;
+      miss t st head Field.Bypass;
+      st.call_inference <- Term.Unique;
+      st.demand_depth <- 1;
+      miss t st head Field.Bypass;
+      st.demand_depth <- 0;
+      miss t st (Term.App (head, arg)) Field.Bypass;
+      st.globals.(id).call_plan <- Term.Ordinary_call;
+      miss t st head Field.Bypass;
+      List.iter
+        (fun mode ->
+          let st, _ = fixture ~mode () in
+          miss t st head Field.Bypass)
+        [ Term.Reference; Term.Cached; Term.Projection ])

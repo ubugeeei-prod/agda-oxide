@@ -6,6 +6,7 @@
   rules
   admission
   demand
+  projection_inputs
   glue
   glue_opening
   glue_readback
@@ -80,6 +81,11 @@
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
+ (name projection_inputs_test)
+ (modules projection_inputs_test)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(test
  (name glue_readback_test)
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test)
  (modules glue_readback_test))
@@ -141,6 +147,7 @@
   rules.agda
   admission.agda
   demand.agda
+  projection_inputs.agda
   glue.agda
   glue_opening.agda
   glue_readback.agda

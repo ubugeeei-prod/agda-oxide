@@ -3,6 +3,7 @@
 module Rules = Rules
 module Admission = Admission
 module Demand = Demand
+module Projection_inputs = Projection_inputs
 module Glue = Glue
 module Glue_opening = Glue_opening
 module Glue_readback = Glue_readback
