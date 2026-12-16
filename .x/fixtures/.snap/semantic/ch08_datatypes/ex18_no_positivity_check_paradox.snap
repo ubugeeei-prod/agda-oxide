@@ -1,3 +1,27 @@
 == features/ch08_datatypes/ex18_no_positivity_check_paradox.agda
-exit 1
-features/ch08_datatypes/ex18_no_positivity_check_paradox.agda:1:1: typing: unsupported: option --no-positivity-check
+exit 0
+agx-ir hir v2
+module ch08_datatypes.ex18_no_positivity_check_paradox [bytes=675, own=5, checked=5]
+
+data @ch08_datatypes.ex18_no_positivity_check_paradox.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch08_datatypes.ex18_no_positivity_check_paradox.Bad : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch08_datatypes.ex18_no_positivity_check_paradox.bad]
+}
+
+ctor #ch08_datatypes.ex18_no_positivity_check_paradox.bad : (_ : (_ : @ch08_datatypes.ex18_no_positivity_check_paradox.Bad) → @ch08_datatypes.ex18_no_positivity_check_paradox.⊥) → @ch08_datatypes.ex18_no_positivity_check_paradox.Bad [data=@ch08_datatypes.ex18_no_positivity_check_paradox.Bad, ordinal=0, params=0, fields=1]
+
+fn @ch08_datatypes.ex18_no_positivity_check_paradox.self-app : (_ : @ch08_datatypes.ex18_no_positivity_check_paradox.Bad) → @ch08_datatypes.ex18_no_positivity_check_paradox.⊥ {
+  bind
+  split $0 : @ch08_datatypes.ex18_no_positivity_check_paradox.Bad {
+    | #ch08_datatypes.ex18_no_positivity_check_paradox.bad [ordinal=0, fields=1] → {
+      bind = %0
+      return %0 (#ch08_datatypes.ex18_no_positivity_check_paradox.bad %0)
+    }
+  }
+}
+
+fn @ch08_datatypes.ex18_no_positivity_check_paradox.absurd : @ch08_datatypes.ex18_no_positivity_check_paradox.⊥ {
+  return @ch08_datatypes.ex18_no_positivity_check_paradox.self-app (#ch08_datatypes.ex18_no_positivity_check_paradox.bad @ch08_datatypes.ex18_no_positivity_check_paradox.self-app)
+}
