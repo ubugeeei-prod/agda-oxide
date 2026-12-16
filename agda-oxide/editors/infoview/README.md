@@ -2,9 +2,10 @@
 
 One infoview for every editor. It shows the goal at the editor's cursor and
 the changes since the previous state, the goal's context with a filter,
-Agda's interaction commands, every goal of the file, a cubical goal's
-boundary as a segment or square, and a timeline of every state the proof
-passed through. It is a small web page (about 33 kB of script, no
+Agda's interaction commands, the proof search's checked fills (one click
+gives one), every goal of the file, a cubical goal's boundary as a segment
+or square, and a timeline of every state the proof passed through. It is a
+small web page (about 35 kB of script, no
 dependencies, no remote resources) that runs in three kinds of host:
 
 | Host                       | How it reaches the language server                                                        |
@@ -32,6 +33,7 @@ for the browser tests and as a showcase.
 | `app`                                    | Cursor following, requests, the timeline, and rendering the panels          |
 | `goal_view`                              | The goal: type, diff, boundary, context with filter, constraints            |
 | `command_bar`                            | The persistent expression field and Agda's commands                         |
+| `fills_view`                             | The proof search's checked fills (`ag2o/fills`, under `synthesis`)          |
 | `sections`                               | The expression at the cursor, messages, all goals, the goal-count sparkline |
 | `display`                                | `Display` values as DOM: spans, foldable brackets, diff marks               |
 | `names`                                  | Hover, jump to definition, and in-place exploring of names                  |
@@ -59,9 +61,10 @@ messages belong to the host itself:
 | `infoview/theme` notification, params `{ kind: "light" \| "dark" \| "highContrast" }` | host → view | The editor's theme. Inside VS Code the view follows the theme's CSS variables without it.                                                                                                                                                                                          |
 | `infoview/capabilities` notification, params `{ capabilities }`                       | host → view | The server (re)initialized.                                                                                                                                                                                                                                                        |
 
-The host also forwards these server notifications: `ag2o/didCheck` (the
-view refreshes) and `textDocument/publishDiagnostics` (used only when the
-server lacks `ag2o/infoview`). Commands go through
+The host also forwards these server notifications: `ag2o/didCheck` and
+`textDocument/publishDiagnostics`. Either makes the view refresh the
+document at the cursor: the server sends `ag2o/didCheck` only to editors
+that declare the extension. Commands go through
 `workspace/executeCommand`; the server applies edits to the editor with
 `workspace/applyEdit`, so the view never edits text itself.
 

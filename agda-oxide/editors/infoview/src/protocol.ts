@@ -78,6 +78,7 @@ export type Capabilities = {
   abbreviations?: boolean;
   goalDiffs?: boolean;
   explore?: boolean;
+  synthesis?: boolean;
   commands?: string[];
 };
 

@@ -5,6 +5,7 @@
 import { renderDisplay } from "./display";
 import { button, h, lineColumn } from "./dom";
 import { CommandBar } from "./command_bar";
+import { renderFills, type FillsResult, type Search } from "./fills_view";
 import { renderGoal, type RenderedGoal } from "./goal_view";
 import { Rpc, RpcError, type Transport } from "./host";
 import { installKeys } from "./keys";
@@ -51,6 +52,9 @@ const snapshotKey = (snapshot: Snapshot) =>
     snapshot.published?.map((d) => d.message),
   ]);
 
+const fillsKey = (snapshot: Snapshot, goal: Goal) =>
+  `${snapshot.cursor.uri}|${snapshot.info?.version}|${goal.id}`;
+
 const contains = (outer: Goal["range"], position: Goal["range"]["start"]) =>
   (outer.start.line < position.line ||
     (outer.start.line === position.line && outer.start.character <= position.character)) &&
@@ -75,6 +79,7 @@ export class Infoview {
   #ticket = 0;
   #goalsCache: GoalsResult & { uri: string } = { uri: "", version: Number.NaN, goals: [] };
   #published = new Map<string, Diagnostic[]>();
+  #fills = new Map<string, Search>();
   #scheduled = false;
   #status = "connecting";
   readonly #main: HTMLElement;
@@ -145,7 +150,11 @@ export class Infoview {
       this.#published.delete(uri);
       this.#published.set(uri, diagnostics);
       if (this.#published.size > 64) this.#published.delete(this.#published.keys().next().value!);
-      if (uri === this.cursor?.uri && !this.capabilities?.infoview) this.schedule();
+      // Editors outside the extension get no ag2o/didCheck; a publication
+      // marks a checked version just the same.
+      if (uri !== this.cursor?.uri) return;
+      if (uri === this.#goalsCache.uri) this.#goalsCache.version = Number.NaN;
+      this.schedule();
     });
     this.rpc.onReconnect(() => void this.connect());
     this.render();
@@ -232,10 +241,35 @@ export class Infoview {
     const added = this.timeline.push(snapshot, snapshotKey(snapshot), Date.now());
     if (added) this.results = [];
     if (!added && this.timeline.latest) this.timeline.latest.state.cursor = cursor;
+    if (snapshot.info?.goal && this.capabilities?.synthesis) this.#search(snapshot);
     const goal = snapshot.info?.goal;
     if (added && goal && this.viewing === undefined)
       this.#announce.textContent = `Goal ?${goal.id}: ${goal.type.text}`;
     this.render();
+  }
+
+  /** Ask the proof search for fills of the snapshot's goal, once per
+      version and goal; the server caches the search as well. */
+  #search(snapshot: Snapshot) {
+    const key = fillsKey(snapshot, snapshot.info!.goal!);
+    if (this.#fills.has(key)) return;
+    if (this.#fills.size >= 32) this.#fills.clear();
+    this.#fills.set(key, { state: "searching" });
+    this.rpc
+      .request<FillsResult>(
+        "ag2o/fills",
+        { textDocument: { uri: snapshot.cursor.uri }, position: snapshot.cursor.position },
+        60_000,
+      )
+      .then(
+        (result) => this.#fills.set(key, { state: "done", result }),
+        (error: unknown) =>
+          this.#fills.set(key, {
+            state: "failed",
+            message: error instanceof Error ? error.message : String(error),
+          }),
+      )
+      .finally(() => this.render());
   }
 
   /** The goal of an earlier version that the goal of `snapshot` continues:
@@ -349,6 +383,13 @@ export class Infoview {
         },
       );
       sections.push(this.goalView.element);
+      sections.push(
+        renderFills(
+          this.#fills.get(fillsKey(snapshot!, goal)),
+          (fill) => void this.run("ag2o.give", fill.text),
+          readOnly,
+        ),
+      );
       if (!readOnly && this.results.length) sections.push(renderResults(this.results));
     } else if (snapshot?.info) sections.push(h("p", { class: "empty" }, "No goal at the cursor."));
     if (snapshot?.info?.term) sections.push(renderTerm(snapshot.info.term));

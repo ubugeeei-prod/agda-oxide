@@ -35,7 +35,7 @@ test("gives and refines, then shows what changed", async ({ page }) => {
   await open(page);
   const expression = page.getByRole("textbox", { name: "Expression for the goal" });
   await expression.fill("refl");
-  await page.getByRole("button", { name: "Give" }).click();
+  await page.getByRole("button", { name: "Give", exact: true }).click();
   await expect(page.locator(".goal-list li")).toHaveCount(2);
   await moveCursor(page, 7, 30);
   await expect(page.locator(".goal-type")).toContainText("suc (n + zero) ≡ suc n");
@@ -50,8 +50,21 @@ test("gives and refines, then shows what changed", async ({ page }) => {
     ["ag2o.refine", "cong suc (+-identity n)"],
   ]);
   await expression.fill("nonsense");
-  await page.getByRole("button", { name: "Give" }).click();
+  await page.getByRole("button", { name: "Give", exact: true }).click();
   await expect(page.locator(".result.error")).toContainText("cannot give nonsense here");
+});
+
+test("offers the proof search's checked fills", async ({ page }) => {
+  await open(page);
+  const fills = page.getByRole("region", { name: "Proof search" });
+  await expect(fills.locator(".fill")).toHaveText(["refl"]);
+  await expect(fills).toContainText("1 rejected");
+  await fills.getByRole("button", { name: "Give refl" }).click();
+  await expect(page.locator(".goal-list li")).toHaveCount(2);
+  const commands = await sent(page, "workspace/executeCommand");
+  expect(commands.map((c) => [c.command, c.arguments[0].expression])).toEqual([
+    ["ag2o.give", "refl"],
+  ]);
 });
 
 test("scrubs the timeline and returns to the live state", async ({ page }) => {
@@ -64,7 +77,7 @@ test("scrubs the timeline and returns to the live state", async ({ page }) => {
   await page.keyboard.press("[");
   await expect(page.locator(".banner")).toContainText("Viewing state 2 of 3");
   await expect(page.locator(".goal-head .goal-id")).toHaveText("?1");
-  await expect(page.getByRole("button", { name: "Give" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Give", exact: true })).toBeDisabled();
   await page.keyboard.press("l");
   await expect(page.locator(".banner")).toHaveCount(0);
   await expect(page.locator(".goal-head .goal-id")).toHaveText("?2");

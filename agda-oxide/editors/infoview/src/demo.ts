@@ -122,6 +122,7 @@ const capabilities: Capabilities = {
   version: 1,
   infoview: true,
   explore: true,
+  synthesis: true,
   commands: [
     "ag2o.give",
     "ag2o.refine",
@@ -171,6 +172,18 @@ const answer = (method: string, params: Record<string, unknown>): unknown => {
         goal: goals().find((goal) => inside(goal, position)),
         diagnostics: [],
         messages: [],
+      };
+    }
+    case "ag2o/fills": {
+      const position = params.position as Cursor["position"];
+      const goal = goals().find((g) => inside(g, position));
+      const name = goal && states[state][Number(goal.id)].name;
+      return {
+        version,
+        range: goal?.range,
+        fills: name === "zero" ? [{ text: "refl", replacement: "refl", cost: 1 }] : [],
+        rejected: name === "zero" ? [{ text: "zero", reason: "type mismatch" }] : [],
+        steps: 12,
       };
     }
     case "ag2o/explore": {

@@ -613,3 +613,27 @@ kbd {
     animation: none !important;
   }
 }
+
+.fill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fill-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 1px 4px;
+}
+
+.fill-list .fill {
+  font: inherit;
+  color: var(--k-constructor);
+}
+
+.fill-list .cost {
+  color: var(--muted);
+  font-size: 0.85em;
+  margin-left: auto;
+}
