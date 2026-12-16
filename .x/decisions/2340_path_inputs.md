@@ -49,8 +49,12 @@ agreement for reads covered by the mask given the pure factorization.
 The native tests exercise the shape checks and fallbacks. Neither
 establishes refinement of the full experimental driver.
 
-The remaining source evaluations cost about one million ticks in this
-prefix. Profile the residual force, point application and comparison
-before adding more source shapes. Check how much of the ignored
-environment remains reachable from live results on other workloads.
-Default evaluation and RuntimeJIT remain unchanged.
+The [follow-up profile](../bench/history/2026_12_17_path_inputs/intervals.md)
+places only 3.68% of module steps inside the selected openings and
+their immediate comparisons. In the two largest intervals, partial
+application comparisons after the last selected opening account
+for 35.37% of the entire prefix. Investigate repeated argument
+pairs under those inspections before adding more source shapes.
+Matching cost and head alone cannot justify a reuse. Check how much
+of the ignored environment remains reachable from live results on
+other workloads. Default evaluation and RuntimeJIT remain unchanged.

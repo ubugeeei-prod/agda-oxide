@@ -1,0 +1,167 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -12,5 +12,5 @@
+   let count = Sys.getenv_opt "FLOW"=Some "count"
+   let audit = Sys.getenv_opt "ORACLE"=Some "on"
+-  let size = 30
++  let size = 48
+   let stats=Iarray.init size (fun _->Atomic.make 0)
+   let add k v=if count then ignore(Atomic.fetch_and_add (Iarray.get stats k) v)
+@@ -237,7 +237,15 @@
+   | Some _ -> apply_all engine st (engine.eval st env right) rest
+   | None -> (
++      let bucket = match st.leaf with
++        | This (Operands.Hook h) when h.site==This path ->
++          (match path with Term.App (Term.Proj _,_) -> 24 | _ -> 36)
++        | _ -> -1 in
+       let original = if st.leaf==Null then engine.eval st env path else Sources.read engine st env path in
++      let before = st.fuel in
+       let path = force engine st original in
+-      match Interval.path_body engine st path point with
++      let forced = st.fuel in
++      let outcome = Interval.path_body engine st path point in
++      let applied = st.fuel in
++      let result = match outcome with
+       | This value -> (
+           match original with
+@@ -256,5 +264,12 @@
+       | Null ->
+           stuck_path engine st env id level family left right original first
+-            point path rest)
++            point path rest in
++      if bucket >= 0 then (
++        let k = match outcome,path with Null,_-> 8 | _,Term.VLam _->0 | _ ->4 in
++        Sources.add (bucket+k) 1;
++        Sources.add (bucket+k+1) (before-forced);
++        Sources.add (bucket+k+2) (forced-applied);
++        Sources.add (bucket+k+3) (applied-st.fuel));
++      result)
+
+ (* Resume after the interior path was evaluated and forced. Only a stuck
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -720,8 +720,10 @@
+       owner n origin solved retractions depth body h fuel)
+     (List.rev (Atomic.get starts15)))
++let after16=Atomic.make 0
+ let first15 (st:Term.t) (right:Term.closure) fresh =
+   if owner_limit15>0 || sample15 then (
+     let owner=Atomic.fetch_and_add histories15 1+1 in
+     if sample15 && owner<=4096 then (
++      Printf.eprintf "last16 %d %d %d\n%!" (owner-1) (Atomic.get after16) st.fuel;
+       let body=Hashtbl.hash (right,fresh) in
+       let h=Atomic.get seen15*65599 lxor Hashtbl.hash (st.origin,st.solved,st.meta_count,st.depth,st.retractions,body) in
+@@ -767,4 +769,10 @@
+   | _ -> Eval.instantiate st right fresh
+
++let phases = Iarray.init 18 (fun _ -> Atomic.make 0)
++let counted = Atomic.make 0
++let () = at_exit (fun () ->
++  Printf.eprintf "phases16";
++  Iarray.iter (fun n->Printf.eprintf " %d" (Atomic.get n)) phases;
++  Printf.eprintf " %d\n" (Atomic.get counted))
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+   let compare x y = engine.unify st mode (level+1) x y in
+@@ -783,5 +791,24 @@
+         bump (off+1);
+         bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
+-  | _ -> compare (Eval.instantiate st left fresh) (open_right mode st right fresh) [@nontail]
++  | _ ->
++    let start = st.fuel and prior = Atomic.get clock15 in
++    let y = open_right mode st right fresh in
++    if Atomic.get clock15 = prior then compare (Eval.instantiate st left fresh) y [@nontail] else (
++      let middle = st.fuel in
++      let x = Eval.instantiate st left fresh in
++      let last = st.fuel and accounted = Atomic.get counted in
++      let note offset =
++        Atomic.set after16 st.fuel;
++        let nested = Atomic.get counted - accounted in
++        let add i n = ignore (Atomic.fetch_and_add (Iarray.get phases (offset+i)) n) in
++        add 0 1;add 1 (start-middle);add 2 (middle-last);add 3 (last-st.fuel);
++        add 4 nested;add 5 (last-st.fuel-nested);
++        add 6 (Bool.to_int (nested>0));add 7 (Bool.to_int (st.fuel=last));
++        add 8 (Bool.to_int (start-middle>128));
++        ignore (Atomic.fetch_and_add counted (start-st.fuel-nested))
++      in
++      match compare x y with
++      | result -> note 0; result
++      | exception exn -> note 9; raise exn)
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -461,6 +461,17 @@
+ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
++
++let recorded16 = Atomic.make 0
++let sample16 st steps =
++  if st.fuel lsr 19 <> (st.fuel - steps) lsr 19 &&
++    ((st.fuel <= 445911077 && st.fuel > 336183803) ||
++     (st.fuel <= 249602631 && st.fuel > 147127958)) &&
++    st.meta_count = 69010 && Atomic.fetch_and_add recorded16 1 < 512
++  then Printf.eprintf "sample16 %d %d %d %d %d %d\n%s%!" st.fuel st.origin
++    st.solved steps st.depth (List.length st.postponed)
++    (Printexc.raw_backtrace_to_string (Printexc.get_callstack 80))
+
+ let tick st =
++  sample16 st 1;
+   if st.fuel = 0 then (
+     Printf.eprintf "end %d %d %d %d\n%!" st.origin st.solved st.meta_count
+@@ -470,4 +481,5 @@
+
+ let charge st steps =
++  sample16 st steps;
+   if steps > st.fuel then (
+     st.fuel <- 0;
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -38,4 +38,41 @@
+   | _ -> false
+
++module Partial16 = struct
++  let tallies = Iarray.init 36 (fun _ -> Atomic.make 0)
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get tallies i) n)
++  let read i = Atomic.get (Iarray.get tallies i)
++  let () = at_exit (fun () ->
++    Printf.eprintf "extras16";
++    Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) tallies;
++    Printf.eprintf "\n")
++  let compare (engine : Spines.engine) (st:Term.t) (mode @ local) level id left right =
++    let start = st.fuel in
++    if st.meta_count <> 69010 || start <= 147127958 then
++      engine.compare_partial_spine st mode level left right
++    else (
++      let early = read 30 and late = read 31 in
++      let answer = engine.compare_partial_spine st mode level left right in
++      let note idx lo hi prev =
++        let elapsed = min hi start - max lo st.fuel in
++        if elapsed > 0 then (
++          let exclusive = elapsed - (read (30+idx) - prev) in
++          let label = match mode with Spines.Solve -> 0 | Read -> 1 | Inspect _ -> 2 in
++          let j = idx*12 + 4*label + (if answer then 0 else 2) in
++          add j 1;
++          add (j+1) exclusive;
++          add (30+idx) exclusive;
++          if exclusive < 0 then add 27 1;
++          if (exclusive >= 100000 || elapsed >= 10000000) &&
++             Atomic.fetch_and_add (Iarray.get tallies 28) 1 < 512 then
++            Printf.eprintf "large16 %d %d %s %d %d %d %d %b %d %d %d\n"
++              idx id (Term.short_name st.globals.(id).name)
++              (List.length left) (List.length right) level label answer
++              start elapsed exclusive)
++      in
++      note 0 336183803 428256093 early;
++      note 1 147127958 248979359 late;
++      answer)
++end
++
+ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+@@ -507,5 +544,5 @@
+             (Term.VDef (right, right_spine))
+         else if left <> Term.erased && Paths.awaits_argument st left then
+-          if engine.compare_partial_spine st mode level left_spine right_spine
++          if Partial16.compare engine st mode level left left_spine right_spine
+           then ()
+           else

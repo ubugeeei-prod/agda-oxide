@@ -90,6 +90,9 @@ Projected sources stayed at 28,345 hits and 636 evaluations costing
 from 355,374 to 243,124 and projection hits from 26,062 to 5,197.
 These rules overlap. Compare total work at equal outer inspections.
 
+The [follow-up profile](intervals.md) measures the remaining point
+applications and locates two long intervals between these inspections.
+
 ## Checks and limits
 
 [All 140 entries](inspections.csv) agree on origin, solved count,
@@ -133,7 +136,8 @@ Git checkout when applying patches inside it. For a relative tree
 inside the checkout, apply from the root with
 `git apply --no-index -p1 --directory="$TREE"` throughout, including
 when piping a Git diff. Keep separate copies of the named parents.
-Only `agda-oxide/jit/eval/path_sources.ml` changes between builds.
+Only `agda-oxide/jit/eval/path_sources.ml` changes between builds
+in the main comparison. The follow-up profile has its own patch.
 
 * From `base`, apply [study.patch](study.patch) for `study`, then
   [solutions.patch](solutions.patch) for `solutions`.
