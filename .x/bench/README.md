@@ -2830,3 +2830,5 @@ The audit passed all 52 pinned fixtures and retired 7.80 billion instructions
 with the in-place substring check, down from 29.08 billion with the earlier
 predicate. The six-run wall median moved from 4.105 s to 2.970 s on Apple M5 Pro.
 [Method and raw samples](history/2026_12_15_fixture_audit/README.md)
+
+[Agda's own examples](history/2026_12_16_agda_examples/README.md) compares pinned Agda 2.8.0 and agx on all 346 modules of `examples/`: 7 that Agda accepts are still rejected, none is wrongly accepted.

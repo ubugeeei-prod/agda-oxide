@@ -1,0 +1,347 @@
+file	include_roots	agda	agx_before	agx_after	agda_first_error	agx_first_diagnostic_after
+AIM4/bag/Bag.agda	AIM4/bag	accept	reject	reject		AIM4/bag/Bag.agda:110:32: typing: El (Bag a) !=< BagType a
+AIM4/bag/Datoid.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/Eq.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/Equiv.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/List.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/Nat.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/ParserC.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/Pos.agda	AIM4/bag	accept	accept	accept		
+AIM4/bag/Prelude.agda	AIM4/bag	accept	accept	accept		
+AIM5/Hedberg/SET.agda	AIM5/Hedberg	accept	accept	accept		
+AIM5/PolyDep/EqBase.agda	AIM5/PolyDep	accept	accept	accept		
+AIM5/PolyDep/Homogenous/Base.agda	AIM5/PolyDep	accept	reject	accept		
+AIM5/PolyDep/Homogenous/Equality.agda	AIM5/PolyDep	accept	reject	accept		
+AIM5/PolyDep/Homogenous/Nat.agda	AIM5/PolyDep	accept	reject	accept		
+AIM5/PolyDep/Homogenous/Reflexivity.agda	AIM5/PolyDep	accept	reject	accept		
+AIM5/PolyDep/Main.agda	AIM5/PolyDep	accept	reject	accept		
+AIM5/PolyDep/PolyDepPrelude.agda	AIM5/PolyDep	accept	accept	accept		AIM5/PolyDep/PolyDepPrelude.agda:127:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+AIM5/PolyDep/Reflexivity.agda	AIM5/PolyDep	accept	accept	accept		
+AIM5/PolyDep/TYPE.agda	AIM5/PolyDep	accept	accept	accept		
+AIM5/PolyDep/Tools.agda	AIM5/PolyDep	accept	accept	accept		
+AIM5/yoshiki/SET.agda	AIM5/yoshiki	accept	accept	accept		
+AIM6/HelloAgda/Basics.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Bool.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Datatypes.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Everything.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Families.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Modules.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Naturals.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/Records.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/HelloAgda/With.agda	AIM6/HelloAgda	accept	accept	accept		
+AIM6/Path/All.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Elem.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Examples.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Fin.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Lambda.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/List.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/MapTm.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Modal.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Nat.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Prelude.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Span.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Star.agda	AIM6/Path	accept	accept	accept		
+AIM6/Path/Vec.agda	AIM6/Path	accept	accept	accept		
+AIM6/RegExp/talk/BoolMatcher.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/Eq.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/Everything.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/Prelude.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/RegExps.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/Setoids.agda	AIM6/RegExp/talk	accept	accept	accept		
+AIM6/RegExp/talk/SimpleMatcher.agda	AIM6/RegExp/talk	accept	accept	accept		
+Binary.agda	.	accept	accept	accept		
+DTP08/conor/SomeBasicStuff.agda	DTP08/conor	accept	accept	accept		
+DTP08/conor/Talk.agda	DTP08/conor	accept	reject	reject		DTP08/conor/Talk.agda:105:1: typing: unsupported: pragma TERMINATING
+DTP08/ulf/Talk.agda	DTP08/ulf	accept	accept	accept		
+DoNotation.agda	.	accept	reject	reject		DoNotation.agda:151:35: typing: ambiguous constructor: the expected type is not yet known
+ISWIM.agda	.	accept	reject	reject		ISWIM.agda:106:35: typing: a lambda cannot have the type ⟦ _32 R Γ τ σ τ₁ e f ρ ⟧type'
+Introduction/All.agda	.	reject	reject	reject	Introduction/Universes.agda:8.27-31 NotInScope	./Introduction/Universes.agda:8:27: typing: not in scope: Prop
+Introduction/Basics.agda	.	accept	accept	accept		
+Introduction/Built-in.agda	.	reject	reject	reject	Introduction/Built-in.agda:30.1-31 BuiltinMustBeData	Introduction/Built-in.agda:30:1: typing: expected a datatype: Int
+Introduction/Data/ByRecursion.agda	.	accept	accept	accept		
+Introduction/Data/Empty.agda	.	accept	accept	accept		
+Introduction/Data/Parameterised.agda	.	accept	accept	accept		
+Introduction/Data/Vec.agda	.	accept	accept	accept		
+Introduction/Implicit.agda	.	accept	accept	accept		
+Introduction/Modules.agda	.	accept	accept	accept		
+Introduction/Modules/Parameterised.agda	.	accept	accept	accept		
+Introduction/Operators.agda	.	accept	accept	accept		
+Introduction/Unicode.agda	.	reject	reject	reject	Introduction/Unicode.agda:9.19-23 NotInScope	Introduction/Unicode.agda:9:19: typing: not in scope: Prop
+Introduction/Universes.agda	.	reject	reject	reject	Introduction/Universes.agda:8.27-31 NotInScope	Introduction/Universes.agda:8:27: typing: not in scope: Prop
+Lookup.agda	.	accept	accept	accept		
+Miller/Pat.agda	Miller	accept	accept	accept		
+Monad.agda	.	accept	accept	accept		
+ParenDepTac.agda	.	accept	accept	accept		
+Setoid.agda	.	accept	accept	accept		
+SimpleTypes.agda	.	accept	accept	accept		
+SummerSchool07/Lecture/Basics.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/Bool.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/CurryHoward.agda	SummerSchool07/Lecture	reject	reject	reject	SummerSchool07/Lecture/CurryHoward.agda:48.30-37 NoParseForApplication	SummerSchool07/Lecture/CurryHoward.agda:48:34: typing: could not parse this operator application
+SummerSchool07/Lecture/Datatypes.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/Families.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/Filter.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/Modules.agda	SummerSchool07/Lecture	reject	reject	reject	SummerSchool07/Lecture/Modules.agda:53.8-11 AmbiguousModule	SummerSchool07/Lecture/Modules.agda:53:8: typing: ambiguous module name Nat: several modules go by this name
+SummerSchool07/Lecture/Nat.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Lecture/Parity.agda	SummerSchool07/Lecture	reject	reject	reject	SummerSchool07/Lecture/Parity.agda:30.38-31.43 UnsolvedInteractionMetas	SummerSchool07/Lecture/Parity.agda:30:38: typing: unsolved goal
+SummerSchool07/Lecture/Records.agda	SummerSchool07/Lecture	accept	accept	accept		
+SummerSchool07/Solutions/Problem1.agda	SummerSchool07/Solutions	accept	accept	accept		
+SummerSchool07/Solutions/Problem2.agda	SummerSchool07/Solutions	accept	accept	accept		
+SummerSchool07/Solutions/Problem3.agda	SummerSchool07/Solutions	accept	accept	accept		
+SummerSchool07/Solutions/Problem4.agda	SummerSchool07/Solutions	reject	reject	reject	SummerSchool07/Solutions/Problem4.agda:145.10-33 NoParseForApplication	SummerSchool07/Solutions/Problem4.agda:145:22: typing: could not parse this operator application
+TT.agda	.	accept	reject	reject		TT.agda:287:18: typing: not in scope: SET
+Termination/Acc.agda	Termination	accept	accept	accept		
+Termination/Common/Coinduction.agda	Termination	accept	accept	accept		
+Termination/Mutual.agda	Termination	accept	accept	accept		
+Termination/Nat.agda	Termination	accept	accept	accept		
+Termination/Ord.agda	Termination	accept	accept	accept		
+Termination/StreamEating.agda	Termination	accept	accept	accept		
+Termination/StructuralOrder.agda	Termination	accept	accept	accept		
+Termination/TerminationTwoConstructors.agda	Termination	accept	accept	accept		
+Termination/Tuple.agda	Termination	accept	accept	accept		
+Termination/simplified-comb.agda	Termination	accept	accept	accept		
+Vec.agda	.	accept	accept	accept		
+arith/DivMod.agda	arith,simple-lib	accept	accept	accept		
+compiler/Not-named-according-to-the-Haskell-lexical-syntax.agda	compiler	accept	accept	accept		
+compiler/main.agda	compiler	accept	accept	accept		
+lib/Data/Bits.agda	lib	accept	reject	accept		
+lib/Data/Bool.agda	lib	accept	accept	accept		
+lib/Data/Char.agda	lib	accept	accept	accept		
+lib/Data/Fin.agda	lib	accept	reject	accept		
+lib/Data/Integer.agda	lib	accept	reject	accept		
+lib/Data/Interval.agda	lib	accept	accept	accept		
+lib/Data/List.agda	lib	accept	reject	accept		lib/Data/List.agda:19:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+lib/Data/Map.agda	lib	accept	accept	accept		
+lib/Data/Maybe.agda	lib	accept	accept	accept		
+lib/Data/Nat.agda	lib	accept	reject	accept		
+lib/Data/Nat/Properties.agda	lib	accept	reject	accept		
+lib/Data/Permutation.agda	lib	accept	accept	accept		
+lib/Data/PigeonHole.agda	lib	accept	reject	accept		
+lib/Data/Rational.agda	lib	accept	reject	accept		
+lib/Data/Real/Base.agda	lib	accept	reject	accept		
+lib/Data/Real/CReal.agda	lib	accept	reject	accept		
+lib/Data/Real/Complete.agda	lib	accept	reject	accept		
+lib/Data/Real/Gauge.agda	lib	accept	reject	accept		
+lib/Data/Show.agda	lib	accept	reject	accept		
+lib/Data/String.agda	lib	accept	reject	accept		
+lib/Data/Tuple.agda	lib	accept	accept	accept		
+lib/Data/Vec.agda	lib	accept	reject	accept		
+lib/Logic/Base.agda	lib	accept	accept	accept		
+lib/Logic/ChainReasoning.agda	lib	accept	accept	accept		
+lib/Logic/Congruence.agda	lib	accept	accept	accept		
+lib/Logic/Equivalence.agda	lib	accept	accept	accept		
+lib/Logic/Identity.agda	lib	accept	accept	accept		
+lib/Logic/Leibniz.agda	lib	accept	accept	accept		
+lib/Logic/Operations.agda	lib	accept	accept	accept		
+lib/Logic/Relations.agda	lib	accept	accept	accept		
+lib/Logic/Structure/Applicative.agda	lib	accept	accept	accept		
+lib/Logic/Structure/Monoid.agda	lib	accept	accept	accept		
+lib/Prelude.agda	lib	accept	accept	accept		
+lib/Test.agda	lib	accept	reject	accept		
+malformed/Empty.agda	malformed	accept	accept	accept		
+order/DecidableOrder.agda	order,lib	accept	accept	accept		
+order/MinMax.agda	order,lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/Category.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/Functor.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/Pullback.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/Pullback.agda:16.11-72 ClashingDefinition	outdated-and-incorrect/AIM6/Cat/Pullback.agda:16:11: typing: duplicate definition of unique
+outdated-and-incorrect/AIM6/Cat/Setoid.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/Setoid.agda:9.23-27 NotInScope	outdated-and-incorrect/AIM6/Cat/Setoid.agda:9:23: typing: not in scope: Prop
+outdated-and-incorrect/AIM6/Cat/Slice.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/Unique.agda	outdated-and-incorrect/AIM6/Cat,outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/Bits.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Bool.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/Char.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/Fin.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Integer.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Interval.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/List.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Map.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Map.agda:33.3 ParseError	outdated-and-incorrect/AIM6/Cat/lib/Data/Map.agda:33:3: syntax: expected an expression
+outdated-and-incorrect/AIM6/Cat/lib/Data/Maybe.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Nat/Properties.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Logic/Identity.agda:30.19-29 UnequalTerms	outdated-and-incorrect/AIM6/Cat/lib/Logic/Identity.agda:30:20: typing: a lambda cannot have the type x ≡ x
+outdated-and-incorrect/AIM6/Cat/lib/Data/Permutation.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/PigeonHole.agda	outdated-and-incorrect/AIM6/Cat/lib/Data,outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Rational.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Real/Base.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Real/CReal.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Real/Complete.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Real/Gauge.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Show.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/String.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Data/Tuple.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Data/Vec.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Base.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/ChainReasoning.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Congruence.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Logic/Congruence.agda:16.16-23 NotInScope	outdated-and-incorrect/AIM6/Cat/lib/Logic/Congruence.agda:16:16: typing: not in scope: Proj.eq
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Equivalence.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Identity.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Logic/Identity.agda:30.19-29 UnequalTerms	outdated-and-incorrect/AIM6/Cat/lib/Logic/Identity.agda:30:20: typing: a lambda cannot have the type x ≡ x
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Leibniz.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Operations.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Relations.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Applicative.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Applicative.agda:10.8-19 ShadowedModule	outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Applicative.agda:10:8: typing: duplicate definition of module Applicative
+outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Monoid.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Monoid.agda:38.8-14 ShadowedModule	outdated-and-incorrect/AIM6/Cat/lib/Logic/Structure/Monoid.agda:38:8: typing: duplicate definition of module Monoid
+outdated-and-incorrect/AIM6/Cat/lib/Prelude.agda	outdated-and-incorrect/AIM6/Cat/lib	accept	accept	accept		
+outdated-and-incorrect/AIM6/Cat/lib/Test.agda	outdated-and-incorrect/AIM6/Cat/lib	reject	reject	reject	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:67.1-69.40 TerminationIssue	outdated-and-incorrect/AIM6/Cat/lib/Data/Nat.agda:68:1: typing: termination checking failed for divSuc: a recursive call does not decrease any argument
+outdated-and-incorrect/Alonzo/AlonzoPrelude.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/BadPrintf.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/BadPrintf.agda:2.8-15 ModuleNameDoesntMatchFileName	outdated-and-incorrect/Alonzo/BadPrintf.agda:79:19: syntax: unexpected token after a declaration
+outdated-and-incorrect/Alonzo/BadPrintf2.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/BadPrintf2.agda:2.8-15 ModuleNameDoesntMatchFileName	outdated-and-incorrect/Alonzo/BadPrintf2.agda:79:19: syntax: unexpected token after a declaration
+outdated-and-incorrect/Alonzo/Bool.agda	outdated-and-incorrect/Alonzo	accept	accept	accept		
+outdated-and-incorrect/Alonzo/ListTest.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Point.agda	outdated-and-incorrect/Alonzo,lib	reject	reject	reject	outdated-and-incorrect/Alonzo/Point.agda:3.1-16 FileNotFound	outdated-and-incorrect/Alonzo/Point.agda:3:1: typing: module not found: Nat
+outdated-and-incorrect/Alonzo/PreludeAll.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeBool.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeInt.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeList.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeNat.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeNatType.agda	outdated-and-incorrect/Alonzo	accept	accept	accept		
+outdated-and-incorrect/Alonzo/PreludeShow.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/PreludeString.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Primitive.agda	outdated-and-incorrect/Alonzo	accept	accept	accept		
+outdated-and-incorrect/Alonzo/PrintFloat.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/PrintFloat.agda:80:36: syntax: unexpected token after a declaration
+outdated-and-incorrect/Alonzo/PrintNat.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Printf.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Proj.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Q.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/RTN.agda	outdated-and-incorrect/Alonzo	accept	accept	accept		
+outdated-and-incorrect/Alonzo/RTP.agda	outdated-and-incorrect/Alonzo	accept	accept	accept		
+outdated-and-incorrect/Alonzo/Records.agda	outdated-and-incorrect/Alonzo,lib	reject	reject	reject	outdated-and-incorrect/Alonzo/Records.agda:19.1-16 FileNotFound	outdated-and-incorrect/Alonzo/Records.agda:19:1: typing: module not found: Nat
+outdated-and-incorrect/Alonzo/TestInt.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/TestNat.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:2.3-25 DuplicateBuiltinBinding	outdated-and-incorrect/Alonzo/RTN.agda:7:3: typing: duplicate binding for builtin NATURAL
+outdated-and-incorrect/Alonzo/TestVec.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/RTP.agda:2.15-18 DuplicateBuiltinBinding	outdated-and-incorrect/Alonzo/RTN.agda:7:3: typing: duplicate binding for builtin NATURAL
+outdated-and-incorrect/Alonzo/TestWith.agda	outdated-and-incorrect/Alonzo	reject	reject	reject	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75.3-33 BuiltinMustBeData	outdated-and-incorrect/Alonzo/AlonzoPrelude.agda:75:3: typing: expected a datatype: Int
+outdated-and-incorrect/Alonzo/Vec.agda	outdated-and-incorrect	reject	reject	reject	outdated-and-incorrect/Alonzo/Vec.agda:1.8-20 ModuleNameDoesntMatchFileName	outdated-and-incorrect/Alonzo/Vec.agda:1:8: typing: the module name examples.Vec does not match the file name outdated-and-incorrect/Alonzo/Vec.agda
+outdated-and-incorrect/FunctionsInIndices.agda	outdated-and-incorrect,lib	reject	reject	reject	outdated-and-incorrect/FunctionsInIndices.agda:4.1-15 FileNotFound	outdated-and-incorrect/FunctionsInIndices.agda:4:1: typing: module not found: Eq
+outdated-and-incorrect/IORef.agda	outdated-and-incorrect	reject	reject	reject	outdated-and-incorrect/IORef.agda:173.60-89 NoParseForApplication	outdated-and-incorrect/IORef.agda:173:74: typing: could not parse this operator application
+outdated-and-incorrect/NBE.agda	outdated-and-incorrect	reject	reject	reject	outdated-and-incorrect/NBE.agda:20.23 ParseError	outdated-and-incorrect/NBE.agda:20:3: syntax: expected a declared name
+outdated-and-incorrect/NestedDataTypes/DeBruijn.agda	outdated-and-incorrect/NestedDataTypes,lib	reject	reject	reject	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105.1-22 CoverageIssue	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105:1: typing: incomplete pattern matching: no clause covers (A) (B) (C) (f) (g) (app _ _)
+outdated-and-incorrect/NestedDataTypes/DeBruijnExSubst.agda	outdated-and-incorrect/NestedDataTypes,lib	reject	reject	reject	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105.1-22 CoverageIssue	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105:1: typing: incomplete pattern matching: no clause covers (A) (B) (C) (f) (g) (app _ _)
+outdated-and-incorrect/NestedDataTypes/DeBruijnExSubstSized.agda	outdated-and-incorrect/NestedDataTypes,lib	reject	reject	reject	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105.1-22 CoverageIssue	outdated-and-incorrect/NestedDataTypes/DeBruijn.agda:105:1: typing: incomplete pattern matching: no clause covers (A) (B) (C) (f) (g) (app _ _)
+outdated-and-incorrect/OTT/ObsEq.agda	outdated-and-incorrect/OTT	reject	reject	reject	outdated-and-incorrect/OTT/ObsEq.agda:242.25-256.12 UnsolvedInteractionMetas	outdated-and-incorrect/OTT/ObsEq.agda:242:25: typing: unsolved goal
+outdated-and-incorrect/OTT/ObsEq2.agda	outdated-and-incorrect/OTT	reject	reject	reject	outdated-and-incorrect/OTT/ObsEq2.agda:36.1-53.51 TerminationIssue	outdated-and-incorrect/OTT/ObsEq2.agda:46:3: typing: termination checking failed for [_]: a recursive call does not decrease any argument
+outdated-and-incorrect/ProofRep.agda	outdated-and-incorrect,lib	reject	reject	reject	outdated-and-incorrect/ProofRep.agda:32.31-38 NotInScope	outdated-and-incorrect/ProofRep.agda:32:14: typing: too many arguments in a constructor pattern
+outdated-and-incorrect/Screen.agda	outdated-and-incorrect,lib	accept	reject	accept		
+outdated-and-incorrect/StackLanguage.agda	outdated-and-incorrect,lib	reject	reject	reject	outdated-and-incorrect/StackLanguage.agda:9.1-20 FileNotFound	outdated-and-incorrect/StackLanguage.agda:9:1: typing: module not found: Lib.Nat
+outdated-and-incorrect/Subset.agda	outdated-and-incorrect	reject	reject	reject	outdated-and-incorrect/Subset.agda:10.6 ParseError	outdated-and-incorrect/Subset.agda:10:6: syntax: expected a name
+outdated-and-incorrect/Termination/Common/Coinduction.agda	outdated-and-incorrect/Termination	accept	accept	accept		
+outdated-and-incorrect/Termination/Common/Level.agda	outdated-and-incorrect/Termination	accept	accept	accept		
+outdated-and-incorrect/Termination/Example.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/Example.agda:7.1-8.14 TerminationIssue	outdated-and-incorrect/Termination/Example.agda:5:1: typing: termination checking failed for loop: a recursive call does not decrease any argument
+outdated-and-incorrect/Termination/List.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/List.agda:136.18-138.42 NoParseForApplication	outdated-and-incorrect/Termination/List.agda:78:1: typing: incomplete pattern matching: no clause covers (S _) (Z) (_)
+outdated-and-incorrect/Termination/Stream.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/Stream.agda:9.39-40 UnsolvedMetaVariables	outdated-and-incorrect/Termination/Stream.agda:9:39: typing: unsolved metavariable: this implicit argument cannot be inferred
+outdated-and-incorrect/Termination/StreamProc.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/StreamProc.agda:64.3-39 NoParseForLHS	outdated-and-incorrect/Termination/StreamProc.agda:42:13: typing: ∞ lzero (Trans' A B) !=< Trans' A B
+outdated-and-incorrect/Termination/Where.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/Where.agda:5.1-8.18 TerminationIssue	outdated-and-incorrect/Termination/Where.agda:6:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+outdated-and-incorrect/Termination/comb.agda	outdated-and-incorrect/Termination	reject	reject	reject	outdated-and-incorrect/Termination/comb.agda:48.5-14 NoParseForApplication	outdated-and-incorrect/Termination/comb.agda:22:9: typing: termination checking failed for _$$_: a recursive call does not decrease any argument
+outdated-and-incorrect/Warshall.agda	outdated-and-incorrect	reject	reject	reject	outdated-and-incorrect/Warshall.agda:11.51 ParseError	outdated-and-incorrect/Warshall.agda:11:1: syntax: expected a declared name
+outdated-and-incorrect/cat/Adjoint.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Adjoint.agda:4.1-16 SolvedButOpenHoles	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cat/Base.agda	outdated-and-incorrect/cat	reject	reject	reject	outdated-and-incorrect/cat/Base.agda:2.8-13 ModuleNameDoesntMatchFileName	outdated-and-incorrect/cat/Base.agda:2:8: typing: the module name Logic does not match the file name outdated-and-incorrect/cat/Base.agda
+outdated-and-incorrect/cat/Category.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Category.agda:79.17-18 UnsolvedInteractionMetas	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cat/Dual.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Dual.agda:6.1-21 SolvedButOpenHoles	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cat/Example.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Example.agda:5.1-17 ModuleNameUnexpected	outdated-and-incorrect/cat/Example.agda:5:1: typing: outdated-and-incorrect/cat/Base.agda declares the module Logic instead of Base
+outdated-and-incorrect/cat/Functor.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Functor.agda:5.1-16 SolvedButOpenHoles	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cat/Iso.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Iso.agda:2.1-21 SolvedButOpenHoles	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cat/Product.agda	outdated-and-incorrect/cat	reject	reject	reject	outdated-and-incorrect/cat/Product.agda:4.1-17 ModuleNameUnexpected	outdated-and-incorrect/cat/Product.agda:4:1: typing: outdated-and-incorrect/cat/Base.agda declares the module Logic instead of Base
+outdated-and-incorrect/cat/Terminal.agda	outdated-and-incorrect/cat	reject	reject	reject	outdated-and-incorrect/cat/Terminal.agda:4.1-17 ModuleNameUnexpected	outdated-and-incorrect/cat/Terminal.agda:4:1: typing: outdated-and-incorrect/cat/Base.agda declares the module Logic instead of Base
+outdated-and-incorrect/cat/Unique.agda	outdated-and-incorrect/cat,lib	reject	reject	reject	outdated-and-incorrect/cat/Unique.agda:4.1-21 SolvedButOpenHoles	outdated-and-incorrect/cat/Category.agda:79:17: typing: unsolved goal
+outdated-and-incorrect/cbs/Basics.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Graph.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Hear.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Interp.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Mission.agda	outdated-and-incorrect/cbs	reject	reject	reject	outdated-and-incorrect/cbs/Mission.agda:42.1-40 ShouldBeEmpty	outdated-and-incorrect/cbs/Mission.agda:40:1: typing: this clause is unreachable and was not checked
+outdated-and-incorrect/cbs/Path.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Proc.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/cbs/Proof.agda	outdated-and-incorrect/cbs	reject	reject	reject	outdated-and-incorrect/cbs/Proof.agda:118.19-121.48 NoParseForApplication	outdated-and-incorrect/cbs/Proof.agda:96:14: typing: unsolved goal
+outdated-and-incorrect/cbs/Silence.agda	outdated-and-incorrect/cbs	reject	reject	reject	outdated-and-incorrect/cbs/Silence.agda:28.33-37 NotInScope	outdated-and-incorrect/cbs/Silence.agda:28:33: typing: not in scope: kill
+outdated-and-incorrect/cbs/Star.agda	outdated-and-incorrect/cbs	accept	accept	accept		
+outdated-and-incorrect/clowns/ChainRule.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Clowns.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Derivative.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Dissect.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Equality.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Functor.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Isomorphism.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Sets.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/clowns/Zipper.agda	outdated-and-incorrect/clowns	reject	reject	reject	outdated-and-incorrect/clowns/Equality.agda:7.3-29 NoSuchBuiltinName	outdated-and-incorrect/clowns/Equality.agda:7:3: typing: unsupported: builtin EQUAL
+outdated-and-incorrect/fileIO/Base.agda	outdated-and-incorrect/fileIO	reject	reject	reject	outdated-and-incorrect/fileIO/Base.agda:12.5 ParseError	outdated-and-incorrect/fileIO/Base.agda:12:1: typing: unsupported: pragma COMPILED_DATA
+outdated-and-incorrect/fileIO/IO.agda	outdated-and-incorrect/fileIO	reject	reject	reject	outdated-and-incorrect/fileIO/IO.agda:14.5 ParseError	outdated-and-incorrect/fileIO/Base.agda:12:1: typing: unsupported: pragma COMPILED_DATA
+outdated-and-incorrect/fileIO/IO/File.agda	outdated-and-incorrect/fileIO	reject	reject	reject	outdated-and-incorrect/fileIO/IO/File.agda:7.5 ParseError	outdated-and-incorrect/fileIO/Base.agda:12:1: typing: unsupported: pragma COMPILED_DATA
+outdated-and-incorrect/fileIO/Main.agda	outdated-and-incorrect/fileIO	reject	reject	reject	outdated-and-incorrect/fileIO/Main.agda:4.5 ParseError	outdated-and-incorrect/fileIO/Main.agda:4:1: typing: unsupported: pragma IMPORT
+outdated-and-incorrect/iird/DefinitionalEquality.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/Dummy.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/Examples.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/Examples.agda:24:21: syntax: unexpected token after a declaration
+outdated-and-incorrect/iird/IID-New-Proof-Setup.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDr.agda:18.1-21.80 TerminationIssue	outdated-and-incorrect/iird/IIDr.agda:21:1: typing: termination checking failed for elim-Ur: a recursive call does not decrease any argument
+outdated-and-incorrect/iird/IID-Proof-Setup.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDr.agda:18.1-21.80 TerminationIssue	outdated-and-incorrect/iird/IIDr.agda:21:1: typing: termination checking failed for elim-Ur: a recursive call does not decrease any argument
+outdated-and-incorrect/iird/IID-Proof-Test.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDr.agda:18.1-21.80 TerminationIssue	outdated-and-incorrect/iird/IID-Proof-Test.agda:13:22: syntax: unexpected token after a declaration
+outdated-and-incorrect/iird/IID-Proof.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDr.agda:18.1-21.80 TerminationIssue	outdated-and-incorrect/iird/IIDr.agda:21:1: typing: termination checking failed for elim-Ur: a recursive call does not decrease any argument
+outdated-and-incorrect/iird/IID.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/IIDg.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDg.agda:20.1-28 NoParseForLHS	outdated-and-incorrect/iird/IIDg.agda:20:1: typing: [UnexpectedWithPatterns] Unexpected with patterns
+outdated-and-incorrect/iird/IIDr.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIDr.agda:18.1-21.80 TerminationIssue	outdated-and-incorrect/iird/IIDr.agda:21:1: typing: termination checking failed for elim-Ur: a recursive call does not decrease any argument
+outdated-and-incorrect/iird/IIRD.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/IIRD.agda:54:1: typing: [UnexpectedWithPatterns] Unexpected with patterns
+outdated-and-incorrect/iird/IIRDg.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/IIRD.agda:54:1: typing: [UnexpectedWithPatterns] Unexpected with patterns
+outdated-and-incorrect/iird/IIRDr.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/IIRD.agda:54:1: typing: [UnexpectedWithPatterns] Unexpected with patterns
+outdated-and-incorrect/iird/Identity.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/LF.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/Logic/ChainReasoning.agda	outdated-and-incorrect/iird	accept	accept	accept		
+outdated-and-incorrect/iird/Main.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/Proof.agda:30:21: typing: expected right_paren
+outdated-and-incorrect/iird/Proof.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/Proof.agda:30:21: syntax: expected right_paren
+outdated-and-incorrect/iird/Proof/Setup.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/IIRD.agda:54.1-27 NoParseForLHS	outdated-and-incorrect/iird/Proof/Setup.agda:18:17: syntax: expected right_paren
+outdated-and-incorrect/iird/Test.agda	outdated-and-incorrect/iird	reject	reject	reject	outdated-and-incorrect/iird/Test.agda:11.18-21 NotInScope	outdated-and-incorrect/iird/Test.agda:11:18: typing: not in scope: OPg
+outdated-and-incorrect/iird/new/IID.agda	outdated-and-incorrect/iird/new	reject	reject	reject	outdated-and-incorrect/iird/new/IID.agda:37.11 ParseError	outdated-and-incorrect/iird/new/IID.agda:37:11: lexical: invalid Agda name
+outdated-and-incorrect/lattice/Chain.agda	outdated-and-incorrect/lattice	accept	accept	accept		
+outdated-and-incorrect/lattice/Lattice.agda	outdated-and-incorrect/lattice	reject	reject	reject	outdated-and-incorrect/lattice/SemiLattice.agda:11.23-25 ShadowedModule	outdated-and-incorrect/lattice/SemiLattice.agda:11:23: typing: duplicate definition of module PO
+outdated-and-incorrect/lattice/PartialOrder.agda	outdated-and-incorrect/lattice	accept	accept	accept		outdated-and-incorrect/lattice/PartialOrder.agda:19:12: warning: [UnknownNamesInFixityDecl] The following names are not declared in the same scope as their syntax or fixity declaration (i.e., either not in scope at all, imported from another module, or declared in a super module): _==_, _≤_
+outdated-and-incorrect/lattice/Prelude.agda	outdated-and-incorrect/lattice	accept	accept	accept		outdated-and-incorrect/lattice/Prelude.agda:6:11: warning: [UnknownNamesInFixityDecl] The following names are not declared in the same scope as their syntax or fixity declaration (i.e., either not in scope at all, imported from another module, or declared in a super module): _⟸⇒_
+outdated-and-incorrect/lattice/SemiLattice.agda	outdated-and-incorrect/lattice	reject	reject	reject	outdated-and-incorrect/lattice/SemiLattice.agda:11.23-25 ShadowedModule	outdated-and-incorrect/lattice/SemiLattice.agda:11:23: typing: duplicate definition of module PO
+outdated-and-incorrect/syntax/ModuleA.agda	.	reject	reject	reject	outdated-and-incorrect/syntax/ModuleA.agda:3.32 ParseError	outdated-and-incorrect/syntax/ModuleA.agda:3:17: syntax: expected an irrelevant binder
+outdated-and-incorrect/syntax/ModuleB.agda	.	reject	reject	reject	outdated-and-incorrect/syntax/ModuleB.agda:4.9 ParseError	outdated-and-incorrect/syntax/ModuleB.agda:3:17: syntax: expected an irrelevant binder
+outdated-and-incorrect/syntax/Syntax.agda	.	reject	reject	reject	outdated-and-incorrect/syntax/Syntax.agda:9.31 ParseError	outdated-and-incorrect/syntax/Syntax.agda:9:17: syntax: expected an irrelevant binder
+outdated-and-incorrect/tactics/bool/All.agda	outdated-and-incorrect/tactics/bool	reject	reject	reject	outdated-and-incorrect/tactics/bool/All.agda:44.1-7 ShouldBeEmpty	outdated-and-incorrect/tactics/bool/All.agda:44:5: typing: this pattern is not absurd: the constructor hd applies
+outdated-and-incorrect/tactics/bool/Bool.agda	outdated-and-incorrect/tactics/bool	reject	reject	reject	outdated-and-incorrect/tactics/bool/All.agda:44.1-7 ShouldBeEmpty	outdated-and-incorrect/tactics/bool/All.agda:44:5: typing: this pattern is not absurd: the constructor hd applies
+outdated-and-incorrect/tactics/bool/Vec.agda	outdated-and-incorrect/tactics/bool	accept	accept	accept		
+outdated-and-incorrect/tait/Chain.agda	outdated-and-incorrect/tait	accept	accept	accept		
+outdated-and-incorrect/tait/Lambda.agda	outdated-and-incorrect/tait	accept	accept	accept		outdated-and-incorrect/tait/Lambda.agda:29:11: warning: [UnknownNamesInFixityDecl] The following names are not declared in the same scope as their syntax or fixity declaration (i.e., either not in scope at all, imported from another module, or declared in a super module): _◄_
+outdated-and-incorrect/tait/Prelude.agda	outdated-and-incorrect/tait	accept	accept	accept		
+outdated-and-incorrect/tait/Proof.agda	outdated-and-incorrect/tait	reject	reject	reject	outdated-and-incorrect/tait/Proof.agda:65.1-14 Syntax.AmbiguousFunClauses	outdated-and-incorrect/tait/Proof.agda:26:6: typing: could not parse this operator application
+outdated-and-incorrect/tait/Reduction.agda	outdated-and-incorrect/tait	accept	accept	accept		
+outdated-and-incorrect/tait/Subst.agda	outdated-and-incorrect/tait	accept	accept	accept		outdated-and-incorrect/tait/Subst.agda:7:11: warning: [UnknownNamesInFixityDecl] The following names are not declared in the same scope as their syntax or fixity declaration (i.e., either not in scope at all, imported from another module, or declared in a super module): _-_, _[_:=_], _[_], _↓ˣ_
+outdated-and-incorrect/tait/Trans.agda	outdated-and-incorrect/tait	accept	accept	accept		
+outdated-and-incorrect/univ/Base.agda	outdated-and-incorrect/univ	accept	accept	accept		
+outdated-and-incorrect/univ/Example.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/Main.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/Nat.agda	outdated-and-incorrect/univ	accept	accept	accept		
+outdated-and-incorrect/univ/cwf.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/help.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/proofs.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/tmp.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+outdated-and-incorrect/univ/univ.agda	outdated-and-incorrect/univ,lib	reject	reject	reject	outdated-and-incorrect/univ/univ.agda:9.1-13.75 NoParseForApplication	outdated-and-incorrect/univ/univ.agda:93:3: typing: termination checking failed for _<<_: a recursive call does not decrease any argument
+relocatable/originals/A.agda	relocatable/originals	accept	accept	accept		
+relocatable/originals/B.agda	relocatable/originals	accept	accept	accept		
+relocatable/originals/C.agda	relocatable/originals	accept	accept	accept		
+simple-lib/Lib/Bool.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Eq.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Fin.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/IO.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Id.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/List.agda	simple-lib	accept	accept	accept		simple-lib/Lib/List.agda:17:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+simple-lib/Lib/Logic.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Maybe.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Monad.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Nat.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Prelude.agda	simple-lib	accept	accept	accept		
+simple-lib/Lib/Vec.agda	simple-lib	accept	accept	accept		
+simple-lib/TestLib.agda	simple-lib	accept	accept	accept		
+sinatra/Example.agda	sinatra	accept	reject	reject		sinatra/Typed.agda:83:27: typing: unsolved metavariable: this implicit argument cannot be inferred
+sinatra/Prelude.agda	sinatra	accept	accept	accept		
+sinatra/Typed.agda	sinatra	accept	reject	reject		sinatra/Typed.agda:83:27: typing: unsolved metavariable: this implicit argument cannot be inferred
+syntax/Literate.lagda	syntax	accept	accept	accept		
+syntax/highlighting/Test.agda	syntax/highlighting	accept	accept	accept		syntax/highlighting/Test.agda:84:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+syntax/highlighting/Test2.agda	syntax/highlighting	accept	accept	accept		
+syntax/highlighting/Test3.lagda	syntax/highlighting	accept	accept	accept		syntax/highlighting/Test3.lagda:73:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+tactics/ac/AC.agda	tactics/ac	accept	reject	accept		
+tactics/ac/Bool.agda	tactics/ac	accept	accept	accept		
+tactics/ac/EqProof.agda	tactics/ac	accept	accept	accept		
+tactics/ac/Fin.agda	tactics/ac	accept	accept	accept		
+tactics/ac/List.agda	tactics/ac	accept	accept	accept		
+tactics/ac/Logic.agda	tactics/ac	accept	accept	accept		
+tactics/ac/Nat.agda	tactics/ac	accept	accept	accept		
+tactics/ac/Vec.agda	tactics/ac	accept	accept	accept		
+uptodate/A.agda	uptodate	accept	accept	accept		
+uptodate/B.agda	uptodate	accept	accept	accept		
+uptodate/C.agda	uptodate	accept	accept	accept		
+vfl/Typechecker.agda	vfl	accept	accept	accept		

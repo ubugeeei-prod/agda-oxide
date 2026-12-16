@@ -6,7 +6,8 @@ such as `AIM4/bag/Bag.agda` (`unsupported: option --no-termination-check`).
 Every `.agda` and `.lagda*` file under `examples/` was checked with pinned
 Agda and with agx, from the include root that the module name implies and
 with the extra roots of upstream's `examples/Makefile` where an import needs
-them.
+them. The [sweep record](../bench/history/2026_12_16_agda_examples/README.md)
+has the table and the remaining gaps.
 
 ## Decision
 
@@ -33,9 +34,11 @@ Pinned Agda accepted a module with `--no-termination-check` whose
 `record R : Set where field f : R` with `--no-positivity-check`. agx now
 gives the same verdicts; the cases are in `definition_clauses_test.ml` and
 `positivity_test.ml`, and the model is in `options.agda`. In the sweep,
-22 modules that Agda accepts stopped failing on these options.
+23 modules that Agda accepts stopped failing on these options.
 
 ## Open questions
 
 The `NO_POSITIVITY_CHECK` pragma and the `TERMINATING` pragma remain
-separate work.
+separate work, as do the seven modules listed in the sweep record. The
+examples are not yet a Dune inventory like `upstream_accepted.tsv`; their
+include roots vary per directory, so a row needs its roots.
