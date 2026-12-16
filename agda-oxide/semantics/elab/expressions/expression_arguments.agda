@@ -134,3 +134,22 @@ _ = refl
 
 -- Named arguments, instance arguments, and the types of the inserted
 -- metavariables are covered by the executable cases.
+
+-- The motivating action in a model with propositional equality.
+-- The family determines the argument at each endpoint. This proves
+-- the transport law, independently of how instance search finds it.
+module FamilyAction {A : Set} (B C : A → Set)
+                    (f : {x : A} → B x → C x) where
+  move : (P : A → Set) {x y : A} → x ≡ y → P x → P y
+  move P refl b = b
+
+  reverse : {x y : A} → x ≡ y → y ≡ x
+  reverse refl = refl
+
+  forward : {x y : A} (p : x ≡ y) (b : B x) →
+            move C p (f b) ≡ f (move B p b)
+  forward refl b = refl
+
+  backward : {x y : A} (p : x ≡ y) (b : B y) →
+             move C (reverse p) (f b) ≡ f (move B (reverse p) b)
+  backward p b = forward (reverse p) b
