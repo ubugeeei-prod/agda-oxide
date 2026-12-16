@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer level pairs only after stronger equations settle" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let graded join =
+        {|
+open import Agda.Builtin.Sigma using (Σ)
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+
+Ring : (ℓ : Level) → Set (lsuc ℓ)
+Ring ℓ = Σ (Set ℓ) (λ X → X)
+
+record S {i j : Level} (R : Ring (i ⊔ j)) : Set (lsuc (i ⊔ j)) where
+  field
+    A : Set i
+    B : A → Set j
+
+Graded : ∀ i j → Set (lsuc (i ⊔ j))
+Graded i j = Σ (Ring (|}
+        ^ join ^ {|)) (λ R → S R)
+|}
+      in
+      let witness levels =
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+witness : ∀ i j → Graded i j ≡ Σ (Ring (i ⊔ j)) (λ R → S |}
+        ^ levels ^ {| R)
+witness i j _ = Graded i j
+|}
+      in
+      accepts ~bare:true ~options (graded "i ⊔ j" ^ witness "{i} {j}");
+      accepts ~bare:true ~options (graded "j ⊔ i" ^ witness "{j} {i}");
+      rejects ~bare:true ~options (graded "i ⊔ j" ^ witness "{j} {i}") "!=";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        (graded "i ⊔ j") "unsolved metavariable");
   it "should keep a rigid level while strengthening past an unused binder"
     (fun () ->
       (* Reduced from TypeTopology's UF.Size. The level of the relation

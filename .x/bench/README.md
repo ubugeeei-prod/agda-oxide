@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Matching implicit levels](history/2026_12_17_lossy_level_pairs/README.md) checks two Cubical workloads and six level equations.
+
 [Later fields constrain dependent pairs](history/2026_12_17_record_pair_family/README.md) compares two Cubical controls and seven record examples.
 
 [Checking multiplication on the Cubical graded direct sum](history/2026_12_17_cubical_graded_product/README.md) adds 1 Cubical root, bringing the verified count to 960 of 1,257.

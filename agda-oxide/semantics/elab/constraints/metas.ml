@@ -205,6 +205,40 @@ let settle_pending ~defer e =
   in
   settle_and_retry ()
 
+(* A join is not injective. Only after ordinary inference is exhausted
+   may lossy mode try pairing the operands of two level maxima in order.
+   In particular the two levels of a Sigma can each be the whole maximum.
+   Roll back both assignments if either one blocks, and check the original
+   equation without solving before keeping the pair. *)
+let try_level_pair core first (eq : Term.postponed) =
+  Term.tick core;
+  let available id =
+    Term.meta_birth core id >= first
+    && not (Term.meta_frozen core id || Term.meta_solved core id)
+  in
+  let pair holes variables =
+    match (holes, variables) with
+    | ( Term.VLevel
+          (0, [ ((Term.VFlex (m, _) as x), 0); ((Term.VFlex (n, _) as y), 0) ]),
+        Term.VLevel
+          ( 0,
+            [ ((Term.VRigid (_, []) as a), 0); ((Term.VRigid (_, []) as b), 0) ]
+          ) )
+      when m <> n && available m && available n ->
+        Unify.trial ~commit:true core (fun () ->
+            Unify.resume core eq (fun () ->
+                Unify.equate core eq.level x a;
+                Unify.equate core eq.level y b;
+                if
+                  not
+                    (Term.meta_solved core m && Term.meta_solved core n
+                    && Unify.convertible core eq.level eq.left eq.right)
+                then raise Term.Mismatch))
+        = Unify.Fits
+    | _ -> false
+  in
+  (not eq.guarded) && (pair eq.left eq.right || pair eq.right eq.left)
+
 (* Cumulativity leaves the universe of an implicit argument underconstrained.
    Default only level metas whose remaining constraints permit zero. A level
    that still occurs in the type of an open term meta must wait for that
@@ -330,6 +364,16 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
       (fun obligation ->
         if due_obligation obligation then ambiguous_constructor e obligation)
       e.constructor_obligations;
+    if
+      complete
+      && Term.postponed e.core <> []
+      && e.core.call_inference = Term.Lossy
+      && e.core.operand_capture = None
+      && not (Eval.rewriting_active e.core)
+    then
+      while List.exists (try_level_pair e.core mark) (Term.postponed e.core) do
+        settle_and_retry ()
+      done;
     List.iter (fun (first, limit) -> unsolved e first limit) also;
     unsolved e mark (Term.meta_count e.core);
     Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
