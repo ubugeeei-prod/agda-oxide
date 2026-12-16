@@ -10,8 +10,9 @@ variable closures on one ready argument can share the frame checks.
 
 A separate guard checks the current primitive and live rigid values.
 A bare rigid successor and a maximum of the same bare rigid object can
-skip their result construction. Equal identifiers alone would lose a
-comparison tick. A repeated maximum can share a successful guard.
+skip their result construction. Using identifier equality alone would
+lose two comparison ticks per maximum. A repeated maximum can share
+a successful guard.
 Keep the fallback local to the operation that failed a guard. Never
 restart a capture or cache a result.
 

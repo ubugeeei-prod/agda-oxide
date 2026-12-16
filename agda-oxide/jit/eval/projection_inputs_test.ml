@@ -166,7 +166,7 @@ let () =
       in
       check [ cell present; cell missing ];
       check [ cell missing; cell present ]);
-  it "should retain both comparison ticks when two maxima lose sharing"
+  it "should retain both comparison ticks per maximum when sharing changes"
     (fun () ->
       let st, id = fixture () in
       let max () =
@@ -178,7 +178,18 @@ let () =
       let x = rigid (Sys.opaque_identity 12)
       and y = rigid (Sys.opaque_identity 12) in
       assert_eq ~expected:false (x == y);
-      let run l r = compare t st head [ cell r; cell l ] record in
+      let values l r = [ cell r; cell l ] in
+      let run l r = compare t st head (values l r) record in
+      let cost l r =
+        let before = st.fuel in
+        match Field.dispatch t st ~env:(values l r) ~head ~record with
+        | #(This _, Field.Hit) -> before - st.fuel
+        | _ -> fail "expected a guarded field application"
+      in
+      (* One field tick and zero, two or four atom comparisons. *)
+      assert_eq ~expected:1 (cost x x);
+      assert_eq ~expected:3 (cost x (rigid 7));
+      assert_eq ~expected:5 (cost x y);
       run x x;
       run x y;
       run x (rigid 7);

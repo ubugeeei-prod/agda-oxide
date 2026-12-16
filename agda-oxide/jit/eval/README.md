@@ -547,8 +547,9 @@ current function or primitive determines what can be omitted.
 * Recheck each global definition. A successor on a bare rigid only
   constructs an unused level. Skip a maximum only when
   [`Rigid_level.holds`](rigid_level.mli) finds the same bare rigid
-  object on both sides. Two distinct objects with equal identifiers
-  still pay a comparison tick. Preserve forcing on every miss.
+  object on both sides. Distinct bare rigids with equal identifiers
+  still cost two ticks per maximum, one for the membership test and
+  one for insertion. Preserve forcing on every miss.
 
 Preparation recognizes two schedules with exactly two live inputs.
 Adjacent functions on a common ready argument can share the two
