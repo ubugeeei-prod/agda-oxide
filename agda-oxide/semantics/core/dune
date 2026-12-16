@@ -122,6 +122,7 @@
   eval_projection_test
   eval_operands_test
   eval_fields_test
+  eval_compositions_test
   eval_sealed_test
   eval_deferred_test
   eval_application_test
