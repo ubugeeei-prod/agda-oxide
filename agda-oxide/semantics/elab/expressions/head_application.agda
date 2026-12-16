@@ -41,3 +41,19 @@ module DependentOperand where
 
   right-law : inject (right (λ {n} _ → n)) (tag {4}) ≡ right 4
   right-law = refl
+
+module ConstantResult where
+  apply : {A : Set} {B : A → Set} → ((x : A) → B x) → (x : A) → B x
+  apply f x = f x
+
+  -- A constant family permits comparison at any index. The value still
+  -- comes from applying the function to the written operand.
+  constant : ∀ {A : Set} → Set → A → Set
+  constant T _ = T
+
+  same-result : ∀ {A T : Set} (x y : A) → constant T x ≡ constant T y
+  same-result x y = refl
+
+  uses-written-operand : ∀ {A T : Set} (f : A → T) (x : A)
+                       → apply {B = constant T} f x ≡ f x
+  uses-written-operand f x = refl
