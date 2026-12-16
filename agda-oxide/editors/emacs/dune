@@ -16,8 +16,7 @@
  (enabled_if %{bin-available:emacs})
  (deps
   (alias editors))
- (action
-  (progn)))
+ (action (progn)))
 
 ; The bundled table is the server's ag2o/abbreviations reply; see
 ; ../neovim/dune.
