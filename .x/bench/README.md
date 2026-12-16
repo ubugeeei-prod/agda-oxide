@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound erased inputs](history/2026_12_16_bound_erased_inputs/README.md) checks dependent codomains and captures of erased variables.
+
 [Projection guards](history/2026_12_16_projection_guards/README.md) measures how often EvalJIT can reuse two recent projection slots on Cubical.
 
 [Projected argument types](history/2026_12_16_projected_argument_types/README.md) recovers function domains through nested record projections.
