@@ -16,6 +16,7 @@
   projected_family
   path_calls
   path_sources
+  partial_spines
   score
   schedule
   rigid_maximum
@@ -98,6 +99,16 @@
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
 
 (test
+ (name partial_spines_test)
+ (modules partial_spines_test)
+ (libraries
+  agx-jit.eval
+  agx-semantics.eval
+  agx-semantics.term
+  agx-semantics.unify
+  agx-test))
+
+(test
  (name path_sources_test)
  (modules path_sources_test)
  (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
@@ -172,6 +183,7 @@
   projected_family.agda
   path_calls.agda
   path_sources.agda
+  partial_spines.agda
   score.agda
   schedule.agda
   rigid_maximum.agda
