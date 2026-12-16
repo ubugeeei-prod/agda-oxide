@@ -2,7 +2,7 @@
 
 Compare A `04233f62e6bab363688ef8c2f09bfa7d0c0db644` with
 B `fa66becba34b73e13c64bb0a00811202ab6ba678`
-([decision 2151](../../../decisions/2137_composed_record_fields.md)).
+([decision 2137](../../../decisions/2137_composed_record_fields.md)).
 Use the shared Apple M2 Max on macOS with pinned OxCaml 5.4.0+ox.
 Build `agda-oxide/bin/agx.exe` with Dune. Each invocation starts a new
 process, including all imports. Set `ROOT` to Cubical revision

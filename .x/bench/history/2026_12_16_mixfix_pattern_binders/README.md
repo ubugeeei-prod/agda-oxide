@@ -13,7 +13,7 @@ these three `--include` arguments and a single `--eval-mode`. All used
 the default checker limits.
 
 Baseline `f7ec5ccd` failed at 162:6 during operator parsing.
-[The clause retry](../../../decisions/2193_mixfix_pattern_binders.md)
+[The clause retry](../../../decisions/2195_mixfix_pattern_binders.md)
 checked all 105 definitions.
 
 | Mode | Wall s | User s | Peak RSS bytes |
