@@ -4,7 +4,7 @@
 
 (library
  (name agx_cli)
- (modules cli cli_check cli_request cli_io)
+ (modules cli cli_check cli_request cli_io cli_link)
  (private_modules cli_check cli_request)
  (modes native)
  (libraries
@@ -132,3 +132,9 @@
 (install
  (section share)
  (files ../../LICENSE ../../lib/cranelift/notices.md))
+
+(test
+ (name cli_link_test)
+ (modules cli_link_test)
+ (modes native)
+ (libraries agx_cli agx-aot.lower agx-test))
