@@ -1,0 +1,15 @@
+.x/fixtures/git/cs410_17/exercises/CS410-Prelude.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Notation.agda
+.x/fixtures/git/equality/src/IO-monad.agda
+.x/fixtures/git/kitcat/src/Bb/CatsWithExplicitInterchange/Limits/Terminal.lagda.md
+.x/fixtures/git/kitcat/src/Bb/CatsWithExplicitInterchange/Op.lagda.md
+.x/fixtures/git/kitcat/src/Bb/CatsWithExplicitInterchange/Type.lagda.md
+.x/fixtures/git/kitcat/src/Bb/CatsWithExplicitInterchange/Type/Properties.lagda.md
+.x/fixtures/git/kitcat/src/Bb/OneTwist/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Composite.lagda.md
+.x/fixtures/git/kitcat/src/Core/HCompU.lagda.md
+.x/fixtures/git/kitcat/src/Core/Homotopy.lagda.md
+.x/fixtures/git/kitcat/src/Core/Interval.lagda.md
+.x/fixtures/git/kitcat/src/Core/Path/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Transport/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Transport/J.lagda.md

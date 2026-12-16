@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport and notation](history/2026_12_16_transport_and_notation/README.md) verifies 15 new paths in four projects.
+
 [Universe primitives](history/2026_12_16_universe_primitives/README.md) checks homogeneous composition and transport signatures.
 
 [Transport displays](history/2026_12_16_transport_displays/README.md) covers nested interval families and display validation.
