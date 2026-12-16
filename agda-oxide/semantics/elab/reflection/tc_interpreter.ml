@@ -2,6 +2,7 @@ module Values = Reflection_values
 module Terms = Reflected_terms
 module Declarations = Reflection_declarations
 module Queries = Reflection_queries
+module ReflectedData = Reflection_datatypes
 
 let rec run (r : Values.run) ctx computation continuations =
   let e = r.e in
@@ -299,6 +300,12 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDECLAREPOSTULATE", [ argument; type_ ] ->
           Declarations.declare_definition r ~postulate:true argument type_;
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
+      | Some "AGDATCMDECLAREDATA", [ name_value; parameters; type_ ] ->
+          ReflectedData.declare r name_value parameters type_;
+          proceed r ctx (Term.VCon (r.unit, [])) continuations
+      | Some "AGDATCMDEFINEDATA", [ name_value; constructors ] ->
+          ReflectedData.define r name_value (Values.items r constructors);
           proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDEFINEFUN", [ name_value; clauses ] ->
           Declarations.define_function r name_value (Values.items r clauses)

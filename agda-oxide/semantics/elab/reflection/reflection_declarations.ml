@@ -10,6 +10,7 @@ let new_generation ~tactic : Values.generation =
     scoped = [];
     next_key = 0;
     tactic;
+    data = None;
   }
 
 (* A reversible TC action cannot undo a new global. *)
@@ -40,7 +41,9 @@ let bind_name ~at_signature e ctx id token =
   if Session.Ids.mem e.Session.session.instance_registrations id = at_signature
   then
     Session.declare e (Session.text e token)
-      (Session.global_entity id ctx.Context.level 0)
+      (match (Term.global e.core id).Term.definition with
+      | Term.Constructor _ -> Session.plain_constructors [ id ]
+      | _ -> Session.global_entity id ctx.Context.level 0)
 
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A

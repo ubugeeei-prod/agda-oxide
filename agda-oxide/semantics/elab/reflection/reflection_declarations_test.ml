@@ -453,7 +453,6 @@ ok = refl
             "a pattern variable outside the clause telescope" );
           ( define "p" (clause1 "[]" "vArg (lit (nat 300)) ∷ []" "lit (nat 0)"),
             "this literal pattern" );
-          ("unquoteDecl data D = returnTC tt\n", "unquoteDecl data");
         ]);
   (* A clause's variables come first, then the module parameters, and a
      let-bound name is no variable. Pinned Agda 2.8.0 gives every verdict. *)

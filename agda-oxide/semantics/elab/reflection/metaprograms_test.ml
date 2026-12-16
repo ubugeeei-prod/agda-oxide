@@ -6,6 +6,7 @@ let () =
   Reflected_terms_test.register it;
   Metaprograms_tactics_test.register it;
   Reflected_clauses_test.register it;
-  Reflection_declarations_test.register it
+  Reflection_declarations_test.register it;
+  Reflection_datatypes_test.register it
 
 let () = Metaprograms_reflection_differential_test.run ()

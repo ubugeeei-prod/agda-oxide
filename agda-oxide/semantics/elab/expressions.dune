@@ -197,6 +197,7 @@
   reflected_terms
   reflected_clauses
   reflection_declarations
+  reflection_datatypes
   reflection_queries
   tc_interpreter)
  (private_modules
@@ -204,6 +205,7 @@
   reflected_terms
   reflected_clauses
   reflection_declarations
+  reflection_datatypes
   reflection_queries
   tc_interpreter)
  (libraries
@@ -221,7 +223,10 @@
   agx-semantics.quotation
   agx-semantics.instances
   agx-semantics.expression
-  agx-semantics.definitions)
+  agx-semantics.definitions
+  agx-semantics.scope
+  agx-semantics.positivity
+  agx-semantics.datatypes)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

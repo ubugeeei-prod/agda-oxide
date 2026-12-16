@@ -63,6 +63,10 @@ let check_generated r generation =
         match (Term.global e.Session.core id).Term.definition with
         | Term.Function { Term.tree = None; _ } when Session.is_pending e id ->
             Session.fail e token ("Missing definition for " ^ spelling)
+        | Term.Datatype { Term.defined = false; _ } ->
+            (* Agda uses such a datatype like a postulate. *)
+            Session.unsupported e token
+              ("a reflected datatype without constructors: " ^ spelling)
         | _ -> ())
     (List.rev generation.told)
 
@@ -289,9 +293,6 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     value =
   let module Declarations = Reflection_declarations in
   let module Values = Reflection_values in
-  (match kind with
-  | Parse.Unquote_data -> Session.unsupported e token "unquoteDecl data"
-  | Parse.Unquote_decl | Parse.Unquote_def -> ());
   let generation = Declarations.new_generation ~tactic:false in
   let ids =
     List.map
@@ -318,6 +319,10 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       names
   in
   generation.told <- List.rev ids;
+  (match (kind, ids) with
+  | Parse.Unquote_data, data :: constructors ->
+      generation.data <- Some (data, constructors)
+  | _ -> ());
   let name_type = Term.VDef (Values.need e token "QNAME", []) in
   let inner =
     List.fold_left2

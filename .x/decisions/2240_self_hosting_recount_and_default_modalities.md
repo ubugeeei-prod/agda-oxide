@@ -74,4 +74,5 @@ them under `--safe`, and ag2o refuses:
   would make conversion ignore arguments that Agda compares. It needs its
   own modality.
 * `INLINE` on a coinductive constructor.
-* `unquoteDecl data`.
+* `unquoteDecl data`. Update: [`2242`](2242_reflected_datatypes.md)
+  closes this gap.

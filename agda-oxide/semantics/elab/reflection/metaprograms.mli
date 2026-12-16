@@ -53,6 +53,7 @@ type generation = {
   mutable scoped : (int * int) list;
   mutable next_key : int;
   tactic : bool;
+  mutable data : (int * int list) option;
 }
 
 type clause_scope = {

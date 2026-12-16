@@ -10,7 +10,7 @@ ex09_ill_typed_solution	reject	rejected	ch49_reflection/ex09_ill_typed_solution.
 ex10_default_arguments	accept	accepted
 ex11_define_declared	accept	accepted
 ex12_declare_and_define	accept	accepted
-ex13_generated_datatype	accept	unsupported	ch49_reflection/ex13_generated_datatype.agda:21:1: typing: unsupported: unquoteDecl data
+ex13_generated_datatype	accept	accepted
 ex14_define_undeclared	reject	rejected	ch49_reflection/ex14_define_undeclared.agda:12:12: typing: Missing type signatures for unquoteDef phantom
 ex15_inspect_definitions	accept	accepted
 ex16_catch_failures	accept	accepted

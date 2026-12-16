@@ -52,9 +52,9 @@ in `Equiv.Properties`. We track progress on the upstream revision that fixes it.
 
 <!-- feature-matrix:start -->
 The [feature suite](.x/fixtures/owned/features/README.md) agrees with Agda 2.8.0
-on **1009 / 1076 cases (93.77%)** across 50 chapters.
-Ag2O accepts 572 of 610 positive cases and rejects 437 of 466 negative cases.
-There are 67 unsupported cases, 0 exhausted, 0 other mismatches,
+on **1010 / 1076 cases (93.87%)** across 50 chapters.
+Ag2O accepts 573 of 610 positive cases and rejects 437 of 466 negative cases.
+There are 66 unsupported cases, 0 exhausted, 0 other mismatches,
 0 known wrong acceptances and 0 unrecorded cases.
 <!-- feature-matrix:end -->
 

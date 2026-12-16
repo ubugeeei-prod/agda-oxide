@@ -23,6 +23,8 @@ type generation = {
   mutable scoped : (int * int) list;
   mutable next_key : int;
   tactic : bool;
+  (* The datatype of [unquoteDecl data] and the constructors it names. *)
+  mutable data : (int * int list) option;
 }
 
 (* Where the variables of a generated clause are: Agda numbers the
