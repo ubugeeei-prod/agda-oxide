@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should scope telescope module aliases over later parameters and the body"
+    (fun () ->
+      let source access arg =
+        Printf.sprintf
+          {|module Def (A : Set) where
+  T : Set
+  T = A
+module Use (A : Set) (let %smodule D = Def %s) (x : D.T) where
+  get : D.T
+  get = x
+|}
+          access arg
+      in
+      List.iter
+        (fun access ->
+          let valid = source access "A" in
+          accepts (valid ^ "test : Use.get ℕ 5 ≡ 5\ntest = refl\n");
+          rejects
+            (valid ^ "leak : Set\nleak = Use.D.T\n")
+            "not in scope: Use.D.T";
+          rejects (valid ^ "leak : Set\nleak = D.T\n") "not in scope: D.T";
+          rejects (source access "Set") "Set₁ !=< Set")
+        [ ""; "private " ]);
   it "should ensure that modules qualify and parameterise their contents"
     (fun () ->
       accepts

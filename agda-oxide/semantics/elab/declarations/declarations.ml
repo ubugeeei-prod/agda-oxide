@@ -412,7 +412,15 @@ and telescope_declaration e ctx = function
       List.iter
         (fun (decl : Parse.declaration) ->
           match decl.decl with
-          | Open _ | Fixity _ | Signature _ | Clause _ -> ()
+          | Open _ | Fixity _ | Signature _ | Clause _ | Module_alias _ -> ()
+          | Block (Private, members)
+            when List.for_all
+                   (fun (member : Parse.declaration) ->
+                     match member.decl with
+                     | Module_alias _ -> true
+                     | _ -> false)
+                   members ->
+              ()
           | _ ->
               Session.unsupported e decl.token
                 "this declaration in a module telescope")
