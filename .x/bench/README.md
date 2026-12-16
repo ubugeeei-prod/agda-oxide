@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reversed interval families](history/2026_12_16_reversed_interval_families/README.md) checks constant families and interval orientation.
+
 [Grouped record heads](history/2026_12_16_grouped_record_heads/README.md) checks Kitcat clauses between fields.
 
 [Repeated endpoint joins](history/2026_12_16_repeated_endpoint_joins/README.md) checks diagonal composition and path transport.
