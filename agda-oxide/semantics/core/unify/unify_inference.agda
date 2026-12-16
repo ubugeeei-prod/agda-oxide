@@ -335,3 +335,23 @@ module ReciprocalLevels where
 
   shared-level : ∀ {fs : List (A → B)} {xs : List A} → At (apply fs xs)
   shared-level = at []
+
+module SharedScope where
+  record Operations : Set₁ where
+    no-eta-equality
+    field apply : (P : ℕ → Set) → (n : ℕ) → P n → P n
+
+  -- The index z is fresh for both F and its input x. A constant argument
+  -- under an applied projection preserves every instance of the equation.
+  replay : (r : ℕ → Operations) (i : ℕ) (P : ℕ → Set) (n : ℕ) (p : P n)
+           (F : ℕ → P n) (x : ℕ) →
+           F x ≡ Operations.apply (r i) P n p →
+           (z : ℕ) → F x ≡ Operations.apply (r i) P ((λ _ → n) z) p
+  replay r i P n p F x eq z = eq
+
+  identity : ℕ → Operations
+  identity i = record { apply = λ _ _ p → p }
+
+  compute : (z : ℕ) →
+            replay identity 0 (λ _ → ℕ) 0 1 suc 0 refl z ≡ refl
+  compute z = refl

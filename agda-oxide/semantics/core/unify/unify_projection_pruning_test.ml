@@ -134,6 +134,84 @@ let register it =
           check ~wrapped ~sealed:true false;
           check ~wrapped ~wrong:true false)
         [ false; true ]);
+  it "should prune a projected call only outside the shared argument scope"
+    (fun () ->
+      let check ?(escape = false) ?(partial = false) ?(irrelevant = false)
+          ?(sealed = false) ?(wrong = false) ?(inside = false)
+          ?(reverse = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let nat, _, _ = naturals st in
+        let family = Term.Pi (Term.explicit "n", Term.Def nat, set) in
+        let binder = { (Term.explicit "p") with Term.irrelevant } in
+        let method_ =
+          Term.Pi
+            ( Term.explicit "P",
+              family,
+              Term.Pi
+                ( Term.explicit "n",
+                  Term.Def nat,
+                  Term.Pi
+                    ( binder,
+                      Term.App (Term.Var 1, Term.Var 0),
+                      Term.App (Term.Var 2, Term.Var 1) ) ) )
+        in
+        let data, _ =
+          record_fixture st ~name:"Operations" ~parameters:0 set
+            (fun id -> Term.Pi (Term.explicit "apply", method_, Term.Def id))
+            [
+              ( "apply",
+                false,
+                fun id -> Term.Pi (Term.explicit "r", Term.Def id, method_) );
+            ]
+        in
+        let info = Term.datatype_info st data in
+        info.Term.eta <- false;
+        let id = info.projections.(0) in
+        (Term.global st id).Term.sealed <- sealed;
+        let projection name =
+          if name = id then Some (data, if wrong then 1 else 0) else None
+        in
+        let app operand_raw = Term.EApp { Term.operand_raw } in
+        let receiver = variable 0 and x = variable 1 and later = variable 2 in
+        let outer = [ app x; app receiver ] in
+        let extended = app later :: outer in
+        let f = Term.fresh_meta st
+        and argument = Term.fresh_meta st
+        and inner = Term.fresh_meta st in
+        let hole = Term.VFlex (argument, if escape then extended else outer) in
+        let left = Term.VFlex (f, app hole :: outer) in
+        let nested = Term.VFlex (inner, extended) in
+        let field = Term.EProj (0, id) in
+        let tail = [ field; app (if inside then nested else x) ] in
+        let constant =
+          eval st [] (Term.Lam (Term.explicit "n", Term.Def nat))
+        in
+        let args = if partial then tail else app x :: app constant :: tail in
+        let right =
+          Term.VRigid (0, app (if inside then x else nested) :: args)
+        in
+        if reverse then Unify.equate st 3 right left
+        else Unify.equate st 3 left right;
+        assert_eq ~expected:false (Term.meta_solved st inner);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (Term.meta_solved st inner);
+        assert_eq ~expected:false (Term.meta_solved st argument);
+        assert_eq ~expected:false (Term.meta_solved st f);
+        if expected then (
+          assert_eq ~expected:false (Unify.try_equate st 3 nested later);
+          assert_eq ~expected:true (Unify.try_equate st 3 nested x);
+          Unify.equate st 3 (Term.VFlex (f, extended)) right;
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 3 left right))
+      in
+      check true;
+      check ~reverse:true true;
+      check ~escape:true false;
+      check ~partial:true false;
+      check ~irrelevant:true false;
+      check ~wrong:true false;
+      check ~inside:true false;
+      check ~sealed:true false);
   it "should prune an applied eta field only when its sibling suffices"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = true)

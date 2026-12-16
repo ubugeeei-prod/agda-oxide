@@ -492,6 +492,13 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         if i = 0 && j = 1 then expand p q else i = 1 && j = 0 && expand q p
     | _ -> false
   in
+  let rec applied_receiver = function
+    | Term.EApp _ :: rest ->
+        Term.tick st;
+        applied_receiver rest
+    | Term.EProj _ :: Term.EApp _ :: _ -> true
+    | _ -> false
+  in
   let candidate same level meta spine value =
     if st.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
@@ -523,8 +530,25 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
       | _, Term.VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | Term.EApp _ :: _ ->
-              Metavariables.restrict_datatype_arguments ~projection st level
-                meta spine value
+              (* In [?F Γ (?x Γ) = (r i).op (?G Γ z)], the two
+                 applications on the left have precisely the same scope.
+                 Prune the rigid arguments on the right using that scope.
+                 Assignment still needs the entire original spine. *)
+              (match spine with
+              | Term.EApp arg :: rest
+                when Rename.full_context (level - 1) rest
+                     && applied_receiver elims -> (
+                  match force arg with
+                  | Term.VFlex (other, args)
+                    when other <> meta
+                         && Rename.full_context (level - 1)
+                              (Eval.observed_spine st args) ->
+                      Metavariables.restrict_datatype_arguments ~projection
+                        ~shared_scope:true st level meta rest value
+                  | _ -> false)
+              | _ -> false)
+              || Metavariables.restrict_datatype_arguments ~projection st level
+                   meta spine value
           | _ -> false)
           || prune_field level meta spine source value
           ||

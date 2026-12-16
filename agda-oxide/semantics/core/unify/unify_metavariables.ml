@@ -212,24 +212,14 @@ let clause_neutral st head =
   | Term.Function { Term.builtin = None; _ } -> true
   | _ -> false
 
-(* A type [D (E (?A Γ x))] with rigid datatypes [D] and [E] cannot agree
-   with [?T Γ] until its flexible argument no longer needs [x]. Follow
-   rigid datatypes, postulates, variables, function types, sorts, level
-   maxima, non-record constructors and open lambdas inside them. A clause
-   application blocked on a rigid variable stays neutral. The same holds
-   for addition and multiplication stuck on a variable: the literal fast
-   path needs two numerals. A pending match or rewrite can still discard
-   arguments. Upstream prunes
-   the same metavariables in its occurs check, so [?B Γ = Set (?l Γ A)]
-   makes [?l] independent of [A],
-   and [?T Γ = ?A Γ x → C] makes [?A] independent of [x]. *)
-let restrict_datatype_arguments ?projection st level meta spine value =
-  (* Only applications outside the projection are rigid arguments.
-     A projection can discard an argument of the record producer. *)
-  (* A projected family on a rigid variable also has a rigid head
-     without record eta. Only follow its own relevant arguments, after
-     the record parameters and receiver, all the way to the universe.
-     No reconstruction or comparison of the record is required. *)
+(* During the occurs check [?T Γ = D (E (?A Γ x))] makes [?A]
+   independent of [x]. Follow only rigid positions. A pending match
+   or rewrite can discard arguments. Addition and multiplication
+   require two numerals, so a variable keeps these calls neutral. *)
+let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
+    meta spine value =
+  (* Follow only relevant applications outside the projection. A record
+     producer can discard its own arguments. *)
   let applied_family data parameters id count =
     let rec telescope skip remaining term =
       Term.tick st;
@@ -239,6 +229,8 @@ let restrict_datatype_arguments ?projection st level meta spine value =
       | Term.Pi (binder, _, body)
         when remaining > 0 && not (binder.Term.irrelevant || binder.erased) ->
           telescope 0 (remaining - 1) body
+      | Term.App (Term.Var _, Term.Var _) when shared_scope ->
+          skip = 0 && remaining = 0
       | Term.Sort (Term.Universe _) -> skip = 0 && remaining = 0
       | _ -> false
     in
@@ -251,7 +243,7 @@ let restrict_datatype_arguments ?projection st level meta spine value =
   let rec rigid_arguments count = function
     | [] -> true
     | Term.EApp _ :: rest -> rigid_arguments (count + 1) rest
-    | [ Term.EProj (field, id) ] -> (
+    | Term.EProj (field, id) :: receiver -> (
         match projection with
         | None -> false
         | Some lookup -> (
@@ -264,10 +256,18 @@ let restrict_datatype_arguments ?projection st level meta spine value =
                     && field < Array.length info.Term.projections
                     && info.projections.(field) = id
                     && (not (Term.irrelevant_field info field))
-                    && (info.eta || applied_family data info.parameters id count)
+                    &&
+                    if shared_scope then
+                      match argument_heads st [] 0 true receiver with
+                      | Variables (_, _ :: _, true) ->
+                          applied_family data info.parameters id count
+                      | _ -> false
+                    else
+                      receiver = []
+                      && (info.eta
+                         || applied_family data info.parameters id count)
                 | _ -> false)
             | _ -> false))
-    | Term.EProj _ :: _ -> false
   in
   let rigid_head id =
     match (Term.global st id).Term.definition with
