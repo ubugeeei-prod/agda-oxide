@@ -199,14 +199,9 @@ let narrow :
     let body = apply (Term.Meta restricted) (arity - 1) arguments in
     ignore (install st meta arity body))
 
-(* A neutral argument cannot be inspected by pattern matching: a call to
-   clauses stuck for good, a postulate or datatype application, a function
-   type, or a sort. It may be dropped if a variable absent from the
-   right-hand side occurs definitely rigidly in it. Abort pruning on a
-   matchable argument, as upstream [prune] and [hasBadRigid] do. Only an
-   application of clauses counts as finally stuck: upstream binds the
-   natural number builtins such as [_+_] as primitives, and a stuck
-   primitive is treated as matchable. *)
+(* Prune a neutral argument if it contains a rigid variable absent from
+   the result. A constructor may lose that variable when matched. Follow
+   upstream [hasBadRigid] and treat primitives as matchable as well. *)
 let clause_neutral st head =
   match (Term.global st head).Term.definition with
   | Term.Function { Term.builtin = None; _ } -> true
@@ -426,7 +421,11 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
          && assign st level meta spine value)
   then (
     prune st level meta spine value;
-    engine.postpone st Spines.Solve level left right)
+    match Variance.pruning_image st level meta value with
+    | Some (point, image) ->
+        let hole = Eval.apply st (Term.VFlex (meta, spine)) point in
+        engine.unify st Spines.Solve (level + 1) hole image
+    | None -> engine.postpone st Spines.Solve level left right)
 
 (* If every argument is headed by a rigid variable, a solution cannot
    inspect one with a pattern match. Drop arguments whose head is absent

@@ -395,3 +395,39 @@ let[@inline] settled st blocker =
 let[@inline] fixed_for_spine st blocker =
   Term.is_undefined blocker || blocker = Term.rigid
   || (blocker >= 0 && st.Term.metas.(blocker).Term.frozen)
+
+(* A neutral argument can contain an index that occurs in a partially
+   applied map but vanishes when we compare its images at a fresh point.
+   Inspect only a visible clause with one binder left and no split. *)
+let pruning_image st level meta value =
+  let rec one_argument tree args =
+    Term.tick st;
+    match (tree, args) with
+    | Term.Bind (Term.Body _), [] -> true
+    | Term.Bind tree, Term.EApp _ :: rest -> one_argument tree rest
+    | _ -> false
+  in
+  let visible_map id args =
+    match Term.global st id with
+    | {
+     sealed = false;
+     definition = Term.Function { tree = Some tree; builtin = None; _ };
+     _;
+    } ->
+        one_argument tree args
+    | _ -> false
+  in
+  match value with
+  | Term.VDef (id, args)
+    when id >= 0
+         && (not (Term.meta_solved st meta))
+         && (not st.Term.metas.(meta).frozen)
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && visible_map id args -> (
+      let point = Term.VRigid (level, []) in
+      match Eval.force st (Eval.apply st value point) with
+      | Term.VBlocked (_, _, blocker) as image when blocker = Term.rigid ->
+          Some (point, image)
+      | _ -> None)
+  | _ -> None

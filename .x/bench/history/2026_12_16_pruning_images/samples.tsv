@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Properties.agda	601	57.08	48.62	1724940288	587346248102
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Properties.agda	601	59.18	49.18	1921220608	587029290049
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Properties.agda	601	49.84	43.68	1880801280	588184167273
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Properties.agda	601	50.21	44.36	1709211648	587782863840

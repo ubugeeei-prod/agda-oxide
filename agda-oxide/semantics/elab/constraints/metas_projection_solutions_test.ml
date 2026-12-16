@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should prune a neutral argument using a partially applied map's image"
+    (fun () ->
+      let program image point =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+cong : ∀ {x y : Nat} (f : Nat → Nat) → x ≡ y → f x ≡ f y
+cong f refl = refl
+block : Nat → Nat → Nat
+block zero n = n
+block (suc x) n = block x n
+act : Nat → (Nat → Nat) → Nat
+act zero f = f zero
+act (suc n) f = act n f
+lift : (Nat → Nat) → Nat → Nat
+lift f zero = zero
+lift f (suc x) = f x
+map : Nat → (Nat → Nat) → Nat → Nat
+map n f x = |}
+        ^ image
+        ^ {|
+test : (n t : Nat) (f : Nat → Nat) →
+  block (act t (lift (map n f))) (|}
+        ^ point ^ {|) ≡
+  block (act t (lift (map n f))) (|} ^ point
+        ^ {|)
+test n t f = cong (λ z → block (act t (lift _)) z) refl
+|}
+      in
+      let constant = "block (f x) (f x)" and neutral = "block n (f n)" in
+      accepts ~bare:true (program constant neutral);
+      rejects ~bare:true
+        (program "block (f x) n" neutral)
+        "unsolved metavariable";
+      rejects ~bare:true (program constant "suc n") "unsolved metavariable");
   it "should use a partial constructor's result to check supplied field erasure"
     (fun () ->
       let source erasure domain expected test =

@@ -158,3 +158,29 @@ module OpaqueIndex (F : ℕ → Set) (make : {n : ℕ} → ℕ → F n)
     opaque
       f : T _ c
       f = witness c
+
+-- The index n occurs in the partial application (map n f), but applying
+-- it to x reveals that its image depends only on f and x.
+module MapImage where
+  cong : ∀ {x y : ℕ} (f : ℕ → ℕ) → x ≡ y → f x ≡ f y
+  cong f refl = refl
+
+  block : ℕ → ℕ → ℕ
+  block zero n = n
+  block (suc x) n = block x n
+
+  act : ℕ → (ℕ → ℕ) → ℕ
+  act zero f = f zero
+  act (suc n) f = act n f
+
+  lift : (ℕ → ℕ) → ℕ → ℕ
+  lift f zero = zero
+  lift f (suc x) = f x
+
+  map : ℕ → (ℕ → ℕ) → ℕ → ℕ
+  map n f x = block (f x) (f x)
+
+  infer : (n t : ℕ) (f : ℕ → ℕ) →
+    block (act t (lift (map n f))) (block n (f n)) ≡
+    block (act t (lift (map n f))) (block n (f n))
+  infer n t f = cong (λ z → block (act t (lift _)) z) refl
