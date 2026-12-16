@@ -1,3 +1,24 @@
+; Byte-compilation and ERT tests. They run with `dune build @runtest`
+; wherever Emacs is installed, and on demand with `@editors`; see
+; .x/decisions/2287_terminal_editor_clients.md.
+
+(rule
+ (alias editors)
+ (deps
+  abbreviations.json
+  (glob_files *.el)
+  (source_tree test))
+ (action
+  (run emacs --batch -Q -l test/run.el)))
+
+(rule
+ (alias runtest)
+ (enabled_if %{bin-available:emacs})
+ (deps
+  (alias editors))
+ (action
+  (progn)))
+
 ; The bundled table is the server's ag2o/abbreviations reply; see
 ; ../neovim/dune.
 

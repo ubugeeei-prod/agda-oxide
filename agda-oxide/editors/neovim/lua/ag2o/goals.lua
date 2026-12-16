@@ -168,7 +168,7 @@ end
 function M.refresh(buffer, callback)
   callback = callback or function() end
   local client = Client.get(buffer)
-  if not (client and Client.extension(client)) then
+  if not (client and Client.supports(client, "infoview")) then
     store(buffer, M.scan(vim.api.nvim_buf_get_lines(buffer, 0, -1, false)), nil, true)
     return callback(M.list(buffer))
   end
