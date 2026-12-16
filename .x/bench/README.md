@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Unmarked solution heads](history/2026_12_16_unmarked_solution_heads/README.md) checks inline handling for eta-expanded constructors.
+
 [Pruned compositions](history/2026_12_16_pruned_composition/README.md) checks scope recovery for composed maps.
 
 [Lifting and interchange](history/2026_12_16_lifting_and_interchange/README.md) checks five additional modules in four modes.
