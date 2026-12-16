@@ -29,8 +29,6 @@ let filename_problem path =
     && (not
           (suffix ".agda-lib" name
           && valid_name (Filename.remove_extension name)))
-    (* The editor protocol keeps the name its clients were given. *)
-    && path <> "agda-oxide/lsp/PROTOCOL.md"
     && (not
           (directory = "lib/cranelift"
           && List.mem name [ "Cargo.toml"; "Cargo.lock" ]))

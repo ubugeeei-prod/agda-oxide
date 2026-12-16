@@ -64,7 +64,7 @@ let supports_proof_actions capabilities =
 let virtual_document_method = "agx/virtualDocument"
 let abbreviations_method = "ag2o/abbreviations"
 
-(* The [ag2o/] extension of PROTOCOL.md: its version and the features served. *)
+(* The [ag2o/] extension of interaction_protocol.md: its version and the features served. *)
 let interaction_capabilities () =
   Wire.object_
     [

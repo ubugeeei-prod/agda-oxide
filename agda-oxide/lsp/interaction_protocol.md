@@ -147,7 +147,7 @@ No params. Result:
 Each key is typed after the leader and replaced by its value. This is the
 first translation of Agda 2.8.0's `agda-input-translations`
 (`src/data/emacs-mode/agda-input.el`), followed by an owned subset of the
-Emacs TeX names Agda inherits (`\\lambda`, `\\neg`, `\\_1`, …). The result also carries the full
+Emacs TeX names Agda inherits (`lambda`, `neg`, `_1`, …). The result also carries the full
 candidate lists as `candidates: { [key: string]: string[] }` for clients
 that cycle through alternatives (an extension of the original sketch).
 The same table is the library `agda-oxide/input/`, which also renders it as
