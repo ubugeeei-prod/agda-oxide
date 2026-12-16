@@ -62,3 +62,37 @@ A rejects the repeated extent. With only the extent change, the
 path composition witness still fails. The native tests cover reversed
 order, missing endpoints, a different coordinate, a meet, a shared
 join tree at the recognition limit and a larger shared tree.
+
+## Rejected polarity shortcut
+
+In a nine-second sample after the import phase, 217 of 743 main-thread
+samples passed through `Unify_variance.forwarded`. Trial C on B changed
+only `compute_nonvariant` in production. It moved the update of
+`patterns` and the computation of `arity` before the body traversal.
+It returned immediately from `mentions` when its mask equaled `-1`.
+The body started with ineligible bits set and retained only the prefix
+after traversal.
+
+```ocaml
+let prefix = (1 lsl arity) - 1 in
+let mask = mentions slots 0 (!used lor lnot prefix) body in
+mark (mask land prefix);
+mask = -1
+```
+
+The same 63-definition prefix in reference mode produced identical output.
+
+| Version | Wall s | User s | Max RSS bytes | Retired instructions |
+| --- | ---: | ---: | ---: | ---: |
+| B | 18.52 | 17.19 | 974487552 | 164193843929 |
+| C | 16.92 | 16.51 | 994639872 | 163054415673 |
+| C | 19.09 | 18.17 | 996065280 | 163103793515 |
+| B | 26.22 | 19.33 | 975077376 | 164335261543 |
+
+Mean retired instructions fell 0.72% and peak RSS rose 2.11%.
+Wall time varied substantially on the shared host.
+The complete module still exhausted the budget and peak RSS
+rose from 1,153,941,504 to 2,108,866,560 bytes. The C run took 69.38 s
+wall, 54.73 s user and 495,930,074,443 retired instructions. The last
+seconds included process sampling. Keep B and investigate the remaining
+readback costs before retrying this shortcut.
