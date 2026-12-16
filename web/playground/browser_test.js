@@ -4,14 +4,23 @@ import { chooseExample, expectHeadingAlignedWithGutter } from "./browser_actions
 import { catalogOf } from "./src/example_catalog.ts";
 import { readLabels } from "./src/example_index.ts";
 
-// The menu as the page derives it from the files under examples/.
+// The menu as the page derives it from the files under examples/ and the
+// interactive proving modules of the editors' examples (src/examples.ts).
+const interactiveField = "15_interactive_proving";
+const interactive = readdirSync(new URL("../../agda-oxide/editors/examples/", import.meta.url))
+  .filter((file) => file.endsWith(".agda"))
+  .map((file) => `${interactiveField}/${file}`);
 const catalog = catalogOf(
   readdirSync(new URL("examples/", import.meta.url), { recursive: true })
     .map((path) => path.split("\\").join("/"))
-    .filter((path) => path.endsWith(".agda")),
+    .filter((path) => path.endsWith(".agda"))
+    .concat(interactive),
   await readLabels(readFileSync(new URL("examples/index.md", import.meta.url), "utf8")),
 );
-const correct = catalog.filter(({ id }) => id !== "vectors");
+// The interactive modules have holes, so they never check.
+const correct = catalog.filter(
+  ({ id, path }) => id !== "vectors" && !path.startsWith(`${interactiveField}/`),
+);
 const name = ({ number, title }) => (number ? `${number}. ${title}` : title);
 
 async function replaceSource(page, text) {

@@ -3,10 +3,17 @@ import manifest from "../examples/dune?raw";
 import workspace from "../../../agda-oxide/workspace/workspace.ml?raw";
 import { blankPath, catalogOf } from "./example_catalog";
 import { exampleLabels, fieldNames, initialExample } from "./example_labels";
-import { examples, initial, sources } from "./examples";
+import interactiveSuite from "../../../agda-oxide/editors/examples/examples.json?raw";
+import { examples, initial, interactiveField, sources } from "./examples";
 
 const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const modules = Object.keys(sources).sort(byName);
+// The interactive proving modules have holes, so no native rule checks them
+// alone; the editors' examples suite checks each hole and its solution.
+const inField = (path: string) => path.startsWith(`${interactiveField}/`);
+const checkedModules = modules.filter((path) => !inField(path));
+const checkedExamples = examples.filter(({ path }) => !inField(path));
+const interactive = JSON.parse(interactiveSuite) as { examples: { module: string }[] };
 const groups = import.meta.glob<string>("../examples/*/checks.dune", {
   query: "?raw",
   import: "default",
@@ -102,7 +109,7 @@ describe("Playground examples", () => {
   });
 
   it("should include each field's native checks in menu order", () => {
-    const fields = new Set(examples.slice(0, -1).map(({ path }) => path.split("/")[0]));
+    const fields = new Set(checkedExamples.slice(0, -1).map(({ path }) => path.split("/")[0]));
     const included = [...manifest.matchAll(include)].map(([, path]) => path);
     expect(included).toEqual([...fields].map((field) => `${field}/checks.dune`));
     expect(Object.keys(groups).sort(byName)).toEqual(included.map((path) => `../examples/${path}`));
@@ -114,13 +121,18 @@ describe("Playground examples", () => {
   });
 
   it("should check every example module natively in menu order", () => {
-    expect(checkedPaths(rules)).toEqual(examples.map(({ path }) => path));
+    expect(checkedPaths(rules)).toEqual(checkedExamples.map(({ path }) => path));
   });
 
   it("should check them natively with the playground worker's step budget", () => {
     const budget = workspace.match(/^let default_max_steps = ([\d_]+)$/m)?.[1]?.replaceAll("_", "");
     const checks = [...rules.matchAll(/ check\n(?:\s+--max-steps\n\s+(\d+)\n)?/g)];
-    expect(checks.map(([, steps]) => steps)).toEqual(modules.map(() => budget));
+    expect(checks.map(([, steps]) => steps)).toEqual(checkedModules.map(() => budget));
+  });
+
+  it("should list the interactive proving modules in the order of their suite", () => {
+    const listed = examples.filter(({ path }) => inField(path)).map(({ id }) => id);
+    expect(listed).toEqual(interactive.examples.map(({ module }) => module));
   });
 
   it("should give each example a distinct title and a sentence of description", () => {

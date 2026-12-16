@@ -1,6 +1,6 @@
 # Playground examples
 
-The examples menu of the playground, in order. Each second-level heading names a field and each third-level heading a topic; each item links to an example module and describes it. The fields' directories number them; within a field, the examples are numbered in the order listed here.
+The examples menu of the playground, in order. Each second-level heading names a field and each third-level heading a topic; each item links to an example module and describes it. The fields' directories number them; within a field, the examples are numbered in the order listed here. The Interactive proving modules have holes to fill: they live with the editors' examples in `agda-oxide/editors/examples/`, whose suite checks every hole, and the menu lists them as the field 15_interactive_proving.
 
 ## Foundations
 
@@ -324,6 +324,40 @@ The examples menu of the playground, in order. Each second-level heading names a
 
 - [Linear programming with certificates](14_solvers_and_optimization/linear_programming.agda): A simplex method whose answer is accepted only by a checker proved sound by weak duality.
 - [The assignment problem](14_solvers_and_optimization/assignment_problem.agda): The cheapest assignment of workers to jobs, found by enumerating permutations and proved optimal.
+
+## Interactive proving
+
+### Holes and goals
+
+- [Holes, goals and give](15_interactive_proving/holes_and_give.agda): Read a goal and its context, then fill holes with give, refine and introduction.
+
+### Case splitting
+
+- [Case split on numbers and booleans](15_interactive_proving/case_split_on_nat.agda): Split a variable into its constructors, then fill each new clause.
+- [Case split on lists](15_interactive_proving/case_split_on_lists.agda): Split lists into the empty list and a head and tail, and recurse on the tail.
+- [Absurd patterns](15_interactive_proving/absurd_patterns.agda): Let a case split find that no constructor fits and write the absurd pattern.
+
+### Data and records
+
+- [Records and copatterns](15_interactive_proving/records_and_copatterns.agda): Build records with their constructor, refine to their fields, and define values by copatterns.
+- [Dependent pairs](15_interactive_proving/dependent_pairs.agda): Give a witness with its evidence, and take pairs apart.
+- [Vectors and finite indices](15_interactive_proving/vectors_and_fin.agda): Split where the lengths in the types leave out impossible cases.
+
+### Proofs
+
+- [Equality proofs](15_interactive_proving/equality_proofs.agda): Prove equations with refl, by splitting proofs, and by induction under cong.
+- [Induction on lists](15_interactive_proving/list_induction.agda): Prove append and length laws by induction on the first list.
+- [Decidable equality](15_interactive_proving/decidable_equality.agda): Decide equality and prove each answer, with absurd patterns and with.
+- [Matching on intermediate results](15_interactive_proving/matching_on_results.agda): Match on a computed value with with, in a program and in a proof about it.
+
+### Proof search
+
+- [Programs by proof search](15_interactive_proving/auto_programs.agda): Let auto write definitions whose polymorphic types leave no choice.
+- [Propositional logic by proof search](15_interactive_proving/auto_logic.agda): Prove tautologies of intuitionistic logic with auto.
+- [Proof search with lemmas](15_interactive_proving/auto_lemmas.agda): Let auto apply the lemmas in scope at the right arguments, where Agda's auto needs hints.
+- [Functor laws by split and search](15_interactive_proving/auto_functor_laws.agda): Split on the structure, then let auto close each case with refl.
+- [Paths given by hand](15_interactive_proving/cubical_paths.agda): Give Cubical paths as functions of the interval, guided by goals and their boundaries.
+- [Where proof search stops](15_interactive_proving/auto_limits.agda): Goals that auto cannot fill, and what each of them needs instead.
 
 ## Without a field
 
