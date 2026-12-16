@@ -22,4 +22,32 @@ run f = apply (λ g → g {zero} zero) f
           result
       in
       accepts ~bare:true (source "Nat");
-      rejects ~bare:true (source "Bool") "!=<")
+      rejects ~bare:true (source "Bool") "!=<");
+  it "should check the proof argument before inferring a partial map" (fun () ->
+      let source family result last =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+_$_ : {A : Set} {B : %s} → ((x : A) → %s) → (x : A) → %s
+f $ x = f x
+
+cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+cong f refl = refl
+
+data Tag : Nat → Nat → Nat → Set where
+Env : Set
+Env = {i : Nat} → (a b : Nat) → Tag i a b
+
+law : {g h : Env} → _≡_ {A = Env} g h → g {zero} zero zero ≡ h {zero} zero zero
+law p = cong (λ f → f _ %s) $ p
+|}
+          family result result last
+      in
+      let check family result =
+        accepts ~bare:true (source family result "_");
+        rejects ~bare:true (source family result "(suc zero)") "!=<"
+      in
+      check "A → Set" "B x";
+      check "Set" "B")

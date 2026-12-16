@@ -240,8 +240,13 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
    [{z : Z}]. Instance search must wait while [Z] could be a record
    with instance fields. The independent map [f : (z : Z) → ...] and
    the result can give that binder its type before we open the proof. *)
-let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
-    producer =
+let supplies_input (e : Session.state) (ctx : Context.t) operands producer =
+  let shared hidden input =
+    match (Eval.force e.core hidden, Eval.force e.core input) with
+    | Term.VFlex (a, _), Term.VFlex (b, _) when a = b ->
+        Unify.convertible e.core ctx.level hidden input
+    | _ -> false
+  in
   match (operands, producer) with
   | ( Waiting
         ( {
@@ -254,11 +259,17 @@ let supplies_hidden_input (e : Session.state) (ctx : Context.t) operands
           false,
           false )
       :: _,
-      Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) -> (
-      match (Eval.force e.core hidden, Eval.force e.core input) with
-      | Term.VFlex (a, _), Term.VFlex (b, _) when a = b ->
-          Unify.convertible e.core ctx.level hidden input
-      | _ -> false)
+      Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) ->
+      shared hidden input
+  | ( Waiting
+        ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
+          Term.VPi ({ visibility = Term.Explicit; _ }, hidden, _),
+          false,
+          false )
+      :: _,
+      input )
+    when Head_operands.partial_mapper e arg_tree ->
+      shared hidden input
   | _ -> false
 
 (* In a congruence the lambda takes an element of the path's

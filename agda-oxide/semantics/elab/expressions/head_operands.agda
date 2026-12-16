@@ -65,3 +65,20 @@ module HiddenEnvironment where
 
   computes : {g : Env → ℕ} → lift {g} refl ≡ refl
   computes = refl
+
+module PartialMap where
+  _$_ : {A : Set} {B : A → Set} → ((x : A) → B x) → (x : A) → B x
+  f $ x = f x
+
+  cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+  cong f refl = refl
+
+  data Tag : ℕ → ℕ → ℕ → Set where
+  Env : Set
+  Env = {i : ℕ} → (a b : ℕ) → Tag i a b
+
+  law : {g h : Env} → _≡_ {A = Env} g h → g {zero} zero zero ≡ h {zero} zero zero
+  law p = cong (λ f → f _ _) $ p
+
+  computes : (g : Env) → law {g} refl ≡ refl
+  computes g = refl

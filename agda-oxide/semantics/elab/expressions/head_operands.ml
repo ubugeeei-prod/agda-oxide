@@ -166,11 +166,11 @@ let rec needs_operand_type (e : Session.state) (ctx : Context.t)
 (* In [ap (λ h → h {x}) p], the type of [p] supplies the hidden
    telescope of [h]. Keep the lambda as a constrained operand until
    the later arguments have been checked, without guessing a Pi. *)
-let rec hidden_application (e : Session.state) (atom : Parse.expr) =
+let rec hidden_application ~partial (e : Session.state) (atom : Parse.expr) =
   match atom.form with
   | Parse.Paren inner ->
       Term.tick e.core;
-      hidden_application e inner
+      hidden_application ~partial e inner
   (* In [ap (λ f xs x → f (extend xs x)) p], the operand of [f]
      can itself have a hidden binder. Checking it before [p] supplies
      the domain of [f] would specialize that binder too soon. *)
@@ -208,22 +208,34 @@ let rec hidden_application (e : Session.state) (atom : Parse.expr) =
         ],
         {
           form =
-            Parse.Raw_app
-              ({ form = Parse.Ident; first; last }
-              :: { form = Parse.Braces _ | Parse.Double_braces _; _ }
-              :: _);
+            Parse.Raw_app ({ form = Parse.Ident; first; last } :: operand :: _);
           _;
         } ) ->
-      first = last && String.equal (Session.text e first) (Session.text e name)
+      first = last
+      && String.equal (Session.text e first) (Session.text e name)
+      && (partial
+         ||
+         match operand.form with
+         | Parse.Braces _ | Parse.Double_braces _ -> true
+         | _ -> false)
   | _ -> false
 
-let needs_hidden_domain (e : Session.state) tree domain =
+let needs_hidden_domain ~partial (e : Session.state) tree domain =
   match tree with
-  | Mixfix.Leaf atom when hidden_application e atom -> (
+  | Mixfix.Leaf atom when hidden_application ~partial e atom -> (
       match Eval.force e.core domain with
       | Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) -> (
           match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
       | _ -> false)
+  | _ -> false
+
+(* In [cong (λ f → f _ _) $ p], the proof [p] supplies the domain of
+   the partially applied map. Even a written explicit argument can
+   require an implicit argument to be inserted before it. *)
+let partial_mapper (e : Session.state) = function
+  | Mixfix.Apply
+      (Mixfix.Leaf { Parse.form = Parse.Ident; _ }, [ Mixfix.Leaf atom ]) ->
+      hidden_application ~partial:true e atom
   | _ -> false
 
 (* In a map such as [λ x → λ where .fst → x .field; …], the
@@ -330,6 +342,13 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
     when wrapped_function e domain ->
       true
   | Constrained _ | Erased_instance _ -> true
+  | Waiting
+      ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
+        domain,
+        false,
+        false )
+    when partial_mapper e arg_tree ->
+      unknown_domain e ctx.level domain
   | Waiting
       ( {
           Operators.arg_tree =

@@ -329,7 +329,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && argument.arg_name = None && argument.arg_binders = []
            && argument.arg_checker = None
            && Order.operand argument
-           && Order.supplies_hidden_input e ctx operands domain ->
+           && Order.supplies_input e ctx operands domain ->
         check_final term applied_family defer_functions operands argument domain
           closure
     | Term.VPi (binder, domain, closure), argument :: rest
@@ -435,8 +435,10 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         if
           overloaded || defer_functions
-          || (not binder.erased) && rest <> []
-             && Operands.needs_hidden_domain e arg_tree domain
+          || (not binder.erased)
+             && (rest <> [] || function_result)
+             && Operands.needs_hidden_domain ~partial:(rest = []) e arg_tree
+                  domain
         then (
           (* A function such as [zip _,_ (λ f g p → …)] can need its result
              family before checking the lambda. Keep the earlier operands in
