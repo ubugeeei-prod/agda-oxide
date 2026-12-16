@@ -24,14 +24,13 @@
  (name infoview_bridge)
  (public_name agx-infoview-bridge)
  (modules infoview_assets routes cursor bridge)
- (private_modules infoview_assets)
  (libraries agx-http agx-json agx-json-rpc agx-lsp)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (tests
- (names routes_test cursor_test bridge_test)
- (modules routes_test cursor_test bridge_test)
+ (names infoview_assets_test routes_test cursor_test bridge_test)
+ (modules infoview_assets_test routes_test cursor_test bridge_test)
  (deps ../dist/index.html ../dist/infoview.js ../dist/infoview.css)
  (libraries
   agx-infoview-bridge
@@ -44,7 +43,7 @@
 
 (install
  (section lib)
- (files bridge.agda cursor.agda routes.agda))
+ (files bridge.agda cursor.agda infoview_assets.agda routes.agda))
 
 (install
  (section share)
