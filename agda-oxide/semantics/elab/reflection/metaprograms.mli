@@ -206,7 +206,7 @@ val quote_value :
   Term.value Lazy.t ->
   Term.value
 
-val inferred : run -> Session.ctx -> Term.value -> Term.value
+val inferred : run -> Session.ctx -> Term.value -> Term.term * Term.value
 val sort_of : run -> Session.ctx -> Term.value -> Term.value
 val reflected_sort : run -> Session.ctx -> Term.term -> Term.value
 

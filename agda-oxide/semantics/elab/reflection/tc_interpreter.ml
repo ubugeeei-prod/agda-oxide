@@ -50,10 +50,14 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx (Session.eval e ctx (context r ctx)) continuations
       | Some "AGDATCMINFERTYPE", [ term ] ->
           let normalising = !(r.normalising) && Queries.can_reflect r term in
-          let type_ = Queries.inferred r ctx term in
+          let checked, type_ = Queries.inferred r ctx term in
           let sort = lazy (Queries.sort_of r ctx type_) in
           let result =
             match Values.view r term with
+            | Term.VCon (id, _) when id = r.kit.def && not normalising -> (
+                match Queries.inferred_signature r ctx checked sort with
+                | Some source -> Session.eval e ctx source
+                | None -> Values.withhold r ctx type_ sort)
             | Term.VCon (id, _) when id = r.kit.meta && not normalising ->
                 (* [inferred] has checked that this is a hole from this run. *)
                 Values.withhold ~inferred_hole:true r ctx type_ sort

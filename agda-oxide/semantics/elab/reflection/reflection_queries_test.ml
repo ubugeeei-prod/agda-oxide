@@ -132,6 +132,74 @@ module _ (n : Nat) (x : Family n) where
       rejects ~bare:true
         (source "arg _ (def (quote Nat) [])" 1)
         "unsupported: a metaprogram that inspects a withheld reflection");
+  it "should inspect the unapplied telescope of a reflected definition"
+    (fun () ->
+      let source =
+        {|module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.List using ([])
+open import Agda.Builtin.Reflection using
+  (Term; TC; pi; arg; arg-info; hidden; def; unify; inferType; bindTC)
+
+Alias : Set
+Alias = Nat
+
+inspect : Term → Term → TC ⊤
+inspect (pi (arg (arg-info hidden _) (def (quote Alias) [])) _) h =
+  unify h (quoteTerm zero)
+inspect _ h = unify h (quoteTerm (suc zero))
+
+macro
+  probe : Term → Term → TC ⊤
+  probe t h = bindTC (inferType t) (λ ty → inspect ty h)
+
+postulate
+  plain : {n : Alias} → Set
+  partial : {A : Set} → A → {n : Alias} → Set
+  dependent : (A : Set) → {n : A} → Set
+  exposed : (n : Alias) → Set
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|p : probe plain ≡ zero
+p = refl
+q : probe (partial zero) ≡ zero
+q = refl
+r : probe exposed ≡ suc zero
+r = refl
+|}
+        );
+      rejects ~bare:true
+        (source ^ {|p : probe (partial zero) ≡ suc zero
+p = refl
+|})
+        "!=<";
+      rejects ~bare:true
+        (source
+       ^ {|Other : Set
+Other = Alias
+postulate
+  other : {n : Other} → Set
+p : probe other ≡ zero
+p = refl
+|}
+        )
+        "!=<";
+      rejects ~bare:true
+        (source ^ {|p : probe (partial {A = Nat} tt) ≡ zero
+p = refl
+|})
+        "⊤ !=< Nat";
+      (* Agda also exposes dependent suffixes. Until their substituted
+         syntax is available, preserve the refusal to inspect them. *)
+      rejects ~bare:true
+        (source ^ {|p : probe (dependent Alias) ≡ zero
+p = refl
+|})
+        "unsupported: a metaprogram that inspects a withheld reflection");
   it "should refuse execution of unimplemented TC operations" (fun () ->
       rejects
         (run "solveInstanceConstraints")

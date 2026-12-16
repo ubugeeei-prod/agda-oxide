@@ -51,12 +51,34 @@ let quote_value (r : Values.run) ctx ~normalising value type_ =
   | Some term -> Session.eval r.e ctx term
   | None -> Values.withhold r ctx value type_
 
-(* Agda's [inferExpr] of a reflected term: its type. *)
+(* Keep the checked application alongside its type. *)
 let inferred (r : Values.run) ctx term =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
-  ignore (Terms.unreflect ~infer:true r ctx term type_);
-  type_
+  let checked = Terms.unreflect ~infer:true r ctx term type_ in
+  (checked, type_)
+
+(* Preserve the written tail of a definition's telescope after checking
+   its application, including inserted implicits and module parameters.
+   A tail that mentions any argument would require its unreduced syntax.
+   Keep that case withheld, as well as eliminations through aliases. *)
+let inferred_signature (r : Values.run) ctx checked sort =
+  let core = r.e.core in
+  let rec apply supplied arguments signature =
+    Term.tick core;
+    match (arguments, signature) with
+    | [], Term.Pi _ when not (Term.free_in_prefix supplied signature) ->
+        Quotation.reflect_tc_term r.e ctx r.kit signature sort
+    | _ :: rest, Term.Pi (_, _, body) -> apply (supplied + 1) rest body
+    | _ -> None
+  in
+  match Term.spine_view [] checked with
+  | Term.Def id, arguments when id <> Term.erased ->
+      let signature =
+        Unify.instantiate_solved core 0 (Term.global core id).Term.type_
+      in
+      apply 0 arguments signature
+  | _ -> None
 
 let reflected_sort (r : Values.run) ctx term =
   try Term.VSort (Kernel.core_sort r.e ctx term)

@@ -64,3 +64,27 @@ module ProjectionReduction where
 
   result : supply ≡ 7
   result = refl
+
+-- Applied parameters leave the next hidden binder and its alias visible.
+module RemainingDomain where
+  open import Agda.Builtin.List using ([])
+  open import Agda.Builtin.Unit using (⊤)
+  import Agda.Builtin.Reflection as R
+
+  Index : Set
+  Index = ℕ
+
+  family : {A : Set} → A → {n : Index} → Set
+  family _ {n} = ℕ
+
+  inspect : R.Term → R.Term → R.TC ⊤
+  inspect (R.pi (R.arg (R.arg-info R.hidden _) (R.def (quote Index) [])) _) h =
+    R.unify h (quoteTerm zero)
+  inspect _ h = R.typeError []
+
+  macro
+    domain : R.Term → R.Term → R.TC ⊤
+    domain t h = R.bindTC (R.inferType t) λ ty → inspect ty h
+
+  result : domain (family zero) ≡ zero
+  result = refl
