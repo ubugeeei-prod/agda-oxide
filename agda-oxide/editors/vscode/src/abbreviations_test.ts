@@ -6,6 +6,7 @@ import {
   howToType,
   makeTable,
   merge,
+  mistyped,
   step,
   type,
 } from "./abbreviations";
@@ -57,6 +58,15 @@ describe("abbreviation engine", () => {
     expect(type(table, "to", " ")).toEqual({ kind: "commit", symbol: "→" });
     expect(type(table, "l", "x")).toEqual({ kind: "commit", symbol: "←" });
     expect(type(table, "b", ")")).toEqual({ kind: "commit" });
+  });
+
+  it("should keep a mistyped abbreviation pending until whitespace or the leader", () => {
+    expect(mistyped(table, "b", "q")).toBe("bq");
+    expect(mistyped(table, "bq", "x")).toBe("bqx");
+    expect(mistyped(table, "b", " ")).toBeUndefined();
+    expect(mistyped(table, "b", "\\")).toBeUndefined();
+    expect(mistyped(table, "l", "x")).toBeUndefined();
+    expect(mistyped(table, "x".repeat(32), "y")).toBeUndefined();
   });
 
   it("should list completions in code-unit order within a limit", () => {

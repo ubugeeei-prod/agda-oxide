@@ -123,6 +123,25 @@ export function type(table: Table, abbreviation: string, character: string): Typ
   return symbol === undefined ? { kind: "commit" } : { kind: "commit", symbol };
 }
 
+/** The longest text kept pending after a mistyped character. */
+export const mistypedLimit = 32;
+
+/**
+ * The abbreviation to keep pending when `character` ends `abbreviation`
+ * without a symbol, so that deleting the mistake brings the preview and
+ * completions back. Whitespace and the leader still end the input.
+ */
+export function mistyped(
+  table: Table,
+  abbreviation: string,
+  character: string,
+): string | undefined {
+  if (/\s/.test(character) || character === table.leader) return undefined;
+  if (table.symbols.has(abbreviation)) return undefined;
+  const longer = abbreviation + character;
+  return longer.length <= mistypedLimit ? longer : undefined;
+}
+
 export type CompletionEntry = { key: string; symbol: string };
 
 /**

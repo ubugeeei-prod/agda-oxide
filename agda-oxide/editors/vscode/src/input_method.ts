@@ -12,9 +12,10 @@ import {
   howToType,
   makeTable,
   merge,
+  mistyped,
   step,
-  type,
   type Table,
+  type,
 } from "./abbreviations";
 import bundled from "../abbreviations.json";
 import { inputSettings, oneCodePoint, type InputSettings } from "./settings";
@@ -93,6 +94,11 @@ export class InputMethod implements vscode.Disposable {
     this.decorate();
   }
 
+  /** Opens the suggestion list for the pending abbreviation. */
+  private suggest(): void {
+    void vscode.commands.executeCommand("editor.action.triggerSuggest");
+  }
+
   private decorate(): void {
     for (const editor of vscode.window.visibleTextEditors) {
       const pending = this.pending;
@@ -152,12 +158,14 @@ export class InputMethod implements vscode.Disposable {
       change.rangeOffset + change.rangeLength === end &&
       change.rangeOffset > pending.start
     ) {
-      // Backspace inside the abbreviation shortens it.
+      // Backspace inside the abbreviation shortens it. Deleting closes the
+      // suggestion list, so ask for the completions of what is left.
       pending.abbreviation = pending.abbreviation.slice(
         0,
         change.rangeOffset - pending.start - leader.length,
       );
       this.decorate();
+      this.suggest();
       return;
     }
     this.setPending(undefined);
@@ -166,9 +174,20 @@ export class InputMethod implements vscode.Disposable {
   private typed(pending: Pending, character: string): void {
     const result = type(this.table, pending.abbreviation, character);
     if (result.kind === "extend") {
+      const corrected = step(this.table, pending.abbreviation).kind === "invalid";
       pending.abbreviation = result.abbreviation;
       if (result.step.kind === "replace") void this.replace(pending, result.step.symbol);
-      else this.decorate();
+      else {
+        this.decorate();
+        if (corrected) this.suggest();
+      }
+      return;
+    }
+    const kept = mistyped(this.table, pending.abbreviation, character);
+    if (kept !== undefined) {
+      // Keep a mistake pending so that deleting it restores the preview.
+      pending.abbreviation = kept;
+      this.decorate();
       return;
     }
     this.setPending(undefined);
