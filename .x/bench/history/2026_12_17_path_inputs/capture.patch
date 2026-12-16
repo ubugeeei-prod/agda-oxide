@@ -1,0 +1,103 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -4,5 +4,5 @@
+   | Applied of Term.term * Term.operand list
+   | Forwarded of {
+-      mutable live : int;
++      live : int;
+       width : int;
+       callee : int;
+@@ -104,15 +104,12 @@
+   | _ -> -1
+
+-let rec matches remaining mask xs ys =
+-  xs == ys || mask = 0
++let rec matches remaining xs ys =
++  xs == ys
+   ||
+   match (xs, ys) with
+-  | a :: xs, b :: ys when remaining > 0 ->
+-      (mask land 1 = 0
+-      ||
++  | a :: xs, b :: ys when remaining > 0 -> (
+       match (Eval.peek_operand a, Eval.peek_operand b) with
+-      | This a, This b -> same a b
++      | This a, This b -> same a b && matches (remaining - 1) xs ys
+       | _ -> false)
+-      && matches (remaining - 1) (mask asr 1) xs ys
+   | _ -> false
+
+@@ -204,15 +201,39 @@
+     | _ -> -1
+
+-(* Record the read mask once on the private key, before publication.
+-   The three surplus arguments are always live. Their indices precede
+-   removal of v0. The sentinel -1 keeps all outer inputs. *)
+-let prepare st = function
+-  | Forwarded a ->
++let rec keep bits xs =
++  match xs with
++  | [] -> []
++  | _ when bits = 0 -> []
++  | x :: tail ->
++      let rest = keep (bits lsr 1) tail in
++      if bits land 1 = 0 then rest else x :: rest
++
++(* The three surplus arguments are always live. Their indices are
++   relative to the original environment, before removing v0. *)
++let capture st = function
++  | Forwarded a as key ->
+       let used = live_inputs st a.callee (a.width - 1) in
+-      if used >= 0 then
++      if used < 0 then key
++      else
+         let extra i = 1 lsl (i - 1) in
+-        a.live <- used lor extra a.left lor extra a.right lor extra a.last
+-  | _ -> ()
++        let live = used lor extra a.left lor extra a.right lor extra a.last in
++        Forwarded { a with live; inputs = keep live a.inputs }
++  | key -> key
+
++(* Only the saved side is compact. *)
++let rec live_equal bits xs saved =
++  if bits = 0 then true
++  else
++    match xs with
++    | _ :: xs when bits land 1 = 0 -> live_equal (bits lsr 1) xs saved
++    | a :: xs -> (
++        match saved with
++        | [] -> false
++        | b :: ys -> (
++            match (Eval.peek_operand a, Eval.peek_operand b) with
++            | This a, This b -> same a b && live_equal (bits lsr 1) xs ys
++            | _ -> false))
++    | [] -> false
++
+ (* ((r.f x y).g z) has exactly four reads. Keep those values and the
+    two field operations. A rebuilt expression can have a different
+@@ -253,13 +274,11 @@
+   match (key, saved) with
+   | Applied (site, env), Applied (other, inputs) ->
+-      site == other && matches max_inputs (-1) env inputs
++      site == other && matches max_inputs env inputs
+   | Forwarded a, Forwarded b ->
+       a.callee = b.callee && a.left = b.left && a.right = b.right
+       && a.last = b.last && a.width = b.width
+       &&
+-      if b.live < 0 then matches max_inputs (-1) a.inputs b.inputs
+-      else
+-        (not (Eval.retains_calls st))
+-        && matches max_inputs b.live a.inputs b.inputs
++      if b.live < 0 then matches max_inputs a.inputs b.inputs
++      else (not (Eval.retains_calls st)) && live_equal b.live a.inputs b.inputs
+   | Projected a, Projected b ->
+       a.field = b.field
+@@ -312,7 +331,6 @@
+              && lines = st.scope.line_count
+              && eligible t st ->
+-          prepare st key;
+           table.slots.(table.cursor) <-
+-            This { key; value; ticks; rise = peak - depth };
++            This { key = capture st key; value; ticks; rise = peak - depth };
+           table.cursor <- (table.cursor + 1) mod capacity
+       | _ -> ());

@@ -1,0 +1,58 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -3,4 +3,5 @@
+ type key =
+   | Applied of Term.term * Term.operand list
++  | Forwarded of { callee:int; left:int;right:int;last:int;inputs:Term.operand list;site:Term.term }
+   | Projected of {
+       field : int;
+@@ -109,4 +110,34 @@
+   | _ -> Null
+
++let rec prefix i n = function
++  | Term.App(fn,Term.Var j) when i<n && i=j -> prefix (i+1) n fn
++  | Term.Def d when i=n && d>=0 -> d
++  | _ -> -1
++
++let rec select (st:Term.t) n i = function
++  | Term.App(fn,Term.Var j) when i<n && i=j -> select st n (i+1) fn
++  | Term.Meta id when i=n && id>=0 && id<st.meta_count -> (
++      match st.metas.(id).solution with
++      | Some (Term.VLam (_,c)) -> (
++          match Eval.applied_leaf c.body (n-1) with
++          | This (Term.Var j) when j>0 && j<n -> j
++          | _ -> -1)
++      | _ -> -1)
++  | _ -> -1
++
++let mode = Sys.getenv_opt "SLOTS16"
++let forwarded (st:Term.t) site env =
++  match site, env with
++  | Term.App (Term.App(Term.App(fn,(Term.App _ as l)), (Term.App _ as r)),Term.Var last), _::tail ->
++      let n=List.length env in
++      if n<2 || n>max_inputs || last<=0 || last>=n then Applied(site,env)
++      else
++        let callee=prefix 1 n fn in
++        let left=select st n 0 l and right=select st n 0 r in
++        if callee>=0 && callee<st.global_count && left>=0 && right>=0 then
++          Forwarded {callee;left;right;last;inputs=tail;site}
++        else Applied(site,env)
++  | _ -> Applied(site,env)
++
+ (* ((r.f x y).g z) has exactly four reads. Keep those values and the
+    two field operations. A rebuilt expression can have a different
+@@ -140,5 +171,5 @@
+       | _ -> #(t.projected, Null))
+   | Term.App _ when ready max_inputs env ->
+-      #(t.applied, This (Applied (site, env)))
++      #(t.applied, This (forwarded t.owner site env))
+   | _ -> #(t.applied, Null)
+
+@@ -147,4 +178,7 @@
+   | Applied (site, env), Applied (other, inputs) ->
+       site == other && matches max_inputs env inputs
++  | Forwarded a,Forwarded b ->
++      (a.site==b.site || mode<>Some "site") &&
++      a.callee=b.callee && a.left=b.left && a.right=b.right && a.last=b.last && matches max_inputs a.inputs b.inputs
+   | Projected a, Projected b ->
+       a.field = b.field

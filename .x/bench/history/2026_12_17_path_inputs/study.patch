@@ -1,0 +1,117 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -15,5 +15,5 @@
+
+ type entry = { key : key; value : Term.value; ticks : int; rise : int }
+-type table = { slots : entry or_null array; mutable cursor : int }
++type table = { slots : entry or_null array; mutable cursor : int; mutable studied : (Term.term * Term.operand list) list }
+
+ type t = {
+@@ -37,5 +37,5 @@
+
+ let create (st : Term.t) =
+-  let table () = { slots = Array.make capacity Null; cursor = 0 } in
++  let table () = { slots = Array.make capacity Null; cursor = 0;studied = [] } in
+   {
+     owner = st;
+@@ -166,4 +166,94 @@
+     | _ -> find st table key (index + 1)
+
++module Study = struct
++  let tallies=Iarray.init 256 (fun _ -> Atomic.make 0)
++  let add i n=ignore(Atomic.fetch_and_add (Iarray.get tallies i) n)
++  let ()=at_exit (fun ()->
++    for g=0 to 15 do
++      if Atomic.get (Iarray.get tallies (16*g))>0 then (
++        Printf.eprintf "miss16 %d" g;
++        for i=0 to 15 do Printf.eprintf " %d" (Atomic.get (Iarray.get tallies (16*g+i))) done;
++        Printf.eprintf "\n")
++    done)
++  let show term =
++    let left=ref 130 in
++    let rec go t =
++      decr left;
++      if !left<0 then "*" else
++      match t with
++      | Term.App (f,a) -> "("^go f^" "^go a^")"
++      | Term.Var i -> "v"^string_of_int i
++      | Term.Def i -> "d"^string_of_int i
++      | Term.Meta i -> "m"^string_of_int i
++      | Term.Con i -> "c"^string_of_int i
++      | Term.Proj (x,id,p) -> go x^"."^string_of_int id^"/"^string_of_int p
++      | Term.Lam (_,t) -> "L"^go t
++      | _ -> "?"
++    in go term
++  let tag = function
++    | Term.VRigid(i,xs) -> "r"^string_of_int i^"/"^string_of_int (List.length xs)
++    | Term.VDef(i,_) -> "d"^string_of_int i
++    | Term.VCon(i,_) -> "c"^string_of_int i
++    | Term.VBlocked(i,_,_) -> "b"^string_of_int i
++    | Term.VFlex(i,_) -> "m"^string_of_int i
++    | Term.VLam(_,c) -> "L"^string_of_int (Eval.closure_slots c.body)
++    | Term.VLevel(i,_) -> "l"^string_of_int i
++    | Term.VCall _ -> "call" | _ -> "?"
++  let cells env=String.concat "," (List.map (fun c->tag c.Term.operand_raw) env)
++  let rec different mask i xs ys =
++    if mask=0 then 0 else
++    match xs,ys with
++    | [],[] -> 0
++    | a::xs,b::ys ->
++      let bit=if same a.Term.operand_raw b.Term.operand_raw then 0 else (mask land 1) lsl i in
++      bit lor different (mask asr 1) (i+1) xs ys
++    | _ -> -1
++  let equivalent site env other inputs =
++    let budget=ref 512 in
++    let rec go a b =
++      decr budget;
++      !budget>=0 && match a,b with
++      | Term.App (f,x),Term.App (g,y) -> go f g && go x y
++      | Term.Proj (x,i,p),Term.Proj(y,j,q) -> i=j && p=q && go x y
++      | Term.Var i,Term.Var j -> (match slot i env, slot j inputs with
++          | This v,This u -> same v u | _ -> false)
++      | Term.Meta i,Term.Meta j | Term.Con i,Term.Con j
++      | Term.Def i,Term.Def j -> i=j
++      | _ -> false
++    in go site other
++  let rec trim n = function []->[]| _ when n=0->[]| x::xs->x::trim (n-1) xs
++  let note table key ticks value =
++    match key with
++    | Projected _ -> ()
++    | Applied(site,env) ->
++      let mask=Eval.term_slots 0 site in
++      let saved=table.studied in
++      let rec best acc = function
++        | [] -> acc
++        | (other,inputs)::tail ->
++          let k=if site==other then (
++            if matches max_inputs env inputs then 0
++            else if different mask 0 env inputs = 0 then 1
++            else 4)
++          else if equivalent site env other inputs then 2
++          else if Stdlib.compare site other=0 then 3
++          else 5 in
++          if k<fst acc then best (k,Some(other,inputs)) tail else best acc tail
++      in
++      let g,last=best (6,None) (trim 4 saved) in
++      let h,_=best (6,None) saved in
++      let base=g*16 in
++      let incr i n=add (base+i) n in
++      incr 0 1;incr 1 ticks;incr 2 (List.length env);incr 3 (Bool.to_int (mask<0));
++      incr (4+h) 1;
++      let n=Atomic.get (Iarray.get tallies base) in
++      if n<=7 || n mod 199=0 then (
++        Printf.eprintf "shape16 %d %d %d %d %s %s %s\n" g n ticks mask (tag value) (cells env) (show site);
++        match last with
++        | None -> ()
++        | Some(other,inputs) -> Printf.eprintf "other16 %d %d %d %s %s\n" g n (different mask 0 env inputs) (cells inputs) (show other));
++      table.studied<-(site,env)::trim 63 saved
++end
++
+ let fetch t (st : Term.t) site env (observe @ local) =
+   let before = st.fuel and depth = st.depth and lines = st.scope.line_count in
+@@ -197,4 +287,5 @@
+              && lines = st.scope.line_count
+              && eligible t st ->
++          Study.note table key ticks value;
+           table.slots.(table.cursor) <-
+             This { key; value; ticks; rise = peak - depth };

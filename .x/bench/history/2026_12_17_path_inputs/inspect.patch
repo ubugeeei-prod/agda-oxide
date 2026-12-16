@@ -1,0 +1,47 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -140,4 +140,38 @@
+   | _ -> -1
+
++module Inspect = struct
++  let seen=Atomic.make 0
++  let show term =
++    let left=ref 600 in
++    let rec go t =
++      decr left;
++      if !left<0 then "*" else
++      match t with
++      | Term.App (f,a) -> "("^go f^" "^go a^")"
++      | Term.Var i -> "v"^string_of_int i
++      | Term.Def i -> "d"^string_of_int i
++      | Term.Meta i -> "m"^string_of_int i
++      | Term.Con i -> "c"^string_of_int i
++      | Term.Proj (x,id,p) -> go x^"."^string_of_int id^"/"^string_of_int p
++      | Term.Lam (_,t) -> "L"^go t
++      | _ -> "?"
++    in go term
++  let show_callee (st : Term.t) id =
++    if Atomic.get seen=0 then (
++      Atomic.incr seen;
++      let global=st.globals.(id) in
++      Printf.eprintf "callee16 %d %s retain=%b sealed=%b\n" id (Term.short_name global.name) st.retain_calls global.sealed;
++      let rec binds n = function
++        | Term.Bind child -> binds (n+1) child
++        | Term.Body body ->
++           let cost=ref 2048 in
++           let mask=Term.term_reads cost 0 body in
++           Printf.eprintf "binds16 %d %d %d %s\n" n mask (2048- !cost) (show body)
++        | _ -> Printf.eprintf "branch16 %d\n" n
++      in match global.definition with
++      | Term.Function {tree=Some t;_}->binds 0 t
++      | _->())
++end
++
+ let application (st : Term.t) width site env =
+   match (site, env) with
+@@ -153,4 +187,5 @@
+         match st.globals.(callee).definition with
+         | Term.Function _ ->
++            Inspect.show_callee st callee;
+             let left = selected_slot st width 0 x in
+             let right = selected_slot st width 0 y in

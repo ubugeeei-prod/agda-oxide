@@ -1,0 +1,101 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -3,4 +3,11 @@
+ type key =
+   | Applied of Term.term * Term.operand list
++  | Forwarded of {
++      callee : int;
++      left : int;
++      right : int;
++      last : int;
++      inputs : Term.operand list;
++    }
+   | Projected of {
+       field : int;
+@@ -89,8 +96,9 @@
+   | _ -> false
+
+-let rec ready remaining = function
+-  | [] -> true
+-  | x :: xs ->
+-      remaining > 0 && Eval.peek_operand x <> Null && ready (remaining - 1) xs
++let rec ready_width i = function
++  | [] -> i
++  | x :: xs when i < max_inputs && Eval.peek_operand x <> Null ->
++      ready_width (i + 1) xs
++  | _ -> -1
+
+ let rec matches remaining xs ys =
+@@ -109,8 +117,51 @@
+   | _ -> Null
+
++(* Each solution takes the entire environment as a descending variable
++   spine. At saturation a variable body selects the corresponding slot.
++   Only the outer arguments may contribute to this key. *)
++let rec selected_slot (st : Term.t) width i = function
++  | Term.App (fn, Term.Var j) when i < width && j = i ->
++      selected_slot st width (i + 1) fn
++  | Term.Meta id when i = width && id >= 0 && id < st.meta_count -> (
++      match st.metas.(id).solution with
++      | Some (Term.VLam (_, c)) -> (
++          match Eval.applied_leaf c.body (width - 1) with
++          | This (Term.Var j) when j > 0 && j < width -> j
++          | _ -> -1)
++      | _ -> -1)
++  | _ -> -1
++
++(* The prefix must pass every outer variable exactly once, in order.
++   This fixes the call layout across different pairs of solved metas. *)
++let rec callee_at width i = function
++  | Term.App (fn, Term.Var j) when i < width && j = i ->
++      callee_at width (i + 1) fn
++  | Term.Def id when i = width -> id
++  | _ -> -1
++
++let application (st : Term.t) width site env =
++  match (site, env) with
++  | ( Term.App
++        ( Term.App
++            (Term.App (fn, (Term.App _ as x)), (Term.App _ as y)),
++          Term.Var last ),
++      _ :: inputs )
++    when width >= 2 && last > 0 && last < width -> (
++      let callee = callee_at width 1 fn in
++      if callee < 0 || callee >= st.global_count then Applied (site, env)
++      else
++        match st.globals.(callee).definition with
++        | Term.Function _ ->
++            let left = selected_slot st width 0 x in
++            let right = selected_slot st width 0 y in
++            if left > 0 && right > 0 then
++              Forwarded { callee; left; right; last; inputs }
++            else Applied (site, env)
++        | _ -> Applied (site, env))
++  | _ -> Applied (site, env)
++
+ (* ((r.f x y).g z) has exactly four reads. Keep those values and the
+    two field operations. A rebuilt expression can have a different
+-   environment layout. All other applications need the identical syntax
+-   and the complete ready environment. *)
++   environment layout. Unsupported calls keep their full original key. *)
+ let classify t site env =
+   match site with
+@@ -139,6 +190,8 @@
+                   }) )
+       | _ -> #(t.projected, Null))
+-  | Term.App _ when ready max_inputs env ->
+-      #(t.applied, This (Applied (site, env)))
++  | Term.App _ ->
++      let width = ready_width 0 env in
++      if width < 0 then #(t.applied, Null)
++      else #(t.applied, This (application t.owner width site env))
+   | _ -> #(t.applied, Null)
+
+@@ -147,4 +200,7 @@
+   | Applied (site, env), Applied (other, inputs) ->
+       site == other && matches max_inputs env inputs
++  | Forwarded a, Forwarded b ->
++      a.callee = b.callee && a.left = b.left && a.right = b.right
++      && a.last = b.last && matches max_inputs a.inputs b.inputs
+   | Projected a, Projected b ->
+       a.field = b.field

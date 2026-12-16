@@ -1,0 +1,68 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -4,4 +4,6 @@
+   | Applied of Term.term * Term.operand list
+   | Forwarded of {
++      live : int;
++      width : int;
+       callee : int;
+       left : int;
+@@ -127,5 +129,5 @@
+       | Some (Term.VLam (_, c)) -> (
+           match Eval.applied_leaf c.body (width - 1) with
+-          | This (Term.Var j) when j > 0 && j < width -> j
++          | This (Term.Var j) when j >= 0 && j < width -> j
+           | _ -> -1)
+       | _ -> -1)
+@@ -140,4 +142,36 @@
+   | _ -> -1
+
++let rec body_inputs st n budget mask = function
++  | Term.App (fn, arg) when budget > 0 ->
++      let index = match arg with
++        | Term.Var i -> i
++        | Term.App _ -> selected_slot st n 0 arg
++        | _ -> -1
++      in
++      if index >= 0 && index < n then body_inputs st n (budget-1) (mask lor (1 lsl index)) fn
++      else -1
++  | Term.Def id when id >= 0 && id < st.Term.global_count ->
++      (match st.globals.(id).definition with Term.Function _ -> mask | _ -> -1)
++  | _ -> -1
++
++let rec binds st width remaining = function
++  | Term.Bind next when remaining > 0 -> binds st width (remaining-1) next
++  | Term.Body body when remaining=0 -> body_inputs st width 8 0 body
++  | _ -> -1
++
++let footprint st (global : Term.global) n =
++  if n < 2 || Eval.retains_calls st || global.sealed then -1
++  else match global.call_plan,global.definition,global.demand_sites with
++  | Term.Ordinary_call, Term.Function {tree=Some tree;builtin=None;constant=None}, Term.Sites_absent ->
++      binds st n n tree
++  | _ -> -1
++
++let rec live_equal bits xs ys =
++  bits = 0 || xs == ys ||
++  match xs,ys with
++  | a::xs,b::ys -> (bits land 1 = 0 || same a.Term.operand_raw b.Term.operand_raw) &&
++                    live_equal (bits lsr 1) xs ys
++  | _ -> false
++
+ let application (st : Term.t) width site env =
+   match (site, env) with
+@@ -156,5 +190,6 @@
+             let right = selected_slot st width 0 y in
+             if left > 0 && right > 0 then
+-              Forwarded { callee; left; right; last; inputs }
++              let live=footprint st st.globals.(callee) (width-1) lor (1 lsl (left-1)) lor (1 lsl (right-1)) lor (1 lsl (last-1)) in
++              Forwarded { callee; left; right; last; inputs; width;live }
+             else Applied (site, env)
+         | _ -> Applied (site, env))
+@@ -202,5 +237,5 @@
+   | Forwarded a, Forwarded b ->
+       a.callee = b.callee && a.left = b.left && a.right = b.right
+-      && a.last = b.last && matches max_inputs a.inputs b.inputs
++      && a.last = b.last && a.width=b.width && a.live=b.live && live_equal a.live a.inputs b.inputs
+   | Projected a, Projected b ->
+       a.field = b.field

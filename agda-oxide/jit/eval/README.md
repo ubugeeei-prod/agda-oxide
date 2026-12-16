@@ -412,8 +412,9 @@ dependency on this experiment.
    projection with the current point.
 2. For `((r.f x y).g z)`, peek at the four live values and compare
    both field numbers and both projection identifiers. This allows
-   differently placed binders. Other applications require the same
-   syntax object and every environment cell. Require physical identity
+   differently placed binders. Try the forwarding rule below for
+   applications. The fallback requires the same syntax object and
+   every environment cell. Require physical identity
    except for bare rigid variables at equal levels. Limit each walk
    to 32 cells and never force a suspended operand for a key.
 3. Run a miss once under a depth mark. The driver must veto effects,
@@ -428,10 +429,30 @@ dependency on this experiment.
    particular, a hit can change progress under a fixed step limit.
    The experiment does not promise identical exhaustion points.
 
-[The Agda law](path_sources.agda) proves that the four reads suffice
-under fixed pure operations and the same continuation at any current
-point. The driver checks its assumptions separately by replaying hits
-in a diagnostic build.
+### Follow solved inputs through one function
+
+For an environment `vs` of width `n`, recognize
+`f v(n-1) … v1 (m vs) (k vs) vj`, where each meta receives all
+variables in descending order. Check both solutions at lookup. Each
+must reduce by taking exactly the supplied lambdas and selecting a
+variable in positions 1 through `n-1`. Require the same range for
+`j`. Compare the callee, width, ordered slot numbers and outer inputs.
+Neither the two meta numbers nor the fresh `v0` affect this call.
+
+Only after an expensive successful observation, inspect the callee.
+Require exactly `n-1` plain bindings, a single function application
+with at most eight arguments and no call retention or demand sites.
+Each argument must directly read a binding or select it through a
+solved meta. Compute a mask over the outer inputs and add all three
+surplus arguments. Stop before opening the next function. If any
+check fails, compare every outer input. Both cases borrow the same
+environment tail for the lifetime of the entry. The
+[measurements](../../../.x/bench/history/2026_12_17_path_inputs/README.md)
+compare copying selected inputs and keeping separate plans.
+
+[The Agda laws](path_sources.agda) cover the four projected reads
+and agreement on a set of live positions under fixed pure operations.
+The driver separately replays hits in a diagnostic build.
 
 ## Reuse a completed call inside a path opening
 

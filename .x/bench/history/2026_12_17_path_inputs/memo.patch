@@ -1,0 +1,158 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -1,15 +1,17 @@
+ (* The interval point belongs to the consumer. The key covers only
+    the expression that supplies its path. *)
++type plan = {
++  site : Term.term;
++  width : int;
++  callee : int;
++  left : int;
++  right : int;
++  last : int;
++  live : int;
++}
++
+ type key =
+   | Applied of Term.term * Term.operand list
+-  | Forwarded of {
+-      live : int;
+-      width : int;
+-      callee : int;
+-      left : int;
+-      right : int;
+-      last : int;
+-      inputs : Term.operand list;
+-    }
++  | Forwarded of plan * Term.operand list
+   | Projected of {
+       field : int;
+@@ -39,4 +41,6 @@
+   applied : table;
+   projected : table;
++  mutable first : plan or_null;
++  mutable second : plan or_null;
+ }
+
+@@ -60,4 +64,5 @@
+     applied = table ();
+     projected = table ();
++    first=Null;second=Null;
+   }
+
+@@ -67,4 +72,5 @@
+     table.cursor <- 0
+   in
++  t.first<-Null;t.second<-Null;
+   reset t.applied;
+   reset t.projected
+@@ -167,33 +173,60 @@
+   | _ -> -1
+
++let same_plan a b =
++  a == b || (a.callee = b.callee && a.width = b.width &&
++             a.left = b.left && a.right = b.right && a.last = b.last &&
++             a.live = b.live)
++
+ let rec live_equal bits xs ys =
+-  bits = 0 || xs == ys ||
+-  match xs,ys with
+-  | a::xs,b::ys -> (bits land 1 = 0 || same a.Term.operand_raw b.Term.operand_raw) &&
+-                    live_equal (bits lsr 1) xs ys
++  bits = 0 ||
++  match xs with
++  | _::xs when bits land 1 = 0 -> live_equal (bits lsr 1) xs ys
++  | a::xs -> (
++      match ys with
++      | [] -> false
++      | b::ys -> (match Eval.peek_operand a, Eval.peek_operand b with
++          | This a, This b -> same a b && live_equal (bits lsr 1) xs ys
++          | _ -> false))
+   | _ -> false
+
+-let application (st : Term.t) width site env =
+-  match (site, env) with
+-  | ( Term.App
+-        ( Term.App
+-            (Term.App (fn, (Term.App _ as x)), (Term.App _ as y)),
+-          Term.Var last ),
+-      _ :: inputs )
+-    when width >= 2 && last > 0 && last < width -> (
+-      let callee = callee_at width 1 fn in
+-      if callee < 0 || callee >= st.global_count then Applied (site, env)
+-      else
+-        match st.globals.(callee).definition with
+-        | Term.Function _ ->
+-            let left = selected_slot st width 0 x in
+-            let right = selected_slot st width 0 y in
+-            if left > 0 && right > 0 then
+-              let live=footprint st st.globals.(callee) (width-1) lor (1 lsl (left-1)) lor (1 lsl (right-1)) lor (1 lsl (last-1)) in
+-              Forwarded { callee; left; right; last; inputs; width;live }
+-            else Applied (site, env)
+-        | _ -> Applied (site, env))
+-  | _ -> Applied (site, env)
++let rec keep bits xs =
++  if bits = 0 then [] else
++  match xs with
++  | [] -> []
++  | x::tail ->
++      let rest=keep (bits lsr 1) tail in
++      if bits land 1 = 0 then rest else x :: rest
+
++let capture = function
++  | Forwarded (plan, inputs) when plan.live>=0 ->
++       Forwarded (plan,keep plan.live inputs)
++  | key -> key
++
++let analyze (st : Term.t) width site fn x y last =
++  let callee = callee_at width 1 fn in
++  if callee < 0 || callee >= st.global_count then Null
++  else match st.globals.(callee).definition with
++  | Term.Function _ ->
++     let left=selected_slot st width 0 x in
++     let right=selected_slot st width 0 y in
++     if left <= 0 || right <= 0 then Null else
++     let extra i=1 lsl (i-1) in
++     let live=footprint st st.globals.(callee) (width-1) lor extra left lor extra right lor extra last in
++     This {site;width;callee;left;right;last;live}
++  | _ -> Null
++
++let application t width site env =
++  match site,env with
++  | Term.App (Term.App (Term.App(fn,(Term.App _ as x)), (Term.App _ as y)),Term.Var last), _::inputs
++    when width>=2 && last>0 && last<width -> (
++      let valid p=p.site==site && p.width=width in
++      match t.first,t.second with
++      | This p,_ when valid p -> Forwarded(p,inputs)
++      | _,This p when valid p -> Forwarded(p,inputs)
++      | _ -> (match analyze t.owner width site fn x y last with
++          | Null -> Applied(site,env)
++          | This p -> t.second<-t.first;t.first<-This p;Forwarded(p,inputs)))
++  | _ -> Applied (site,env)
++
+ (* ((r.f x y).g z) has exactly four reads. Keep those values and the
+    two field operations. A rebuilt expression can have a different
+@@ -228,5 +261,5 @@
+       let width = ready_width 0 env in
+       if width < 0 then #(t.applied, Null)
+-      else #(t.applied, This (application t.owner width site env))
++      else #(t.applied, This (application t width site env))
+   | _ -> #(t.applied, Null)
+
+@@ -235,7 +268,6 @@
+   | Applied (site, env), Applied (other, inputs) ->
+       site == other && matches max_inputs env inputs
+-  | Forwarded a, Forwarded b ->
+-      a.callee = b.callee && a.left = b.left && a.right = b.right
+-      && a.last = b.last && a.width=b.width && a.live=b.live && live_equal a.live a.inputs b.inputs
++  | Forwarded (a,env), Forwarded (b,saved) ->
++       same_plan a b && (if a.live<0 then matches max_inputs env saved else live_equal a.live env saved)
+   | Projected a, Projected b ->
+       a.field = b.field
+@@ -289,5 +321,5 @@
+              && eligible t st ->
+           table.slots.(table.cursor) <-
+-            This { key; value; ticks; rise = peak - depth };
++            This { key = capture key; value; ticks; rise = peak - depth };
+           table.cursor <- (table.cursor + 1) mod capacity
+       | _ -> ());

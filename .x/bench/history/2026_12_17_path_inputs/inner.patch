@@ -1,0 +1,29 @@
+--- a/agda-oxide/jit/eval/path_sources.ml
++++ b/agda-oxide/jit/eval/path_sources.ml
+@@ -157,4 +157,18 @@
+       | _ -> "?"
+     in go term
++  let rec reveal (st:Term.t) left depth n term =
++    if !left>0 then (decr left;match term with
++    | Term.App (fn,x) -> reveal st left depth (n+1) fn; reveal st left depth 0 x
++    | Term.Meta i when depth>=0 ->
++      (match st.metas.(i).solution with
++       | Some(Term.VLam(_,c)) when n>0 ->
++           (match Eval.Operands.applied_leaf c.body (n-1) with
++            | This body ->
++              Printf.eprintf "sol16 %d %d %d %d %d %s\n" depth i n (List.length c.env) (Eval.term_slots 0 body) (show body);
++              if depth>0 then reveal st left (depth-1) 0 body
++            | Null -> Printf.eprintf "partial16 %d %d %s\n" i n (show c.body))
++       | Some _-> Printf.eprintf "fixed16 %d %d %s\n" i n "other"
++       | None -> Printf.eprintf "open16 %d %d\n" i n)
++    | _ -> ())
+   let show_callee (st : Term.t) id =
+     if Atomic.get seen=0 then (
+@@ -167,5 +181,6 @@
+            let cost=ref 2048 in
+            let mask=Term.term_reads cost 0 body in
+-           Printf.eprintf "binds16 %d %d %d %s\n" n mask (2048- !cost) (show body)
++           Printf.eprintf "binds16 %d %d %d %s\n" n mask (2048- !cost) (show body);
++           reveal st (ref 3072) 3 0 body
+         | _ -> Printf.eprintf "branch16 %d\n" n
+       in match global.definition with
