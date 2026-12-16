@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Homotopy/Group/Base.agda	225	30.94	29.44	1551253504	311630091827
+cached	Cubical/Homotopy/Group/Base.agda	225	37.01	33.10	1555841024	312493026531
+native	Cubical/Homotopy/Group/Base.agda	225	40.75	34.13	1576976384	313092520932
+projection	Cubical/Homotopy/Group/Base.agda	225	44.65	35.05	1523990528	314967513461

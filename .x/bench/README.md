@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Homotopy group base](history/2026_12_16_homotopy_group/README.md) raises the Cubical lower bound to 866 of 1,257.
+
 [Refined field cases](history/2026_12_16_refined_cells/README.md) measure projected functions under natural indices.
 
 [Per-module step budget](history/2026_12_16_per_module_budget/README.md) adds four Cubical module roots, bringing the lower bound to 865 of 1,257, and groups the remaining failures by their first import error.
