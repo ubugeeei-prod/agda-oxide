@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sealed local signatures](history/2026_12_16_local_signature_levels/README.md) compares 225 definitions with 0.034% fewer instructions and 0.10% higher peak RSS.
+
 [Closed notation after a same-level prefix](history/2026_12_16_closed_prefix_choice/README.md) compares 313 integer definitions (+0.018% retired instructions and +816 KiB peak RSS).
 
 [Equality bijections](history/2026_12_16_equality_bijection/README.md) adds five modules and 1,394 definitions per mode.
