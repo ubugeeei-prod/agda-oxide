@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pending path equations](history/2026_12_16_pending_path_equations/README.md) checks a delayed duality instance and 64 original Cubical Mini files.
+
 [Signature levels](history/2026_12_16_signature_levels/README.md) checks generalized action indices and inferred level dependencies.
 
 [Cubical Mini transport](history/2026_12_16_mini_transport/README.md) records the original module in all four modes.
