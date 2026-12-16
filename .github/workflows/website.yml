@@ -105,9 +105,13 @@ jobs:
           pnpm check
           pnpm unit
           pnpm build
-      # ag2o embeds the infoview from its checked-in build.
-      - name: Check that the infoview build is checked in
-        run: git diff --exit-code -- agda-oxide/editors/infoview/dist
+      # ag2o embeds the infoview and the VS Code extension from their
+      # checked-in builds.
+      - name: Check that the infoview and VS Code builds are checked in
+        run: |
+          git diff --exit-code -- agda-oxide/editors/infoview/dist
+          git diff --exit-code -- agda-oxide/editors/vscode/dist/extension
+          test -z "$(git status --porcelain -- agda-oxide/editors/vscode/dist/extension)"
       - name: Install pinned Playwright browsers
         working-directory: web
         run: |

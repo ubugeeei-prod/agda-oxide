@@ -7,17 +7,17 @@ rest of the language server's features, plus the
 | Feature         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Language client | Starts `ag2o lsp` with the configured executable and include directories. **Agda: Restart language server** restarts it; the _Agda Oxide_ and _Agda Oxide Trace_ output channels show its log and, with `ag2o.trace.server`, the JSON-RPC traffic.                                                                                                                                                                                                                                                                                 |
-| Infoview        | A panel beside the editor that follows the cursor: the goal with its context, constraints and boundary, the type of the term at the cursor, the messages there, every goal of the document, pinned goals and the history of the goal's type. Names open their definition and show a hover card. Give, refine, case split and auto buttons act on the goal; each local variable has a split button. Changes since the last edit are highlighted. `/` filters the context and `j`/`k` move between goals.                            |
+| Infoview        | The shared infoview of [`agda-oxide/editors/infoview/`](../infoview/README.md) in a panel beside the editor, following the cursor: the goal with its context and the changes since the last edit, the term at the cursor, the messages there, every goal, the command bar and the proof timeline. The extension hosts it: it answers the view's `infoview/connect` and `infoview/reveal`, relays its `ag2o/` requests and the server's advertised commands, and sends it the cursor, the theme, checks and diagnostics.            |
 | Unicode input   | `\` starts an abbreviation, which stays underlined with a preview of its symbol until it is complete, a character ends it, Tab converts it, or the cursor leaves it: `\to` → `→`, `\bN` → `ℕ`. Completion lists the abbreviations that extend the one being typed and every candidate of it (`\r` offers all its arrows). Hovering a symbol tells how to type it. **Agda: Insert Unicode symbol** searches the whole table. The table is the server's `ag2o/abbreviations`, with the bundled copy of the same table as a fallback. |
-| Commands        | The Agda-mode commands below, sent as the protocol's `workspace/executeCommand` requests. Edits come back through `workspace/applyEdit`; query results appear in the infoview.                                                                                                                                                                                                                                                                                                                                                     |
+| Commands        | The Agda-mode commands below, sent as the protocol's `workspace/executeCommand` requests. Edits come back through `workspace/applyEdit`. A query's result appears after the goal as ghost text until the next edit, with the whole text on hover and in the output channel.                                                                                                                                                                                                                                                        |
 | Goals           | Goals are highlighted and numbered in the editor. The _Agda_ activity bar view lists the goals of every open document.                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Syntax          | A TextMate grammar for highlighting until the server's semantic tokens arrive, comment and bracket configuration with `{! !}` and pragma auto-closing, and snippets.                                                                                                                                                                                                                                                                                                                                                               |
 | Status bar      | Whether the server runs, whether the document is being checked, and its errors and goals. Clicking it toggles the infoview.                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Without `capabilities.experimental.ag2o` the extension still works as a
-plain LSP client: the infoview shows the diagnostics at the cursor and goal
-positions found by a lexical scan, and the goal commands say that the server
-does not implement them.
+plain LSP client: goals come from a lexical scan, the infoview shows the
+diagnostics it is sent, and the goal commands say that the server does not
+implement them.
 
 ## Commands and keys
 
@@ -56,7 +56,7 @@ one when the goal is empty.
 | `ag2o.trace.server`                                               | `off`                          | JSON-RPC tracing in the trace channel                           |
 | `ag2o.input.enabled`, `ag2o.input.leader`, `ag2o.input.languages` | on, `\`, `agda` and `markdown` | The input method                                                |
 | `ag2o.keybindings.agdaMode`                                       | `auto`                         | `auto`, `always` or `never`                                     |
-| `ag2o.infoview.autoOpen`, `ag2o.infoview.debounceMs`              | on, 80                         | The infoview                                                    |
+| `ag2o.infoview.autoOpen`                                          | on                             | Open the infoview with an Agda file                             |
 | `ag2o.goals.decorations`                                          | on                             | Goal highlighting in the editor                                 |
 
 ## Build and install
@@ -73,12 +73,15 @@ pnpm --filter agda-oxide unit    # unit tests
 pnpm --filter agda-oxide build   # bundle and package
 ```
 
-The build writes two outputs at stable paths, relative to this directory:
+The build writes two outputs at stable paths, relative to this directory.
+`dist/extension/` is checked in, as the infoview's build is, so that
+`ag2o editor setup` embeds it without Node.js; the website workflow
+rebuilds it and fails when the checked-in copy differs.
 
-| Path                   | Contents                                                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dist/extension/`      | The unpacked extension: `package.json`, `out/`, `media/`, `syntaxes/`, `snippets/`, `language_configuration.json`, `README.md`, `LICENSE.txt` |
-| `dist/agda-oxide.vsix` | The same files as a VS Code package                                                                                                           |
+| Path                   | Contents                                                                                                                                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/extension/`      | The unpacked extension: `package.json`, `out/extension.cjs`, `infoview/` (the shared infoview's build), `media/`, `syntaxes/`, `snippets/`, `language_configuration.json`, `README.md`, `LICENSE.txt` |
+| `dist/agda-oxide.vsix` | The same files as a VS Code package                                                                                                                                                                   |
 
 Both are reproducible: the same sources give the same bytes. The extension's
 identifier is `ag2o.agda-oxide`; its version is `version` in `package.json`.
@@ -86,7 +89,7 @@ To install:
 
 - `code --install-extension dist/agda-oxide.vsix` (or `codium`, `cursor`, …),
   which registers the extension and replaces an older version; or
-- copy `dist/extension/` to
+- copy `dist/extension/` to (this is what `ag2o editor setup vscode` does)
   `~/.vscode/extensions/ag2o.agda-oxide-<version>/` (`~/.vscode-oss/…` for
   VSCodium, `~/.vscode-server/…` on a remote host) and reload the window.
 
@@ -96,10 +99,9 @@ The extension starts the `ag2o` it finds on `PATH` unless
 ## Tests
 
 Unit tests cover the pure modules: the abbreviation engine, the hole scan,
-capability parsing and goal lookup, `Display` rendering with escaping and
-goal diffs, the infoview HTML and its content security policy, the webview
-message parser, the keybinding table against `package.json`, the settings,
-and the ZIP and VSIX writers. The integration test drives the real server
+capability parsing and goal lookup, the infoview host's message routing
+and its content security policy, the keybinding table against
+`package.json`, the settings, and the ZIP and VSIX writers. The integration test drives the real server
 (`$AG2O`, else the Dune build, else `ag2o` on `PATH`, else it is skipped);
 `AG2O_STRICT=1` fails when the server does not advertise a protocol
 feature instead of accepting the degraded path:
@@ -121,18 +123,17 @@ without a display, run it under `xvfb-run -a`:
 AG2O=/path/to/ag2o xvfb-run -a pnpm --filter agda-oxide e2e
 ```
 
-| Module                                                                               | Responsibility                                             |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `extension`                                                                          | Activation and wiring                                      |
-| `client`                                                                             | The language client and the typed `ag2o/` requests         |
-| `protocol`                                                                           | Protocol types, capability parsing, goal lookup            |
-| `holes`                                                                              | Lexical scan for `?` and `{! !}`                           |
-| `goals`                                                                              | Goals per document, decorations, navigation, the goal tree |
-| `commands`, `goal_actions`                                                           | The Agda-mode command table and running it                 |
-| `abbreviations`, `input_method`                                                      | The input method's engine and its editor side              |
-| `render`, `infoview_html`, `infoview_messages`, `infoview_panel`, `webview/infoview` | The infoview                                               |
-| `settings`, `status_text`, `status`                                                  | Settings and the status bar                                |
+| Module                              | Responsibility                                             |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `extension`                         | Activation and wiring                                      |
+| `client`                            | The language client and the typed `ag2o/` requests         |
+| `protocol`                          | Protocol types, capability parsing, goal lookup            |
+| `holes`                             | Lexical scan for `?` and `{! !}`                           |
+| `goals`                             | Goals per document, decorations, navigation, the goal tree |
+| `commands`, `goal_actions`          | The Agda-mode command table and running it                 |
+| `abbreviations`, `input_method`     | The input method's engine and its editor side              |
+| `infoview_host`, `infoview_panel`   | Hosting the shared infoview                                |
+| `results`                           | Query results as ghost text                                |
+| `settings`, `status_text`, `status` | Settings and the status bar                                |
 
-The infoview's rendering is interim: the shared infoview app of
-`agda-oxide/editors/infoview/` replaces it, and this panel will host that
-app's bundle. See [the decision record](../../../.x/decisions/2292_vscode_extension.md).
+See [the decision record](../../../.x/decisions/2292_vscode_extension.md).

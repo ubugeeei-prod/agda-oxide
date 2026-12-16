@@ -30,15 +30,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const unpacked = join(dist, "extension");
 
-/** The files the extension needs at run time, relative to the package root. */
-const shipped = [
-  "dist/out/extension.cjs",
-  "dist/out/infoview.js",
-  "media",
-  "syntaxes",
-  "snippets",
-  "language_configuration.json",
-  "README.md",
+/**
+ * The files the extension needs at run time: where each comes from,
+ * relative to the package root, and where it goes in the extension. The
+ * infoview is the shared app's checked-in build.
+ */
+const shipped: readonly (readonly [string, string])[] = [
+  ["dist/out/extension.cjs", "out/extension.cjs"],
+  ["../infoview/dist/infoview.js", "infoview/infoview.js"],
+  ["../infoview/dist/infoview.css", "infoview/infoview.css"],
+  ["media", "media"],
+  ["syntaxes", "syntaxes"],
+  ["snippets", "snippets"],
+  ["language_configuration.json", "language_configuration.json"],
+  ["README.md", "README.md"],
 ];
 
 function files(directory: string): string[] {
@@ -53,22 +58,21 @@ function files(directory: string): string[] {
 // A chunk shared between entries would be left behind; refuse it.
 const built = readdirSync(join(root, "dist", "out")).filter((name) => !name.endsWith(".map"));
 const expected = shipped
-  .filter((path) => path.startsWith("dist/out/"))
-  .map((path) => path.slice("dist/out/".length));
+  .filter(([source]) => source.startsWith("dist/out/"))
+  .map(([source]) => source.slice("dist/out/".length));
 if (built.sort().join() !== expected.sort().join()) {
   throw new Error(`dist/out holds ${built.join(", ")}; expected only ${expected.join(", ")}`);
 }
 
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Manifest;
-for (const path of shipped) {
-  if (!existsSync(join(root, path))) throw new Error(`missing ${path}; run vp build first`);
+for (const [source] of shipped) {
+  if (!existsSync(join(root, source))) throw new Error(`missing ${source}; run vp build first`);
 }
 
 rmSync(unpacked, { recursive: true, force: true });
 mkdirSync(unpacked, { recursive: true });
-for (const path of shipped) {
-  const target = path.startsWith("dist/") ? path.slice("dist/".length) : path;
-  cpSync(join(root, path), join(unpacked, target), { recursive: true });
+for (const [source, target] of shipped) {
+  cpSync(join(root, source), join(unpacked, target), { recursive: true });
 }
 cpSync(join(root, "../../../LICENSE"), join(unpacked, "LICENSE.txt"));
 writeFileSync(

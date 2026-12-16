@@ -28,12 +28,15 @@ import { serverArguments } from "./settings";
 
 export type SessionState = "stopped" | "starting" | "running";
 
+export type PublishedDiagnostics = { uri: string; diagnostics: unknown[] };
+
 export class Session implements vscode.Disposable {
   private client: LanguageClient | undefined;
   private starting: Promise<void> | undefined;
   private features: Features = noFeatures;
   private readonly stateEmitter = new vscode.EventEmitter<SessionState>();
   private readonly checkEmitter = new vscode.EventEmitter<DidCheck>();
+  private readonly diagnosticsEmitter = new vscode.EventEmitter<PublishedDiagnostics>();
   private readonly subscriptions: vscode.Disposable[] = [];
   readonly output: vscode.LogOutputChannel;
   readonly trace: vscode.LogOutputChannel;
@@ -42,6 +45,8 @@ export class Session implements vscode.Disposable {
   readonly onDidChangeState = this.stateEmitter.event;
   /** Fires on `ag2o/didCheck`. */
   readonly onDidCheck = this.checkEmitter.event;
+  /** Fires on `textDocument/publishDiagnostics`, in protocol form. */
+  readonly onDidPublishDiagnostics = this.diagnosticsEmitter.event;
 
   constructor() {
     this.output = vscode.window.createOutputChannel("Agda Oxide", { log: true });
@@ -85,6 +90,17 @@ export class Session implements vscode.Disposable {
       traceOutputChannel: this.trace,
       revealOutputChannelOn: RevealOutputChannelOn.Never,
       synchronize: { configurationSection: "ag2o" },
+      middleware: {
+        handleDiagnostics: (uri, diagnostics, next) => {
+          next(uri, diagnostics);
+          const converter = this.client?.code2ProtocolConverter;
+          if (converter === undefined) return;
+          this.diagnosticsEmitter.fire({
+            uri: uri.toString(),
+            diagnostics: diagnostics.map((diagnostic) => converter.asDiagnostic(diagnostic)),
+          });
+        },
+      },
       initializationFailedHandler: (error) => {
         this.output.error(`The server failed to initialize: ${String(error)}`);
         return false;
@@ -193,6 +209,21 @@ export class Session implements vscode.Disposable {
     return client.sendRequest<Abbreviations>(methods.abbreviations, {});
   }
 
+  /** The server's `capabilities.experimental.ag2o` as sent, or null. */
+  get rawCapabilities(): unknown {
+    const experimental = this.client?.initializeResult?.capabilities.experimental as
+      | { ag2o?: unknown }
+      | undefined;
+    return this.supported.version === 0 ? null : (experimental?.ag2o ?? null);
+  }
+
+  /** Relays a request the infoview sent, unchanged. */
+  async relay(method: string, params: object): Promise<unknown> {
+    const client = this.running();
+    if (client === undefined) throw new Error("The Agda language server is not running.");
+    return send<unknown>(client, method, params, undefined);
+  }
+
   /** A custom request the server advertised as an `experimental.ag2o` flag. */
   async request<R>(
     flag: string,
@@ -224,6 +255,7 @@ export class Session implements vscode.Disposable {
     void this.stop();
     this.stateEmitter.dispose();
     this.checkEmitter.dispose();
+    this.diagnosticsEmitter.dispose();
     this.output.dispose();
     this.trace.dispose();
   }

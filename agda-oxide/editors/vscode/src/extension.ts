@@ -7,6 +7,7 @@ import { GoalActions } from "./goal_actions";
 import { GoalStore } from "./goals";
 import { Infoview } from "./infoview_panel";
 import { InputMethod } from "./input_method";
+import { Results } from "./results";
 import { Status } from "./status";
 
 /** What `activate` returns, for the integration tests. */
@@ -23,12 +24,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
   const session = new Session();
   const goals = new GoalStore(session);
   const input = new InputMethod();
-  // The infoview and the actions refer to each other through `show`.
-  let infoview: Infoview | undefined;
-  const actions = new GoalActions(session, goals, (title, display, error) =>
-    infoview?.showResult(title, display, error),
+  const results = new Results(session.output);
+  const actions = new GoalActions(session, goals, (editor, range, title, display, error) =>
+    results.show(editor, range, title, display, error),
   );
-  infoview = new Infoview(context, session, goals, actions);
+  const infoview = new Infoview(context, session);
   const status = new Status(session, goals);
   const activeEditor = () => {
     const editor = vscode.window.activeTextEditor;
@@ -41,6 +41,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
     goals,
     input,
     shown,
+    results,
     status,
     vscode.window.onDidChangeActiveTextEditor((editor) => {
       if (editor?.document.languageId === "agda") lastAgdaEditor = editor;

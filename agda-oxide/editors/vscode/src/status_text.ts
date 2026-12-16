@@ -1,4 +1,5 @@
-// The status bar item's text for a summary of the active document.
+// Short texts the editor shows: the status bar item's summary of the active
+// document, and one-line summaries of command results.
 
 export type StatusSummary = {
   server: "stopped" | "starting" | "running";
@@ -47,4 +48,10 @@ export function statusText(summary: StatusSummary): {
     };
   }
   return { text: "$(check) Agda", tooltip: "Checked, no goals", severity: "ok" };
+}
+
+/** One line of at most `limit` characters standing for `text`. */
+export function inlineSummary(text: string, limit = 120): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length <= limit ? line : `${line.slice(0, limit - 1)}…`;
 }

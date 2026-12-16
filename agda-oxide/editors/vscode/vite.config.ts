@@ -3,10 +3,10 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
 // The extension host bundle, dist/out/extension.cjs, with
-// vscode-languageclient inlined so the package needs no node_modules, and
-// the infoview webview script, dist/out/infoview.js. scripts/package.ts
-// assembles both with the manifest and the static contributions into
-// dist/extension/. The workspace audits skip dist/.
+// vscode-languageclient inlined so the package needs no node_modules.
+// scripts/package.ts assembles it with the manifest, the shared infoview's
+// build and the static contributions into dist/extension/. The workspace
+// audits skip dist/.
 const root = fileURLToPath(new URL(".", import.meta.url));
 const external = new Set([
   "vscode",
@@ -17,7 +17,7 @@ const external = new Set([
 function entries(mode: string): Record<string, string> {
   return mode === "e2e"
     ? { e2e: `${root}src/e2e/suite.ts` }
-    : { extension: `${root}src/extension.ts`, infoview: `${root}src/webview/infoview.ts` };
+    : { extension: `${root}src/extension.ts` };
 }
 
 // `vp build --mode e2e` builds the end-to-end suite alone into dist/e2e/,
@@ -31,8 +31,9 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === "e2e" ? "dist/e2e" : "dist/out",
     emptyOutDir: true,
     target: "node20",
-    minify: false,
-    sourcemap: true,
+    // The bundle is checked in; minifying keeps it and its diffs small.
+    minify: mode !== "e2e",
+    sourcemap: mode === "e2e",
     lib: {
       entry: entries(mode),
       formats: ["cjs"],
@@ -41,7 +42,7 @@ export default defineConfig(({ mode }) => ({
       platform: "node",
       external: (id) => external.has(id),
       output: {
-        entryFileNames: (chunk) => (chunk.name === "infoview" ? "infoview.js" : "[name].cjs"),
+        entryFileNames: "[name].cjs",
       },
     },
   },

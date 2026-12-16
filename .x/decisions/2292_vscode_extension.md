@@ -26,6 +26,16 @@ in `agda-oxide/editors/vscode/`. The protocol is
   fixed paths for `ag2o editor setup`; the README documents both install
   routes (`code --install-extension`, or copying to
   `~/.vscode/extensions/ag2o.agda-oxide-<version>/`).
+- `dist/extension/` is checked in, as the infoview's `dist/` is
+  ([2293](2293_universal_infoview.md)), so that
+  [2297](2297_editor_setup.md)'s `ag2o editor setup` embeds it through
+  Dune without Node.js. `dist/dune` admits only that directory to Dune;
+  the intermediates, the `.vsix` and the end-to-end VS Code download stay
+  ignored beside it. The bundle is minified (515 kB instead of 1 MB) to
+  keep the checked-in copy and its diffs small. The website workflow
+  rebuilds it after `@ag2o/infoview`, which the package lists as a
+  development dependency for that order, and fails when the checked-in
+  copy differs or has untracked files.
 - Package scripts are TypeScript run by Node's type stripping or by Vite+,
   like the site's configuration. No shell or Python task logic.
 - The bundled `abbreviations.json` is the server's `ag2o/abbreviations`
@@ -44,12 +54,18 @@ in `agda-oxide/editors/vscode/`. The protocol is
   every contributed binding against these rules. The input method only acts
   on single code-point insertions, so IME composition, which replaces its
   own text, never triggers a replacement.
-- The infoview's HTML renderer is interim. The shared infoview app of
-  `agda-oxide/editors/infoview/` replaces it; the panel keeps the host side:
-  the content security policy, theming through VS Code's variables, message
-  validation, cursor following and the editor commands. Every text is
-  escaped, the policy admits only the extension's stylesheet and the nonce
-  script, and definitions and clipboard texts stay host-side as indices.
+- The panel hosts the shared infoview ([2293](2293_universal_infoview.md))
+  instead of rendering its own: the package copies its checked-in build to
+  `infoview/`. The extension answers `infoview/connect` and
+  `infoview/reveal`, sends the cursor, theme, capabilities, checks and
+  diagnostics, and relays the view's requests. The relay admits only
+  `ag2o/` requests and the commands the server advertised, since a webview
+  is untrusted input; the page's policy admits only the extension's copy of
+  the script and stylesheet. An interim renderer of the extension's own
+  preceded it and was removed when the shared app landed.
+- Results of query commands run from the editor appear after the goal as
+  ghost text until the next edit, with the whole text on hover and in the
+  output channel; the infoview's command bar shows its own results.
 
 ## Rationale
 
@@ -87,7 +103,13 @@ follows the cursor, and the chords send the protocol's commands.
   method), which the server rejected with "expected an object"; the client
   now passes a token only when it has one. All 7 cases then pass:
   activation, the server's goals, navigation, the input method on typed
-  keys, give and the recheck, and the infoview's goal at the cursor.
+  keys, give and the recheck, and the infoview's goal at the cursor. With
+  the shared infoview hosted, the last case checks that the view's
+  `ag2o/infoview` request went through the relay.
+- The build on the test box (Linux, Node 22) gives the same bytes for every
+  file of `dist/extension/` as on macOS (Node 26).
+- `ag2o editor setup vscode --dry-run` on the test box lists the extension's
+  files under `~/.vscode/extensions/ag2o.agda-oxide-0.1.0/`.
 - The server sends `ag2o/didCheck` only to a client that declares
   `capabilities.experimental.ag2o`, so the client registers a static
   feature declaring `{ version: 1 }`.

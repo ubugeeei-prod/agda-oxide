@@ -7,9 +7,15 @@ import * as vscode from "vscode";
 import type { Session } from "./client";
 import { goalCommands, protocolFor, type GoalCommand } from "./commands";
 import type { GoalStore } from "./goals";
-import type { CommandArguments, Display, EditResult, Goal, QueryResult } from "./protocol";
+import type { CommandArguments, Display, EditResult, Goal, QueryResult, Range } from "./protocol";
 
-export type ResultSink = (title: string, display: Display, error?: boolean) => void;
+export type ResultSink = (
+  editor: vscode.TextEditor,
+  range: Range | undefined,
+  title: string,
+  display: Display,
+  error?: boolean,
+) => void;
 
 export type GoalRequest = {
   editor: vscode.TextEditor;
@@ -101,11 +107,11 @@ export class GoalActions {
       } else {
         const result = await this.session.execute<QueryResult | null>(protocol, args);
         if (result?.result !== undefined)
-          this.show(`${command.title} · ?${goal.id}`, result.result);
+          this.show(editor, goal.range, `${command.title} · ?${goal.id}`, result.result);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.show(`${command.title} failed`, { text: message }, true);
+      this.show(editor, goal.range, `${command.title} failed`, { text: message }, true);
       void vscode.window.showErrorMessage(`${command.title}: ${message}`);
     }
   }

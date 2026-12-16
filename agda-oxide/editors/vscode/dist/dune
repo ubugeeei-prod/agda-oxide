@@ -1,0 +1,4 @@
+; Only the checked-in extension is a Dune input: agda-oxide/editors/setup/assets
+; embeds it. The build intermediates beside it stay out of Dune.
+
+(dirs extension)

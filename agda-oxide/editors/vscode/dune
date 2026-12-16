@@ -1,7 +1,7 @@
-; pnpm installs packages here and the build writes dist/; Dune must not
-; read them.
+; pnpm installs packages here; Dune must not read them. dist/dune admits only
+; the checked-in extension.
 
-(dirs :standard \ node_modules dist)
+(dirs :standard \ node_modules)
 
 ; The bundled table is the server's ag2o/abbreviations reply; see
 ; ../neovim/dune. After the input table changes, `dune promote` there and

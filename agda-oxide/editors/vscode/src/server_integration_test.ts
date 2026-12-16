@@ -13,7 +13,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { applyEdits, LspProcess } from "../scripts/lsp_harness";
 import { makeTable, step } from "./abbreviations";
 import { scannedGoals } from "./holes";
-import { renderInfoview } from "./infoview_html";
 import {
   clientExperimental,
   goalAt,
@@ -155,18 +154,6 @@ describe.skipIf(server === undefined)("ag2o lsp integration", () => {
     const goals = (await lsp.request<GoalsResult>("ag2o/goals", { textDocument: { uri } })).goals;
     expect(reply.goal?.id).toBe(goalAt(goals, position)?.id);
     expect(reply.goal?.context.map((entry) => entry.name)).toContain("n");
-    const { html } = renderInfoview({
-      connected: true,
-      status: "ready",
-      goal: reply.goal,
-      diagnostics: reply.diagnostics,
-      messages: reply.messages,
-      goals,
-      pins: [],
-      history: [],
-      actions: features.commands,
-    });
-    expect(html).toContain(`<span class="hyp-name">n</span>`);
   });
 
   it("should serve the abbreviations the bundled copy holds", async () => {

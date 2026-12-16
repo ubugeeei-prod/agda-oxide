@@ -149,12 +149,10 @@ export async function run(): Promise<void> {
       run: async () => {
         const active = await vscode.window.showTextDocument(document);
         active.selection = new vscode.Selection(7, 12, 7, 12);
-        const html = await until("the goal in the infoview", () => {
-          const shown = api.infoview.rendered;
-          return shown?.includes('<span class="goal-type">Nat</span>') ? shown : undefined;
-        });
-        assert.match(html, /<span class="hyp-name">m<\/span>/);
-        assert.match(html, /data-action="give"/);
+        // The shared infoview asks for the goal through the extension.
+        await until("the infoview request", () =>
+          api.infoview.relayedMethods.includes("ag2o/infoview") ? true : undefined,
+        );
       },
     },
   ];

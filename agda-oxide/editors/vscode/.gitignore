@@ -1,2 +1,6 @@
 node_modules/
-dist/
+# Build intermediates, the .vsix and the end-to-end VS Code download. The
+# unpacked extension is checked in so that ag2o can embed it without Node.
+dist/*
+!dist/dune
+!dist/extension/
