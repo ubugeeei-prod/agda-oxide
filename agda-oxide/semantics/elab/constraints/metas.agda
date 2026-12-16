@@ -10,6 +10,30 @@ open import metas_solutions
   using (module PathAssignment; Unit; unit; _×_; _,_; module _×_;
          unit-unique; units-unique; expand; unit-function; unit-function-β) public
 
+-- Expanding both hidden records preserves the type of a local map
+-- together with its obligation on the dependent fields.
+module ProjectedMap where
+  record Package : Set₁ where
+    constructor pack
+    field
+      Carrier : Set
+      point : Carrier
+
+  rebuild : Package → Package
+  rebuild p = pack (Package.Carrier p) (Package.point p)
+
+  pointed-map : Package → Package → Set
+  pointed-map p q =
+    Σ (Package.Carrier p → Package.Carrier q)
+      (λ f → f (Package.point p) ≡ Package.point q)
+
+  expand-map : (p q : Package)
+             → pointed-map p q ≡ pointed-map (rebuild p) (rebuild q)
+  expand-map p q = refl
+
+  rebuild-η : (p : Package) → rebuild p ≡ p
+  rebuild-η p = refl
+
 module NominalEnum where
   data Kind : Set where first second : Kind
   data Flag : Set where on off : Flag
