@@ -347,6 +347,15 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
                     match d.decl with
                     | Parse.Unfolding _ | Parse.Signature _ | Parse.Clause _ ->
                         true
+                    | Parse.Pragma -> (
+                        match
+                          Pragmas.pragma_words (Pragmas.pragma_body e d.token)
+                        with
+                        | ( "OVERLAPPABLE" | "OVERLAPPING" | "OVERLAPS"
+                          | "INCOHERENT" )
+                          :: _ :: _ ->
+                            true
+                        | _ -> false)
                     | _ -> false)
                   body ->
           ()

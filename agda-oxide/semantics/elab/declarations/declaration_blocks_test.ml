@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_instances ~without_k it =
+  it "should register overlap pragmas without unfolding opaque instances"
+    (fun () ->
+      let source pragma =
+        {|
+instance opaque
+  selected : ℕ
+  selected = zero
+  {-# |} ^ pragma
+        ^ {| selected #-}
+read : ⦃ ℕ ⦄ → ℕ
+read ⦃ n ⦄ = n
+law : read ≡ selected
+law = refl
+|}
+      in
+      List.iter
+        (fun pragma -> accepts ~options:without_k (source pragma))
+        [ "INCOHERENT"; "OVERLAPPING"; "OVERLAPPABLE"; "OVERLAPS" ];
+      rejects ~options:without_k
+        (source "INCOHERENT" ^ "bad : read ≡ zero\nbad = refl\n")
+        "!=";
+      rejects ~options:without_k (source "INLINE")
+        "this declaration in an instance block");
   it "should stop instance marking at a module and resume after it" (fun () ->
       let read = "read : ⦃ ℕ ⦄ → ℕ\nread ⦃ n ⦄ = n\n" in
       accepts ~options:without_k
