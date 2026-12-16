@@ -1,0 +1,145 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -463,4 +463,24 @@
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
++
++let recording = Atomic.make false
++let charges = Iarray.init 7 (fun _ -> Atomic.make 0)
++let charge_hist = Iarray.init (7*2) (fun _ -> Atomic.make 0)
++let begin_record () =
++  Iarray.iter (fun n -> Atomic.set n 0) charges;
++  Atomic.set recording true
++let publish_record arm expected =
++  let total=Iarray.fold_left (fun x n -> x+Atomic.get n) 0 charges in
++  if total<>expected then failwith (Printf.sprintf "mismatch %d %d %d" arm total expected);
++  Iarray.iteri (fun i n ->
++    let amount = Atomic.get n in
++    if amount>0 then ignore(Atomic.fetch_and_add (Iarray.get charge_hist (7*arm+i)) amount)) charges
++let () = at_exit (fun () ->
++  Iarray.iteri (fun i n ->
++    let v = Atomic.get n in
++    if v>0 then Printf.eprintf "bill %d %d %d\n" (i/7) (i mod 7) v) charge_hist)
++let[@inline] tick_site i st =
++  if Atomic.get recording then Atomic.incr (Iarray.get charges i);
++  tick st
+
+ let enter st =
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -319,4 +319,8 @@
+ (** Charge a step or raise [Resource_exhausted Steps] without underflow. *)
+
++val recording : bool Atomic.t
++val begin_record : unit -> unit
++val publish_record : int -> int -> unit
++val tick_site : int -> t -> unit
+ val tick : t -> unit
+ val charge : t -> int -> unit
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -734,4 +734,5 @@
+     Atomic.set Eval.observing_path path;
+     let finish () =
++      Atomic.set Term.recording false;
+       Atomic.set Eval.path_probe false;
+       Atomic.set Eval.observing_body Null;
+@@ -749,8 +750,17 @@
+         | _ -> 4 in
+       let row = kind * 2 + if cost>=512 then 1 else 0 in
++      if row=1 || row=5 then Term.publish_record (if row=1 then 0 else 1) (Eval.clock_at 4 - Atomic.get Eval.path_total);
+       let at=32*row in
+       let add i n=ignore(Atomic.fetch_and_add (Iarray.get stages (at+i)) n) in
+       let hit i=add i 1 in
+       hit 0;add 1 cost;
++      if row=1 || row=5 then (
++        match st.call_inference with
++        | Term.Unique ->
++          if st.watch<>Term.Idle || st.prefix_watch<>Term.Idle then hit 29
++          else if st.operand_capture<>None || st.scope.reading_line || Eval.rewriting_active st then hit 30
++          else hit 26
++        | Term.Marked _ -> hit 27
++        | Term.Lossy -> hit 28);
+       Iarray.iteri (fun k n -> add (18+k) (Atomic.get n)) Eval.path_work;
+       for i=0 to 7 do add (2+i) (Eval.clock_at i) done;
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -48,5 +48,5 @@
+               when tree == plan.after_first ->
+                 Term.enter st;
+-                Term.tick st;
++                Term.tick_site 3 st;
+                 let value =
+                   engine.project st
+@@ -150,7 +150,7 @@
+       let watch=Atomic.get Operands.observing_path == This path in
+       let before=st.fuel in
+-      if watch then Atomic.set Operands.path_probe true;
++      if watch then (Atomic.set Operands.observing_path Null; Term.begin_record (); Atomic.set Operands.path_probe true);
+       let original = engine.eval st env path in
+-      if watch then Atomic.set Operands.path_probe false;
++      if watch then (Atomic.set Term.recording false; Atomic.set Operands.path_probe false);
+       let mid=st.fuel in
+       let path = force engine st original in
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -6,5 +6,8 @@
+   if not (Atomic.get path_probe) then f () else
+   let before=st.Term.fuel and prior=Atomic.get path_total in
+-  let v=f () in
++  let was=Atomic.exchange Term.recording false in
++  let v=match f () with
++    | x -> Atomic.set Term.recording was; x
++    | exception e -> Atomic.set Term.recording was; raise e in
+   let cost=before-st.fuel-(Atomic.get path_total-prior) in
+   ignore (Atomic.fetch_and_add path_total cost);
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -190,5 +190,5 @@
+
+ let rec case_body (engine : Operands.engine) st body env arguments =
+-  Term.tick st;
++  Term.tick_site 0 st;
+   match (body, arguments) with
+   | ( Term.App
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -30,5 +30,5 @@
+         in
+         Term.enter st;
+-        Term.tick st;
++        Term.tick_site 5 st;
+         if second < 0 then (
+           let value = engine.apply_global st first args in
+@@ -37,5 +37,5 @@
+         else (
+           Term.enter st;
+-          Term.tick st;
++          Term.tick_site 6 st;
+           let value = engine.apply_global st second args in
+           st.depth <- st.depth - 2;
+@@ -351,5 +351,5 @@
+       match reach tree (List.rev spine) with
+       | Some fields when field < Iarray.length fields ->
+-          Term.tick st;
++          Term.tick_site 1 st;
+           let auxiliary = Iarray.get fields field in
+           if auxiliary = Term.erased then Some (Term.VDef (Term.erased, []))
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -215,5 +215,5 @@
+                 match record with
+                 | This record ->
+-                    Term.tick st;
++                    Term.tick_site 2 st;
+                     Application.apply_all engine st
+                       (Projection.project engine st record plan.field
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -210,5 +210,5 @@
+ let[@inline] project (st : Term.t) record field projection =
+   Term.enter st;
+-  Term.tick st;
++  Term.tick_site 4 st;
+   let result = Eval.project st record field projection in
+   st.depth <- st.depth - 1;

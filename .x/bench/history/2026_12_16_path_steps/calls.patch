@@ -1,0 +1,103 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,3 +1,54 @@
+ let path_probe = Atomic.make false
++type visit = {
++  id : int;
++  code : Term.term;
++  args : Term.value list;
++  env : Term.operand list;
++  cost : int;
++  hit : bool;
++  covered : bool;
++  stable : bool;
++}
++let visits = Atomic.make ([] : visit list)
++let count = Atomic.make 0
++let replay = Atomic.make false
++let effects = Atomic.make 0
++let record (st:Term.t) id code env args (f @ local) =
++  if not (Atomic.get path_probe) then f () else
++  let same x y = x.Term.operand_raw == y.Term.operand_raw in
++  let hit = List.exists (fun v ->
++    v.id=id && v.code==code && List.equal same env v.env && List.equal (==) args v.args)
++    (Atomic.get visits) in
++  let before=st.fuel and covered=Atomic.get replay in
++  let watch=Atomic.get effects in
++  if hit then Atomic.set replay true;
++  let v=f () in
++  let stable=Atomic.get effects=watch in
++  Atomic.set replay covered;
++  if Atomic.get count>=1024 then failwith "visit overflow";
++  Atomic.incr count;
++  Atomic.set visits ({ id; code; args; env; hit; covered; stable; cost=before-st.fuel }::Atomic.get visits);
++  v
++let history = Iarray.init 8192 (fun _ -> Iarray.init 12 (fun _ -> Atomic.make 0))
++let codes = Iarray.init 8192 (fun _ -> Atomic.make (Null:Term.term or_null))
++let finish keep =
++  if keep then List.iter (fun v ->
++    let data=Iarray.get history v.id in
++    Atomic.set (Iarray.get codes v.id) (This v.code);
++    let add i =
++      Atomic.incr (Iarray.get data i);
++      ignore (Atomic.fetch_and_add (Iarray.get data (i+1)) v.cost) in
++    add 0;
++    if v.hit then (
++      add 2;
++      if v.stable then add 4;
++      if not v.covered then (
++        add 6;
++        if v.stable then add 8;
++        if v.stable && v.cost>=3 then add 10)))
++    (Atomic.get visits);
++  Atomic.set visits [];
++  Atomic.set count 0;
++  Atomic.set replay false
+ let path_work = Iarray.init 8 (fun _ -> Atomic.make 0)
+ let path_total = Atomic.make 0
+@@ -39,4 +90,5 @@
+
+ let taint st =
++  if Atomic.get path_probe then Atomic.incr effects;
+   taint_prefix st;
+   if st.Term.watch == Term.Watching then st.watch <- Term.Tainted
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -465,4 +465,7 @@
+    runs, including in the calls it makes. *)
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
++  Operands.record st id body env arguments (fun () ->
++       raw_leaf_body engine st id body env arguments)
++and raw_leaf_body (engine : Operands.engine) st id body env arguments =
+   if Deferred.demand_leaf st id then (
+     st.Term.demand_depth <- st.demand_depth + 1;
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -721,4 +721,12 @@
+   | Term.Lam (_,b) -> "L" ^ describe (depth-1) b
+   | _ -> "?"
++let ()=at_exit (fun () ->
++  Iarray.iteri (fun id code -> match Atomic.get code with
++  | Null -> ()
++  | This body ->
++    Printf.eprintf "leaf %d" id;
++    Iarray.iter (fun n-> Printf.eprintf " %d" (Atomic.get n)) (Iarray.get Eval.history id);
++    Printf.eprintf " %s\n" (describe 8 body)) Eval.codes)
++
+ let open_input (st:Term.t) (right:Term.closure) fresh =
+   match right.body with
+@@ -749,4 +757,5 @@
+         | _ -> 4 in
+       let row = kind * 2 + if cost>=512 then 1 else 0 in
++      Eval.finish (row=1 || row=5);
+       let at=32*row in
+       let add i n=ignore(Atomic.fetch_and_add (Iarray.get stages (at+i)) n) in
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -150,5 +150,5 @@
+       let watch=Atomic.get Operands.observing_path == This path in
+       let before=st.fuel in
+-      if watch then Atomic.set Operands.path_probe true;
++      if watch then (Atomic.set Operands.observing_path Null; Atomic.set Operands.path_probe true);
+       let original = engine.eval st env path in
+       if watch then Atomic.set Operands.path_probe false;

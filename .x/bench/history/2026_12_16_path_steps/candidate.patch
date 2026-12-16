@@ -1,0 +1,153 @@
+--- a/agda-oxide/jit/eval/dune
++++ b/agda-oxide/jit/eval/dune
+@@ -15,4 +15,5 @@
+   transport_prefix
+   projected_family
++  path_calls
+   score
+   schedule
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -194,5 +194,5 @@
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
+-      history = Null; program = Null; fields = Null;
++      history = Null; program = Null; fields = Null; leaf = Null; effects = 0;
+       watch = Idle;
+       prefix_watch = Idle;
+@@ -302,5 +302,5 @@
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
+-    history = Null; program = Null; fields = Null;
++    history = Null; program = Null; fields = Null; leaf = Null; effects = 0;
+     watch = Idle;
+     prefix_watch = Idle;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -224,4 +224,6 @@
+   mutable program : trace or_null;
+   mutable fields : trace or_null;
++  mutable leaf : trace or_null;
++  mutable effects : int;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -316,4 +316,6 @@
+   mutable program : trace or_null;
+   mutable fields : trace or_null;
++  mutable leaf : trace or_null;
++  mutable effects : int;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -188,4 +188,43 @@
+     This value
+   with Unsupported -> Null
++
++module Leaf = struct
++  type Term.trace += Hook of {
++      invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
++        observe:(unit -> #(Term.value * int)) @ local ->
++        #(Term.value or_null * int)
++    }
++  let observe = Sys.getenv_opt "FLOW" = Some "count"
++  let counters=Iarray.init 6 (fun _ -> Atomic.make 0)
++  let add i n=ignore(Atomic.fetch_and_add (Iarray.get counters i) n)
++  let hit i=if observe then add i 1
++  let ()=if observe then at_exit (fun () ->
++    Printf.eprintf "reuses";
++    Iarray.iter (fun n->Printf.eprintf " %d" (Atomic.get n)) counters;
++    Printf.eprintf "\n%!")
++  let run (st:Term.t) callee body env (next @ local) =
++    match st.leaf with
++    | This (Hook h) when st.watch=Term.Idle && st.prefix_watch=Term.Idle ->
++      hit 1;
++      let before=st.fuel in
++      let measure () =
++        let mark=st.depth_mark and start=st.effects in
++        st.depth_mark<-st.depth;
++        let result = try next () with e -> st.depth_mark<-max mark st.depth_mark;raise e in
++          let peak=st.depth_mark in
++          st.depth_mark<-max mark peak;
++          let clean=start=st.effects && start<>max_int in
++          if not clean then hit 5;
++          #(result, if clean then peak else -1)
++      in
++      (match h.invoke st ~callee ~body ~env ~observe:measure with
++      | #(Null,_) -> next ()
++      | #(This value,-1) -> hit 4;value
++      | #(This value,peak) ->
++        if observe then (add 2 1;add 3 (before-st.fuel));
++        st.depth_mark<-max st.depth_mark peak;
++        value)
++    | _ -> next ()
++end
+
+ let rec case_body (engine : Operands.engine) st body env arguments =
+@@ -465,4 +504,7 @@
+    runs, including in the calls it makes. *)
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
++  if st.Term.leaf == Null || arguments<>[] then plain engine st id body env arguments
++  else Leaf.run st id body env (fun () -> plain engine st id body env arguments)
++and[@inline] plain (engine : Operands.engine) st id body env arguments =
+   if Deferred.demand_leaf st id then (
+     st.Term.demand_depth <- st.demand_depth + 1;
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -15,4 +15,5 @@
+ let workload = Atomic.make (None : observer option)
+ let taint_prefix st =
++  if st.Term.leaf<>Null && st.effects<max_int then st.effects<-st.effects+1;
+   if st.Term.prefix_watch = Term.Watching then st.prefix_watch <- Term.Tainted
+
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -152,4 +152,5 @@
+       mutable replay : bool;
+       mutable family : Family.t or_null;
++      mutable leaves : (Eval_jit.Path_calls.t * Term.trace) or_null;
+       mutable spine_delay : int;
+       mutable spine_shift : int;
+@@ -172,5 +173,5 @@
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; family=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold;
+                        paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+@@ -705,4 +706,26 @@
+   | _ -> false
+
++let open_right (mode @ local) (st:Term.t) (right:Term.closure) fresh =
++  match mode,right.body with
++  | Inspect p,Term.App (Term.Var k, Term.App (Term.App(_,Term.App _), Term.Var 0))
++    when k > 0 && st.leaf = Null && st.watch=Term.Idle && st.prefix_watch=Term.Idle
++      && st.call_inference=Term.Unique && st.operand_capture=None
++      && not st.scope.reading_line && not (Eval.rewriting_active st) ->
++    (match Eval.peek_operand (Term.lookup right.env (k-1)) with
++    | This (Term.VLam (_,{body=Term.Proj (Term.Var 0,_,_);_})) ->
++      let module Calls=Eval_jit.Path_calls in
++      let t,hook=match p.leaves with This pair->pair | Null->
++        let t=Calls.create () in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t}) in
++        p.leaves<-This pair;pair in
++      Eval.Clauses.Leaf.hit 0;
++      st.leaf<-This hook;
++      st.effects<-0;
++      (match Calls.within t st (fun () -> Eval.instantiate st right fresh) with
++      | value -> st.leaf<-Null;value
++      | exception e -> st.leaf<-Null;raise e)
++    | _ -> Eval.instantiate st right fresh)
++  | _ -> Eval.instantiate st right fresh
++
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+   let compare x y = engine.unify st mode (level+1) x y in
+@@ -721,5 +744,5 @@
+         bump (off+1);
+         bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
+-  | _ -> compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh) [@nontail]
++  | _ -> compare (Eval.instantiate st left fresh) (open_right mode st right fresh) [@nontail]
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =

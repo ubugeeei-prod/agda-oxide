@@ -1,0 +1,130 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -9,4 +9,26 @@
+ module Rewriting = Eval_rewriting
+
++let observing_bound (st : Term.t) =
++  st.prefix_watch = Term.Watching
++  && st.scope.bounds_at >= 0
++  && st.scope.bounds_at < st.solved
++
++(* Force may inspect a solved meta inside a bound. Admit plain projections
++   of ready operands. Veto arbitrary code and resumption of blocked calls. *)
++let projection solution spine =
++  let rec arity n = function
++    | [] -> n
++    | Term.EApp op :: rest when n < 32 && Operands.peek_operand op <> Null ->
++        arity (n + 1) rest
++    | _ -> -1
++  in
++  match (solution, arity 0 spine) with
++  | _, 0 -> true
++  | Term.VLam (_, c), n when n > 0 -> (
++      match Operands.applied_leaf c.body (n - 1) with
++      | This (Term.Var i) -> i >= 0 && i < n
++      | _ -> false)
++  | _ -> false
++
+ (* Every consumed operand is an in-scope variable. [supplied] starts with
+    the rightmost argument, and [tail] starts at the next unconsumed slot. *)
+@@ -89,6 +111,7 @@
+   match head with
+   | Term.App (prefix, path) when st.Term.faces.path >= 0 -> (
+-      match Term.spine4 prefix with
+-      | Term.Applied4 (Term.Def id, level, family, left, right)
++      match prefix with
++      | Term.App
++          (Term.App (Term.App (Term.App (Term.Def id, level), family), left), right)
+         when st.operand_capture = None
+              && (not (Operands.rewriting_active st))
+@@ -97,4 +120,18 @@
+         ->
+           eval_path engine st env id level family left right path first rest
++      | Term.App (Term.App (Term.App (Term.Def id, _), _), _)
++        when rest = [] && st.scope.opening_at >= 0 -> (
++          match path with
++          | Term.App (_, Term.Var 0) -> (
++              match st.globals.(id).call_plan with
++              | Term.Field_call { remaining_binders = 4; _ } -> (
++                  match Atomic.get Operands.field_handler with
++                  | None -> ordinary ()
++                  | Some h -> (
++                      match h.run_field st env head first with
++                      | This result -> result
++                      | Null -> ordinary ()))
++              | _ -> ordinary ())
++          | _ -> ordinary ())
+       | _ -> ordinary ())
+   | _ -> ordinary ()
+@@ -379,4 +416,5 @@
+   match value with
+   | Term.VField_transport (id, spine) ->
++      if observing_bound st then Operands.taint_prefix st;
+       force engine st (force_field_transport engine st id spine)
+   | Term.VCall (_, _, result) -> force engine st result
+@@ -417,4 +455,6 @@
+       match st.metas.(meta).Term.solution with
+       | Some solution ->
++          if observing_bound st && not (projection solution spine) then
++            Operands.taint_prefix st;
+           force engine st (solve_spine engine st value meta solution spine)
+       | None -> value)
+@@ -425,4 +465,5 @@
+         if st.metas.(blocker).Term.solution = None then value
+         else (
++          if observing_bound st then Operands.taint_prefix st;
+           Term.tick st;
+           force engine st (reapply engine st id spine))
+@@ -430,4 +471,5 @@
+         match st.globals.(Term.undefined_function blocker).Term.definition with
+         | Term.Function { Term.tree = Some _; _ } ->
++            if observing_bound st then Operands.taint_prefix st;
+             Term.tick st;
+             force engine st (reapply engine st id spine)
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -64,4 +64,9 @@
+     cache.capture_after <- st.fuel - 4096;
+     let clear () =
++      st.history <- Null;
++      st.program <- Null;
++      st.fields <- Null;
++      st.trace <- Null;
++      st.watch <- Term.Idle;
+       cache.call_reads <- previous;
+       cache.opening_at <- -1;
+@@ -134,4 +139,11 @@
+     | Term.Unique | Term.Marked _ -> read ()
+
++type bound_handler = {
++  specialize_bound : Term.t -> Term.value -> (unit -> int) @ local -> int
++  @@ portable;
++}
++
++let bound_handler = Atomic.make (None : bound_handler option)
++
+ (* Each four-way bucket has two queues growing from opposite ends. A
+    stream of freshly rebuilt wrappers cannot evict the two most recent
+@@ -178,4 +190,22 @@
+
+ and variable_bound (engine : Operands.engine) st live value =
++  Operands.taint st;
++  if
++    live
++    && st.Term.scope.bounds_at >= 0
++    && st.scope.bounds_at < st.solved
++    && st.scope.opening_at = st.scope.bounds_at
++    && st.solution_trail = None && st.watch = Term.Idle
++    && st.prefix_watch = Term.Idle
++  then
++    match (value, Atomic.get bound_handler) with
++    | Term.VLam _, Some handler ->
++        handler.specialize_bound st value (fun () ->
++            walk_bound engine st live value)
++        [@nontail]
++    | _ -> walk_bound engine st live value
++  else walk_bound engine st live value
++
++and walk_bound (engine : Operands.engine) st live value =
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound

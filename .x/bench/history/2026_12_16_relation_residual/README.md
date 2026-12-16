@@ -122,13 +122,13 @@ Similar syntax also occurred under cheap identity consumers.
 | Projected path hint | 30,460 | 24,051,018 | 4,575,950 | 28,657,428 |
 | Other path application | 21,870 | 17,771,901 | 3,291,556 | 21,085,327 |
 
-Of the 41,822,919 steps evaluating those path expressions, returned
-transport regions accounted for 11,821,806, live bound walks for
-3,682,739 and projection for 2,588,438. Subtract nested measured
-regions from each enclosing one. This leaves 23,729,936 steps
-unclassified. The 7,867,506 path-body steps and 52,330 eliminator
-ticks are outside that breakdown. These totals describe work reached
-by the current evaluator. They do not establish how much can be skipped.
+The [follow-up census](../2026_12_16_path_steps/README.md) corrected
+the regional counters in this run. A repeated occurrence could restart
+the marker for the same syntax. The 41,822,919 expression steps above
+stand. Read the transport, bound and projection counts from the
+[corrected rows](../2026_12_16_path_steps/paths.csv). The 7,867,506
+path-body steps and 52,330 eliminator ticks remain outside that
+breakdown.
 
 ## Reproduce
 
