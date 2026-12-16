@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a composition inside a rigid argument after pruning"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --lossy-unification #-}\n"
+      in
+      let source maps result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+module _ (A : Set) (f g : A → A) (k : (A → A) → A) where
+  comp : A → (A → A) → (A → A) → A → A
+  comp u r s = λ x → r (s x)
+  pick : {h : A} → ((u : A) → h ≡ k (comp u %s)) → A
+  pick {h} _ = h
+  test : A
+  test = pick (λ _ → refl)
+  exact : test ≡ k (λ y → %s)
+  exact = refl
+|}
+          maps result
+      in
+      accepts ~bare:true ~options (source "f g" "f (g y)");
+      rejects ~bare:true ~options (source "f g" "g (f y)") "!=<";
+      List.iter
+        (fun maps ->
+          rejects ~bare:true ~options (source maps "f (g y)")
+            "unsolved metavariable")
+        [ "f (λ _ → u)"; "(λ _ → u) g" ]);
   it "should prune a fresh variable trapped under a neutral case split"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

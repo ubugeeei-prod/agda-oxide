@@ -75,6 +75,29 @@ let () =
       assert_eq ~expected:0 (Term.depth st);
       escapes (fun () -> rename (variable 0));
       mismatch (fun () -> rename (Term.VFlex (meta, []))));
+  it "should reopen only a scoped composition after a lossy call escapes"
+    (fun () ->
+      let st = Term.create () in
+      st.Term.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let binder = Term.explicit "x" in
+      let body = Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0)) in
+      let call binder f g =
+        Term.VCall
+          ( 17,
+            spine [ variable 0; f; g ],
+            Term.VLam (binder, { Term.env = cells [ g; f ]; body }) )
+      in
+      let rename binder f g =
+        Rename.rename st meta 2 3 [ (1, 0); (2, 1) ] (call binder f g)
+      in
+      let f = variable 1 and g = variable 2 in
+      assert_eq ~expected:(Term.Lam (binder, body)) (rename binder f g);
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> rename binder f (variable 0));
+      escapes (fun () -> rename binder (variable 0) g);
+      escapes (fun () -> rename { binder with Term.erased = true } f g);
+      mismatch (fun () -> rename binder f (Term.VFlex (meta, []))));
   it "should agree with sparse renaming at dense context boundaries" (fun () ->
       let reverse width =
         List.init width (fun index -> variable (width - index - 1))

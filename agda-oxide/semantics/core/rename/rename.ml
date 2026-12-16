@@ -210,6 +210,28 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                    || st.operand_capture <> None || Eval.rewriting_active st ->
                 false
             | Term.VRigid (_, [ Term.EApp _ ]) -> true
+            (* A composition call can keep a pruned carrier in its
+               hidden arguments. Open only the ordinary lambda for
+               [fun x -> f (g x)] and rename both maps under the fresh
+               binder, including any arguments captured by either one. *)
+            | Term.VLam
+                ( {
+                    visibility = Term.Explicit;
+                    erased = false;
+                    irrelevant = false;
+                    tactic = None;
+                    transport_levels =
+                      Term.Unknown_levels | Term.Closed_levels _;
+                    _;
+                  },
+                  {
+                    body =
+                      Term.App (Term.Var f, Term.App (Term.Var g, Term.Var 0));
+                    _;
+                  } )
+              when f > 0 && g > 0 ->
+                Term.tick st;
+                true
             (* A pruned level can still occur in the parameters of calls
                under a reconstructed pair. Retry a rigid result or that
                pair's constructor under the same complete inverse. *)
