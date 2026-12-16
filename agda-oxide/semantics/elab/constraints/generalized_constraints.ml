@@ -1,3 +1,54 @@
+(* In [Σ (carrier A) B] the inferred domain of [B] may already be
+   assigned to [carrier A]. Its own implicit level must agree with the
+   sort of that projection before the telescope becomes rigid. Read the
+   fields from the declared type of the pending instance. Search must
+   still supply the receiver and check the original assignment. *)
+let projected_levels (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) =
+  let st = e.core in
+  let written h =
+    List.exists
+      (fun (_, value, _) ->
+        Term.tick st;
+        match Eval.force st value with
+        | Term.VFlex (id, _) -> id = h
+        | _ -> false)
+      g.instances
+  in
+  let constrain (meta, name, ty) =
+    Term.tick st;
+    match Eval.force st ty with
+    | Term.VSort (Term.VUniverse level)
+      when Term.meta_solved st meta && String.contains name '.' -> (
+        match (Eval.force st level, Eval.force st (Term.VFlex (meta, []))) with
+        | Term.VFlex (h, []), Term.VFlex (id, spine)
+          when h >= g.mark && id >= g.mark
+               && not (Term.meta_frozen st h || written h) -> (
+            match List.rev spine with
+            | Term.EProj _ :: _ as fields -> (
+                match Instances.find_instance e id with
+                | Some o when o.instance_ctx.level = 0 && o.instance_relevant
+                  -> (
+                    match
+                      Session.spine_type e o.instance_goal o.instance_meta
+                        fields
+                    with
+                    | Some (Term.VSort (Term.VUniverse _) as inferred) ->
+                        Session.unify e ctx g.token inferred ty
+                    | _ -> ())
+                | _ -> ())
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  if
+    ctx.level = 0
+    && e.instance_obligations <> []
+    && (not (Options.cumulativity e.options))
+    && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then List.iter constrain g.created
+
 (* A postponed equation on a carrier can expose an equation between
    levels when the carrier is solved. In [Σ (carrier A) B], for example,
    the domain of B and A can have separate implicit levels until the

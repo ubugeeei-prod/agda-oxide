@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should use the projected sort of an assigned family domain" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source domain body =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level; Setω; lsuc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record Underlying {ℓ} (T : Set ℓ) : Setω where
+  field
+    level : Level
+    carrier : T → Set level
+open Underlying ⦃ ... ⦄ using (level; carrier)
+private variable
+  a b : Level
+  A : Set a
+  B : %s → Set b
+instance
+  atType : Underlying (Set a)
+  atType {a} .level = a
+  atType .carrier x = x
+pick : (∀ x → B x) → Σ (carrier A) B → A
+pick f (x , y) = %s
+|}
+          domain body
+      in
+      accepts ~bare:true ~options (source "A" "x");
+      rejects ~bare:true ~options (source "Set a" "x") "unsolved constraint";
+      rejects ~bare:true ~options (source "A" "y") "B x !=< A");
   it "should retain an earlier level identified during signature retry"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

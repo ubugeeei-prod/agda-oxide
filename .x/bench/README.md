@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover the universe of a projected family domain](history/2026_12_16_projected_family_domains/README.md) compares 375 definitions with 0.005% fewer instructions and 112 KiB higher peak RSS.
+
 [Preserve instance premise values during matching](history/2026_12_16_instance_premise_values/README.md) compares 375 definitions with 0.147% fewer instructions and 128 KiB lower peak RSS.
 
 [Equality closure](history/2026_12_16_equality_closure/README.md) adds five modules and 1,867 definitions per mode.
