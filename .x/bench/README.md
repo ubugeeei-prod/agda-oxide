@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking cohomology groups and sphere bouquets](history/2026_12_17_cubical_cohomology/README.md) brings Cubical to 915 of 1,257.
+
 [Path clause indices](history/2026_12_16_path_index/README.md) compares two orders on three Cubical roots.
 
 [Checking ideal sums and polynomial properties](history/2026_12_16_cubical_ideal_sums/README.md) adds 3 Cubical roots, bringing the verified count to 912 of 1,257.

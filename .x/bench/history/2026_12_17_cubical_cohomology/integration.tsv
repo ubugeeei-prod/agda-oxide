@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/SphereBouquet.agda	0	48.72	41.91	1476378624	318605183199
+cached	Cubical/HITs/SphereBouquet.agda	0	48.76	41.92	1534476288	318755434480
+native	Cubical/HITs/SphereBouquet.agda	0	48.59	41.79	1543225344	318745358068
+projection	Cubical/HITs/SphereBouquet.agda	0	49.06	42.21	1522892800	321424675445
+reference	Cubical/HITs/SphereBouquet/Properties.agda	59	44.99	39.42	1517420544	314855259504
+cached	Cubical/HITs/SphereBouquet/Properties.agda	59	48.84	41.10	1494761472	314961145393
+native	Cubical/HITs/SphereBouquet/Properties.agda	59	48.95	41.17	1488584704	314959394816
+projection	Cubical/HITs/SphereBouquet/Properties.agda	59	49.42	41.58	1499545600	317932863716
+reference	Cubical/ZCohomology/GroupStructure.agda	215	23.14	20.81	1052737536	171740295146
+cached	Cubical/ZCohomology/GroupStructure.agda	215	22.99	20.73	1108967424	171996903580
+native	Cubical/ZCohomology/GroupStructure.agda	215	22.86	20.67	1108492288	171980832739
+projection	Cubical/ZCohomology/GroupStructure.agda	215	23.17	20.91	1056407552	174311759053
