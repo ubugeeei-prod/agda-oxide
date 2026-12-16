@@ -14,6 +14,8 @@ type t = {
   published : (string, Json.t list) Hashtbl.t;
   (* Checked hole fills by document snapshot and goal. *)
   synthesis : Synthesize.t;
+  (* Which inlay hints the client asked for. *)
+  mutable hint_options : Hints.options;
   (* The opt-in language-model suggester's configuration. *)
   assist : Assist.t;
 }
@@ -26,6 +28,7 @@ let create () =
     next_edit = 0;
     published = Hashtbl.create 8;
     synthesis = Synthesize.create ();
+    hint_options = Hints.default_options;
     assist = Assist.create ();
   }
 
@@ -144,7 +147,9 @@ let serve_standard session sync (files @ local) workspace ~method_ params =
       document params
   else if method_ = "textDocument/inlayHint" then
     let document = document () in
-    Hints.inlay_hints (Sync.navigation sync files document) document params
+    Hints.inlay_hints ~options:session.hint_options
+      (Sync.navigation sync files document)
+      document params
   else
     let document = document () in
     Hints.code_lenses document
@@ -187,7 +192,12 @@ let locator sync workspace document =
         Hashtbl.replace located key location;
         location
 
-let configure_options session options = Assist.configure session.assist options
+let configure_hints session settings =
+  session.hint_options <- Hints.parse_options settings
+
+let configure_options session options =
+  Assist.configure session.assist options;
+  session.hint_options <- Hints.parse_options options
 
 let serve ?(provider @ local) session sync (files @ local) workspace ~method_
     ~id request =

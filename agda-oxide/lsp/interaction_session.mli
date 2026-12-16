@@ -23,6 +23,10 @@ val configure_options : t -> Json.t option -> unit
 (** Read the client's [initializationOptions]: the opt-in suggester's
     configuration under [ag2o.suggest]. *)
 
+val configure_hints : t -> Json.t option -> unit
+(** Read [ag2o.inlayHints] from [workspace/didChangeConfiguration] settings,
+    which have the shape of [initializationOptions]. *)
+
 val serves : string -> bool
 (** Whether a request method belongs to the extension, including
     [workspace/executeCommand]. *)

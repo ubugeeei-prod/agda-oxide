@@ -75,6 +75,29 @@ reprints a multi-line right-hand side on one line while the server keeps
 its layout, and for `b {m = k} i` Agda names the new field `m` (the
 binder's name) where the server writes `k`.
 
+## Selective inlay hints
+
+Owner feedback, 2026-12-16: inlay hints were emitted for every binder and
+cluttered the code. A hint now shows only a type the reader cannot see:
+variables inside constructor patterns, with-patterns and extended lambdas,
+unannotated lambda binders, and `let`/`where` definitions without a
+signature. A clause's top-level variable patterns are typed by the
+signature right above them and get none; nothing inside a signature does.
+The binder sites come from the document's syntax, the types from the
+navigation index. A binder group gets one hint, a line two, and a name and
+type already shown in the same top-level declaration none. Labels are cut
+at `maxLength` with the full type as the tooltip. Categories are client
+options (`initializationOptions` and `workspace/didChangeConfiguration`);
+implicit-argument hints are not served yet and will be off by default.
+The navigation source is compared by length, not bytes, because error
+recovery checks a copy with failed declarations blanked.
+
+Evidence: `hints_test.ml` (no hints for signature-typed patterns or
+annotated lambdas; one hint per declaration for `f (suc n)`; with-pattern,
+lambda group and `let`; range requests; options and the configuration
+notification; the cut label and its tooltip). `hints.agda` models the label
+bound.
+
 ## Open questions
 
 - The infoview's `term` type comes from the navigation index, which keeps

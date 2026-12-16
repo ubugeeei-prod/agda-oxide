@@ -373,8 +373,29 @@ server capabilities.
   `@`, `"` or `_` is invalid (`-32602`).
 - `workspace/symbol`: the declared names of the open documents containing the
   query, ignoring ASCII case.
-- `textDocument/inlayHint`: `: T` after each variable binder whose type the
-  check printed at a use, unless the binder is followed by its written type.
+- `textDocument/inlayHint`: the type of a binder a reader cannot see,
+  after the binder, only within the requested range. Hints are selective:
+  - A clause's top-level variable patterns get none: the signature shows
+    their types. Nothing inside a type signature, an annotated binder
+    (`λ (x : A) →`, `(x : A)`) or a binder followed by its written type
+    gets one.
+  - Pattern variables inside constructor patterns (`f (suc n)`), in
+    with-patterns and in extended lambdas, and unannotated lambda binders,
+    get one (category `patternVariables`), and so does a `let` or `where`
+    definition without a signature (`letBindings`).
+  - A binder group (one lambda's binders, one argument pattern) gets at
+    most one hint, a line at most two, and a variable whose name and type
+    were already shown in the same top-level declaration none.
+  - A label longer than `maxLength` characters (default 30) is cut with `…`
+    and carries the full type as its `tooltip`.
+  - A binder gets a hint only once the check printed its type at a use.
+
+  The client chooses categories in `initializationOptions` and again with
+  `workspace/didChangeConfiguration` settings of the same shape:
+  `{ "ag2o": { "inlayHints": { "patternVariables": true, "letBindings":
+  true, "implicitArguments": false, "maxLength": 30 } } }`.
+  `implicitArguments` is accepted but no implicit-argument hints are
+  served yet; when they are, they stay off by default.
 - `textDocument/signatureHelp`: the type of the first resolved name of the
   application around the cursor (after the last unclosed bracket or `=` on
   the line), with its explicit argument types as parameters and the

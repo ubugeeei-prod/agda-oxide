@@ -172,6 +172,8 @@
  (modules hints)
  (libraries
   agx-json
+  agx-syntax.lex
+  agx-syntax.parse
   agx-text-source
   agx-text-index
   agx-semantics.navigation

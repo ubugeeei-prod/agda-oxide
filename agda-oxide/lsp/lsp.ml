@@ -242,6 +242,7 @@ type method_kind =
   | Interaction
   | Semantic_tokens
   | Semantic_tokens_range
+  | Configuration
   | Unknown
 
 let method_kind = function
@@ -253,6 +254,7 @@ let method_kind = function
   | "textDocument/didChange" -> Change
   | "textDocument/didClose" -> Close
   | "workspace/didChangeWatchedFiles" -> Watched_files
+  | "workspace/didChangeConfiguration" -> Configuration
   | "shutdown" -> Shutdown_request
   | "textDocument/formatting" -> Format
   | "textDocument/rangeFormatting" -> Range_format
@@ -272,7 +274,9 @@ let method_kind = function
   | _ -> Unknown
 
 let is_notification = function
-  | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
+  | Initialized | Exit | Ignore | Open | Change | Close | Watched_files
+  | Configuration ->
+      true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Completion | Hover
   | Definition | Document_links | Document_highlight | Virtual_document
@@ -329,6 +333,13 @@ let serve ?(provider @ local) session (files @ local)
       Sync.did_close session.sync files document
   | Watched_files ->
       Sync.did_change_watched_files session.sync files (Wire.params request)
+  | Configuration ->
+      Interaction_session.configure_hints session.interaction
+        (Option.bind request.params (fun params ->
+             match params with
+             | Json.Object fields -> Json.object_member fields "settings"
+             | _ -> None));
+      []
   | Shutdown_request when not notification ->
       session.phase <- Shutdown;
       reply Json.null
