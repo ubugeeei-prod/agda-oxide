@@ -1,0 +1,34 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -406,7 +406,8 @@
+    including reused children, plus the bounded capture probes. Pass
+    its translated peak on to any enclosing inspection. *)
++let deeper18=Sys.getenv_opt "DEEP18"=Some "on"
+ let room_for_read st p =
+   st.Term.depth <= p.depth_at
+-  || st.call_inference = Term.Lossy
++  || (st.call_inference = Term.Lossy || deeper18)
+      && p.stack_bound <= st.max_depth - st.depth - 256
+
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -40,4 +40,5 @@
+ module Trial = struct
+   module Partial = Eval_jit.Partial_spines
++  let marked = Sys.getenv_opt "MARK18" = Some "on"
+   let count = Sys.getenv_opt "FLOW" = Some "count"
+   let audit = Sys.getenv_opt "ORACLE17" = Some "on"
+@@ -89,5 +90,6 @@
+     | Spines.Inspect p when st.fields<>Null && not p.replay &&
+         st.leaf==Null && st.watch<>Term.Watching && st.prefix_watch<>Term.Watching &&
+-        st.depth_mark=st.max_depth ->
++        (st.depth_mark=st.max_depth ||
++         (marked && (st.prefix_watch=Term.Tainted || st.watch=Term.Tainted))) ->
+       let table=match p.partials with
+         | This t -> t
+@@ -109,4 +111,5 @@
+       if count then add 0 1;
+       if not !ran then (
++        st.depth_mark<-max st.depth_mark st.scope.depth_bound;
+         if count then (add 5 1;add 6 (start-st.fuel));
+         if audit then replay engine st level left right start);

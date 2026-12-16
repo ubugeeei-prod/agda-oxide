@@ -1,0 +1,73 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -150,4 +150,5 @@
+   | Solve
+   | Inspect of {
++      number18 : int;
+       mutable partials : Eval_jit.Partial_spines.t or_null;
+       mutable replay : bool;
+@@ -172,7 +173,8 @@
+    body after 192 steps, keeping the initial delay, table size and probe
+    backoff independent of the admission cost. *)
++let inspections18 = Atomic.make 0
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { partials=Null; replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { number18=1+Atomic.fetch_and_add inspections18 1; partials=Null; replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold;
+                        paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -115,5 +115,51 @@
+ end
+
+-let rec unify (engine : Spines.engine) st (mode @ local) level left right =
++module Window = struct
++  let limit = Atomic.make 0
++  let mode (read @ local) = match read with
++    | Spines.Solve -> 0
++    | Spines.Read -> 1
++    | Spines.Inspect p -> if p.replay then 3 else 2
++
++  let tag (st:Term.t) = function
++    | Term.VLam (_,c) -> "L" ^ string_of_int (Hashtbl.hash c.body)
++    | Term.VPi (_,_,c) -> "P" ^ string_of_int (Hashtbl.hash c.body)
++    | Term.VDef (i,xs) when i>=0 && i<st.global_count ->
++        Term.short_name st.globals.(i).name ^ "/" ^ string_of_int (List.length xs)
++    | Term.VCon (i,_) -> "C" ^ string_of_int i
++    | Term.VCall (i,_,_) -> "A" ^ string_of_int i
++    | Term.VBlocked (i,_,_) -> "B" ^ string_of_int i
++    | Term.VFlex (i,_) -> "M" ^ string_of_int i
++    | Term.VRigid (i,_) -> "R" ^ string_of_int i
++    | _ -> "?"
++
++  let record (st:Term.t) (read @ local) level x y start before effects depth yes =
++    let ticks=start-st.fuel in
++    if ticks>=8192 then (
++      let owner=Atomic.get Spines.histories15 in
++      if (owner=90 || owner=130) && Atomic.fetch_and_add limit 1 < 65536 then
++        let flags=
++          (if st.fields==Null then 1 else 0) lor
++          (if st.leaf<>Null then 2 else 0) lor
++          (if st.watch=Term.Watching then 4 else 0) lor
++          (if st.prefix_watch=Term.Watching then 8 else 0) lor
++          (if st.depth_mark<>st.max_depth then 16 else 0) lor
++          (if effects<>st.effects then 32 else 0) lor
++          (if st.call_inference<>Term.Unique then 64 else 0) lor
++          (if not(Eval.can_reuse_opening st) then 128 else 0) in
++        Printf.eprintf "read18 %d %d %d %d %d %d %d %d %d %b %s %s\n"
++          owner start ticks depth level before (mode read) flags
++          (match read with Spines.Inspect p->p.number18|_->0)
++          yes (tag st x) (tag st y))
++end
++
++let rec unify (engine : Spines.engine) (st:Term.t) (mode @ local) level left right =
++  let start=st.fuel and before=Window.mode mode and effects=st.effects and depth=st.depth in
++  match walk engine st mode level left right with
++  | () -> Window.record st mode level left right start before effects depth true
++  | exception Term.Mismatch ->
++     Window.record st mode level left right start before effects depth false;
++     raise Term.Mismatch
++and walk (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+      for ordinary forcing only. Postpone the original equation. *)

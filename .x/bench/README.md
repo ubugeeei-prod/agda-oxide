@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Scoping inspection peaks and repricing partial comparisons](history/2026_12_17_inspection_peaks/README.md) cuts retired instructions through inspection 140 by 60.75% in the ordinary Woset Simulation probe and by 46.81% in the separate private EvalJIT driver. The longer private run reaches inspection 406 and peaks at 10.1 GB before step exhaustion.
+
 [Reusing partial argument comparisons](history/2026_12_17_partial_spines/README.md) saves 156,021,488 module steps and 24.41% of retired instructions through the 140th Woset Simulation inspection in the private EvalJIT driver. Median peak RSS grew by 2.41%.
 
 [Following solved path arguments](history/2026_12_17_path_inputs/README.md) cuts general source evaluations from 3,774 to 632 and retired instructions by another 0.43% through the same 140th Woset Simulation inspection in the private EvalJIT driver.

@@ -48,7 +48,7 @@ boundary. They do not implement CertificateEval.
 | Reuse a private fresh-level search | [`Transport_bound`](#reuse-a-private-transport-bound) | Up to 96 versions in one record-line scope after solving |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
-| Reuse a successful partial comparison | [`Partial_spines`](#reuse-a-successful-partial-application-comparison) | Up to 64 argument pairs in one read-only inspection |
+| Reuse a successful partial comparison | [`Partial_spines`](#reuse-a-successful-partial-application-comparison) | Up to 64 weak argument pairs in one read-only inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
@@ -409,14 +409,18 @@ continuation on a hit. A miss runs the ordinary comparison once and
 keeps its mismatch handling.
 
 1. Allocate the owner lazily after field observation has started. Bypass
-   solving, requests for replay, active nested observers and changes to
-   the evaluation context. Discard the owner on exit or rollback.
-2. Publish only completed reads costing at least 65,536 steps, including
-   any earlier specializations. Require unchanged effects, solutions,
-   pending work and balanced depth. Retain at most 32 eliminations per
-   side. Four entries share each of 16 buckets. New observations evict
-   the oldest collision. The limit bounds roots. A closure can still
-   keep a large environment alive.
+   solving, requests for replay, live nested observers and changes to
+   the evaluation context. An observer already disqualified by an effect
+   cannot publish its own evidence. The driver can reuse a read under
+   that observer if it propagates the peak within the hard depth limit.
+   Discard the owner on exit or rollback.
+2. Publish only completed reads costing at least 196,608 steps after
+   ordinary lambda reuse and earlier specializations. Require unchanged
+   effects, solutions, pending work and balanced depth. Admit up to 32
+   eliminations per side. Four entries share each of 16 buckets. New
+   observations evict the oldest collision. Keep both argument lists
+   weakly so the table alone cannot keep their environments alive.
+   Collection of either key turns that entry into a miss.
 3. Match the definition, binder level and **both** ordered argument
    graphs, including closure code and captures. Give the caller's graph
    check 512 steps per side. Decline on uncertainty or an unobserved
@@ -424,11 +428,15 @@ keeps its mismatch handling.
    Charge the probes plus one step on success and propagate the
    translated depth bound. Remaining fuel can differ.
 
+The [measurements after scoping depth peaks](../../../.x/bench/history/2026_12_17_inspection_peaks/README.md)
+separate ordinary reuse from the remaining benefit of this table.
+Garbage collection can change hit counts and fuel consumption.
+
 The [Agda model](partial_spines.agda) fixes the interpretation of the
 inputs and proves that a matching successful read preserves the
 continuation under that assumption. The private TrustedEval driver
 owns the graph comparison and evidence for a read without effects.
-The [experiment](../../../.x/bench/history/2026_12_17_partial_spines/README.md)
+The [original experiment](../../../.x/bench/history/2026_12_17_partial_spines/README.md)
 checks those obligations by replaying each hit in a separate inspection.
 The installed checker does not install this hook.
 

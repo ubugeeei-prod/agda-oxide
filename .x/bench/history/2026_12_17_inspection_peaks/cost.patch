@@ -1,0 +1,40 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -41,4 +41,5 @@
+   module Partial = Eval_jit.Partial_spines
+   let local_peak = Sys.getenv_opt "PEAK18" = Some "on"
++  let passive = Sys.getenv_opt "PASS18" = Some "on"
+   let active = Sys.getenv_opt "PART18" <> Some "off"
+   let count = Sys.getenv_opt "FLOW" = Some "count"
+@@ -91,5 +92,5 @@
+     | Spines.Inspect p when active && st.fields<>Null && not p.replay &&
+         st.leaf==Null && st.watch<>Term.Watching && st.prefix_watch<>Term.Watching &&
+-        (st.depth_mark=st.max_depth || st.prefix_watch=Term.Tainted || st.watch=Term.Tainted) ->
++        (st.depth_mark=st.max_depth || (passive && (st.prefix_watch=Term.Tainted || st.watch=Term.Tainted))) ->
+       let table=match p.partials with
+         | This t -> t
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -110,4 +110,14 @@
+         else find st entries head level left right same (i + 1) stop
+
++let reports = Sys.getenv_opt "HEAP18"=Some "on"
++let writes = Atomic.make 0
++
++let memory (st:Term.t) entries =
++  let n = Atomic.fetch_and_add writes 1+1 in
++  if n <= 16384 then (
++    let words = Obj.reachable_words (Obj.repr entries) in
++    let count=Array.fold_left (fun a slot -> a+(if slot==Null then 0 else 1)) 0 entries in
++    Printf.eprintf "heap18 %d %d %d %d\n" n st.fuel count words)
++
+ let save t (st : Term.t) slot head level left right price =
+   if
+@@ -121,5 +131,6 @@
+     let entry={head;level;left;right;price;rise} in
+     t.entries.(slot) <- This entry;
+-    tell st entry (-1))
++    tell st entry (-1);
++    if reports then memory st t.entries)
+
+ let check t (st : Term.t) ~head ~level left right ~(same @ local)

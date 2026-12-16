@@ -1,0 +1,24 @@
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -101,4 +101,13 @@
+         else find st entries head level left right same (i + 1) stop
+
++let writes = Atomic.make 0
++
++let memory (st:Term.t) entries =
++  let n = Atomic.fetch_and_add writes 1+1 in
++  if n <= 16384 then (
++    let words = Obj.reachable_words (Obj.repr entries) in
++    let count=Array.fold_left (fun a slot -> a+(if slot==Null then 0 else 1)) 0 entries in
++    Printf.eprintf "heap18 %d %d %d %d\n" n st.fuel count words)
++
+ let save t (st : Term.t) slot head level left right price =
+   if
+@@ -110,5 +119,6 @@
+     let rise = max 255 (st.scope.depth_bound - st.depth) in
+     Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
+-    t.entries.(slot) <- This { head; level; left; right; price; rise })
++    t.entries.(slot) <- This { head; level; left; right; price; rise };
++    memory st t.entries)
+
+ let check t (st : Term.t) ~head ~level left right ~(same @ local)

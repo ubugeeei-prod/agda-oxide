@@ -1,0 +1,46 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -89,5 +89,8 @@
+     | Spines.Inspect p when st.fields<>Null && not p.replay &&
+         st.leaf==Null && st.watch<>Term.Watching && st.prefix_watch<>Term.Watching &&
+-        st.depth_mark=st.max_depth ->
++        (* A tainted observer can no longer publish its own evidence.
++           Keep live observers on their original path. *)
++        (st.depth_mark=st.max_depth ||
++         st.prefix_watch=Term.Tainted || st.watch=Term.Tainted) ->
+       let table=match p.partials with
+         | This t -> t
+@@ -109,4 +112,6 @@
+       if count then add 0 1;
+       if not !ran then (
++        if st.depth_mark<st.max_depth then
++          st.depth_mark<-max st.depth_mark (min st.max_depth st.scope.depth_bound);
+         if count then (add 5 1;add 6 (start-st.fuel));
+         if audit then replay engine st level left right start);
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -408,5 +408,5 @@
+ let room_for_read st p =
+   st.Term.depth <= p.depth_at
+-  || st.call_inference = Term.Lossy
++  || (st.call_inference = Term.Unique || st.call_inference = Term.Lossy)
+      && p.stack_bound <= st.max_depth - st.depth - 256
+
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -57,4 +57,9 @@
+     && not (Operands.rewriting_active st)
+   then (
++    (* A translated read peak from an earlier comparison can be near the
++       depth limit. No entry survives into this scope. Start at the top
++       of the current block, then propagate the peak on both exits. *)
++    let outer = cache.depth_bound in
++    cache.depth_bound <- st.depth lor 255;
+     let previous = cache.call_reads in
+     cache.call_reads <- [||];
+@@ -69,4 +74,5 @@
+       st.trace <- Null;
+       st.watch <- Term.Idle;
++      cache.depth_bound <- max outer cache.depth_bound;
+       cache.call_reads <- previous;
+       cache.opening_at <- -1;

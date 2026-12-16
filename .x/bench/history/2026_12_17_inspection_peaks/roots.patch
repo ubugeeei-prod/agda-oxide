@@ -1,0 +1,56 @@
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -21,4 +21,5 @@
+   omega_in_omega : bool;
+   transp_proof : bool;
++  mutable sample : int;
+   mutable entries : entry or_null array;
+ }
+@@ -45,4 +46,5 @@
+     omega_in_omega = st.omega_in_omega;
+     transp_proof = st.transp_proof;
++    sample = 0;
+     entries = [||];
+   }
+@@ -101,4 +103,15 @@
+         else find st entries head level left right same (i + 1) stop
+
++let writes = Atomic.make 0
++
++let measure t (sample @ local) =
++  if t.sample<>0 then (
++    let n=t.sample in
++    t.sample<-0;
++    let others=sample () in
++    let all=Obj.reachable_words (Obj.repr t.entries) in
++    let a,b=Obj.uniquely_reachable_words [|Obj.repr t.entries; Obj.repr others|] in
++    Printf.eprintf "roots18 %d %d %d %d %d %d\n%!" n t.owner.fuel all a.(0) a.(1) b)
++
+ let save t (st : Term.t) slot head level left right price =
+   if
+@@ -110,5 +123,7 @@
+     let rise = max 255 (st.scope.depth_bound - st.depth) in
+     Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
+-    t.entries.(slot) <- This { head; level; left; right; price; rise })
++    t.entries.(slot) <- This { head; level; left; right; price; rise };
++    let n=Atomic.fetch_and_add writes 1+1 in
++    if n=3266 || n=4794 then t.sample<-n)
+
+ let check t (st : Term.t) ~head ~level left right ~(same @ local)
+--- a/agda-oxide/jit/eval/partial_spines.mli
++++ b/agda-oxide/jit/eval/partial_spines.mli
+@@ -30,4 +30,6 @@
+     margins and costs one step in addition to the graph checks. *)
+
++val measure : t -> (unit -> 'a) @ local -> unit
++
+ val clear : t -> unit
+ (** Drop all retained argument pairs. *)
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -107,4 +107,5 @@
+       in
+       let result=Partial.check table st ~head:id ~level left right ~same observe in
++      Partial.measure table (fun () -> st,p.lambdas,left,right);
+       if count then add 0 1;
+       if not !ran then (

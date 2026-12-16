@@ -1,0 +1,39 @@
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -4,6 +4,5 @@
+   head : int;
+   level : int;
+-  left : Term.spine;
+-  right : Term.spine;
++  inputs : Term.spine Weak.t;
+   price : int;
+   rise : int;
+@@ -83,4 +82,9 @@
+   bucket * ways
+
++let matches (st:Term.t) (same @ local) current inputs i =
++  match Weak.get inputs i with
++  | None -> false
++  | Some other -> same st probe_ticks current other
++
+ let rec find (st : Term.t) entries head level left right (same @ local) i stop =
+   if i = stop then false
+@@ -92,6 +96,6 @@
+           entry.head = head && entry.level = level && entry.price <= st.fuel
+           && entry.rise <= st.max_depth - st.depth - 256
+-          && same st probe_ticks left entry.left
+-          && same st probe_ticks right entry.right
++          && matches st same left entry.inputs 0
++          && matches st same right entry.inputs 1
+         then (
+           Term.tick st;
+@@ -110,5 +114,8 @@
+     let rise = max 255 (st.scope.depth_bound - st.depth) in
+     Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
+-    t.entries.(slot) <- This { head; level; left; right; price; rise })
++    let inputs = Weak.create 2 in
++    Weak.set inputs 0 (Some left);
++    Weak.set inputs 1 (Some right);
++    t.entries.(slot) <- This { head; level; inputs; price; rise })
+
+ let check t (st : Term.t) ~head ~level left right ~(same @ local)

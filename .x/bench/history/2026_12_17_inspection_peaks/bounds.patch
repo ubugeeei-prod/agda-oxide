@@ -1,0 +1,59 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -51,4 +51,5 @@
+    result under the same counter. Globals are fixed during one operand
+    evaluation or conversion. *)
++let local_scope18 = Sys.getenv_opt "SCOPE18" = Some "on"
+ let with_record_lines st (check @ local) =
+   let cache = st.Term.scope in
+@@ -57,4 +58,6 @@
+     && not (Operands.rewriting_active st)
+   then (
++    let outer = cache.depth_bound in
++    if local_scope18 then cache.depth_bound <- st.depth lor 255;
+     let previous = cache.call_reads in
+     cache.call_reads <- [||];
+@@ -69,4 +72,5 @@
+       st.trace <- Null;
+       st.watch <- Term.Idle;
++      cache.depth_bound <- max outer cache.depth_bound;
+       cache.call_reads <- previous;
+       cache.opening_at <- -1;
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -730,4 +730,6 @@
+   if owner_limit15>0 || sample15 then (
+     let owner=Atomic.fetch_and_add histories15 1+1 in
++    if sample15 && owner<=1024 then
++      Printf.eprintf "limit18 %d %d %d %d\n" owner st.fuel st.depth st.scope.depth_bound;
+     if sample15 && owner<=4096 then (
+       let body=Hashtbl.hash (right,fresh) in
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -40,4 +40,5 @@
+ module Trial = struct
+   module Partial = Eval_jit.Partial_spines
++  let local_peak = Sys.getenv_opt "PEAK18" = Some "on"
+   let active = Sys.getenv_opt "PART18" <> Some "off"
+   let count = Sys.getenv_opt "FLOW" = Some "count"
+@@ -155,5 +156,11 @@
+               let before = st.fuel in
+               p.after <- before - (start - before);
+-              Spines.trial_lambdas engine st mode level a l b r;
++              let outer = st.scope.depth_bound in
++              if Trial.local_peak then st.scope.depth_bound <- st.depth lor 255;
++              (match Spines.trial_lambdas engine st mode level a l b r with
++              | () -> ()
++              | exception exn ->
++                  st.scope.depth_bound <- max outer st.scope.depth_bound;
++                  raise exn);
+               let cost = before - st.fuel in
+               if cost >= 192 then (
+@@ -161,5 +168,6 @@
+                   p.lambdas <-
+                     Array.make (Spines.lambda_buckets * Spines.lambda_ways) Null;
+-                Spines.save_lambda st p.lambdas level a l b r cost))
++                Spines.save_lambda st p.lambdas level a l b r cost);
++              st.scope.depth_bound <- max outer st.scope.depth_bound)
+         | _ -> Spines.unify_lambdas engine st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine)

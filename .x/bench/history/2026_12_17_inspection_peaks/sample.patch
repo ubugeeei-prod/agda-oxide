@@ -1,0 +1,55 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -115,4 +115,46 @@
+ end
+
++module Trace18 = struct
++  let seen = Atomic.make 0
++  let name (st:Term.t) i =
++    if i>=0 && i<st.global_count then Term.short_name st.globals.(i).name else "?"
++  let rec render st left term =
++    if !left <= 0 then "..." else (decr left;
++    let go = render st left in
++    match term with
++    | Term.Var i -> "$" ^ string_of_int i
++    | Term.Def i | Term.Con i -> name st i
++    | Term.Meta i -> "?" ^ string_of_int i
++    | Term.Proj (r,i,j) -> go r ^ "." ^ name st j ^ ":" ^ string_of_int i
++    | Term.Lam (_,t) -> "λ" ^ go t
++    | Term.App (f,x) -> "(" ^ go f ^ " " ^ go x ^ ")"
++    | _ -> "_")
++  let kind st = function
++    | Term.VRigid (i,s) -> Printf.sprintf "r%d/%d" i (List.length s)
++    | Term.VFlex (i,s) -> Printf.sprintf "?%d/%d" i (List.length s)
++    | Term.VDef (i,s) | Term.VBlocked (i,s,_) -> name st i ^ "/" ^ string_of_int (List.length s)
++    | Term.VLam (_,c) -> Printf.sprintf "L%d" (Hashtbl.hash c.body)
++    | Term.VCon (i,_) -> name st i
++    | _ -> "_"
++  let report (st:Term.t) level (l:Term.closure) (r:Term.closure) price =
++    if price>=65536 && (Atomic.get Spines.histories15=90 || Atomic.get Spines.histories15=130)
++       && Atomic.fetch_and_add seen 1 < 12288 then (
++      let copy = Spines.shadow st in
++      let a=Hashtbl.hash l.body and b=Hashtbl.hash r.body in
++      let mask=Term.term_reads (ref 512) 1 l.body in
++      let rec compare i xs ys = match xs,ys with
++        | x::xs,y::ys when i<32 ->
++          let c=copy.fuel in
++          let left=x.Term.operand_raw and right=y.Term.operand_raw in
++          let same=left==right || Spines.matching_graph copy ~project:false 2048 (Spines.Spines ([Term.EApp x],[Term.EApp y])) in
++          let cell=Printf.sprintf " %d:%s:%s:%b:%d" i (kind st left) (kind st right) same (c-copy.fuel) in
++          cell ^ compare (i+1) xs ys
++        | _ -> ""
++      in
++      let env=if l.body==r.body then compare 0 l.env r.env else "" in
++      Printf.eprintf "lambda18 %d %d %d %d %d %d %d %b %d %s%s\n" st.fuel level price a b
++        (List.length l.env) (List.length r.env) (l.body==r.body) mask (render st (ref 120) l.body) env)
++end
++
+ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+@@ -156,4 +198,5 @@
+               Spines.trial_lambdas engine st mode level a l b r;
+               let cost = before - st.fuel in
++              Trace18.report st level l r cost;
+               if cost >= 192 then (
+                 if Array.length p.lambdas = 0 then

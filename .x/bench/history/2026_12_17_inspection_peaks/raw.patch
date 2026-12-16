@@ -1,0 +1,53 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -20,4 +20,5 @@
+   | Solve
+   | Inspect of {
++      mutable sampled : bool;
+       mutable replay : bool;
+       mutable spine_delay : int;
+@@ -35,4 +36,5 @@
+     Inspect
+       {
++        sampled = false;
+         replay = false;
+         spine_delay = 0;
+@@ -589,4 +591,32 @@
+   | _ -> same_field_transport engine st level left right
+
++let sample_limit = int_of_string (Sys.getenv "OPS18")
++let observed = Atomic.make 0
++let digest = Atomic.make 0
++let markers = Atomic.make []
++let () = at_exit (fun () ->
++    List.iter (fun (n,o,s,m,p,d,r,h,f,b) ->
++      Printf.eprintf "stock18 %d %d %d %d %d %d %d %d %d %d\n"
++        n o s m p d r h f b) (List.rev (Atomic.get markers));
++    Printf.eprintf "alloc18 %.0f\n%!" (Gc.allocated_bytes ()))
++let checkpoint (st:Term.t) (mode @ local) (right:Term.closure) fresh =
++  match mode,right.body with
++  | Inspect p,Term.App (Term.Var k,Term.App (Term.App (_,Term.App _),Term.Var 0))
++      when not p.sampled && k>0 && st.call_inference=Term.Unique &&
++           Eval.can_reuse_opening st ->
++    (match Eval.peek_operand (Term.lookup right.env (k-1)) with
++    | This (Term.VLam (_,{body=Term.Proj (Term.Var 0,_,_);_})) ->
++        p.sampled <- true;
++        let n=Atomic.fetch_and_add observed 1 + 1 in
++        let h=Atomic.get digest * 65599 lxor Hashtbl.hash
++            (st.origin,st.solved,st.meta_count,st.depth,st.retractions,Hashtbl.hash (right,fresh)) in
++        Atomic.set digest h;
++        if n<=1024 then
++          Atomic.set markers ((n,st.origin,st.solved,st.meta_count,List.length st.postponed,
++            st.depth,st.retractions,h,st.fuel,st.scope.depth_bound)::Atomic.get markers);
++        if n=sample_limit then raise (Term.Resource_exhausted Term.Steps)
++    | _ -> ())
++  | _ -> ()
++
+ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+     (b : Term.binder) right =
+@@ -595,4 +625,5 @@
+     else Term.VRigid (level, [])
+   in
++  checkpoint st mode right fresh;
+   engine.unify st mode (level + 1)
+     (Eval.instantiate st left fresh)

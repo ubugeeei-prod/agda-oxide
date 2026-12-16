@@ -1,0 +1,72 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -408,5 +408,5 @@
+ let room_for_read st p =
+   st.Term.depth <= p.depth_at
+-  || st.call_inference = Term.Lossy
++  || (st.call_inference = Term.Unique || st.call_inference = Term.Lossy)
+      && p.stack_bound <= st.max_depth - st.depth - 256
+
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -40,4 +40,5 @@
+ module Trial = struct
+   module Partial = Eval_jit.Partial_spines
++  let active = Sys.getenv_opt "PART18" <> Some "off"
+   let count = Sys.getenv_opt "FLOW" = Some "count"
+   let audit = Sys.getenv_opt "ORACLE17" = Some "on"
+@@ -87,7 +88,7 @@
+   let compare (engine:Spines.engine) (st:Term.t) (mode @ local) level id left right =
+     match mode with
+-    | Spines.Inspect p when st.fields<>Null && not p.replay &&
++    | Spines.Inspect p when active && st.fields<>Null && not p.replay &&
+         st.leaf==Null && st.watch<>Term.Watching && st.prefix_watch<>Term.Watching &&
+-        st.depth_mark=st.max_depth ->
++        (st.depth_mark=st.max_depth || st.prefix_watch=Term.Tainted || st.watch=Term.Tainted) ->
+       let table=match p.partials with
+         | This t -> t
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -26,9 +26,10 @@
+ type evidence = Transient | Reusable
+
+-let buckets = 16
+-let ways = 4
++let param key n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt key)
++let buckets = param "SETS18" 16
++let ways = param "WAYS18" 4
+ let capacity = buckets * ways
+-let minimum_ticks = 65_536
+-let probe_ticks = 512
++let minimum_ticks = param "MIN18" 65536
++let probe_ticks = param "PROBE18" 512
+ let max_arguments = 32
+
+@@ -83,4 +84,10 @@
+   bucket * ways
+
++let history=Sys.getenv_opt "LOG18"=Some "on"
++let seq=Atomic.make 0
++let tell (st:Term.t) e slot =
++  if history && Atomic.fetch_and_add seq 1 < 8192 then
++    Printf.eprintf "price18 %d %d %d %d %d %s\n" st.fuel e.head e.level e.price slot (Term.short_name st.globals.(e.head).name)
++
+ let rec find (st : Term.t) entries head level left right (same @ local) i stop =
+   if i = stop then false
+@@ -95,5 +102,7 @@
+           && same st probe_ticks right entry.right
+         then (
++          tell st entry (i mod ways);
+           Term.tick st;
++          st.depth_mark<-max st.depth_mark (st.depth+entry.rise);
+           st.scope.depth_bound <-
+             max st.scope.depth_bound (st.depth + entry.rise);
+@@ -110,5 +119,7 @@
+     let rise = max 255 (st.scope.depth_bound - st.depth) in
+     Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
+-    t.entries.(slot) <- This { head; level; left; right; price; rise })
++    let entry={head;level;left;right;price;rise} in
++    t.entries.(slot) <- This entry;
++    tell st entry (-1))
+
+ let check t (st : Term.t) ~head ~level left right ~(same @ local)
