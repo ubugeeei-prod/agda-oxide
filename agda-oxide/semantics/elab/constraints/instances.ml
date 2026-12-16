@@ -96,9 +96,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
         with
         | Found term ->
             if not binder.irrelevant then
-              Unify.equate e.core ctx.level
-                (Session.eval e ctx argument)
-                (Session.eval e ctx term)
+              Unify.equate e.core ctx.level argument (Session.eval e ctx term)
         | Waiting _ -> ()
         | exception Session.Error _ -> raise Term.Mismatch)
       instances
@@ -222,11 +220,13 @@ and commit e ctx token ~bound ~depth candidate goal =
   List.iter
     (fun ((binder : Term.binder), domain, argument) ->
       let meta =
-        if binder.irrelevant then Context.fresh_meta e.core ctx else argument
+        if binder.irrelevant then
+          Session.eval e ctx (Context.fresh_meta e.core ctx)
+        else argument
       in
       Session.erased_position e binder.erased (fun () ->
           require ~bound e ctx token ~depth:(depth + 1)
-            ~relevant:(not binder.irrelevant) (Session.eval e ctx meta) domain))
+            ~relevant:(not binder.irrelevant) meta domain))
     instances;
   term
 

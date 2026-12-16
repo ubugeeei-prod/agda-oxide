@@ -184,13 +184,17 @@ let instantiate e ctx ~fresh candidate =
           else fresh binder domain
         in
         let term = if parameters > 0 then term else Term.App (term, argument) in
+        (* Matching the result can solve a premise before search begins.
+           Retain its original flexible head so search can check the
+           inferred witness even if the obligation is postponed. *)
+        let value = Session.eval e ctx argument in
         let instances =
           if binder.visibility = Term.Instance then
-            (binder, domain, argument) :: instances
+            (binder, domain, value) :: instances
           else instances
         in
         go term
-          (Eval.instantiate e.core closure (Session.eval e ctx argument))
+          (Eval.instantiate e.core closure value)
           (parameters - 1) instances
     | result -> (term, result, List.rev instances)
   in

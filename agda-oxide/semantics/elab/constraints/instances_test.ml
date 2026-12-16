@@ -2,6 +2,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should compare a solved instance premise with the searched witness"
+    (fun () ->
+      let source choices index =
+        {|data Bit : Set where yes no : Bit
+record Goal (i : Bit) : Set where
+  no-eta-equality
+  field answer : Bit
+instance
+  witness : Bit
+  witness = yes
+|}
+        ^ choices
+        ^ {|  derive : ⦃ i : Bit ⦄ → Goal i
+  derive ⦃ i ⦄ .Goal.answer = i
+read : ⦃ _ : Goal |}
+        ^ index ^ {| ⦄ → Bit
+read = yes
+get : Bit
+get = read
+|}
+      in
+      accepts (source "" "yes");
+      rejects (source "" "no") "no != yes of type Bit";
+      rejects
+        (source "  other : Bit\n  other = no\n" "yes")
+        "candidates witness, other");
   it "should remove solved trial blockers before ranking incoherent instances"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
