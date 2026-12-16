@@ -427,6 +427,40 @@ record R : Set₁ where
           Source_cases.rejects ~bare:true ~options (source lhs)
             "this declaration cannot stand before the last field of a record")
         [ "(_♭) {zero} x"; "(_♯) {_} x" ]);
+  it "should match a parenthesized infix head and its trailing binders"
+    (fun () ->
+      let source clause =
+        {|
+record R : Set where
+  field
+    seed : ℕ
+  _◇_ : ℕ → ℕ → ℕ → ℕ
+  |}
+        ^ clause
+        ^ {|
+  field
+    law : (zero ◇ zero) seed ≡ seed
+sample : R
+sample = record { seed = suc zero ; law = refl }
+|}
+      in
+      accepts (source "(x ◇ y) z = z");
+      accepts (source "(_◇_ x y) z = z");
+      accepts (source "(_ ◇ _) z = z");
+      rejects (source "(x ◇ y) z = x") "!=<";
+      List.iter
+        (fun lhs ->
+          rejects
+            (source (lhs ^ " = seed"))
+            "this declaration cannot stand before the last field of a record")
+        [
+          "(x ◆ y) z";
+          "(_◇_ zero y) z";
+          "(zero ◇ y) z";
+          "(x ◇ zero) z";
+          "(x ◇ y) zero";
+          "((suc x) ◇ y) z";
+        ]);
   it "should check the binder selected by a hidden label between fields"
     (fun () ->
       let source clause =

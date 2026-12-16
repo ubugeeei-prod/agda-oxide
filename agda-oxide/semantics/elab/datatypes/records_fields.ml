@@ -55,14 +55,32 @@ let rec before_field e (list : Parse.declaration list) =
     | Parse.Ident -> clause.lhs.first = clause.lhs.last
     | _ -> false
   in
+  (* Both [(f x) y] and [(x ⊕ y) z] group part of the clause head.
+     Match the declared name before checking the enclosed binders. *)
+  let parenthesized name (head : Parse.expr) =
+    let declared = Session.text e name in
+    let matches (atom : Parse.expr) =
+      atom.first = atom.last
+      && String.equal (Session.text e atom.first) declared
+    in
+    match head.form with
+    | Parse.Ident -> matches head
+    | Parse.Raw_app (({ form = Parse.Ident; _ } as fn) :: args) when matches fn
+      ->
+        List.for_all variable args
+    | Parse.Raw_app [ left; ({ form = Parse.Ident; _ } as op); right ]
+      when op.first = op.last -> (
+        match Mixfix.notation declared Mixfix.default_fixity with
+        | Some { leading = true; trailing = true; parts = [| part |]; _ } ->
+            String.equal (Session.text e op.first) part
+            && variable left && variable right
+        | _ -> false)
+    | _ -> false
+  in
   let applies name (clause : Parse.clause) =
     match clause.lhs.form with
-    | Parse.Raw_app
-        ({ form = Parse.Paren ({ form = Parse.Ident; _ } as head); _ } :: args)
-      ->
-        head.first = head.last
-        && String.equal (Session.text e head.first) (Session.text e name)
-        && List.for_all variable args
+    | Parse.Raw_app ({ form = Parse.Paren head; _ } :: args) ->
+        parenthesized name head && List.for_all variable args
     | Parse.Raw_app atoms -> List.for_all variable atoms
     | _ -> defines clause
   in
