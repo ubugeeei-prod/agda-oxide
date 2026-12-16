@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Editing sessions through the language server](history/2026_12_16_lsp_sessions/README.md) give the first keystroke, typing, hover and memory baselines. Checking a burst of queued keystrokes once makes eight keystrokes 4.2 to 4.4 times faster on three standard library modules.
+
 [Resumed functions](history/2026_12_16_resumed_spines/README.md) check Ring.Properties and Ring in all four modes.
 
 [Homotopy group base](history/2026_12_16_homotopy_group/README.md) raises the Cubical lower bound to 866 of 1,257.
