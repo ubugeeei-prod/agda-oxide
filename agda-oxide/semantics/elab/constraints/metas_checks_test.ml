@@ -2,6 +2,47 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let polymorphism = Metas_inferred_levels_test.polymorphism
 
 let register it =
+  it "should recover the path carrier before retrying a pending dual" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source extra endpoint =
+        {|open import Agda.Primitive.Cubical using (I; primINeg)
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+record Dual {A B : Set} (R : A → B → Set) (S : B → A → Set) : Set where
+  no-eta-equality
+  field rev : {x : A} {y : B} → R x y → S y x
+open Dual ⦃ ... ⦄ using (rev)
+sym : {A : Set} {R : A → A → Set} ⦃ d : Dual R R ⦄ {x y : A} → R x y → R y x
+sym = rev
+instance
+  dual : {A : I → Set} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  dual .rev p i = p (primINeg i)
+open import Agda.Builtin.Unit using (⊤)
+instance
+  alt : {A B : Set} → Dual {A} {B} (λ _ _ → ⊤) (λ _ _ → ⊤)
+  alt .rev p = p
+path : (A : Set) → A → A → Set
+path A x y = x ≡ y
+record Inv {A B : Set} (P : A → B → Set) (Q : B → A → Set) (R : A → A → Set)
+  ⦃ r : Dual Q P ⦄ : Set where
+  no-eta-equality
+  field law : {x : A} {y : B} → Q y x → R x x
+open Inv ⦃ ... ⦄ using (law)
+instance
+  inv : {A : Set} → Inv (path A) (path A) (path A)
+  inv .law {x} _ _ = x
+|}
+        ^ extra ^ "check : {A : Set} {x y : A} → x ≡ y → x ≡ " ^ endpoint
+        ^ "\ncheck p = law (sym p)\n"
+      in
+      accepts ~bare:true ~options (source "" "x");
+      rejects ~bare:true ~options (source "" "y") "No instance of type Inv";
+      rejects ~bare:true ~options
+        (source
+           {|  other : {A : Set} → Inv (path A) (path A) (path A)
+  other .law {x} _ _ = x
+|}
+           "x")
+        "candidates inv, other");
   let a_signature's_level_may_depend_on_a_level_it_binds () =
     accepts
       {|

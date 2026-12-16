@@ -36,7 +36,7 @@ let settle_constructors e =
       !progressed
 
 (* Oldest first, so that an instance found earlier can inform a later one. *)
-let settle_instances e =
+let settle_instance_pass e =
   match e.Session.instance_obligations with
   | [] -> false
   | pending ->
@@ -127,6 +127,21 @@ let retry_equations e =
               (Eval.quote e.core equation.level equation.right)))
   | None -> ()
 
+(* A projection can request the dual of an unknown relation before a
+   second instance determines the relation as an ordinary path. Replay
+   the pending type equations before specializing the dependent path
+   family in the next pass. Declaration settlement already retries after
+   every pass, including the last one. *)
+let settle_instances e =
+  let progressed = settle_instance_pass e in
+  if
+    progressed
+    && e.Session.instance_obligations <> []
+    && Term.postponed e.core <> []
+    && Options.cubical e.options <> `None
+  then retry_equations e;
+  progressed
+
 let settle_pending ~defer e =
   (* A postponed equation that is solved now may solve a metavariable whose
      type holds an obligation, and settling an obligation may let another
@@ -135,7 +150,7 @@ let settle_pending ~defer e =
     settle e;
     let solved = Term.solved_count e.Session.core in
     let resolved = settle_constructors e in
-    let found = settle_instances e in
+    let found = settle_instance_pass e in
     retry_equations e;
     if
       resolved || found
