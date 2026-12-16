@@ -14,19 +14,27 @@ const external = new Set([
   ...builtinModules.map((name) => `node:${name}`),
 ]);
 
-export default defineConfig({
+function entries(mode: string): Record<string, string> {
+  return mode === "e2e"
+    ? { e2e: `${root}src/e2e/suite.ts` }
+    : { extension: `${root}src/extension.ts`, infoview: `${root}src/webview/infoview.ts` };
+}
+
+// `vp build --mode e2e` builds the end-to-end suite alone into dist/e2e/,
+// so no chunk is shared with the shipped bundle.
+export default defineConfig(({ mode }) => ({
   root,
   // Resolve packages as Node does: vscode-languageclient exports its Node
   // client only under the node condition.
   resolve: { conditions: ["node", "require", "default"], mainFields: ["main"] },
   build: {
-    outDir: "dist/out",
+    outDir: mode === "e2e" ? "dist/e2e" : "dist/out",
     emptyOutDir: true,
     target: "node20",
     minify: false,
     sourcemap: true,
     lib: {
-      entry: { extension: `${root}src/extension.ts`, infoview: `${root}src/webview/infoview.ts` },
+      entry: entries(mode),
       formats: ["cjs"],
     },
     rolldownOptions: {
@@ -43,4 +51,4 @@ export default defineConfig({
     ignorePatterns: ["dist/**"],
     options: { typeAware: true, typeCheck: true },
   },
-});
+}));

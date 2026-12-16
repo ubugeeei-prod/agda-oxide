@@ -25,7 +25,8 @@
     "build": "vp build && node scripts/package.ts",
     "check": "vp check",
     "unit": "vp test run",
-    "integration": "vp test run src/server_integration_test.ts"
+    "integration": "vp test run src/server_integration_test.ts",
+    "e2e": "vp build && vp build --mode e2e && node scripts/package.ts && node scripts/vscode_test.ts"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@types/node": "24.19.4",
     "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "3.1.0",
     "vite-plus": "1.10.0"
   },
   "contributes": {

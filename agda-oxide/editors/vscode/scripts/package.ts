@@ -50,6 +50,15 @@ function files(directory: string): string[] {
     });
 }
 
+// A chunk shared between entries would be left behind; refuse it.
+const built = readdirSync(join(root, "dist", "out")).filter((name) => !name.endsWith(".map"));
+const expected = shipped
+  .filter((path) => path.startsWith("dist/out/"))
+  .map((path) => path.slice("dist/out/".length));
+if (built.sort().join() !== expected.sort().join()) {
+  throw new Error(`dist/out holds ${built.join(", ")}; expected only ${expected.join(", ")}`);
+}
+
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Manifest;
 for (const path of shipped) {
   if (!existsSync(join(root, path))) throw new Error(`missing ${path}; run vp build first`);

@@ -79,15 +79,24 @@ follows the cursor, and the chords send the protocol's commands.
   goal at the cursor, `ag2o/abbreviations` matches the bundled table,
   `ag2o.give` edits through `workspace/applyEdit` and the recheck reports
   one goal, a stale version is rejected with -32602, and shutdown exits 0.
+- `@vscode/test-electron` 3.1.0 (development only) runs
+  `src/e2e/suite.ts` in VS Code 1.91.0, the oldest `engines.vscode`
+  admits, under `xvfb-run` on the test box against the Dune-built server.
+  Its first run found that `sendRequest(method, params, undefined)` sends
+  `[params, null]` (vscode-jsonrpc gathers every argument after the
+  method), which the server rejected with "expected an object"; the client
+  now passes a token only when it has one. All 7 cases then pass:
+  activation, the server's goals, navigation, the input method on typed
+  keys, give and the recheck, and the infoview's goal at the cursor.
 - The server sends `ag2o/didCheck` only to a client that declares
   `capabilities.experimental.ag2o`, so the client registers a static
   feature declaring `{ version: 1 }`.
 
 ## Open questions
 
-- An `@vscode/test-electron` run of the extension inside VS Code would
-  cover the editor side (decorations, input method, webview); it needs a
-  VS Code download and a display, so it belongs on the test box first.
+- The end-to-end suite downloads VS Code, so it is not part of `pnpm unit`
+  or the website workflow. It could join a workflow that already builds
+  `ag2o`, under `xvfb-run`.
 - The protocol's `shutdown` request: the server answers `params: null`
   with `-32600` and a null id. VS Code omits the params, so the client is
   unaffected; the integration harness does the same.

@@ -28,6 +28,7 @@ export class Infoview implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
   private editor: vscode.TextEditor | undefined;
   private refs: Refs | undefined;
+  private html: string | undefined;
   private paused = false;
   private result: Result | undefined;
   private pins: Pin[] = [];
@@ -55,6 +56,11 @@ export class Infoview implements vscode.Disposable {
       goals.onDidChange(() => this.schedule()),
       session.onDidChangeState(() => this.schedule()),
     );
+  }
+
+  /** The last HTML sent to the webview, for the end-to-end tests. */
+  get rendered(): string | undefined {
+    return this.html;
   }
 
   get visible(): boolean {
@@ -177,6 +183,7 @@ export class Infoview implements vscode.Disposable {
     }
     const rendered = renderInfoview(state);
     this.refs = rendered.refs;
+    this.html = rendered.html;
     this.post({ type: "render", html: rendered.html });
   }
 

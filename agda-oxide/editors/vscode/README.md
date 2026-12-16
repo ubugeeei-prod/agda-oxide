@@ -108,6 +108,19 @@ feature instead of accepting the degraded path:
 AG2O=/path/to/ag2o AG2O_STRICT=1 pnpm --filter agda-oxide integration
 ```
 
+The end-to-end suite, `src/e2e/suite.ts`, runs inside a downloaded VS Code
+(by default the oldest that `engines.vscode` admits; `VSCODE_VERSION`
+picks another) with the packaged extension and a real server. It checks
+activation and the server connection, the server's goals, goal
+navigation, the input method on typed keys, give through
+`workspace/applyEdit` and the recheck, and the infoview's goal at the
+cursor. VS Code and its profile stay under `dist/vscode_test/`. On Linux
+without a display, run it under `xvfb-run -a`:
+
+```sh
+AG2O=/path/to/ag2o xvfb-run -a pnpm --filter agda-oxide e2e
+```
+
 | Module                                                                               | Responsibility                                             |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
 | `extension`                                                                          | Activation and wiring                                      |
