@@ -11,9 +11,9 @@ val filename_problem : string -> string option
     directory. Other names use lowercase letters, digits, [_], and [.], except
     standard names ([README.md], [dune], [dune-project]), Agda interfaces,
     library files whose base name is aligned, Cargo's manifest and lock file in
-    [lib/cranelift], and pnpm's lock and workspace files in [web]. Pinned
-    fixture trees and the owner's design handoff in [web/brand/public/design]
-    are exempt. *)
+    [lib/cranelift], the editor protocol [agda-oxide/lsp/PROTOCOL.md], and
+    pnpm's lock and workspace files in [web]. Pinned fixture trees and the
+    owner's design handoff in [web/brand/public/design] are exempt. *)
 
 val check_dependencies : unit -> unit
 (** Every Dune library, including those of the site's [web], declares only the

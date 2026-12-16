@@ -85,6 +85,7 @@
  (modules lsp)
  (libraries
   agx-json
+  agx-input
   agx-semantics.navigation
   agx-syntax.lex
   agx-text-source
@@ -152,16 +153,23 @@
   agx-test))
 
 (tests
- (names lsp_test lsp_outline_test lsp_edits_test lsp_editor_imports_test)
+ (names
+  lsp_test
+  lsp_outline_test
+  lsp_edits_test
+  lsp_editor_imports_test
+  lsp_interaction_test)
  (modules
   lsp_fixture_test
   lsp_test
   lsp_outline_test
   lsp_edits_test
-  lsp_editor_imports_test)
+  lsp_editor_imports_test
+  lsp_interaction_test)
  (deps .snap/editor_session.snap .snap/failures.snap)
  (libraries
   agx-lsp
+  agx-input
   agx-snap
   agx-json
   agx-json-rpc

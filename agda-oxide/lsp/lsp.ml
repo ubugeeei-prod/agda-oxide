@@ -62,6 +62,17 @@ let supports_proof_actions capabilities =
   versioned && literals
 
 let virtual_document_method = "agx/virtualDocument"
+let abbreviations_method = "ag2o/abbreviations"
+
+(* The [ag2o/] extension of PROTOCOL.md: its version and the features served. *)
+let interaction_capabilities () =
+  Wire.object_
+    [
+      ("version", Json.int 1);
+      ("infoview", Json.bool false);
+      ("abbreviations", Json.bool true);
+      ("commands", Json.array []);
+    ]
 
 let hover_format capabilities =
   let hover = Wire.object_path capabilities [ "textDocument"; "hover" ] in
@@ -127,6 +138,7 @@ let server_capabilities ~proof_actions =
                    ("scheme", Json.string Navigation.builtin_scheme);
                    ("method", Json.string virtual_document_method);
                  ] );
+             ("ag2o", interaction_capabilities ());
            ] );
      ]
     @ if proof_actions then [ ("codeActionProvider", Json.bool true) ] else [])
@@ -221,6 +233,7 @@ type method_kind =
   | Document_links
   | Document_highlight
   | Virtual_document
+  | Abbreviations
   | Semantic_tokens
   | Semantic_tokens_range
   | Unknown
@@ -248,14 +261,15 @@ let method_kind = function
   | "textDocument/semanticTokens/full" -> Semantic_tokens
   | "textDocument/semanticTokens/range" -> Semantic_tokens_range
   | name when String.equal name virtual_document_method -> Virtual_document
+  | name when String.equal name abbreviations_method -> Abbreviations
   | _ -> Unknown
 
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
-  | Document_links | Document_highlight | Virtual_document | Semantic_tokens
-  | Semantic_tokens_range | Unknown ->
+  | Document_links | Document_highlight | Virtual_document | Abbreviations
+  | Semantic_tokens | Semantic_tokens_range | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -379,6 +393,7 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
           reply tokens)
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
+  | Abbreviations when not notification -> reply (Input.json ())
   | Initialize -> reject (-32600) "server is already initialized"
   | _ ->
       if notification then [] else reject (-32601) "method is not implemented"

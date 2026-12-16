@@ -1,0 +1,10 @@
+(executable
+ (name generate_input_table)
+ (modules generate_input_table))
+
+(test
+ (name generate_input_table_test)
+ (modules generate_input_table_test)
+ (libraries agx-exec agx-test unix)
+ (action
+  (run %{test} %{exe:generate_input_table.exe})))

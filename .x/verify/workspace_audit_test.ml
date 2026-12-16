@@ -13,6 +13,7 @@ let () =
           "lib/diag/dune";
           "lib/agda/prelude/prelude.agda-lib";
           "lib/cranelift/Cargo.toml";
+          "agda-oxide/lsp/PROTOCOL.md";
           ".x/fixtures/git/agda/test/Succeed/Issue760.agda";
           "web/pnpm-lock.yaml";
           "web/pnpm-workspace.yaml";
@@ -33,7 +34,10 @@ let () =
       assert_eq ~expected:(Some "unaligned filename: web/docs/pnpm-lock.yaml")
         (problem "web/docs/pnpm-lock.yaml");
       assert_eq ~expected:(Some "unaligned filename: web/brand/public/Logo.svg")
-        (problem "web/brand/public/Logo.svg"));
+        (problem "web/brand/public/Logo.svg");
+      assert_eq
+        ~expected:(Some "unaligned filename: agda-oxide/fmt/PROTOCOL.md")
+        (problem "agda-oxide/fmt/PROTOCOL.md"));
   it "should count a final partial line and count CRLF only once" (fun () ->
       List.iter
         (fun (text, n) ->

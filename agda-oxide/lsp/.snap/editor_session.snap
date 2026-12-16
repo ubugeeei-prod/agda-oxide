@@ -46,6 +46,12 @@
         "virtualDocuments": {
           "scheme": "agx-builtin",
           "method": "agx/virtualDocument"
+        },
+        "ag2o": {
+          "version": 1,
+          "infoview": false,
+          "abbreviations": true,
+          "commands": []
         }
       },
       "codeActionProvider": true

@@ -1,0 +1,21 @@
+(library
+ (name input)
+ (public_name agx-input)
+ (modules input input_table)
+ (private_modules input_table)
+ (libraries agx-json)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name input_test)
+ (modules input_test)
+ (libraries agx-input agx-json agx-test))
+
+(install
+ (section lib)
+ (files input.agda input_table.agda))
+
+(install
+ (section share)
+ (files agda_license.txt ../../LICENSE))
