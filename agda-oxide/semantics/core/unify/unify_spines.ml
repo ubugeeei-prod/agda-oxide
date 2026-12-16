@@ -260,12 +260,13 @@ let lambda_slot (left : Term.closure) =
   let bucket = Hashtbl.hash_param 16 48 left land (lambda_buckets - 1) in
   bucket * lambda_ways
 
-(* A deeper caller must have room for the whole earlier traversal,
-   including reused children, plus the bounded capture probes. Pass
-   its translated peak on to any enclosing inspection. *)
+(* The binder level fixes the interpretation of the captures. A deeper
+   read in unique or lossy inference needs room for the previous walk,
+   including reused children, plus the bounded capture probes. Keep
+   marked inference on the original same-or-shallower rule. *)
 let room_for_read st p =
   st.Term.depth <= p.depth_at
-  || st.call_inference = Term.Lossy
+  || (st.call_inference = Term.Unique || st.call_inference = Term.Lossy)
      && p.stack_bound <= st.max_depth - st.depth - 256
 
 let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =

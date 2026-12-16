@@ -466,6 +466,36 @@ let register it =
       assert_eq ~expected:true (seen 1);
       Term.enter st;
       assert_eq ~expected:false (seen 1));
+  it "should reuse a unique read under another elimination with enough room"
+    (fun () ->
+      let wrap arg =
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ])
+      in
+      let st = Term.create ~max_steps:170_000 () in
+      assert_eq ~expected:true (inspect_lambdas st ~wrap copies);
+      equal_int ~expected:0 (Term.depth st);
+      assert_eq ~expected:false (inspect_lambdas (Term.create ()) ~wrap changed));
+  it "should reserve the translated peak and preserve marked inference"
+    (fun () ->
+      let read limit mode =
+        let st = Term.create ~max_depth:limit () in
+        st.call_inference <- mode;
+        let binder = Term.explicit "x" in
+        let c = { Term.body = Term.Var 0; env = [] } in
+        let table =
+          Array.make (Unify.lambda_buckets * Unify.lambda_ways) Null
+        in
+        let seen () = Unify.seen_lambda st table 1 binder c binder c in
+        Unify.save_lambda st table 1 binder c binder c 1000;
+        assert_eq ~expected:true (seen ());
+        Term.enter st;
+        let hit = seen () in
+        (hit, st.scope.depth_bound)
+      in
+      assert_eq ~expected:(true, 256) (read 512 Term.Unique);
+      assert_eq ~expected:(false, 255) (read 511 Term.Unique);
+      assert_eq ~expected:(false, 255)
+        (read 512 (Term.Marked Term.Inference_ids.empty)));
   it "should reuse a lossy lambda under another elimination with enough room"
     (fun () ->
       let wrap arg =

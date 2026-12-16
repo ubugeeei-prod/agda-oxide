@@ -48,6 +48,21 @@ module TransportScope where
   merge-fresh previous {xs = xs} live refl =
     ≤-trans (fresh live) (second previous (bound xs))
 
+-- An independent record-line scope measures its own peak. The caller
+-- may still need to account for earlier frames when the scope exits,
+-- including on failure. Each bound must cover its own visited depths.
+module ScopeDepth where
+  open TransportScope using (larger; first; second)
+
+  data Visited (depth outer inner : ℕ) : Set where
+    before : depth ≤ outer → Visited depth outer inner
+    during : depth ≤ inner → Visited depth outer inner
+
+  restore : ∀ {depth outer inner} → Visited depth outer inner →
+            depth ≤ larger outer inner
+  restore {outer = x} {inner = y} (before p) = ≤-trans p (first x y)
+  restore {outer = x} {inner = y} (during p) = ≤-trans p (second x y)
+
 -- A retained call applies a closed definition to its arguments. Each
 -- argument contributes its own bound. If every free level of the image
 -- is read through some argument, the argument bounds bound the image,

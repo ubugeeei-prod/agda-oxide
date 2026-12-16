@@ -8,6 +8,40 @@ let text_primitive, strict_call, exhausts_steps =
   Eval_fixture_test.(text_primitive, strict_call, exhausts_steps)
 
 let register_depth it =
+  it "should measure independent reads from the current depth block" (fun () ->
+      let st = Term.create ~max_depth:1024 () in
+      for _ = 1 to 257 do
+        Term.enter st
+      done;
+      st.scope.depth_bound <- 900;
+      Eval.with_record_lines st (fun () ->
+          equal_int ~expected:511 st.scope.depth_bound;
+          st.scope.depth_bound <- 760;
+          Eval.with_record_lines st (fun () ->
+              equal_int ~expected:760 st.scope.depth_bound));
+      equal_int ~expected:900 st.scope.depth_bound;
+      Term.restore_depth st 0;
+      Eval.with_record_lines st (fun () ->
+          equal_int ~expected:255 st.scope.depth_bound;
+          st.scope.depth_bound <- 920);
+      equal_int ~expected:920 st.scope.depth_bound);
+  it "should propagate the depth peak even when a read is interrupted"
+    (fun () ->
+      let st = Term.create ~max_depth:300 () in
+      raises ~expected:"depth budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () ->
+          Eval.with_record_lines st (fun () ->
+              for _ = 1 to 301 do
+                Term.enter st
+              done));
+      equal_int ~expected:511 st.scope.depth_bound;
+      equal_int ~expected:(-1) st.scope.opening_at;
+      Term.restore_depth st 0;
+      Eval.with_record_lines st (fun () ->
+          equal_int ~expected:255 st.scope.depth_bound);
+      equal_int ~expected:511 st.scope.depth_bound);
   it "should ensure that evaluation is bounded" (fun () ->
       let st = Term.create ~max_steps:3 () in
       let _, zero, suc, plus = naturals st in

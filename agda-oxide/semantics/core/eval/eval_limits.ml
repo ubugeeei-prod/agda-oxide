@@ -56,6 +56,11 @@ let with_record_lines st (check @ local) =
     cache.Term.opening_at < 0 && st.operand_capture = None
     && not (Operands.rewriting_active st)
   then (
+    (* A translated read peak from an earlier comparison can be near the
+       depth limit. No entry survives into this scope. Start at the top
+       of the current block, then propagate the peak on both exits. *)
+    let outer = cache.depth_bound in
+    cache.depth_bound <- st.depth lor 255;
     let previous = cache.call_reads in
     cache.call_reads <- [||];
     cache.opening_at <- st.solved;
@@ -63,6 +68,7 @@ let with_record_lines st (check @ local) =
     (* Only large comparisons justify inspecting captured graphs. *)
     cache.capture_after <- st.fuel - 4096;
     let clear () =
+      cache.depth_bound <- max outer cache.depth_bound;
       cache.call_reads <- previous;
       cache.opening_at <- -1;
       cache.bounds_at <- -1;
