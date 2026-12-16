@@ -155,6 +155,7 @@
   builtin_bindings)
  (libraries
   agx-semantics.library
+  agx-text-scan
   agx-text-source
   agx-semantics.warnings
   agx-semantics.options

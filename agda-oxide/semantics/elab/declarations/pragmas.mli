@@ -8,6 +8,9 @@ val pragma_words : string -> string list
 val possible_usage_warning : Session.state -> Interface.usage -> bool
 (** Conservative test of whether an imported warning could fire here. *)
 
+val finish_usage_warnings : Session.state -> unit
+(** Check for local aliases before publishing an interface. *)
+
 include module type of Builtin_signatures
 include module type of Intrinsic_bindings
 include module type of Builtin_datatypes

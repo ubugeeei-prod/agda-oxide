@@ -135,6 +135,9 @@ val warn_on_import : 'scope view -> string -> unit
 val note_usage_warning : 'scope view -> string option -> unit
 (** Record a plain spelling or [None] if absence is inconclusive. *)
 
+val has_local_spellings : 'scope view -> bool
+(** Whether the current file has ordinary names to check for aliases. *)
+
 val warn_on_usage : 'scope view -> int -> string -> unit
 (** Attach a local warning to the given identity. *)
 

@@ -303,6 +303,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
   List.iter
     (fun (token, id) -> Session.warn_named_use e token id)
     (List.rev e.deferred_usages);
+  Pragmas.finish_usage_warnings e;
   let mode = Options.warning_mode e.options in
   Hashtbl.replace e.session.module_sections e.qualifier e.sections;
   let exports = Scope.identify (Imports.retag 0 e.exports) e.qualifier in

@@ -143,15 +143,14 @@ let pragma_name e token kind tokens =
 let mentions (e : Session.state) name =
   let source = Lex.source e.tokens in
   let bytes = Source.bytes source in
-  let length = String.length name in
-  Term.charge e.core (String.length bytes);
+  let length = String.length name and limit = String.length bytes in
+  Term.charge e.core limit;
   let rec search start =
-    match String.index_from_opt bytes start name.[0] with
-    | None -> false
-    | Some i ->
-        Source.equal_slice source ~start:i (Source.of_string name)
+    let i = Scan.swar bytes name.[0] ~start ~length:(limit - start) in
+    i < limit
+    && (Source.equal_slice source ~start:i (Source.of_string name)
           ~other_start:0 ~length
-        || search (i + 1)
+       || search (i + 1))
   in
   search 0
 
@@ -159,6 +158,15 @@ let possible_usage_warning e = function
   | Interface.No_usage -> false
   | Undecided -> true
   | Ordinary names -> List.exists (mentions e) names
+
+(* All local warning pragmas share the same source. Inspect it just
+   once, including notation and renamings following the final pragma. *)
+let finish_usage_warnings (e : Session.state) =
+  let view = e.session.view in
+  if
+    Interface.has_local_spellings view
+    && (mentions e "syntax" || mentions e "renaming")
+  then Interface.note_usage_warning view None
 
 let warning_spelling (e : Session.state) name
     (entry : Session.entity Scope.entry) =
@@ -174,8 +182,7 @@ let warning_spelling (e : Session.state) name
       let global = Term.global e.core id in
       match global.definition with
       | (Term.Axiom | Term.Function _)
-        when String.equal global.name (Session.qualified e name)
-             && not (mentions e "syntax" || mentions e "renaming") ->
+        when String.equal global.name (Session.qualified e name) ->
           Some name
       | _ -> None)
   | _ -> None

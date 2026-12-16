@@ -300,6 +300,11 @@ let[@zero_alloc strict] rewrite_rules view = view.rewrite_rules
 let spend view steps = view.nested <- view.nested + steps
 let warn_on_import view message = view.import_warning <- Some message
 
+let has_local_spellings view =
+  match view.usage with
+  | Ordinary _ -> Option.is_some view.local_usage
+  | No_usage | Undecided -> false
+
 let warn_on_usage view id message =
   let table =
     match view.local_usage with
