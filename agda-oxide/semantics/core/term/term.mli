@@ -231,6 +231,9 @@ type t = {
   mutable signature_mark : int;
   mutable operand_capture : operand_capture option;
   mutable fuel : int;
+  mutable max_steps : int;
+      (** The steps each module's own check may take. [fuel] counts what remains
+          of them for the module being checked. *)
   mutable depth : int;
   max_depth : int;
   mutable origin : int;

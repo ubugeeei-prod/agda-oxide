@@ -175,8 +175,8 @@ let touch cache entry =
 
 (* Check the root and keep the checkpoint after its last leading import,
    when every import of the prefix completed and was observed in order. *)
-let record_prefix ?library cache ~session ~max_steps ?navigate ~path ~load ~key
-    names syntax =
+let record_prefix ?library cache ~session ?navigate ~path ~load ~key names
+    syntax =
   let limits = cache.limits in
   let inputs = ref [] and loads = ref 0 and bytes = ref 0 in
   let recording = ref true in
@@ -213,7 +213,7 @@ let record_prefix ?library cache ~session ~max_steps ?navigate ~path ~load ~key
     if !recording then
       match (!expected, !recorder) with
       | [ last ], Some recorder when String.equal observed last ->
-          (match ImportSnapshot.capture_forked checked ~max_steps with
+          (match ImportSnapshot.capture_forked checked with
           | Some checkpoint ->
               let entry =
                 {
@@ -258,7 +258,7 @@ let from_syntax_editor ?library cache ~max_steps ?navigate ~path ~load
       | names -> (
           let key = editor_key ?library syntax prefix in
           let record load =
-            record_prefix ?library cache ~session ~max_steps ?navigate ~path
+            record_prefix ?library cache ~session ?navigate ~path
               ~load:(Request.with_embedded load)
               ~key names syntax
           in
@@ -267,7 +267,7 @@ let from_syntax_editor ?library cache ~max_steps ?navigate ~path ~load
           | Some entry -> (
               let root = Elab.root_name ~path syntax in
               if
-                entry.entry_steps > max_steps
+                (not (ImportSnapshot.serial_fits entry.checkpoint ~max_steps))
                 || List.exists
                      (fun (input : Imports.import_input) -> input.name = root)
                      entry.inputs
@@ -301,26 +301,10 @@ let from_syntax_editor ?library cache ~max_steps ?navigate ~path ~load
                       touch cache entry;
                       tally cache (fun total ->
                           { total with hits = total.hits + 1 });
-                      (* The recorded steps include the root's own work up
-                         to its last import, which the restored check does
-                         again. Its fuel there becomes the recorded
-                         remainder, as in a check of every import. *)
-                      let core = Elab.core restored in
-                      core.fuel <- max_steps;
-                      let expected = ref names in
-                      let observe observed _ =
-                        match !expected with
-                        | [ last ] when String.equal observed last ->
-                            expected := [];
-                            core.fuel <- max_steps - entry.entry_steps
-                        | next :: rest when String.equal observed next ->
-                            expected := rest
-                        | _ -> expected := []
-                      in
                       match
                         Request.check_syntax ?library
                           ~session:(fun () -> restored)
-                          ~load:probe ~observe ?navigate
+                          ~load:probe ?navigate
                           ~recorder:(fun () -> Resolutions.restore entry.sites)
                           ~path syntax
                       with

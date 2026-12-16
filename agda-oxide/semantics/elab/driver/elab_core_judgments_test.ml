@@ -174,15 +174,10 @@ greater = refl
       let meta = Term.fresh_meta core in
       Term.charge core spent;
       require
-        (Elab.Import_snapshot.capture_serial initial ~max_steps
-           ~allow_large:false
-        = None)
+        (Elab.Import_snapshot.capture_serial initial ~allow_large:false = None)
         "a compact checkpoint refuses the large import";
       let snapshot =
-        match
-          Elab.Import_snapshot.capture_serial initial ~max_steps
-            ~allow_large:true
-        with
+        match Elab.Import_snapshot.capture_serial initial ~allow_large:true with
         | Some snapshot -> snapshot
         | None -> failf "the large checkpoint was refused"
       in
@@ -190,7 +185,7 @@ greater = refl
       require
         (Elab.Import_snapshot.restore_serial snapshot ~max_steps:(spent - 1)
         = None)
-        "a restoration must pay for the checked import";
+        "a restoration needs a budget for each saved module";
       let restore () =
         match Elab.Import_snapshot.restore_serial snapshot ~max_steps with
         | Some session -> Elab.core session
@@ -206,7 +201,9 @@ greater = refl
       (function_at first).tree <- None;
       (Term.global core id).definition <- Axiom;
       let second = restore () in
-      require (Term.remaining_steps second = 2) "charge the saved work once";
+      require
+        (Term.remaining_steps second = max_steps)
+        "the restored root starts with its own budget";
       require (not (Term.meta_frozen second meta)) "isolate meta writes";
       match (function_at second).tree with
       | Some restored -> require (restored == tree) "share the immutable tree"

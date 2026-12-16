@@ -327,12 +327,16 @@ let resource_diagnostic message =
 
 let exhausted message = Error (resource_diagnostic message)
 
+let resource_message = function
+  | Term.Literal -> "literal is outside the supported range"
+  | Term.Steps | Term.Depth | Term.Globals | Term.Metas ->
+      "checking resource budget exhausted"
+
 let guard action =
   try action () with
-  | Term.Resource_exhausted Term.Literal ->
-      exhausted "literal is outside the supported range"
-  | Lex.Resource_exhausted _ | Parse.Resource_exhausted
-  | Term.Resource_exhausted _ | Stack_overflow | Out_of_memory ->
+  | Term.Resource_exhausted resource -> exhausted (resource_message resource)
+  | Lex.Resource_exhausted _ | Parse.Resource_exhausted | Stack_overflow
+  | Out_of_memory ->
       exhausted "checking resource budget exhausted"
 
 let scan ?(path = "<source>") ?max_bytes source =
@@ -460,8 +464,8 @@ let navigated navigate session recorder outcome =
   | ( Some navigate,
       Some recorder,
       Error
-        ( Elab.Error _ | Elab.Import_failed _ | Term.Internal _
-        | Term.Resource_exhausted _ | Lex.Resource_exhausted _
+        ( Elab.Error _ | Elab.Import_failed _ | Elab.Import_exhausted _
+        | Term.Internal _ | Term.Resource_exhausted _ | Lex.Resource_exhausted _
         | Parse.Resource_exhausted ) ) ->
       navigate (recorded session recorder)
   | Some navigate, _, _ -> navigate (no_navigation ())
@@ -526,6 +530,18 @@ let check_syntax ?library ~session ~load ?solve ?observe ?navigate ?recorder
                   length = 0;
                   line = 1;
                   column = 1;
+                }
+          | Elab.Import_exhausted (resource, diagnostic) ->
+              Error
+                {
+                  kind = Resource;
+                  source = Some diagnostic.source;
+                  file = Some diagnostic.path;
+                  start = diagnostic.start;
+                  length = diagnostic.length;
+                  line = diagnostic.line;
+                  column = diagnostic.column;
+                  message = resource_message resource;
                 }
           | Elab.Error diagnostic ->
               Error

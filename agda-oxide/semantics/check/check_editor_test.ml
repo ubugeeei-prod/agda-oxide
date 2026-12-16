@@ -110,14 +110,20 @@ let suite_1 () =
       let hits = (statistics cache).hits in
       ignore (compare cache (root ~options:"" use));
       equal_int ~expected:(hits + 1) (statistics cache).hits;
-      (* A budget below the recorded steps and a root that its imports
-         reach are checked from scratch. *)
+      (* Each module has a budget of its own. Every import fits in eight
+         steps, so the prefix is restored and the root runs out alone. *)
       require
         (Result.is_error (compare ~max_steps:8 cache (root use)))
-        "a restored prefix escaped the step budget";
+        "a restored prefix escaped the root's step budget";
+      equal_int ~expected:(hits + 2) (statistics cache).hits;
+      (* A budget below an import's recorded steps and a root that its
+         imports reach are checked from scratch. *)
+      require
+        (Result.is_error (compare ~max_steps:0 cache (root use)))
+        "a restored prefix escaped an import's step budget";
       ignore
         (compare ~name:"C" cache (root ~name:"C" ~imports:[ "A"; "B" ] use));
-      equal_int ~expected:(hits + 1) (statistics cache).hits;
+      equal_int ~expected:(hits + 2) (statistics cache).hits;
       equal_int ~expected:2 (statistics cache).invalidations);
   it "should keep no prefix whose imports fail or run out of steps" (fun () ->
       reset ();
@@ -128,7 +134,7 @@ let suite_1 () =
         "a failing import was accepted";
       define "B" "module B where\npostulate P : Set\n";
       require
-        (Result.is_error (compare ~max_steps:8 cache (root use)))
+        (Result.is_error (compare ~max_steps:0 cache (root use)))
         "an exhausted import was accepted";
       equal_int ~expected:0 (statistics cache).captures;
       equal_int ~expected:0 (statistics cache).prefixes;

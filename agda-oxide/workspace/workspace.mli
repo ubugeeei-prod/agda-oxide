@@ -13,9 +13,9 @@ val create :
   t
 (** Single-owner session. Defaults: 128 open documents, 4096 lifetime URI
     identities, 16 MiB per source, 64 MiB current source bytes, and 1M checking
-    steps per check/proof query. Query caches have additional bounded overhead.
-    Checked imports kept between edits use [import_limits], by default
-    [Check.default_editor_limits]. *)
+    steps for each module's own check in a check or proof query. Query caches
+    have additional bounded overhead. Checked imports kept between edits use
+    [import_limits], by default [Check.default_editor_limits]. *)
 
 val default_max_steps : int
 (** The checking step budget of a workspace created without [~max_steps]:
@@ -23,7 +23,8 @@ val default_max_steps : int
     the playground examples passes the same budget. *)
 
 val max_steps : t -> int
-(** The checking step budget of each check or proof query. *)
+(** The checking step budget of each module's own check, the document and each
+    of its imports alike, in a check or proof query. *)
 
 val imports : t -> Check.editor_imports
 (** The checked imports that every document check of this workspace reuses

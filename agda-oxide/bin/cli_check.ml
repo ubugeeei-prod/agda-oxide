@@ -1,4 +1,4 @@
-(* Load a source and its imports under one budget. Keep worker failures as
+(* Load a source and its imports under one source allowance. Keep worker failures as
    values until the calling domain can publish them in input order. *)
 
 module Io = Cli_io
@@ -13,9 +13,11 @@ let one_line text =
       let byte = text.[index] in
       if Char.code byte < 32 || byte = '\x7f' then '?' else byte)
 
-(* Work that remains for one request, or for one file when files are checked
-   on several domains. *)
-type budget = { mutable steps : int; mutable bytes : int }
+(* [steps] is the budget of each module's own check, the root and every
+   import alike, so no file or import spends another's steps. [bytes] is
+   what remains of the source allowance for one request, or for one file
+   when files are checked on several domains. *)
+type budget = { steps : int; mutable bytes : int }
 
 (* The exit statuses of a failed request. 70 is EX_SOFTWARE. *)
 let rejected_status = 1
@@ -444,8 +446,7 @@ let check_source ?observe ?eval_mode ?cache ?(safe = false) ?rewriting ~files
             syntax)
 
 (* Keep JSON diagnostics free of unstructured reflection output. *)
-let check_summary ~mode ~color budget display result =
-  budget.steps <- Check.remaining_steps result;
+let check_summary ~mode ~color display result =
   let trace =
     match mode with
     | Diag.Json -> ""
@@ -471,7 +472,7 @@ let check_file ~mode ~color ~cache ~(reader : Io.reader) ~use_libraries
         check_source ~cache:(Concurrent cache) ~files ~max_bytes ~includes
           budget ~path ~display source
       in
-      check_summary ~mode ~color budget display result)
+      check_summary ~mode ~color display result)
 
 let byte_budget = 64 * 1024 * 1024
 
@@ -602,6 +603,6 @@ let run ~reader ~reads ~use_libraries ~mode ~color ~jobs ~max_bytes ~max_steps
             check_source ~eval_mode ?cache ~safe ~rewriting ~files:reads
               ~max_bytes ~includes budget ~path ~display source
           in
-          write_checked (check_summary ~mode ~color budget display checked))
+          write_checked (check_summary ~mode ~color display checked))
         files
       |> finish ~mode ~color

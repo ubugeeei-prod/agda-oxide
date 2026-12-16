@@ -46,3 +46,15 @@ let definitions ?options ?modules ?bare body =
   | Ok count -> count
   | Error (diagnostic : Check.diagnostic) ->
       Test.failf "rejected: %s\n%s" diagnostic.message body
+
+(* Checking succeeds under every budget above the least one. *)
+let least_steps ?(limit = 100_000_000) check =
+  let rec search exhausted sufficient =
+    if sufficient - exhausted <= 1 then sufficient
+    else
+      let steps = exhausted + ((sufficient - exhausted) / 2) in
+      match check steps with
+      | Error { Check.kind = Check.Resource; _ } -> search steps sufficient
+      | Ok _ | Error _ -> search exhausted steps
+  in
+  search (-1) limit

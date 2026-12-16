@@ -138,8 +138,8 @@ let reuse_import ?library ~session ~max_steps ~path ~load ~speculate ~fits
         | Error _ -> retry ())
     | None -> retry ()
 
-let record_import ?library ~session ~max_steps ~path ~load ~name ~demand
-    ~capture ~publish syntax =
+let record_import ?library ~session ~path ~load ~name ~demand ~capture ~publish
+    syntax =
   let inputs = ref [] and count = ref 0 and bytes = ref 0 in
   let recording = ref true in
   let load name =
@@ -166,7 +166,7 @@ let record_import ?library ~session ~max_steps ~path ~load ~name ~demand
           Finished
             (Option.map
                (fun snapshot -> { inputs = List.rev !inputs; snapshot })
-               (capture checked ~max_steps))
+               (capture checked))
         else Unrequested
       in
       inputs := [];
@@ -192,7 +192,7 @@ let check_cached ?library cache ~max_steps ~path ~load ~speculate syntax =
             Fun.protect
               ~finally:(fun () -> abandon flight)
               (fun () ->
-                record_import ?library ~session ~max_steps ~path ~load ~name
+                record_import ?library ~session ~path ~load ~name
                   ~demand:(fun () -> Atomic.get flight.demand)
                   ~capture:ImportSnapshot.capture ~publish:(publish flight)
                   syntax)
@@ -266,7 +266,7 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
                       :: List.remove_assoc name cache.entries
                 | Pending | Unrequested -> ()
               in
-              record_import ?library ~session ~max_steps ~path ~load ~name
+              record_import ?library ~session ~path ~load ~name
                 ~demand:(fun () -> true)
                 ~capture:
                   (ImportSnapshot.capture_serial

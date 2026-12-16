@@ -22,7 +22,10 @@ the type checker, including [Boolean type families](agda-oxide/semantics/core/RE
 
 <a name="pinned-package-coverage"></a>
 
-Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
+Each module must pass `ag2o check` with its imports. The step budget
+applies to each module's own check, the root and every import alike
+([decision 2284](.x/decisions/2284_per_module_step_budget.md)).
+≥ marks a lower bound.
 [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
 
 | Package | Checked | Coverage |

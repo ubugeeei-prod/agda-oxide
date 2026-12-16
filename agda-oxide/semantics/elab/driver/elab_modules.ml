@@ -1,17 +1,23 @@
 include Elab_session
 
-let source_error path tokens token message =
+let source_diagnostic path tokens token message =
   let position = Lex.token tokens token in
-  Error
-    {
-      path;
-      source = Lex.source tokens;
-      start = position.#start;
-      length = position.#length;
-      line = position.#line;
-      column = position.#column;
-      message;
-    }
+  {
+    path;
+    source = Lex.source tokens;
+    start = position.#start;
+    length = position.#length;
+    line = position.#line;
+    column = position.#column;
+    message;
+  }
+
+let source_error path tokens token message =
+  Error (source_diagnostic path tokens token message)
+
+let exhausted_import path tokens origin resource =
+  let token = if origin >= 0 && origin < Lex.count tokens then origin else 0 in
+  Import_exhausted (resource, source_diagnostic path tokens token "")
 
 let written_module_name file =
   match Parse.header file with
@@ -315,7 +321,9 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
            Warnings.enabled mode report.warning) )
 
 (* A module is checked with a view of its own, which starts with nothing and
-   receives what its imports bring. *)
+   receives what its imports bring. It also gets a step budget of its own:
+   what its imports spend is not charged to it, and what it spends is not
+   charged to its importer. *)
 and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
     ~name tokens file =
   let outer = session.Session.view in
@@ -324,6 +332,7 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
   Interface.imported_globals view ~first:0 ~limit:first;
   let core = session.core in
   let before = Term.remaining_steps core in
+  core.fuel <- core.max_steps;
   let pending = Term.postponed core in
   let origin = Term.origin core in
   (* The imported module shares the core but reduces sorts in its own mode. *)
@@ -340,8 +349,13 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
     Fun.protect
       (fun () ->
         let checked =
-          check_source session ~load ~solve ~observe ~navigation ~root ~library
-            ~path ~name tokens file
+          try
+            check_source session ~load ~solve ~observe ~navigation ~root
+              ~library ~path ~name tokens file
+          with Term.Resource_exhausted resource when not root ->
+            (* Name the import that ran out, at the last position its check
+               recorded, rather than the importer. *)
+            raise (exhausted_import path tokens (Term.origin core) resource)
         in
         (match Term.postponed core with
         | [] -> ()
@@ -362,10 +376,12 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
         core.max_inversion_depth <- max_inversion_depth;
         Term.set_origin core origin)
   in
-  let steps = before - Term.remaining_steps core in
-  if not root then
-    Interface.imported_globals outer ~first ~limit:(Term.global_count core);
-  Interface.spend outer steps;
+  let steps = core.max_steps - Term.remaining_steps core in
+  (* The importer continues with what it had left. An exhausted import does
+     not return here, so its importer fails too. *)
+  if not root then (
+    core.fuel <- before;
+    Interface.imported_globals outer ~first ~limit:(Term.global_count core));
   let id = session.interfaces in
   session.interfaces <- id + 1;
   Interface.finish ~loaded:session.loaded view ~id ~path

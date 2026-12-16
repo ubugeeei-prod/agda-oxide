@@ -27,11 +27,11 @@ at x y p i = p i
         let run max_steps =
           Check.run ~eval_mode ~max_steps ~path:"Branches.agda" source
         in
-        (match run 1500 with
+        (match run 700 with
         | Ok checked -> Test.assert_eq ~expected:5 (Check.declarations checked)
         | Error diagnostic -> Test.failf "%s" diagnostic.message);
         Test.assert_eq ~expected:Check.Resource
-          (Result.get_error (run 1000)).kind
+          (Result.get_error (run 400)).kind
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

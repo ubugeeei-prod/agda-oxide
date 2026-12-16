@@ -78,8 +78,7 @@ eq = refl
           )
       in
       let check max_steps = Check.run ~max_steps source in
-      let checked = Result.get_ok (check 10_000) in
-      let steps = 10_000 - Check.remaining_steps checked in
+      let steps = Source_cases.least_steps ~limit:10_000 check in
       ignore (Result.get_ok (check steps));
       Test.assert_eq ~expected:Check.Resource
         (Result.get_error (check (steps - 1))).kind);
@@ -234,7 +233,7 @@ module Applied (ℓ : Level) where
         Source.of_string (source 12 ^ local "p" "leaf" ^ wrapper ^ builder)
       in
       let check max_steps = Check.run ~max_steps input in
-      let steps = 3000 - Check.remaining_steps (Result.get_ok (check 3000)) in
+      let steps = Source_cases.least_steps ~limit:3000 check in
       ignore (Result.get_ok (check steps));
       Test.assert_eq ~expected:Check.Resource
         (Result.get_error (check (steps - 1))).kind;

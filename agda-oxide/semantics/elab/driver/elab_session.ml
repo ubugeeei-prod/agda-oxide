@@ -29,6 +29,10 @@ type loader = Session.loader
 
 exception Import_failed of import_error
 
+(* An imported module exhausted the budget of its own check. The diagnostic
+   locates the last position that check recorded; its message is empty. *)
+exception Import_exhausted of Term.resource * diagnostic
+
 type goal = Session.goal
 type session = Session.session
 
@@ -210,36 +214,41 @@ let withheld_definition (session : session) id =
   | definition, _ -> definition
 
 module Import_snapshot : sig @@ portable
+  (** The checker state after a root's leading imports. Each module, the root
+      included, has a step budget of its own, so a restoration charges nothing
+      for the saved modules. It is refused when a budget is smaller than one of
+      their recorded costs, where checking them again would run out. *)
+
   type t : immutable_data
   type serial
 
-  val capture : session -> max_steps:int -> t option
+  val capture : session -> t option
   val fits : t -> max_steps:int -> bool
   val restore : t -> max_steps:int -> session option
-
-  val capture_serial :
-    session -> max_steps:int -> allow_large:bool -> serial option
-
+  val capture_serial : session -> allow_large:bool -> serial option
   val is_large : serial -> bool
   val serial_fits : serial -> max_steps:int -> bool
   val restore_serial : serial -> max_steps:int -> session option
 
-  val capture_forked : session -> max_steps:int -> serial option
+  val capture_forked : session -> serial option
   (** A structural checkpoint of any size, for a cache that bounds what it
       retains itself. Refused where [capture_serial] refuses, except that a
       cheap import is kept too. *)
 
   val serial_steps : serial -> int
-  (** The kernel steps that a restoration charges. *)
+  (** The kernel steps that checking the saved modules took in all, including
+      the root's own work before the checkpoint. *)
 
   val serial_entries : serial -> int
   (** Kernel globals and metavariables that the checkpoint holds. *)
 end = struct
-  type t = { image : string; steps : int }
+  (* [work] sums the recorded costs; [largest] is the costliest module. *)
+  type cost = { work : int; largest : int }
+  type t = { image : string; cost : cost }
 
   type serial =
     | Encoded of t
-    | Forked of { state : session; steps : int; large : bool }
+    | Forked of { state : session; cost : cost; large : bool }
 
   let fork (state : session) ~fuel =
     {
@@ -302,8 +311,22 @@ end = struct
       Session.bound_generalized = [];
     }
 
-  let capture_with ?(min_steps = 1_024) (session : session) ~max_steps capture =
-    let steps = max_steps - Term.remaining_steps session.Session.core in
+  let capture_with ?(min_steps = 1_024) (session : session) capture =
+    let core = session.Session.core in
+    let own = core.Term.max_steps - Term.remaining_steps core in
+    let cost =
+      Hashtbl.fold
+        (fun _ state cost ->
+          match state with
+          | Session.Checked interface ->
+              {
+                work = cost.work + interface.Interface.cost;
+                largest = max cost.largest interface.cost;
+              }
+          | Session.Checking -> cost)
+        session.modules
+        { work = own; largest = own }
+    in
     if
       session.core.depth <> 0
       || session.core.postponed <> []
@@ -311,7 +334,7 @@ end = struct
       || session.core.preserved_meta_scopes <> []
       || session.core.signature_mark <> 0
       || Option.is_some session.core.operand_capture
-      || session.definitions <> 0 || steps < min_steps
+      || session.definitions <> 0 || cost.work < min_steps
     then None
     else
       try
@@ -329,7 +352,7 @@ end = struct
             Session.debug_trace = ([], 0);
           }
         in
-        Some (capture saved steps)
+        Some (capture saved cost)
       with Failure _ | Invalid_argument _ | Out_of_memory | Stack_overflow ->
         None
 
@@ -352,15 +375,15 @@ end = struct
     let length = Marshal.to_buffer buffer 0 limit state [] in
     finish buffer length
 
-  let encoded state steps =
+  let encoded state cost =
     let image =
       encode state
         (2 * 1024 * 1024)
         (fun buffer length -> Bytes.sub_string buffer 0 length)
     in
-    { image; steps }
+    { image; cost }
 
-  let capture session ~max_steps = capture_with session ~max_steps encoded
+  let capture session = capture_with session encoded
 
   let ready_to_share (state : session) =
     Array.for_all
@@ -368,66 +391,71 @@ end = struct
         List.for_all Lazy.is_val variable.Session.variable_telescope)
       state.Session.generalizables
 
-  let capture_serial session ~max_steps ~allow_large =
-    capture_with session ~max_steps (fun state steps ->
+  let large cost entries = cost.work > 65_536 || entries > 4_096
+
+  let capture_serial session ~allow_large =
+    capture_with session (fun state cost ->
         let entries =
           Term.global_count state.Session.core + Term.meta_count state.core
         in
-        let large = steps > 65_536 || entries > 4_096 in
+        let large = large cost entries in
         let fits =
-          (not large) || (allow_large && steps <= 524_288 && entries <= 65_536)
+          (not large)
+          || (allow_large && cost.work <= 524_288 && entries <= 65_536)
         in
         if fits && ready_to_share state then
-          Forked { state = fork state ~fuel:state.core.fuel; steps; large }
-        else Encoded (encoded state steps))
+          Forked { state = fork state ~fuel:state.core.fuel; cost; large }
+        else Encoded (encoded state cost))
 
   let entries (state : session) =
     Term.global_count state.Session.core + Term.meta_count state.core
 
   (* [capture_with] keeps [Failure] and allocation failures from escaping;
      a state that cannot be shared yet is refused rather than encoded. *)
-  let capture_forked session ~max_steps =
+  let capture_forked session =
     Option.join
-      (capture_with ~min_steps:0 session ~max_steps (fun state steps ->
+      (capture_with ~min_steps:0 session (fun state cost ->
            if ready_to_share state then
              Some
                (Forked
                   {
                     state = fork state ~fuel:state.core.fuel;
-                    steps;
-                    large = steps > 65_536 || entries state > 4_096;
+                    cost;
+                    large = large cost (entries state);
                   })
            else None))
 
-  let serial_steps = function
-    | Encoded { steps; _ } | Forked { steps; _ } -> steps
+  let serial_cost = function Encoded { cost; _ } | Forked { cost; _ } -> cost
+  let serial_steps serial = (serial_cost serial).work
 
   let serial_entries = function
     | Encoded _ -> 0
     | Forked { state; _ } -> entries state
 
   let is_large = function Encoded _ -> false | Forked { large; _ } -> large
-  let fits snapshot ~max_steps = snapshot.steps <= max_steps
+  let fits snapshot ~max_steps = snapshot.cost.largest <= max_steps
 
   let serial_fits snapshot ~max_steps =
-    match snapshot with
-    | Encoded image -> fits image ~max_steps
-    | Forked { steps; _ } -> steps <= max_steps
+    (serial_cost snapshot).largest <= max_steps
+
+  (* The root is checked again from its start with a budget of its own. *)
+  let with_budget (session : session) ~max_steps =
+    session.Session.core.max_steps <- max_steps;
+    session.core.fuel <- max_steps;
+    session
 
   let restore snapshot ~max_steps =
     if not (fits snapshot ~max_steps) then None
     else
       match (Marshal.from_string snapshot.image 0 : session) with
-      | session ->
-          session.Session.core.fuel <- max_steps - snapshot.steps;
-          Some session
+      | session -> Some (with_budget session ~max_steps)
       | exception (Failure _ | Invalid_argument _ | Out_of_memory) -> None
 
   let restore_serial snapshot ~max_steps =
     match snapshot with
     | Encoded image -> restore image ~max_steps
-    | Forked { state; steps; _ } when steps <= max_steps -> (
-        try Some (fork state ~fuel:(max_steps - steps))
+    | Forked { state; cost; _ } when cost.largest <= max_steps -> (
+        try Some (with_budget (fork state ~fuel:max_steps) ~max_steps)
         with Out_of_memory -> None)
     | Forked _ -> None
 end

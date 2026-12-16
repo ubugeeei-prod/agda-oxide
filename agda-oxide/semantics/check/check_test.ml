@@ -32,14 +32,19 @@ family n = refl
       let fuel =
         Check.remaining_steps (Result.get_ok (run Term.Reference input))
       in
-      let used = 100_000_000 - fuel in
+      (* The least budget also covers each import's own check. *)
+      let used =
+        Check_budget_test.least_steps (fun max_steps ->
+            run Term.Reference ~max_steps input)
+      in
+      let own = 100_000_000 - fuel in
       List.iter
         (fun mode ->
           let remaining text =
             Check.remaining_steps (Result.get_ok (run mode text))
           in
           equal_int ~expected:fuel (remaining (use "(count 1)" ^ live));
-          equal_int ~expected:0
+          equal_int ~expected:(used - own)
             (Check.remaining_steps
                (Result.get_ok (run mode ~max_steps:used input)));
           Test.assert_eq
@@ -323,4 +328,5 @@ let () =
   Check_cache_test.run ();
   Check_literate_test.run ();
   Check_warnings_test.run ();
-  Check_editor_test.run ()
+  Check_editor_test.run ();
+  Check_budget_test.run ()

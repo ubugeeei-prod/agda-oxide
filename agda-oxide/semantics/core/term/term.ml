@@ -206,6 +206,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       signature_mark = 0;
       operand_capture = None;
       fuel = max_steps;
+      max_steps;
       depth = 0;
       max_depth;
       origin = 0;
@@ -310,6 +311,7 @@ let fork st ~fuel =
     signature_mark = st.signature_mark;
     operand_capture = None;
     fuel;
+    max_steps = st.max_steps;
     depth = st.depth;
     max_depth = st.max_depth;
     origin = st.origin;

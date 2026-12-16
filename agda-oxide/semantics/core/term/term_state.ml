@@ -323,6 +323,7 @@ type t = {
   mutable signature_mark : int;
   mutable operand_capture : operand_capture option;
   mutable fuel : int;
+  mutable max_steps : int;
   mutable depth : int;
   max_depth : int;
   mutable origin : int;

@@ -39,3 +39,8 @@ val definitions :
   ?bare:bool ->
   string ->
   int
+
+val least_steps : ?limit:int -> (int -> ('a, Check.diagnostic) result) -> int
+(** The least step budget, at most [limit] (100M by default), under which
+    [check] reports no [Resource] failure. Every module has a budget of its own,
+    so this is the largest own cost among the source and its imports. *)

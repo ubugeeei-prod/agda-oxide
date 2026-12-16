@@ -196,7 +196,8 @@ let register it =
           [ "check"; "--jobs"; "4"; identity; "-"; identity ]
       in
       containing result.stdout "<stdin> (1 definitions)");
-  it "should charge reused imports against the serial step allowance" (fun () ->
+  it "should give each serial file and each import its own step budget"
+    (fun () ->
       Exec.with_directory (fun directory ->
           let file name source =
             let path = Filename.concat directory (name ^ ".agda") in
@@ -206,36 +207,45 @@ let register it =
           let identity index =
             Printf.sprintf "f%d : (A : Set) → A → A\nf%d A x = x\n" index index
           in
-          (* Keep the import above the minimum work for a checked snapshot. *)
-          ignore (file "Shared" (String.concat "" (List.init 384 identity)));
+          (* Keep the import above the minimum work for a checked snapshot
+             and far above the work of each importer. *)
+          let shared =
+            file "Shared" (String.concat "" (List.init 384 identity))
+          in
           let root name = file name "open import Shared\nU : Set₁\nU = Set\n" in
-          let preceding = List.map root [ "First"; "Second"; "Third" ] in
-          let roots = preceding @ [ root "Fourth" ] in
+          let roots = List.map root [ "First"; "Second"; "Third"; "Fourth" ] in
           let arguments steps inputs =
             let options = [ "--jobs"; "1"; "--diagnostics"; "compact" ] in
             [ "check"; "--max-steps"; string_of_int steps ] @ options @ inputs
           in
-          let sufficient = 32_768 in
-          ignore (run_with_exit 0 (arguments sufficient roots));
-          let cold = [ List.hd roots ] in
-          let rec least_steps exhausted sufficient =
+          let rec least_steps inputs exhausted sufficient =
             if sufficient - exhausted = 1 then sufficient
             else
               let steps = exhausted + ((sufficient - exhausted) / 2) in
-              let result = Exec.run (executable :: arguments steps cold) in
+              let result = Exec.run (executable :: arguments steps inputs) in
               match result.status with
-              | Exec.Exited 0 -> least_steps exhausted steps
-              | Exec.Exited 3 -> least_steps steps sufficient
+              | Exec.Exited 0 -> least_steps inputs exhausted steps
+              | Exec.Exited 3 -> least_steps inputs steps sufficient
               | _ -> fail (result.stdout ^ result.stderr)
           in
-          let per_root = least_steps 0 sufficient in
-          (* The fourth file still pays for its already checked import. *)
-          let limited = run_with_exit 3 (arguments (7 * per_root / 2) roots) in
+          let per_root = least_steps [ List.hd roots ] 0 32_768 in
+          (* Neither the import nor an earlier file spends a later file's
+             steps, whether the import is checked again or reused. *)
+          let checked = run_with_exit 0 (arguments per_root roots) in
           let summary path = "checked " ^ path ^ " (1 definitions)\n" in
           equal_string
-            ~expected:(String.concat "" (List.map summary preceding))
-            limited.stdout;
-          containing limited.stderr "Fourth.agda:1:1: resource:"));
+            ~expected:(String.concat "" (List.map summary roots))
+            checked.stdout;
+          (* An import that exceeds the budget alone fails its importer and is
+             named in the report. *)
+          let limited =
+            run_with_exit 3 (arguments (per_root - 1) [ List.hd roots ])
+          in
+          containing limited.stderr (shared ^ ":");
+          containing limited.stderr "resource: checking resource budget";
+          (* A root that exceeds the budget alone is reported at its start. *)
+          let alone = run_with_exit 3 (arguments (per_root / 2) [ shared ]) in
+          containing alone.stderr (shared ^ ":1:1: resource:")));
   it "should check ordinary and literate modules in one import chain" (fun () ->
       Exec.with_directory (fun directory ->
           let path name = Filename.concat directory name in

@@ -349,7 +349,9 @@ let common_options settings =
     ( "--max-steps",
       Arg.Int
         (nonnegative "max-steps" (fun value -> settings.max_steps <- value)),
-      " Shared typing work budget" );
+      " Kernel steps for each module's own check, the root file and every \
+       import alike; an import's steps are not charged to its importer and \
+       files do not share steps (default 100000000)" );
   ]
 
 let mode_usage = function

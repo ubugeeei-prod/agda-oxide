@@ -2,7 +2,8 @@
 
 module agx where
 
-open import Agda.Builtin.Nat using (zero; suc; _==_) renaming (Nat to ℕ)
+open import Agda.Builtin.Nat
+  using (zero; suc; _==_; _<_; _+_; _*_) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
@@ -233,38 +234,92 @@ main-nothing w as none with parse as [] in eq
 ... | ()
 
 ------------------------------------------------------------------------
--- Serial checks carry the remaining allowance from one file to the next.
-
-record Resources : Set where
-  constructor resources
-  field
-    bytes steps : ℕ
+-- Serial checks carry the remaining source allowance from one file to the
+-- next. Steps are budgeted per module: the root file and every import
+-- each get the whole step budget for their own check, so no file and no
+-- import spends the steps of another.
 
 spend : (available needed : ℕ) → Maybe ℕ
 spend available zero = just available
 spend zero (suc needed) = nothing
 spend (suc available) (suc needed) = spend available needed
 
-charge : (available needed : Resources) → Maybe Resources
-charge (resources bytes steps) (resources used work) with spend bytes used | spend steps work
-... | just remainingBytes | just remainingSteps = just (resources remainingBytes remainingSteps)
+-- Whether every module's own check fits in the budget.
+fits : (limit : ℕ) → List ℕ → Bool
+fits limit [] = true
+fits limit (cost ∷ costs) with cost < suc limit
+... | true = fits limit costs
+... | false = false
+
+-- A file reads [bytes] of source and checks modules of these own costs.
+record Charge : Set where
+  constructor charged
+  field
+    bytes : ℕ
+    modules : List ℕ
+
+charge : (limit available : ℕ) → Charge → Maybe ℕ
+charge limit available (charged bytes modules)
+  with spend available bytes | fits limit modules
+... | just remaining | true = just remaining
 ... | _ | _ = nothing
 
-charge-files : (ℕ → Resources) → Resources → List ℕ → Maybe Resources
-charge-files cost available [] = just available
-charge-files cost available (input ∷ inputs) with charge available (cost input)
+charge-files : (ℕ → Charge) → (limit available : ℕ) → List ℕ → Maybe ℕ
+charge-files cost limit available [] = just available
+charge-files cost limit available (input ∷ inputs)
+  with charge limit available (cost input)
 ... | nothing = nothing
-... | just remaining = charge-files cost remaining inputs
+... | just remaining = charge-files cost limit remaining inputs
 
 -- Replaying exact charges preserves both exhaustion and the remaining allowance.
-same-batch-charge : ∀ fresh cached available inputs →
+same-batch-charge : ∀ fresh cached limit available inputs →
   (∀ input → fresh input ≡ cached input) →
-  charge-files fresh available inputs ≡ charge-files cached available inputs
-same-batch-charge fresh cached available [] same = refl
-same-batch-charge fresh cached available (input ∷ inputs) same
-  rewrite same input with charge available (cached input)
+  charge-files fresh limit available inputs
+    ≡ charge-files cached limit available inputs
+same-batch-charge fresh cached limit available [] same = refl
+same-batch-charge fresh cached limit available (input ∷ inputs) same
+  rewrite same input with charge limit available (cached input)
 ... | nothing = refl
-... | just remaining = same-batch-charge fresh cached remaining inputs same
+... | just remaining = same-batch-charge fresh cached limit remaining inputs same
+
+-- The work of a file that fits is bounded by its module count times the
+-- budget; the module count is bounded by the source bytes read.
+
+infix 4 _≤_
+
+data _≤_ : ℕ → ℕ → Set where
+  z≤n : ∀ {n} → zero ≤ n
+  s≤s : ∀ {m n} → m ≤ n → suc m ≤ suc n
+
+≤-suc : ∀ {m n} → m ≤ n → m ≤ suc n
+≤-suc z≤n = z≤n
+≤-suc (s≤s p) = s≤s (≤-suc p)
+
+≤-left : ∀ b {c d} → c ≤ d → c ≤ b + d
+≤-left zero q = q
+≤-left (suc b) q = ≤-suc (≤-left b q)
+
++-mono : ∀ {a b c d} → a ≤ b → c ≤ d → a + c ≤ b + d
++-mono {b = b} z≤n q = ≤-left b q
++-mono (s≤s p) q = s≤s (+-mono p q)
+
+<-sound : ∀ m n → (m < suc n) ≡ true → m ≤ n
+<-sound zero n p = z≤n
+<-sound (suc m) zero ()
+<-sound (suc m) (suc n) p = s≤s (<-sound m n p)
+
+total count : List ℕ → ℕ
+total [] = zero
+total (cost ∷ costs) = cost + total costs
+count [] = zero
+count (cost ∷ costs) = suc (count costs)
+
+bounded-work : ∀ limit costs → fits limit costs ≡ true →
+  total costs ≤ count costs * limit
+bounded-work limit [] p = z≤n
+bounded-work limit (cost ∷ costs) p with cost < suc limit in within
+... | true = +-mono (<-sound cost limit within) (bounded-work limit costs p)
+bounded-work limit (cost ∷ costs) () | false
 
 -- Arguments are modelled as classified words and each file by its outcome
 -- and resource charge. The executable cases check option parsing and compare

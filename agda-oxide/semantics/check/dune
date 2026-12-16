@@ -29,7 +29,8 @@
   check_fixtures_test
   check_imports_test
   check_literate_test
-  check_warnings_test)
+  check_warnings_test
+  check_budget_test)
  (libraries agx-semantics.check agx-semantics.term agx-word-select agx-test)
  (deps
   ../../../.x/fixtures/owned/abstracted_fields.agda

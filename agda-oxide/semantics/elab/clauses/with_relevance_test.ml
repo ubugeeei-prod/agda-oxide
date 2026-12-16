@@ -44,7 +44,8 @@ ignore _ = zero
           assert_eq ~expected:Check.Typing error.kind;
           assert_eq ~expected:diagnostic error.message;
           let steps =
-            2_000 - Check.remaining_steps (Result.get_ok (check 2_000 ignored))
+            Source_cases.least_steps ~limit:2_000 (fun steps ->
+                check steps ignored)
           in
           ignore (Result.get_ok (check steps ignored));
           assert_eq ~expected:Check.Resource

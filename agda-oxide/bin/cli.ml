@@ -87,7 +87,7 @@ let dump_ir ~path ~display ~max_bytes ~check
          else ClifDump.render ~max_bytes:max_dump_bytes)
 
 (* Proof search steps and solved goals are shared by every file of one
-   request. *)
+   request. Checking steps are budgeted per module, as for [check]. *)
 type search_budget = { mutable search : int; mutable goals : int }
 
 let prove_source ~files ~max_bytes ~includes budget search ~path ~display source
@@ -98,7 +98,6 @@ let prove_source ~files ~max_bytes ~includes budget search ~path ~display source
         Prove.from_syntax ~library ~max_steps:budget.steps ~path ~load
           ~max_search:search.search ~max_goals:search.goals syntax)
   in
-  budget.steps <- Check.remaining_steps result.checked;
   search.search <- result.remaining_search;
   search.goals <- search.goals - List.length result.solutions;
   let tokens = Parse.tokens (Check.syntax result.checked) in
