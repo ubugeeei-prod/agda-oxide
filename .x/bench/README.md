@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferred telescopes](history/2026_12_16_inferred_telescopes/README.md) measures reflection queries and verifies Tactic.Eta.
+
 [Local partial elements](history/2026_12_16_local_partial_elements/README.md) checks local module inference and partial boundaries on 65 Mini files.
 
 [Cubical Mini path reasoning](history/2026_12_16_mini_reasoning/README.md) verifies three more modules and 3,786 additional project files in total.
