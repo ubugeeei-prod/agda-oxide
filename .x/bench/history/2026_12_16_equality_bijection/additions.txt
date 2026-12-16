@@ -1,0 +1,5 @@
+.x/fixtures/git/equality/src/Bijection.agda
+.x/fixtures/git/equality/src/Equivalence/Contractible-preimages.agda
+.x/fixtures/git/equality/src/Equivalence/Half-adjoint.agda
+.x/fixtures/git/equality/src/Extensionality.agda
+.x/fixtures/git/equality/src/Preimage.agda

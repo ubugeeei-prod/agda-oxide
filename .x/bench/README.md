@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Equality bijections](history/2026_12_16_equality_bijection/README.md) adds five modules and 1,394 definitions per mode.
+
 [Explicit unrestricted binder quantities](history/2026_12_16_unrestricted_binder_quantities/README.md) compares 344 H-level definitions at 0.015% more instructions and 64 KiB lower peak RSS.
 
 [Reopened transport lines](history/2026_12_16_reopened_line_variables/README.md) checks reuse on 114 GroupPath definitions and reports elapsed time and memory.
