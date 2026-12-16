@@ -1,0 +1,97 @@
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -418,35 +418,48 @@
+ module Segment = struct
+   type t = {
++    source : Term.term;
++    receiver : int;
+     owner : int;
+     project : int;
++    first : int;
++    second : int;
+     select : int;
++    witness : int;
++    consumer : int;
++    eliminator : int;
++    level : Term.term;
++    family : Term.term;
++    start : Term.term;
++    stop : Term.term;
+     mutable target : path or_null;
+   }
+
+   let[@inline] candidate = function
+-    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,
+-         Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
+-                     Term.Var _),Term.Var _),0,_),Term.Var _)), Term.Var 0));_})->true
+-    | _->false
++    | Term.VLam (_, {body = Term.App (Term.Var _, Term.App (Term.App (_, Term.App (Term.Proj _, Term.Var _)), Term.Var 0)); _}) -> true
++    | _ -> false
+
+-  let slot env i =
+-    if i>0 && i<=max_slots && List.compare_length_with env i >= 0 then
++  let slot _st env i =
++    if i>0 && i<=max_slots && i<=List.length env then
+       Eval.peek_operand (Term.lookup env (i-1))
+     else Null
+
+-  let observe st ~family ~line =
++  let observe (st:Term.t) ~family ~line =
+     match family,line with
+-    | Term.VLam (_, {body=Term.App (Term.Var consumer,
++    | Term.VLam (_, {body=(Term.App (Term.Var consumer,
+           Term.App (Term.App (prefix, Term.App (Term.Proj
+             (Term.App (Term.App (Term.Proj (Term.Var receiver,1,project),
+-                     Term.Var _), Term.Var _),0,select),
+-                    Term.Var _)), Term.Var 0)); env}),
++                     Term.Var first), Term.Var second),0,select),
++                    Term.Var witness)), Term.Var 0)) as source); env}),
+       Term.VDef(h,[_;_;_;_;_;_])
+-      when eligible st && glue_type st h ->
+-      (match Term.spine4 prefix,slot env receiver,slot env consumer with
+-      | Term.Applied4(Term.Def eliminator,_,_,_,_),
++      when eligible st && glue_type st h && List.compare_length_with env max_slots<=0 ->
++      let n=List.length env in
++      let valid i=i>0 && i<=n in
++      (match Term.spine4 prefix,slot st env receiver,slot st env consumer with
++      | Term.Applied4(Term.Def eliminator, (Term.Var _ as level),
++                    (Term.Lam(_, Term.Var _) as family), (Term.Var _ as start), (Term.Var _ as stop)),
+         This (Term.VBlocked (owner,_,_)),This (Term.VLam(_,{body=Term.Proj(Term.Var 0,(0|1),_);_}))
+-        when path_apply st eliminator ->
+-           This {owner; project; select; target=Null}
++        when valid first && valid second && valid witness && path_apply st eliminator ->
++           This {source; receiver; owner; project; first; second; select; witness;
++             consumer; eliminator; level; family; start; stop; target=Null}
+       | _ -> Null)
+     | _ -> Null
+@@ -454,16 +467,12 @@
+   let run t st ~family ~size =
+     match family with
+-    | Term.VLam (_, {body=Term.App (Term.Var consumer,
+-          Term.App (Term.App (prefix, Term.App (Term.Proj
+-            (Term.App (Term.App (Term.Proj (Term.Var receiver,1,project),
+-                     Term.Var a), Term.Var b),0,select),
+-                    Term.Var witness)), Term.Var 0)); env})
+-       when t.project=project && t.select=select && eligible st ->
+-        (match Term.spine4 prefix,slot env consumer, slot env receiver,
+-               slot env witness,slot env b,slot env a with
+-        | Term.Applied4(Term.Def eliminator, level, family, start, stop),
+-          This (Term.VLam (_, {body=Term.Proj(Term.Var 0,(0|1),_);_}) as fn),
++    | Term.VLam (_,c) when c.body==t.source && eligible st && path_apply st t.eliminator
++        && List.compare_length_with c.env max_slots<=0 ->
++        let env=c.env in
++        (match slot st env t.consumer, slot st env t.receiver,
++               slot st env t.witness,slot st env t.second,slot st env t.first with
++        | This (Term.VLam (_, {body=Term.Proj(Term.Var 0,(0|1),_);_}) as fn),
+           This (Term.VBlocked(h,_,_) as receiver),This witness,This second,This first
+-          when h=t.owner && path_apply st eliminator ->
++          when h=t.owner ->
+           let fresh=Term.VRigid(size,[]) in
+           Term.enter st;
+@@ -481,5 +490,5 @@
+                 | This image -> image
+                 | Null -> Eval.stuck_path st ({Term.operand_raw=fresh}::env)
+-                    eliminator level family start stop original fresh fresh path [] in
++                    t.eliminator t.level t.family t.start t.stop original fresh fresh path [] in
+               let value=Eval.apply st fn image in
+               (match t.target with

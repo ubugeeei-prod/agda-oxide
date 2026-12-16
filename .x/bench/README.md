@@ -4,6 +4,8 @@
 
 [Inline constructor scope](history/2026_12_16_inline_constructor_views/README.md) compares module-local overrides and inherited definitions.
 
+[Nested Glue openings](history/2026_12_16_glue_segments/README.md) measures guarded projection and path fusion after the earlier EvalJIT rules.
+
 [Bound queues](history/2026_12_16_bound_queues/README.md) compares four-way replacement and carrying free-variable bounds when building lines.
 
 [Kitcat Kan and pushouts](history/2026_12_16_kan_and_pushouts/README.md) checks eight more files, including a nested empty field.

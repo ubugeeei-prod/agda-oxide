@@ -1,0 +1,97 @@
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -412,2 +412,82 @@
+
+ let run p st ~fresh ~left ~right = run_with_paths Null p st ~fresh ~left ~right
++
++(* After a costly family has produced Glue, compile its projection spine.
++   The two calls that can open other lines still run on this invocation.
++   Only the observed partial path can fuse with its immediate consumer. *)
++module Segment = struct
++  type t = {
++    owner : int;
++    project : int;
++    select : int;
++    mutable target : path or_null;
++  }
++
++  let[@inline] candidate = function
++    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,
++         Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
++                     Term.Var _),Term.Var _),0,_),Term.Var _)), Term.Var 0));_})->true
++    | _->false
++
++  let slot env i =
++    if i>0 && i<=max_slots && List.compare_length_with env i >= 0 then
++      Eval.peek_operand (Term.lookup env (i-1))
++    else Null
++
++  let observe st ~family ~line =
++    match family,line with
++    | Term.VLam (_, {body=Term.App (Term.Var consumer,
++          Term.App (Term.App (prefix, Term.App (Term.Proj
++            (Term.App (Term.App (Term.Proj (Term.Var receiver,1,project),
++                     Term.Var _), Term.Var _),0,select),
++                    Term.Var _)), Term.Var 0)); env}),
++      Term.VDef(h,[_;_;_;_;_;_])
++      when eligible st && glue_type st h ->
++      (match Term.spine4 prefix,slot env receiver,slot env consumer with
++      | Term.Applied4(Term.Def eliminator,_,_,_,_),
++        This (Term.VBlocked (owner,_,_)),This (Term.VLam(_,{body=Term.Proj(Term.Var 0,(0|1),_);_}))
++        when path_apply st eliminator ->
++           This {owner; project; select; target=Null}
++      | _ -> Null)
++    | _ -> Null
++
++  let run t st ~family ~size =
++    match family with
++    | Term.VLam (_, {body=Term.App (Term.Var consumer,
++          Term.App (Term.App (prefix, Term.App (Term.Proj
++            (Term.App (Term.App (Term.Proj (Term.Var receiver,1,project),
++                     Term.Var a), Term.Var b),0,select),
++                    Term.Var witness)), Term.Var 0)); env})
++       when t.project=project && t.select=select && eligible st ->
++        (match Term.spine4 prefix,slot env consumer, slot env receiver,
++               slot env witness,slot env b,slot env a with
++        | Term.Applied4(Term.Def eliminator, level, family, start, stop),
++          This (Term.VLam (_, {body=Term.Proj(Term.Var 0,(0|1),_);_}) as fn),
++          This (Term.VBlocked(h,_,_) as receiver),This witness,This second,This first
++          when h=t.owner && path_apply st eliminator ->
++          let fresh=Term.VRigid(size,[]) in
++          Term.enter st;
++          Term.tick st;
++          let nested=Eval.apply_from st (Eval.project st receiver 1 t.project) first [second] in
++          let original=Eval.apply st (Eval.project st nested 0 t.select) witness in
++          let path=Eval.force st original in
++          let direct=match t.target with
++            | Null -> Null
++            | This target -> apply_path target st path fresh fn in
++          let value=match direct with
++            | This value -> value
++            | Null ->
++              let image=match Eval.path_body st path fresh with
++                | This image -> image
++                | Null -> Eval.stuck_path st ({Term.operand_raw=fresh}::env)
++                    eliminator level family start stop original fresh fresh path [] in
++              let value=Eval.apply st fn image in
++              (match t.target with
++               | Null -> t.target <- learn st path fn
++               | This _ -> ());
++              value in
++          st.depth<-st.depth-1;
++          #(This (Eval.force st value),(match direct with This _ -> true | Null -> false))
++        | _ -> #(Null,false))
++    | _ -> #(Null,false)
++end
+--- a/agda-oxide/jit/eval/glue_opening.mli
++++ b/agda-oxide/jit/eval/glue_opening.mli
+@@ -63,2 +63,9 @@
+ (** Maximum captured prefix. Each of the two solved metas also takes the fresh
+     point. All syntax walks stop at this bound plus a fixed wrapper. *)
++
++module Segment : sig
++  type t
++  val candidate : Term.value -> bool [@@zero_alloc]
++  val observe : Term.t -> family:Term.value -> line:Term.value -> t or_null
++  val run : t -> Term.t -> family:Term.value -> size:int -> #(Term.value or_null * bool)
++end

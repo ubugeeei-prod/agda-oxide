@@ -1,0 +1,10 @@
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -425,6 +425,4 @@
+
+   let[@inline] candidate = function
+-    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,
+-         Term.App (Term.Proj (Term.App (Term.App (Term.Proj (Term.Var _,1,_),
+-                     Term.Var _),Term.Var _),0,_),Term.Var _)), Term.Var 0));_})->true
++    | Term.VLam (_, {body=Term.App(Term.Var _,Term.App(Term.App(_,Term.App(Term.Proj _,Term.Var _)),Term.Var 0));_})->true
+     | _->false
