@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/Eta.agda	13	6.47	5.57	337592320	46582147388
+cached	.x/fixtures/git/standard_library_meta/Tactic/Eta.agda	13	6.01	5.84	337920000	46585849910
+native	.x/fixtures/git/standard_library_meta/Tactic/Eta.agda	13	5.93	5.77	339460096	46579835473
+projection	.x/fixtures/git/standard_library_meta/Tactic/Eta.agda	13	7.23	6.70	337313792	48136901584
