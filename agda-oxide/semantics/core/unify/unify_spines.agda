@@ -284,3 +284,19 @@ module QuietRetries {Equation State : Set}
   skip-repeat q s [] rest ok empty rewrite ok = refl
   skip-repeat q s (p ∷ ps) rest ok (step same tail)
     rewrite same = skip-repeat q s ps rest ok tail
+
+-- Retained applications store the last argument first. A successful
+-- inspection must establish equality at every position. Nothing here
+-- infers equality of arguments from equality of the two results.
+module RetainedCalls (Value : Set) (apply : Value → Value → Value) where
+  data Agree : List Value → List Value → Set where
+    empty : Agree [] []
+    argument : ∀ {x y xs ys} → Agree xs ys → x ≡ y → Agree (x ∷ xs) (y ∷ ys)
+
+  image : Value → List Value → Value
+  image f []       = f
+  image f (x ∷ xs) = apply (image f xs) x
+
+  congruent : ∀ f {xs ys} → Agree xs ys → image f xs ≡ image f ys
+  congruent f empty = refl
+  congruent f (argument prefix refl) rewrite congruent f prefix = refl

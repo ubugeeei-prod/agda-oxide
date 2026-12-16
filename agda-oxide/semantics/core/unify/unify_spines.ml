@@ -556,6 +556,24 @@ let same_field_transport engine st level left right =
       equal
   | _ -> false
 
+(* Compare every retained argument without inversion. Keep the same
+   inspection so that evidence or a mode-dependent decision anywhere in
+   the arguments still requests replay. A mismatch says nothing about
+   the images of a non-injective function. *)
+let congruent engine st (mode @ local) level left right =
+  match (mode, left, right) with
+  | Inspect _, Term.VCall (i, xs, _), Term.VCall (j, ys, _)
+    when i = j
+         && st.Term.call_inference = Term.Lossy
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) ->
+      Term.tick st;
+      Term.enter st;
+      let equal = engine.compare_partial_spine st mode level xs ys in
+      st.depth <- st.depth - 1;
+      equal
+  | _ -> same_field_transport engine st level left right
+
 let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
     (b : Term.binder) right =
   let fresh =

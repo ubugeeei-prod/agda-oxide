@@ -155,7 +155,7 @@ let create e group =
         && core.faces.path >= 0
         && core.operand_capture = None
         && (not (Eval.rewriting_active core))
-        && not (Terms.may_reach_member core first_member [] term)
+        && not (Terms.may_reach_member ~clause:true core first_member [] term)
       then found
       else
         Terms.mentioned_members core functions found

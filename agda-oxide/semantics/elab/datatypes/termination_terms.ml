@@ -12,15 +12,21 @@ let first_member functions =
    cannot unfold to a possible call; evaluation rules only add those
    definitions and the arguments they are given. Every later definition
    and every unsolved metavariable counts as a possible call. The walk
-   reads each solved metavariable once and stops after [scan_limit]
-   nodes, answering that a call is possible. *)
-let may_reach_member (core : Term.t) first_member env term =
+   reads each solved metavariable once. Shape probes stop at the small
+   limit. During component discovery, charge the rest of a large clause
+   to the checker rather than immediately reading back every solution. *)
+let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
   let scan_limit = 1 lsl 16 in
   let remaining = ref scan_limit and read = ref [] in
   let exception Possible in
   let step () =
     decr remaining;
-    if !remaining < 0 then raise Possible
+    if !remaining < 0 then (
+      if (not clause) || !remaining < -(1 lsl 23) then raise Possible;
+      (* Pay for each started block of 128 raw nodes. The ordinary
+         membership scan charges a window of applications, while this
+         walk also visits their variables and constructors. *)
+      if !remaining land 127 = 127 then Term.tick core)
   in
   let rec value = function
     | Term.VRigid (_, spine) -> elims spine
@@ -80,6 +86,7 @@ let may_reach_member (core : Term.t) first_member env term =
         | None -> raise Possible
         | Some solution ->
             if not (List.mem meta !read) then (
+              if List.length !read >= 256 then raise Possible;
               read := meta :: !read;
               value solution))
     | Term.Var _ | Term.Con _ | Term.Lit _

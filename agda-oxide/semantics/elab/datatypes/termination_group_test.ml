@@ -34,6 +34,30 @@ unbox {t} _ = t
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should bound a large solved argument without losing a later call"
+    (fun () ->
+      let rec tree n =
+        if n = 0 then "x"
+        else "((λ (z : Tree) → node z z) " ^ tree (n - 1) ^ ")"
+      in
+      let source =
+        Source.of_string
+          (grove ^ "example : Tree → Tree\nexample x = unbox (box " ^ tree 16
+         ^ ")\n")
+      in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:3000 ~path:"Grove.agda" source
+        with
+        | Ok checked -> Test.assert_eq ~expected:8 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      rejects ~bare:true
+        (grove ^ "f : Tree → Tree\nf x = unbox (box (node " ^ tree 16
+       ^ " (f x)))\n")
+        "termination checking failed for f");
   it "should keep recursive calls inside Cubical constructor arguments"
     (fun () ->
       let program call =

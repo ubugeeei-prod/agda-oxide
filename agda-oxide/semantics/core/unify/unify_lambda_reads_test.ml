@@ -100,6 +100,88 @@ let register it =
     let x, y, _ = copies tree in
     (x, y, tree (variable 2))
   in
+  it "should inspect equal arguments before opening a duplicated image"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let arr a b = Term.Pi (Term.explicit "x", a, b) in
+        let rec duplicate = function
+          | 0 -> Term.Var 0
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Var 1, arg), arg)
+        in
+        let id =
+          function_of st "duplicate"
+            (arr (arr set (arr set set)) (arr set set))
+            (Term.Bind (Term.Bind (Term.Body (duplicate 9))))
+        in
+        let call arg = Eval.apply_global st id [ variable 0; arg ] in
+        let left = call (variable (Sys.opaque_identity 1)) in
+        let right = call (variable (Sys.opaque_identity 1)) in
+        let inspect value =
+          let mode = Unify.inspect st in
+          let before = Term.remaining_steps st in
+          let same =
+            Unify.check_spine st mode 3 (Term.spine_of [ left ])
+              (Term.spine_of [ value ])
+          in
+          if same then
+            require
+              (before - Term.remaining_steps st < 64)
+              "readback unfolded the duplicated argument";
+          same
+        in
+        assert_eq ~expected:true (inspect right);
+        assert_eq ~expected:false (inspect (call (variable 2)));
+        let meta = Term.fresh_meta st in
+        assert_eq ~expected:false (inspect (call (Term.VFlex (meta, []))));
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should preserve an evidence request inside retained arguments" (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let binder = { (Term.explicit "_") with Term.irrelevant = true } in
+      let id =
+        function_of st "ignoreProof"
+          (Term.Pi (binder, set, set))
+          (Term.Bind (Term.Body set))
+      in
+      let call proof =
+        let arg = Term.VDef (Term.erased, Term.spine_of [ proof ]) in
+        Eval.apply_global st id [ arg ]
+      in
+      let meta = Term.fresh_meta st in
+      Term.mark_irrelevant_goal st meta;
+      let hole = Term.VFlex (meta, []) in
+      let witness = Term.VLit (Term.Nat 4) in
+      let left = Term.spine_of [ call hole ] in
+      let right = Term.spine_of [ call witness ] in
+      assert_eq ~expected:true
+        (Unify.check_spine st (Unify.inspect st) 0 left right);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:true
+        (Unify.compare_partial_spine st Unify.Solve 0 left right);
+      assert_eq ~expected:witness (Eval.force st hole));
+  it "should fall back to equal images when a call ignores its argument"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let id =
+        function_of st "first"
+          (Term.Pi
+             (Term.explicit "x", set, Term.Pi (Term.explicit "y", set, set)))
+          (Term.Bind (Term.Bind (Term.Body (Term.Var 1))))
+      in
+      let call i = Eval.apply_global st id [ variable 0; variable i ] in
+      let mode = Unify.inspect st in
+      Unify.unify st mode 3 (call 1) (call 2);
+      equal_int ~expected:0 (Term.depth st));
+
   it "should check both images in a lossy comparison without solving" (fun () ->
       let check build expected =
         let st = Term.create ~max_steps:400_000 () in

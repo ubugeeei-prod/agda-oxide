@@ -40,7 +40,7 @@ let sealed_path_eta (engine : Spines.engine) st level line fn spine blocker =
 let rec unify (engine : Spines.engine) st (mode @ local) level left right =
   if
     left != right
-    && (not (Spines.same_field_transport engine st level left right))
+    && (not (Spines.congruent engine st mode level left right))
     && not
          (st.Term.call_inference <> Term.Unique
          && mode = Spines.Solve
