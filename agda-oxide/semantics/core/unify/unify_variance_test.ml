@@ -120,6 +120,47 @@ let register it =
              (Term.Pi
                 (Term.explicit "a", n, Term.Pi (Term.explicit "b", dependent, n)))
            (Term.Bind (Term.Bind (Term.Body (Term.Lit (Term.Nat 0)))))));
+  it "should require the same capture position on both sides of a branch"
+    (fun () ->
+      let mask ~outward ~back ~sealed =
+        let st = Term.create () in
+        let nat, _, _ = naturals st in
+        let n = Term.Def nat in
+        let arrow result = Term.Pi (Term.explicit "x", n, result) in
+        let type_ = arrow (arrow (arrow n)) in
+        let define name tree =
+          Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+            (Term.Function { tree; constant = None; builtin = None })
+        in
+        let owner = define "owner" None in
+        let prefix id swap offset =
+          let a = Term.Var (offset + 1) and b = Term.Var offset in
+          let x, y = if swap then (b, a) else (a, b) in
+          Term.App (Term.App (Term.Def id, x), y)
+        in
+        let call = Term.App (prefix owner back 2, Term.Var 0) in
+        let branches =
+          [: Some (0, Term.Body (Term.Var 1)); Some (1, Term.Body call) :]
+        in
+        let split =
+          Term.Split
+            { slot = 2; data = nat; branches; index_refinements = None }
+        in
+        let branch =
+          define "branch" (Some (Term.Bind (Term.Bind (Term.Bind split))))
+        in
+        (Term.global st branch).sealed <- sealed;
+        let tree =
+          Term.Bind (Term.Bind (Term.Body (prefix branch outward 0)))
+        in
+        (Term.global st owner).definition <-
+          Term.Function { tree = Some tree; constant = None; builtin = None };
+        Unify.nonvariant_arguments st owner
+      in
+      equal_int ~expected:1 (mask ~outward:false ~back:false ~sealed:false);
+      equal_int ~expected:0 (mask ~outward:true ~back:false ~sealed:false);
+      equal_int ~expected:0 (mask ~outward:false ~back:true ~sealed:false);
+      equal_int ~expected:0 (mask ~outward:false ~back:false ~sealed:true));
   it "should expose only visible aliases when computing argument polarity"
     (fun () ->
       let st = Term.create () in

@@ -59,17 +59,25 @@ let rec alias_parameters count = function
   | Term.Lam (_, body) -> alias_parameters (count + 1) body
   | body -> (count, body)
 
-(* A lifted let is applied to its entire context. Follow one plain
-   alias only when every parameter has a corresponding argument. *)
-let alias_arguments st callee call =
+type calls = Inspect | Stop | Return_to of int
+type forwarding = Alias of Term.term list | Branch of Term.term list | Other
+
+let returns_to calls callee =
+  match calls with Return_to owner -> owner = callee | Inspect | Stop -> false
+
+(* A lifted let receives its entire context. A pattern lambda also
+   receives a final scrutinee, supplied later by the consumer. *)
+let forwarding st callee call =
   let rec collect count arguments tree call =
     Term.tick st;
     match (tree, call) with
     | Term.Bind rest, Term.App (fn, argument)
       when count < max_polarity_arguments ->
         collect (count + 1) (argument :: arguments) rest fn
-    | Term.Body _, Term.Def _ -> Some arguments
-    | _ -> None
+    | Term.Body _, Term.Def _ -> Alias arguments
+    | Term.Bind (Term.Split { slot; _ }), Term.Def _ when slot = count ->
+        Branch arguments
+    | _ -> Other
   in
   match Term.global st callee with
   | {
@@ -81,7 +89,7 @@ let alias_arguments st callee call =
   }
     when Term.rewrite_rules_for st callee = [] ->
       collect 0 [] tree call
-  | _ -> None
+  | _ -> Other
 
 (* The arguments of a function that no clause matches on or mentions, as a
    bit set over the first [max_polarity_arguments] positions. Upstream calls
@@ -90,7 +98,7 @@ let alias_arguments st callee call =
    depends on them. Matching on an eta record is not a proper match there;
    only uses of its fields count. A value computed from arguments uses them
    when it is used. Arguments beyond a clause's patterns are used. *)
-let rec compute_nonvariant ~aliases st id =
+let rec compute_nonvariant ~calls st id =
   match (Term.global st id).Term.definition with
   | Term.Function { Term.tree = Some tree; Term.builtin = None; _ } ->
       let used = ref 0 and patterns = ref max_int in
@@ -115,16 +123,23 @@ let rec compute_nonvariant ~aliases st id =
         | Term.Pi (_, domain, body) ->
             mentions slots (depth + 1) (mentions slots depth mask domain) body
         | Term.App _ as call -> (
-            (* Only recursion and saturated aliases need argument positions. *)
             match application_head call with
-            | Term.Def callee when callee = id ->
-                recursive slots depth mask 0 (snd (Term.spine_view [] call))
-            | Term.Def callee when aliases && callee >= 0 -> (
-                match alias_arguments st callee call with
-                | Some arguments ->
-                    let unused = compute_nonvariant ~aliases:false st callee in
+            | Term.Def callee when callee = id || returns_to calls callee ->
+                recursive slots depth mask 0 (-1)
+                  (snd (Term.spine_view [] call))
+            | Term.Def callee when calls = Inspect && callee >= 0 -> (
+                match forwarding st callee call with
+                | Alias arguments ->
+                    let unused = compute_nonvariant ~calls:Stop st callee in
                     forwarded slots depth mask unused arguments
-                | None -> mentions_spine slots depth mask call)
+                | Branch arguments
+                  when (not (Term.global st id).Term.sealed)
+                       && Term.rewrite_rules_for st id = [] ->
+                    let unused =
+                      compute_nonvariant ~calls:(Return_to id) st callee
+                    in
+                    recursive slots depth mask 0 unused arguments
+                | Branch _ | Other -> mentions_spine slots depth mask call)
             | Term.Meta meta when Term.meta_solved st meta ->
                 solved slots depth mask call
             | _ -> mentions_spine slots depth mask call)
@@ -154,22 +169,25 @@ let rec compute_nonvariant ~aliases st id =
       (* A recursive call that passes an argument on in its own position does
          not use it. Upstream's occurrence graph reaches the same fixpoint:
          the edge from the argument back to itself adds no occurrence. *)
-      and recursive slots depth mask position = function
+      (* Across a branch helper, both edges must preserve the position.
+         A permutation could feed a different, observed parameter. *)
+      and recursive slots depth mask position unused = function
         | [] -> mask
         | (Term.Var index as argument) :: rest ->
             let own =
               index >= depth
               && position < max_polarity_arguments
+              && unused land (1 lsl position) <> 0
               && slot slots (index - depth) = 1 lsl position
             in
             let mask =
               if own then mask else mentions slots depth mask argument
             in
-            recursive slots depth mask (position + 1) rest
+            recursive slots depth mask (position + 1) unused rest
         | argument :: rest ->
             recursive slots depth
               (mentions slots depth mask argument)
-              (position + 1) rest
+              (position + 1) unused rest
       in
       (* A reachable clause bounds the arity from above. Later clauses
          can only lower that bound and add uses. Once every bit in the
@@ -297,7 +315,7 @@ let nonvariant_slots = 64
    Keep later arguments local to the selected field. Inspect one sibling
    directly so the two helpers never ask each other for a joint mask. *)
 let field_nonvariant st id =
-  let mask = compute_nonvariant ~aliases:true st id in
+  let mask = compute_nonvariant ~calls:Inspect st id in
   let field = Term.global st id in
   match (field.Term.call_plan, field.definition) with
   | ( Term.Pair_member member,
@@ -321,7 +339,7 @@ let field_nonvariant st id =
           }
             when body == member.sibling && mask land shared <> 0 ->
               mask
-              land (lnot shared lor compute_nonvariant ~aliases:true st other)
+              land (lnot shared lor compute_nonvariant ~calls:Inspect st other)
           | _ -> mask)
       | _ -> mask)
   | _ -> mask

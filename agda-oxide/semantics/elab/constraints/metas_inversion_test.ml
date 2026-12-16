@@ -391,6 +391,32 @@ h n = g n _
 |}
         "unsolved metavariable");
 
+  it "should follow unchanged captures through a recursive pattern lambda"
+    (fun () ->
+      let program branch =
+        {|
+case_of_ : ∀ {A B : Set} → A → (A → B) → B
+case x of f = f x
+
+go : ℕ → Bool → ℕ → ℕ
+go k b = aux
+  where
+  aux : ℕ → ℕ
+  aux zero = zero
+  aux (suc n) = case b of λ where
+    false → aux n
+    true → |}
+        ^ branch
+        ^ {|
+
+same : (b : Bool) (n : ℕ) → go zero b n ≡ go (suc zero) b n
+same b n = refl
+|}
+      in
+      accepts (program "suc (aux n)");
+      rejects (program "suc k") "!=<";
+      rejects (program "case b of λ _ → k") "!=<");
+
   it "should compare a stuck call with one blocked on a metavariable" (fun () ->
       (* Every clause of [F] returns a known head or a bare pattern
          variable, so Agda 2.8.0 inverts it and compares the arguments. *)

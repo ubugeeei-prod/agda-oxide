@@ -29,6 +29,22 @@ module NonvariantArguments where
   same-capture : ∀ x y n → through-let x n ≡ through-let y n
   same-capture x y n = refl
 
+  choose : Bool → (Bool → ℕ) → ℕ
+  choose b f = f b
+
+  through-branch : ℕ → Bool → ℕ → ℕ
+  through-branch k b = go
+    where
+    go : ℕ → ℕ
+    go zero = zero
+    go (suc n) = choose b λ where
+      false → go n
+      true → suc (go n)
+
+  -- The pattern lambda captures k only to pass it back to go.
+  same-branch : ∀ x y b n → through-branch x b n ≡ through-branch y b n
+  same-branch x y b n = refl
+
   Endo : Set → Set
   Endo A = A → A
 
