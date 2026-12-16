@@ -19,4 +19,4 @@ was wrongly accepted. Agda 2.8.0 and all four evaluator modes now agree
 on direct clauses, three ambiguous reads and two controls using hiding
 and renaming. The original Algebra.Base checks 537 definitions in
 reference mode. The 3,084 focused cases include the record eta generator.
-See [measurements](../bench/history/2026_12_16_record_exports/README.md).
+See [measurements](../bench/history/2026_12_16_cubical_field_overloads/README.md).
