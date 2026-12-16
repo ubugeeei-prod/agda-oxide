@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Explicit unrestricted binder quantities](history/2026_12_16_unrestricted_binder_quantities/README.md) compares 344 H-level definitions at 0.015% more instructions and 64 KiB lower peak RSS.
+
 [Reopened transport lines](history/2026_12_16_reopened_line_variables/README.md) checks reuse on 114 GroupPath definitions and reports elapsed time and memory.
 
 [Bound erased inputs](history/2026_12_16_bound_erased_inputs/README.md) checks dependent codomains and captures of erased variables.
