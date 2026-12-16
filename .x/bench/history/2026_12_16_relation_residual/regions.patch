@@ -1,0 +1,79 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -730,7 +730,10 @@
+     | _ -> Null in
+     Eval.reset_clock ();
++    Atomic.set Eval.path_total 0;
++    Iarray.iter (fun a -> Atomic.set a 0) Eval.path_work;
+     Atomic.set Eval.observing_body (This right.body);
+     Atomic.set Eval.observing_path path;
+     let finish () =
++      Atomic.set Eval.path_probe false;
+       Atomic.set Eval.observing_body Null;
+       Atomic.set Eval.observing_path Null in
+@@ -751,4 +754,5 @@
+       let hit i=add i 1 in
+       hit 0;add 1 cost;
++      Iarray.iteri (fun k n -> add (18+k) (Atomic.get n)) Eval.path_work;
+       for i=0 to 7 do add (2+i) (Eval.clock_at i) done;
+       let consumer=if k=0 then fresh else Term.lookup right.env (k-1) |> fun x -> x.Term.operand_raw in
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,16 @@
++let path_probe = Atomic.make false
++let path_work = Iarray.init 8 (fun _ -> Atomic.make 0)
++let path_total = Atomic.make 0
++let path_calls = Atomic.make 0
++let measure_region i st (f @ local) =
++  if not (Atomic.get path_probe) then f () else
++  let before=st.Term.fuel and prior=Atomic.get path_total in
++  let v=f () in
++  let cost=before-st.fuel-(Atomic.get path_total-prior) in
++  ignore (Atomic.fetch_and_add path_total cost);
++  ignore (Atomic.fetch_and_add (Iarray.get path_work i) cost);
++  Atomic.incr (Iarray.get path_work (4+i));
++  v
++
+ let observing_body = Atomic.make (Null : Term.term or_null)
+ let observing_path = Atomic.make (Null : Term.term or_null)
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -299,5 +299,5 @@
+
+ and project st record field projection =
+-  Projection.project engine st record field projection
++  Operands.measure_region 3 st (fun () -> Projection.project engine st record field projection)
+
+ and open_record_line st family = Fields.open_record_line engine st family
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -150,5 +150,7 @@
+       let watch=Atomic.get Operands.observing_path == This path in
+       let before=st.fuel in
++      if watch then Atomic.set Operands.path_probe true;
+       let original = engine.eval st env path in
++      if watch then Atomic.set Operands.path_probe false;
+       let mid=st.fuel in
+       let path = force engine st original in
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -187,4 +187,7 @@
+
+ and variable_bound (engine : Operands.engine) st live value =
++  Operands.measure_region (if live then 1 else 2) st (fun () ->
++      raw_variable_bound engine st live value)
++and raw_variable_bound (engine : Operands.engine) st live value =
+   Operands.taint st;
+   if
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -34,6 +34,7 @@
+ let rec transport (engine : Operands.engine) st id (names : Term.kan_names)
+     level family face base rest arguments =
+-  Limits.with_line_bounds st (fun () ->
+-      reduce_transport engine st id names level family face base rest arguments)
++  Operands.measure_region 0 st (fun () ->
++    Limits.with_line_bounds st (fun () ->
++      reduce_transport engine st id names level family face base rest arguments))
+
+ and reduce_transport (engine : Operands.engine) st id (names : Term.kan_names)

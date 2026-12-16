@@ -1,0 +1,172 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -113,31 +113,10 @@
+       | [] -> #(Null, Null))
+
+-(* Read both datatype applications with the same bounded syntax test.
+-   Check the final lambda before inspecting the rest of the spine. *)
+-type source =
+-  | Other
+-  | Family of
+-      int * int * int * int * int * Term.binder @@ global * Term.term @@ global
+-
+-let[@inline always] [@zero_alloc] source = function
+-  | Term.App (prefix, Term.Lam (binder, body)) -> (
+-      match prefix with
+-      | Term.App
+-          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
+-            Term.Proj (Term.Var k, field, projection) )
+-        when k > 0 && k < i && i <= receiver_slots + 1 && j = i ->
+-          exclave_ Family (head, field, projection, k, i, binder, body)
+-      | _ -> Other)
+-  | _ -> Other
+-
+ let restore v parameter env fresh binder body =
+   let family = { Term.body; env = { Term.operand_raw = fresh } :: env } in
+-  let field =
+-    Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ])
+-  in
++  let field = Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ]) in
+   Term.VDef
+     ( v.head,
+-      Term.spine_of [ parameter; parameter; field; Term.VLam (binder, family) ]
+-    )
++      Term.spine_of [ parameter; parameter; field; Term.VLam (binder, family) ] )
+
+ let resume side v parameter fresh (deferred : Term.closure) binder body value
+@@ -149,8 +128,6 @@
+   Resumed
+
+-(* Open the other side once if the second syntax or input guard misses.
+-   A materialized relation already has its point at the head of its list. *)
+-let open_one side st v parameter fresh (deferred : Term.closure) binder body
+-    other k receiver_value (relation @ local) (compare @ local) =
++let open_one side st v parameter fresh (deferred : Term.closure) binder body other
++    k receiver_value (relation @ local) (compare @ local) =
+   let value = Eval.instantiate st other fresh in
+   match Eval.observed st value with
+@@ -164,27 +141,24 @@
+         ] )
+     when a = b && agrees v h i p a r && st.fuel > 0
+-         && relation st ~deferred_left:(side = Left)
+-              #(live.body, live.env, Null)
+-              ~body ~env:deferred.env ~fresh
+-              ~receiver:#(k + 1, receiver_value) ->
++         && relation st ~deferred_left:(side = Left) #(live.body,live.env,Null)
++              ~body ~env:deferred.env ~fresh ~receiver:#(k + 1, receiver_value) ->
+       Term.tick st;
+       Fused
+   | _ -> resume side v parameter fresh deferred binder body value compare
+
+-(* The selected side has established eligibility for this datatype.
+-   If both applications have the observed rigid arguments, one depth
+-   slot covers both inert openings. Preserve the entry high-water mark.
+-   The kernel may share a receiver slot only if it names that receiver
+-   in both environments. Zero disables reuse when the indices differ. *)
+-let open_pair side st v parameter fresh (deferred : Term.closure) binder body
+-    (other : Term.closure) k receiver_value (relation @ local) (compare @ local)
+-    =
++let open_pair side st v parameter fresh (deferred : Term.closure) binder body
++    (other : Term.closure) k receiver_value (relation @ local) (compare @ local) =
+   let single () =
+     open_one side st v parameter fresh deferred binder body other k
+       receiver_value relation compare
+   in
+-  match source other.body with
+-  | Family (h, field, projection, r, i, b, inner)
+-    when v.head = h && v.field = field && v.projection = projection
++  match other.body with
++  | Term.App
++      ( Term.App
++          ( Term.App (Term.App (Term.Def h, Term.Var i), Term.Var j),
++            Term.Proj (Term.Var r, field, projection) ),
++        Term.Lam (b, inner) )
++    when r > 0 && r < i && i <= receiver_slots + 1 && j = i
++         && v.head = h && v.field = field && v.projection = projection
+          && st.Term.fuel > 0 -> (
+       match inputs r i other.env with
+@@ -193,10 +167,7 @@
+           Term.enter st;
+           st.depth <- st.depth - 1;
+-          let slot = if r = k then k + 1 else 0 in
+-          if
+-            relation st ~deferred_left:(side = Left)
+-              #(inner, other.env, This fresh)
+-              ~body ~env:deferred.env ~fresh ~receiver:#(slot, receiver_value)
+-          then (
++          let slot = if r = k then k+1 else 0 in
++          if relation st ~deferred_left:(side = Left) #(inner,other.env,This fresh)
++              ~body ~env:deferred.env ~fresh ~receiver:#(slot,receiver_value) then (
+             Term.tick st;
+             Fused)
+@@ -219,6 +190,11 @@
+     match side with Right -> #(right, left) | Left -> #(left, right)
+   in
+-  match source deferred.body with
+-  | Family (head, field, projection, k, i, binder, body) when eligible st head
++  match deferred.body with
++  | Term.App
++      ( Term.App
++          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
++            Term.Proj (Term.Var k, field, projection) ),
++        Term.Lam (binder, body) )
++    when k > 0 && k < i && i <= receiver_slots + 1 && j = i && eligible st head
+     -> (
+       match t.candidate with
+--- a/agda-oxide/jit/eval/projected_family.mli
++++ b/agda-oxide/jit/eval/projected_family.mli
+@@ -18,9 +18,8 @@
+   receiver:#(int * Term.value) ->
+   bool
+-(** Use [Unify.same_projected_relation_under] for all readers. The unboxed input
+-    describes the partner's body, environment and optional unbound point. [Null]
+-    means the partner is already open. The selected relation is [body] over
+-    [env] with [fresh] as capture one. A positive [receiver] index names the
+-    checked value in every unextended environment. Zero disables reuse. *)
++(** Use [Unify.same_projected_relation_under] for all readers. The closure is
++    the live operand. The deferred relation is [body] over [env] with [fresh] as
++    capture one. [receiver] gives its capture index and the value checked in
++    this call. Only that side may reuse it. *)
+
+ val read :
+@@ -41,6 +40,6 @@
+     [Ordinary] takes the ordinary right-then-left path. [Fused] discharges the
+     datatype comparison on current inputs for its original step. [Resumed]
+-    materializes any deferred values and calls [compare] once in the original
+-    order. Do not retry after an exception. *)
++    materializes the deferred right value and calls [compare] once with the
++    already opened left value. Do not retry after an exception. *)
+
+ type side = Left | Right
+@@ -70,7 +69,5 @@
+     receiver and parameter are captured variables at indices [k] and [i] in the
+     body, with [0 < k < i <= 32]. Skip intervening cells without observing them.
+-    A missing or suspended selected input takes the ordinary path. If the
+-    partner passes the same guard for this version, both openings can be
+-    deferred. Otherwise open the partner once before testing the relation. *)
++    A missing or suspended input takes the ordinary path. *)
+
+ val ready : t -> bool
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -651,13 +651,13 @@
+     ~receiver:#(0, Null)
+
+-(* The partner can be open or waiting for the same point. A nonzero
+-   slot is valid in every deferred environment. Materialized closures
+-   use their own complete lists regardless of that index. *)
+-let same_projected_relation_under st ~deferred_left partner ~body ~env ~fresh
+-    ~receiver:#(slot, value) =
++(* The caller checked the receiver in this environment before opening
++   the other side. Its index includes the extra binder. Keep the two
++   orientations explicit so only the deferred side consults that slot. *)
++let same_projected_relation_under st ~deferred_left opened ~body
++    ~env ~fresh ~receiver:#(slot, value) =
+   let delayed = #(body, env, This fresh) in
+   let receiver = #(slot, This value) in
+-  if deferred_left then same_projected_relation_in st delayed partner ~receiver
+-  else same_projected_relation_in st partner delayed ~receiver
++  if deferred_left then same_projected_relation_in st delayed opened ~receiver
++  else same_projected_relation_in st opened delayed ~receiver
+
+ (* A datatype can take a projected relation as its final parameter.

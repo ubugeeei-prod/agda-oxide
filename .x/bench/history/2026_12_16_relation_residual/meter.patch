@@ -1,0 +1,86 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -705,7 +705,61 @@
+       equal
+   | _ -> false
++
++let costs = Iarray.init (5 * 128) (fun _ -> Atomic.make 0)
++let inc at n = ignore (Atomic.fetch_and_add (Iarray.get costs at) n)
++let () = at_exit (fun () ->
++  Printf.eprintf "costs";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) costs;
++  Printf.eprintf "\n%!")
+
++let rec describe depth = function
++  | _ when depth=0 -> "..."
++  | Term.App (f,x) -> "(" ^ describe (depth-1) f ^ " " ^ describe (depth-1) x ^ ")"
++  | Term.Proj (r,i,_) -> describe (depth-1) r ^ "." ^ string_of_int i
++  | Term.Def d -> "D" ^ string_of_int d
++  | Term.Var x -> "v" ^ string_of_int x
++  | Term.Lam (_,b) -> "L" ^ describe (depth-1) b
++  | _ -> "?"
++let report group (other:Term.closure) (deferred:Term.closure) opening compare live =
++  let base=128*group in
++  let add i n=inc (base+i) n in
++  let hit i=add i 1 in
++  hit 0;add 1 opening;add 2 compare;
++  let tag=match other.body with
++    | Term.App (_,Term.App (Term.App (_,Term.Var 1),Term.Var 0)) -> 0
++    | Term.App (Term.Var _,_) -> 1
++    | Term.App (_,Term.Lam _) -> 2
++    | Term.App (_,Term.Var 0) -> 3
++    | Term.App _ -> 4 | Term.Lam _ -> 5 | _ -> 6 in
++  hit (3+tag);add (10+tag) opening;add (17+tag) compare;
++  hit (24+min 15 opening); hit (40+min 15 compare);
++  if Atomic.get (Iarray.get costs (base+3+tag))=1 then
++     Printf.eprintf "case11 %d %d %d %d %s | %s\n%!" group tag opening compare
++       (describe 7 other.body) (describe 7 deferred.body);
++  (match live with
++  | This (c:Term.closure) ->
++    (match c.body with
++    | Term.App(Term.App(Term.Proj(Term.Proj(Term.Var w,_,_),_,_),Term.Var 0),Term.Var y) ->
++      hit 56;
++      if w>32 then hit 57;
++      if y>32 then hit 58;
++      if w>32 && y>32 then hit 59;
++      if w>32 || y>32 then (
++        let m=max w y in hit (60+min 33 (m-33));
++        if w>32 then add 94 (w-1);
++        if y>32 then add 95 (y-1);
++        if w=y+1 then hit 96;
++        if y=1 then hit 97)
++    | _ -> hit 98)
++  | _ -> hit 99)
++
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+-  let compare x y = engine.unify st mode (level+1) x y in
++  let before=st.fuel and entered=ref 0 and relation_live=ref Null in
++  let compare x y =
++    entered:=st.fuel;
++    engine.unify st mode (level+1) x y in
++  let relation st ~deferred_left live ~body ~env ~fresh ~receiver =
++    relation_live:= This live;
++    same_projected_relation_under st ~deferred_left live ~body ~env ~fresh ~receiver in
+   match mode,Family.select ~left ~right with
+   | Inspect p,This side ->
+@@ -717,10 +771,17 @@
+             if measure_families then bump 0;
+             t in
+-      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_under ~compare in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation ~compare in
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in
+         bump (off+1);
+-        bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
+-  | _ -> compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh) [@nontail]
++        bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4));
++      let group=match r with Fused -> 0 | Resumed -> 1 | Ordinary -> 2 in
++      let mid=if r=Fused then st.fuel+1 else !entered in
++      let other,delayed=if side=Family.Right then left,right else right,left in
++      report group other delayed (before-mid) (mid-st.fuel) !relation_live
++  | _ ->
++      compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh);
++      let group=match mode with Inspect _ -> 3 | _ -> 4 in
++      report group left right (before- !entered) (!entered-st.fuel) Null
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =

@@ -1,0 +1,83 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -139,5 +139,5 @@
+ module Family = Eval_jit.Projected_family
+ let measure_families = Sys.getenv_opt "FLOW" = Some "count"
+-let counts = Iarray.init 10 (fun _ -> Atomic.make 0)
++let counts = Iarray.init 15 (fun _ -> Atomic.make 0)
+ let bump i = Atomic.incr (Iarray.get counts i)
+ let () = if measure_families then at_exit (fun () ->
+@@ -704,4 +704,41 @@
+       equal
+   | _ -> false
++
++let verdicts = Iarray.init 10 (fun _ -> Atomic.make 0)
++let seen = Atomic.make 0
++let () = at_exit (fun () ->
++    Printf.eprintf "verdicts";
++    Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) verdicts;
++    Printf.eprintf "\n%!")
++let tally i = Atomic.incr (Iarray.get verdicts i)
++
++let ordinary_pair st (mode @ local) left right fresh =
++  let fuel,depth,mark,bound = st.Term.fuel,st.depth,st.depth_mark,st.scope.depth_bound in
++  let y = Eval.instantiate st right fresh in
++  let x = Eval.instantiate st left fresh in
++  if st.fuel<>fuel || st.depth<>depth || st.depth_mark<>mark || st.scope.depth_bound<>bound
++  then failwith "non-inert pair";
++  match x,y with
++  | Term.VDef(h,xs),Term.VDef(k,ys) when h=k -> projected_family st mode xs ys
++  | _ -> failwith "changed datatype head"
++
++let check_relation left right st ~deferred_left peer ~body ~env ~fresh
++    ~receiver =
++  let got=same_projected_relation_under st ~deferred_left peer ~body ~env ~fresh ~receiver in
++  let #(live,cells,point)=peer in
++  let expected = match point with
++    | This _ ->
++      let #(slot,_) = receiver in
++      tally (if slot=0 then 4 else 5);
++      ordinary_pair st (inspect st) left right fresh
++    | Null ->
++      let live={ Term.body=live;env=cells } in
++      let delayed={ Term.body; env={Term.operand_raw=fresh}::env } in
++      if deferred_left then same_projected_relation st delayed live
++      else same_projected_relation st live delayed in
++  if got <> expected then failwith "changed guard";
++  tally ((if deferred_left then 0 else 2)+(if got then 0 else 1));
++  if point<>Null then tally ((if deferred_left then 6 else 8)+(if got then 0 else 1));
++  got
+
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+@@ -716,5 +753,30 @@
+             if measure_families then bump 0;
+             t in
+-      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_under ~compare in
++      let replay=p.replay in
++      let copy =
++        if Atomic.fetch_and_add seen 1 mod 997 = 0 then
++          Some { (shadow st) with fields=Null; program=Null; watch=st.watch }
++        else None in
++      let relation st ~deferred_left peer ~body ~env ~fresh ~receiver =
++        check_relation left right st ~deferred_left peer ~body ~env ~fresh ~receiver in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation ~compare in
++      (match copy with
++       | Some check ->
++          let expected=inspect check in
++          (match expected with Inspect q -> q.replay <- replay | _ -> failwith "no inspection");
++          let y=Eval.instantiate check right fresh in
++          let x=Eval.instantiate check left fresh in
++          engine.unify check expected (level+1) x y;
++          if check.fuel <> st.fuel || check.depth <> st.depth ||
++             check.depth_mark <> st.depth_mark || check.scope.depth_bound <> st.scope.depth_bound ||
++             check.watch <> st.watch || check.prefix_watch <> st.prefix_watch ||
++             check.scope.line_count <> st.scope.line_count ||
++             check.solved <> st.solved || check.meta_count <> st.meta_count ||
++             check.postponed != st.postponed ||
++             (match expected with Inspect q -> q.replay<>p.replay | _ -> true)
++          then failwith "divergent family inspection";
++          bump ((if side=Family.Right then 9 else 12)+
++                match r with Ordinary -> 0 | Fused -> 1 | Resumed -> 2)
++       | _ -> ());
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in

@@ -357,26 +357,34 @@ operand capture. The captured receiver and parameter have indices
 only those two cells. A short environment or unavailable input
 declines before opening anything.
 
-All family readers use the same `relation_guard`. It receives one
-live closure, the deferred body, its original environment, the point
-and the checked receiver. `deferred_left` preserves the comparison
-order. Under the relation binder, slot 1 names the point and slot
-`r + 1` can reuse the current receiver. Other captures at index `n`
-read the original environment at offset `n − 2`. Slot 0 and indices
-above 32 cannot match. The live closure uses its own environment even
-when a slot number coincides. Both sides use the [kernel rule](../../semantics/core/unify/unify_spines.ml)
-for rigid values and projection aliases.
+Once a version is ready and the selected input passes, try the same
+bounded syntax and input guards on the partner. Both applications must
+match the same five observations. A miss keeps the one-sided rule. A
+hit can defer both openings without a second profile.
 
-- `Ordinary` opens the right then the left and compares in the original
-  order. A failed child always propagates.
-- `Fused` opens the other side once. Its depth slot also covers the
-  inert opening and comparison. Check the repeated parameters, rigid
-  projection and live relation in the original order. Charge one
-  conversion step and omit the selected spine, projected argument,
-  inner closure and environment extension.
-- `Resumed` binds the current point, constructs the deferred value
-  and compares once, left against right. This includes the exhausted-fuel
-  case. Never retry the other opening.
+All readers use the same `relation_guard`. It receives the selected
+body and original environment, the point and the checked receiver.
+The partner is an unboxed triple of body, environment and optional
+point. `Null` describes an already opened closure. `This fresh` leaves
+the point unbound. `deferred_left` keeps the original comparison order.
+
+For each deferred relation, slot 1 names the point. Other captures at
+index `n` read the original environment at offset `n − 2`. A positive
+receiver index `r + 1` allows the guard to reuse the checked rigid
+value. If the deferred applications use different receiver positions,
+pass zero to disable reuse in both environments. An opened closure
+always uses its own list. The [kernel rule](../../semantics/core/unify/unify_spines.ml)
+checks rigid values and projection aliases and restricts captures to 1–32.
+
+- `Ordinary` opens right then left. A failed child always propagates.
+- `Fused` checks the relation once and charges one conversion step.
+  The live opening supplies the required depth slot. If both openings
+  are deferred, enter and leave one frame to record the same depth
+  bound. Omit the spine, projected argument, inner closure and list
+  extension for each deferred application.
+- `Resumed` constructs each deferred value from its own inputs and
+  compares once, left against right. With exhausted fuel, keep the
+  ordinary conversion failure. Never retry a completed opening.
 
 The [capture model](../../semantics/core/unify/unify_spines.agda)
 checks the shifted indices given a valid saved receiver. The
@@ -384,8 +392,10 @@ checks the shifted indices given a valid saved receiver. The
 compares each decision with the previous materialized guard.
 The [Agda model](projected_family.agda) assumes the kernel rule on
 live inputs and an inert opening. [Native tests](projected_family_test.ml)
-check the actual evaluator and both directions. The private drivers
-use TrustedEval. The normal checker stays independent of EvalJIT.
+and [paired cases](projected_family_pair_test.ml) check the evaluator,
+argument order and failures. The [paired experiment](../../../.x/bench/history/2026_12_16_relation_residual/README.md)
+reopens every deferred pair and checks the ordinary judgment. The
+private drivers use TrustedEval. The normal checker stays independent of EvalJIT.
 
 ## Open the left path of a Glue comparison
 

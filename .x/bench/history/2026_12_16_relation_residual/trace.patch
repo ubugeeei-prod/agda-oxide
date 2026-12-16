@@ -1,0 +1,130 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -706,4 +706,61 @@
+   | _ -> false
+
++let stages = Iarray.init 512 (fun _ -> Atomic.make 0)
++let () = at_exit (fun () ->
++  Printf.eprintf "stages";
++  Iarray.iter (fun k -> Printf.eprintf " %d" (Atomic.get k)) stages;
++  Printf.eprintf "\n%!")
++
++let rec describe depth = function
++  | _ when depth=0 -> "..."
++  | Term.App (f,x) -> "(" ^ describe (depth-1) f ^ " " ^ describe (depth-1) x ^ ")"
++  | Term.Proj (r,i,_) -> describe (depth-1) r ^ "." ^ string_of_int i
++  | Term.Def d -> "D" ^ string_of_int d
++  | Term.Meta _ -> "M"
++  | Term.Con _ -> "C"
++  | Term.Var x -> "v" ^ string_of_int x
++  | Term.Lam (_,b) -> "L" ^ describe (depth-1) b
++  | _ -> "?"
++let open_input (st:Term.t) (right:Term.closure) fresh =
++  match right.body with
++  | Term.App (Term.Var k, operand) ->
++    let start = st.fuel in
++    let path = match operand with
++    | Term.App(Term.App(_,path),Term.Var 0) -> This path
++    | _ -> Null in
++    Eval.reset_clock ();
++    Atomic.set Eval.observing_body (This right.body);
++    Atomic.set Eval.observing_path path;
++    let finish () =
++      Atomic.set Eval.observing_body Null;
++      Atomic.set Eval.observing_path Null in
++    (match Eval.instantiate st right fresh with
++    | exception exn -> finish (); raise exn
++    | result ->
++      finish ();
++      let cost = start-st.fuel in
++      let kind=match path with
++        | This p when Eval_jit.Glue_opening.projected_candidate p -> 0
++        | This (Term.Var _) -> 1
++        | This (Term.App _) -> 2
++        | This _ -> 3
++        | _ -> 4 in
++      let row = kind * 2 + if cost>=512 then 1 else 0 in
++      let at=32*row in
++      let add i n=ignore(Atomic.fetch_and_add (Iarray.get stages (at+i)) n) in
++      let hit i=add i 1 in
++      hit 0;add 1 cost;
++      for i=0 to 7 do add (2+i) (Eval.clock_at i) done;
++      let consumer=if k=0 then fresh else Term.lookup right.env (k-1) |> fun x -> x.Term.operand_raw in
++      (match consumer with
++       | Term.VLam (_,{body=Term.Var 0;_}) ->hit 10
++       | Term.VLam (_,{body=Term.Proj (Term.Var 0,_,_);_}) ->hit 11
++       | Term.VLam _ ->hit 12 | Term.VDef _ ->hit 13 | _ ->hit 14);
++      (match result with Term.VDef _ -> hit 15 | Term.VRigid _ -> hit 16 | _ -> hit 17);
++      if Atomic.get (Iarray.get stages at)=1 then
++        Printf.eprintf "trace11 %d %d %s\n%!" row cost (describe 9 right.body);
++      result)
++  | _ -> Eval.instantiate st right fresh
++
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+   let compare x y = engine.unify st mode (level+1) x y in
+@@ -722,5 +779,5 @@
+         bump (off+1);
+         bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
+-  | _ -> compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh) [@nontail]
++  | _ -> compare (Eval.instantiate st left fresh) (open_input st right fresh) [@nontail]
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,9 @@
++let observing_body = Atomic.make (Null : Term.term or_null)
++let observing_path = Atomic.make (Null : Term.term or_null)
++let measures = Iarray.init 8 (fun _ -> Atomic.make 0)
++let mark_time key n = Atomic.set (Iarray.get measures key) n
++let clock_at key = Atomic.get (Iarray.get measures key)
++let reset_clock () = Iarray.iter (fun n -> Atomic.set n 0) measures
++
+ type field_observer = {
+   run_body : Term.t -> Term.closure -> Term.value ->
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -80,4 +80,6 @@
+          && st.operand_capture = None
+          && not (rewriting_active st) ->
++      let watch=Atomic.get observing_body == This term in
++      if watch then mark_time 0 1;
+       let fn =
+         match read_cell st env index with
+@@ -85,4 +87,5 @@
+         | v -> v
+       in
++      let before=st.fuel in
+       let argument =
+         match fn with
+@@ -91,5 +94,8 @@
+         | _ -> eval st env operand
+       in
+-      Application.apply engine st fn argument
++      let mid=st.fuel in
++      let v=Application.apply engine st fn argument in
++      if watch then (mark_time 1 (before-mid);mark_time 2 (mid-st.fuel));
++      v
+   (* Readback can share both occurrences of a large argument. In this
+      binary call they are evaluated consecutively in the same environment.
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -148,7 +148,18 @@
+   | Some _ -> apply_all engine st (engine.eval st env right) rest
+   | None -> (
++      let watch=Atomic.get Operands.observing_path == This path in
++      let before=st.fuel in
+       let original = engine.eval st env path in
++      let mid=st.fuel in
+       let path = force engine st original in
+-      match Interval.path_body engine st path point with
++      let fired=st.fuel in
++      let result=Interval.path_body engine st path point in
++      if watch then (
++        Operands.mark_time 3 1;
++        Operands.mark_time 4 (before-mid);
++        Operands.mark_time 5 (mid-fired);
++        Operands.mark_time 6 (fired-st.fuel);
++        if result<>Null then Operands.mark_time 7 1);
++      match result with
+       | This value -> apply_all engine st value rest
+       | Null ->

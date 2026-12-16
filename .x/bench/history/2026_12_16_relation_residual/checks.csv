@@ -1,0 +1,7 @@
+run,accepted_left,declined_left,accepted_right,declined_right,pair_positions_differ,pair_positions_same,pair_left_hit,pair_left_miss,pair_right_hit,pair_right_miss,ordinary_right_replayed,fused_right_replayed,resumed_right_replayed,ordinary_left_replayed,fused_left_replayed,resumed_left_replayed
+ac,394711,122,839892,8,74572,121414,0,0,195986,0,0,853,0,1,386,0
+al,4423922,133701,5401664,24924,545020,916933,0,0,1461953,0,4,5431,18,3,4430,133
+ahex,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+asn,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+anat,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+na,4423922,133701,5401664,24924,545020,916933,0,0,1461953,0,4,5431,18,3,4430,133

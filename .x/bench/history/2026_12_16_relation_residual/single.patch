@@ -1,0 +1,45 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -113,4 +113,24 @@
+       | [] -> #(Null, Null))
+
++(* The second application can itself be a rigid datatype. When it
++   matches the first, expose only its relation to the same kernel.
++   Delay entering the opening until every outer guard succeeds. *)
++let matching_family st v fresh (other : Term.closure) =
++  match other.body with
++  | Term.App
++      ( Term.App
++          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
++            Term.Proj (Term.Var k, field, projection) ),
++        Term.Lam (_, body) )
++    when k > 0 && k < i && i <= receiver_slots + 1 && j = i
++         && v.head = head && v.field = field && v.projection = projection
++         && st.Term.fuel > 0 -> (
++      match inputs k i other.env with
++      | #(This (Term.VRigid (r, [])), This (Term.VRigid (a, [])))
++        when a = v.parameter && r = v.receiver ->
++          This { Term.body; env = { Term.operand_raw = fresh } :: other.env }
++      | _ -> Null)
++  | _ -> Null
++
+ (* Only the guarded datatype opening can be deferred. It has no redex
+    and needs the same depth slot as the other opening. Never reverse
+@@ -119,4 +139,17 @@
+ let resume side st v parameter fresh (deferred : Term.closure) binder body other
+     k receiver_value (relation @ local) (compare @ local) =
++  let pair =
++    match matching_family st v fresh other with
++    | This live ->
++        relation st ~deferred_left:(side = Left) live ~body ~env:deferred.env
++          ~fresh ~receiver:#(k + 1, receiver_value)
++    | Null -> false
++  in
++  if pair then (
++    Term.enter st;
++    st.depth <- st.depth - 1;
++    Term.tick st;
++    Fused)
++  else
+   let value = Eval.instantiate st other fresh in
+   match Eval.observed st value with

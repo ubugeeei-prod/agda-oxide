@@ -1,0 +1,78 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -705,4 +705,68 @@
+       equal
+   | _ -> false
++
++let rec describe depth = function
++  | _ when depth=0 -> "..."
++  | Term.App (f,x) -> "(" ^ describe (depth-1) f ^ " " ^ describe (depth-1) x ^ ")"
++  | Term.Proj (r,i,_) -> describe (depth-1) r ^ "." ^ string_of_int i
++  | Term.Def d -> "D" ^ string_of_int d
++  | Term.Meta _ -> "M"
++  | Term.Con _ -> "C"
++  | Term.Var x -> "v" ^ string_of_int x
++  | Term.Lam (_,b) -> "L" ^ describe (depth-1) b
++  | _ -> "?"
++let tables = Iarray.init 2048 (fun _ -> Atomic.make (-1))
++let totals = Iarray.init 2048 (fun _ -> Iarray.init 20 (fun _ -> Atomic.make 0))
++let labels = Iarray.init 2048 (fun _ -> Atomic.make "")
++let sum = Atomic.make 0
++let misses = Atomic.make 0
++let active = Atomic.make 0
++let () = at_exit (fun () ->
++  Printf.eprintf "nested %d %d %d\n" (Atomic.get sum) (Atomic.get active) (Atomic.get misses);
++  Iarray.iteri (fun i cell -> let k=Atomic.get cell in
++    if k>=0 then (
++      Printf.eprintf "source11 %d" k;
++      Iarray.iter (fun a -> Printf.eprintf " %d" (Atomic.get a)) (Iarray.get totals i);
++      Printf.eprintf "\n";
++      if Atomic.get (Iarray.get (Iarray.get totals i) 1)>10000 then Printf.eprintf "body11 %d %s\n" k (Atomic.get (Iarray.get labels i))
++    )) tables)
++
++let rec heads count = function
++  | Term.App (f,_) when count<24 -> heads (count+1) f
++  | Term.Def d when d>=0 && d<65536 -> d*32+count
++  | Term.Var _ -> 65536*32+count
++  | Term.Meta _ -> 65537*32+count
++  | Term.Proj _ -> 65538*32+count
++  | Term.Con _ -> 65539*32+count
++  | _ -> 65540*32+count
++
++let opening (st:Term.t) side (c:Term.closure) point =
++  let before=st.fuel in
++  let nested=Atomic.get sum in
++  let v=Eval.instantiate st c point in
++  let work = before-st.fuel in
++  let child= Atomic.get sum-nested in
++  let cost=work-child in
++  ignore (Atomic.fetch_and_add sum cost);
++  if child<>0 then Atomic.incr active;
++  if work>0 then (
++    let key=2*heads 0 c.body+side in
++    let rec put i =
++      if i=32 then Atomic.incr misses else
++      let slot=(key*313+i) land 2047 in
++      if Atomic.get (Iarray.get tables slot)<>key && Atomic.get (Iarray.get tables slot)<>(-1) then put (i+1) else (
++        if Atomic.get (Iarray.get tables slot)=(-1) then (
++          Atomic.set (Iarray.get tables slot) key;
++          Atomic.set (Iarray.get labels slot) (describe 9 c.body));
++        let a=Iarray.get totals slot in
++        let add k n=ignore (Atomic.fetch_and_add (Iarray.get a k) n) in
++        add 0 1;add 1 cost; add 2 work;
++        Atomic.set (Iarray.get a 3) (max (Atomic.get (Iarray.get a 3)) cost);
++        let k=if cost<8 then 4 else if cost<32 then 5 else if cost<128 then 6 else if cost<512 then 7 else if cost<2048 then 8 else 9 in
++        add k 1;add (k+6) cost;
++        (match v with Term.VDef _->add 16 1 | Term.VLam _->add 17 1
++          | Term.VRigid _->add 18 1 | _ ->add 19 1))
++    in put 0);
++  v
+
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+@@ -722,5 +786,5 @@
+         bump (off+1);
+         bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
+-  | _ -> compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh) [@nontail]
++  | _ -> compare (opening st 0 left fresh) (opening st 1 right fresh) [@nontail]
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =

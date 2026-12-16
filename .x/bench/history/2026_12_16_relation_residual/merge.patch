@@ -1,0 +1,127 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -470,5 +470,9 @@
+     if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
+     st.depth_mark <- st.depth + 1);
+-  st.depth <- st.depth + 1
++  st.depth <- st.depth + 1;
++  (* Entering a new block bounds the next 255 frames. Ordinary calls
++     need no extra load. The hard limit above applies to every frame. *)
++  if st.depth land 255 = 0 then
++    st.scope.depth_bound <- max st.scope.depth_bound (st.depth lor 255)
+
+ let fresh_meta_born ?(default_level_arity = -1) st birth =
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -131,4 +131,5 @@
+   level_at : int;
+   depth_at : int;
++  stack_bound : int;
+ }
+
+@@ -382,5 +383,5 @@
+ (* A completed lambda inspection is evidence for this ordered pair only.
+    Require the same code and exact captured graphs at this binder level.
+-   A shallower caller has at least the depth available on the first visit.
++   Keep the relative depth needed by each completed visit.
+    The enclosing inspection keeps any replay request, including one from a
+    child of a failed comparison. No entry crosses into a solving walk. *)
+@@ -394,4 +395,12 @@
+   bucket * lambda_ways
+
++(* A deeper caller must have room for the whole earlier traversal,
++   including reused children, plus the bounded capture probes. Pass
++   its translated peak on to any enclosing inspection. *)
++let room_for_read st p =
++  st.Term.depth <= p.depth_at
++  || st.call_inference = Term.Lossy
++     && p.stack_bound <= st.max_depth - st.depth - 256
++
+ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
+   let slot = lambda_slot l in
+@@ -401,13 +410,18 @@
+       match table.(slot + i) with
+       | Null -> false
+-      | This p ->
+-          p.level_at = level
+-          && st.Term.depth <= p.depth_at
+-          && a == p.left_binder && b == p.right_binder
+-          && l.Term.body == p.left_closure.body
+-          && r.Term.body == p.right_closure.body
+-          && (l == p.left_closure || matching_captures st 512 l p.left_closure)
+-          && (r == p.right_closure || matching_captures st 512 r p.right_closure)
+-          || find (i + 1)
++      | This p
++        when p.level_at = level && room_for_read st p && a == p.left_binder
++             && b == p.right_binder
++             && l.Term.body == p.left_closure.body
++             && r.Term.body == p.right_closure.body
++             && (l == p.left_closure
++                || matching_captures st 512 l p.left_closure)
++             && (r == p.right_closure
++                || matching_captures st 512 r p.right_closure) ->
++          if st.depth > p.depth_at then
++            st.scope.depth_bound <-
++              max st.scope.depth_bound (st.depth + p.stack_bound);
++          true
++      | This _ -> find (i + 1)
+   in
+   find 0
+@@ -439,4 +453,5 @@
+         level_at = level;
+         depth_at = st.Term.depth;
++        stack_bound = max 255 (st.scope.depth_bound - st.depth);
+       }
+
+@@ -804,4 +819,22 @@
+       else engine.unify st mode (level+1) (Eval.instantiate st left fresh) y
+   | _ -> ordinary () [@nontail]
++
++(* Compare every retained argument without inversion. Keep the same
++   inspection so that evidence or a mode-dependent decision anywhere in
++   the arguments still requests replay. A mismatch says nothing about
++   the images of a non-injective function. *)
++let congruent engine st (mode @ local) level left right =
++  match (mode, left, right) with
++  | Inspect _, Term.VCall (i, xs, _), Term.VCall (j, ys, _)
++    when i = j
++         && st.Term.call_inference = Term.Lossy
++         && st.operand_capture = None
++         && not (Eval.rewriting_active st) ->
++      Term.tick st;
++      Term.enter st;
++      let equal = engine.compare_partial_spine st mode level xs ys in
++      st.depth <- st.depth - 1;
++      equal
++  | _ -> same_field_transport engine st level left right
+
+ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -121,15 +121,18 @@
+   if at < 0 || at = st.solved then read () else with_fresh_bounds st read
+
+-(* Outside conversion, opening a family and closing its components can
+-   revisit the same large subtree. Keep one lazy table for the outermost
+-   transport. Respect an existing scope even if a solve disabled it. *)
++(* Opening a family and closing its components can revisit the same
++   subtree. A lossy comparison may solve a meta before transporting.
++   Keep the old table for rollback and borrow a fresh one for the line
++   whenever the current solutions differ. *)
+ let[@inline] with_line_bounds st (read @ local) =
++  let at = st.Term.scope.bounds_at in
+   if
+-    st.Term.scope.bounds_at >= 0
+-    || st.call_inference <> Term.Unique
+-    || st.operand_capture <> None
+-    || Operands.rewriting_active st
++    at = st.solved || st.operand_capture <> None || Operands.rewriting_active st
+   then read ()
+-  else with_fresh_bounds st read
++  else
++    match st.call_inference with
++    | Term.Lossy -> with_fresh_bounds st read
++    | Term.Unique when at < 0 -> with_fresh_bounds st read
++    | Term.Unique | Term.Marked _ -> read ()
+
+ type bound_handler = {
