@@ -447,4 +447,73 @@ same = refl
       rejects ~modules ~options:lossy ("import Plain\n" ^ later) "!=<";
       accepts ~modules ~options:plain ("import Lossy\n" ^ later);
       rejects ~modules ~options:plain ("import Lossy\n" ^ sum)
-        "unsolved metavariable")
+        "unsolved metavariable");
+  it "should infer an eta-expanded implicit argument of a lossy call" (fun () ->
+      let lossy = "{-# OPTIONS --lossy-unification #-}\n" in
+      let source expanded body =
+        {|open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+record Str (A : Set) : Set where
+  field one : A
+open Str
+Grp = Σ Set Str
+record Hom (G H : Grp) : Set where
+  field map : fst G → fst H
+open Hom
+kernel : {G H : Grp} → Hom G H → fst G → Set
+kernel {H = H} f g = map f g ≡ one (snd H)
+postulate
+  P : Set → Set
+  prop : {G H : Grp} (f : Hom G H) (x : fst G) →
+         P (kernel {G = |}
+        ^ expanded
+        ^ {|} {H = H} f x)
+test : (G H : Grp) (g : Hom G H) (x : fst G) → P (kernel g x)
+test G H g x = |}
+        ^ body ^ "\n"
+      in
+      let nested = source "fst G , record { one = one (snd G) }" in
+      accepts ~options:lossy (nested "prop _ _");
+      accepts ~options:lossy (source "G .fst , G .snd" "prop _ _");
+      rejects (nested "prop _ _") "unsolved metavariable";
+      rejects ~options:lossy (nested "prop {G = H} _ _") "unsolved metavariable";
+      rejects ~options:lossy (nested "prop {H = G} _ _") "!=<";
+      (* A signature checked without the option can store the expansion
+         of a generalized argument. Its lossy client compares the call. *)
+      let modules =
+        [
+          ( "Groups",
+            {|module Groups where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_)
+record Str {ℓ} (A : Set ℓ) : Set ℓ where
+  field one : A
+open Str public
+Grp : ∀ ℓ → Set (lsuc ℓ)
+Grp ℓ = Σ (Set ℓ) Str
+record IsHom {ℓ ℓ'} {A : Set ℓ} {B : Set ℓ'}
+  (M : Str A) (f : A → B) (N : Str B) : Set (ℓ ⊔ ℓ') where
+  field pres : f (one M) ≡ one N
+Hom : ∀ {ℓ ℓ'} → Grp ℓ → Grp ℓ' → Set (ℓ ⊔ ℓ')
+Hom G H = Σ (fst G → fst H) (λ f → IsHom (snd G) f (snd H))
+postulate P : ∀ {ℓ} → Set ℓ → Set ℓ
+private variable
+  ℓ ℓ' : Level
+  G H : Grp ℓ
+kernel : Hom G H → fst G → Set _
+kernel {H = H} f g = fst f g ≡ one (snd H)
+postulate prop : (f : Hom G H) (x : fst G) → P (kernel f x)
+|}
+          );
+        ]
+      in
+      let client =
+        {|open import Agda.Primitive using (lzero)
+open import Agda.Builtin.Sigma using (fst)
+open import Groups
+test : (G H : Grp lzero) (g : Hom G H) (x : fst G) → P (kernel g x)
+test G H g x = prop _ _
+|}
+      in
+      accepts ~modules ~options:lossy client;
+      rejects ~modules client "unsolved metavariable")
