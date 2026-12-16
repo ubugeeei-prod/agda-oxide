@@ -24,6 +24,14 @@ let () =
             ~expected:[ "lib/a/a.ml"; "lib/b/b.ml" ]
             (Inventory.files "lib");
           assert_eq ~expected:[ "lib/a/a.ml" ] (Inventory.files "lib/a/a.ml")));
+  it "should distinguish generated infoview data from authored modules"
+    (fun () ->
+      let bridge = "agda-oxide/editors/infoview/bridge/" in
+      assert_eq ~expected:false
+        (Inventory.implementation (bridge ^ "infoview_assets.ml"));
+      assert_eq ~expected:true (Inventory.implementation (bridge ^ "bridge.ml"));
+      assert_eq ~expected:true
+        (Inventory.implementation "lib/infoview_assets.ml"));
   it "should leave the pinned fixture trees to their own checks" (fun () ->
       workspace (fun () ->
           write ".x/fixtures/git/a.agda";
