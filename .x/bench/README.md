@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized relations](history/2026_12_16_generalized_relation_arguments/README.md) measures typed comparison in instance search.
+
 [Solved aliases](history/2026_12_16_solved_aliases/README.md) checks lossy conversion against conflicting assignments.
 
 [Cubical Mini equivalences](history/2026_12_16_mini_equivalence/README.md) reaches 60 checked paths in the package.
