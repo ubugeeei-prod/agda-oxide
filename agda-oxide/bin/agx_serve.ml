@@ -74,14 +74,18 @@ let write_frame body =
   output_string stdout body;
   Stdlib.flush stdout
 
-let rec read_editor events =
+let next_editor_event () =
   match read_frame () with
-  | None -> send events Editor_closed
-  | Some body ->
-      send events (Input (Bridge.Editor body));
+  | None -> Editor_closed
+  | Some body -> Input (Bridge.Editor body)
+  | exception error -> Editor_failed (error, Printexc.get_raw_backtrace ())
+
+let rec read_editor events =
+  match next_editor_event () with
+  | Input _ as event ->
+      send events event;
       read_editor events
-  | exception error ->
-      send events (Editor_failed (error, Printexc.get_raw_backtrace ()))
+  | last -> send events last
 
 (* {1 The loopback server} *)
 
@@ -283,7 +287,6 @@ let deliver server page body =
 let run ~infoview ~files session =
   let bridge = Bridge.create ~open_on_start:infoview session in
   let events = channel 256 in
-  ignore (Thread.create read_editor events : Thread.t);
   let server = ref None in
   (* Carry out the bridge's outputs in order; [Some status] once the
      session exited. *)
@@ -298,6 +301,9 @@ let run ~infoview ~files session =
     | Bridge.Listen :: rest -> (
         match listen events with
         | started ->
+            (* From now on pages speak too: a reader thread takes over the
+               editor's stream, between two of its messages. *)
+            ignore (Thread.create read_editor events : Thread.t);
             server := Some started;
             perform
               (Bridge.listening bridge ~url:(Routes.url started.config) @ rest)
@@ -308,8 +314,12 @@ let run ~infoview ~files session =
             perform rest)
     | Bridge.Exit status :: _ -> Some status
   in
+  (* Until the server starts, the session thread reads the editor itself,
+     as a session without the infoview always does. *)
   let rec loop () =
-    match receive events with
+    match
+      if Option.is_some !server then receive events else next_editor_event ()
+    with
     | Editor_closed -> 1
     | Editor_failed (error, backtrace) ->
         Printexc.raise_with_backtrace error backtrace
