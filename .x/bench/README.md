@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solved aliases](history/2026_12_16_solved_aliases/README.md) checks lossy conversion against conflicting assignments.
+
 [Cubical Mini equivalences](history/2026_12_16_mini_equivalence/README.md) reaches 60 checked paths in the package.
 
 [Usage warning scans](history/2026_12_16_usage_scan/README.md) checks word and candidate costs against the original quotation and playground limits.
