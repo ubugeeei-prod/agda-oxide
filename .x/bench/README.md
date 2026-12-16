@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini dependent pairs](history/2026_12_16_sigma_properties/README.md) adds Sigma/Properties and its re-export.
+
 [Expose nested function carriers at written levels](history/2026_12_16_nested_quantifier_indices/README.md) compares 375 definitions with 0.071% fewer instructions and 16 KiB lower peak RSS.
 
 [Equality equivalences](history/2026_12_16_equality_equivalence/README.md) adds five modules and 1,928 definitions per mode.

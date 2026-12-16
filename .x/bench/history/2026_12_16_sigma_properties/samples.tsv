@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Properties.agda	114	0.87	0.84	76890112	7582141272
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Sigma.agda	0	0.89	0.85	76808192	7543086281
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Properties.agda	114	0.78	0.77	76840960	7576305952
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Sigma.agda	0	0.77	0.75	76627968	7541974091
+native	.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Properties.agda	114	0.76	0.75	76578816	7575980244
+native	.x/fixtures/git/cubical_mini/src/Foundations/Sigma.agda	0	0.75	0.73	76595200	7541803629
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Properties.agda	114	1.13	0.80	76251136	7596691649
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Sigma.agda	0	1.11	0.83	76709888	7568728329

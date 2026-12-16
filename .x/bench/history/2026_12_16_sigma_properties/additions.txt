@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Sigma.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Sigma/Properties.agda
