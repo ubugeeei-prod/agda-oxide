@@ -35,6 +35,18 @@ let settle_constructors e =
       e.constructor_obligations <- e.constructor_obligations @ waiting;
       !progressed
 
+let retry_equations e =
+  match Unify.retry e.Session.core with
+  | Some equation ->
+      let names = Context.generic_names equation.Term.level in
+      Session.fail e equation.origin
+        (Printf.sprintf "%s !=< %s"
+           (Session.render_term e names
+              (Eval.quote e.core equation.level equation.left))
+           (Session.render_term e names
+              (Eval.quote e.core equation.level equation.right)))
+  | None -> ()
+
 (* Oldest first, so that an instance found earlier can inform a later one. *)
 let settle_instance_pass e =
   match e.Session.instance_obligations with
@@ -46,7 +58,18 @@ let settle_instance_pass e =
         List.filter
           (fun obligation ->
             let solved = e.hooks.resolve_instance e ~final:false obligation in
-            if solved then progressed := true;
+            if solved then (
+              progressed := true;
+              (* After generalization, an earlier notation can expose
+                 the record that owns the next goal's two projections.
+                 Retry those equations before testing its candidates.
+                 The newest goal already ends the pass. *)
+              if
+                obligation != List.hd pending
+                && obligation.instance_deferred
+                && Term.postponed e.core <> []
+                && Options.cubical e.options <> `None
+              then retry_equations e);
             not solved)
           (List.rev pending)
       in
@@ -114,18 +137,6 @@ let rec finish_constructor_scope e =
       else (
         ambiguous_constructor e obligation;
         finish_constructor_scope e)
-
-let retry_equations e =
-  match Unify.retry e.Session.core with
-  | Some equation ->
-      let names = Context.generic_names equation.Term.level in
-      Session.fail e equation.origin
-        (Printf.sprintf "%s !=< %s"
-           (Session.render_term e names
-              (Eval.quote e.core equation.level equation.left))
-           (Session.render_term e names
-              (Eval.quote e.core equation.level equation.right)))
-  | None -> ()
 
 (* A projection can request the dual of an unknown relation before a
    second instance determines the relation as an ordinary path. Replay

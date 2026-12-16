@@ -2,6 +2,51 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let polymorphism = Metas_inferred_levels_test.polymorphism
 
 let register it =
+  it
+    "should expose generalized record fields before searching a dependent class"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source instances field =
+        {|open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Primitive using (Level; _⊔_; lsuc)
+record Iso {a b : Level} (F : Set a → Set b → Set (a ⊔ b))
+    (G : Set b → Set a → Set (a ⊔ b)) (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  no-eta-equality
+  field to : F A B
+        from : G B A
+record Notation {a b r} (A : Set a) (B : Set b) (R : Set r) : Set (a ⊔ b ⊔ r) where
+  field pair : A → B → R
+open Notation ⦃ ... ⦄ using (pair)
+record Adj {a b} (A : Set a) (B : Set b) : Set (lsuc (a ⊔ b)) where
+  no-eta-equality
+  field relates : A → B → Set
+open Adj ⦃ ... ⦄ using (relates)
+Fun : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+Fun A B = A → B
+instance
+  maps : ∀ {a b} → Notation (Set a) (Set b) (Set (a ⊔ b))
+  maps .pair = Iso Fun Fun
+|}
+        ^ instances
+        ^ {|private variable
+  a b : Level
+  A : Set a
+  B : Set b
+test : (i : pair A B) → relates (Iso.to i) (Iso.|}
+        ^ field ^ " i)\ntest i = tt\n"
+      in
+      let instance name =
+        "  " ^ name
+        ^ " : ∀ {a b} {A : Set a} {B : Set b} → Adj (A → B) (B → A)\n  " ^ name
+        ^ " .relates f g = ⊤\n"
+      in
+      let first = instance "funs" in
+      accepts ~bare:true ~options (source first "from");
+      rejects ~bare:true ~options (source first "to") "No instance of type Adj";
+      rejects ~bare:true ~options (source "" "from") "No instance of type Adj";
+      rejects ~bare:true ~options
+        (source (first ^ instance "other") "from")
+        "candidates funs, other");
   it "should check an inferred partial element on its declared face" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source face endpoint index =
