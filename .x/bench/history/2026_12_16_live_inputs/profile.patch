@@ -1,0 +1,77 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -91,12 +91,73 @@
+   | op :: tail when Eval.peek_operand op <> Null -> ready (n - 1) tail
+   | _ -> false
+
++module Meter = struct
++  let counts = Iarray.init 60 (fun _ -> Atomic.make 0)
++  let add i n = Atomic.fetch_and_add (Iarray.get counts i) n
++  let () = at_exit (fun () ->
++    Printf.eprintf "leaves";
++    Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) counts;
++    Printf.eprintf "\n%!")
++  let name (st:Term.t) i = if i<0 || i>=st.global_count then "?" else st.globals.(i).name
++  let rec body st n expr =
++    let r = body st (n-1) in
++    if n=0 then "_" else match expr with
++    | Term.Var i -> "v" ^ string_of_int i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Def i -> name st i
++    | Term.Con i -> "c" ^ string_of_int i
++    | Term.Proj (x,i,_) -> r x ^ "." ^ string_of_int i
++    | Term.App (x,y) -> r x ^ "(" ^ r y ^ ")"
++    | Term.Lam (_,x) -> "L" ^ r x
++    | Term.Pi (_,x,y) -> "P(" ^ r x ^ "," ^ r y ^ ")"
++    | Term.Sort _ -> "U"
++    | Term.Lit _ -> "#"
++  let brief st = function
++    | Term.VLam (_,c) -> "L/" ^ string_of_int (List.length c.env) ^ "/" ^ body st 8 c.body
++    | Term.VRigid _ -> "r"
++    | Term.VCon (i,_) -> "c/" ^ name st i
++    | Term.VFlex (i,_) -> "m" ^ string_of_int i
++    | Term.VBlocked(i,_,_) -> "b/" ^ name st i
++    | Term.VCall (i,_,_) -> "k/" ^ name st i
++    | Term.VDef (i,_) -> "d/" ^ name st i
++    | Term.VField_transport _ -> "T"
++    | Term.VPi _ -> "pi"
++    | Term.VLevel _ -> "lvl"
++    | Term.VSort _ -> "U"
++    | Term.VLit _ -> "#"
++  let tag st env = function
++    | Term.App (Term.Var i,Term.Var _) ->
++        (match Eval.read_cell st env i with
++        | Term.VLam (_,c) ->
++            (match c.body with
++            |Term.Var _ -> 0 |Term.Lam _ -> 1 | Term.Pi _ -> 2
++            |Term.App _ -> 3 | Term.Proj _ -> 4 | Term.Sort _ -> 5 | _ -> 6)
++        | Term.VRigid _ -> 7 | Term.VFlex _ -> 8 |Term.VBlocked _ -> 9
++        | Term.VDef _ -> 10 | Term.VCall _ -> 11 | _ -> 12)
++    | Term.App (Term.Def _,_) -> 13
++    | Term.App _ -> 14
++    | Term.Proj _ -> 15
++    | _ -> 16
++  let record st env meta leaf result fuel =
++    let k=tag st env leaf in
++    let n=add k 1 in
++    ignore(add (20+k) fuel);
++    if fuel=0 then ignore(add (40+k) 1);
++    if n<4 || n mod 997=0 then (
++      let fn,arg=match leaf with
++      | Term.App (Term.Var i,Term.Var j) -> brief st (Eval.read_cell st env i),brief st (Eval.read_cell st env j)
++      | _ -> "-","-" in
++      Printf.eprintf "shape %d %d %d %s %s %s %s\n" k fuel meta (body st 7 leaf) fn arg (brief st result))
++end
++
+ let[@inline] execute (st : Term.t) env input =
+   match input.action with
+   | Drop -> ()
+   | Replay leaf ->
+       Term.enter st;
+-      ignore (Eval.eval st env leaf);
++      let fuel=st.fuel in
++      let result=Eval.eval st env leaf in
++      Meter.record st env input.meta leaf result (fuel-st.fuel);
+       st.depth <- st.depth - 1
+
+ (* [record] is already evaluated. Hidden inputs are next, right to left.

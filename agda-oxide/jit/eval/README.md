@@ -516,7 +516,8 @@ prepare it. Each parameter must apply a solved meta to slots `n−1 … 0`
 with `2 ≤ n ≤ 32`. Recheck the source, current field tree, evaluation
 mode, all four solution bodies and readiness of the longest prefix
 before executing anything. No plan keeps a record, closure environment
-or result. Captures can change because all reads are within the slice.
+or result. The meta bodies read only the slice. A function found there
+can read its own live captures.
 
 * Drop unused pure constructions, including lambdas and products with a
   variable domain. They spend no steps. The next live body or the field
@@ -532,6 +533,31 @@ and proves the order, slot reads and depth checks agree. The
 [tests](projection_inputs_test.ml) exercise the native guards and
 resource exits. The [Cubical experiment](../../../.x/bench/history/2026_12_16_projection_inputs/README.md)
 installs the hook only in a disposable TrustedEval driver.
+
+### Discard the result of a live call
+
+The [follow-up experiment](../../../.x/bench/history/2026_12_16_live_inputs/README.md)
+specializes the remaining work inside an accepted projection. The
+current function or primitive determines what can be omitted.
+
+* Enter a variable lambda and read the current capture if it selects
+  one. A lambda returning another lambda still needs its depth check,
+  but the fresh closure cannot escape. Use ordinary application for
+  other bodies, including captures beyond the 32-slot bound.
+* Recheck each global definition. A successor on a bare rigid only
+  constructs an unused level. Skip a maximum only when
+  [`Rigid_level.holds`](rigid_level.mli) finds the same bare rigid
+  object on both sides. Two distinct objects with equal identifiers
+  still pay a comparison tick. Preserve forcing on every miss.
+
+Preparation recognizes two schedules with exactly two live inputs.
+Adjacent functions on a common ready argument can share the two
+frame entries if both bodies select variables. Read the right
+capture first and propagate any failure inside the lambda frame.
+Two syntactically identical maxima can share one successful guard.
+If a group fails its guard, execute the individual operations once
+each in their original order. No new table or cross-call result
+cache is needed.
 
 ## Reuse a private transport bound
 

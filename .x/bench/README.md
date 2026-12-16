@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Live projection inputs](history/2026_12_16_live_inputs/README.md) measures EvalJIT specialization of discarded calls and rigid levels on Cubical.
+
 [Cubical Mini path groupoid](history/2026_12_16_mini_groupoid/README.md) raises the additional projects to 3,783 checked files.
 
 [Reversed composition walls](history/2026_12_16_reversed_composition_walls/README.md) checks both boundary faces of a reversed path.

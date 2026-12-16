@@ -1,0 +1,8 @@
+run,tag,shape,executions,steps,zero_step_executions
+p100,0,lambda_var,1973378,0,1973378
+p100,1,lambda_lam,695,0,695
+p100,3,lambda_app,491,4556,223
+p100,13,unary_definition,95082,0,95082
+p100,14,binary_definition,418930,0,418930
+phex,14,binary_definition,3498,0,3498
+psn,14,binary_definition,5120,0,5120

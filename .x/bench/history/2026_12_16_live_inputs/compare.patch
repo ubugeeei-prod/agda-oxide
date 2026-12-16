@@ -1,0 +1,86 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -8,4 +8,17 @@
+ type group = Separate | Adjacent of int | Repeated_maximum of int * int * int
+
++(* Disposable driver only. All variants use the same projection hook. *)
++let mode = Sys.getenv_opt "LIVE"
++let closures = mode <> Some "base" && mode <> Some "levels"
++let levels = mode <> Some "base" && mode <> Some "calls"
++let grouped = mode = Some "on" || mode = Some "count"
++let profile = mode = Some "count"
++let events = Iarray.init 11 (fun _ -> Atomic.make 0)
++let mark i = if profile then Atomic.incr (Iarray.get events i)
++let () = if profile then at_exit (fun () ->
++  Printf.eprintf "events";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) events;
++  Printf.eprintf "\n%!")
++
+ let group a b c d =
+   match (a.action, b.action, c.action, d.action) with
+@@ -96,5 +109,5 @@
+   let d = prepare_input st last nd in
+   let width = max (max na nb) (max nc nd) in
+-  { source; a; b; c; d; width; group = group a b c d }
++  { source; a; b; c; d; width; group = (if grouped then group a b c d else Separate) }
+
+ (* Captures may differ. All reads are inside the checked prefix. *)
+@@ -123,10 +136,12 @@
+     when slot >= 0 && slot <= max_width ->
+       Term.enter st;
++      mark 0;
+       if slot > 0 then ignore (Eval.read_cell st captured (slot - 1));
+       st.depth <- st.depth - 1
+   | Term.VLam (_, { body = Term.Lam _; _ }) ->
++      mark 1;
+       Term.enter st;
+       st.depth <- st.depth - 1
+-  | _ -> ignore (Eval.apply st fn arg)
++  | _ -> mark 2; ignore (Eval.apply st fn arg)
+
+ let[@inline] primitive (st : Term.t) id expected =
+@@ -142,17 +157,17 @@
+ let[@inline] discard (st : Term.t) env leaf =
+   match leaf with
+-  | Term.App (Term.Var i, Term.Var j) -> discard_call st env i j
+-  | Term.App (Term.Def id, Term.Var i) when primitive st id Term.Level_suc -> (
++  | Term.App (Term.Var i, Term.Var j) when closures -> discard_call st env i j
++  | Term.App (Term.Def id, Term.Var i) when levels && primitive st id Term.Level_suc -> (
+       let level = Eval.read_cell st env i in
+       match level with
+-      | Term.VRigid (_, []) -> ()
+-      | _ -> ignore (Eval.level_successor st level))
++      | Term.VRigid (_, []) -> mark 3
++      | _ -> mark 4; ignore (Eval.level_successor st level))
+   | Term.App (Term.App (Term.Def id, Term.Var i), Term.Var j)
+-    when primitive st id Term.Level_max ->
++    when levels && primitive st id Term.Level_max ->
+       let right = Eval.read_cell st env j in
+       let left = Eval.read_cell st env i in
+-      if not (Rigid_level.holds left right) then
+-        ignore (Eval.level_maximum st left right)
+-  | _ -> ignore (Eval.eval st env leaf)
++      if Rigid_level.holds left right then mark 5
++      else (mark 6; ignore (Eval.level_maximum st left right))
++  | _ -> mark 7; ignore (Eval.eval st env leaf)
+
+ let[@inline] execute (st : Term.t) env input =
+@@ -173,5 +188,5 @@
+       let peek k = Eval.peek_operand (Term.lookup env k) in
+       match (peek i, peek j) with
+-      | This left, This right -> Rigid_level.holds left right
++      | This left, This right when Rigid_level.holds left right -> mark 8; true
+       | _ -> false)
+   | Repeated_maximum _ -> false
+@@ -188,4 +203,5 @@
+               if j > 0 then ignore (Eval.read_cell st ys (j - 1));
+               st.depth <- st.depth - 2;
++              mark 9;
+               true
+           | _ -> false)
+@@ -197,4 +213,5 @@
+ let run plan (st : Term.t) env record field projection =
+   if not (together st env plan.group) then (
++    if plan.group <> Separate then mark 10;
+     execute st env plan.d;
+     execute st env plan.c;
