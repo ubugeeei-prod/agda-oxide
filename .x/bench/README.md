@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected local functions](history/2026_12_16_projected_local_functions/README.md) checks scoped record expansion and two lifting algebras.
+
 [Inner path reflection](history/2026_12_16_inner_path_reflection/README.md) checks reversed coordinates under later binders.
 
 [Glue and projected maps](history/2026_12_16_glue_and_projected_maps/README.md) verifies Kitcat and two TypeTopology modules.
