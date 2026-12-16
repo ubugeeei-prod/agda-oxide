@@ -589,15 +589,8 @@ let frozen_eta (engine : Spines.engine) st level left right id spine fn args =
 let compare_calls (engine : Spines.engine) st level left right =
   Term.tick st;
   Term.enter st;
-  let expose = function
-    | Term.VFlex (meta, spine) as v -> (
-        match st.Term.metas.(meta).Term.solution with
-        | None -> v
-        | Some solution -> Eval.apply_spine st solution spine)
-    | v -> v
-  in
   let solved = st.solved in
-  let x, y = (expose left, expose right) in
+  let x, y = (Eval.expose_solution st left, Eval.expose_solution st right) in
   let result =
     match (x, y) with
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)

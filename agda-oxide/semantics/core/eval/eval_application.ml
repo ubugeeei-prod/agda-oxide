@@ -1,3 +1,5 @@
+module Calls = Eval_limits.Calls
+module Limits = Eval_limits
 module Fields = Eval_fields
 module Interval = Eval_interval
 module Levels = Eval_levels
@@ -305,6 +307,29 @@ and apply_elim (engine : Operands.engine) st value = function
       apply engine st value argument
   | Term.EProj (field, projection) -> engine.project st value field projection
 
+(* A solved spine can be opened for comparison and again for its
+   type. The entry solution stamp also excludes speculative changes.
+   Keep the exposed value, before forcing away a retained call. *)
+and solve_spine (engine : Operands.engine) st original meta solution spine =
+  if
+    st.Term.call_inference = Term.Lossy
+    && spine <> []
+    && Limits.can_reuse_opening st
+  then (
+    let key = Calls.solution_key meta in
+    let found =
+      if Array.length st.scope.call_reads = 0 then Null
+      else Calls.find st key [ original ]
+    in
+    match found with
+    | This value -> value
+    | Null ->
+        let before = st.fuel in
+        let value = apply_spine engine st solution spine in
+        if before - st.fuel >= 4096 then Calls.save st key [ original ] value;
+        value)
+  else apply_spine engine st solution spine
+
 and apply_spine (engine : Operands.engine) st value spine =
   match spine with
   | [] -> value
@@ -390,7 +415,8 @@ and force (engine : Operands.engine) st value =
   | Term.VSort Term.VLevel_universe when not st.level_universe -> Term.set_zero
   | Term.VFlex (meta, spine) -> (
       match st.metas.(meta).Term.solution with
-      | Some solution -> force engine st (apply_spine engine st solution spine)
+      | Some solution ->
+          force engine st (solve_spine engine st value meta solution spine)
       | None -> value)
   | Term.VBlocked (id, spine, blocker) ->
       (* Run the match again only once what it waited for has arrived, so
@@ -417,4 +443,12 @@ and force (engine : Operands.engine) st value =
               (Levels.level_shift engine st (force engine st atom) offset))
           (Term.VLevel (constant, []))
           atoms
+  | _ -> value
+
+let expose_solution engine st value =
+  match value with
+  | Term.VFlex (meta, spine) -> (
+      match st.Term.metas.(meta).Term.solution with
+      | Some solution -> solve_spine engine st value meta solution spine
+      | None -> value)
   | _ -> value

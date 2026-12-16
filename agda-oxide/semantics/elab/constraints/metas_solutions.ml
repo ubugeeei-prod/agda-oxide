@@ -416,7 +416,7 @@ let inherit_local_levels (e : Session.state) mark =
     && Metas_checks.has_open_meta e mark (Term.meta_count st)
   then inspect 64 e.obligations
 
-let settle e =
+let settle_obligations e =
   let progress = ref true in
   while !progress do
     let adopted = ref false in
@@ -507,6 +507,14 @@ let settle e =
     progress :=
       (Term.solved_count e.core <> solved || !adopted) && e.obligations <> []
   done
+
+(* Indexing, checking and adopting obligations repeatedly open the
+   same solutions. Definitions are fixed here. Each assignment ends
+   reuse under the entry stamp. *)
+let settle e =
+  if e.Session.core.call_inference = Term.Lossy && e.obligations <> [] then
+    Eval.with_record_lines e.core (fun () -> settle_obligations e)
+  else settle_obligations e
 
 (* Expand the unsolved metavariables of a record type with eta that
    [left] or [right] projects, as Agda does when it compares a projection

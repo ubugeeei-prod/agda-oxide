@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[GroupPath and IsomorphismTheorems](history/2026_12_16_group_path/README.md) bring upstream Cubical to 825 of 1,257 modules. GroupPath retired 16.73% fewer instructions at an equal extended budget.
+
 [Share bounds across retained calls](history/2026_12_16_call_bounds/README.md) reduces GroupPath instructions by 3.26% with 3.25% higher peak RSS at 150 million steps.
 
 

@@ -188,125 +188,7 @@ module Case_projection = struct
           | _ -> Null)
 end
 
-(* A reduction can open the same recursive record projections in several
-   fields. Retain completed calls only while reducing their common parent.
-   Neither a solution change nor a new user of the store can see the table. *)
-module Calls = struct
-  let ways = 8
-  let buckets = 16
-  let minimum_cost = 512
-
-  (* Exact equality only. Compare a bounded prefix of the argument graph,
-     rejecting the candidate if the rest does not share its storage. *)
-  let matches st left right =
-    let remaining = ref 96 in
-    let step () =
-      decr remaining;
-      !remaining >= 0
-    in
-    let rec list equal xs ys =
-      xs == ys
-      ||
-      match (xs, ys) with
-      | x :: xs, y :: ys -> step () && equal x y && list equal xs ys
-      | _ -> false
-    in
-    let rec same a b =
-      a == b
-      || step ()
-         &&
-         match (a, b) with
-         | Term.VRigid (x, m), Term.VRigid (y, n)
-         | Term.VDef (x, m), Term.VDef (y, n)
-         | Term.VFlex (x, m), Term.VFlex (y, n) ->
-             x = y && list elim m n
-         | Term.VBlocked (x, m, u), Term.VBlocked (y, n, v) ->
-             x = y && u = v && list elim m n
-         | Term.VCall (x, m, u), Term.VCall (y, n, v) ->
-             x = y && list elim m n && same u v
-         | Term.VCon (x, m), Term.VCon (y, n) -> x = y && list cell m n
-         | Term.VLam (x, m), Term.VLam (y, n) -> x == y && closure m n
-         | Term.VPi (x, d, m), Term.VPi (y, e, n) ->
-             x == y && same d e && closure m n
-         | Term.VLevel (i, []), Term.VLevel (j, []) -> i = j
-         | Term.VSort (Term.VUniverse a), Term.VSort (Term.VUniverse b) ->
-             same a b
-         | _ -> false
-    and closure (m : Term.closure) (n : Term.closure) =
-      m.body == n.body && list cell m.env n.env
-    and cell a b =
-      same (Operands.force_operand st a) (Operands.force_operand st b)
-    and elim a b =
-      match (a, b) with
-      | Term.EApp a, Term.EApp b -> cell a b
-      | Term.EProj (x, y), Term.EProj (i, j) -> i = x && j = y
-      | _ -> false
-    in
-    let equal = list same left right in
-    Term.charge st (97 - !remaining);
-    equal
-
-  let slot id = id land (buckets - 1) * ways
-
-  let find st id arguments =
-    let scope = st.Term.scope in
-    let table = scope.call_reads in
-    let rec search index stop =
-      if index = stop then Null
-      else
-        match table.(index) with
-        | Null -> Null
-        | This entry ->
-            let extra = st.depth - entry.Term.call_depth in
-            if
-              entry.callee = id
-              && (extra <= 0
-                 || entry.call_bound <= st.max_depth - st.depth - 256)
-              && matches st arguments entry.inputs
-            then (
-              if extra > 0 then
-                scope.depth_bound <-
-                  max scope.depth_bound (st.depth + entry.call_bound);
-              This entry.output)
-            else search (index + 1) stop
-    in
-    if Array.length table = 0 then Null
-    else
-      let first = slot id in
-      search first (first + ways)
-
-  let save st id arguments value =
-    let scope = st.Term.scope in
-    if Array.length scope.call_reads = 0 then
-      scope.call_reads <- Array.make (buckets * ways) Null;
-    let table = scope.call_reads in
-    let start = slot id in
-    Array.blit table start table (start + 1) (ways - 1);
-    table.(start) <-
-      This
-        {
-          Term.callee = id;
-          inputs = arguments;
-          output = value;
-          call_depth = st.depth;
-          call_bound = max 255 (scope.depth_bound - st.depth);
-        }
-
-  let within st (reduce @ local) =
-    let scope = st.Term.scope in
-    scope.reducing <- true;
-    let clear () =
-      scope.reducing <- false;
-      scope.call_reads <- [||]
-    in
-    match reduce () with
-    | result ->
-        clear ();
-        result
-    | exception error ->
-        clear ();
-        raise error
-end
+module Calls = Eval_limits.Calls
 
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
@@ -326,7 +208,7 @@ and apply_global (engine : Operands.engine) st id arguments =
            && arguments <> [] && st.operand_capture = None
            && (not st.scope.reading_line)
            && not (Operands.rewriting_active st) -> (
-        if not st.scope.reducing then
+        if (not st.scope.reducing) && st.scope.opening_at <> st.solved then
           Calls.within st (fun () ->
               apply_definition engine st id definition arguments)
         else

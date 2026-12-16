@@ -1,0 +1,2 @@
+Cubical/Algebra/Group/GroupPath.agda
+Cubical/Algebra/Group/IsomorphismTheorems.agda

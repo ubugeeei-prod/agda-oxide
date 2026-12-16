@@ -8,6 +8,51 @@ let record_fixture = Unify_fixture_test.record_fixture
 let pair = Unify_fixture_test.pair
 
 let register it =
+  it "should share a solved application only at its entry solution state"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let binder = Term.explicit "x" in
+        let id =
+          Unify_fixture_test.function_of st "identity"
+            (Term.Pi (binder, set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let rec nest n body =
+          if n = 0 then body else nest (n - 1) (Term.App (Term.Def id, body))
+        in
+        let meta = Term.fresh_meta st and other = Term.fresh_meta st in
+        let body = nest 1600 (Term.Var 0) in
+        let solution = Term.VLam (binder, { Term.env = []; body }) in
+        Unify.set_solution st meta solution;
+        let read i =
+          let spine = Term.spine_of [ variable i ] in
+          let before = Term.remaining_steps st in
+          let result = Eval.force st (Term.VFlex (meta, spine)) in
+          assert_eq ~expected:(variable i) result;
+          before - Term.remaining_steps st
+        in
+        let cost = read 0 in
+        require (cost >= 4096) "expected an expensive application";
+        Eval.with_record_lines st (fun () ->
+            equal_int ~expected:cost (read 0);
+            require (read 0 < 16) "missed the completed application";
+            require (read 1 >= cost) "reused a different argument";
+            let trial =
+              Unify.trial ~commit:false st (fun () ->
+                  Unify.set_solution st other set_value;
+                  equal_int ~expected:cost (read 0))
+            in
+            assert_eq ~expected:Unify.Fits trial;
+            require (read 0 < 16) "lost the restored entry";
+            Unify.set_solution st other set_value;
+            equal_int ~expected:cost (read 0));
+        equal_int ~expected:0 (Array.length st.scope.call_reads);
+        equal_int ~expected:cost (read 0)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should distinguish a successful probe from mismatch and blocking"
     (fun () ->
       let st = Term.create () in

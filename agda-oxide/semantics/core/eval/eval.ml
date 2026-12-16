@@ -316,6 +316,7 @@ let apply_with_operand st fn argument operand =
 
 let apply_elim st value elim = Application.apply_elim engine st value elim
 let apply_spine st value spine = Application.apply_spine engine st value spine
+let expose_solution st value = Application.expose_solution engine st value
 let reapply st id spine = Application.reapply engine st id spine
 
 let force_field_transport st id spine =
