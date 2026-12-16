@@ -1,0 +1,5 @@
+Cubical/Algebra/Algebra/Subalgebra.agda
+Cubical/Algebra/CommAlgebra/Base.agda
+Cubical/Algebra/CommRing/Instances/BiInvInt.agda
+Cubical/Algebra/CommRing/Instances/Fast/Int.agda
+Cubical/Tactics/CommRingSolver/RawAlgebra.agda

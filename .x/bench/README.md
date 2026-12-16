@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the commutative algebra action](history/2026_12_16_cubical_algebra_actions/README.md) adds 5 Cubical roots, bringing the verified count to 889 of 1,257.
+
 [Anonymous definitions before record fields](history/2026_12_16_record_prefix_instances/README.md) compares named instance and public opening checks.
 
 [Checking algebras and integer quotients](history/2026_12_16_cubical_algebra_quotients/README.md) adds 3 Cubical roots, bringing the verified count to 884 of 1,257.
