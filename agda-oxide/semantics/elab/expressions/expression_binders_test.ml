@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose a projected local result before checking a second binder"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source result target use forward tail =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool)
+record Pack : Set₁ where
+  constructor pack
+  field C : Set
+        key : Nat
+postulate
+  ext : {p q : Pack} → (Pack.C p → Pack.C q) → (Pack.C q → Pack.C p) → p ≡ q
+test : pack %s zero ≡ pack %s zero
+test = %s
+  where
+  h = ext (λ %s) (λ %s)
+|}
+          result target use forward tail
+      in
+      let typed = "(x : Nat) (y : Bool) → x" in
+      let package result use = source result "Nat" use "_ → zero" in
+      let fn = "(Bool → Nat)" in
+      let check = package fn "h" in
+      let maps = source fn fn "h" in
+      accepts ~options ~bare:true (check typed);
+      accepts ~options ~bare:true (check "x y → x");
+      accepts ~options ~bare:true (maps "f x → f x" "g y → g y");
+      List.iter
+        (fun body -> rejects ~options ~bare:true body "!=<")
+        [
+          check "(x : Bool) (y : Bool) → x";
+          check "(x : Nat) (y : Nat) → x";
+          check "(x : Nat) (y : Bool) → y";
+          package "Bool" "h" typed;
+          maps "f x → f zero" "g y → g y";
+          maps "f x → f x" "g y → g zero";
+        ];
+      rejects ~options ~bare:true
+        (package fn "ext (λ _ → zero) (λ x _ → x)" typed)
+        "unsolved metavariable");
   it "should introduce an expected instance before checking a let" (fun () ->
       let source =
         {|

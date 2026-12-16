@@ -312,6 +312,29 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
             Session.fail e equation.Term.origin "unsolved constraint"
       | [] -> ()))
 
+(* In a local map [λ f x → f x] both the target of the second lambda
+   and the type of [f] can project hidden records. Expand only the typed
+   record that owns this projection. The field metas keep their
+   obligations, so the enclosing use must still determine the record. *)
+let expand_projected_type (e : Session.state) meta field projection =
+  let rec find remaining = function
+    | [] -> false
+    | _ when remaining = 0 -> false
+    | obligation :: rest -> (
+        Term.tick e.core;
+        match obligation.Session.obligation_meta with
+        | Term.VFlex (owner, _) when owner = meta -> (
+            match Eval.force e.core obligation.obligation_type with
+            | Term.VDef (data, _)
+              when Session.Ids.find_opt e.session.fields projection
+                   = Some (data, field) ->
+                expand_eta e meta obligation;
+                Term.meta_solved e.core meta
+            | _ -> false)
+        | _ -> find (remaining - 1) rest)
+  in
+  (not (Term.meta_frozen e.core meta)) && find 32 e.obligations
+
 (* Refine a type that is still a metavariable to a function type. The new
    domain and codomain live in that metavariable's own scope, so the solution
    never mentions a variable the metavariable cannot see. Returns the
@@ -326,7 +349,17 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
 let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
     type_ =
   let core = e.core in
-  match Eval.force core type_ with
+  let head =
+    match Eval.force core type_ with
+    | Term.VFlex (meta, Term.EProj (field, projection) :: _)
+      when e.defer_local_types && (not e.shadowing)
+           && Options.cubical e.options = `None
+           && binder.Term.visibility = Term.Explicit
+           && expand_projected_type e meta field projection ->
+        Eval.force core type_
+    | other -> other
+  in
+  match head with
   | Term.VFlex (_, spine)
     when List.for_all
            (function Term.EApp _ -> true | Term.EProj _ -> false)
