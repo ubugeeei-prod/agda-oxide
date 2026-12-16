@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Lossy image quotation](history/2026_12_16_lossy_image_quotation/README.md) records a rejected GroupPath experiment and its memory cost.
+
 [Speculative actions](history/2026_12_16_speculative_actions/README.md) checks nested rollback and pending obligations with a 3,000-definition control.
 
 [Equality projections](history/2026_12_16_equality_projections/README.md) verifies eleven new roots with 2,570 definitions in each mode.

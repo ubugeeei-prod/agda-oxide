@@ -1,0 +1,106 @@
+diff --git a/agda-oxide/semantics/core/eval/eval_glue_test.ml b/agda-oxide/semantics/core/eval/eval_glue_test.ml
+index 9058de50..3e998c72 100644
+--- a/agda-oxide/semantics/core/eval/eval_glue_test.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue_test.ml
+@@ -365,7 +365,7 @@ let register it =
+         ~matches:(function
+           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+         (fun () -> ignore (Eval.quote_signature limited 1 call)));
+-  it "should read a lossy line without allocating discarded call spines"
++  it "should quote lossy images without allocating discarded call spines"
+     (fun () ->
+       List.iter
+         (fun eval_mode ->
+@@ -387,22 +387,30 @@ let register it =
+                   body = Term.App (Term.Var 1, Term.Var 0);
+                 } )
+           in
+-          let check_read cost family expected =
++          st.faces <- { st.faces with path = id };
++          let check_read quote cost family expected =
+             let before = st.fuel in
+-            assert_eq ~expected:image (Eval.quote_line st 0 family);
++            assert_eq ~expected:image (quote st 0 family);
+             equal_int ~expected:cost (before - st.fuel);
+             assert_eq ~expected (Eval.quote_signature st 0 family)
+           in
+-          Eval.with_record_lines st (fun () ->
+-              check_read 1 family signature;
+-              check_read 0 captured
+-                (Term.Lam (binder, Term.App (call, Term.Var 0))));
+-          let limited = Term.fork st ~fuel:0 in
+-          raises ~expected:"line step limit"
+-            ~matches:(function
+-              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+-            (fun () -> ignore (Eval.quote_line limited 0 family));
+-          limited.fuel <- 100;
+-          Term.restore_depth limited 0;
+-          assert_eq ~expected:signature (Eval.quote_signature limited 0 family))
++          List.iter
++            (fun quote ->
++              Eval.with_record_lines st (fun () ->
++                  check_read quote 1 family signature;
++                  check_read quote 0 captured
++                    (Term.Lam (binder, Term.App (call, Term.Var 0))));
++              let limited = Term.fork st ~fuel:0 in
++              raises ~expected:"line step limit"
++                ~matches:(function
++                  | Term.Resource_exhausted Term.Steps -> true | _ -> false)
++                (fun () -> ignore (quote limited 0 family));
++              require
++                (not limited.scope.reading_line)
++                "lossy read escaped exhaustion";
++              limited.fuel <- 100;
++              Term.restore_depth limited 0;
++              assert_eq ~expected:signature
++                (Eval.quote_signature limited 0 family))
++            [ Eval.quote_line; Eval.quote; Eval.quote_faces ])
+         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ])
+diff --git a/agda-oxide/semantics/core/eval/eval_quotation.ml b/agda-oxide/semantics/core/eval/eval_quotation.ml
+index 2f06dc28..f7960054 100644
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -332,6 +332,25 @@ and quote_elims (engine : Operands.engine) st quotation level head spine =
+       Term.Proj
+         (quote_elims engine st quotation level head rest, field, projection)
+
++(* Plain and face quotations only retain the image of a call. As for a
++   transport line, opening a binder can omit the discarded inference spine.
++   Signature quotation still needs that spine for later solving. *)
++let quote_image (engine : Operands.engine) st quotation level value =
++  if
++    st.Term.call_inference <> Term.Lossy
++    || st.scope.reading_line || st.faces.path < 0 || st.operand_capture <> None
++    || Operands.rewriting_active st
++  then quote_shared engine st quotation level value
++  else (
++    st.scope.reading_line <- true;
++    match quote_shared engine st quotation level value with
++    | result ->
++        st.scope.reading_line <- false;
++        result
++    | exception exn ->
++        st.scope.reading_line <- false;
++        raise exn)
++
+ let quote (engine : Operands.engine) st level value =
+   let table =
+     if
+@@ -340,7 +359,7 @@ let quote (engine : Operands.engine) st level value =
+     then Below_threshold Siblings
+     else Below_threshold Primary
+   in
+-  quote_shared engine st
++  quote_image engine st
+     { retain_calls = false; remaining = Quoted.threshold; table }
+     level value
+
+@@ -369,7 +388,7 @@ let quote_signature (engine : Operands.engine) st level value =
+   else quote engine st level value
+
+ let quote_faces (engine : Operands.engine) st level value =
+-  quote_shared engine st
++  quote_image engine st
+     {
+       retain_calls = false;
+       remaining = Quoted.threshold;
