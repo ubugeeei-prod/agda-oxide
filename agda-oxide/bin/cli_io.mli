@@ -4,6 +4,14 @@
 
 (** {1 Input} *)
 
+(** What a path names. A file that the process may execute is [Executable_file]. *)
+type entry =
+  | Missing
+  | Regular_file
+  | Executable_file
+  | Directory
+  | Other_entry
+
 type _ input =
   | Stdin : Source.t input
   | File : string -> Source.t input
@@ -20,6 +28,12 @@ type _ input =
       (** The names of the directory's subdirectories, sorted, for finding the
           libraries that a library file depends on. At most [subdirectory_limit]
           are listed. A directory that cannot be listed has none. *)
+  | Environment : string -> string option input
+      (** A variable of the process environment. The limit does not apply. *)
+  | Executable : string input
+      (** The absolute path of the running executable, links resolved. *)
+  | Entry : string -> entry input
+      (** What a path names, following symbolic links. *)
 
 val subdirectory_limit : int
 
@@ -59,6 +73,35 @@ val clean : dry_run:bool -> (string list, clean_error) result
 (** Select generated artifacts in the current directory. Return their names
     after deletion, or return the selection without deleting in a dry run. *)
 
+(** {1 Editor setup} *)
+
+val make_directories : string -> (unit, string) result
+(** Create a directory and its missing ancestors. An existing directory is
+    success. *)
+
+val remove_entry : string -> (unit, string) result
+(** Remove a file, or a directory when it is empty. A missing path and a
+    directory that still has entries are success. *)
+
+type process = {
+  program : string;  (** Found on the search path when it has no directory. *)
+  arguments : string list;
+  input : string;
+  timeout : float;  (** Seconds before the process is killed. *)
+  output_limit : int;  (** Bytes of combined output kept. *)
+}
+
+type process_status = Exited of int | Signaled of int | Timed_out
+type process_output = { status : process_status; output : string }
+
+val run_process : process -> (process_output, string) result
+(** Run a program with the input on its standard input and collect its standard
+    output and error. A program that cannot start is an error. *)
+
+val exchange_lsp : process -> Json.t list -> (Json.t list, string) result
+(** Run a language server with the messages framed as its input and decode the
+    framed messages of its output. [input] is ignored. *)
+
 type console = {
   write : stream -> string -> unit;
   flush : stream -> unit;
@@ -68,6 +111,10 @@ type console = {
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
   clean : dry_run:bool -> (string list, clean_error) result;
+  make_directories : string -> (unit, string) result;
+  remove_entry : string -> (unit, string) result;
+  run_process : process -> (process_output, string) result;
+  exchange_lsp : process -> Json.t list -> (Json.t list, string) result;
 }
 
 (** {1 Handling} *)

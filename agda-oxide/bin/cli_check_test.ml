@@ -62,6 +62,8 @@ let register ~console it =
             Ok (Option.map Source.of_string (List.assoc_opt path files))
         | Io.Canonical_directory path -> Ok (Some path)
         | Io.Directory _ -> Ok None
+        | Io.Environment _ | Io.Executable | Io.Entry _ ->
+            Error (Io.Io_error "unexpected host read")
         | Io.Subdirectories _ -> Ok []
       in
       List.iter
@@ -147,6 +149,8 @@ let register ~console it =
             Ok (Option.map Source.of_string (List.assoc_opt path files))
         | Io.Canonical_directory path -> Ok (Some path)
         | Io.Directory _ -> Ok None
+        | Io.Environment _ | Io.Executable | Io.Entry _ ->
+            Error (Io.Io_error "unexpected host read")
         | Io.Subdirectories _ -> Ok []
       in
       List.iter
@@ -258,6 +262,8 @@ test = refl
                  (fun (parent, library_files) ->
                    { AgdaLib.path; parent; library_files })
                  (List.assoc_opt path directories))
+        | Io.Environment _ | Io.Executable | Io.Entry _ ->
+            Error (Io.Io_error "unexpected host read")
         | Io.Subdirectories path ->
             Ok
               (List.filter_map
@@ -375,6 +381,8 @@ test = refl
                    (fun (parent, library_files) ->
                      { AgdaLib.path; parent; library_files })
                    (List.assoc_opt path directories))
+          | Io.Environment _ | Io.Executable | Io.Entry _ ->
+              Error (Io.Io_error "unexpected host read")
           | Io.Subdirectories _ -> Ok []
         in
         let out = Buffer.create 128 in

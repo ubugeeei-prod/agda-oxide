@@ -18,6 +18,26 @@ the type checker, including [Boolean type families](agda-oxide/semantics/core/RE
 
 [Documentation](https://ag2o.dev/docs/) · [Playground](https://ag2o.dev/playground/) · [CLI](agda-oxide/bin/README.md) · [Roadmap](agda-oxide/roadmap.md) · [Benchmarks](.x/bench/README.md)
 
+## Editors
+
+`ag2o editor setup` installs the editor clients bundled in the executable
+and points them at this `ag2o`. It finds the editors on the machine. Before
+it changes a configuration file, it saves a backup. It adds one marked
+block or setting and records every change, so `update` and `uninstall`
+change only what setup added. It works offline.
+
+```sh
+ag2o editor setup            # every editor found on this machine
+ag2o editor setup --dry-run  # show each change without writing
+ag2o editor doctor           # check the server, editor versions and setup
+ag2o editor update           # after upgrading ag2o
+```
+
+[Editor setup](agda-oxide/editors/README.md#editor-setup) ·
+[Neovim](agda-oxide/editors/neovim/README.md) ·
+[Emacs](agda-oxide/editors/emacs/README.md) ·
+[Protocol](agda-oxide/lsp/interaction_protocol.md)
+
 ## Package coverage
 
 <a name="pinned-package-coverage"></a>

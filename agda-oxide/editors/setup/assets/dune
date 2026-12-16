@@ -1,0 +1,37 @@
+; The editor assets, embedded at build time so that `ag2o editor setup` works
+; offline from the single executable. Adding a file below an editor directory
+; adds it to the next build. VS Code loads the extension that its build
+; writes to vscode/dist/extension.
+
+(rule
+ (target editor_assets.ml)
+ (deps
+  (source_tree ../../vscode/dist/extension)
+  (source_tree ../../neovim)
+  (source_tree ../../emacs)
+  (source_tree ../../helix)
+  (source_tree ../../zed))
+ (action
+  (with-stdout-to
+   %{target}
+   (run
+    %{exe:../../../../.x/embed/embed.exe}
+    --system
+    %{ocaml-config:system}
+    --root
+    ../..
+    vscode=vscode/dist/extension
+    neovim
+    emacs
+    helix
+    zed))))
+
+(library
+ (name editor_assets)
+ (public_name agx-editors.assets)
+ (modules editor_assets))
+
+(test
+ (name editor_assets_test)
+ (modules editor_assets_test)
+ (libraries agx-editors.assets agx-test))

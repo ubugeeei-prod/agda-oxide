@@ -1,0 +1,11 @@
+(executable
+ (name embed)
+ (modules embed)
+ (libraries agx-exec))
+
+(test
+ (name embed_test)
+ (modules embed_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} %{exe:embed.exe})))

@@ -1,4 +1,5 @@
 module CliCheck = Cli_check
+module CliEditor = Cli_editor
 module Io = Cli_io
 module Request = Cli_request
 
@@ -473,6 +474,9 @@ let main ~reader arguments =
       execute_mode ~binary:true (Dumping Hir) ~words:2
   | _ :: "dump" :: "clif" :: _ ->
       execute_mode ~binary:true (Dumping Clif) ~words:2
+  | [ _; "editor" ] | [ _; "editor"; ("--help" | "-h" | "help") ] ->
+      print_line CliEditor.usage
+  | _ :: "editor" :: _ -> CliEditor.run (after 2)
   | _ :: "lsp" :: _ ->
       let includes = Request.parse_lsp_includes (after 1) in
       Io.use_binary_streams ();

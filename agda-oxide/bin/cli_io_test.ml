@@ -24,6 +24,10 @@ let () =
           link = (fun ~output:_ _ -> failwith "unexpected link");
           write_files = (fun _ -> failwith "unexpected file write");
           clean = (fun ~dry_run:_ -> failwith "unexpected clean");
+          make_directories = (fun _ -> failwith "unexpected directory");
+          remove_entry = (fun _ -> failwith "unexpected removal");
+          run_process = (fun _ -> failwith "unexpected process");
+          exchange_lsp = (fun _ _ -> failwith "unexpected language server");
         }
       in
       Io.handle ~reader ~console (fun () ->

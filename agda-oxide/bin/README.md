@@ -129,6 +129,11 @@ input/output. Open import files are checked against their editor contents.
 It shares cached analysis across diagnostics, formatting, and document symbols.
 See [the LSP implementation](../lsp/README.md) for capabilities and bounds.
 
+`ag2o editor setup` wires the bundled editor clients to this executable.
+`ag2o editor doctor` checks the server handshake and the editors.
+`update`, `status`, `uninstall` and `list` complete the set.
+See [editor setup](../editors/README.md#editor-setup).
+
 `ag2o dump lossless FILE` writes the token tree and concrete syntax.
 `ag2o dump hir FILE` writes the checked semantic environment. Both write a
 versioned UTF-8 document to stdout. A rejected lossless parse still exposes its
@@ -168,6 +173,7 @@ semantics without depending on CLI argument parsing.
 | `prove` | `agx-prove` |
 | `workspace` | `agx-workspace` |
 | `lsp` | `agx-lsp` |
+| `editor` | `agx-editors.setup` |
 
 Exit statuses are 0 success, 1 rejected source or tooling diagnostics, 2 invalid usage or framing, 3 exhausted
 resource budget, 4 I/O failure, and 70 internal failure. The safe model proves

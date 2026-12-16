@@ -17,6 +17,10 @@ let () =
       link = (fun ~output:_ _ -> fail "unexpected link");
       write_files = (fun _ -> fail "unexpected file write");
       clean = (fun ~dry_run:_ -> fail "unexpected clean");
+      make_directories = (fun _ -> fail "unexpected directory");
+      remove_entry = (fun _ -> fail "unexpected removal");
+      run_process = (fun _ -> fail "unexpected process");
+      exchange_lsp = (fun _ _ -> fail "unexpected language server");
     }
   in
   it
@@ -57,8 +61,9 @@ let () =
                 Ok (Some (Source.of_string text))
             | _ -> Ok None)
         | Io.Stdin | Io.Directory _ | Io.Canonical_directory _
-        | Io.Subdirectories _ ->
-            Error (Io.Io_error "unexpected read")
+        | Io.Environment _ | Io.Executable | Io.Entry _ ->
+            Error (Io.Io_error "unexpected host read")
+        | Io.Subdirectories _ -> Error (Io.Io_error "unexpected read")
       in
       let build file =
         let written = ref [] and err = Buffer.create 64 in
@@ -143,6 +148,8 @@ let () =
             | None -> Ok None)
         | Io.Canonical_directory path -> Ok (Some path)
         | Io.Directory _ -> Ok None
+        | Io.Environment _ | Io.Executable | Io.Entry _ ->
+            Error (Io.Io_error "unexpected host read")
         | Io.Subdirectories _ -> Ok []
       in
       let run jobs limit =

@@ -448,4 +448,5 @@ main true (cons x _) = x
   Agx_data_test.register (tests Data);
   Agx_abi_test.register (tests Abi);
   Agx_tooling_test.register (tests Tooling);
-  Agx_protocol_test.register (tests Tooling)
+  Agx_protocol_test.register (tests Tooling);
+  Agx_editor_test.register (tests Editor)

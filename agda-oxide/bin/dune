@@ -4,14 +4,25 @@
 
 (library
  (name agx_cli)
- (modules cli cli_check cli_request cli_io cli_link)
+ (modules
+  cli
+  cli_check
+  cli_request
+  cli_io
+  cli_link
+  cli_clean
+  cli_editor
+  cli_editor_host)
  (private_modules cli_check cli_request)
  (modes native)
  (libraries
   agx-text-source
   agx-text-utf8
   agx-diag
+  agx-json
   agx-json-rpc
+  agx-editors.setup
+  agx-editors.assets
   agx-parallel
   agx-syntax.agda_lib
   agx-syntax.dump
@@ -52,6 +63,7 @@
   agx-aot.lower
   agx-semantics.check
   agx-workspace
+  agx-json
   agx-json-rpc)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -97,7 +109,8 @@
   agx_data_test
   agx_abi_test
   agx_tooling_test
-  agx_protocol_test)
+  agx_protocol_test
+  agx_editor_test)
  (libraries
   agx-exec
   agx-json
@@ -123,7 +136,8 @@
    (run %{test} ./%{exe:ag2o.exe} %{fixtures} recursion)
    (run %{test} ./%{exe:ag2o.exe} %{fixtures} data)
    (run %{test} ./%{exe:ag2o.exe} %{fixtures} abi)
-   (run %{test} ./%{exe:ag2o.exe} %{fixtures} tooling))))
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} tooling)
+   (run %{test} ./%{exe:ag2o.exe} %{fixtures} editor))))
 
 (install
  (section lib)
@@ -138,3 +152,21 @@
  (modules cli_link_test)
  (modes native)
  (libraries agx_cli agx-aot.lower agx-test))
+
+(test
+ (name cli_clean_test)
+ (modules cli_clean_test)
+ (modes native)
+ (libraries agx_cli agx-test))
+
+(test
+ (name cli_editor_test)
+ (modules cli_editor_test)
+ (modes native)
+ (libraries agx_cli agx-editors.assets agx-json agx-test))
+
+(test
+ (name cli_editor_host_test)
+ (modules cli_editor_host_test)
+ (modes native)
+ (libraries agx_cli agx-editors.setup agx-test))

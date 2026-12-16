@@ -1,5 +1,12 @@
 module AgdaLib = Agda_lib
 
+type entry =
+  | Missing
+  | Regular_file
+  | Executable_file
+  | Directory
+  | Other_entry
+
 type _ input =
   | Stdin : Source.t input
   | File : string -> Source.t input
@@ -7,6 +14,9 @@ type _ input =
   | Canonical_directory : string -> string option input
   | Directory : string -> AgdaLib.directory option input
   | Subdirectories : string -> string list input
+  | Environment : string -> string option input
+  | Executable : string input
+  | Entry : string -> entry input
 
 let subdirectory_limit = 256
 
@@ -28,6 +38,17 @@ let resume k action =
 type stream = Stdout | Stderr
 type clean_error = Clean_limit | Clean_io of string
 
+type process = {
+  program : string;
+  arguments : string list;
+  input : string;
+  timeout : float;
+  output_limit : int;
+}
+
+type process_status = Exited of int | Signaled of int | Timed_out
+type process_output = { status : process_status; output : string }
+
 type console = {
   write : stream -> string -> unit;
   flush : stream -> unit;
@@ -37,6 +58,10 @@ type console = {
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
   clean : dry_run:bool -> (string list, clean_error) result;
+  make_directories : string -> (unit, string) result;
+  remove_entry : string -> (unit, string) result;
+  run_process : process -> (process_output, string) result;
+  exchange_lsp : process -> Json.t list -> (Json.t list, string) result;
 }
 
 type _ request =
@@ -49,6 +74,10 @@ type _ request =
   | Link : string * Lower.object_file -> (unit, string) result request
   | Write_files : (string * string) list -> (unit, string) result request
   | Clean : bool -> (string list, clean_error) result request
+  | Make_directories : string -> (unit, string) result request
+  | Remove_entry : string -> (unit, string) result request
+  | Run_process : process -> (process_output, string) result request
+  | Exchange_lsp : process * Json.t list -> (Json.t list, string) result request
 
 type _ Effect.t += Io : 'a request -> 'a Effect.t
 
@@ -64,6 +93,10 @@ let serve_lsp includes = perform (Serve_lsp includes)
 let link ~output object_file = perform (Link (output, object_file))
 let write_files files = perform (Write_files files)
 let clean ~dry_run = perform (Clean dry_run)
+let make_directories path = perform (Make_directories path)
+let remove_entry path = perform (Remove_entry path)
+let run_process process = perform (Run_process process)
+let exchange_lsp process messages = perform (Exchange_lsp (process, messages))
 
 let handle ~reader ~console run =
   let interpret : type a. a request -> a = function
@@ -76,6 +109,10 @@ let handle ~reader ~console run =
     | Link (output, object_file) -> console.link ~output object_file
     | Write_files files -> console.write_files files
     | Clean dry_run -> console.clean ~dry_run
+    | Make_directories path -> console.make_directories path
+    | Remove_entry path -> console.remove_entry path
+    | Run_process process -> console.run_process process
+    | Exchange_lsp (process, messages) -> console.exchange_lsp process messages
   in
   Effect.Deep.try_with run ()
     {

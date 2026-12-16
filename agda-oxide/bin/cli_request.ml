@@ -7,7 +7,8 @@ let usage =
   \       ag2o build [OPTIONS] -o OUTPUT FILE\n\
   \       ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\
   \       ag2o clean [--dry-run]\n\
-  \       ag2o lsp [--include DIR]..."
+  \       ag2o lsp [--include DIR]...\n\
+  \       ag2o editor <setup|update|status|doctor|uninstall|list> [EDITOR...]"
 
 let dump_usage =
   "Usage: ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\n\

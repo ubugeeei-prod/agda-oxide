@@ -1,6 +1,6 @@
 let fail, require = Test.(fail, require)
 
-type section = Commands | Recursion | Data | Abi | Tooling
+type section = Commands | Recursion | Data | Abi | Tooling | Editor
 
 let section = function
   | "commands" -> Commands
@@ -8,6 +8,7 @@ let section = function
   | "data" -> Data
   | "abi" -> Abi
   | "tooling" -> Tooling
+  | "editor" -> Editor
   | value -> fail ("unknown CLI test section: " ^ value)
 
 let absolute path =
