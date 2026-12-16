@@ -24,11 +24,16 @@ type candidate = {
   expr : Synth_expr.t;
   text : string;  (** [Synth_expr.render expr]. *)
   cost : int;
+  settled : bool;
+      (** Every equation the candidate postponed was solved again at the end.
+          One still waiting ranks the candidate after the settled ones; one that
+          turned false refuted it. *)
 }
 
 type outcome = {
   candidates : candidate list;
-      (** Distinct texts by increasing cost, then size, then text. *)
+      (** Distinct texts, settled ones first, then by increasing cost, size and
+          text. *)
   steps : int;  (** Search steps spent. *)
   exhausted : bool;
       (** The step budget, the kernel's budget, or [interrupt] stopped the
@@ -39,12 +44,18 @@ val search :
   ?limits:limits ->
   ?interrupt:(unit -> bool) ->
   ?recursive:string list ->
+  ?smaller:string list ->
   Elab.goal ->
   outcome
 (** Search at a goal the elaborator reached. The goal's checker state is changed
     only inside rolled-back trials, but the kernel steps spent are not returned:
     run the search in a check that is abandoned afterwards. [interrupt] is
-    polled every 64 steps. A call of a definition named in [recursive] (the
-    definitions around the goal), or of one whose clauses are still being
-    checked, costs 10 more: the termination checker decides it. Negative limits
-    raise [Invalid_argument]. *)
+    polled every 64 steps.
+
+    A call of a definition named in [recursive] (the definitions around the
+    goal), or of one whose clauses are still being checked, is recursive. As in
+    Mimer, it is proposed only when one of its arguments, after unification, is
+    a variable named in [smaller]: one the clause's patterns bind under a
+    constructor, resolved at the goal. Such a call costs 8 instead of 10. The
+    termination checker still decides it. Negative limits raise
+    [Invalid_argument]. *)

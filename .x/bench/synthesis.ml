@@ -125,7 +125,11 @@ let gives text =
   in
   scan 0 []
 
-let cell text = String.concat "\\|" (String.split_on_char '|' text)
+(* One table cell: Agda breaks long terms over lines. *)
+let cell text =
+  String.split_on_char '\n' text
+  |> List.map String.trim |> String.concat " " |> String.split_on_char '|'
+  |> String.concat "\\|"
 
 let () =
   let agda = ref None and includes = ref [] and files = ref [] in

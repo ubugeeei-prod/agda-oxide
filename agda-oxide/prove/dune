@@ -22,11 +22,38 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name synth_scope)
+ (public_name agx-prove.synth_scope)
+ (modules synth_scope)
+ (libraries
+  agx-prove.synth_expr
+  agx-semantics.term
+  agx-semantics.scope
+  agx-semantics.session)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name synth_components)
+ (public_name agx-prove.synth_components)
+ (modules synth_components)
+ (libraries
+  agx-prove.synth_expr
+  agx-prove.synth_scope
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.context)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name synth)
  (public_name agx-prove.synth)
  (modules synth)
  (libraries
   agx-prove.synth_expr
+  agx-prove.synth_scope
+  agx-prove.synth_components
   agx-semantics.term
   agx-semantics.eval
   agx-semantics.unify
@@ -34,6 +61,14 @@
   agx-semantics.context
   agx-semantics.session
   agx-semantics.elab)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name recursion)
+ (public_name agx-prove.recursion)
+ (modules recursion)
+ (libraries agx-syntax.lex agx-syntax.parse)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -52,7 +87,8 @@
   agx-semantics.elab
   agx-semantics.check
   agx-prove.synth_expr
-  agx-prove.synth)
+  agx-prove.synth
+  agx-prove.recursion)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -67,11 +103,24 @@
  (libraries agx-prove.synth_expr agx-test))
 
 (tests
- (names fill_test synth_test)
- (modules fill_test synth_test)
+ (names
+  fill_test
+  synth_test
+  recursion_test
+  synth_scope_test
+  synth_components_test)
+ (modules
+  fill_test
+  synth_test
+  recursion_test
+  synth_scope_test
+  synth_components_test)
  (libraries
   agx-prove.synth
+  agx-prove.synth_scope
+  agx-prove.synth_components
   agx-prove.fill
+  agx-prove.recursion
   agx-syntax.lex
   agx-text-source
   agx-semantics.check
@@ -79,7 +128,14 @@
 
 (install
  (section lib)
- (files prove.agda synth_expr.agda synth.agda fill.agda))
+ (files
+  prove.agda
+  synth_expr.agda
+  synth.agda
+  fill.agda
+  recursion.agda
+  synth_scope.agda
+  synth_components.agda))
 
 (install
  (section share)

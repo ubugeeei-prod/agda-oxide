@@ -32,6 +32,8 @@
 
 [Homotopy group base](history/2026_12_16_homotopy_group/README.md) raises the Cubical lower bound to 866 of 1,257.
 
+[Hole synthesis components](history/2026_12_16_hole_synthesis_components/README.md) raise the checked fills on Agda's auto tests from 27 to 31 of 38 and cut the time a goal from 79 to 5.5–11 ms: recursive calls need a smaller variable, unsettled proposals rank last, and projections apply to locals only.
+
 [Hole synthesis](history/2026_12_16_hole_synthesis/README.md) fills 27 of the 38 goals of Agda's own auto tests with checked text, against 32 for Agda's auto; 25 goals are filled by both.
 
 [Refined field cases](history/2026_12_16_refined_cells/README.md) measure projected functions under natural indices.

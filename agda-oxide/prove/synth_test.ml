@@ -12,11 +12,12 @@ let nat = "data Nat : Set where\n  zero : Nat\n  suc : Nat → Nat\n"
 let () =
   describe "synth" @@ fun it ->
   (* Search at the first goal of [text], abandoning the check there. *)
-  let search ?limits ?interrupt ?recursive text =
+  let search ?limits ?interrupt ?recursive ?smaller text =
     match
       Check.run
         ~solve:(fun goal _ ->
-          raise (Searched (Synth.search ?limits ?interrupt ?recursive goal)))
+          raise
+            (Searched (Synth.search ?limits ?interrupt ?recursive ?smaller goal)))
         (Source.of_string text)
     with
     | exception Searched outcome -> outcome
@@ -48,23 +49,31 @@ let () =
         search "x : Set₁\nx = Set\nid : (A : Set) → A → A\nid = ?\n"
       in
       equal_string ~expected:"λ A y → y" (List.hd (texts outcome)));
-  it "should charge recursive calls after other definitions" (fun () ->
+  it "should call a definition being checked only on a smaller variable"
+    (fun () ->
+      let limits = { Synth.default_limits with max_candidates = 64 } in
       let source =
         nat ^ "two : Nat\ntwo = suc (suc zero)\nf : Nat → Nat\nf n = ?\n"
       in
-      let limits = { Synth.default_limits with max_candidates = 64 } in
-      let rank name outcome =
-        let rec find index = function
-          | [] -> max_int
-          | text :: rest -> if text = name then index else find (index + 1) rest
-        in
-        find 0 (texts outcome)
-      in
-      let plain = search ~limits source in
-      let penalized = search ~limits ~recursive:[ "two" ] source in
       require
-        (rank "two" penalized > rank "two" plain)
-        "a recursive definition kept its rank");
+        (List.mem "two" (texts (search ~limits source)))
+        "two is a candidate";
+      require
+        (not
+           (List.mem "two" (texts (search ~limits ~recursive:[ "two" ] source))))
+        "a recursive call without a smaller variable";
+      let source =
+        nat ^ "half : Nat → Nat\nhalf zero = zero\nhalf (suc n) = ?\n"
+      in
+      let found = texts (search ~limits ~smaller:[ "n" ] source) in
+      require (List.mem "half n" found) "half n is a candidate";
+      require
+        (not (List.mem "half (suc n)" found))
+        "half (suc n) does not decrease";
+      require
+        (not
+           (List.exists (String.equal "half n") (texts (search ~limits source))))
+        "a call without smaller variables");
   it "should report a step budget or an interrupt as exhausted" (fun () ->
       let source = nat ^ "f : Nat → Nat\nf n = ?\n" in
       let limits = { Synth.default_limits with max_steps = 2 } in

@@ -7,7 +7,8 @@ module synth where
 --
 -- The proofs show that every bound the search uses is at most `max_cost`,
 -- that a recorded cost is at most the bound of its round, and that the
--- recorded texts stay distinct. They do not cover the components, the
+-- recorded texts stay distinct, and that no recursive call is offered
+-- without a smaller variable. They do not cover the components, the
 -- unification that prunes them, or the step budget.
 
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -146,3 +147,24 @@ distinct-records : ∀ texts found → Distinct found → Distinct (records text
 distinct-records [] found distinct = distinct
 distinct-records (x ∷ xs) found distinct =
   distinct-records xs (record′ x found) (distinct-record x found distinct)
+
+------------------------------------------------------------------------
+-- Recursive calls
+
+-- `decreasing` in synth.ml: a call of a definition being checked is
+-- offered only when one of its arguments, after unification, is a smaller
+-- variable. Arguments and smaller variables are levels here.
+any-smaller : List Nat → List Nat → Bool
+any-smaller-with : Nat → List Nat → List Nat → Bool → Bool
+
+any-smaller [] smaller = false
+any-smaller (argument ∷ arguments) smaller =
+  any-smaller-with argument arguments smaller (member argument smaller)
+
+any-smaller-with argument arguments smaller true = true
+any-smaller-with argument arguments smaller false = any-smaller arguments smaller
+
+-- Without smaller variables, no recursive call is offered.
+no-smaller : ∀ arguments → any-smaller arguments [] ≡ false
+no-smaller [] = refl
+no-smaller (argument ∷ arguments) = no-smaller arguments
