@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Partial maps with a hidden input](history/2026_12_16_partial_map_inputs/README.md) compares 328 definitions of equality with a 0.08% increase in retired instructions.
+
 [Cubical Mini univalence](history/2026_12_16_mini_univalence/README.md) verifies the fibre extension on both walls and brings Mini to 69 files.
 
 [Mixfix macros](history/2026_12_16_mixfix_macros/README.md) compares quotation of named operands and reflected terms.
