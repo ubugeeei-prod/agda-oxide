@@ -148,6 +148,27 @@ applyC _ _ x = x|});
       in
       reject "B a → _";
       reject "_ → Set w");
+  it "should recognize the sorts of named points and their paths" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source =
+        {|open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path using () renaming (_≡_ to _＝_)
+private variable
+  ℓ : Level
+  A : Set ℓ
+  x y : A
+|}
+      in
+      let path = source ^ "  p : x ＝ y\n" in
+      accepts ~bare:true ~options (path ^ "hold : p ＝ p\nhold {p = p} i = p\n");
+      rejects ~bare:true ~options (source ^ "  p : _\n")
+        "CantGeneralizeOverSorts";
+      rejects ~bare:true ~options
+        (path ^ "bad : x ＝ y\nbad {x = x} i = x\n")
+        "at the endpoint i1");
   it "should distinguish absurd lambdas from clauses with absurd patterns"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

@@ -209,11 +209,20 @@ let primitives e (ctx : Session.ctx) token inner =
 
 (* Generalizing over an earlier level variable creates metas, but its
    explicit telescope still determines the sort, even under renaming. *)
-let explicit_level_sort (type_ : Parse.expr) term =
+let explicit_level_sort e (type_ : Parse.expr) term =
   let rec explicit = function
     | Term.Def id -> id = Term.level_type
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
+    (* A generalized carrier keeps its known sort. For a homogeneous
+       path, the checked level, carrier and endpoints are all rigid. *)
+    | Term.Pi (_, Term.Sort (Term.Universe (Term.Var _)), Term.Var 0) -> true
+    | Term.App
+        ( Term.App
+            ( Term.App (Term.App (Term.Def id, Term.Var _), Term.Var _),
+              Term.Var _ ),
+          Term.Var _ ) ->
+        Session.builtin e "PATH" = Some id
     (* A closed named domain such as the interval has a checked
        sort even when the codomain generalizes a level. *)
     | Term.Pi
@@ -244,7 +253,9 @@ let explicit_level_sort (type_ : Parse.expr) term =
     match expr.form with
     (* An underscore in a universe application stands for a level.
        A bare underscore could still require generalizing a sort. *)
-    | Ident | Raw_app [ { form = Ident; _ }; { form = Ident | Underscore; _ } ]
+    | Ident
+    | Raw_app [ { form = Ident; _ }; { form = Ident | Underscore; _ } ]
+    | Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ]
       ->
         true
     | Arrow ({ form = Ident; _ }, body) -> written body
@@ -273,7 +284,7 @@ let variables e ctx inner =
              creating any metas, even when the sorts differ. *)
           if
             Term.meta_count e.core > mark
-            && not (explicit_level_sort type_ term)
+            && not (explicit_level_sort e type_ term)
           then Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in
