@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Ring/Ideal/SurjectiveImage.agda	94	25.21	22.58	1215332352	202168119026
+cached	Cubical/Algebra/Ring/Ideal/SurjectiveImage.agda	94	21.30	20.58	1220493312	202142501494
+native	Cubical/Algebra/Ring/Ideal/SurjectiveImage.agda	94	21.79	21.06	1218150400	202193947438
+projection	Cubical/Algebra/Ring/Ideal/SurjectiveImage.agda	94	23.36	22.27	1176518656	205119151931
+reference	Cubical/Algebra/CommRing/Ideal/SurjectiveImage.agda	2	33.65	31.73	1470627840	298849193240
+cached	Cubical/Algebra/CommRing/Ideal/SurjectiveImage.agda	2	33.41	32.10	1410367488	298457535381
+native	Cubical/Algebra/CommRing/Ideal/SurjectiveImage.agda	2	23.18	22.85	1411956736	297983944741
+projection	Cubical/Algebra/CommRing/Ideal/SurjectiveImage.agda	2	32.26	31.15	1426636800	303514722593

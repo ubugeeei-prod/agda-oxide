@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a pattern lambda's path field from the final argument"
+    (fun () ->
+      let source endpoint term =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+record Pair (A B : Set) : Set where
+  constructor _,_
+  field
+    fst : A
+    snd : B
+
+data Box (A : Set) : Set where
+  box : A → Box A
+
+rec : {A P : Set} → P → (A → P) → Box A → P
+rec d f (box x) = f x
+
+p0 : zero ≡ zero
+p0 i = zero
+
+goal : Box (Pair Nat (zero ≡ %s)) → Box (zero ≡ zero)
+goal x = %s
+|}
+          endpoint term
+      in
+      let grouped = "(rec (box p0) λ (a , p) → box (λ i → p i)) (x)" in
+      let flat = "rec (box p0) (λ (a , p) → box (λ i → p i)) (x)" in
+      let bare = "(rec (box p0) λ (a , p) → box (λ i → p i)) x" in
+      accepts ~bare:true (source "zero" flat);
+      accepts ~bare:true (source "zero" bare);
+      accepts ~bare:true (source "zero" grouped);
+      rejects ~bare:true (source "1" grouped) "1 != 0");
   it
     "should wait for the type of a local pattern lambda with variable arguments"
     (fun () ->

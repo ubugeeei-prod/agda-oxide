@@ -73,7 +73,43 @@ let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
         | _ -> None)
     | _ -> None
   in
+  (* In [(rec prop λ (x , p) → … p i …) (source)] the source fixes
+     the type of the pair, including whether p is a path. Keep all
+     three explicit operands in the same application plan. *)
+  let rec eliminator core = function
+    | Term.Pi ({ visibility = Term.Implicit; _ }, _, rest) ->
+        Term.tick core;
+        eliminator core rest
+    | Term.Pi
+        ( { visibility = Term.Explicit; _ },
+          _,
+          Term.Pi
+            ( { visibility = Term.Explicit; _ },
+              Term.Pi _,
+              Term.Pi ({ visibility = Term.Explicit; _ }, _, _) ) ) ->
+        true
+    | _ -> false
+  in
+  let pattern_operand (inner : Parse.expr) =
+    match inner.form with
+    | Parse.Raw_app
+        [ _; _; { form = Parse.Lambda ({ pattern = Some _; _ } :: _, _); _ } ]
+      ->
+        true
+    | _ -> false
+  in
   match (tree, expected) with
+  | ( Mixfix.Apply
+        ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
+          ([ Mixfix.Leaf { form = Parse.Ident | Parse.Paren _; _ } ] as args) ),
+      _ )
+    when Options.cubical e.options <> `None && pattern_operand inner -> (
+      let prefix = Operators.tree_of e ctx inner in
+      match global_application_tree e ctx prefix with
+      | Some (_, id, [ _; _ ])
+        when eliminator e.core (Term.global e.core id).type_ ->
+          Mixfix.Apply (prefix, args)
+      | _ -> tree)
   | ( Mixfix.Apply
         ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
           ([ Mixfix.Leaf { form = (Parse.Ident | Parse.Paren _) as arg; _ } ] as

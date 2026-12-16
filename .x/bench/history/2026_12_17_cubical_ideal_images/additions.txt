@@ -1,0 +1,2 @@
+Cubical/Algebra/CommRing/Ideal/SurjectiveImage.agda
+Cubical/Algebra/Ring/Ideal/SurjectiveImage.agda
