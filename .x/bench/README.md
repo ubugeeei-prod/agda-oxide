@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Markdown tildes](history/2026_12_16_markdown_tildes/README.md) checks 1Lab diagrams against Agda and Mikan.
+
 [Global carrier keys](history/2026_12_16_global_carrier_keys/README.md) checks rigid instance lookup and the cost of relation trials.
 
 [Cubical domains](history/2026_12_16_cubical_domains/README.md) checks module quantities and interval inference.
