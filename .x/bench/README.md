@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rechecking the six remaining agda-categories roots](history/2026_12_17_category_roots/README.md) records the resource limits at 485 of 502.
+
 [Checking Smith imports and integer matrix experiments](history/2026_12_17_integer_matrix_imports/README.md) brings Cubical to 941 of 1,257.
 
 [Checking the Sigma representation of rationals](history/2026_12_17_sigma_rationals/README.md) brings Cubical to 939 of 1,257.
