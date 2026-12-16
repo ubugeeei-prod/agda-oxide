@@ -566,7 +566,7 @@ let common_index e obligation index =
 (* A pending instance in this application can determine a rigid index of
    the result family, including which binder the result exposes. Only try
    goals whose class directly takes that index as an argument. *)
-let resolve_index (e : Session.state) term blocker =
+let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
   let find_index goal =
     match Eval.force e.core goal.Session.instance_goal with
     | Term.VDef (_, spine) ->
@@ -582,22 +582,25 @@ let resolve_index (e : Session.state) term blocker =
           spine
     | _ -> None
   in
+  let shared id =
+    match find_instance e id with
+    | Some goal when goal.instance_relevant ->
+        Option.fold ~none:false ~some:(common_index e goal) (find_index goal)
+    | _ -> false
+  in
   let rec evidence = function
     | Term.App (fn, _) ->
         Term.tick e.core;
         evidence fn
+    | Term.Meta id when prefer_common && shared id ->
+        Term.meta_solved e.core blocker
     | Term.Meta id ->
         (match
            resolve_candidate e id (fun goal -> Option.is_some (find_index goal))
          with
         | `Resolved -> true
         | `Other -> false
-        | `Waiting -> (
-            match find_instance e id with
-            | None -> false
-            | Some goal ->
-                Option.fold ~none:false ~some:(common_index e goal)
-                  (find_index goal)))
+        | `Waiting -> shared id)
         && Term.meta_solved e.core blocker
     | _ -> false
   in
