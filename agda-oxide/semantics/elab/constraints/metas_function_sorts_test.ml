@@ -50,4 +50,34 @@ g : ∀ {u w} (X : Set u) → Set u
       accepts ~options
         (source
            "g {u} {w} X = h (⋆ {w})\n where\n  h : One {w} → Set u\n  h _ = X");
-      rejects ~options (source "g {u} {w} X = X") "unsolved")
+      rejects ~options (source "g {u} {w} X = X") "unsolved");
+  it "should keep open levels free when a monad law's binders close" (fun () ->
+      (* Reduced from stdlib-classes' Class.Monad.Core. Equating only the
+         open atoms with the outer level fixed the level of the law's
+         results too early, so the hidden argument of return stayed
+         unsolved. *)
+      accepts
+        {|
+open import Agda.Primitive using (Level; Setω)
+
+Level↑ = Level → Level
+
+variable
+  ℓ ℓ′ : Level
+  ℓ↑ : Level↑
+
+Type↑ : Level↑ → Setω
+Type↑ ℓ↑ = ∀ {ℓ} → Set ℓ → Set (ℓ↑ ℓ)
+
+record Monad (M : Type↑ ℓ↑) : Setω where
+  field
+    return : ∀ {A : Set ℓ} → A → M A
+    _>>=_  : ∀ {A : Set ℓ} {B : Set ℓ′} → M A → (A → M B) → M B
+
+open Monad ⦃ ... ⦄
+
+record MonadLaws (M : Type↑ ℓ↑) ⦃ _ : Monad M ⦄ : Setω where
+  field
+    left : ∀ {A : Set ℓ} {B : Set ℓ′} → ∀ {a : A} {h : A → M B} →
+      (return a >>= h) ≡ h a
+|})

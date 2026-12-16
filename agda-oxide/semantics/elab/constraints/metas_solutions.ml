@@ -603,29 +603,27 @@ let used_function_sort e ctx domain codomain =
           when Sizes.is_open_sort e meta ->
             Session.Ids.replace e.session.open_sorts replacement ()
         | _ -> ());
-        (* Only the open atoms are replaced. A rigid summand such as the
-           successor of an outer level stays visible to the enclosing
-           binders, which may need it to reach Setω. *)
-        let open_part, result =
+        (* The whole join is equated with the outer level as before. The
+           result still shows its rigid summands, such as the successor of
+           an outer level, which enclosing binders may need to reach Setω. *)
+        let result =
           match Eval.force core level with
-          | Term.VLevel (constant, atoms) -> (
-              let flexible, fixed =
-                List.partition
+          | Term.VLevel (constant, atoms)
+            when List.exists
+                   (fun (atom, _) ->
+                     match atom with Term.VFlex _ -> false | _ -> true)
+                   atoms ->
+              let fixed =
+                List.filter
                   (fun (atom, _) ->
-                    match atom with Term.VFlex _ -> true | _ -> false)
+                    match atom with Term.VFlex _ -> false | _ -> true)
                   atoms
               in
-              match (flexible, fixed) with
-              | _ :: _, _ :: _ ->
-                  ( Term.VLevel (0, flexible),
-                    Eval.level_maximum core
-                      (Term.VLevel (constant, fixed))
-                      outer )
-              | _ -> (level, outer))
-          | _ -> (level, outer)
+              Eval.level_maximum core (Term.VLevel (constant, fixed)) outer
+          | _ -> outer
         in
         let depth = Term.depth core in
-        match Unify.equate core (ctx.level + 1) open_part outer with
+        match Unify.equate core (ctx.level + 1) level outer with
         | () -> (
             match codomain with
             | Term.VProposition _ -> Term.VProposition result

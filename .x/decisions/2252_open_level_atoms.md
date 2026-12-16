@@ -22,3 +22,12 @@ uses a pair over a relation whose level is still open. Agda 2.8.0 with
 `Setω` and `Set₁` and two rejections. After this change, the isolated
 declaration from `UF/Size.lagda` checks. The whole module still needs
 the conversion work recorded separately.
+
+## Follow-up
+
+Equating only the open atoms with the fresh level fixed a metavariable's
+scope too early. In stdlib-classes' `Class/Monad/Core.agda` the hidden
+argument of `return` in a monad law then stayed unsolved, which blocked
+50 recorded files. Equate the whole join with the fresh level as before,
+and only build the result as the maximum of that level and the rigid
+summands. Both reduced cases now agree with Agda 2.8.0.
