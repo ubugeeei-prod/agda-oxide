@@ -44,6 +44,7 @@ The `initialize` result carries the extension under
 | --- | --- |
 | `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
+| `spans` | Displays of goals, their contexts and query commands carry `spans`. |
 | `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
 | `suggest` | `ag2o/suggest` and `ag2o/explain` are served. They answer only when the client configured a provider, as `agda-oxide/suggest/README.md` describes. |
 | `synthesis` | `ag2o/fills`, the `ag2o.auto` and `ag2o.solveOne` commands, fill quick fixes, and completion inside goals are served. |
@@ -76,6 +77,23 @@ type Span = {
 
 Spans are sorted by `start` and do not overlap. A client that ignores spans
 still shows correct text.
+
+With `spans` (implemented), every `Display` printed from a term carries a
+span per printed atom: the goal types, context types and values, `previous`,
+and the results of `ag2o.goalTypeAndContext`, `ag2o.inferType` and
+`ag2o.normalize` (whose goal buffer keeps the spans of the types it joins).
+Kinds are `datatype`, `record`, `constructor`, `field`, `postulate`,
+`function` (also primitives and macros), `bound` (a variable),
+`meta` (another goal, printed `?n`, or a metavariable), `keyword` (a sort
+such as `Set₁`) and `literal`. Each part of a mixfix operator is its own
+span. A name declared in a source has `definition`: the document itself,
+another open document or local file, or an embedded builtin module under
+the `agx-builtin:` scheme (see `agx/virtualDocument`). Variables have no
+`definition`. Plain messages, such as the reason a goal was not reached,
+and the infoview's `term` type have no spans yet.
+
+Printed terms omit the hidden and instance arguments that the head's type
+declares, as Agda does by default: `P n`, not `P {Nat} n`.
 
 ### `Goal`
 

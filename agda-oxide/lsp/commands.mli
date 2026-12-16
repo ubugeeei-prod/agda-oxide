@@ -10,7 +10,7 @@ val edits : string list
 (** The commands whose outcome is an edit. *)
 
 type outcome =
-  | Display of string  (** Text to show, such as a type. *)
+  | Display of Goals.display  (** Text to show, such as a type. *)
   | Edit of { start : int; length : int; text : string }
       (** Replace the goal's byte range of the checked version. *)
 

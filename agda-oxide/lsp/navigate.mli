@@ -27,6 +27,17 @@ val definition :
     comes from the snapshot the checker read, unless the client has the same
     bytes open. [null] when the name has no source declaration or no URI. *)
 
+val location :
+  file_uri:(string -> string option) @ local ->
+  Workspace.t ->
+  Workspace.document ->
+  Navigation.site ->
+  Json.t option
+(** The LSP [Location] of a declaration site seen from a document: the document
+    itself, an open document, a local file, or an embedded builtin module. The
+    range comes from the snapshot the checker read, unless the client has the
+    same bytes open. [None] when the site has no URI. *)
+
 val import_target :
   file_uri:(string -> string option) @ local ->
   Check.navigation ->

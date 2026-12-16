@@ -12,6 +12,7 @@
   agx-semantics.context
   agx-semantics.session
   agx-semantics.elab
+  agx-semantics.navigation
   agx-semantics.check)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -19,7 +20,12 @@
 (tests
  (names goals_test forms_test)
  (modules goals_test forms_test)
- (libraries agx-semantics.goals agx-semantics.check agx-text-source agx-test))
+ (libraries
+  agx-semantics.goals
+  agx-semantics.check
+  agx-semantics.navigation
+  agx-text-source
+  agx-test))
 
 (install
  (section lib)

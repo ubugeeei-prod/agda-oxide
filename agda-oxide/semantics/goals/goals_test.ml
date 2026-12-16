@@ -8,13 +8,29 @@ let syntax text =
 
 let collect text =
   let syntax = syntax text in
-  Goals.collect syntax ~check:(fun interact ->
-      Check.from_syntax ~interact syntax)
+  Goals.collect syntax ~check:(fun interact navigate ->
+      Check.from_syntax ~interact ~navigate syntax)
+
+let text (display : Goals.display) = display.text
 
 let context (goal : Goals.goal) =
   List.map
-    (fun (entry : Goals.entry) -> (entry.name, entry.type_, entry.value))
+    (fun (entry : Goals.entry) ->
+      (entry.name, text entry.type_, Option.map text entry.value))
     goal.context
+
+(* Each span as its text, its role, and the line of its declaration. *)
+let spans (display : Goals.display) =
+  List.map
+    (fun (span : Goals.span) ->
+      ( String.sub display.text span.first (span.last - span.first),
+        span.role,
+        Option.map
+          (fun (site : Navigation.site) ->
+            String.sub (Source.bytes site.source) site.site_start
+              site.site_length)
+          span.site ))
+    display.spans
 
 let () =
   describe "goals" @@ fun it ->
@@ -23,7 +39,7 @@ let () =
       assert_eq ~expected:None result.failure;
       match result.goals with
       | [ goal ] ->
-          equal_string ~expected:"A" goal.type_;
+          equal_string ~expected:"A" (text goal.type_);
           assert_eq ~expected:(36, 1) (goal.start, goal.length);
           assert_eq ~expected:true goal.reached;
           assert_eq
@@ -45,8 +61,62 @@ let () =
       assert_eq
         ~expected:[ (0, "Nat", Some "n"); (1, "Nat → Nat", None) ]
         (List.map
-           (fun (goal : Goals.goal) -> (goal.number, goal.type_, goal.contents))
+           (fun (goal : Goals.goal) ->
+             (goal.number, text goal.type_, goal.contents))
            result.goals));
+  it "should name each printed atom with its kind and declaration" (fun () ->
+      let result =
+        collect
+          "open import Agda.Builtin.Nat\n\
+           postulate P : {A : Set} → A → Set\n\
+           data Fin : Nat → Set where\n\
+          \  fz : {n : Nat} → Fin (suc n)\n\
+           f : (n : Nat) → P n → Fin (suc n)\n\
+           f n p = {! fz !}\n\
+           g : Nat → Nat\n\
+           g k = ?\n"
+      in
+      assert_eq ~expected:None result.failure;
+      match result.goals with
+      | [ first; _ ] ->
+          (* As Agda, hidden arguments are not shown. *)
+          assert_eq
+            ~expected:[ ("n", "Nat", None); ("p", "P n", None) ]
+            (context first);
+          assert_eq
+            ~expected:
+              [
+                ("Fin", Goals.Name Navigation.Datatype, Some "Fin");
+                ("suc", Goals.Name Navigation.Constructor, Some "suc");
+                ("n", Goals.Bound, None);
+              ]
+            (spans first.type_);
+          assert_eq
+            ~expected:
+              [
+                ("P", Goals.Name Navigation.Postulate, Some "P");
+                ("n", Goals.Bound, None);
+              ]
+            (spans (List.nth first.context 1).type_)
+      | _ -> Test.fail "expected two goals");
+  it "should move spans along when displays are joined" (fun () ->
+      let span first last =
+        { Goals.first; last; role = Goals.Bound; site = None }
+      in
+      let joined =
+        Goals.concat
+          [
+            Goals.plain "Goal: ";
+            { text = "x"; spans = [ span 0 1 ] };
+            { text = " y"; spans = [ span 1 2 ] };
+          ]
+      in
+      equal_string ~expected:"Goal: x y" joined.text;
+      assert_eq
+        ~expected:[ (6, 7); (8, 9) ]
+        (List.map
+           (fun (span : Goals.span) -> (span.first, span.last))
+           joined.spans));
   it "should still fail an ordinary check at the first goal" (fun () ->
       match Check.from_syntax (syntax "x : Set₁\nx = ?\n") with
       | Error diagnostic ->
@@ -58,7 +128,7 @@ let () =
       match result.goals with
       | [ goal ] ->
           assert_eq ~expected:false goal.reached;
-          equal_string ~expected:"?" goal.type_
+          equal_string ~expected:"?" (text goal.type_)
       | _ -> Test.fail "expected one goal");
   it "should find the goal at either end of its range" (fun () ->
       let result = collect "x : Set₁\nx = ?\n" in

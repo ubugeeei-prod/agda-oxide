@@ -1,7 +1,47 @@
+type role =
+  | Name of Navigation.kind
+  | Bound
+  | Goal of int
+  | Metavariable
+  | Sort
+  | Literal
+
+type span = {
+  first : int;
+  last : int;
+  role : role;
+  site : Navigation.site option;
+}
+
+type display = { text : string; spans : span list }
+
+let plain text = { text; spans = [] }
+
+let concat displays =
+  let buffer = Buffer.create 64 in
+  let spans =
+    List.fold_left
+      (fun spans display ->
+        let offset = Buffer.length buffer in
+        Buffer.add_string buffer display.text;
+        List.rev_append
+          (List.map
+             (fun span ->
+               {
+                 span with
+                 first = span.first + offset;
+                 last = span.last + offset;
+               })
+             display.spans)
+          spans)
+      [] displays
+  in
+  { text = Buffer.contents buffer; spans = List.rev spans }
+
 type entry = {
   name : string;
-  type_ : string;
-  value : string option;
+  type_ : display;
+  value : display option;
   hidden : bool;
   constructors : (string * string list) list option;
 }
@@ -12,13 +52,13 @@ type goal = {
   length : int;
   contents : string option;
   reached : bool;
-  type_ : string;
+  type_ : display;
   context : entry list;
   intro : (string, string) result;
   arguments : string list;
 }
 
-type probed = { probe_type : string; normal_form : string }
+type probed = { probe_type : display; normal_form : display }
 
 type t = {
   goals : goal list;
@@ -71,7 +111,7 @@ let print_goal ~print (recorded : Elab.goal) =
   let show value =
     match Eval.quote core level value with
     | term -> print names term
-    | exception error when printing_failure error -> "…"
+    | exception error when printing_failure error -> plain "…"
   in
   let rec entries index names types env bound acc =
     match (names, types, env, bound) with
@@ -128,6 +168,17 @@ let token_at syntax offset =
   in
   find 0
 
+(* The kind of a global from its definition alone, when the check recorded
+   no navigation. *)
+let definition_kind core id =
+  match (Term.global core id).Term.definition with
+  | Term.Axiom -> Navigation.Postulate
+  | Term.Function _ -> Navigation.Function
+  | Term.Datatype { Term.record = true; _ } -> Navigation.Record
+  | Term.Datatype _ -> Navigation.Datatype
+  | Term.Constructor _ -> Navigation.Constructor
+  | Term.Primitive _ -> Navigation.Primitive
+
 let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
     ~(check @ local) syntax =
   let holes = hole_tokens syntax in
@@ -153,8 +204,9 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
       probe = (fun goal term -> probed := Some (goal, term));
     }
   in
+  let navigation = ref None in
   let failure =
-    match check interaction with
+    match check interaction (fun recorded -> navigation := Some recorded) with
     | Ok _ -> None
     | Error diagnostic -> Some diagnostic
   in
@@ -168,12 +220,38 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
      allowance of its own, and restore its counters. *)
   let printing (recorded : Elab.goal) body =
     let core = recorded.goal_core in
+    let global id =
+      match
+        Option.bind !navigation (fun recorded ->
+            Check.navigation_global recorded id)
+      with
+      | Some (kind, site) -> (Name kind, site)
+      | None -> (Name (definition_kind core id), None)
+    in
     let print names term =
-      if !remaining <= 0 then "…"
+      if !remaining <= 0 then plain "…"
       else
-        let text = Print.print ~meta_name core names term in
+        let spans = ref [] in
+        let mark first last atom _ =
+          let role, site =
+            match atom with
+            | Print.Atom.Global id -> global id
+            | Print.Atom.Variable _ -> (Bound, None)
+            | Print.Atom.Metavariable meta -> (
+                match Hashtbl.find_opt metas meta with
+                | Some number -> (Goal number, None)
+                | None -> (Metavariable, None))
+            | Print.Atom.Literal -> (Literal, None)
+            | Print.Atom.Sort -> (Sort, None)
+          in
+          spans := { first; last; role; site } :: !spans
+        in
+        let text =
+          Print.print ~meta_name ~arguments:Print.Arguments.Visible ~mark core
+            names term
+        in
         remaining := !remaining - String.length text;
-        text
+        { text; spans = List.rev !spans }
     in
     let fuel = core.Term.fuel and depth = core.depth in
     core.fuel <- 1_000_000;
@@ -192,7 +270,7 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
         length;
         contents = contents source ~start ~length;
         reached = false;
-        type_ = "?";
+        type_ = plain "?";
         context = [];
         intro = Forms.no_intro;
         arguments = [];
@@ -220,14 +298,14 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
             let show value =
               match Eval.quote core ctx.Context.level value with
               | term -> print names term
-              | exception error when printing_failure error -> "…"
+              | exception error when printing_failure error -> plain "…"
             in
             {
               probe_type = show recorded.goal_type;
               normal_form =
                 (match Context.eval core ctx term with
                 | value -> show value
-                | exception error when printing_failure error -> "…");
+                | exception error when printing_failure error -> plain "…");
             }))
       !probed
   in

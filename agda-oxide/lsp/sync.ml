@@ -499,8 +499,8 @@ let uri_for_path sync path =
 let interaction_check ?probe sync (files @ local) document syntax =
   let max_steps = Workspace.max_steps sync.workspace in
   let collect ~path ~load syntax =
-    Goals.collect ?probe syntax ~check:(fun interact ->
-        Check.from_syntax ~max_steps ~interact ~path ~load syntax)
+    Goals.collect ?probe syntax ~check:(fun interact navigate ->
+        Check.from_syntax ~max_steps ~interact ~navigate ~path ~load syntax)
   in
   match (files, Imports.file_path (Workspace.uri document)) with
   | Some files, Some path ->

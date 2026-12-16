@@ -15,7 +15,8 @@ let () =
       assert_eq ~expected:(Some (Json.int 1)) (Json.member ag2o "version");
       assert_eq
         ~expected:(Some (Json.bool true))
-        (Json.member ag2o "abbreviations"));
+        (Json.member ag2o "abbreviations");
+      assert_eq ~expected:(Some (Json.bool true)) (Json.member ag2o "spans"));
   it "should serve Agda's input table" (fun () ->
       let session = Lsp.create () in
       ignore (initialize session);
@@ -72,11 +73,40 @@ let () =
             ~expected:
               "{\"start\":{\"line\":1,\"character\":9},\"end\":{\"line\":1,\"character\":10}}"
             (text found "range");
-          equal_string ~expected:"{\"text\":\"A\"}" (text found "type");
           equal_string
             ~expected:
-              "[{\"name\":\"A\",\"type\":{\"text\":\"Set\"},\"kind\":\"local\"},{\"name\":\"x\",\"type\":{\"text\":\"A\"},\"kind\":\"local\"}]"
+              "{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\"}]}"
+            (text found "type");
+          equal_string
+            ~expected:
+              "[{\"name\":\"A\",\"type\":{\"text\":\"Set\",\"spans\":[{\"start\":0,\"end\":3,\"kind\":\"keyword\"}]},\"kind\":\"local\"},{\"name\":\"x\",\"type\":{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\"}]},\"kind\":\"local\"}]"
             (text found "context")
+      | _ -> Test.fail "expected one goal");
+  it "should link the names of goal types to their declarations" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore
+        (open_document session
+           "open import Agda.Builtin.Nat\n\
+            data D : Nat → Set where\n\
+           \  c : (n : Nat) → D (suc n)\n\
+            f : (n : Nat) → D (suc n)\n\
+            f n = ?\n");
+      match
+        field (result (call session "ag2o/goals" document_params)) "goals"
+      with
+      | Json.Array [ found ] ->
+          assert_eq
+            ~expected:
+              [
+                ("0", "1", "\"datatype\"", Some ("\"" ^ uri ^ "\":1"));
+                ( "3",
+                  "6",
+                  "\"constructor\"",
+                  Some "\"agx-builtin:/Agda.Builtin.Nat.agda\":9" );
+                ("7", "8", "\"bound\"", None);
+              ]
+            (Commands_test.spans (field found "type"))
       | _ -> Test.fail "expected one goal");
   it "should show the goal and diagnostics at a position" (fun () ->
       let session = Lsp.create () in

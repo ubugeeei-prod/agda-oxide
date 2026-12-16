@@ -79,13 +79,13 @@ let subject config sync (files @ local) document ~offset ?diagnostic goal =
   {
     Suggest.goal_type =
       Option.bind view (fun (goal : Goals.goal) ->
-          if goal.reached then Some goal.type_ else None);
+          if goal.reached then Some goal.type_.text else None);
     context =
       (match view with
       | Some goal ->
           List.map
             (fun (entry : Goals.entry) ->
-              { Suggest.name = entry.name; type_ = entry.type_ })
+              { Suggest.name = entry.name; type_ = entry.type_.text })
             goal.context
       | None -> []);
     source = Some (nearby config (Workspace.source document) ~offset);

@@ -136,7 +136,7 @@ let patterns (goal : Goals.goal) name =
   match entry with
   | None -> Error ("Not a variable: " ^ name)
   | Some { constructors = None; type_; _ } ->
-      Error ("Cannot split on " ^ name ^ " : " ^ type_)
+      Error ("Cannot split on " ^ name ^ " : " ^ type_.text)
   | Some { constructors = Some constructors; _ } ->
       let taken =
         List.filter_map

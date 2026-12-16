@@ -2,7 +2,7 @@
    document with the goal changed. See interaction_protocol.md. *)
 
 type outcome =
-  | Display of string
+  | Display of Goals.display
   | Edit of { start : int; length : int; text : string }
 
 let give = "ag2o.give"
@@ -229,14 +229,15 @@ let goal_and_context (goal : Goals.goal) =
         if Char.code char land 0xc0 = 0x80 then count else count + 1)
       0 text
   in
+  let plain = Goals.plain in
   let rows =
     List.concat_map
       (fun (entry : Goals.entry) ->
         let extras = if entry.hidden then "  (not in scope)" else "" in
-        (entry.name, ": " ^ entry.type_ ^ extras)
+        (entry.name, [ plain ": "; entry.type_; plain extras ])
         ::
         (match entry.value with
-        | Some value -> [ (entry.name, "= " ^ value) ]
+        | Some value -> [ (entry.name, [ plain "= "; value ]) ]
         | None -> []))
       (List.rev goal.context)
   in
@@ -249,14 +250,20 @@ let goal_and_context (goal : Goals.goal) =
   in
   let row (name, text) =
     let name_width = width name in
-    if name_width <= column then
-      name ^ String.make (column + 1 - name_width) ' ' ^ text
-    else name ^ "\n" ^ String.make (column + 1) ' ' ^ text
+    let lead =
+      if name_width <= column then
+        name ^ String.make (column + 1 - name_width) ' '
+      else name ^ "\n" ^ String.make (column + 1) ' '
+    in
+    plain ("\n" ^ lead) :: text
   in
-  String.concat "\n"
-    (("Goal: " ^ goal.type_)
-    :: String.concat "" (List.init 60 (fun _ -> "—"))
-    :: List.map row rows)
+  Goals.concat
+    ([
+       plain "Goal: ";
+       goal.type_;
+       plain ("\n" ^ String.concat "" (List.init 60 (fun _ -> "—")));
+     ]
+    @ List.concat_map row rows)
 
 let execute sync (files @ local) workspace command arguments =
   let request =
@@ -280,7 +287,7 @@ let execute sync (files @ local) workspace command arguments =
     else if command = elaborate_and_give then (
       reached request;
       let probed = evaluated sync files request (expression request) in
-      fill sync files request probed.normal_form)
+      fill sync files request probed.normal_form.text)
     else if command = refine then (
       reached request;
       match request.expression with

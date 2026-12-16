@@ -2,12 +2,22 @@
     the infoview at a position, and the notification that a document version was
     checked. Malformed requests raise [Wire.Request_error]. *)
 
-val goals : ?previous:Goals.t -> Goals.t -> Workspace.document -> Json.t
+type location = Navigation.site -> Json.t option
+(** The LSP [Location] of a declaration site, if the client can open it. *)
+
+val goals :
+  location:location @ local ->
+  ?previous:Goals.t ->
+  Goals.t ->
+  Workspace.document ->
+  Json.t
 (** The [ag2o/goals] result: every interaction point of the document's current
     version in source order, with the editor check's types and contexts. A goal
-    whose number had another type in [previous] carries that type. *)
+    whose number had another type in [previous] carries that type. Printed names
+    carry spans, located through [location]. *)
 
 val infoview :
+  location:location @ local ->
   result:Goals.t ->
   navigation:(unit -> Navigation.t) @ local ->
   published:Json.t list ->
@@ -26,7 +36,13 @@ val did_check : Workspace.t -> Json.t list -> Json.t list
     [ag2o/didCheck] notification with the document's goal count. *)
 
 val goal_id : Goals.goal -> string
-val display : string -> Json.t
+
+val display : location:location @ local -> Goals.display -> Json.t
+(** A [Display] with a span per printed name: its UTF-16 range in the text, its
+    kind, and its declaration. *)
+
+val display_text : string -> Json.t
+(** A [Display] of plain text. *)
 
 val document_edit :
   Workspace.document -> start:int -> length:int -> string -> Json.t

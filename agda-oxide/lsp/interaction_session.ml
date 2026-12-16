@@ -80,6 +80,7 @@ let capabilities () =
       ("infoview", Json.bool true);
       ("abbreviations", Json.bool true);
       ("goalDiffs", Json.bool true);
+      ("spans", Json.bool true);
       ("synthesis", Json.bool true);
       ("suggest", Json.bool true);
       ("commands", commands ());
@@ -170,6 +171,22 @@ let edit session ~id ~reply command document ~start ~length text =
     ])
   else reply (Wire.object_ [ ("applied", Json.bool false); ("edit", edit) ])
 
+(* Where the names printed for a document are declared, each site located
+   once per request. *)
+let locator sync workspace document =
+  let located = Hashtbl.create 16 in
+  fun (site : Navigation.site) ->
+    let key = (site.path, site.site_start, site.site_length) in
+    match Hashtbl.find_opt located key with
+    | Some location -> location
+    | None ->
+        let location =
+          Navigate.location ~file_uri:(Sync.uri_for_path sync) workspace
+            document site
+        in
+        Hashtbl.replace located key location;
+        location
+
 let configure_options session options = Assist.configure session.assist options
 
 let serve ?(provider @ local) session sync (files @ local) workspace ~method_
@@ -186,6 +203,7 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
       let document = open_document workspace params in
       reply
         (Interaction.goals
+           ~location:(locator sync workspace document)
            ?previous:(Sync.previous_goals sync document)
            (Sync.goals sync files document)
            document)
@@ -193,6 +211,7 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
       let document = open_document workspace params in
       reply
         (Interaction.infoview
+           ~location:(locator sync workspace document)
            ~result:(Sync.goals sync files document)
            ~navigation:(fun () -> Sync.navigation sync files document)
            ~published:
@@ -229,8 +248,15 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
         else Commands.execute sync files workspace command arguments
       in
       match outcome with
-      | Commands.Display text ->
-          reply (Wire.object_ [ ("result", Interaction.display text) ])
+      | Commands.Display shown ->
+          reply
+            (Wire.object_
+               [
+                 ( "result",
+                   Interaction.display
+                     ~location:(locator sync workspace document)
+                     shown );
+               ])
       | Commands.Edit { start; length; text } ->
           edit session ~id ~reply command document ~start ~length text
 

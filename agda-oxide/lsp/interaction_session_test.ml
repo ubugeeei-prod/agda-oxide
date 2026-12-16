@@ -20,8 +20,9 @@ let run () =
         field (result (call session "ag2o/goals" document_params)) "goals"
       with
       | Json.Array [ found ] ->
-          equal_string ~expected:"{\"text\":\"Set\"}" (text found "type");
-          equal_string ~expected:"{\"text\":\"Nat\"}" (text found "previous")
+          equal_string ~expected:"\"Set\"" (text (field found "type") "text");
+          equal_string ~expected:"\"Nat\""
+            (text (field found "previous") "text")
       | _ -> Test.fail "expected one goal");
   it "should fill a goal by proof search while others stay open" (fun () ->
       let session = Lsp.create () in

@@ -13,7 +13,7 @@ let () =
         | Error (diagnostic : Check.diagnostic) -> Test.fail diagnostic.message
       in
       let result =
-        Goals.collect syntax ~check:(fun interact ->
+        Goals.collect syntax ~check:(fun interact _ ->
             Check.from_syntax ~interact syntax)
       in
       assert_eq ~expected:None result.failure;

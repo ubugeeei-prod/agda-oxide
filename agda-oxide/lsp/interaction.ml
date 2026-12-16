@@ -4,14 +4,83 @@
 
 let did_check_method = "ag2o/didCheck"
 let max_context = 256
-let display text = Wire.object_ [ ("text", Json.string text) ]
+let display_text text = Wire.object_ [ ("text", Json.string text) ]
+
+type location = Navigation.site -> Json.t option
+
+(* [List.map] with a function that borrows the request's locator. *)
+let rec map_local (f @ local) = function
+  | [] -> []
+  | item :: rest ->
+      let mapped = f item in
+      mapped :: map_local f rest
+
 let goal_id (goal : Goals.goal) = string_of_int goal.number
 
-let entry_json (entry : Goals.entry) =
+let span_kind : Goals.role -> string = function
+  | Goals.Name (Navigation.Function | Navigation.Primitive | Navigation.Macro)
+    ->
+      "function"
+  | Goals.Name Navigation.Postulate -> "postulate"
+  | Goals.Name Navigation.Datatype -> "datatype"
+  | Goals.Name Navigation.Record -> "record"
+  | Goals.Name (Navigation.Constructor | Navigation.Pattern_synonym) ->
+      "constructor"
+  | Goals.Name Navigation.Field -> "field"
+  | Goals.Name (Navigation.Variable | Navigation.Generalizable) | Goals.Bound ->
+      "bound"
+  | Goals.Name Navigation.Module -> "name"
+  | Goals.Name Navigation.Sort | Goals.Sort -> "keyword"
+  | Goals.Name Navigation.Literal | Goals.Literal -> "literal"
+  | Goals.Goal _ | Goals.Metavariable -> "meta"
+
+(* The UTF-16 offset of each byte offset of a text that starts a scalar. *)
+let utf16_offsets text =
+  let length = String.length text in
+  let offsets = Array.make (length + 1) 0 in
+  let units = ref 0 in
+  for index = 0 to length - 1 do
+    offsets.(index) <- !units;
+    let byte = Char.code (String.unsafe_get text index) in
+    if byte land 0xc0 <> 0x80 then
+      units := !units + if byte >= 0xf0 then 2 else 1
+  done;
+  offsets.(length) <- !units;
+  offsets
+
+let display ~(location @ local) (shown : Goals.display) =
+  match shown.spans with
+  | [] -> display_text shown.text
+  | spans ->
+      let offsets = utf16_offsets shown.text in
+      let span_json (span : Goals.span) =
+        Wire.object_
+          ([
+             ("start", Json.int offsets.(span.first));
+             ("end", Json.int offsets.(span.last));
+             ("kind", Json.string (span_kind span.role));
+           ]
+          @
+          match span.site with
+          | Some site -> (
+              match location site with
+              | Some definition -> [ ("definition", definition) ]
+              | None -> [])
+          | None -> [])
+      in
+      Wire.object_
+        [
+          ("text", Json.string shown.text);
+          ("spans", Json.array (map_local span_json spans));
+        ]
+
+let entry_json ~(location @ local) (entry : Goals.entry) =
   Wire.object_
-    ([ ("name", Json.string entry.name); ("type", display entry.type_) ]
+    ([
+       ("name", Json.string entry.name); ("type", display ~location entry.type_);
+     ]
     @ (match entry.value with
-      | Some value -> [ ("value", display value) ]
+      | Some value -> [ ("value", display ~location value) ]
       | None -> [])
     @ [
         ( "kind",
@@ -33,11 +102,12 @@ let unreached (result : Goals.t) =
     | Some failure -> ": " ^ Wire.bounded_text failure.message
     | None -> ""
   in
-  display ("The editor check stopped before this goal" ^ reason)
+  display_text ("The editor check stopped before this goal" ^ reason)
 
 (* The type a goal had in the previous goal list, when the goal with the
    same number was reached there with another type. *)
-let previous_type (previous : Goals.t option) (goal : Goals.goal) =
+let previous_type ~(location @ local) (previous : Goals.t option)
+    (goal : Goals.goal) =
   match previous with
   | Some previous -> (
       match
@@ -46,21 +116,24 @@ let previous_type (previous : Goals.t option) (goal : Goals.goal) =
           previous.goals
       with
       | Some other
-        when other.reached && goal.reached && other.type_ <> goal.type_ ->
-          [ ("previous", display other.type_) ]
+        when other.reached && goal.reached
+             && not (String.equal other.type_.text goal.type_.text) ->
+          [ ("previous", display ~location other.type_) ]
       | Some _ | None -> [])
   | None -> []
 
-let goal_json ?previous document (result : Goals.t) (goal : Goals.goal) =
+let goal_json ~(location @ local) ?previous document (result : Goals.t)
+    (goal : Goals.goal) =
   Wire.object_
     ([
        ("id", Json.string (goal_id goal));
        ("range", Wire.range document goal.start goal.length);
-       ("type", display goal.type_);
+       ("type", display ~location goal.type_);
        ( "context",
-         Json.array (List.map entry_json (bounded_context goal.context)) );
+         Json.array
+           (map_local (entry_json ~location) (bounded_context goal.context)) );
      ]
-    @ previous_type previous goal
+    @ previous_type ~location previous goal
     @ (if goal.reached then []
        else [ ("constraints", Json.array [ unreached result ]) ])
     @
@@ -70,13 +143,15 @@ let goal_json ?previous document (result : Goals.t) (goal : Goals.goal) =
 
 let version document = ("version", Json.int (Workspace.version document))
 
-let goals ?previous (result : Goals.t) document =
+let goals ~(location @ local) ?previous (result : Goals.t) document =
   Wire.object_
     [
       version document;
       ( "goals",
-        Json.array (List.map (goal_json ?previous document result) result.goals)
-      );
+        Json.array
+          (map_local
+             (goal_json ~location ?previous document result)
+             result.goals) );
     ]
 
 (* Diagnostics are compared in editor positions: those of the request,
@@ -113,7 +188,8 @@ let messages (result : Goals.t) =
       ]
   | Some { file = None; _ } | None -> []
 
-let infoview ~(result : Goals.t) ~navigation ~published document value =
+let infoview ~(location @ local) ~(result : Goals.t) ~navigation ~published
+    document value =
   let offset = Wire.position_offset document (Wire.required value "position") in
   let position =
     let point = Index.position (Workspace.positions document) ~offset in
@@ -121,7 +197,7 @@ let infoview ~(result : Goals.t) ~navigation ~published document value =
   in
   let goal =
     match Goals.goal_at result ~offset with
-    | Some goal -> [ ("goal", goal_json document result goal) ]
+    | Some goal -> [ ("goal", goal_json ~location document result goal) ]
     | None -> []
   in
   let term =
@@ -132,7 +208,7 @@ let infoview ~(result : Goals.t) ~navigation ~published document value =
             Wire.object_
               [
                 ("range", Wire.range document start length);
-                ("type", display type_);
+                ("type", display_text type_);
               ] );
         ]
     | Some _ | None -> []

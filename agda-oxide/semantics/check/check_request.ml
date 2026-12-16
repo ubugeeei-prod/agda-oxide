@@ -443,6 +443,16 @@ let recorded session recorder =
     earlier = [];
   }
 
+(* What a global of the recorded check is, and where it is declared, for
+   printed terms that link their names. *)
+let navigation_global navigation id =
+  match navigation.recorded with
+  | None -> None
+  | Some (session, recorder) -> (
+      match Elab.global_kind session id with
+      | kind -> Some (kind, Resolutions.Ints.find_opt recorder.sites id)
+      | exception (Invalid_argument _ | Not_found) -> None)
+
 let navigation_remaining_steps navigation =
   Option.map
     (fun (session, _) -> Term.remaining_steps (Elab.core session))

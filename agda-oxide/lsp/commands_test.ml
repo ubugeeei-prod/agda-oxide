@@ -34,10 +34,33 @@ let command ?(id = 9) ?expression ?(version = 1) session name goal =
              ] );
        ])
 
-let shown step =
+let shown_display step =
   match Json.member (only step) "error" with
   | Some error -> Test.fail (Json.render error)
-  | None -> Json.render (field (result step) "result")
+  | None -> field (result step) "result"
+
+(* The text of a query's display. *)
+let shown step = Json.render (field (shown_display step) "text")
+
+(* Each span of a display as its UTF-16 range, kind, and declaration as a
+   URI and line. *)
+let spans display =
+  match Json.member display "spans" with
+  | Some (Json.Array spans) ->
+      List.map
+        (fun span ->
+          let declaration definition =
+            Json.render (field definition "uri")
+            ^ ":"
+            ^ Json.render
+                (field (field (field definition "range") "start") "line")
+          in
+          ( Json.render (field span "start"),
+            Json.render (field span "end"),
+            Json.render (field span "kind"),
+            Option.map declaration (Json.member span "definition") ))
+        spans
+  | _ -> []
 
 (* The [newText] of the edit a command proposes without applying it. *)
 let proposed step =
@@ -59,18 +82,38 @@ let run () =
       open_text session goal;
       equal_string
         ~expected:
-          ("{\"text\":\"Goal: A\\n"
+          ("\"Goal: A\\n"
           ^ String.concat "" (List.init 60 (fun _ -> "—"))
-          ^ "\\nx : A\\nA : Set\"}")
-        (shown (command session "ag2o.goalTypeAndContext" "0")));
+          ^ "\\nx : A\\nA : Set\"")
+        (shown (command session "ag2o.goalTypeAndContext" "0"));
+      (* The goal buffer keeps the names of the types it joins. *)
+      assert_eq
+        ~expected:
+          [
+            ("6", "7", "\"bound\"", None);
+            ("73", "74", "\"bound\"", None);
+            ("79", "82", "\"keyword\"", None);
+          ]
+        (spans (shown_display (command session "ag2o.goalTypeAndContext" "0"))));
   it "should infer and normalise an expression at a goal" (fun () ->
       let session = Lsp.create () in
       ignore (initialize session);
       open_text session (nat ^ "f : Nat → Nat\nf n = ?\n");
-      equal_string ~expected:"{\"text\":\"Nat\"}"
+      equal_string ~expected:"\"Nat\""
         (shown (command session "ag2o.inferType" "0" ~expression:"n + 1"));
-      equal_string ~expected:"{\"text\":\"5\"}"
-        (shown (command session "ag2o.normalize" "0" ~expression:"2 + 3")));
+      equal_string ~expected:"\"5\""
+        (shown (command session "ag2o.normalize" "0" ~expression:"2 + 3"));
+      assert_eq
+        ~expected:
+          [
+            ( "0",
+              "3",
+              "\"datatype\"",
+              Some "\"agx-builtin:/Agda.Builtin.Nat.agda\":7" );
+          ]
+        (spans
+           (shown_display
+              (command session "ag2o.inferType" "0" ~expression:"n + 1"))));
   it "should give a checked expression and refuse an ill-typed one" (fun () ->
       let session = Lsp.create () in
       ignore (initialize session);

@@ -205,6 +205,8 @@
  (modules interaction_session)
  (libraries
   agx-json
+  agx-semantics.navigation
+  agx-lsp.navigate
   agx-json-rpc
   agx-input
   agx-syntax.lex

@@ -72,6 +72,12 @@ val navigation_highlights : navigation -> Navigation.highlight list
 (** The kind of each recorded occurrence in source order, computed on the first
     call without printing any type. *)
 
+val navigation_global :
+  navigation -> int -> (Navigation.kind * Navigation.site option) option
+(** What kind of declaration a global id of the recorded check is, and its
+    declaration site when a checked source declares it. [None] when nothing was
+    recorded or the id is unknown. *)
+
 val navigation_remaining_steps : navigation -> int option
 (** The checking steps left when the recorded check stopped. *)
 

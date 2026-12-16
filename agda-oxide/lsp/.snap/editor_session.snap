@@ -66,6 +66,7 @@
           "infoview": true,
           "abbreviations": true,
           "goalDiffs": true,
+          "spans": true,
           "synthesis": true,
           "suggest": true,
           "commands": [

@@ -50,3 +50,34 @@ module Listing {Info : Set} (unreached : Info) (lookup : Nat → Maybe Info) whe
   ordered : ∀ n holes → numbers (list n holes) ≡ from n holes
   ordered n [] = refl
   ordered n (_ ∷ holes) rewrite ordered (suc n) holes = refl
+
+-- Joined displays. Each span of a part moves by the length of the text
+-- before the part, so it still covers the same characters. goals_test.ml
+-- checks the native join.
+module Join where
+
+  _+_ : Nat → Nat → Nat
+  zero + n = n
+  suc m + n = suc (m + n)
+
+  record Span : Set where
+    constructor span
+    field
+      first last : Nat
+
+  shift : Nat → Span → Span
+  shift o (span f l) = span (o + f) (o + l)
+
+  width : Span → Nat
+  width (span f l) = l - f
+    where
+      _-_ : Nat → Nat → Nat
+      m - zero = m
+      zero - suc n = zero
+      suc m - suc n = m - n
+
+  -- Moving a span keeps its width.
+  shift-width : ∀ o s → width (shift o s) ≡ width s
+  shift-width zero s = refl
+  shift-width (suc o) s = shift-width o s
+
