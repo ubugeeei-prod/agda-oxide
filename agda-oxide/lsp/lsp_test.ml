@@ -453,7 +453,7 @@ let () =
       record "stale version" (replace session 1 valid);
       record "notification with an id" (call session "initialized" (object_ []));
       record "unknown method"
-        (call session "textDocument/signatureHelp" document_params);
+        (call session "textDocument/typeDefinition" document_params);
       Snap.check ~file:".snap/failures.snap"
         ~path:"agda-oxide/lsp/.snap/failures.snap"
         (Buffer.contents transcript))

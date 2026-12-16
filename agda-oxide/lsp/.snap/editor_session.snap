@@ -84,6 +84,7 @@
       "renameProvider": {"prepareProvider":true},
       "workspaceSymbolProvider": true,
       "inlayHintProvider": true,
+      "signatureHelpProvider": {"triggerCharacters":[" "]},
       "codeLensProvider": {"resolveProvider":false},
       "codeActionProvider": true
     },

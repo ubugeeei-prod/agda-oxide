@@ -318,6 +318,10 @@ server capabilities.
   query, ignoring ASCII case.
 - `textDocument/inlayHint`: `: T` after each variable binder whose type the
   check printed at a use, unless the binder is followed by its written type.
+- `textDocument/signatureHelp`: the type of the first resolved name of the
+  application around the cursor (after the last unclosed bracket or `=` on
+  the line), with its explicit argument types as parameters and the
+  argument at the cursor active. Triggered by a space.
 - `textDocument/codeLens`: above each declaration that starts a line, `◯ n
   goals`, `✗ does not check`, or `✓ checks`, from the published diagnostics
   and the interaction points up to the next such declaration. The lens
@@ -337,7 +341,6 @@ feature, the server implements the standard method so clients without
 | (standard) | Inlay hints for implicit and instance arguments | `textDocument/inlayHint` |
 | (standard) | Step cost in code lenses | `textDocument/codeLens` |
 | (standard) | Completion with types outside goals | `textDocument/completion` |
-| (standard) | Signature help | `textDocument/signatureHelp` |
 | (standard) | Call hierarchy | `textDocument/prepareCallHierarchy` |
 | (standard) | Case split on a pattern variable | `textDocument/codeAction` (`refactor.rewrite`) |
 

@@ -153,6 +153,19 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name signatures)
+ (public_name agx-lsp.signatures)
+ (modules signatures)
+ (libraries
+  agx-json
+  agx-text-source
+  agx-semantics.navigation
+  agx-workspace
+  agx-lsp.wire)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name hints)
  (public_name agx-lsp.hints)
  (modules hints)
@@ -179,6 +192,7 @@
   agx-syntax.lex
   agx-lsp.references
   agx-lsp.hints
+  agx-lsp.signatures
   agx-workspace
   agx-lsp.wire
   agx-lsp.sync
@@ -271,11 +285,13 @@
   interaction_test
   synthesize_test
   references_test
-  hints_test)
+  hints_test
+  signatures_test)
  (modules
   lsp_fixture_test
   references_test
   hints_test
+  signatures_test
   commands_test
   case_split_test
   interaction_session_test
@@ -326,6 +342,7 @@
   case_split.agda
   references.agda
   hints.agda
+  signatures.agda
   outline.agda
   sync.agda
   sync_utf16.agda

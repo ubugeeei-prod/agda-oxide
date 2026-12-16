@@ -42,6 +42,9 @@ let standard =
       Wire.object_ [ ("prepareProvider", Json.bool true) ] );
     ("workspace/symbol", "workspaceSymbolProvider", Json.bool true);
     ("textDocument/inlayHint", "inlayHintProvider", Json.bool true);
+    ( "textDocument/signatureHelp",
+      "signatureHelpProvider",
+      Wire.object_ [ ("triggerCharacters", Json.array [ Json.string " " ]) ] );
     ( "textDocument/codeLens",
       "codeLensProvider",
       Wire.object_ [ ("resolveProvider", Json.bool false) ] );
@@ -127,6 +130,11 @@ let serve_standard session sync (files @ local) workspace ~method_ params =
     References.rename ~documents:(documents ()) sync files (document ()) params
   else if method_ = "workspace/symbol" then
     References.workspace_symbols (documents ()) params
+  else if method_ = "textDocument/signatureHelp" then
+    let document = document () in
+    Signatures.signature_help
+      (Sync.navigation sync files document)
+      document params
   else if method_ = "textDocument/inlayHint" then
     let document = document () in
     Hints.inlay_hints (Sync.navigation sync files document) document params
