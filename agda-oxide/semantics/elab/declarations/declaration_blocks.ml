@@ -216,13 +216,23 @@ let primitives e (ctx : Session.ctx) token inner =
 (* Generalizing over an earlier level variable creates metas, but its
    explicit telescope still determines the sort, even under renaming. *)
 let explicit_level_sort e (type_ : Parse.expr) term =
-  let rec explicit = function
+  (* A result such as B in [f : A → B] can be several binders away
+     from its declaration. Check that exact binder in the elaborated
+     telescope. The written arrow need not mention the level of B. *)
+  let rec carrier level = function
+    | Term.Pi (_, Term.Sort (Term.Universe (Term.Var _)), _) when level = 0 ->
+        true
+    | Term.Pi (_, _, body) when level > 0 ->
+        Term.tick e.Session.core;
+        carrier (level - 1) body
+    | _ -> false
+  in
+  let rec explicit depth = function
     | Term.Def id -> id = Term.level_type
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
-    (* A generalized carrier keeps its known sort. For a homogeneous
-       path, the checked level, carrier and endpoints are all rigid. *)
-    | Term.Pi (_, Term.Sort (Term.Universe (Term.Var _)), Term.Var 0) -> true
+    | Term.Var index -> carrier (depth - index - 1) term
+    (* A homogeneous path has a rigid level, carrier and endpoints. *)
     | Term.App
         ( Term.App
             ( Term.App (Term.App (Term.Def id, Term.Var _), Term.Var _),
@@ -235,7 +245,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
         ( _,
           (Term.Def _ | Term.Sort (Term.Universe (Term.Var _)) | Term.Var _),
           body ) ->
-        explicit body
+        explicit (depth + 1) body
     (* In [(x : A) → B x → Set ℓ] the generalized telescope also
        binds [B : A → Set ℓ′]. Its application to x has a fixed sort. *)
     | Term.Pi
@@ -243,7 +253,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
           Term.Pi (_, Term.Var _, Term.Sort (Term.Universe (Term.Var _))),
           body )
     | Term.Pi (_, Term.App (Term.Var _, Term.Var 0), body) ->
-        explicit body
+        explicit (depth + 1) body
     | _ -> false
   in
   let named (binder : Parse.binding) =
@@ -271,7 +281,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
         | _ -> false)
     | _ -> false
   in
-  written type_ && explicit term
+  written type_ && explicit 0 term
 
 let variables e ctx inner =
   List.iter

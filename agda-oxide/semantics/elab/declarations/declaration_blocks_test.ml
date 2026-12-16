@@ -147,6 +147,30 @@ postulate
       let family = imports ^ "variable\n  u : Level\n  X : Set u\n  P : X → " in
       accepts ~bare:true ~options (family ^ "Set _\n");
       rejects ~bare:true ~options (family ^ "_\n") "CantGeneralizeOverSorts");
+  it "should locate the result sort beyond intervening function binders"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source signature =
+        {|open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+private variable
+  u v : Level
+  A : Set u
+  B : Set v
+  f : |}
+        ^ signature ^ "\n"
+      in
+      let check signature =
+        accepts ~options ~bare:true
+          (source signature ^ "hold : f ≡ f\nhold {f = f} i = f\n")
+      in
+      check "A → B";
+      check "A → B → A";
+      rejects ~options ~bare:true (source "A → _") "CantGeneralizeOverSorts";
+      rejects ~options ~bare:true (source "_ → B") "CantGeneralizeOverSorts");
   it "should distinguish a dependent family domain from an open sort" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \
