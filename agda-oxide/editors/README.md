@@ -25,6 +25,7 @@ ag2o editor status [EDITOR...]
 ag2o editor doctor [EDITOR...]
 ag2o editor uninstall EDITOR...|all [--dry-run]
 ag2o editor list
+ag2o editor examples DIR [--dry-run] [--force]
 ```
 
 Editors are `vscode`, `neovim`, `emacs`, `helix` and `zed` (also `code`,
@@ -49,6 +50,11 @@ Editors are `vscode`, `neovim`, `emacs`, `helix` and `zed` (also `code`,
   problem comes with a fix. The status is 1 when a check fails.
 - `uninstall` deletes the files setup installed, removes its blocks and
   settings, and removes the manifest.
+- `examples` copies the [interactive proving examples](examples/README.md)
+  into `DIR`: modules with holes and guided comments, from give and case
+  split to induction and proof search. It needs no home directory. A copy
+  that you edited is kept unless you pass `--force`, which backs it up
+  first.
 
 Common options: `--prefix DIR` treats `DIR` as the home directory, ignores
 `HOME` and the XDG variables, and runs no editor command, for staging and

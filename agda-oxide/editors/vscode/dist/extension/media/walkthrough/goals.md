@@ -16,3 +16,10 @@ checks the file and numbers the goals in the editor.
 The chords are Agda's. They are bound on macOS; on Linux and Windows set
 `ag2o.keybindings.agdaMode` to `always`, or run the commands from the
 command palette under **Agda**.
+
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies sixteen modules with holes
+and guided comments into a folder: giving and refining, case splits,
+records, equality proofs, induction and proof search. Open the folder and
+start with `holes_and_give.agda`.

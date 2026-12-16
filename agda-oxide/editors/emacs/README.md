@@ -83,6 +83,13 @@ In the infoview, `RET` or a click visits a definition, `n` and `p` move
 between names, `c` case splits on the context variable at point, `g SPC`
 gives it, `H` shows hidden entries, `TAB` folds a section and `q` quits.
 
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies the
+[interactive proving examples](../examples/README.md) into a folder:
+modules with holes and guided comments, from give and case split to
+induction and proof search. Open `holes_and_give.agda` first.
+
 ## Tests
 
 ```

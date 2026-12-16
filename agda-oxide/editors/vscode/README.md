@@ -47,6 +47,13 @@ Windows, set it to `always`; Ctrl+C then still copies a selection.
 A command that needs an expression takes the goal's contents, or asks for
 one when the goal is empty.
 
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies the interactive proving
+examples into a folder: modules with holes and guided comments, from give
+and case split to induction and proof search. Open the folder and start
+with `holes_and_give.agda`; the walkthrough's goal step says the same.
+
 ## Settings
 
 | Setting                                                           | Default                        | Meaning                                                                 |

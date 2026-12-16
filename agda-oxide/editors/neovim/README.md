@@ -82,6 +82,13 @@ case splits on the context variable under the cursor, `g<Space>` gives it,
 `:Ag2o {action} [expression]` runs any action by name, for example
 `:Ag2o infer_type suc zero` or `:2Ag2o goal_type_and_context`.
 
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies the
+[interactive proving examples](../examples/README.md) into a folder:
+modules with holes and guided comments, from give and case split to
+induction and proof search. Open `holes_and_give.agda` first.
+
 ## Highlight groups
 
 Every group is defined with `default = true`, linked to a standard group:

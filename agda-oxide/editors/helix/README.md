@@ -46,3 +46,10 @@ For the full infoview, open the browser view that `ag2o lsp` serves (see
 the cursor through the positions Helix already sends: hovers, highlights,
 code actions and edits. Type Unicode with the system input method or
 the browser view's symbol table.
+
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies the
+[interactive proving examples](../examples/README.md) into a folder:
+modules with holes and guided comments, from give and case split to
+induction and proof search. Open `holes_and_give.agda` first.

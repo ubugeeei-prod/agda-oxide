@@ -51,6 +51,13 @@ positions Zed sends with hovers, highlights, code actions and edits.
 The queries are adapted from tree-sitter-agda's `queries/highlights.scm`
 (MIT, Copyright (c) 2018 LUA Ting-Gan). They use Zed's capture names.
 
+## Try the examples
+
+`ag2o editor examples ~/ag2o-examples` copies the
+[interactive proving examples](../examples/README.md) into a folder:
+modules with holes and guided comments, from give and case split to
+induction and proof search. Open `holes_and_give.agda` first.
+
 ## Checks
 
 `cargo build --release --target wasm32-wasip1`, `cargo clippy` and `cargo
