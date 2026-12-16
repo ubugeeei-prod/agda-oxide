@@ -1,0 +1,5 @@
+.x/fixtures/git/equality/src/Equivalence-relation.agda
+.x/fixtures/git/equality/src/Equivalence/Erased/Contractible-preimages/Basics.agda
+.x/fixtures/git/equality/src/Excluded-middle.agda
+.x/fixtures/git/equality/src/Groupoid.agda
+.x/fixtures/git/equality/src/H-level/Closure.agda
