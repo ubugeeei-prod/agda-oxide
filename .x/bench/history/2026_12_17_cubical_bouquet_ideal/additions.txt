@@ -1,0 +1,2 @@
+Cubical/Algebra/CommAlgebra/Ideal.agda
+Cubical/HITs/Bouquet/Properties.agda

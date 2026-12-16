@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/Ideal.agda	31	56.25	52.90	1758740480	441629426848
+cached	Cubical/Algebra/CommAlgebra/Ideal.agda	31	60.69	54.86	1932427264	443286641534
+native	Cubical/Algebra/CommAlgebra/Ideal.agda	31	60.20	54.59	1931706368	443254944432
+projection	Cubical/Algebra/CommAlgebra/Ideal.agda	31	60.99	55.21	1722662912	448043547057
+reference	Cubical/HITs/Bouquet/Properties.agda	22	35.85	34.76	1502920704	320307421776
+cached	Cubical/HITs/Bouquet/Properties.agda	22	52.81	42.67	1502281728	320431403203
+native	Cubical/HITs/Bouquet/Properties.agda	22	52.75	42.77	1500512256	320538136804
+projection	Cubical/HITs/Bouquet/Properties.agda	22	53.35	43.07	1446412288	324075915096

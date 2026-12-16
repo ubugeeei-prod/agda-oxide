@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking algebra ideals and bouquet properties](history/2026_12_17_cubical_bouquet_ideal/README.md) brings Cubical to 919 of 1,257.
+
 [Checking ring kernels and the polynomial re-export](history/2026_12_17_cubical_ring_kernel/README.md) brings Cubical to 917 of 1,257.
 
 [Checking cohomology groups and sphere bouquets](history/2026_12_17_cubical_cohomology/README.md) brings Cubical to 915 of 1,257.
