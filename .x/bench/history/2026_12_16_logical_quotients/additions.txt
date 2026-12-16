@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Quotient.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Unary.agda
