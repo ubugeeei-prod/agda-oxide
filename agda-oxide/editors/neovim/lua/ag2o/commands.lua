@@ -17,7 +17,8 @@ local M = {}
 M.specs = {
   give = { command = "ag2o.give", expression = "required", goal = "required", prompt = "Give: ", edit = true },
   refine = { command = "ag2o.refine", expression = "optional", goal = "required", edit = true },
-  case_split = { command = "ag2o.caseSplit", expression = "required", goal = "required", prompt = "Split on: ", edit = true },
+  -- An empty answer splits on nothing: the server binds the goal's arguments.
+  case_split = { command = "ag2o.caseSplit", expression = "required", goal = "required", prompt = "Split on: ", edit = true, allow_empty = true },
   elaborate_and_give = { command = "ag2o.elaborateAndGive", expression = "required", goal = "required", prompt = "Elaborate and give: ", edit = true },
   auto = { command = "ag2o.auto", fallback = "ag2o.solveOne", expression = "optional", goal = "required", edit = true },
   infer_type = { command = "ag2o.inferType", expression = "required", goal = "required", prompt = "Infer type of: ", title = "Inferred type" },
@@ -111,7 +112,7 @@ function M.run(name, options)
   end
   if spec.expression == "required" and (expression == nil or expression == "") then
     return vim.ui.input({ prompt = spec.prompt }, function(input)
-      if input and input ~= "" then
+      if input and (input ~= "" or spec.allow_empty) then
         request.expression = input
         M.execute(name, buffer, request, options.done)
       end

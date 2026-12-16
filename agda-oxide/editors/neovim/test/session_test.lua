@@ -106,6 +106,35 @@ H.describe("ag2o client session", function(it)
     close_all()
   end)
 
+  it("should show the previous type the goal list carries", function()
+    local listed = vim.deepcopy(goals)
+    listed[1].previous = { text = "Bool" }
+    local capabilities = Stub.ag2o_capabilities()
+    capabilities.experimental.ag2o.goalDiffs = true
+    local stub = Stub.new(capabilities, {
+      ["ag2o/goals"] = function()
+        return { version = 0, goals = listed }
+      end,
+      ["ag2o/infoview"] = function()
+        return { version = 0, goal = goals[1], diagnostics = {}, messages = {} }
+      end,
+    })
+    local buffer = open_buffer(stub)
+    H.wait_for(function()
+      return #Goals.list(buffer) == 2
+    end, "goals")
+    vim.api.nvim_win_set_cursor(0, { 4, 8 })
+    local drawn
+    Infoview.update(buffer, function(document)
+      drawn = document
+    end)
+    H.wait_for(function()
+      return drawn ~= nil
+    end, "the infoview")
+    H.assert_eq({ "  ⊢ Nat", "  ⊢ Bool" }, { drawn.lines[4], drawn.lines[5] })
+    close_all()
+  end)
+
   it("should give the hole contents and apply the server's edit", function()
     local stub
     stub = Stub.new(Stub.ag2o_capabilities(), {

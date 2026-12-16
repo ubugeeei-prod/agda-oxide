@@ -258,6 +258,20 @@
       (should (equal '(:line 2 :character 6)
                      (plist-get (cdr (assoc "ag2o/infoview" ag2o-test--requests)) :position))))))
 
+(ert-deftest ag2o-infoview/should-show-the-previous-type-from-the-goal-list ()
+  (let ((listed (vector (append (list :previous (list :text "Bool")) (aref ag2o-test-goals 0)))))
+    (ag2o-test-with-server (ag2o-test--capabilities :goalDiffs t)
+        (list (cons "ag2o/goals" (lambda (_) (list :version 1 :goals listed)))
+              (cons "ag2o/infoview" (lambda (_) (list :version 1 :goal (aref ag2o-test-goals 0)
+                                                      :diagnostics [] :messages []))))
+      (ag2o-test-with-buffer
+        (ag2o-goals-refresh)
+        (goto-char (point-min))
+        (ag2o-next-goal)
+        (ag2o-infoview-update)
+        (with-current-buffer (ag2o-infoview-buffer)
+          (should (string-match-p "  ⊢ Nat\n  ⊢ Bool\n" (buffer-string))))))))
+
 (ert-deftest ag2o-commands/should-rank-context-completions-by-type ()
   (should (= 0 (ag2o-completion-fit "ℕ" "ℕ")))
   (should (= 1 (ag2o-completion-fit "ℕ → (ℕ → ℕ) → ℕ" "ℕ")))

@@ -283,6 +283,14 @@ function M.update(buffer, done)
     view.source = buffer
     local goals = Goals.state(buffer)
     local goal = reply.goal
+    if goal and goal.previous == nil then
+      -- `goalDiffs` puts the previous type on the goal list's entry.
+      for _, listed in ipairs(goals and goals.goals or {}) do
+        if listed.id == goal.id and listed.previous then
+          goal = vim.tbl_extend("force", {}, goal, { previous = listed.previous })
+        end
+      end
+    end
     local keep_result = previous_goal and goal and previous_goal.id == goal.id
     view.state = {
       uri = vim.uri_from_bufnr(buffer),

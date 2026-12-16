@@ -333,6 +333,16 @@ protocol sends them, and the client's `:result', `:hover', `:previous',
              (funcall done (plist-put state :hover text)))))
        (lambda (_error) (funcall done state))))))
 
+(defun ag2o-infoview--with-previous (buffer goal)
+  "GOAL with the `previous' type the goal list of BUFFER carries for it.
+The server's `goalDiffs' sends it in `ag2o/goals'."
+  (let ((listed (and goal (not (plist-get goal :previous))
+                     (seq-find (lambda (candidate) (equal (plist-get candidate :id) (plist-get goal :id)))
+                               (buffer-local-value 'ag2o-goals buffer)))))
+    (if (and listed (plist-get listed :previous))
+        (append (list :previous (plist-get listed :previous)) goal)
+      goal)))
+
 (defun ag2o-infoview-update (&optional done)
   "Query the infoview for point and redraw, then call DONE."
   (let* ((buffer (current-buffer))
@@ -341,7 +351,7 @@ protocol sends them, and the client's `:result', `:hover', `:previous',
          (apply-reply
           (lambda (reply)
             (when (= generation ag2o-infoview--generation)
-              (let* ((goal (plist-get reply :goal))
+              (let* ((goal (ag2o-infoview--with-previous buffer (plist-get reply :goal)))
                      (same (and goal previous-goal (equal (plist-get goal :id) (plist-get previous-goal :id)))))
                 (setq ag2o-infoview--source buffer
                       ag2o-infoview--state
