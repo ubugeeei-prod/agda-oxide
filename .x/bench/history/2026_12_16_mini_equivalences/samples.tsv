@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Properties.agda	81	0.71	0.69	72990720	7173019538
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Size/Base.agda	11	0.71	0.70	73498624	7178719124
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Groupoid.agda	18	1.41	1.38	108396544	15549033081
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Biinv.agda	17	1.01	0.98	85655552	10075228021
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Properties.agda	81	0.70	0.68	73154560	7174875833
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Size/Base.agda	11	0.71	0.68	73252864	7182067724
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Groupoid.agda	18	1.41	1.37	108199936	15555153906
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Biinv.agda	17	0.99	0.97	85737472	10074022105
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Properties.agda	81	0.71	0.69	73220096	7175033062
+native	.x/fixtures/git/cubical_mini/src/Foundations/Size/Base.agda	11	0.70	0.69	73351168	7178296703
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Groupoid.agda	18	1.40	1.36	108298240	15553587632
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Biinv.agda	17	1.00	0.96	85655552	10082540331
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Properties.agda	81	0.70	0.68	73285632	7199995927
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Size/Base.agda	11	0.70	0.68	73449472	7205450245
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Groupoid.agda	18	1.41	1.38	107380736	15590901424
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Biinv.agda	17	0.97	0.96	86097920	10102755813

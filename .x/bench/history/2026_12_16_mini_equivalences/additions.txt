@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Biinv.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Groupoid.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Properties.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Size/Base.agda
