@@ -2,6 +2,25 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let polymorphism = Metas_inferred_levels_test.polymorphism
 
 let register it =
+  it "should check an inferred partial element on its declared face" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source face endpoint index =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical using (I; i0; i1; Partial; itIsOne; primINeg)
+open import Agda.Builtin.Cubical.Sub using (Sub)
+test : (A : I → Set) (i : I) (p : Partial %s (A i))
+     → (f : (q : Partial %s (A %s)) → Sub (A %s) %s q)
+     → Sub (A %s) %s (λ { (i = %s) → p itIsOne })
+test A i p f = f _
+|}
+          face face index index face index face endpoint
+      in
+      accepts ~bare:true ~options (source "i" "i1" "i1");
+      accepts ~bare:true ~options (source "(primINeg i)" "i0" "i0");
+      rejects ~bare:true ~options (source "i" "i1" "i0") "A i1 !=< A i0";
+      rejects ~bare:true ~options
+        (source "(primINeg i)" "i0" "i1")
+        "A i0 !=< A i1");
   it "should recover the path carrier before retrying a pending dual" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source extra endpoint =

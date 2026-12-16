@@ -10,6 +10,14 @@ let ( irrelevant_meta,
       check_solution_erasure,
       fresh_universe_level )
 
+(* Only specialize a known carrier. A family whose sort or head is
+   still being inferred needs the general body before restriction. *)
+let rigid_carrier core closure =
+  let body = Eval.instantiate core closure (Term.VDef (Term.erased, [])) in
+  match Eval.force core body with
+  | Term.VDef _ | Term.VRigid _ -> true
+  | _ -> false
+
 (* Make the type of a solution agree with the type its position demands.
    A solution that is a function has no type to read off, but against a
    function type its body can be examined under the bound variable: that is
@@ -22,10 +30,7 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
       | Term.VPi (binder, domain, closure)
         when binder.Term.irrelevant && e.core.faces.is_one >= 0
              && Option.is_some (Unify.is_one_type e.core domain)
-             && Option.is_some
-                  (Session.path_type e
-                     (Eval.instantiate e.core closure
-                        (Term.VDef (Term.erased, [])))) ->
+             && rigid_carrier e.core closure ->
           (* A solution taken from a subtype can be well typed only where
              its face holds. Specialize both the body and its expected
              type, just as conversion specializes partial elements. *)
