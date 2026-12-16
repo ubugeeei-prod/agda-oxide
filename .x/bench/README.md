@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reversed path types](history/2026_12_16_reversed_path_types/README.md) checks Cubical Mini foundations and endpoint mutations.
+
 [Projected local functions](history/2026_12_16_projected_local_functions/README.md) checks scoped record expansion and two lifting algebras.
 
 [Inner path reflection](history/2026_12_16_inner_path_reflection/README.md) checks reversed coordinates under later binders.
