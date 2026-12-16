@@ -82,6 +82,9 @@ reader. The native CLI starts the stdio loop through its typed `Serve_lsp`
 effect and provides the filesystem reader and framing at the executable
 boundary. A message-driven host can supply another reader and transport.
 
+A request whose `params` is `null`, as vscode-jsonrpc sends for `shutdown`
+and other requests without parameters, is read as one without `params`.
+
 Frames, JSON, document storage, semantic work, result count, diagnostic text,
 and response output have explicit limits. Invalid JSON can recover at the next
 frame; malformed framing cannot. Unsupported requests return method errors.

@@ -240,6 +240,17 @@ let () =
       equal_int ~expected:1 (List.length (messages closed));
       let exited = notify session "exit" (object_ []) in
       assert_eq ~expected:(Some 0) exited.exit_code);
+  it "should accept a request whose parameters are null" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      let reply =
+        Lsp.receive session
+          "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"shutdown\",\"params\":null}"
+      in
+      equal_string ~expected:"{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":null}"
+        (Json.render (only reply));
+      let exited = notify session "exit" (object_ []) in
+      assert_eq ~expected:(Some 0) exited.exit_code);
   it "should drive a session over message bodies and stop reading on exit"
     (fun () ->
       let pending =

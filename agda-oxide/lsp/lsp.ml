@@ -480,6 +480,17 @@ let step session messages =
       (match session.phase with Exited code -> Some code | _ -> None);
   }
 
+(* vscode-jsonrpc sends [params: null] for a request without parameters,
+   such as [shutdown]. LSP reads it as absent; JSON-RPC itself does not
+   allow it, so only the language server accepts it. *)
+let request value =
+  match value with
+  | Json.Object fields when List.mem ("params", Json.null) fields ->
+      Json_rpc.request
+        (Json.object_
+           (List.filter (fun field -> field <> ("params", Json.null)) fields))
+  | _ -> Json_rpc.request value
+
 let handle_now ?(files @ local) ?(provider @ local) session value =
   match session.phase with
   | Exited _ -> step session []
@@ -501,8 +512,7 @@ let handle_now ?(files @ local) ?(provider @ local) session value =
                       session.workspace
                       (Sync.check_deferred session.sync files)
                 in
-                checked
-                @ dispatch ?provider session files (Json_rpc.request value)
+                checked @ dispatch ?provider session files (request value)
         with Json_rpc.Invalid_request | Json.Duplicate_member _ ->
           [ Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request" ]
       in
