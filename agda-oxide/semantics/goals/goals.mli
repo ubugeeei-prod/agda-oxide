@@ -9,6 +9,9 @@ type entry = {
   type_ : string;
   value : string option;  (** The definition of a let-bound or refined entry. *)
   hidden : bool;  (** The name cannot be written at the goal. *)
+  constructors : (string * string list) list option;
+      (** For a variable of an inductive datatype, its constructors with the
+          names of their explicit fields, as a case split writes them. *)
 }
 (** One variable of a goal's context. *)
 
@@ -26,6 +29,9 @@ type goal = {
           function type, the constructor of a datatype that has one applied to a
           goal per explicit field, or record syntax for a record. Otherwise the
           reason none applies. *)
+  arguments : string list;
+      (** Fresh names for the goal type's leading explicit arguments, which a
+          case split with nothing to split binds. *)
 }
 
 type probed = {

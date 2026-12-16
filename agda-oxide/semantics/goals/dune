@@ -1,7 +1,7 @@
 (library
  (name goals)
  (public_name agx-semantics.goals)
- (modules goals)
+ (modules goals forms)
  (libraries
   agx-text-source
   agx-syntax.lex
@@ -23,4 +23,4 @@
 
 (install
  (section lib)
- (files goals.agda))
+ (files goals.agda forms.agda))

@@ -3,6 +3,7 @@ type entry = {
   type_ : string;
   value : string option;
   hidden : bool;
+  constructors : (string * string list) list option;
 }
 
 type goal = {
@@ -14,6 +15,7 @@ type goal = {
   type_ : string;
   context : entry list;
   intro : (string, string) result;
+  arguments : string list;
 }
 
 type probed = { probe_type : string; normal_form : string }
@@ -57,69 +59,6 @@ let printing_failure = function
       true
   | _ -> false
 
-(* A name for a new variable that no variable of the context has. *)
-let fresh names base =
-  let base = if base = "" || base = "_" then "x" else base in
-  let rec choose suffix =
-    let candidate = base ^ Print.subscript suffix in
-    if List.mem candidate names then choose (suffix + 1) else candidate
-  in
-  if List.mem base names then choose 1 else base
-
-(* The explicit fields of a constructor: its type's explicit binders after
-   the datatype's parameters. *)
-let explicit_fields (constructor : Term.term) ~parameters ~fields =
-  let rec count skip fields acc = function
-    | Term.Pi (_, _, codomain) when skip > 0 ->
-        count (skip - 1) fields acc codomain
-    | Term.Pi (binder, _, codomain) when fields > 0 ->
-        count 0 (fields - 1)
-          (if binder.Term.visibility = Term.Explicit then acc + 1 else acc)
-          codomain
-    | _ -> acc
-  in
-  count parameters fields 0 constructor
-
-let no_intro = Error "No introduction forms found."
-
-(* Agda's [introTactic] for an empty goal of this type. *)
-let intro core names type_ =
-  let short id = Term.short_name (Term.global core id).Term.name in
-  match Eval.force core type_ with
-  | Term.VPi (binder, _, _) -> (
-      let name = fresh names binder.Term.name in
-      match binder.visibility with
-      | Term.Explicit -> Ok ("λ " ^ name ^ " → ?")
-      | Term.Implicit -> Ok ("λ {" ^ name ^ "} → ?")
-      | Term.Instance -> Ok ("λ ⦃ " ^ name ^ " ⦄ → ?"))
-  | Term.VDef (id, _) -> (
-      match (Term.global core id).Term.definition with
-      | Term.Datatype { Term.record = true; projections; _ } ->
-          let field index id =
-            (if index = 0 then "" else " ; ") ^ short id ^ " = ?"
-          in
-          Ok
-            ("record { "
-            ^ String.concat "" (Array.to_list (Array.mapi field projections))
-            ^ " }")
-      | Term.Datatype { Term.constructors = [| constructor |]; parameters; _ }
-        -> (
-          let global = Term.global core constructor in
-          match global.Term.definition with
-          | Term.Constructor { Term.fields; _ } ->
-              let arity = explicit_fields global.type_ ~parameters ~fields in
-              Ok
-                (String.concat " "
-                   (short constructor :: List.init arity (fun _ -> "?")))
-          | _ -> no_intro)
-      | Term.Datatype { Term.constructors; _ }
-        when Array.length constructors > 1 ->
-          Error
-            ("Don't know which constructor to introduce of "
-            ^ String.concat " " (Array.to_list (Array.map short constructors)))
-      | _ -> no_intro)
-  | _ -> no_intro
-
 (* Print one goal's type and context. Values are read back at the goal's
    level, so every entry is printed with the names of the whole context. *)
 let print_goal ~print (recorded : Elab.goal) =
@@ -151,19 +90,33 @@ let print_goal ~print (recorded : Elab.goal) =
             value;
             hidden =
               name = "" || name.[0] = '.' || ((not accessible) && value = None);
+            constructors =
+              (match Forms.constructors core type_ with
+              | found -> found
+              | exception error when printing_failure error -> None);
           }
         in
         entries (index + 1) names types env bound (entry :: acc)
     | _ -> acc
   in
   let intro =
-    match intro core ctx.names recorded.goal_type with
+    match Forms.intro core ctx.names recorded.goal_type with
     | result -> result
-    | exception error when printing_failure error -> no_intro
+    | exception error when printing_failure error -> Forms.no_intro
+  in
+  let arguments =
+    match Forms.arguments core ~level recorded.goal_type with
+    | binders ->
+        List.fold_left
+          (fun chosen binder ->
+            chosen @ [ Forms.fresh (names @ chosen) binder ])
+          [] binders
+    | exception error when printing_failure error -> []
   in
   ( show recorded.goal_type,
     entries 0 ctx.names ctx.types ctx.env ctx.bound [],
-    intro )
+    intro,
+    arguments )
 
 (* The concrete token that starts at a byte offset. *)
 let token_at syntax offset =
@@ -241,16 +194,17 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
         reached = false;
         type_ = "?";
         context = [];
-        intro = no_intro;
+        intro = Forms.no_intro;
+        arguments = [];
       }
     in
     match Hashtbl.find_opt recorded number with
     | None -> base
     | Some recorded ->
-        let type_, context, intro =
+        let type_, context, intro, arguments =
           printing recorded (fun print -> print_goal ~print recorded)
         in
-        { base with reached = true; type_; context; intro }
+        { base with reached = true; type_; context; intro; arguments }
   in
   let goals =
     List.filteri (fun number _ -> number < max_goals) holes |> List.mapi goal

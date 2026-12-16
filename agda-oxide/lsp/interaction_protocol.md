@@ -209,7 +209,7 @@ Behaviour follows Agda's interaction commands.
 | `ag2o.give` | `agda2-give` | edit | implemented |
 | `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | implemented |
 | `ag2o.refine` | `agda2-refine` | edit | implemented |
-| `ag2o.caseSplit` | `agda2-make-case` | edit | planned |
+| `ag2o.caseSplit` | `agda2-make-case` | edit (`expression`: the variables, or the goal contents) | implemented |
 | `ag2o.solveOne` / `ag2o.auto` | `agda2-solve-maybe-all` / `agda2-auto-maybe-all` | edit | planned |
 
 `expression` defaults to the goal's `contents`. A failed give or refine
@@ -238,6 +238,18 @@ changed, with the same imports, and never edits the document itself:
   only constructor of a datatype applied to a goal per explicit field,
   `record { f = ? ; … }` for a record type, and otherwise fails with Agda's
   message, such as `Don't know which constructor to introduce of zero suc`.
+  With an empty goal of a function type it introduces every leading
+  explicit argument at once, as Agda does: `λ x x₁ → ?`.
+- `ag2o.caseSplit` rewrites the one-line clause whose whole right-hand side
+  is the goal: one clause per combination of the constructors of the named
+  variables, written as Agda writes them (`f (suc n) = ?`, `g (x ∷ xs) = ?`,
+  fresh names for anonymous fields), each with a new goal. A clause the
+  checker rejects is omitted, as Agda omits impossible cases; when none is
+  left the first variable becomes `()`. With no variables it binds the goal
+  type's explicit arguments (`h x x₁ = ?`). The edit replaces the clause.
+  Unlike Agda it keeps a case whose new field has an empty type, splits
+  only variables the left-hand side binds explicitly, and refuses a clause
+  with a `where` block or a goal inside a larger right-hand side.
 
 ## Planned extensions
 

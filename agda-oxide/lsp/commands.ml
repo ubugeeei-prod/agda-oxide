@@ -11,6 +11,7 @@ let elaborate_and_give = "ag2o.elaborateAndGive"
 let infer_type = "ag2o.inferType"
 let normalize = "ag2o.normalize"
 let goal_type_and_context = "ag2o.goalTypeAndContext"
+let case_split = "ag2o.caseSplit"
 
 let names =
   [
@@ -20,9 +21,10 @@ let names =
     give;
     elaborate_and_give;
     refine;
+    case_split;
   ]
 
-let edits = [ give; elaborate_and_give; refine ]
+let edits = [ give; elaborate_and_give; refine; case_split ]
 
 let failed message =
   raise (Wire.Request_error (-32803, Wire.bounded_text message))
@@ -74,11 +76,13 @@ let parse workspace ~goals arguments =
   in
   { document; goal; original; expression }
 
-let replaced (request : request) text =
+(* The document with a byte range replaced, by default the goal's. *)
+let replaced (request : request) ?(start = request.goal.start)
+    ?(removed = request.goal.length) text =
   match
     Source.replace
       (Workspace.source request.document)
-      ~start:request.goal.start ~removed:request.goal.length ~inserted:text
+      ~start ~removed ~inserted:text
   with
   | Ok source -> source
   | Error _ -> Wire.invalid "goal outside the document"
@@ -103,20 +107,20 @@ let declaration_end source ~start =
 
 (* Whether the goal check of the changed source keeps the declaration around
    the goal free of new errors: an error in the inserted text, or a new one
-   before the declaration ends, rejects the change. *)
-let accepted (request : request) ~inserted (result : Goals.t) =
+   before the declaration ends, rejects the change. A rejection names the
+   offset of an error inside the inserted text. *)
+let accepted (request : request) ~start ~removed ~inserted (result : Goals.t) =
   match result.failure with
   | None -> Ok ()
-  | Some failure when Option.is_some failure.file -> Error failure.message
+  | Some failure when Option.is_some failure.file ->
+      Error (failure.message, None)
   | Some failure ->
-      let start = request.goal.start in
       let stop = start + inserted in
       if failure.start >= start && failure.start < stop then
-        Error failure.message
+        Error (failure.message, Some (failure.start - start))
       else
         let mapped =
-          if failure.start >= stop then
-            failure.start - inserted + request.goal.length
+          if failure.start >= stop then failure.start - inserted + removed
           else failure.start
         in
         let same_as_before =
@@ -126,18 +130,29 @@ let accepted (request : request) ~inserted (result : Goals.t) =
         in
         let ends = declaration_end (Workspace.source request.document) ~start in
         if same_as_before || mapped >= ends then Ok ()
-        else Error failure.message
+        else Error (failure.message, None)
+
+let check_region ?probe sync (files @ local) (request : request) ~start ~removed
+    text =
+  match
+    Sync.goals_of_source ?probe sync files request.document
+      (replaced request ~start ~removed text)
+  with
+  | Error failure -> Error (failure.message, None)
+  | Ok result -> (
+      match
+        accepted request ~start ~removed ~inserted:(String.length text) result
+      with
+      | Ok () -> Ok result
+      | Error rejection -> Error rejection)
 
 let check ?probe sync (files @ local) (request : request) text =
   match
-    Sync.goals_of_source ?probe sync files request.document
-      (replaced request text)
+    check_region ?probe sync files request ~start:request.goal.start
+      ~removed:request.goal.length text
   with
-  | Error failure -> Error failure.message
-  | Ok result -> (
-      match accepted request ~inserted:(String.length text) result with
-      | Ok () -> Ok result
-      | Error message -> Error message)
+  | Ok result -> Ok result
+  | Error (message, _) -> Error message
 
 (* A given expression needs parentheses unless it is atomic or fills a
    whole right-hand side or bracket. *)
@@ -294,6 +309,25 @@ let execute sync (files @ local) workspace command arguments =
                 else attempt (arguments + 1)
           in
           attempt 0)
+    else if command = case_split then (
+      reached request;
+      let variables =
+        match request.expression with
+        | None -> []
+        | Some text ->
+            String.split_on_char ' ' text
+            |> List.filter (fun word -> word <> "")
+      in
+      let check ~start ~removed text =
+        Result.map ignore (check_region sync files request ~start ~removed text)
+      in
+      match
+        Case_split.split ~check
+          (Workspace.source request.document)
+          request.goal variables
+      with
+      | Ok (start, length, text) -> Edit { start; length; text }
+      | Error message -> failed message)
     else raise (Wire.Request_error (-32601, "unknown command"))
   in
   (request.document, outcome)
