@@ -291,9 +291,10 @@ function M.update(buffer, done)
         end
       end
     end
-    local keep_result = previous_goal and goal and previous_goal.id == goal.id
+    local uri = vim.uri_from_bufnr(buffer)
+    local keep_result = previous_goal and goal and previous_goal.id == goal.id and view.state.uri == uri
     view.state = {
-      uri = vim.uri_from_bufnr(buffer),
+      uri = uri,
       goal = goal,
       term = reply.term,
       diagnostics = reply.diagnostics or {},

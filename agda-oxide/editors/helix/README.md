@@ -6,13 +6,14 @@ the language server and suggest keys. There is nothing to compile.
 
 ## Install
 
-`ag2o editor setup helix` merges both files into the user's configuration.
-To merge by hand:
+The files are snippets to merge, named so that a copy never replaces
+Helix's own configuration files. `ag2o editor setup helix` writes the
+language server block into `languages.toml` itself. To merge by hand:
 
 | File | Merge into | Contents |
 | --- | --- | --- |
-| `languages.toml` | `~/.config/helix/languages.toml`, or a project's `.helix/languages.toml` | The `ag2o` server and the `agda` language: `.agda` and `.lagda.md` files, comments, two-space indent |
-| `config.toml` | `~/.config/helix/config.toml` | Keys under `space A` for ag2o's LSP features |
+| `ag2o_languages.toml` | `~/.config/helix/languages.toml`, or a project's `.helix/languages.toml` | The `ag2o` server and the `agda` language: `.agda` and `.lagda.md` files, comments, two-space indent |
+| `ag2o_keys.toml` | `~/.config/helix/config.toml` | Keys under `space A` for ag2o's LSP features |
 
 Helix merges a `[[language]]` entry with the built-in one of the same name.
 Run `hx --grammar fetch && hx --grammar build` once if the Agda grammar is

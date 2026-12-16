@@ -35,7 +35,7 @@ are separate lanes.
   requires the provided feature to match the file name. The `ag2o-` prefix
   of every function and variable keeps the Emacs naming convention. Files
   whose names a tool fixes keep them: Zed's `extension.toml` and
-  `Cargo.toml`, and Helix's `languages.toml`.
+  `Cargo.toml`.
 - Editor tests are written in the editor's language: Lua run with
   `nvim --headless -l`, and ERT run with `emacs --batch`. Each client
   directory's `dune` defines an `editors` alias that runs them, and
@@ -84,8 +84,11 @@ the editors are installed.
   against the server found that Emacs 29's `jsonrpc` sends a method given
   as a string as no method. Requests now name methods by keyword.
 - Helix 25.07.1: `hx --health agda` finds the configured `ag2o` server and
-  the tree-sitter parser. Starting Helix with `config.toml` reports no
-  configuration error; a misspelt command in the same place does.
+  the tree-sitter parser. Starting Helix with `ag2o_keys.toml` as its
+  configuration reports no error; a misspelt command in the same place
+  does. The Helix files are snippets named `ag2o_*.toml`, so that copying
+  the directory never replaces the user's `languages.toml` or
+  `config.toml`.
 - Zed: the extension builds for `wasm32-wasip1` with `zed_extension_api`
   0.7.0, `cargo clippy` and `cargo fmt --check` pass, and `tree-sitter
   query` accepts `highlights.scm` and `brackets.scm` against

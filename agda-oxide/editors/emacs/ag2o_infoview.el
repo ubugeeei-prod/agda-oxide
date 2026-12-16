@@ -352,10 +352,12 @@ The server's `goalDiffs' sends it in `ag2o/goals'."
           (lambda (reply)
             (when (= generation ag2o-infoview--generation)
               (let* ((goal (ag2o-infoview--with-previous buffer (plist-get reply :goal)))
-                     (same (and goal previous-goal (equal (plist-get goal :id) (plist-get previous-goal :id)))))
+                     (uri (with-current-buffer buffer (ag2o-protocol-uri)))
+                     (same (and goal previous-goal (equal (plist-get goal :id) (plist-get previous-goal :id))
+                                (equal uri (plist-get ag2o-infoview--state :uri)))))
                 (setq ag2o-infoview--source buffer
                       ag2o-infoview--state
-                      (list :uri (with-current-buffer buffer (ag2o-protocol-uri))
+                      (list :uri uri
                             :goal goal
                             :term (plist-get reply :term)
                             :diagnostics (plist-get reply :diagnostics)
