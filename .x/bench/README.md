@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Usage warning names](history/2026_12_16_usage_spellings/README.md) checks re-exports, aliases and unused warnings.
+
 [Instance-selected paths](history/2026_12_16_path_result_instances/README.md) checks path results before function refinement.
 
 [Cubical Mini foundations](history/2026_12_16_mini_foundations/README.md) verifies 13 more original files in four modes.
