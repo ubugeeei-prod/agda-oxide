@@ -562,27 +562,29 @@ let compile ?(postpone = false) e p =
    0599). The clause must reach its end along some case, and the flags
    that mark clauses used by the case tree are kept. A split stuck on a
    metavariable escapes as for [compile ~postpone]. *)
+let rec absurd = function
+  | Session.P_absurd _ -> true
+  | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
+      List.exists
+        (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
+        arguments
+  | Session.P_as (_, _, pattern) -> absurd pattern
+  | Session.P_var _ | Session.P_wild | Session.P_literal _ | Session.P_dot _ ->
+      false
+
+(* A clause without a body that has an absurd pattern among its arguments. *)
+let absurd_row (row : Session.row) =
+  let node = row.rhs.node in
+  node.Session.body = None && node.children = []
+  && List.exists
+       (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
+       row.rest
+
 let check_absurd_clauses ?postpone e (p : Session.problem) =
-  let rec absurd = function
-    | Session.P_absurd _ -> true
-    | Session.P_con (_, arguments, _) | Session.P_forced (_, arguments, _) ->
-        List.exists
-          (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
-          arguments
-    | Session.P_as (_, _, pattern) -> absurd pattern
-    | Session.P_var _ | Session.P_wild | Session.P_literal _ | Session.P_dot _
-      ->
-        false
-  in
   List.iter
     (fun (row : Session.row) ->
       let node = row.rhs.node in
-      if
-        node.Session.body = None && node.children = []
-        && List.exists
-             (fun (argument : Session.arg_pattern) -> absurd argument.pattern)
-             row.rest
-      then (
+      if absurd_row row then (
         let used = node.used and outer = e.Session.clause_mode in
         node.used <- false;
         e.clause_mode <- Session.Absurd_rest p.owner;

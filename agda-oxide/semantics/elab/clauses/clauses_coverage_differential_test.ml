@@ -572,15 +572,11 @@ let run () =
       Test.equal_string ~expected:"f046a392e873494cf29cdf2120b2a84f"
         (Digest.to_hex
            (Digest.string (String.concat "\000" (List.map snd cases))));
-      let unreachable = ref 0 and disagree = ref [] in
+      let disagree = ref [] in
       List.iteri
         (fun i (name, body) ->
           match (verdict name body, agda.[i]) with
           | (actual, _), expected when actual = expected -> ()
-          (* Some clauses still have no independent checkable body
-             (decision 0651). *)
-          | ('R', message), 'A' when Test.contains message "unreachable" ->
-              incr unreachable
           (* Agda splits the equation's left side first and reports the
              case [x0 = zero] missing, which agx shows empty through
              [Fin x1] after splitting [x1] (decision 0599). *)
@@ -591,11 +587,10 @@ let run () =
                   message body
                 :: !disagree)
         cases;
-      (match List.rev !disagree with
+      match List.rev !disagree with
       | [] -> ()
       | first :: _ as all ->
           Test.failf "%d cases disagree; the first:\n%s" (List.length all) first);
-      Test.equal_int ~expected:16 !unreachable);
   match Sys.getenv_opt "AGX_COVERAGE_DUMP" with
   | Some directory ->
       it "should dump the generated cases" (fun () ->

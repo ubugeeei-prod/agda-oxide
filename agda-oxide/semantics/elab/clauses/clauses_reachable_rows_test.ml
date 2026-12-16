@@ -122,7 +122,14 @@ f _ () (fsuc _)
       accepts "f : Bool → ℕ\nf true = 0\nf false = 1\nf _ = 2\n";
       rejects "f : Bool → ℕ\nf true = 0\nf false = 1\nf _ = false\n"
         "Bool !=< Nat";
-      rejects "f : Bool → ℕ\nf false = 0\nf true\n" "no right-hand side");
+      rejects "f : Bool → ℕ\nf false = 0\nf true\n" "no right-hand side";
+      (* An unreachable absurd clause must still name an empty case. *)
+      let absurd last =
+        "g : (b : Bool) → b ≡ true → Bool\ng false ()\ng true refl = true\n"
+        ^ last
+      in
+      accepts (absurd "g false ()\n");
+      rejects (absurd "g true ()\n") "this pattern is not absurd");
   it "should ensure that later clauses fill the remaining cases" (fun () ->
       accepts
         {|

@@ -474,7 +474,13 @@ let check_unreachable_clauses ~postpone e (p : Session.problem) =
         List.filter_map
           (fun (row : Session.row) ->
             let node = row.rhs.node in
-            if
+            if (not node.Session.used) && Clauses.absurd_row row then (
+              (* An unreachable absurd clause is checked as a reachable one
+                 is: each absurd pattern must have no case. *)
+              Clauses.check_absurd_clauses ~postpone e
+                { p with Session.rows = [ row ] };
+              Some (node, node.token))
+            else if
               node.Session.used || node.body = None || node.children <> []
               || node.where_ <> None || node.withs <> [] || node.rewrites <> []
               || node.using_ <> []
