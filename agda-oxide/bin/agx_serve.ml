@@ -68,13 +68,53 @@ type event =
   | Editor_closed
   | Editor_failed of exn * Printexc.raw_backtrace
 
-let read_frame () =
-  match JsonRpc.read_length (fun () -> input_char stdin) with
-  | None -> None
-  | Some length -> (
-      try Some (really_input_string stdin length)
-      with End_of_file ->
-        raise (JsonRpc.Framing_error "truncated message body"))
+(* The editor's bytes go through an owned buffer rather than [stdin], so
+   the session can tell whether the next message is already waiting. One
+   thread reads at a time: the session thread, then the reader thread once
+   the loopback server runs, which takes over between two messages. *)
+type editor = { bytes : Bytes.t; mutable start : int; mutable stop : int }
+
+let editor = { bytes = Bytes.create 65536; start = 0; stop = 0 }
+
+let rec refill () =
+  match Unix.read Unix.stdin editor.bytes 0 (Bytes.length editor.bytes) with
+  | count ->
+      editor.start <- 0;
+      editor.stop <- count;
+      count
+  | exception Unix.Unix_error (Unix.EINTR, _, _) -> refill ()
+
+let read_byte () =
+  if editor.start = editor.stop && refill () = 0 then raise End_of_file;
+  let byte = Bytes.get editor.bytes editor.start in
+  editor.start <- editor.start + 1;
+  byte
+
+let read_body length =
+  let body = Bytes.create length in
+  let rec fill offset =
+    if offset < length then (
+      if editor.start = editor.stop && refill () = 0 then
+        raise (JsonRpc.Framing_error "truncated message body");
+      let count = min (length - offset) (editor.stop - editor.start) in
+      Bytes.blit editor.bytes editor.start body offset count;
+      editor.start <- editor.start + count;
+      fill (offset + count))
+  in
+  fill 0;
+  Bytes.unsafe_to_string body
+
+let read_frame () = Option.map read_body (JsonRpc.read_length read_byte)
+
+(* Whether bytes of another message are waiting: buffered, or readable now.
+   A host where standard input cannot be polled reports none. *)
+let editor_ready () =
+  editor.start < editor.stop
+  ||
+  match Unix.select [ Unix.stdin ] [] [] 0. with
+  | [], _, _ -> false
+  | _ -> true
+  | exception Unix.Unix_error _ -> false
 
 let write_frame body =
   output_string stdout (JsonRpc.frame_header (String.length body));
@@ -322,22 +362,42 @@ let run ~infoview ~files session =
     | Bridge.Exit status :: _ -> Some status
   in
   (* Until the server starts, the session thread reads the editor itself,
-     as a session without the infoview always does. *)
+     as a session without the infoview always does, keeping at most one
+     message it read ahead. *)
+  let ahead = ref None in
+  let next () =
+    match !ahead with
+    | Some event ->
+        ahead := None;
+        event
+    | None ->
+        if Option.is_some !server then receive events else next_editor_event ()
+  in
+  let change = function
+    | Input (Bridge.Editor body) -> Schedule.is_change_body body
+    | Input _ | Editor_closed | Editor_failed _ -> false
+  in
+  (* Whether a change is waiting right behind the current message. *)
+  let change_waiting () =
+    match !ahead with
+    | Some event -> change event
+    | None when Option.is_some !server -> next_is events change
+    | None ->
+        editor_ready ()
+        &&
+        let event = next_editor_event () in
+        ahead := Some event;
+        change event
+  in
   let rec loop () =
-    match
-      if Option.is_some !server then receive events else next_editor_event ()
-    with
+    match next () with
     | Editor_closed -> 1
     | Editor_failed (error, backtrace) ->
         Printexc.raise_with_backtrace error backtrace
     | Input input -> (
         (* A change directly followed by another waiting change is checked
            with the later one: typing is checked once per burst. *)
-        let defer =
-          next_is events (function
-            | Input (Bridge.Editor body) -> Schedule.is_change_body body
-            | Input _ | Editor_closed | Editor_failed _ -> false)
-        in
+        let defer = change_waiting () in
         match perform (Bridge.step ~files ~defer bridge input) with
         | Some status -> status
         | None -> loop ())

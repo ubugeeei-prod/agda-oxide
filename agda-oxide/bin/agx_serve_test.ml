@@ -14,12 +14,12 @@ let program =
 
 type editor = { input : out_channel; output : in_channel; pid : int }
 
-let start () =
+let start ?(arguments = [ "--infoview" ]) () =
   let child_in, input = Unix.pipe ~cloexec:true () in
   let output, child_out = Unix.pipe ~cloexec:true () in
   let pid =
     Unix.create_process program
-      [| program; "lsp"; "--infoview" |]
+      (Array.of_list (program :: "lsp" :: arguments))
       child_in child_out Unix.stderr
   in
   Unix.close child_in;
@@ -116,6 +116,55 @@ let rec next_event socket pending wanted =
 
 let () =
   describe "agx_serve" @@ fun it ->
+  it "should check a burst of waiting changes once without the infoview"
+    (fun () ->
+      let editor = start ~arguments:[] () in
+      send editor
+        {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}|};
+      ignore (receive editor);
+      let text version =
+        Json.render
+          (Json.string
+             (Printf.sprintf "module A where\n\nx%d : Set\\u2081\nx%d = Set\n"
+                version version))
+      in
+      send editor
+        (Printf.sprintf
+           {|{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///A.agda","languageId":"agda","version":1,"text":%s}}}|}
+           (text 1));
+      ignore (receive_method editor "textDocument/publishDiagnostics");
+      let frame text = Json_rpc.frame_header (String.length text) ^ text in
+      let change version =
+        frame
+          (Printf.sprintf
+             {|{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///A.agda","version":%d},"contentChanges":[{"text":%s}]}}|}
+             version (text version))
+      in
+      (* One write: every change is waiting when the first is read. *)
+      output_string editor.input
+        (change 2 ^ change 3 ^ change 4
+        ^ frame {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|});
+      flush editor.input;
+      let rec published versions =
+        let message = receive editor in
+        if Json.member message "id" = Some (Json.int 2) then List.rev versions
+        else
+          match Json.member message "params" with
+          | Some params
+            when Json.member message "method"
+                 = Some (Json.string "textDocument/publishDiagnostics") ->
+              published (field params [ "version" ] :: versions)
+          | _ -> published versions
+      in
+      assert_eq
+        ~show:(fun versions ->
+          String.concat ", " (List.map Json.render versions))
+        ~expected:[ Json.int 4 ]
+        (published []);
+      send editor {|{"jsonrpc":"2.0","method":"exit"}|};
+      match Unix.waitpid [] editor.pid with
+      | _, Unix.WEXITED 0 -> ()
+      | _ -> Test.fail "the session did not exit cleanly");
   it "should serve the infoview beside the editor's session" (fun () ->
       let editor = start () in
       send editor
