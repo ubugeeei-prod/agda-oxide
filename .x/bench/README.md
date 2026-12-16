@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking determinant lemmas, matrices and cohomology](history/2026_12_17_cubical_determinants/README.md) brings Cubical to 929 of 1,257.
+
 [Checking fields, ring algebras and AbPath](history/2026_12_17_cubical_fields_and_abpath/README.md) brings Cubical to 924 of 1,257.
 
 [Checking algebra ideals and bouquet properties](history/2026_12_17_cubical_bouquet_ideal/README.md) brings Cubical to 919 of 1,257.
