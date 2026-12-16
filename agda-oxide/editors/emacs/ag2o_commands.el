@@ -28,7 +28,8 @@
     (case-split :command "ag2o.caseSplit" :expression required :prompt "Split on: " :edit t)
     (elaborate-and-give :command "ag2o.elaborateAndGive" :expression required
                         :prompt "Elaborate and give: " :edit t)
-    (auto :command "ag2o.auto" :fallback "ag2o.solveOne" :expression optional :edit t)
+    (auto :command "ag2o.auto" :expression optional :edit t)
+    (solve-one :command "ag2o.solveOne" :expression none :edit t)
     (infer-type :command "ag2o.inferType" :expression required :prompt "Infer type of: "
                 :title "Inferred type")
     (normalize :command "ag2o.normalize" :expression required :prompt "Normalize: "
@@ -112,7 +113,28 @@ EXPRESSION overrides the hole's contents; MODE is the display mode."
 (ag2o--define-command refine "Refine the goal with the hole's expression")
 (ag2o--define-command case-split "Case split on the hole's variables")
 (ag2o--define-command elaborate-and-give "Elaborate and give the hole's expression")
-(ag2o--define-command auto "Solve the goal automatically")
+(ag2o--define-command auto "Give the cheapest fill the proof search checked")
+(ag2o--define-command solve-one "Give the goal's only checked fill")
+
+(defun ag2o-fills ()
+  "Choose one of the checked fills of the goal at point and give it.
+The fills come from `ag2o/fills'; the chosen one goes through `ag2o.give'."
+  (interactive)
+  (unless (ag2o-protocol-supports :synthesis)
+    (user-error "ag2o: this server offers no proof search"))
+  (let* ((goal (or (ag2o-goal-at) (user-error "ag2o: place point in a goal")))
+         (reply (ag2o-protocol-request "ag2o/fills" (list :textDocument (ag2o-protocol-document)
+                                                         :position (ag2o-protocol-position))))
+         (fills (append (plist-get reply :fills) nil)))
+    (if (null fills)
+        (message "ag2o: %s" (or (plist-get reply :error)
+                                (and (ag2o-protocol-true-p (plist-get reply :exhausted)) "the search budget ran out")
+                                "no checked fill"))
+      (let* ((choices (mapcar (lambda (fill) (cons (format "%s  (cost %s)" (plist-get fill :text) (plist-get fill :cost))
+                                                   fill))
+                              fills))
+             (choice (completing-read (format "Fill ?%s: " (plist-get goal :id)) choices nil t)))
+        (ag2o-run 'give :goal goal :expression (plist-get (cdr (assoc choice choices)) :text))))))
 (ag2o--define-command infer-type "Infer the type of an expression")
 (ag2o--define-command normalize "Normalize an expression")
 (ag2o--define-command goal-type-and-context "Show the goal's type and context")
@@ -173,8 +195,10 @@ EXPRESSION overrides the hole's contents; MODE is the display mode."
       goal)))
 
 (defun ag2o-completion-at-point ()
-  "Complete names from the context of the goal at point."
-  (let ((goal (ag2o-goal-at)))
+  "Complete names from the context of the goal at point.
+A server with `synthesis' completes goals itself, through eglot."
+  (let ((goal (and (not (and (ag2o-protocol-server) (ag2o-protocol-supports :synthesis)))
+                    (ag2o-goal-at))))
     (when (and goal (plist-get (ag2o--goal-with-context goal) :context))
       (let* ((bounds (or (bounds-of-thing-at-point 'symbol) (cons (point) (point))))
              (candidates (ag2o-completion-candidates (ag2o--goal-with-context goal))))
@@ -202,7 +226,9 @@ EXPRESSION overrides the hole's contents; MODE is the display mode."
     ("r" "refine" ag2o-refine)
     ("c" "case split" ag2o-case-split)
     ("m" "elaborate and give" ag2o-elaborate-and-give)
-    ("a" "auto" ag2o-auto)]
+    ("a" "auto" ag2o-auto)
+    ("s" "solve" ag2o-solve-one)
+    ("p" "choose a fill" ag2o-fills)]
    ["Inspect"
     ("," "type and context" ag2o-goal-type-and-context)
     ("d" "infer type" ag2o-infer-type)

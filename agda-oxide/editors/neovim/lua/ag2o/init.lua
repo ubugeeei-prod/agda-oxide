@@ -49,7 +49,9 @@ M.keymaps = {
   { "c", "case_split", "case split" },
   { "d", "infer_type", "infer type" },
   { "n", "normalize", "normalize" },
-  { "a", "auto", "solve automatically" },
+  { "a", "auto", "give the cheapest proof search fill" },
+  { "s", "solve_one", "solve: give the only fill" },
+  { "p", "fills", "choose a proof search fill" },
   { "e", "elaborate_and_give", "elaborate and give" },
   { "f", "next_goal", "next goal" },
   { "b", "previous_goal", "previous goal" },
@@ -82,6 +84,9 @@ M.actions = {
       Infoview.update(vim.api.nvim_get_current_buf())
     end
   end,
+  fills = function()
+    require("ag2o.commands").fills()
+  end,
   browser = function()
     Infoview.open_browser()
   end,
@@ -94,7 +99,7 @@ M.actions = {
     end, 200)
   end,
 }
-for _, name in ipairs({ "give", "refine", "case_split", "infer_type", "normalize", "auto", "elaborate_and_give", "goal_type_and_context" }) do
+for _, name in ipairs({ "give", "refine", "case_split", "infer_type", "normalize", "auto", "solve_one", "elaborate_and_give", "goal_type_and_context" }) do
   M.actions[name] = function(options)
     require("ag2o.commands").run(name, options)
   end

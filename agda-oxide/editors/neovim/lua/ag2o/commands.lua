@@ -20,7 +20,8 @@ M.specs = {
   -- An empty answer splits on nothing: the server binds the goal's arguments.
   case_split = { command = "ag2o.caseSplit", expression = "required", goal = "required", prompt = "Split on: ", edit = true, allow_empty = true },
   elaborate_and_give = { command = "ag2o.elaborateAndGive", expression = "required", goal = "required", prompt = "Elaborate and give: ", edit = true },
-  auto = { command = "ag2o.auto", fallback = "ag2o.solveOne", expression = "optional", goal = "required", edit = true },
+  auto = { command = "ag2o.auto", expression = "optional", goal = "required", edit = true },
+  solve_one = { command = "ag2o.solveOne", expression = "none", goal = "required", edit = true },
   infer_type = { command = "ag2o.inferType", expression = "required", goal = "required", prompt = "Infer type of: ", title = "Inferred type" },
   normalize = { command = "ag2o.normalize", expression = "required", goal = "required", prompt = "Normalize: ", title = "Normal form", mode = "normalised" },
   goal_type_and_context = { command = "ag2o.goalTypeAndContext", expression = "none", goal = "required", title = "Goal type and context" },
@@ -120,6 +121,45 @@ function M.run(name, options)
   end
   request.expression = expression
   M.execute(name, buffer, request, options.done)
+end
+
+--- The picker line for a fill of `ag2o/fills`.
+function M.fill_label(fill)
+  return string.format("%s  (cost %s)", fill.text, tostring(fill.cost))
+end
+
+--- Lists the checked fills of the goal at the cursor (`ag2o/fills`) and
+--- gives the chosen one through `ag2o.give`, so the server applies it.
+function M.fills(done)
+  local buffer = vim.api.nvim_get_current_buf()
+  local client = Client.get(buffer)
+  if not (client and Client.supports(client, "synthesis")) then
+    return report("this server offers no proof search")
+  end
+  local goal = Goals.at_cursor(buffer)
+  if not goal then
+    return report("place the cursor in a goal")
+  end
+  local cursor = vim.api.nvim_win_get_cursor(0)
+  local params = {
+    textDocument = Client.document(buffer),
+    position = require("ag2o.utf16").position(buffer, cursor[1] - 1, cursor[2]),
+  }
+  Client.request(client, "ag2o/fills", params, function(err, result)
+    if err or type(result) ~= "table" then
+      return report(err and err.message or "the search failed", vim.log.levels.ERROR)
+    end
+    local fills = result.fills or {}
+    if #fills == 0 then
+      local reason = result.error or (result.exhausted and "the search budget ran out") or "no checked fill"
+      return report(reason, vim.log.levels.INFO)
+    end
+    vim.ui.select(fills, { prompt = "Fill goal ?" .. tostring(goal.id), kind = "ag2o.fill", format_item = M.fill_label }, function(fill)
+      if fill then
+        M.execute("give", buffer, { goal = goal.id, expression = fill.text }, done)
+      end
+    end)
+  end, buffer)
 end
 
 --- Rechecks [buffer]: saves nothing, refreshes goals and the infoview.

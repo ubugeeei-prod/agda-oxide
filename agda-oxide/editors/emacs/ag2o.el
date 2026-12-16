@@ -108,6 +108,8 @@
     (define-key map (kbd "C-c C-d") #'ag2o-infer-type)
     (define-key map (kbd "C-c C-n") #'ag2o-normalize)
     (define-key map (kbd "C-c C-a") #'ag2o-auto)
+    (define-key map (kbd "C-c C-s") #'ag2o-solve-one)
+    (define-key map (kbd "C-c C-x f") #'ag2o-fills)
     (define-key map (kbd "C-c C-m") #'ag2o-elaborate-and-give)
     (define-key map (kbd "C-c C-f") #'ag2o-next-goal)
     (define-key map (kbd "C-c C-b") #'ag2o-previous-goal)

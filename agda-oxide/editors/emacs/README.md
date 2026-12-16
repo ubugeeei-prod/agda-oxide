@@ -49,7 +49,8 @@ The `test/` directory, `dune` and this README are not needed at runtime.
 | Goals | Each hole has an overlay with `?id : type` after it. The mode line shows `Agda ?3`, or `Agda ✓` when no goal is left. Away from a goal, the infoview lists every goal as a button to its hole. |
 | Interaction commands | Give, refine, case split, infer, normalize, auto and elaborate-and-give run through `workspace/executeCommand`. Eglot applies the returned edit without asking. |
 | Unicode input | The `ag2o` quail input method. Keys with several symbols cycle like Agda's. `C-c C-u` picks a symbol by name. |
-| Completion | In a goal, `completion-at-point` offers the context, ranked by how well each type fits the goal. Other completion falls through to eglot. |
+| Completion | In a goal, `completion-at-point` offers the context, ranked by how well each type fits the goal. A server with `synthesis` completes goals itself with checked fills through eglot. Other completion falls through to eglot. |
+| Proof search | With `synthesis`, `C-c C-x f` lists the checked fills of `ag2o/fills` with their costs and gives the chosen one |
 | eldoc | The goal at point and its type |
 | Menu | `C-c C-x m` opens a `transient` menu of every command |
 | Browser infoview | `C-c C-x w` asks the server for the [shared web infoview](../infoview/README.md). It opens in an xwidget when Emacs has them, otherwise with `browse-url`. Point is then sent as `ag2o/cursor`. |
@@ -66,7 +67,7 @@ normal.
 
 | Key | Command | Key | Command |
 | --- | --- | --- | --- |
-| `C-c C-l` | load (save and refresh) | `C-c C-a` | auto |
+| `C-c C-l` | load (save and refresh) | `C-c C-a` | auto: give the cheapest checked fill |
 | `C-c C-,` | goal type and context | `C-c C-m` | elaborate and give |
 | `C-c C-SPC` | give | `C-c C-f` | next goal |
 | `C-c C-r` | refine | `C-c C-b` | previous goal |
@@ -74,6 +75,7 @@ normal.
 | `C-c C-d` | infer type | `C-c C-i` | toggle the infoview |
 | `C-c C-n` | normalize | `C-c C-u` | insert a symbol |
 | `C-c C-x m` | command menu | `C-c C-x w` | browser infoview |
+| `C-c C-s` | solve: give the only checked fill | `C-c C-x f` | choose a proof search fill |
 
 In the infoview, `RET` or a click visits a definition, `n` and `p` move
 between names, `c` case splits on the context variable at point, `g SPC`

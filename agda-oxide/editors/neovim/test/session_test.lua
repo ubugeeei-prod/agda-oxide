@@ -178,6 +178,46 @@ H.describe("ag2o client session", function(it)
     close_all()
   end)
 
+  it("should offer the proof search's fills and give the chosen one", function()
+    local capabilities = Stub.ag2o_capabilities()
+    capabilities.experimental.ag2o.synthesis = true
+    local stub = Stub.new(capabilities, {
+      ["ag2o/goals"] = function()
+        return { version = 0, goals = goals }
+      end,
+      ["ag2o/infoview"] = function()
+        return { version = 0, diagnostics = {}, messages = {} }
+      end,
+      ["ag2o/fills"] = function()
+        return { version = 0, fills = { { text = "n", replacement = "n", cost = 0 }, { text = "suc n", replacement = "(suc n)", cost = 3 } } }
+      end,
+      ["workspace/executeCommand"] = function()
+        return { applied = true }
+      end,
+    })
+    open_buffer(stub)
+    vim.api.nvim_win_set_cursor(0, { 4, 8 })
+    local select = vim.ui.select
+    local offered
+    vim.ui.select = function(items, options, choose)
+      offered = vim.tbl_map(options.format_item, items)
+      choose(items[2])
+    end
+    local done = false
+    require("ag2o.commands").fills(function()
+      done = true
+    end)
+    H.wait_for(function()
+      return done
+    end, "the give")
+    vim.ui.select = select
+    H.assert_eq({ "n  (cost 0)", "suc n  (cost 3)" }, offered)
+    local argument = stub.sent("workspace/executeCommand")[1].params.arguments[1]
+    H.assert_eq({ "ag2o.give", "suc n", "0" }, { stub.sent("workspace/executeCommand")[1].params.command, argument.expression, argument.goal })
+    H.assert_eq({ line = 3, character = 8 }, stub.sent("ag2o/fills")[1].params.position)
+    close_all()
+  end)
+
   it("should show a query command's result in the infoview", function()
     local stub = Stub.new(Stub.ag2o_capabilities(), {
       ["ag2o/goals"] = function()
