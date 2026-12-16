@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking matrix coefficients and free algebras](history/2026_12_16_cubical_matrix_coefficients/README.md) adds 3 Cubical roots, bringing the verified count to 903 of 1,257.
+
 [Checking finite sums and matrices](history/2026_12_16_cubical_big_ops/README.md) adds 4 Cubical roots, bringing the verified count to 900 of 1,257.
 
 [Global call bucket distribution](history/2026_12_16_global_call_buckets/README.md) compares ring and group imports at fixed cache capacity.

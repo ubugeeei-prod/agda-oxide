@@ -51,7 +51,7 @@ applies to each module's own check, the root and every import alike
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_16_cubical_big_ops/README.md) | ≥900 / 1,257 | 71.60% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_16_cubical_matrix_coefficients/README.md) | ≥903 / 1,257 | 71.84% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_16_spans_properties/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |

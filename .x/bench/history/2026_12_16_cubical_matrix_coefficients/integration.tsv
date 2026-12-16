@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Tactics/CommRingSolver.agda	0	48.35	41.91	1802960896	445958662054
+cached	Cubical/Tactics/CommRingSolver.agda	0	68.39	46.85	1765326848	448224658511
+native	Cubical/Tactics/CommRingSolver.agda	0	69.30	51.56	1763049472	448447108711
+projection	Cubical/Tactics/CommRingSolver.agda	0	75.91	53.30	1787478016	455140613101
+reference	Cubical/Algebra/Matrix/CommRingCoefficient.agda	182	65.57	58.30	1823244288	584655747282
+cached	Cubical/Algebra/Matrix/CommRingCoefficient.agda	182	63.81	54.57	2002911232	585833994436
+native	Cubical/Algebra/Matrix/CommRingCoefficient.agda	182	90.80	65.66	1995292672	586886755237
+projection	Cubical/Algebra/Matrix/CommRingCoefficient.agda	182	91.95	61.96	1930395648	597361842112
+reference	Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Base.agda	41	47.11	45.49	1984659456	469474502983
+cached	Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Base.agda	41	55.47	47.63	2178514944	471226460652
+native	Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Base.agda	41	81.42	51.72	2115715072	471864300183
+projection	Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Base.agda	41	56.20	47.64	2103033856	477805801294

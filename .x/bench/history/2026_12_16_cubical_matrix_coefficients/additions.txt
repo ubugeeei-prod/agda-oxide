@@ -1,0 +1,3 @@
+Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Base.agda
+Cubical/Algebra/Matrix/CommRingCoefficient.agda
+Cubical/Tactics/CommRingSolver.agda
