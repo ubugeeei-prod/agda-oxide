@@ -47,6 +47,17 @@ let retry_equations e =
               (Eval.quote e.core equation.level equation.right)))
   | None -> ()
 
+(* Expanding a record can expose the carrier of a path as a fresh meta.
+   An earlier equation on the projection can now determine that carrier.
+   Retry it before comparing the endpoints, which need the carrier for eta. *)
+let expand_projected e ctx left right =
+  let expanded = Metas_solutions.expand_projected e ctx left right in
+  (if expanded && Term.postponed e.core <> [] && e.core.faces.path >= 0 then
+     match Eval.force e.core right with
+     | Term.VDef (id, _) when id = e.core.faces.path -> retry_equations e
+     | _ -> ());
+  expanded
+
 (* Oldest first, so that an instance found earlier can inform a later one. *)
 let settle_instance_pass e =
   match e.Session.instance_obligations with

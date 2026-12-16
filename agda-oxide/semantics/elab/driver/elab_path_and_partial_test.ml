@@ -15,6 +15,46 @@ let register it =
       rejects ~options:cubical
         (family ^ " ; (i = i0) → false }) ]\n")
         "true != false");
+  it "should recover a projected carrier before comparing path endpoints"
+    (fun () ->
+      let source directive =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Primitive.Cubical using (I; i0; i1)
+open import Agda.Builtin.Cubical.Path using (PathP) renaming (_≡_ to _≈_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Unit using (⊤; tt)
+
+same : ∀ {ℓ} {A : Set ℓ} {x : A} → x ≈ x
+same {x = x} i = x
+
+pointwise : ∀ {ℓ ℓ'} {A : Set ℓ} {B : A → I → Set ℓ'}
+  {f : (x : A) → B x i0} {g : (x : A) → B x i1}
+  → ((x : A) → PathP (B x) (f x) (g x))
+  → PathP (λ i → (x : A) → B x i) f g
+pointwise p i x = p x i
+
+record Unit {ℓ : Level} : Set ℓ where
+|}
+        ^ directive
+        ^ {|  field top : ⊤
+
+Object : (ℓ : Level) → Set (lsuc ℓ)
+Object ℓ = Σ (Set ℓ) (λ _ → ⊤)
+
+Hom : ∀ {ℓ ℓ'} → Object ℓ → Object ℓ' → Set (ℓ ⊔ ℓ')
+Hom A B = Σ (fst A → fst B) (λ _ → ⊤)
+
+ext : ∀ {ℓ ℓ'} {A : Object ℓ} {B : Object ℓ'} {f g : Hom A B}
+  → fst f ≈ fst g → f ≈ g
+ext p i = p i , tt
+
+unique : ∀ {ℓ ℓ'} (A : Object ℓ') (f g : Hom A (Unit {ℓ} , tt)) → f ≈ g
+unique A f g = ext (pointwise λ _ → same)
+|}
+      in
+      accepts ~options:cubical (source "");
+      rejects ~options:cubical (source "  no-eta-equality\n") "!=<");
   it "should compare paths at the type of their interior points" (fun () ->
       let paths fields =
         interval
