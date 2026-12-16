@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Paths and accessibility](history/2026_12_16_path_and_accessibility/README.md) adds three Cubical Mini modules and checks endpoint controls.
+
 [Function carrier levels](history/2026_12_16_function_carrier_levels/README.md) checks individual levels in instance trials.
 
 [Usage warning names](history/2026_12_16_usage_spellings/README.md) checks re-exports, aliases and unused warnings.

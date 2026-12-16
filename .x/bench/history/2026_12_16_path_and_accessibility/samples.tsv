@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Acc/Base.agda	22	0.19	0.18	34340864	1756363273
+reference	.x/fixtures/git/cubical_mini/src/Data/Reflection/Abs.agda	2	0.20	0.18	34439168	1751305676
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Path/Base.agda	8	0.18	0.18	34144256	1759434231
+cached	.x/fixtures/git/cubical_mini/src/Data/Acc/Base.agda	22	0.19	0.18	34226176	1752388512
+cached	.x/fixtures/git/cubical_mini/src/Data/Reflection/Abs.agda	2	0.18	0.18	34373632	1750780290
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Path/Base.agda	8	0.18	0.18	34308096	1759733876
+native	.x/fixtures/git/cubical_mini/src/Data/Acc/Base.agda	22	0.19	0.18	34209792	1754717922
+native	.x/fixtures/git/cubical_mini/src/Data/Reflection/Abs.agda	2	0.19	0.18	34422784	1750985533
+native	.x/fixtures/git/cubical_mini/src/Foundations/Path/Base.agda	8	0.20	0.19	34209792	1760640635
+projection	.x/fixtures/git/cubical_mini/src/Data/Acc/Base.agda	22	0.20	0.18	34045952	1756850715
+projection	.x/fixtures/git/cubical_mini/src/Data/Reflection/Abs.agda	2	0.19	0.18	34488320	1756145155
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Path/Base.agda	8	0.18	0.18	34127872	1762815225
