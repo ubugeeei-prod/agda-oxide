@@ -1,0 +1,28 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -278,4 +278,9 @@
+        | _ -> false)
+
++type scope_mode = Early | Planned | Disabled
++let scope_mode = match Sys.getenv_opt "SCOPE" with
++  | Some "early" -> Early
++  | Some "off" -> Disabled
++  | _ -> Planned
+ let run_field (st:Term.t) env head record =
+   if not (eligible_fields st)
+@@ -292,9 +297,13 @@
+           (match p.pending with
+            | This t -> t
+-           | Null -> let t=Field.create () in p.pending <- This t;t)
++           | Null -> let t=Field.create () in
++               if scope_mode = Early then st.fields <- This (Fields t)
++               else p.pending <- This t;
++               t)
+       | _ -> let t=Field.create () in st.fields<-This(Fields t);t)
+   in
+   let #(result,event) = Field.dispatch t st ~env ~head ~record in
+-  if event = Field.Prepared && st.fields == Null && Field.has_body_candidate t then (
++  if event = Field.Prepared && st.fields == Null && Field.has_body_candidate t
++     && scope_mode <> Disabled then (
+     st.fields <- This (Fields t);
+     match st.program with This (Segment p) -> p.pending <- Null | _ -> ());

@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -274,5 +274,5 @@
+   else
+     match closure.Term.body with
+-    | Term.App (_,Term.App (Term.App (_,Term.Var 1),Term.Var 0)) as body
++    | Term.App (_,Term.App (_,Term.Var 0)) as body
+       when st.scope.opening_at >= 0 -> (
+         match Atomic.get Operands.field_handler with

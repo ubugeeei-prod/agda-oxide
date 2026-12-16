@@ -1,0 +1,5 @@
+run,all_applications,variable,curried,untracked_other,in_scope_untracked_other,tracked_other,histories,with_candidate,with_attempt,with_hit,no_adjacent_slot,first_source,second_source,both_other,first_other,second_other,after_prepare,with_recent,first_hits,second_hits
+msim,20429594,6542822,1938276,4375597,2246159,7572899,46,46,46,46,476587,913768,39281,20,216388,3334,1648688,46,913501,39277
+mhex,20292986,3121978,662475,16491123,4215617,17410,1,0,1,0,5814,0,0,0,0,0,0,0,0,0
+msn,20783041,3324416,834586,16599056,3390392,24983,1,0,1,0,8283,0,0,0,0,0,0,0,0,0
+mnat,6344056,317204,3393380,2633472,923094,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

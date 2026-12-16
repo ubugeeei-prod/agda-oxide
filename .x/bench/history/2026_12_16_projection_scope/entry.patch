@@ -1,0 +1,41 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -219,13 +219,4 @@
+           | Term.Var 0 -> argument
+           | Term.Var index -> Operands.read_cell st env (index - 1)
+-          | Term.App (_, Term.App (_, Term.Var 0)) as body
+-            when st.fields <> Null && st.scope.opening_at >= 0 ->
+-              let ordinary () = engine.eval st ({ Term.operand_raw = argument } :: env) body in
+-              (match Atomic.get Operands.field_handler with
+-               | None -> ordinary ()
+-               | Some h ->
+-                   (match h.run_body st env body argument with
+-                    | Null -> ordinary ()
+-                    | This value -> value))
+           | body -> engine.eval st ({ Term.operand_raw = argument } :: env) body
+         in
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -271,5 +271,21 @@
+
+ and instantiate st closure argument =
+-  Application.instantiate engine st closure argument
++  if st.Term.fields == Null then Application.instantiate engine st closure argument
++  else
++    match closure.Term.body with
++    | Term.App (_,Term.App (Term.App (_,Term.Var 1),Term.Var 0)) as body
++      when st.scope.opening_at >= 0 -> (
++        match Atomic.get Operands.field_handler with
++        | None -> Application.instantiate engine st closure argument
++        | Some h ->
++            Term.enter st;
++            let env=closure.env in
++            let value =
++              match h.run_body st env body argument with
++              | This result -> result
++              | Null -> eval st ({Term.operand_raw=argument}::env) body in
++            st.depth <- st.depth - 1;
++            value)
++    | _ -> Application.instantiate engine st closure argument
+
+ and apply_all st fn arguments = Application.apply_all engine st fn arguments

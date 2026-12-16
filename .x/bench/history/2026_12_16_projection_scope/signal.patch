@@ -1,0 +1,67 @@
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -46,10 +46,12 @@
+    the entry separately. A replacement or invalidation must take effect
+    even when a projection calls the evaluator recursively. *)
+-type t = { entries : entry array; mutable recent : int; mutable previous : int }
++type t = { entries : entry array; mutable recent : int; mutable previous : int; mutable bodies : bool }
+
+ let max_width = 32
+ let slots = 32
+-let create () = { entries = Array.make slots Empty; recent = 0; previous = 0 }
++let create () = { entries = Array.make slots Empty; recent = 0; previous = 0; bodies = false }
+
++let[@zero_alloc] body_candidate t = t.bodies
++
+ (* Other arguments of the same projection can have very different
+    solutions. Index by the last meta, then check the entire source. *)
+@@ -266,4 +268,7 @@
+                 | plan ->
+                     t.entries.(key) <- Hot plan;
++                    (match plan.group with
++                    | Adjacent slot when slot > 0 && plan.width >= 4 -> t.bodies <- true
++                    | _ -> ());
+                     #(Null, Prepared)
+                 | exception Unsupported ->
+--- a/agda-oxide/jit/eval/projection_inputs.mli
++++ b/agda-oxide/jit/eval/projection_inputs.mli
+@@ -9,4 +9,6 @@
+ val create : unit -> t
+
++val body_candidate : t -> bool [@@zero_alloc]
++
+ type event =
+   | Bypass
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -106,5 +106,5 @@
+ module R = Eval_jit.Admission.Residual
+
+-type profile = {mutable resume:Segment.t or_null; meter:R.t; mutable vote:R.decision}
++type profile = {mutable pending:Eval_jit.Projection_inputs.t or_null; mutable resume:Segment.t or_null; meter:R.t; mutable vote:R.decision}
+ type Term.trace += Segment of profile
+ let policy=Option.get (R.price ~width:1024 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:32)
+@@ -145,5 +145,5 @@
+  let p=match st.program with
+  | This (Segment p)->p
+- | _-> let p={resume=Null;meter=R.create policy;vote=R.Observe} in
++ | _-> let p={pending=Null;resume=Null;meter=R.create policy;vote=R.Observe} in
+     if report then Atomic.incr starts;
+     st.program<-This(Segment p);p in
+@@ -288,7 +288,15 @@
+   let t = match st.fields with
+     | This (Fields t) -> t
+-    | _ -> let t=Field.create () in st.fields<-This(Fields t);t
++    | _ -> (match st.program with
++      | This (Segment p) when trigger = Path ->
++          (match p.pending with
++           | This t -> t
++           | Null -> let t=Field.create () in p.pending <- This t;t)
++      | _ -> let t=Field.create () in st.fields<-This(Fields t);t)
+   in
+   let #(result,event) = Field.dispatch t st ~env ~head ~record in
++  if event = Field.Prepared && st.fields == Null && Field.body_candidate t then (
++    st.fields <- This (Fields t);
++    match st.program with This (Segment p) -> p.pending <- Null | _ -> ());
+   if observe_fields then add_field
+     (match event with

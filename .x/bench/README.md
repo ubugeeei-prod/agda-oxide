@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Route path projections by evaluation scope](history/2026_12_16_projection_scope/README.md) removes 91.76% of missed body probes on the 600M Simulation prefix while preserving 7,153,498 hits.
+
 [Project a path before binding the point](history/2026_12_16_projection_tails/README.md) measures 7,155,586 early projections and 2.44% less allocation on a 600M Simulation prefix.
 
 [Cubical Mini dependent pairs](history/2026_12_16_sigma_properties/README.md) adds Sigma/Properties and its re-export.

@@ -1,0 +1,108 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,3 +1,5 @@
+ type field_observer = {
++  run_body : Term.t -> Term.closure -> Term.value ->
++             Term.value or_null @@ portable;
+   run_field : Term.t -> Term.operand list -> Term.term -> Term.value ->
+               Term.value or_null @@ portable;
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -271,5 +271,16 @@
+
+ and instantiate st closure argument =
+-  Application.instantiate engine st closure argument
++  if st.Term.fields == Null then Application.instantiate engine st closure argument
++  else
++    match closure.Term.body with
++    | Term.App (_, Term.App (Term.App (_, Term.Var 1), Term.Var 0))
++      when st.scope.opening_at >= 0 -> (
++        match Atomic.get Operands.field_handler with
++        | None -> Application.instantiate engine st closure argument
++        | Some h -> (
++            match h.run_body st closure argument with
++            | This value -> value
++            | Null -> Application.instantiate engine st closure argument))
++    | _ -> Application.instantiate engine st closure argument
+
+ and apply_all st fn arguments = Application.apply_all engine st fn arguments
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -106,5 +106,5 @@
+ module R = Eval_jit.Admission.Residual
+
+-type profile = {mutable resume:Segment.t or_null; meter:R.t; mutable vote:R.decision}
++type profile = {mutable pending:Eval_jit.Projection_inputs.t or_null; mutable resume:Segment.t or_null; meter:R.t; mutable vote:R.decision}
+ type Term.trace += Segment of profile
+ let policy=Option.get (R.price ~width:1024 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:32)
+@@ -145,5 +145,5 @@
+  let p=match st.program with
+  | This (Segment p)->p
+- | _-> let p={resume=Null;meter=R.create policy;vote=R.Observe} in
++ | _-> let p={pending=Null;resume=Null;meter=R.create policy;vote=R.Observe} in
+     if report then Atomic.incr starts;
+     st.program<-This(Segment p);p in
+@@ -288,7 +288,15 @@
+   let t = match st.fields with
+     | This (Fields t) -> t
+-    | _ -> let t=Field.create () in st.fields<-This(Fields t);t
++    | _ -> (match st.program with
++      | This (Segment p) when trigger = Path ->
++          (match p.pending with
++           | This t -> t
++           | Null -> let t=Field.create () in p.pending <- This t;t)
++      | _ -> let t=Field.create () in st.fields<-This(Fields t);t)
+   in
+   let #(result,event) = Field.dispatch t st ~env ~head ~record in
++  if event = Field.Prepared && st.fields == Null && Field.has_body_candidate t then (
++    st.fields <- This (Fields t);
++    match st.program with This (Segment p) -> p.pending <- Null | _ -> ());
+   if observe_fields then add_field
+     (match event with
+@@ -310,13 +318,45 @@
+          failwith "field observation mismatch");
+   result
++
++let body_trials = Atomic.make 0
++let body_hits = Atomic.make 0
++let checked_bodies = Atomic.make 0
++let declined_bodies = Atomic.make 0
++let run_body (st:Term.t) closure point =
++  match st.fields with
++  | This (Fields t) when eligible_fields st ->
++      let n = if observe_fields then Atomic.fetch_and_add body_trials 1 else 0 in
++      let before =
++        if audit_fields && n mod 997 = 0 then Some { (snapshot st) with fields=This Plain }
++        else None in
++      let result=Field.instantiate t st closure point in
++      (match result with
++       | This _ when observe_fields -> Atomic.incr body_hits; add_field 6
++       | _ -> ());
++      (match before with
++       | None -> ()
++       | Some copy ->
++           (match result with
++            | Null -> Atomic.incr declined_bodies
++            | This actual ->
++                let expected=Eval.instantiate_body copy closure.env closure.body point in
++                if actual <> expected then failwith "path result mismatch";
++                Atomic.incr checked_bodies);
++           if copy.fuel <> st.fuel || copy.depth <> st.depth
++              || copy.depth_mark <> st.depth_mark || copy.watch <> st.watch
++              || copy.prefix_watch <> st.prefix_watch then
++             failwith "path observation mismatch");
++      result
++  | _ -> Null
+
+ let setup () =
+   (match Sys.getenv_opt "DROP" with
+    | Some ("on" | "count" | "audit") ->
+-       Atomic.set Eval.field_handler (Some {Eval.run_field})
++       Atomic.set Eval.field_handler (Some {Eval.run_field;run_body})
+    | _ -> ());
+   if observe_fields then at_exit (fun () ->
+       if audit_fields then Printf.eprintf "samples %d %d\n%!"
+         (Atomic.get checked_fields) (Atomic.get declined_fields);
++      Printf.eprintf "bodies %d %d %d %d\n%!" (Atomic.get body_trials) (Atomic.get body_hits) (Atomic.get checked_bodies) (Atomic.get declined_bodies);
+       Printf.eprintf "fields";
+       Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) field_stats;

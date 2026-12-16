@@ -1,0 +1,104 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -7,4 +7,10 @@
+ module Rewriting = Eval_rewriting
+
++let visits = Iarray.init 6 (fun _ -> Atomic.make 0)
++let mark i = Atomic.incr (Iarray.get visits i)
++let () = at_exit (fun () ->
++  Printf.eprintf "visits";
++  Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) visits;
++  Printf.eprintf "\n%!")
+ let observing_bound (st : Term.t) =
+   st.prefix_watch = Term.Watching
+@@ -191,4 +197,11 @@
+ and apply_body (engine : Operands.engine) st env body argument rest =
+   Term.enter st;
++  mark 0;
++  (match body with
++  | Term.Var _ -> mark 1
++  | Term.Lam _ when rest<>[] -> mark 2
++  | _ when st.fields == Null ->
++      mark 3; if st.scope.opening_at >= 0 then mark 4
++  | _ -> mark 5);
+   let #(value, surplus) =
+     match (body, rest) with
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -253,5 +253,13 @@
+
+ module Field = Eval_jit.Projection_inputs
+-type Term.trace += Fields of Field.t | Plain
++let notes = Iarray.init 20 (fun _ -> Atomic.make 0)
++let note i = Atomic.incr (Iarray.get notes i)
++let () = at_exit (fun () ->
++  Printf.eprintf "notes";
++  Iarray.iter (fun v -> Printf.eprintf " %d" (Atomic.get v)) notes;
++  Printf.eprintf "\n%!")
++type owner = { plans : Field.t; mutable possible : bool; mutable tried : bool;
++               mutable success : bool; mutable armed : bool }
++type Term.trace += Fields of owner | Plain
+
+ let audit_fields = Sys.getenv_opt "DROP" = Some "audit"
+@@ -288,7 +296,9 @@
+   let t = match st.fields with
+     | This (Fields t) -> t
+-    | _ -> let t=Field.create () in st.fields<-This(Fields t);t
++    | _ -> note 0; let t={plans=Field.create ();possible=false;tried=false;success=false;armed=false} in st.fields<-This(Fields t);t
+   in
+-  let #(result,event) = Field.dispatch t st ~env ~head ~record in
++  let #(result,event) = Field.dispatch t.plans st ~env ~head ~record in
++  if event=Field.Prepared && not t.possible && Field.has_candidate t.plans then
++    (note 1;t.possible<-true);
+   if observe_fields then add_field
+     (match event with
+@@ -322,5 +332,16 @@
+         if audit_fields && n mod 997 = 0 then Some { (snapshot st) with fields=This Plain }
+         else None in
+-      let result=Field.resume_body t st ~env ~body ~point in
++      if not t.tried then (note 2;t.tried<-true);
++      let c=Field.classify t.plans body in
++      note(4+c);
++      if t.possible then note 10;
++      if c<>0 && not t.armed then (note 11; t.armed<-true);
++      let result=Field.resume_body t.plans st ~env ~body ~point in
++      if result <> Null then (
++        note (12+c);
++        if not t.success then (note 3; t.success<-true);
++        if Atomic.get body_hits mod 7933 = 0 then
++          Printf.eprintf "sampled %d\n%sendtrace\n%!" c
++            (Printexc.raw_backtrace_to_string (Printexc.get_callstack 20)));
+       (match result with
+        | This _ when observe_fields -> Atomic.incr body_hits; add_field 6
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -402,2 +402,21 @@
+       | #(_, Null) -> Null)
+   | _ -> Null
++
++let classify t body =
++  let slot i = match t.entries.(i) with
++    | Hot {group=Adjacent j; width;source;_} when j>0 && width>=4 ->
++         (match body with Term.App (head,_) when source==head -> 2 | _ -> 1)
++    | _ -> 0
++  in
++  match slot t.recent,slot t.previous with
++  | 2,_ -> 1
++  | _,2 -> 2
++  | 1,1 -> 3
++  | 1,_ -> 4
++  | _,1 -> 5
++  | _ -> 0
++
++let has_candidate t =
++  Array.exists (function
++    | Hot {group=Adjacent j; width;_} when j>0 && width>=4 -> true
++    | _ -> false) t.entries
+--- a/agda-oxide/jit/eval/projection_inputs.mli
++++ b/agda-oxide/jit/eval/projection_inputs.mli
+@@ -61,2 +61,5 @@
+     current closures and captures, singleton levels, path selector and field. No
+     operand is forced on a miss. Retain no tail or result. *)
++
++val classify : t -> Term.term -> int
++val has_candidate : t -> bool
