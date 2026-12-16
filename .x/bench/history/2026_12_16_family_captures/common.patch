@@ -1,0 +1,70 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -591,15 +591,13 @@
+   | _ -> 0
+
+-let same_rigid_capture xs x ys y =
+-  x > 0 && y > 0 && x <= 32 && y <= 32
+-  &&
+-  (* Conservative: cells that are not plain rigid variables differ. *)
+-  match
+-    ( (Term.lookup xs (x - 1)).Term.operand_raw,
+-      (Term.lookup ys (y - 1)).Term.operand_raw )
+-  with
+-  | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
++let[@inline] same_rigid x y =
++  match #(x, y) with
++  | #(This (Term.VRigid (i, [])), This (Term.VRigid (j, []))) -> i = j
+   | _ -> false
+
++let[@inline] in_range i = i > 0 && i <= 32
++
++let[@inline] rigid_operand env i = Eval.peek_operand (Term.lookup env (i - 1))
++
+ let[@zero_alloc strict] relation_application = function
+   | Term.App (Term.App (head, Term.Var 0), Term.Var argument) ->
+@@ -610,19 +608,38 @@
+    the same fresh argument and then to the same captured variable.
+    No elimination can reduce or ask for solving permission. *)
+-let same_projected_relation st (l : Term.closure) (r : Term.closure) =
+-  let #(left_head, x) = relation_application l.body in
+-  let #(right_head, y) = relation_application r.body in
++let[@inline always] compare_projected_relation st left right (same @ local) =
++  let #(left_head, x) = relation_application left in
++  let #(right_head, y) = relation_application right in
+   match #(left_head, right_head) with
+   | #(This lh, This rh)
+     when st.Term.call_inference = Term.Unique
+          && Eval.can_reuse_opening st
+-         && same_rigid_capture l.env x r.env y -> (
++         && same x y -> (
+       match (lh, rh) with
+       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+-          same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
++          same v (projected_receiver st i p j q rh)
+       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+-          same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
++          same (projected_receiver st i p j q lh) v
+       | _ -> false)
+   | _ -> false
++
++let same_projected_relation st (l : Term.closure) (r : Term.closure) =
++  compare_projected_relation st l.body r.body
++    (fun x y -> in_range x && in_range y &&
++       same_rigid (rigid_operand l.env x) (rigid_operand r.env y)) [@nontail]
++
++let same_projected_relation_from st ~deferred_left body env fresh (live : Term.closure)
++    ~receiver ~level =
++  let[@inline] same x y =
++    in_range x && in_range y &&
++    match rigid_operand live.env y with
++    | This (Term.VRigid (i, [])) ->
++       if x=receiver then level=i else
++       let top = if x=1 then This fresh else rigid_operand env (x-1) in
++       (match top with This (Term.VRigid (j, [])) -> i=j | _ -> false)
++    | _ -> false
++  in
++  if deferred_left then compare_projected_relation st body live.body same [@nontail]
++  else compare_projected_relation st live.body body (fun a b -> same b a) [@nontail]
+
+ (* A datatype can take a projected relation as its final parameter.

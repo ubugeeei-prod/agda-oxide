@@ -1,0 +1,198 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -18,5 +18,6 @@
+ type result = Ordinary | Fused | Resumed
+
+-type relation = #(Term.term * Term.operand list * Term.value or_null)
++type relation = Term.t -> deferred_left:bool -> Term.term -> Term.closure ->
++  capture:(int -> Term.value or_null) @ local -> bool
+
+ let required = 8
+@@ -97,16 +98,27 @@
+     | [] -> []
+
+-let inputs k i env =
+-  match skip (k - 1) env with
+-  | [] -> #(Null, Null)
++let inputs k i body env =
++  let #(at, before) =
++    match body with
++    | Term.App (_, Term.Var x) when x > 1 && x <= k ->
++        #(x, skip (x - 2) env)
++    | _ -> #(1, env)
++  in
++  let missing = #(Null, Null, 0, Null) in
++  match skip (k + 1 - at - (if at = 1 then 1 else 0)) before with
++  | [] -> missing
+   | receiver :: rest -> (
+       match skip (i - k - 1) rest with
+-      | param :: _ -> #(Eval.peek_operand receiver, Eval.peek_operand param)
+-      | [] -> #(Null, Null))
++      | param :: _ ->
++          let arg = match before with
++            | c :: _ when at > 1 -> Eval.peek_operand c
++            | _ -> Null in
++          #(Eval.peek_operand receiver, Eval.peek_operand param, at, arg)
++      | [] -> missing)
+
+ (* Only the guarded datatype opening can be deferred. It has no redex
+    and needs the same depth slot as the other opening. Never reverse
+    the kernel's relation or conversion, including on guard failure. *)
+-let resume side st v parameter fresh (deferred : Term.closure) binder body other
++let resume side st v parameter fresh (deferred : Term.closure) binder body other k receiver at arg
+     (relation @ local) (compare @ local) =
+   let value = Eval.instantiate st other fresh in
+@@ -122,9 +134,10 @@
+     when a = b && agrees v h i p a r && st.fuel > 0
+          &&
+-         let family = #(body, deferred.env, This fresh) in
+-         let actual = #(live.body, live.env, Null) in
+-         match side with
+-         | Right -> relation st actual family
+-         | Left -> relation st family actual ->
++         let capture x =
++           if x = k + 1 then This receiver
++           else if x = 1 then This fresh
++           else if x = at then arg
++           else Eval.peek_operand (Term.lookup deferred.env (x - 2)) in
++         relation st ~deferred_left:(side = Left) body live ~capture ->
+       Term.tick st;
+       Fused
+@@ -169,9 +182,9 @@
+       match t.candidate with
+       | This v when ready t -> (
+-          match inputs k i deferred.env with
+-          | #( This (Term.VRigid (r, [])),
+-               This (Term.VRigid (a, []) as parameter) )
++          match inputs k i body deferred.env with
++          | #( This (Term.VRigid (r, []) as receiver),
++               This (Term.VRigid (a, []) as parameter), at, arg )
+             when agrees v head field projection a r ->
+-              resume side st v parameter fresh deferred binder body other
++              resume side st v parameter fresh deferred binder body other k receiver at arg
+                 relation compare
+           | _ -> ordinary () [@nontail])
+--- a/agda-oxide/jit/eval/projected_family.mli
++++ b/agda-oxide/jit/eval/projected_family.mli
+@@ -9,5 +9,6 @@
+ type result = Ordinary | Fused | Resumed
+
+-type relation = #(Term.term * Term.operand list * Term.value or_null)
++type relation = Term.t -> deferred_left:bool -> Term.term -> Term.closure ->
++  capture:(int -> Term.value or_null) @ local -> bool
+
+ val read :
+@@ -17,10 +18,10 @@
+   left:Term.closure ->
+   right:Term.closure ->
+-  relation:(Term.t -> relation -> relation -> bool) @ local ->
++  relation:relation @ local ->
+   compare:(Term.value -> Term.value -> unit) @ local ->
+   result
+ (** Replace the two openings in [Unify.unify_lambdas] and their immediate
+     comparison. Only call during Inspect, with the original fresh value,
+-    [Unify.same_projected_relation_in] as [relation] and the ordinary comparison at
++    [Unify.same_projected_relation_from] as [relation] and the ordinary comparison at
+     the next binder level as [compare]. Keep globals and solutions fixed and the
+     shared replay flag live. Discard the profile on both exits.
+@@ -45,5 +46,5 @@
+   left:Term.closure ->
+   right:Term.closure ->
+-  relation:(Term.t -> relation -> relation -> bool) @ local ->
++  relation:relation @ local ->
+   compare:(Term.value -> Term.value -> unit) @ local ->
+   result
+@@ -88,5 +89,5 @@
+     left:Term.closure ->
+     right:Term.closure ->
+-    relation:(Term.t -> relation -> relation -> bool) @ local ->
++    relation:relation @ local ->
+     compare:(Term.value -> Term.value -> unit) @ local ->
+     result
+@@ -132,5 +133,5 @@
+     left:Term.closure ->
+     right:Term.closure ->
+-    relation:(Term.t -> relation -> relation -> bool) @ local ->
++    relation:relation @ local ->
+     compare:(Term.value -> Term.value -> unit) @ local ->
+     result
+@@ -170,5 +171,5 @@
+     left:Term.closure ->
+     right:Term.closure ->
+-    relation:(Term.t -> relation -> relation -> bool) @ local ->
++    relation:relation @ local ->
+     compare:(Term.value -> Term.value -> unit) @ local ->
+     result
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -591,17 +591,13 @@
+   | _ -> 0
+
+-let[@inline] capture env fresh n =
+-  match fresh with
+-  | Null -> Eval.peek_operand (Term.lookup env (n - 1))
+-  | This _ when n = 1 -> fresh
+-  | This _ -> Eval.peek_operand (Term.lookup env (n - 2))
+-
+-let[@inline] same_rigid_capture xs xf x ys yf y =
+-  x > 0 && y > 0 && x <= 32 && y <= 32
+-  &&
+-  match #(capture xs xf x, capture ys yf y) with
++let[@inline] same_rigid x y =
++  match #(x, y) with
+   | #(This (Term.VRigid (i, [])), This (Term.VRigid (j, []))) -> i = j
+   | _ -> false
+
++let[@inline] in_range i = i > 0 && i <= 32
++
++let[@inline] rigid_operand env i = Eval.peek_operand (Term.lookup env (i - 1))
++
+ let[@zero_alloc strict] relation_application = function
+   | Term.App (Term.App (head, Term.Var 0), Term.Var argument) ->
+@@ -612,23 +608,32 @@
+    the same fresh argument and then to the same captured variable.
+    No elimination can reduce or ask for solving permission. *)
+-let[@inline always] same_projected_relation_in st #(lb, xs, xf) #(rb, ys, yf) =
+-  let #(left_head, x) = relation_application lb in
+-  let #(right_head, y) = relation_application rb in
++let[@inline always] compare_projected_relation st left right (same @ local) =
++  let #(left_head, x) = relation_application left in
++  let #(right_head, y) = relation_application right in
+   match #(left_head, right_head) with
+   | #(This lh, This rh)
+     when st.Term.call_inference = Term.Unique
+          && Eval.can_reuse_opening st
+-         && same_rigid_capture xs xf x ys yf y -> (
++         && same x y -> (
+       match (lh, rh) with
+       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
+-          same_rigid_capture xs xf v ys yf (projected_receiver st i p j q rh)
++          same v (projected_receiver st i p j q rh)
+       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
+-          same_rigid_capture ys yf v xs xf (projected_receiver st i p j q lh)
++          same (projected_receiver st i p j q lh) v
+       | _ -> false)
+   | _ -> false
+
+ let same_projected_relation st (l : Term.closure) (r : Term.closure) =
+-  same_projected_relation_in st #(l.body, l.env, Null) #(r.body, r.env, Null)
++  compare_projected_relation st l.body r.body
++    (fun x y -> in_range x && in_range y &&
++       same_rigid (rigid_operand l.env x) (rigid_operand r.env y)) [@nontail]
+
++let same_projected_relation_from st ~deferred_left body (live : Term.closure)
++    ~(capture @ local) =
++  let same x y = in_range x && in_range y &&
++    same_rigid (capture x) (rigid_operand live.env y) in
++  if deferred_left then compare_projected_relation st body live.body same [@nontail]
++  else compare_projected_relation st live.body body (fun x y -> same y x) [@nontail]
++
+ (* A datatype can take a projected relation as its final parameter.
+    Discharge the application together only for a short rigid prefix.
+@@ -686,5 +691,5 @@
+             if measure_families then bump 0;
+             t in
+-      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_in ~compare in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_from ~compare in
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in

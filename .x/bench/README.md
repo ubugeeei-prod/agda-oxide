@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare projected captures before binding](history/2026_12_16_family_captures/README.md) separates the shared match from EvalJIT and saves 48 allocated bytes on each of 9,825,586 hits in a 600M Simulation prefix.
+
 [Check clause reachability](history/2026_12_16_clause_reachability/README.md) restores the 114-definition GroupPath prefix and reduces instructions by 4.03% on Sigma.
 
 [Inspect retained Cubical calls](history/2026_12_16_retained_arguments/README.md) records a rejected shortcut that raised instruction counts by 17.16% on Sigma and 10.99% on OrderedPair.

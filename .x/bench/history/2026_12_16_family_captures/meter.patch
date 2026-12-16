@@ -1,0 +1,57 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -670,4 +670,47 @@
+   | _ -> false
+
++let kinds = Iarray.init 64 (fun _ -> Atomic.make 0)
++let () = at_exit (fun () ->
++  Printf.eprintf "kinds";
++  Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) kinds;
++  Printf.eprintf "\n%!")
++
++let trace_family side (left:Term.closure) (right:Term.closure) st l r =
++  let ok = same_projected_relation st l r in
++  let source,deferred,other,off =
++    match side with
++    | Family.Right -> right,r,l,0
++    | Family.Left -> left,l,r,16 in
++  let start=off+(if ok then 0 else 32) in
++  let add i n = ignore(Atomic.fetch_and_add (Iarray.get kinds (start+i)) n) in
++  let inc i = add i 1 in
++  let direct (closure:Term.closure) =
++    match closure.body with
++    | Term.App(Term.App(Term.Proj(Term.Proj(Term.Var v,_,_),_,_),Term.Var 0),Term.Var x) -> v,x
++    | _ -> -1,-1 in
++  let v,x=direct deferred in
++  let w,y=direct other in
++  inc 0;
++  (match source.body with
++  | Term.App(Term.App(Term.App(_,Term.Var i),Term.Proj(Term.Var k,_,_)),_) ->
++      if v>0 then inc 1;
++      if w>0 then inc 2;
++      if v=k+1 then inc 3;
++      if x=1 then inc 4;
++      if x>1 && x<v then inc 5;
++      if x>v && x>1 then inc 6;
++      if v=k+1 && x>1 && x<v then inc 7;
++      if w=2 && y=1 then inc 8;
++      if w=2 && y=1 && v=k+1 && x>1 && x<v then inc 9;
++      if v=k+1 && x>1 && x<v && x<=32 && v<=32 then (
++        add 10 (v-2);
++        add 11 (x-2);
++        add 12 (i-2));
++      if v=1 then inc 13;
++      if v=x then inc 14;
++      if x>32 || v>32 || w>32 || y>32 then inc 15
++  | _ -> failwith "unexpected selected syntax");
++  ok
++
+ let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
+   let compare x y = engine.unify st mode (level+1) x y in
+@@ -681,5 +724,5 @@
+             if measure_families then bump 0;
+             t in
+-      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation ~compare in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation:(trace_family side left right) ~compare in
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in

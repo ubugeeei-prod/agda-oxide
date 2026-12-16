@@ -1,0 +1,66 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -17,5 +17,4 @@
+
+ type result = Ordinary | Fused | Resumed
+-
+ type relation_guard =
+   Term.t ->
+@@ -115,6 +114,5 @@
+ (* Only the guarded datatype opening can be deferred. It has no redex
+    and needs the same depth slot as the other opening. Never reverse
+-   the kernel's relation or conversion, including on guard failure.
+-   The relation binder shifts the current receiver from k to k + 1. *)
++   the kernel's relation or conversion, including on guard failure. *)
+ let resume side st v parameter fresh (deferred : Term.closure) binder body other
+     k receiver_value (relation @ local) (compare @ local) =
+@@ -130,7 +128,9 @@
+         ] )
+     when a = b && agrees v h i p a r && st.fuel > 0
+-         && relation st ~deferred_left:(side = Left) live ~body
+-              ~env:deferred.env ~fresh
+-              ~receiver:#(k + 1, receiver_value) ->
++         &&
++         (* The relation binder shifts the outer receiver by one.
++            Use the current value from [inputs], never a saved operand. *)
++         relation st ~deferred_left:(side = Left) live ~body ~env:deferred.env
++           ~fresh ~receiver:#(k + 1, receiver_value) ->
+       Term.tick st;
+       Fused
+--- a/agda-oxide/jit/eval/projected_family.mli
++++ b/agda-oxide/jit/eval/projected_family.mli
+@@ -18,8 +18,7 @@
+   receiver:#(int * Term.value) ->
+   bool
+-(** Use [Unify.same_projected_relation_under] for all readers. The closure is
+-    the live operand. The deferred relation is [body] over [env] with [fresh] as
+-    capture one. [receiver] gives its capture index and the value checked in
+-    this call. Only that side may reuse it. *)
++(** Pass [Unify.same_projected_relation_in]. The receiver is the current operand
++    at the indicated capture index on the deferred side only. Both inputs and
++    the receiver belong to this call. *)
+
+ val read :
+@@ -63,6 +62,6 @@
+     is [read_on Right]. Both directions share one training budget and version.
+     Recheck the entire guard even on a stale selection. Ordinary openings still
+-    run right first. [deferred_left] specifies the order for the relation guard.
+-    [compare] receives left then right, including on [Resumed].
++    run right first. Both callbacks always receive left then right, including
++    when restoring the left spine on [Resumed].
+
+     For either entry the guarded body is [D u u (r.field) (λ x → body)]. The
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -636,9 +636,6 @@
+     ~receiver:#(0, Null)
+
+-(* The caller checked the receiver in this environment before opening
+-   the other side. Its index includes the extra binder. Keep the two
+-   orientations explicit so only the deferred side consults that slot. *)
+-let same_projected_relation_under st ~deferred_left (live : Term.closure) ~body
+-    ~env ~fresh ~receiver:#(slot, value) =
++let same_projected_relation_under st ~deferred_left (live : Term.closure)
++    ~body ~env ~fresh ~receiver:#(slot, value) =
+   let delayed = #(body, env, This fresh) in
+   let opened = #(live.body, live.env, Null) in

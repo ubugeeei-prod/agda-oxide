@@ -1,0 +1,95 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -19,5 +19,5 @@
+
+ type relation = Term.t -> deferred_left:bool -> Term.term -> Term.closure ->
+-  capture:(int -> Term.value or_null) @ local -> bool
++  receiver:#(int * Term.value) -> argument:#(int * Term.value or_null) -> bool
+
+ let required = 8
+@@ -98,21 +98,24 @@
+     | [] -> []
+
+-let inputs k i body env =
+-  let #(at, before) =
+-    match body with
+-    | Term.App (_, Term.Var x) when x > 1 && x <= k ->
+-        #(x, skip (x - 2) env)
+-    | _ -> #(1, env)
+-  in
++let inputs k i body env fresh =
++  let x = match body with
++    | Term.App (_, Term.Var x) when x > 0 && x <= 32 -> x
++    | _ -> 0 in
++  let offset = if x > 1 && x <= k then x-2 else 0 in
++  let before = skip offset env in
+   let missing = #(Null, Null, 0, Null) in
+-  match skip (k + 1 - at - (if at = 1 then 1 else 0)) before with
++  match skip (k-1-offset) before with
+   | [] -> missing
+-  | receiver :: rest -> (
++  | (receiver :: rest as tail) -> (
+       match skip (i - k - 1) rest with
+       | param :: _ ->
+-          let arg = match before with
+-            | c :: _ when at > 1 -> Eval.peek_operand c
+-            | _ -> Null in
+-          #(Eval.peek_operand receiver, Eval.peek_operand param, at, arg)
++          let arg =
++            if x = 1 then This fresh
++            else if x = 0 then Null
++            else
++              match (if x <= k then before else skip (x-k-1) tail) with
++              | c :: _ -> Eval.peek_operand c
++              | [] -> Null in
++          #(Eval.peek_operand receiver, Eval.peek_operand param, x, arg)
+       | [] -> missing)
+
+@@ -134,10 +137,6 @@
+     when a = b && agrees v h i p a r && st.fuel > 0
+          &&
+-         let capture x =
+-           if x = k + 1 then This receiver
+-           else if x = 1 then This fresh
+-           else if x = at then arg
+-           else Eval.peek_operand (Term.lookup deferred.env (x - 2)) in
+-         relation st ~deferred_left:(side = Left) body live ~capture ->
++         relation st ~deferred_left:(side = Left) body live
++           ~receiver:#(k+1,receiver) ~argument:#(at,arg) ->
+       Term.tick st;
+       Fused
+@@ -182,5 +181,5 @@
+       match t.candidate with
+       | This v when ready t -> (
+-          match inputs k i body deferred.env with
++          match inputs k i body deferred.env fresh with
+           | #( This (Term.VRigid (r, []) as receiver),
+                This (Term.VRigid (a, []) as parameter), at, arg )
+--- a/agda-oxide/jit/eval/projected_family.mli
++++ b/agda-oxide/jit/eval/projected_family.mli
+@@ -10,5 +10,5 @@
+
+ type relation = Term.t -> deferred_left:bool -> Term.term -> Term.closure ->
+-  capture:(int -> Term.value or_null) @ local -> bool
++  receiver:#(int * Term.value) -> argument:#(int * Term.value or_null) -> bool
+
+ val read :
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -630,9 +630,12 @@
+
+ let same_projected_relation_from st ~deferred_left body (live : Term.closure)
+-    ~(capture @ local) =
+-  let same x y = in_range x && in_range y &&
+-    same_rigid (capture x) (rigid_operand live.env y) in
++    ~receiver:#(v, value) ~argument:#(x, arg) =
++  let[@inline] same a b =
++    in_range a && in_range b &&
++    let saved = if a = v then This value else if a = x then arg else Null in
++    same_rigid saved (rigid_operand live.env b)
++  in
+   if deferred_left then compare_projected_relation st body live.body same [@nontail]
+-  else compare_projected_relation st live.body body (fun x y -> same y x) [@nontail]
++  else compare_projected_relation st live.body body (fun a b -> same b a) [@nontail]
+
+ (* A datatype can take a projected relation as its final parameter.

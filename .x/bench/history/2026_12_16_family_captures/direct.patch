@@ -1,0 +1,75 @@
+--- a/agda-oxide/jit/eval/projected_family.ml
++++ b/agda-oxide/jit/eval/projected_family.ml
+@@ -17,13 +17,8 @@
+
+ type result = Ordinary | Fused | Resumed
++type relation = #(Term.term * Term.operand list * Term.value or_null)
++
+ type relation_guard =
+-  Term.t ->
+-  deferred_left:bool ->
+-  Term.closure ->
+-  body:Term.term ->
+-  env:Term.operand list ->
+-  fresh:Term.value ->
+-  receiver:#(int * Term.value) ->
+-  bool
++  Term.t -> relation -> relation -> receiver:#(int * Term.value or_null) -> bool
+
+ let required = 8
+@@ -131,6 +126,10 @@
+          (* The relation binder shifts the outer receiver by one.
+             Use the current value from [inputs], never a saved operand. *)
+-         relation st ~deferred_left:(side = Left) live ~body ~env:deferred.env
+-           ~fresh ~receiver:#(k + 1, receiver_value) ->
++         let family = #(body, deferred.env, This fresh) in
++         let actual = #(live.body, live.env, Null) in
++         let receiver = #(k + 1, This receiver_value) in
++         match side with
++         | Right -> relation st actual family ~receiver
++         | Left -> relation st family actual ~receiver ->
+       Term.tick st;
+       Fused
+--- a/agda-oxide/jit/eval/projected_family.mli
++++ b/agda-oxide/jit/eval/projected_family.mli
+@@ -9,13 +9,10 @@
+ type result = Ordinary | Fused | Resumed
+
++type relation = #(Term.term * Term.operand list * Term.value or_null)
++(** Body, original environment and optional leading value. [Null] denotes a live
++    closure. [This fresh] defers binding [fresh] at capture index one. *)
++
+ type relation_guard =
+-  Term.t ->
+-  deferred_left:bool ->
+-  Term.closure ->
+-  body:Term.term ->
+-  env:Term.operand list ->
+-  fresh:Term.value ->
+-  receiver:#(int * Term.value) ->
+-  bool
++  Term.t -> relation -> relation -> receiver:#(int * Term.value or_null) -> bool
+ (** Pass [Unify.same_projected_relation_in]. The receiver is the current operand
+     at the indicated capture index on the deferred side only. Both inputs and
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -635,12 +635,4 @@
+   same_projected_relation_in st #(l.body, l.env, Null) #(r.body, r.env, Null)
+     ~receiver:#(0, Null)
+-
+-let same_projected_relation_under st ~deferred_left (live : Term.closure)
+-    ~body ~env ~fresh ~receiver:#(slot, value) =
+-  let delayed = #(body, env, This fresh) in
+-  let opened = #(live.body, live.env, Null) in
+-  let receiver = #(slot, This value) in
+-  if deferred_left then same_projected_relation_in st delayed opened ~receiver
+-  else same_projected_relation_in st opened delayed ~receiver
+
+ (* A datatype can take a projected relation as its final parameter.
+@@ -699,5 +691,5 @@
+             if measure_families then bump 0;
+             t in
+-      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_under ~compare in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation_in ~compare in
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in

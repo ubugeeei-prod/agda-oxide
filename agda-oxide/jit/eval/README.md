@@ -338,7 +338,7 @@ For either direction, call `select ~left ~right` only when the enclosing
 candidate. This constant-time hint prefers the right side. On `Null`
 take the ordinary path without allocating a profile. Otherwise pass
 the selected side, both original closures and the same fresh value
-to `read_on`. Supply `Unify.same_projected_relation` and the current
+to `read_on`. Supply `Unify.same_projected_relation_under` and the current
 inspection's conversion at the next binder level. Keep its replay flag
 live. The [Simulation trial](../../../.x/bench/history/2026_12_16_projection_consumers/README.md)
 runs this dispatch after the earlier Glue rules.
@@ -357,16 +357,31 @@ operand capture. The captured receiver and parameter have indices
 only those two cells. A short environment or unavailable input
 declines before opening anything.
 
+All family readers use the same `relation_guard`. It receives one
+live closure, the deferred body, its original environment, the point
+and the checked receiver. `deferred_left` preserves the comparison
+order. Under the relation binder, slot 1 names the point and slot
+`r + 1` can reuse the current receiver. Other captures at index `n`
+read the original environment at offset `n − 2`. Slot 0 and indices
+above 32 cannot match. The live closure uses its own environment even
+when a slot number coincides. Both sides use the [kernel rule](../../semantics/core/unify/unify_spines.ml)
+for rigid values and projection aliases.
+
 - `Ordinary` opens the right then the left and compares in the original
   order. A failed child always propagates.
 - `Fused` opens the other side once. Its depth slot also covers the
   inert opening and comparison. Check the repeated parameters, rigid
   projection and live relation in the original order. Charge one
-  conversion step and omit the selected spine and projected argument.
-- `Resumed` materializes the deferred value from the current call and
-  compares once, left against right. This includes the exhausted-fuel
+  conversion step and omit the selected spine, projected argument,
+  inner closure and environment extension.
+- `Resumed` binds the current point, constructs the deferred value
+  and compares once, left against right. This includes the exhausted-fuel
   case. Never retry the other opening.
 
+The [capture model](../../semantics/core/unify/unify_spines.agda)
+checks the shifted indices given a valid saved receiver. The
+[experiment](../../../.x/bench/history/2026_12_16_family_captures/README.md)
+compares each decision with the previous materialized guard.
 The [Agda model](projected_family.agda) assumes the kernel rule on
 live inputs and an inert opening. [Native tests](projected_family_test.ml)
 check the actual evaluator and both directions. The private drivers
