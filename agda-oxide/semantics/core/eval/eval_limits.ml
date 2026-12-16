@@ -115,17 +115,20 @@ let with_transport_bounds st (read @ local) =
   let at = st.Term.scope.bounds_at in
   if at < 0 || at = st.solved then read () else with_fresh_bounds st read
 
-(* Outside conversion, opening a family and closing its components can
-   revisit the same large subtree. Keep one lazy table for the outermost
-   transport. Respect an existing scope even if a solve disabled it. *)
+(* Opening a family and closing its components can revisit the same
+   subtree. A lossy comparison may solve a meta before transporting.
+   Keep the old table for rollback and borrow a fresh one for the line
+   whenever the current solutions differ. *)
 let[@inline] with_line_bounds st (read @ local) =
+  let at = st.Term.scope.bounds_at in
   if
-    st.Term.scope.bounds_at >= 0
-    || st.call_inference <> Term.Unique
-    || st.operand_capture <> None
-    || Operands.rewriting_active st
+    at = st.solved || st.operand_capture <> None || Operands.rewriting_active st
   then read ()
-  else with_fresh_bounds st read
+  else
+    match st.call_inference with
+    | Term.Lossy -> with_fresh_bounds st read
+    | Term.Unique when at < 0 -> with_fresh_bounds st read
+    | Term.Unique | Term.Marked _ -> read ()
 
 (* Each four-way bucket has two queues growing from opposite ends. A
    stream of freshly rebuilt wrappers cannot evict the two most recent

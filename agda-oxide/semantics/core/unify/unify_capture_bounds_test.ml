@@ -201,6 +201,10 @@ let register it =
             require (Option.is_none st.scope.bounds) "unexpected cache")
       in
       st.call_inference <- Term.Lossy;
+      Eval.with_line_bounds st shared;
+      empty ();
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None disabled;
+      st.call_inference <- Term.Marked Term.Inference_ids.empty;
       disabled ();
       st.call_inference <- Term.Unique;
       Eval.with_operand_capture st ~quotation:Term.erased ~return:None disabled;
@@ -218,6 +222,45 @@ let register it =
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> Eval.with_line_bounds st read);
       empty ());
+
+  it "should isolate a lossy transport after an assignment and rollback"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let fields = List.init 256 (fun _ -> { Term.operand_raw = variable 2 }) in
+      let tree =
+        Term.VCon
+          (Term.erased, { Term.operand_raw = Term.VFlex (meta, []) } :: fields)
+      in
+      let read expected = equal_int ~expected (Eval.transport_bound st tree) in
+      Eval.with_record_lines st (fun () ->
+          read 3;
+          read 3;
+          let saved = st.scope.bounds in
+          let trial level fail =
+            Unify.trial ~commit:false st (fun () ->
+                Unify.set_solution st meta (variable level);
+                Eval.with_line_bounds st (fun () ->
+                    equal_int ~expected:st.solved st.scope.bounds_at;
+                    require
+                      (Option.is_none st.scope.bounds)
+                      "used a stale bound";
+                    read (level + 1);
+                    read (level + 1);
+                    let before = st.fuel in
+                    Eval.with_line_bounds st (fun () -> read (level + 1));
+                    equal_int ~expected:1 (before - st.fuel);
+                    if fail then raise Term.Mismatch))
+          in
+          assert_eq ~expected:Unify.Different (trial 41 true);
+          require (st.scope.bounds == saved) "lost the table on mismatch";
+          read 3;
+          assert_eq ~expected:Unify.Fits (trial 51 false);
+          require (st.scope.bounds == saved) "lost the table on success";
+          read 3);
+      equal_int ~expected:(-1) st.scope.bounds_at;
+      require (Option.is_none st.scope.bounds) "retained a trial bound");
 
   it "should keep four exact bounds for colliding transport subtrees" (fun () ->
       let st = Term.create () in
