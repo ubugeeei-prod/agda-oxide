@@ -31,8 +31,7 @@ let () =
     (fun () ->
       inspect (fun st t ->
           let calls = ref 0 in
-          let run i =
-            let left = spine i and right = spine i in
+          let run left right =
             Partial.check t st ~head:0 ~level:3 left right ~same (fun () ->
                 incr calls;
                 Term.charge st Partial.minimum_ticks;
@@ -45,10 +44,13 @@ let () =
                 in
                 #(ok, evidence))
           in
-          assert_eq ~expected:true (run 1);
-          assert_eq ~expected:true (run 1);
+          let left = spine 1 and right = spine 1 in
+          assert_eq ~expected:true (run left right);
+          Gc.full_major ();
+          assert_eq ~expected:true (run (spine 1) (spine 1));
+          ignore (Sys.opaque_identity (left, right));
           assert_eq ~expected:1 !calls;
-          assert_eq ~expected:true (run 2);
+          assert_eq ~expected:true (run (spine 2) (spine 2));
           assert_eq ~expected:2 !calls));
   it "should distinguish heads, levels, order and the last changed operand"
     (fun () ->
@@ -69,8 +71,10 @@ let () =
             :: [ Term.EProj (field, 7) ]
           in
           let run a b = hit t st a b in
-          assert_eq ~expected:false (run (line 1 0) (line 2 0));
+          let left = line 1 0 and right = line 2 0 in
+          assert_eq ~expected:false (run left right);
           assert_eq ~expected:true (run (line 1 0) (line 2 0));
+          ignore (Sys.opaque_identity (left, right));
           assert_eq ~expected:false (run (line 1 0) (line 3 0));
           assert_eq ~expected:false (run (line 1 1) (line 3 0))));
   it "should require positive evidence at the exact price boundary" (fun () ->
@@ -111,7 +115,8 @@ let () =
   it "should evict the oldest collision and release every entry when cleared"
     (fun () ->
       inspect (fun st t ->
-          let read i = hit t st (spine i) (spine i) in
+          let inputs = Array.init 5 spine in
+          let read i = hit t st inputs.(i) inputs.(i) in
           List.iter
             (fun i -> assert_eq ~expected:false (read i))
             [ 0; 1; 2; 3; 4 ];
@@ -119,6 +124,27 @@ let () =
           assert_eq ~expected:false (read 0);
           Partial.clear t;
           assert_eq ~expected:false (read 0)));
+  it "should release either argument and skip a dead collision" (fun () ->
+      List.iter
+        (fun drop_left ->
+          inspect (fun st t ->
+              let keep = spine 1 in
+              assert_eq ~expected:false (hit t st keep keep);
+              let weak = Weak.create 1 in
+              let read input =
+                if drop_left then hit t st input keep else hit t st keep input
+              in
+              let[@inline never] add () =
+                let input = spine (Sys.opaque_identity 2) in
+                Weak.set weak 0 (Some input);
+                assert_eq ~expected:false (read input)
+              in
+              add ();
+              Gc.full_major ();
+              assert_eq ~expected:false (Weak.check weak 0);
+              assert_eq ~expected:true (hit t st keep keep);
+              assert_eq ~expected:false (read (spine 2))))
+        [ true; false ]);
   it "should check the inspection owner, evaluation mode and solution state"
     (fun () ->
       let a = spine 1 in

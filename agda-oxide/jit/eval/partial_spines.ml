@@ -3,8 +3,9 @@
 type entry = {
   head : int;
   level : int;
-  left : Term.spine;
-  right : Term.spine;
+  (* The spines can lead to large dependent graphs. Only the caller
+     determines how long the two inputs remain live. *)
+  inputs : Term.spine Weak.t;
   price : int;
   rise : int;
 }
@@ -28,7 +29,9 @@ type evidence = Transient | Reusable
 let buckets = 16
 let ways = 4
 let capacity = buckets * ways
-let minimum_ticks = 65_536
+
+(* Price the work left after ordinary lambda reuse. *)
+let minimum_ticks = 196_608
 let probe_ticks = 512
 let max_arguments = 32
 
@@ -82,6 +85,11 @@ let index head level =
   let bucket = (head + level) land (buckets - 1) in
   bucket * ways
 
+let matches (st : Term.t) (same @ local) current inputs i =
+  match Weak.get inputs i with
+  | None -> false
+  | Some previous -> same st probe_ticks current previous
+
 let rec find (st : Term.t) entries head level left right (same @ local) i stop =
   if i = stop then false
   else
@@ -91,8 +99,8 @@ let rec find (st : Term.t) entries head level left right (same @ local) i stop =
         if
           entry.head = head && entry.level = level && entry.price <= st.fuel
           && entry.rise <= st.max_depth - st.depth - 256
-          && same st probe_ticks left entry.left
-          && same st probe_ticks right entry.right
+          && matches st same left entry.inputs 0
+          && matches st same right entry.inputs 1
         then (
           Term.tick st;
           st.scope.depth_bound <-
@@ -108,8 +116,12 @@ let save t (st : Term.t) slot head level left right price =
   then (
     if Array.length t.entries = 0 then t.entries <- Array.make capacity Null;
     let rise = max 255 (st.scope.depth_bound - st.depth) in
+    let inputs = Weak.create 2 in
+    Weak.set inputs 0 (Some left);
+    Weak.set inputs 1 (Some right);
+    let entry = This { head; level; inputs; price; rise } in
     Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
-    t.entries.(slot) <- This { head; level; left; right; price; rise })
+    t.entries.(slot) <- entry)
 
 let check t (st : Term.t) ~head ~level left right ~(same @ local)
     (observe @ local) =
