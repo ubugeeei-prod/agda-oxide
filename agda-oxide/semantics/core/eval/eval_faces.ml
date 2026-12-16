@@ -620,11 +620,12 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
           | Some _, _, _ -> Null
           | None, Term.VSort (Term.VUniverse level), [] ->
               map (Levels.level_successor engine st level) result
-          (* A split into another instance of the same HIT must use
-             comp. The transport of the mapped sides and base can
-             compute even along a constant type line. *)
+          (* Agda's generated hcomp clause uses comp, so a split into a
+             parameterised datatype transports the mapped sides and base
+             along the constant line of the result. On another instance
+             of the same HIT this transport can compute. *)
           | None, Term.VDef (head, (Term.EApp _ :: _ as params)), []
-            when head = data && slot <= 32 && st.operand_capture = None
+            when slot <= 32 && st.operand_capture = None
                  && st.call_inference = Term.Unique
                  && comp = st.faces.hcomp && st.faces.transport >= 0
                  && (not (Term.global st comp).sealed)
@@ -633,7 +634,8 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
                     | Term.Primitive (Term.Kan (Term.Transport, other)) ->
                         other = names
                     | _ -> false)
-                 && Paths.suspension_edge st head <> Null
+                 && (if head = data then Paths.suspension_edge st head <> Null
+                     else Paths.plain_data st head)
                  && List.compare_length_with params
                       (Term.datatype_info st head).parameters
                     = 0

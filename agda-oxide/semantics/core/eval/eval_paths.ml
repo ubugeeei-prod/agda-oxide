@@ -124,6 +124,18 @@ let suspension_edge st head =
     then This edge
     else Null
 
+(* A defined datatype without indices that is neither a record nor
+   sealed. Its Kan operations are its own. *)
+let plain_data st head =
+  head >= 0
+  && (not (Term.global st head).Term.sealed)
+  &&
+  match (Term.global st head).Term.definition with
+  | Term.Datatype
+      { Term.indices = 0; Term.record = false; Term.defined = true; _ } ->
+      true
+  | _ -> false
+
 (* Upstream's [compData] transports a point constructor field by field.
    Instantiate only its parameters at the fresh point. Each field whose
    transport is the identity stays arbitrary when checking later domains. *)

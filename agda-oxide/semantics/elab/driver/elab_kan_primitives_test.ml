@@ -141,6 +141,48 @@ module _ (i : I) {A : Set} {B : A → Set} (p : I → Σ A B) where
         (source "neutral .fst"
            "primHComp {φ = ~ i} (λ j _ → p j .fst) (p i0 .fst)")
         "!=");
+  it "should compose a split into a parameterised datatype with comp" (fun () ->
+      let source right =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; i1; primHComp; primComp)
+  renaming (primINeg to ~_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data Susp (A : Set) : Set where
+  north south : Susp A
+  merid : A → north ≡ south
+module _ {A : Set} (a : A) where
+  data D : Set where
+    inj : Susp A → D
+    hub : D
+    spokeN : hub ≡ inj north
+    spokeS : hub ≡ inj south
+  fwd : D → Susp A
+  fwd (inj s) = s
+  fwd hub = north
+  fwd (spokeN i) = north
+  fwd (spokeS i) = merid a i
+module _ {A : Set} (a x : A) (i : I) where
+  back : D a
+  back = primHComp (λ k → λ { (i = i0) → spokeN (~ k) ; (i = i1) → spokeS (~ k) })
+    (inj (merid x i))
+  test : fwd a back ≡ %s
+  test _ = fwd a back
+|}
+          right
+      in
+      let walls point =
+        Printf.sprintf
+          "(λ k → λ { (i = i0) → north ; (i = i1) → merid %s (~ k) })" point
+      in
+      let accepts = Source_cases.accepts ~bare:true ~options:cubical in
+      let rejects = Source_cases.rejects ~bare:true ~options:cubical in
+      accepts (source ("primComp (λ _ → Susp A) " ^ walls "a" ^ " (merid x i)"));
+      rejects
+        (source ("primComp (λ _ → Susp A) " ^ walls "x" ^ " (merid x i)"))
+        "!=";
+      (* The constant line of a parameterised type stays in the walls. *)
+      rejects (source ("primHComp " ^ walls "a" ^ " (merid x i)")) "!=");
   it "should reduce hcomp and check its base against its sides" (fun () ->
       let composition =
         interval
