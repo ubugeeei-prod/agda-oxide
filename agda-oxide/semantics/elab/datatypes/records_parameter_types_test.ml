@@ -188,6 +188,29 @@ h : Holder ℕ 3
 h = record { get = 3 ; same = refl }
 |};
       rejects "record Loose a : Set₁ where\n  field\n    x : Set\n" "unsolved");
+  it "should infer the family of a dependent pair from a later field" (fun () ->
+      let source =
+        {|{-# OPTIONS --safe --cubical #-}
+module Probe where
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Unit
+use : {I : Set} (G : I → Set) {i : I} {a : G i} →
+      _≡_ {A = Σ I G} (i , a) (i , a) → Set
+use _ _ = ⊤
+
+record R (I : Set) (G : I → Set) (f : I → I) (x : I) (a : G (f x)) : Set where
+  field
+    p : (f x , a) ≡ (f x , a)
+|}
+      in
+      let use = "    q : use G {i = f x} {a = a} p\n" in
+      accepts ~bare:true (source ^ use);
+      accepts ~bare:true (source ^ "  field\n" ^ use);
+      rejects ~bare:true source "unsolved metavariable";
+      rejects ~bare:true
+        (source ^ "    q : use (λ _ → ⊤) {i = f x} {a = tt} p\n")
+        "!=< ⊤");
   it "should infer an open parameter sort from a field bounded by Set"
     (fun () ->
       let box sort =

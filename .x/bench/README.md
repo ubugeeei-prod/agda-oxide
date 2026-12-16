@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Later fields constrain dependent pairs](history/2026_12_17_record_pair_family/README.md) compares two Cubical controls and seven record examples.
+
 [Checking multiplication on the Cubical graded direct sum](history/2026_12_17_cubical_graded_product/README.md) adds 1 Cubical root, bringing the verified count to 960 of 1,257.
 
 [Checking finitely generated ideals of commutative algebras](history/2026_12_17_cubical_algebra_generators/README.md) adds 1 Cubical root, bringing the verified count to 959 of 1,257.

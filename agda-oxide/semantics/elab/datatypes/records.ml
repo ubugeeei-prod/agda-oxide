@@ -112,7 +112,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
       let last_field = Records_fields.last_field body in
       let scope = e.scope and exports = e.exports in
       let declared = e.declared and defined = e.defined in
-      let defer_fields = Records_fields.has_open_parameters e id in
+      let defer_fields = ref (Records_fields.has_open_parameters e id) in
       let fields_mark = Term.meta_count e.core in
       let before = ref [] in
       let elaborate_pending () =
@@ -209,7 +209,15 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                             (not fixes_open_sort)
                             && Sizes.open_sort_level e ~first:mark meta)
                           e.core !fielded.Context.level field_sort sort;
-                        Metas.finish_declaration ~defer:defer_fields e mark;
+                        (* A later field can constrain a family applied to a
+                           compound index in this one. Keep settling equations,
+                           but finish the remaining telescope together. *)
+                        if
+                          (not !defer_fields)
+                          && Term.postponed e.core <> []
+                          && Metas.has_open_meta e mark (Term.meta_count e.core)
+                        then defer_fields := true;
+                        Metas.finish_declaration ~defer:!defer_fields e mark;
                         let spelling = Session.text e field_name in
                         (* A field in Prop is irrelevant: all its values are
                              equal, so its projection is the erased value. *)
@@ -274,7 +282,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
               if index < last_field then before := declaration :: !before;
               rest := declaration :: !rest)
         body;
-      if defer_fields then Metas.finish_declaration e fields_mark;
+      if !defer_fields then Metas.finish_declaration e fields_mark;
       e.scope <- scope;
       e.exports <- exports;
       e.declared <- declared;
