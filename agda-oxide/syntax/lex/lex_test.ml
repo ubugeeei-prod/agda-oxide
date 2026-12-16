@@ -57,6 +57,30 @@ let () =
       equal_int ~expected:123 (Lex.natural tokens (find "123"));
       assert_eq ~expected:Lex.Newline (Lex.kind tokens (Lex.count tokens - 1));
       equal_int ~expected:13 (Lex.line tokens (Lex.count tokens)));
+  it "should keep tilde lines as prose without hiding real Markdown code"
+    (fun () ->
+      let tokens =
+        literate "M.lagda.md"
+          "  ~~~{.quiver .attach-around}\n\
+           \\begin{tikzcd}\n\
+           ~~~\n\
+           ```agda\n\
+           module M where\n\
+           ```\n\
+           ~~~agda\n\
+           hidden = missing\n\
+           ```agda\n\
+           x = hidden\n\
+           ```\n\
+           ~~~\n"
+      in
+      require (not (Lex.has_errors tokens)) "tilde prose";
+      assert_eq
+        ~expected:[ "module"; "M"; "where"; "x"; "="; "hidden" ]
+        (significant tokens);
+      let bad = literate "M.lagda.md" "~~~{.quiver}\n~~~\n```agda\n{-\n```" in
+      assert_eq ~expected:Lex.Unterminated_comment
+        (List.hd (Lex.diagnostics bad)).error);
   it "should scan a final Agda code block through the last byte" (fun () ->
       List.iter
         (fun (path, prefix) ->
@@ -114,6 +138,8 @@ let () =
           ("M.lagda.md", "```agda\n-- comment\n```");
           ("M.lagda.md", "```agda\n-- comment");
           ("M.lagda.md", "```agda");
+          ("M.lagda.md", "~~~agda\nmodule M where\n~~~");
+          ("M.lagda.md", "```agda\nx\n```\n~~~{.quiver}```agda\ny\n```");
           ("M.lagda.md", "```other\nx\n```");
           ("M.lagda.md", "```\nx\n```\n```other");
           ("M.lagda.md", "```\nx\n```\n``` agda\nbad\n```");

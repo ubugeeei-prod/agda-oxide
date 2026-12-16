@@ -331,8 +331,11 @@ let markdown bytes layer start stop =
   match layer with
   | Code | Foreign -> if stop - first = 3 && begins "```" then Prose else layer
   | Prose ->
-      if begins "````" || begins "~~~" then raise Malformed_literate
-      else if ends "```" || ends "```agda" then Code
+      if begins "````" then raise Malformed_literate
+      else if ends "```" || ends "```agda" then
+        (* Tildes are prose. Agda and Mikan disagree when a backtick
+           opener follows them on the same line. *)
+        if begins "~~~" then raise Malformed_literate else Code
       else if begins "```" then
         if language (first + 3) then Foreign else raise Malformed_literate
       else Prose
