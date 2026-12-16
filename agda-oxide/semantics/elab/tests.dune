@@ -76,6 +76,7 @@
   metas_datatype_inference_test
   metas_checks_test
   metas_projection_solutions_test
+  metas_function_sorts_test
   metas_level_differential_test)
  (libraries
   agx-source-cases

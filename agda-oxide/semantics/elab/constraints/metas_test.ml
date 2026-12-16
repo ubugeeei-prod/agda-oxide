@@ -5,6 +5,7 @@ let () =
   Metas_inversion_test.register it;
   Metas_datatype_inference_test.register it;
   Metas_checks_test.register it;
-  Metas_projection_solutions_test.register it
+  Metas_projection_solutions_test.register it;
+  Metas_function_sorts_test.register it
 
 let () = Metas_level_differential_test.run ()

@@ -1,0 +1,30 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should keep a rigid level while strengthening past an unused binder"
+    (fun () ->
+      (* Reduced from TypeTopology's UF.Size. The level of the relation
+         under the pair is still open when the unused binder b closes.
+         Replacing the whole join there would lose lsuc a, and the binder
+         for a would then strengthen the type into a small universe. *)
+      let source universe telescope carrier =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; _⊔_; Setω)
+open import Agda.Builtin.Sigma using (Σ)
+open import Agda.Builtin.Equality using (_≡_)
+
+_∼_ : {a b : Level} {X : Set a} {A : X → Set b}
+    → ((x : X) → A x) → ((x : X) → A x) → Set (a ⊔ b)
+f ∼ g = ∀ x → f x ≡ g x
+
+goal : %s
+goal = %s {X : %s} → Σ (X → X) (λ h → h ∼ h)
+|}
+          universe telescope carrier
+      in
+      accepts (source "Setω" "{a b : Level}" "Set a");
+      accepts (source "Setω" "{b a : Level}" "Set a");
+      accepts (source "Set₁" "{b : Level}" "Set");
+      rejects (source "Set₁" "{a b : Level}" "Set a") "!=<";
+      rejects (source "Setω" "{b : Level}" "Set") "!=<")
