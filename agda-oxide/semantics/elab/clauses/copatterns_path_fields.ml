@@ -63,6 +63,13 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
     ]
   else []
 
+(* For Bool both cases are points. Higher inductive types can also
+   require open cells. In both cases check the entire remaining face
+   at each constructor, leaving its other intervals generic. *)
+let replay_cells (e : Session.state) data =
+  Session.Ids.mem e.session.higher_inductive data
+  || Session.builtin e "BOOL" = Some data
+
 (* A field of a path may have clauses matching its first argument. A
    neutral argument can leave both applications stuck. Replay the
    branches only when the field's tree really splits on this binder.
@@ -392,8 +399,7 @@ let check_boundary e head
                         | Term.VDef (data, spine)
                           when (not binder.Term.irrelevant)
                                && (Session.builtin e "NATURAL" = Some data
-                                  || Session.Ids.mem e.session.higher_inductive
-                                       data) ->
+                                  || replay_cells e data) ->
                             Option.map
                               (fun branches -> (data, spine, branches))
                               (field_split e auxiliaries.(index) (ctx.level + 1)
@@ -419,7 +425,7 @@ let check_boundary e head
                             (Session.bind e ctx "" binder input)
                             successor
                       | Some (data, spine, branches)
-                        when Session.Ids.mem e.session.higher_inductive data
+                        when replay_cells e data
                              && (Term.datatype_info e.core data).Term.indices
                                 = 0 ->
                           let cases =

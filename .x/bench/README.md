@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Boolean edges](history/2026_12_16_boolean_edges/README.md) compare projected squares with Boolean and natural domains.
+
 [Implicit fields](history/2026_12_16_implicit_fields/README.md) compare explicit and omitted arguments in mixed clauses.
 
 [Local indices](history/2026_12_16_local_indices/README.md) compare two controls for retrying a local split after instance resolution.

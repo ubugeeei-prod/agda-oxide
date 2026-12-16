@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should check both Boolean branches along each edge of a square" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left right =
+        {|
+open import Agda.Primitive.Cubical using (primIMin; primIMax)
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record R : Set where
+  constructor box
+  field run : Bool → Bool
+open R using (run)
+base : R
+base = box (λ b → b)
+line : base ≡ base
+line i = base
+square : (p : true ≡ true) → line ≡ line
+square p i j .run false = |}
+        ^ left ^ "\nsquare p i j .run true = " ^ right ^ "\n"
+      in
+      accepts ~bare:true ~options (source "false" "true");
+      let reject left right point =
+        rejects ~bare:true ~options (source left right)
+          ("at the endpoint " ^ point)
+      in
+      reject "true" "true" "i0";
+      reject "false" "false" "i0";
+      (* These two loops have the right corners but a wrong open edge. *)
+      reject "false" "p (primIMax i j)" "i0";
+      reject "false" "p (primIMin i j)" "i1");
   it "should refine an outer natural before comparing a function field"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
