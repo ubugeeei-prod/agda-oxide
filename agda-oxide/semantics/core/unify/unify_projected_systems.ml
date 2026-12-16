@@ -293,7 +293,7 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
 
 (* Compare systems at a fresh interval restricted to their common face.
    Keep this rule for closed datatypes, paths and a local carrier with
-   one variable or its boundary. Opening systems on a general extent can
+   a variable, its boundary or two joined variables. A general extent can
    duplicate the surrounding environment at every face. *)
 and unify_composition (engine : Spines.engine) st (mode @ local) level names
     left right =
@@ -337,6 +337,10 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
               ( Eval.interval_view st (Eval.force st face),
                 Eval.interval_view st (Eval.force st face') )
             with
+            | ( Eval.Interval_join (Term.VRigid (i, []), Term.VRigid (j, [])),
+                Eval.Interval_join (Term.VRigid (k, []), Term.VRigid (l, [])) )
+              ->
+                valid i && valid j && ((i = k && j = l) || (i = l && j = k))
             | ( Eval.Interval_join (Term.VRigid (i, []), neg),
                 Eval.Interval_join (neg', Term.VRigid (j, [])) )
             | ( Eval.Interval_join (neg, Term.VRigid (i, [])),

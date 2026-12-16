@@ -470,6 +470,15 @@ let register it =
         reject (spine ~face:swapped ~base:(variable 4) one);
         reject (spine ~face:swapped ~target:(variable 4) one);
         reject (spine ~face:(join (negate (variable 4)) i) one);
+        let j = variable 4 in
+        let face = join i j in
+        let both = spine ~face face in
+        compare both (spine ~face one);
+        compare (spine ~face:(join j i) one) both;
+        mismatch (fun () -> compare both (spine ~face i));
+        mismatch (fun () -> compare both (spine ~face j));
+        mismatch (fun () -> compare both (spine ~face ~base:j one));
+        assert_eq ~expected:[] (Term.postponed st);
         equal_int ~expected:0 (Term.depth st)
       in
       List.iter check
