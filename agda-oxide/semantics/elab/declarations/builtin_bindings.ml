@@ -366,31 +366,48 @@ let bind_builtin e token builtin name =
             "The argument to BUILTIN IO must be a postulated name")
   | "ITISONE" | "ISONE1" | "ISONE2" | "ISONEEMPTY" | "PATHP" | "SUBIN" ->
       BuiltinData.cubical_postulate e token builtin name
-  | "TRANSPPROOF"
-    when not (String.equal e.qualifier "Agda.Builtin.Cubical.HCompU") -> (
-      if Options.cubical e.options = `None then
-        Session.fail e token "TRANSPPROOF requires cubical mode";
-      match Scope.find e.scope name with
-      | Some { entity = Session.Global { id; _ }; _ } ->
-          let required = Signatures.transport_proof_type e token in
-          if not (has_type id required) then
+  | "TRANSPPROOF" | "EQUIV" | "EQUIVFUN" | "EQUIVPROOF" ->
+      let owner =
+        if builtin = "TRANSPPROOF" then "Agda.Builtin.Cubical.HCompU"
+        else "Agda.Builtin.Cubical.Equiv"
+      in
+      let id =
+        match Scope.find e.scope name with
+        | Some { entity = Session.Global { id; prefix = 0; _ }; _ } -> id
+        | Some { entity = Session.Global _; _ } ->
             Session.fail e token
-              "TRANSPPROOF does not have the type of the builtin";
-          (match (Term.global core id).definition with
-          | Term.Function { tree = Some _; _ } -> ()
-          | _ -> Session.fail e token "TRANSPPROOF needs a checked function");
-          bind builtin id;
-          core.Term.transp_proof <- true
-      | _ -> Session.fail e token ("not in scope: " ^ name))
-  | "TRANSPPROOF" | "EQUIV" | "EQUIVFUN" | "EQUIVPROOF" -> (
-      Signatures.require_embedded e token builtin
-        (if builtin = "TRANSPPROOF" then "Agda.Builtin.Cubical.HCompU"
-         else "Agda.Builtin.Cubical.Equiv");
-      match Scope.find e.scope name with
-      | Some { entity = Session.Global { id; _ }; _ } ->
-          bind builtin id;
-          if builtin = "TRANSPPROOF" then core.Term.transp_proof <- true
-      | _ -> Session.fail e token ("not in scope: " ^ name))
+              "The BUILTIN pragma cannot appear inside a bound context"
+        | _ -> Session.fail e token ("not in scope: " ^ name)
+      in
+      if String.equal e.qualifier owner then
+        Signatures.require_embedded e token builtin owner
+      else (
+        if Options.cubical e.options = `None then
+          Session.fail e token (builtin ^ " requires cubical mode");
+        let required =
+          match builtin with
+          | "EQUIV" -> Signatures.equivalence_type e token `Relation
+          | "EQUIVFUN" -> Signatures.equivalence_type e token `Forward
+          | "EQUIVPROOF" -> Signatures.equivalence_type e token `Proof
+          | _ -> Signatures.transport_proof_type e token
+        in
+        let matches =
+          if builtin = "EQUIVFUN" && Session.Ids.mem e.session.fields id then
+            Signatures.equivalence_projection e id required
+          else has_type id required
+        in
+        if not matches then
+          Session.fail e token
+            (builtin ^ " does not have the type of the builtin");
+        match (Term.global core id).definition with
+        | Term.Function { tree = Some _; _ }
+          when not
+                 (Session.Ids.mem e.session.irrelevant id
+                 || Session.Ids.mem e.session.erased id) ->
+            ()
+        | _ -> Session.fail e token (builtin ^ " needs a checked function"));
+      bind builtin id;
+      if builtin = "TRANSPPROOF" then core.Term.transp_proof <- true
   | "PATH" -> (
       (* Agda.Builtin.Cubical.Path, embedded verbatim, defines [_≡_] as
          [PathP (λ i → A)]. *)

@@ -2,6 +2,83 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let nat = Pragmas_builtin_sources_test.nat
 
 let register it =
+  it
+    "should specialize a checked equivalence projection and verify its full \
+     fiber" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let imports =
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Primitive.Cubical using (I; Partial)
+open import Agda.Builtin.Cubical.Sub using (Sub)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+postulate P : ∀ {a b} {A : Set a} {B : Set b} → (A → B) → Set (a ⊔ b)
+|}
+      in
+      let relation =
+        {|
+E : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+E A B = Σ (A → B) P
+{-# BUILTIN EQUIV E #-}
+|}
+      in
+      let proof fn path =
+        Printf.sprintf
+          {|
+forward : ∀ {a b} {A : Set a} {B : Set b} → E A B → A → B
+forward w = fst w
+{-# BUILTIN EQUIVFUN %s #-}
+F : ∀ {a b} {A : Set a} {B : Set b} → E A B → B → Set (a ⊔ b)
+F {A = A} w y = Σ A (λ x → %s)
+postulate
+  raw : ∀ {a b} (A : Set a) (B : Set b) (w : E A B)
+    (y : B) (i : I) (p : Partial i (F w y)) → Sub (F w y) i p
+extend : ∀ {a b} (A : Set a) (B : Set b) (w : E A B)
+  (y : B) (i : I) (p : Partial i (F w y)) → Sub (F w y) i p
+extend = raw
+{-# BUILTIN EQUIVPROOF extend #-}
+|}
+          fn path
+      in
+      let accept body = accepts ~options ~bare:true (imports ^ body) in
+      let reject body = rejects ~options ~bare:true (imports ^ body) in
+      let path = "fst w x ≡ y" in
+      accept (relation ^ proof "fst" path);
+      accept (relation ^ proof "forward" path);
+      reject (relation ^ proof "snd" path) "EQUIVFUN does not have the type";
+      reject
+        {|
+T : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+T A B = A → B
+{-# BUILTIN EQUIV T #-}
+{-# BUILTIN EQUIVFUN fst #-}
+|}
+        "EQUIVFUN does not have the type";
+      reject
+        {|
+E : (a b : Level) → Set a → Set b → Set (a ⊔ b)
+E a b A B = Σ (A → B) P
+{-# BUILTIN EQUIV E #-}
+|}
+        "EQUIV does not have the type";
+      reject
+        {|
+module M {a b : Level} where
+  E : Set a → Set b → Set (a ⊔ b)
+  E A B = Σ (A → B) P
+  {-# BUILTIN EQUIV E #-}
+|}
+        "cannot appear inside a bound context";
+      reject
+        (relation ^ proof "fst" "y ≡ fst w x")
+        "EQUIVPROOF does not have the type";
+      reject
+        (relation ^ proof "fst" "fst w x ≡ fst w x")
+        "EQUIVPROOF does not have the type";
+      reject
+        (relation ^ "import Agda.Builtin.Cubical.Equiv\n")
+        "duplicate binding for builtin EQUIV");
   it "should check declared universe primitives against the imported operations"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

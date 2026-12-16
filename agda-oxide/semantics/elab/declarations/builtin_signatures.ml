@@ -427,3 +427,84 @@ let transport_proof_type e token =
            (explicit "a"
               (app "PARTIAL" [ level 3; face 3; at 3 zero ])
               (explicit "b" (app "SUB" (sub 4)) result))) )
+
+(* Expected types for EQUIV, EQUIVFUN and EQUIVPROOF, in order of
+   dependency. The first four parameters are the two levels and carriers.
+   Only the forward map takes the carriers implicitly. *)
+let equivalence_type e token role =
+  let app = cubical_application e token in
+  let explicit name domain rest = Term.Pi (Term.explicit name, domain, rest) in
+  let hidden name domain rest =
+    Term.Pi
+      ( { (Term.explicit name) with Term.visibility = Term.Implicit },
+        domain,
+        rest )
+  in
+  let level = Term.Def Term.level_type in
+  let set l = Term.Sort (Term.Universe l) in
+  let a d = Term.Var (d - 1) and b d = Term.Var (d - 2) in
+  let src d = Term.Var (d - 3) and dst d = Term.Var (d - 4) in
+  let join d = Term.App (Term.App (Term.Def Term.level_max, a d), b d) in
+  let args d = [ a d; b d; src d; dst d ] in
+  let equiv () = app "EQUIV" (args 4) in
+  let body =
+    match role with
+    | `Relation -> set (join 4)
+    | `Forward -> explicit "w" (equiv ()) (explicit "x" (src 5) (dst 6))
+    | `Proof ->
+        let forward = cubical_id e token "EQUIVFUN" in
+        (* w y i p, then a fresh x under the fiber's lambda. *)
+        let fiber depth =
+          let d = depth + 1 in
+          let w = Term.Var (d - 5) and y = Term.Var (d - 6) in
+          let fn =
+            match Session.Ids.find_opt e.session.fields forward with
+            | Some (_, 0) -> Term.Proj (w, 0, forward)
+            | _ -> app "EQUIVFUN" (args d @ [ w ])
+          in
+          let path = app "PATH" [ b d; dst d; Term.App (fn, Term.Var 0); y ] in
+          app "SIGMA"
+            [ a depth; b depth; src depth; Term.Lam (Term.explicit "x", path) ]
+        in
+        let partial = app "PARTIAL" [ join 7; Term.Var 0; fiber 7 ] in
+        let extension = app "SUB" [ join 8; fiber 8; Term.Var 1; Term.Var 0 ] in
+        explicit "w" (equiv ())
+          (explicit "y" (dst 5)
+             (explicit "i" (app "INTERVAL" []) (explicit "p" partial extension)))
+  in
+  let carrier = match role with `Forward -> hidden | _ -> explicit in
+  hidden "a" level
+    (hidden "b" level (carrier "A" (set (a 2)) (carrier "B" (set (b 3)) body)))
+
+(* A raw first projection has its record's hidden parameters, not those
+   of the forward map. Specialize them from the actual equivalence domain
+   under fresh carriers, then compare the whole remaining function type. *)
+let equivalence_projection (e : Session.state) id expected =
+  match
+    ( Session.Ids.find_opt e.session.fields id,
+      Interface.bound e.session.view "SIGMA" )
+  with
+  | Some (owner, 0), Some sigma when owner = sigma -> (
+      let arguments = List.init 4 (fun i -> Term.VRigid (i, [])) in
+      let required =
+        List.fold_left (Session.instantiate_pi e)
+          (Eval.eval e.core [] expected)
+          arguments
+      in
+      match Eval.force e.core required with
+      | Term.VPi (_, domain, _) -> (
+          match Eval.force e.core domain with
+          | Term.VDef
+              ( record,
+                ([ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] as spine)
+              )
+            when record = sigma ->
+              let actual =
+                List.fold_left (Session.instantiate_pi e)
+                  (Term.global e.core id).Term.type_value
+                  (Session.arguments_of_spine e spine)
+              in
+              Unify.convertible e.core 4 actual required
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
