@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Lifting and interchange](history/2026_12_16_lifting_and_interchange/README.md) checks five additional modules in four modes.
+
 [Reversed interval families](history/2026_12_16_reversed_interval_families/README.md) checks constant families and interval orientation.
 
 [Grouped record heads](history/2026_12_16_grouped_record_heads/README.md) checks Kitcat clauses between fields.

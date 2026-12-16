@@ -1,0 +1,5 @@
+.x/fixtures/git/kitcat/src/Bb/CatsWithExplicitInterchange/Gist/CodepExtractAgree.lagda.md
+.x/fixtures/git/type_topology/source/Lifting/Algebras.lagda
+.x/fixtures/git/type_topology/source/Lifting/PowersOfOmegaAreFreeAlgebras.lagda
+.x/fixtures/git/type_topology/source/Lifting/ProductsOfFreeAlgebrasAreFree.lagda
+.x/fixtures/git/type_topology/source/Lifting/TwoAlgebrasOnOmega.lagda
