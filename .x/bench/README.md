@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking ideal sums and polynomial properties](history/2026_12_16_cubical_ideal_sums/README.md) adds 3 Cubical roots, bringing the verified count to 912 of 1,257.
+
 [Checking row transformations and finite matrices](history/2026_12_16_cubical_row_transformations/README.md) adds 3 Cubical roots, bringing the verified count to 909 of 1,257.
 
 [Checking ideal closure with reflected ring proofs](history/2026_12_16_cubical_ideal_closure/README.md) adds 3 Cubical roots, bringing the verified count to 906 of 1,257.

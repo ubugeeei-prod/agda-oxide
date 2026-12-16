@@ -1,0 +1,3 @@
+Cubical/Algebra/CommRing/Ideal/Sum.agda
+Cubical/Algebra/CommRing/Polynomials/Typevariate/OnCoproduct.agda
+Cubical/Algebra/CommRing/Polynomials/Typevariate/Properties.agda

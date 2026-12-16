@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Polynomials/Typevariate/Properties.agda	34	71.83	53.31	1898479616	455077895706
+cached	Cubical/Algebra/CommRing/Polynomials/Typevariate/Properties.agda	34	75.62	52.88	1847984128	456844136699
+native	Cubical/Algebra/CommRing/Polynomials/Typevariate/Properties.agda	34	43.95	42.45	1854636032	455994172239
+projection	Cubical/Algebra/CommRing/Polynomials/Typevariate/Properties.agda	34	88.71	55.51	1937539072	462441607929
+reference	Cubical/Algebra/CommRing/Polynomials/Typevariate/OnCoproduct.agda	13	33.19	32.33	1887174656	441341209953
+cached	Cubical/Algebra/CommRing/Polynomials/Typevariate/OnCoproduct.agda	13	30.64	30.25	1861877760	443146117724
+native	Cubical/Algebra/CommRing/Polynomials/Typevariate/OnCoproduct.agda	13	756.43	34.09	1862975488	443530003900
+projection	Cubical/Algebra/CommRing/Polynomials/Typevariate/OnCoproduct.agda	13	30.20	29.89	1976664064	448628882729
+reference	Cubical/Algebra/CommRing/Ideal/Sum.agda	264	76.21	50.65	1767211008	434862165832
+cached	Cubical/Algebra/CommRing/Ideal/Sum.agda	264	75.08	52.08	1803190272	436487500142
+native	Cubical/Algebra/CommRing/Ideal/Sum.agda	264	52.77	45.18	1805991936	436373281090
+projection	Cubical/Algebra/CommRing/Ideal/Sum.agda	264	78.41	52.92	1810448384	442818533148
