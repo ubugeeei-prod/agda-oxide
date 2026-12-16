@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reversed path actions](history/2026_12_16_reversed_path_actions/README.md) checks a dependent transport law with postponed equations.
+
 [Markdown tildes](history/2026_12_16_markdown_tildes/README.md) checks 1Lab diagrams against Agda and Mikan.
 
 [Global carrier keys](history/2026_12_16_global_carrier_keys/README.md) checks rigid instance lookup and the cost of relation trials.
