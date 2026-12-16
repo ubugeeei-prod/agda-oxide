@@ -605,3 +605,32 @@ module CarrierLookup where
   no-arrow : Selected arrow sort → Empty
   no-arrow selection with Selected.key selection
   ... | ()
+
+-- A trial prepends constraints to a saved queue. A successful retry
+-- must solve that prefix at the very same assignment. The untouched
+-- suffix still requires evidence at that assignment.
+module TrialReplay (Store Goal : Set) (Holds : Store → Goal → Set) where
+  infixr 5 _++_
+  _++_ : List Goal → List Goal → List Goal
+  [] ++ ys = ys
+  (x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+  data Solved (s : Store) : List Goal → Set where
+    done : Solved s []
+    step : ∀ {g gs} → Holds s g → Solved s gs → Solved s (g ∷ gs)
+
+  restore : ∀ {s t new saved} → s ≡ t → Solved t new → Solved s saved →
+            Solved s (new ++ saved)
+  restore refl done prior = prior
+  restore refl (step proof rest) prior = step proof (restore refl rest prior)
+
+  saved-required : ∀ {s saved} (new : List Goal) →
+                   Solved s (new ++ saved) → Solved s saved
+  saved-required [] evidence = evidence
+  saved-required (_ ∷ new) (step _ evidence) = saved-required new evidence
+
+  prefix-required : ∀ {s} (new saved : List Goal) →
+                    Solved s (new ++ saved) → Solved s new
+  prefix-required [] saved evidence = done
+  prefix-required (_ ∷ new) saved (step proof rest) =
+    step proof (prefix-required new saved rest)
