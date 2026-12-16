@@ -24,7 +24,8 @@ opaque
       accepts ~bare:true ~options (source "ex" "x");
       (* An implicit partial element inferred from an absurd lambda
          still leaves a goal in an opaque signature. *)
-      rejects ~bare:true ~options (source ~partial:"λ ()" "ex" "x")
+      rejects ~bare:true ~options
+        (source ~partial:"λ ()" "ex" "x")
         "Missing type signature for opaque definition law.";
       rejects ~bare:true ~options (source "ey" "x") "!=";
       rejects ~bare:true ~options (source "ex" "y") "y != x");

@@ -144,13 +144,16 @@ let mentions (e : Session.state) name =
   let source = Lex.source e.tokens in
   let bytes = Source.bytes source in
   let length = String.length name and limit = String.length bytes in
-  Term.charge e.core limit;
+  (* Charge the eight-byte scan and each bounded slice comparison. *)
+  Term.charge e.core ((limit + 7) lsr 3);
   let rec search start =
     let i = Scan.swar bytes name.[0] ~start ~length:(limit - start) in
     i < limit
-    && (Source.equal_slice source ~start:i (Source.of_string name)
-          ~other_start:0 ~length
-       || search (i + 1))
+    &&
+    (Term.tick e.core;
+     Source.equal_slice source ~start:i (Source.of_string name) ~other_start:0
+       ~length
+     || search (i + 1))
   in
   search 0
 
