@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pruned compositions](history/2026_12_16_pruned_composition/README.md) checks scope recovery for composed maps.
+
 [Lifting and interchange](history/2026_12_16_lifting_and_interchange/README.md) checks five additional modules in four modes.
 
 [Reversed interval families](history/2026_12_16_reversed_interval_families/README.md) checks constant families and interval orientation.
