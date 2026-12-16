@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sealed path eta](history/2026_12_16_sealed_path_eta/README.md) checks path boundaries and opacity.
+
 [Unmarked solution heads](history/2026_12_16_unmarked_solution_heads/README.md) checks inline handling for eta-expanded constructors.
 
 [Pruned compositions](history/2026_12_16_pruned_composition/README.md) checks scope recovery for composed maps.
