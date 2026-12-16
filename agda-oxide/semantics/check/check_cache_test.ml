@@ -22,20 +22,19 @@ record R : Set₁ where
 |}
          ^ mark ^ String.concat "" padding)
       in
-      let relay =
+      let relay mode =
         Source.of_string
           (options
-         ^ {|module Relay where
-open import Owner public using (R; mk)
-{-# INLINE mk #-}
-|}
+         ^ "module Relay where\nopen import Owner public using (R; mk)\n" ^ mode
           )
       in
       let exercise from_cache =
-        let owner = ref (provider "") in
+        let marked = "{-# INLINE mk #-}\n" in
+        let unmarked = "{-# NOINLINE mk #-}\n" in
+        let owner = ref (provider "") and bridge = ref (relay marked) in
         let load = function
           | "Owner" -> Check.Loaded ("Owner.agda", !owner, Check.No_library)
-          | "Relay" -> Check.Loaded ("Relay.agda", relay, Check.No_library)
+          | "Relay" -> Check.Loaded ("Relay.agda", !bridge, Check.No_library)
           | _ -> Check.Missing
         in
         let validations = ref 0 and rewinds = ref 0 in
@@ -66,7 +65,6 @@ open import Owner public using (R; mk)
                 error.message;
               false
         in
-        let marked = "{-# INLINE mk #-}\n" in
         require (check "") "exported a local INLINE";
         require (check "") "an imported override changed the caller";
         require (not (check marked)) "lost the caller's own INLINE";
@@ -75,7 +73,11 @@ open import Owner public using (R; mk)
         owner := provider marked;
         require (not (check "")) "missed a transitive constructor mark";
         require (!rewinds > 0) "stale owner was reused";
-        require (check "{-# NOINLINE mk #-}\n") "lost a local NOINLINE";
+        bridge := relay unmarked;
+        require
+          (not (check ""))
+          "an imported NOINLINE hid a required split warning";
+        require (check unmarked) "lost a local NOINLINE";
         require (not (check "")) "a local NOINLINE changed the cached owner"
       in
       exercise (Check.from_syntax_cached (Check.import_cache ()));
