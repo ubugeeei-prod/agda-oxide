@@ -566,3 +566,43 @@ let collect (e : Session.state) ctx ~relevant head =
         candidates
   | Head_var _ -> ());
   if !waiting then None else Some (List.rev !found)
+
+let projected e spine =
+  List.exists
+    (fun elim ->
+      Term.tick e.Session.core;
+      match elim with Term.EProj _ -> true | Term.EApp _ -> false)
+    spine
+
+(* Candidate collection examines fields of eta pairs as well as bare
+   locals. A pair's second domain can use an instance projection that is
+   still pending under an enclosing application. Open the family with a
+   fresh rigid only to recognize that earlier receiver. *)
+let resolve_earlier ~resolve (e : Session.state) goal =
+  let meta = Metas.instance_meta goal in
+  let direct solved value =
+    Term.tick e.core;
+    match value with
+    | Term.VFlex (prior, elims) when prior < meta && projected e elims ->
+        resolve prior || solved
+    | _ -> solved
+  in
+  let earlier solved domain =
+    let domain = Eval.force e.core domain in
+    match domain with
+    | Term.VDef (sigma, [ Term.EApp family; Term.EApp first; _; _ ])
+      when Session.builtin e "SIGMA" = Some sigma -> (
+        let solved =
+          direct solved (Eval.force e.core (Eval.force_operand e.core first))
+        in
+        match Eval.force e.core (Eval.force_operand e.core family) with
+        | Term.VLam (_, closure) ->
+            let second =
+              Eval.instantiate e.core closure
+                (Term.VRigid (goal.instance_ctx.level, []))
+            in
+            direct solved (Eval.force e.core second)
+        | _ -> solved)
+    | _ -> direct solved domain
+  in
+  List.fold_left earlier false (List.rev goal.instance_ctx.types)

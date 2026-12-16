@@ -437,46 +437,6 @@ let try_instance e blocker accepts =
 let try_blocker e blocker = try_instance e blocker (fun _ -> true)
 let resolve_blocker e blocker = try_blocker e blocker = `Resolved
 
-let projected e spine =
-  List.exists
-    (fun elim ->
-      Term.tick e.Session.core;
-      match elim with Term.EProj _ -> true | Term.EApp _ -> false)
-    spine
-
-(* Candidate collection examines fields of eta pairs as well as bare
-   locals. A pair's second domain can use an instance projection that is
-   still pending under an enclosing application. Open the family with a
-   fresh rigid only to recognize that earlier receiver. *)
-let resolve_earlier ~resolve (e : Session.state) goal =
-  let meta = Metas.instance_meta goal in
-  let direct solved value =
-    Term.tick e.core;
-    match value with
-    | Term.VFlex (prior, elims) when prior < meta && projected e elims ->
-        resolve prior || solved
-    | _ -> solved
-  in
-  let earlier solved domain =
-    let domain = Eval.force e.core domain in
-    match domain with
-    | Term.VDef (sigma, [ Term.EApp family; Term.EApp first; _; _ ])
-      when Session.builtin e "SIGMA" = Some sigma -> (
-        let solved =
-          direct solved (Eval.force e.core (Eval.force_operand e.core first))
-        in
-        match Eval.force e.core (Eval.force_operand e.core family) with
-        | Term.VLam (_, closure) ->
-            let second =
-              Eval.instantiate e.core closure
-                (Term.VRigid (goal.instance_ctx.level, []))
-            in
-            direct solved (Eval.force e.core second)
-        | _ -> solved)
-    | _ -> direct solved domain
-  in
-  List.fold_left earlier false (List.rev goal.instance_ctx.types)
-
 (* In nested dependent pairs, a local variable's type can itself be
    projected from earlier evidence. Candidate collection must inspect
    such variables for instance fields. Visit the original context once,
@@ -518,7 +478,7 @@ let level_projection (e : Session.state) meta =
       Some goal )
     when meta >= mark && goal.instance_relevant
          && (not goal.instance_deferred)
-         && awaits_generalization e goal
+         && (awaits_generalization e goal || Term.postponed e.core <> [])
          && written_levels e levels instances ->
       (* Keep these levels rigid through postponed equations. Keep the
          obligation too, so the ordinary search must agree once all
@@ -534,7 +494,38 @@ let level_projection (e : Session.state) meta =
             && Term.meta_solved e.core id
         | _ -> false
       in
-      resolve meta || (resolve_earlier ~resolve e goal && resolve meta)
+      resolve meta
+      || (resolve_earlier ~resolve e goal && resolve meta)
+      (* The projected index may itself depend on a later notation,
+         as in [Σ (Π A B) (λ f → C (f x))]. With the written levels
+         frozen, visit only waiting goals that use these levels and
+         share an enclosing scope. Retry the original equations once.
+         Leave all witnesses pending for the final comparison. *)
+      || Term.postponed e.core <> []
+         &&
+         let retry progress candidate =
+           Term.tick e.core;
+           let id = Metas.instance_meta candidate in
+           id <> meta && id >= mark && candidate.instance_relevant
+           && (not candidate.instance_deferred)
+           && (not (Term.meta_solved e.core id))
+           && candidate.instance_ctx.level <= goal.instance_ctx.level
+           && (let distance =
+                 goal.instance_ctx.level - candidate.instance_ctx.level
+               in
+               Term.charge e.core distance;
+               Context.drop distance goal.instance_ctx.types
+               == candidate.instance_ctx.types
+               && Context.drop distance goal.instance_ctx.env
+                  == candidate.instance_ctx.env)
+           && awaits_generalization e candidate
+           && run_obligation attempt_now e ~final:false candidate
+           || progress
+         in
+         List.fold_left retry false (List.rev e.instance_obligations)
+         &&
+         (Metas.retry_equations e;
+          resolve meta)
   | _ -> false
 
 let resolve_projection (e : Session.state) meta spine =

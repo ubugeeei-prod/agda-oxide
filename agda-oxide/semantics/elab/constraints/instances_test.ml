@@ -2,6 +2,45 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should expose a nested function carrier before applying its argument"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source value result =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level; Setω; _⊔_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record Underlying {ℓ} (T : Set ℓ) : Setω where
+  field
+    level : Level
+    carrier : T → Set level
+open Underlying ⦃ ... ⦄ using (level; carrier)
+private variable
+  a b c : Level
+  A : Set a
+  B : A → Set b
+instance
+  atType : Underlying (Set a)
+  atType {a} .level = a
+  atType .carrier x = x
+record Quant {a b r} (T : Set a) ⦃ u : Underlying T ⦄ (U : Set b) (R : Set r) : Setω where
+  field
+    pi : (X : T) (F : carrier X → U) → R
+open Quant ⦃ ... ⦄ using (pi)
+instance
+  quant : {T : Set a} ⦃ u : Underlying T ⦄ → Quant T (Set b) (Set (Underlying.level u ⊔ b))
+  quant .Quant.pi X F = (x : carrier X) → F x
+  other : ⦃ u : Underlying A ⦄ → Underlying (Σ A B)
+  other ⦃ u ⦄ .level = Underlying.level u
+  other .carrier (x , y) = carrier x
+law : {X : Set a} {Y : X → Set b} {Z : (x : X) → Y x → Set c} →
+      pi (pi X Y) (λ f → pi X (λ x → Z x %s)) → X → X
+law h x = %s
+|}
+          value result
+      in
+      accepts ~bare:true ~options (source "(f x)" "x");
+      rejects ~bare:true ~options (source "x" "x") "!=<";
+      rejects ~bare:true ~options (source "(f x)" "_") "unsolved metavariable");
   it "should compare a solved instance premise with the searched witness"
     (fun () ->
       let source choices index =

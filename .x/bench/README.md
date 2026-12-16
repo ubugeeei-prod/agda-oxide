@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Expose nested function carriers at written levels](history/2026_12_16_nested_quantifier_indices/README.md) compares 375 definitions with 0.071% fewer instructions and 16 KiB lower peak RSS.
+
 [Equality equivalences](history/2026_12_16_equality_equivalence/README.md) adds five modules and 1,928 definitions per mode.
 
 [Eta-expanded field arguments](history/2026_12_16_expanded_field_arguments/README.md) checks 751 definitions in Equivalence with 0.049% more instructions on unchanged Groupoid.
