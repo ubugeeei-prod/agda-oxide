@@ -429,6 +429,40 @@ test = %s
       rejects
         (source "witness c" ^ "    g : F _\n    g = make {0} 1\n")
         "Missing type signature for opaque definition g.");
+  it "should share a local record parameter's sort with a sealed signature"
+    (fun () ->
+      let source ?(result = "A") ?(binders = "f") ?(proof = "refl") block =
+        {|open import Agda.Builtin.Equality using (_≡_; refl)
+record Maps (A B : Set) : Set where
+  field
+    to : A → B
+    from : B → A
+record Iso (A B : Set) : Set where
+  field
+    maps : Maps A B
+    law : ∀ x → Maps.to maps (Maps.from maps x) ≡ x
+test : {A B : Set} → Iso A |}
+        ^ result
+        ^ {|
+test = record { maps = equiv ; law = check }
+  where
+  equiv = record { to = λ a → a ; from = λ b → b }
+  |}
+        ^ block ^ "\n    check : ∀ " ^ binders
+        ^ " → Maps.to equiv (Maps.from equiv f) ≡ f\n    check f = " ^ proof
+        ^ "\n"
+      in
+      accepts ~bare:true (source "opaque");
+      accepts ~bare:true (source "abstract");
+      rejects ~bare:true (source ~result:"B" "opaque") "!=<";
+      rejects ~bare:true (source ~proof:"_" "opaque") "unsolved metavariable";
+      rejects ~bare:true (source ~binders:"{X : Set} (f : X)" "opaque") "!=<";
+      rejects ~bare:true
+        (source ~binders:"{X} (f : X)" "opaque")
+        "Missing type signature for opaque definition check.";
+      rejects ~bare:true
+        (source ~binders:"{z} f" "opaque")
+        "Missing type signature for opaque definition check.");
   it "should read a generalized carrier's sort in a refined opaque clause"
     (fun () ->
       let source universe signature clause =

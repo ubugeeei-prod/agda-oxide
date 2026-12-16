@@ -574,6 +574,8 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     e mark;
   if check_size_postulate && sort = Term.VSize_universe then
     Session.fail e name "cannot postulate a size in a parameterized module";
+  if sealing <> Session.Transparent && not (e.shadowing || postulate) then
+    Metas.inherit_local_levels e mark;
   let limit = Term.meta_count e.core in
   let anonymous = (Lex.token e.tokens name).#kind = Lex.Underscore in
   let spelling = if anonymous then "_" else Session.text e name in

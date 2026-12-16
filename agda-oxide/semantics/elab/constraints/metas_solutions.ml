@@ -366,6 +366,56 @@ let solution_has_meta e level solution =
       solution
   else Session.term_has_meta e (Eval.quote e.core level solution)
 
+(* A local sealed signature may reuse an inferred carrier from an
+   enclosing declaration. If that carrier is still open, its ordinary
+   type check cannot yet read back the sort. The enclosing obligation
+   already records the universe. Share it only for equal types in the
+   same environment, keeping both obligations for the eventual solution. *)
+let inherit_local_levels (e : Session.state) mark =
+  let st = e.core in
+  let rec find ctx solution level budget = function
+    | [] -> ()
+    | _ when budget = 0 -> ()
+    | other :: rest ->
+        Term.tick st;
+        let outer = other.Session.obligation_ctx in
+        let distance = ctx.Context.level - outer.level in
+        let found =
+          match (other.obligation_meta, other.obligation_type) with
+          | Term.VFlex (id, _), Term.VSort (Term.VUniverse known)
+            when id < mark && distance >= 0 && distance <= 16
+                 && Context.drop distance ctx.env == outer.env
+                 && Context.drop distance ctx.types == outer.types
+                 && Unify.convertible st ctx.level solution
+                      other.obligation_meta ->
+              Unify.try_equate st ctx.level level known
+          | _ -> false
+        in
+        if not found then find ctx solution level (budget - 1) rest
+  in
+  let rec inspect budget = function
+    | [] -> ()
+    | _ when budget = 0 -> ()
+    | o :: rest ->
+        Term.tick st;
+        (match (o.Session.obligation_meta, o.obligation_type) with
+        | Term.VFlex (id, _), Term.VSort (Term.VUniverse level)
+          when id >= mark && Term.meta_solved st id -> (
+            match Eval.force st level with
+            | Term.VFlex (fresh, _) when fresh >= mark ->
+                find o.obligation_ctx o.obligation_meta level 64 e.obligations
+            | _ -> ())
+        | _ -> ());
+        inspect (budget - 1) rest
+  in
+  if
+    e.defer_local_types
+    && (not (Options.cumulativity e.options))
+    && st.operand_capture = None
+    && (not (Eval.rewriting_active st))
+    && Metas_checks.has_open_meta e mark (Term.meta_count st)
+  then inspect 64 e.obligations
+
 let settle e =
   let progress = ref true in
   while !progress do
