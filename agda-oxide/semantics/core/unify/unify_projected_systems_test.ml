@@ -517,7 +517,14 @@ let register it =
           }
         in
         let kit =
-          { Term.equiv_fun = -1; Term.fst = -1; Term.snd = -1; Term.proof = -1 }
+          {
+            Term.equiv_fun = -1;
+            Term.fst = -1;
+            Term.snd = -1;
+            Term.proof = -1;
+            centre = -1;
+            uniform_paths = Some (-1);
+          }
         in
         let glue =
           Term.add_global st ~name:"Glue" ~type_:set ~type_value:set_value

@@ -163,6 +163,11 @@ and transport_uniform_glue (engine : Operands.engine) st
   let require b = if not b then raise Unsupported in
   try
     require (size < 4096);
+    let paths =
+      match kit.Term.uniform_paths with
+      | Some p -> p
+      | None -> raise Unsupported
+    in
     Term.charge st size;
     let zero = Term.VDef (names.Term.endpoints.zero, []) in
     let one = Term.VDef (names.endpoints.one, []) in
@@ -291,15 +296,13 @@ and transport_uniform_glue (engine : Operands.engine) st
     in
     let centre =
       engine.project st
-        (engine.project st (contract final_equiv moved) 0 kit.fst)
+        (engine.project st (contract final_equiv moved) 0 kit.centre)
         0 kit.fst
     in
     (* On the common face, the transported side is the original element.
        Contract towards its fibre with reflexive image path. *)
     let fixed_image = restrict image in
-    let contraction =
-      engine.project st (contract fixed fixed_image) 1 kit.snd
-    in
+    let contraction = engine.project st (contract fixed fixed_image) 1 paths in
     let path =
       engine.apply st contraction
         (Term.VCon
@@ -432,6 +435,6 @@ and glue_centre (engine : Operands.engine) st kit transported final =
     engine.project st (engine.project st final 1 kit.Term.snd) 0 kit.proof
   in
   let centre =
-    engine.project st (engine.apply st proof transported) 0 kit.fst
+    engine.project st (engine.apply st proof transported) 0 kit.centre
   in
   engine.project st centre 0 kit.fst

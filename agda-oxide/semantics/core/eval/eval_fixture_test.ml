@@ -180,5 +180,14 @@ let glue_fixture st =
   let snd = add st "snd" set Term.Axiom in
   complete st sigma [| ctor |] [| fst; snd |];
   let equiv_fun = add st "forward" set (function_ ()) in
-  let kit = { Term.equiv_fun; fst; snd; proof = fst } in
+  let kit =
+    {
+      Term.equiv_fun;
+      fst;
+      snd;
+      proof = fst;
+      centre = fst;
+      uniform_paths = Some snd;
+    }
+  in
   (a, ctor, kit)

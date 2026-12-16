@@ -8,6 +8,20 @@ let install, function_, transport_fixture, glue_fixture =
   Eval_fixture_test.(install, function_, transport_fixture, glue_fixture)
 
 let register it =
+  it "should retain the checked center projection of a neutral contraction"
+    (fun () ->
+      let st = Term.create () in
+      let _, _, kit = glue_fixture st in
+      let centre = add st "center" set Term.Axiom in
+      let kit = { kit with Term.centre } in
+      let w = Term.VRigid (0, []) and y = Term.VRigid (1, []) in
+      let evidence =
+        Eval.project st (Eval.project st w 1 kit.snd) 0 kit.proof
+      in
+      let point = Eval.project st (Eval.apply st evidence y) 0 centre in
+      assert_eq
+        ~expected:(Eval.project st point 0 kit.fst)
+        (Eval.glue_centre st kit y w));
   it "should restrict Glue branch inputs to earlier levels and live captures"
     (fun () ->
       let st = Term.create () in

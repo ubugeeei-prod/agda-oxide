@@ -628,7 +628,7 @@ and compare_glue_transport (engine : Spines.engine) st (mode @ local) level
             Eval.project st (Eval.project st final 1 kit.snd) 0 kit.proof
           in
           let centre =
-            Eval.project st (Eval.apply st contract result) 0 kit.fst
+            Eval.project st (Eval.apply st contract result) 0 kit.centre
           in
           compare (partial side) (Eval.project st centre 0 kit.fst);
           compare (wall outer)

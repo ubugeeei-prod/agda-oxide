@@ -194,7 +194,8 @@ let primitives e (ctx : Session.ctx) token inner =
               | Term.Primitive
                   (Term.Kan
                     ( ( Term.Glue_universe _ | Term.Unglue_universe _
-                      | Term.Face_forall | Term.Glue _ ),
+                      | Term.Face_forall | Term.Glue_type _ | Term.Glue _
+                      | Term.Unglue _ ),
                       _ )) ->
                   Session.happened e (Interface.Bound (name, id))
               | Term.Primitive Term.Unevaluated when name = "primComp" ->

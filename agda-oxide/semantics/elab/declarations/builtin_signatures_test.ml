@@ -9,7 +9,7 @@ let register it =
       let imports =
         {|
 open import Agda.Primitive using (Level; _⊔_)
-open import Agda.Primitive.Cubical using (I; Partial)
+open import Agda.Primitive.Cubical using (I; Partial; PartialP)
 open import Agda.Builtin.Cubical.Sub using (Sub)
 open import Agda.Builtin.Cubical.Path using (_≡_)
 open import Agda.Builtin.Sigma using (Σ; fst; snd)
@@ -46,6 +46,15 @@ extend = raw
       let path = "fst w x ≡ y" in
       accept (relation ^ proof "fst" path);
       accept (relation ^ proof "forward" path);
+      reject
+        (relation ^ proof "fst" path
+       ^ {|
+primitive
+  primGlue : ∀ {a b} (A : Set a) {i : I} (T : Partial i (Set b))
+    (e : PartialP i (λ o → E (T o) A)) → Set b
+|}
+        )
+        "primGlue needs a checked equivalence with contractible fibers";
       reject (relation ^ proof "snd" path) "EQUIVFUN does not have the type";
       reject
         {|
@@ -79,6 +88,112 @@ module M {a b : Level} where
       reject
         (relation ^ "import Agda.Builtin.Cubical.Equiv\n")
         "duplicate binding for builtin EQUIV");
+  it "should check all three Glue telescopes and use the selected forward map"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source binder rel level output input =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i1; Partial; PartialP)
+open import Agda.Builtin.Cubical.Equiv using (_≃_)
+primitive
+  primGlue : ∀ {a b} %s {i : I} (T : Partial i (Set b))
+    (e : PartialP i (λ o → %s)) → %s
+  prim^glue : ∀ {a b} {A : Set a} {i : I} {T : Partial i (Set b)}
+    {e : PartialP i (λ o → T o ≃ A)} → PartialP i T → A → %s
+  prim^unglue : ∀ {a b} {A : Set a} {i : I} {T : Partial i (Set b)}
+    {e : PartialP i (λ o → T o ≃ A)} → %s → A
+|}
+          binder rel level output input
+      in
+      let explicit = source "(A : Set a)" and rel = "T o ≃ A" in
+      let set = "Set b" and result = "primGlue A T e" in
+      let good = explicit rel set result result in
+      accepts ~options ~bare:true
+        (good
+       ^ {|
+open import Agda.Builtin.Sigma using (fst)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+total : ∀ {a b} {A : Set a} {B : Set b} (e : B ≃ A) (z : B) → A
+total {A = A} {B} e z = prim^unglue {A = A} {i = i1} {T = λ _ → B} {e = λ _ → e} z
+total-β : ∀ {a b} {A : Set a} {B : Set b} (e : B ≃ A) (z : B) → total e z ≡ fst e z
+total-β e z _ = fst e z
+|}
+        );
+      let reject body = rejects ~options ~bare:true body in
+      reject
+        (good
+       ^ {|
+bad : ∀ {a b} {A : Set a} {B : Set b} (e : B ≃ A) (x : B) (y : A) → B
+bad {A = A} {B} e x y = prim^glue {A = A} {i = i1} {T = λ _ → B} {e = λ _ → e} (λ _ → x) y
+|}
+        )
+        "on the glue face";
+      let embedded = "import Agda.Builtin.Cubical.Glue\n" in
+      reject (embedded ^ good) "duplicate binding for primitive primGlue";
+      reject (good ^ embedded) "duplicate binding for builtin primGlue";
+      List.iter
+        (fun body -> reject body "does not have the type of the primitive")
+        [
+          source "{A : Set a}" rel set result result;
+          explicit "A ≃ T o" set result result;
+          explicit rel "Set a" result result;
+          explicit rel set "A" result;
+          explicit rel set result "A";
+        ]);
+  it "should verify the selected center and the extension at the empty face"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source extension =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (_⊔_)
+open import Agda.Primitive.Cubical using (I; i0; i1; itIsOne; Partial; PartialP; primHComp)
+open import Agda.Builtin.Cubical.Sub using (Sub; inS)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+record Con {a} (A : Set a) : Set a where
+  field
+    c : A
+    p : (x : A) → c ≡ x
+F : ∀ {a b} {A : Set a} {B : Set b} → (A → B) → B → Set (a ⊔ b)
+F {A = A} f y = Σ A (λ x → f x ≡ y)
+record Proof {a b} {A : Set a} {B : Set b} (f : A → B) : Set (a ⊔ b) where
+  field
+    contract : (y : B) → Con (F f y)
+E : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+E A B = Σ (A → B) Proof
+{-# BUILTIN EQUIV E #-}
+{-# BUILTIN EQUIVFUN fst #-}
+%s
+{-# BUILTIN EQUIVPROOF extend #-}
+primitive
+  primGlue : ∀ {a b} (A : Set a) {i : I} (T : Partial i (Set b))
+    (e : PartialP i (λ o → E (T o) A)) → Set b
+|}
+          extension
+      in
+      accepts ~options ~bare:true
+        (source
+           {|
+extend : ∀ {a b} (A : Set a) (B : Set b) (w : E A B)
+  (y : B) (i : I) (p : Partial i (F (fst w) y)) → Sub (F (fst w) y) i p
+extend A B w y i u = inS (primHComp
+  (λ j → λ { (i = i1) → Con.p k (u itIsOne) j ; (i = i0) → Con.c k }) (Con.c k))
+  where
+    k = Proof.contract (snd w) y
+|});
+      rejects ~options ~bare:true
+        (source
+           {|
+postulate
+  raw : ∀ {a b} (A : Set a) (B : Set b) (w : E A B)
+    (y : B) (i : I) (p : Partial i (F (fst w) y)) → Sub (F (fst w) y) i p
+extend : ∀ {a b} (A : Set a) (B : Set b) (w : E A B)
+  (y : B) (i : I) (p : Partial i (F (fst w) y)) → Sub (F (fst w) y) i p
+extend = raw
+|})
+        "primGlue needs a checked equivalence with contractible fibers");
   it "should check declared universe primitives against the imported operations"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

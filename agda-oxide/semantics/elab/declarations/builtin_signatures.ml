@@ -508,3 +508,46 @@ let equivalence_projection (e : Session.state) id expected =
           | _ -> false)
       | _ -> false)
   | _ -> false
+
+(* All three operations quantify the same levels, base, face, partial
+   family and partial equivalence. Only formation takes explicit carriers.
+   The map at each point goes from the partial family to the base. *)
+let glue_type e token role =
+  let app = cubical_application e token in
+  let level = Term.Def Term.level_type in
+  let set l = Term.Sort (Term.Universe l) in
+  let explicit name ty body = Term.Pi (Term.explicit name, ty, body) in
+  let hidden name ty body =
+    Term.Pi
+      ({ (Term.explicit name) with Term.visibility = Term.Implicit }, ty, body)
+  in
+  let binder = if role = `Formation then explicit else hidden in
+  let a d = Term.Var (d - 1) and b d = Term.Var (d - 2) in
+  let base d = Term.Var (d - 3) and face d = Term.Var (d - 4) in
+  let family d = Term.Var (d - 5) and equiv d = Term.Var (d - 6) in
+  let side =
+    app "PARTIAL" [ Term.App (Term.Def Term.level_suc, b 4); face 4; set (b 4) ]
+  in
+  let image =
+    let proof = { (Term.explicit "o") with Term.irrelevant = true } in
+    let at = Term.App (family 6, Term.App (Term.Def Term.erased, Term.Var 0)) in
+    let join = Term.App (Term.App (Term.Def Term.level_max, b 5), a 5) in
+    let rel = app "EQUIV" [ b 6; a 6; at; base 6 ] in
+    app "PARTIALP" [ join; face 5; Term.Lam (proof, rel) ]
+  in
+  let glue d = app "primGlue" [ a d; b d; base d; face d; family d; equiv d ] in
+  let result =
+    match role with
+    | `Formation -> set (b 6)
+    | `Introduction ->
+        explicit "t"
+          (app "PARTIALP" [ b 6; face 6; family 6 ])
+          (explicit "a" (base 7) (glue 8))
+    | `Elimination -> explicit "x" (glue 6) (base 7)
+  in
+  hidden "a" level
+    (hidden "b" level
+       (binder "A"
+          (set (a 2))
+          (hidden "φ" (app "INTERVAL" [])
+             (binder "T" side (binder "e" image result)))))

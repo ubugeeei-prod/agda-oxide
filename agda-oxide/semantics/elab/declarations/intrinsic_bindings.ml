@@ -1,3 +1,125 @@
+(* The evaluator uses the equivalence's first projection and the centre
+   and contraction of each fiber. Check those fields at fresh arguments,
+   without relying on source names or assuming that contractibility is Σ. *)
+let checked_glue_names (e : Session.state) token =
+  let core = e.core in
+  let id = Builtin_signatures.cubical_id e token in
+  let app = Builtin_signatures.cubical_application e token in
+  let malformed () =
+    Session.unsupported e token
+      "primGlue needs a checked equivalence with contractible fibers"
+  in
+  let require condition = if not condition then malformed () in
+  let fresh i = Term.VRigid (i, []) in
+  let rigid count = List.init count fresh in
+  let call fn args =
+    List.fold_left (Eval.apply core) (Eval.eval core [] (Term.Def fn)) args
+  in
+  let apply_projection ty arg =
+    Term.tick core;
+    match Eval.force core ty with
+    | Term.VPi (_, _, body) -> Eval.instantiate core body arg
+    | _ -> malformed ()
+  in
+  let fields count type_ self =
+    match Eval.force core type_ with
+    | Term.VDef (record, spine) -> (
+        match Session.datatype_of e record with
+        | Some info
+          when info.record && info.defined && info.indices = 0
+               && (not (Session.Ids.mem e.session.coinductive record))
+               && Array.length info.projections = count
+               && List.length spine = info.parameters
+               && List.for_all
+                    (function Term.EApp _ -> true | _ -> false)
+                    spine ->
+            let params = Session.arguments_of_spine e spine in
+            let field n =
+              let projection = info.projections.(n) in
+              require
+                (not
+                   (Term.irrelevant_field info n
+                   || Session.Ids.mem e.session.erased projection));
+              let signature = (Term.global core projection).Term.type_value in
+              ( projection,
+                apply_projection
+                  (List.fold_left apply_projection signature params)
+                  self )
+            in
+            (record, field)
+        | _ -> malformed ())
+    | _ -> malformed ()
+  in
+  let explicit ty =
+    match Eval.force core ty with
+    | Term.VPi (binder, domain, closure)
+      when binder.visibility = Term.Explicit
+           && (not binder.erased) && not binder.irrelevant ->
+        (domain, closure)
+    | _ -> malformed ()
+  in
+  let equal depth actual expected =
+    require (Unify.convertible core depth actual expected)
+  in
+  let extend = id "EQUIVPROOF" in
+  let w = fresh 4 and y = fresh 5 in
+  let sigma, pair = fields 2 (call (id "EQUIV") (rigid 4)) w in
+  require (sigma = id "SIGMA");
+  let fst, map = pair 0 and snd, witness = pair 1 in
+  let src, output = explicit map in
+  equal 5 src (fresh 2);
+  equal 6 (Eval.instantiate core output y) (fresh 3);
+  let equiv_fun = id "EQUIVFUN" in
+  equal 5 (call equiv_fun (rigid 5)) (Eval.project core w 0 fst);
+  let _, evidence = fields 1 witness (Eval.project core w 1 snd) in
+  let proof, proof_type = evidence 0 in
+  let dst, contractible = explicit proof_type in
+  equal 5 dst (fresh 3);
+  let result = Eval.instantiate core contractible y in
+  let _, contraction = fields 2 result (fresh 6) in
+  let centre, fiber = contraction 0 and _, paths_type = contraction 1 in
+  (* a b A B w y p, then x under the fiber lambda. *)
+  let eval depth term =
+    let env =
+      List.init depth (fun i -> { Term.operand_raw = fresh (depth - i - 1) })
+    in
+    Eval.eval core env term
+  in
+  let image = Term.App (Term.Proj (Term.Var 3, 0, fst), Term.Var 0) in
+  let path = app "PATH" [ Term.Var 6; Term.Var 4; image; Term.Var 2 ] in
+  let expected =
+    app "SIGMA"
+      [ Term.Var 6; Term.Var 5; Term.Var 4; Term.Lam (Term.explicit "x", path) ]
+  in
+  equal 7 fiber (eval 7 expected);
+  let domain, codomain = explicit paths_type in
+  equal 7 domain fiber;
+  let path =
+    call (id "PATH")
+      [
+        call Term.level_max [ fresh 0; fresh 1 ];
+        fiber;
+        Eval.project core (fresh 6) 0 centre;
+        fresh 7;
+      ]
+  in
+  equal 8 (Eval.instantiate core codomain (fresh 7)) path;
+  (* The endpoint transport rule uses this computation on a neutral
+     equivalence. A witness with the right type alone need not reduce. *)
+  let zero = call (id "IZERO") [] and partial = fresh 6 in
+  let level = call Term.level_max [ fresh 0; fresh 1 ] in
+  let extension = call extend (rigid 6 @ [ zero; partial ]) in
+  let value =
+    call (id "primSubOut") [ level; fiber; zero; partial; extension ]
+  in
+  let contract =
+    Eval.apply core (Eval.project core (Eval.project core w 1 snd) 0 proof) y
+  in
+  equal 7 value (Eval.project core contract 0 centre);
+  (* Only the endpoint equation was established. The uniform-face
+     optimization additionally depends on the extension's open walls. *)
+  { Term.equiv_fun; fst; snd; proof; centre; uniform_paths = None }
+
 let primitive e token name expected =
   let builtin_id name =
     match Session.builtin e name with
@@ -390,22 +512,19 @@ let primitive e token name expected =
       Term.Primitive (Term.Sub_out (builtin_id "SUBIN"))
   | "prim^glueU" | "prim^unglueU" | "primFaceForall" | "primGlue" | "prim^glue"
   | "prim^unglue" ->
-      let external_universe =
+      let owner =
         match name with
         | "primGlue" | "prim^glue" | "prim^unglue" ->
-            Builtin_signatures.require_embedded e token name
-              "Agda.Builtin.Cubical.Glue";
-            false
-        | _ when String.equal e.qualifier "Agda.Builtin.Cubical.HCompU" ->
-            Builtin_signatures.require_embedded e token name e.qualifier;
-            false
-        | _ ->
-            if Options.cubical e.options = `None then
-              Session.fail e token (name ^ " requires cubical mode");
-            if Interface.bound e.session.view name <> None then
-              Session.fail e token ("duplicate binding for primitive " ^ name);
-            true
+            "Agda.Builtin.Cubical.Glue"
+        | _ -> "Agda.Builtin.Cubical.HCompU"
       in
+      let embedded = String.equal e.qualifier owner in
+      if embedded then Builtin_signatures.require_embedded e token name owner
+      else (
+        if Options.cubical e.options = `None then
+          Session.fail e token (name ^ " requires cubical mode");
+        if Interface.bound e.session.view name <> None then
+          Session.fail e token ("duplicate binding for primitive " ^ name));
       let transport = Builtin_signatures.cubical_id e token "primTransp" in
       let names =
         match (Term.global e.core transport).Term.definition with
@@ -415,6 +534,8 @@ let primitive e token name expected =
       let operation =
         match name with
         | "prim^glueU" -> Term.Glue_universe transport
+        | "primGlue" when not embedded ->
+            Term.Glue_type (checked_glue_names e token)
         | "primGlue" -> (
             let sigma = Term.datatype_info e.core (builtin_id "SIGMA") in
             let proof =
@@ -436,15 +557,18 @@ let primitive e token name expected =
                     Term.fst;
                     Term.snd;
                     Term.proof;
+                    Term.centre = fst;
+                    Term.uniform_paths = Some snd;
                   }
             | _ ->
                 Session.fail e token "primGlue needs the standard SIGMA shape")
-        | "prim^glue" -> Term.Glue (builtin_id "EQUIVFUN")
+        | "prim^glue" ->
+            Term.Glue (Builtin_signatures.cubical_id e token "EQUIVFUN")
         | "prim^unglue" ->
             Term.Unglue
               {
-                equiv_fun = builtin_id "EQUIVFUN";
-                glue = builtin_id "prim^glue";
+                equiv_fun = Builtin_signatures.cubical_id e token "EQUIVFUN";
+                glue = Builtin_signatures.cubical_id e token "prim^glue";
               }
         | "prim^unglueU" ->
             Term.Unglue_universe
@@ -455,7 +579,7 @@ let primitive e token name expected =
         | _ -> Term.Face_forall
       in
       let primitive = Term.Kan (operation, names) in
-      if not external_universe then Term.Primitive primitive
+      if embedded then Term.Primitive primitive
       else
         let required =
           match operation with
@@ -468,7 +592,10 @@ let primitive e token name expected =
               Builtin_signatures.glue_universe_type e token ~introduction:true
           | Term.Unglue_universe _ ->
               Builtin_signatures.glue_universe_type e token ~introduction:false
-          | _ -> raise (Term.Internal "universe primitive")
+          | Term.Glue_type _ -> Builtin_signatures.glue_type e token `Formation
+          | Term.Glue _ -> Builtin_signatures.glue_type e token `Introduction
+          | Term.Unglue _ -> Builtin_signatures.glue_type e token `Elimination
+          | _ -> raise (Term.Internal "cubical primitive")
         in
         validate required primitive
   | "primPOr" | "primTransp" | "primHComp" | "primComp" ->

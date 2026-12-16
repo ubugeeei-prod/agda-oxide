@@ -40,7 +40,16 @@ let fixture ?endpoints:recipe ?(applied_record = true) () =
     add "forward"
       (Term.Function { tree = Some tree; builtin = None; constant = None })
   in
-  let kit = { Term.equiv_fun; fst; snd; proof = fst } in
+  let kit =
+    {
+      Term.equiv_fun;
+      fst;
+      snd;
+      proof = fst;
+      centre = fst;
+      uniform_paths = Some snd;
+    }
+  in
   let glue = prim "Glue" (Term.Kan (Term.Glue_type kit, names)) in
   let pair_info =
     {

@@ -365,7 +365,15 @@ module Values = struct
       }
 
   (* Checked projections used by transport through a glued type. *)
-  type glue_names = { equiv_fun : int; fst : int; snd : int; proof : int }
+  type glue_names = {
+    equiv_fun : int;
+    fst : int;
+    snd : int;
+    proof : int;
+    centre : int;
+    (* Present only for extensions with a known open-face computation. *)
+    uniform_paths : int option;
+  }
 
   (* The Kan operations of Cubical Agda. [transp] and [hcomp] reduce for the
    type formers that decisions 0607 and 0608 list. [primComp] reduces to the
