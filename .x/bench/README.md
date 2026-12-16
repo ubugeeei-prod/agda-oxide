@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Glue primitives](history/2026_12_16_glue_primitives/README.md) checks equivalence projections and empty-face computation.
+
 [Sealed path eta](history/2026_12_16_sealed_path_eta/README.md) checks path boundaries and opacity.
 
 [Unmarked solution heads](history/2026_12_16_unmarked_solution_heads/README.md) checks inline handling for eta-expanded constructors.
