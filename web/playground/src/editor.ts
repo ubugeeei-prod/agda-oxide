@@ -4,6 +4,21 @@ import "monaco-editor/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPos
 import "monaco-editor/editor/contrib/hover/browser/hoverContribution.js";
 import "monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js";
 import "monaco-editor/editor/contrib/suggest/browser/suggestController.js";
+// Standard editing commands: word and word-part movement and deletion
+// (Option+Arrow on macOS, Ctrl+Arrow elsewhere), line moves and copies,
+// multiple cursors, comments, selection expansion, bracket matching, caret
+// transposition, cursor undo, and find.
+import "monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching.js";
+import "monaco-editor/editor/contrib/caretOperations/browser/caretOperations.js";
+import "monaco-editor/editor/contrib/caretOperations/browser/transpose.js";
+import "monaco-editor/editor/contrib/comment/browser/comment.js";
+import "monaco-editor/editor/contrib/cursorUndo/browser/cursorUndo.js";
+import "monaco-editor/editor/contrib/find/browser/findController.js";
+import "monaco-editor/editor/contrib/linesOperations/browser/linesOperations.js";
+import "monaco-editor/editor/contrib/multicursor/browser/multicursor.js";
+import "monaco-editor/editor/contrib/smartSelect/browser/smartSelect.js";
+import "monaco-editor/editor/contrib/wordOperations/browser/wordOperations.js";
+import "monaco-editor/editor/contrib/wordPartOperations/browser/wordPartOperations.js";
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import { registerAgda } from "./agda_language";
 import type { Diagnostic, NavigationReply, NavigationRequest } from "./checker";

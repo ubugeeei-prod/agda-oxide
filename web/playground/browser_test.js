@@ -317,6 +317,26 @@ test("translates Agda input abbreviations while typing", async ({ page }) => {
   await expect(lines).not.toContainText("λ");
 });
 
+test("moves and deletes by words and lines with the standard shortcuts", async ({ page }) => {
+  await page.goto("playground/");
+  await expect(page.getByRole("status")).toHaveText("1 error");
+  const editor = page.getByRole("textbox", { name: "Agda source" });
+  await editor.press("ControlOrMeta+A");
+  await editor.press("Delete");
+  await page.keyboard.type("alpha beta gamma\nsecond line");
+  const lines = page.locator(".monaco-editor .view-lines");
+  const word = process.platform === "darwin" ? "Alt" : "Control";
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press(`${word}+ArrowRight`);
+  await page.keyboard.type("!");
+  await expect(lines).toContainText("alpha! beta gamma");
+  await page.keyboard.press(`${word}+ArrowRight`);
+  await page.keyboard.press(`${word}+Backspace`);
+  await expect(lines).toContainText("alpha!  gamma");
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect(lines).toContainText("second linealpha!  gamma");
+});
+
 test("resizes the inspector by dragging and with the keyboard, and remembers it", async ({
   page,
 }) => {
