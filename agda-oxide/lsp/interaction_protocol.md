@@ -44,6 +44,7 @@ The `initialize` result carries the extension under
 | --- | --- |
 | `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
+| `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
 | `abbreviations` | `ag2o/abbreviations` is served. |
 | `commands` | The `workspace/executeCommand` names below that the server executes. The same list appears in `executeCommandProvider.commands`. |
 
@@ -82,6 +83,7 @@ type Goal = {
   range: Range;            // the whole `?` or `{! … !}` in the document
   type: Display;           // the goal's expected type
   context: ContextEntry[]; // outermost first, as Agda's goal buffer lists them reversed
+  previous?: Display;      // with `goalDiffs`: the type this goal number had before
   constraints?: Display[];
   boundary?: Display[];    // Cubical faces the goal must agree with, if any
   contents?: string;       // the text between `{!` and `!}`, trimmed
@@ -210,7 +212,8 @@ Behaviour follows Agda's interaction commands.
 | `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | implemented |
 | `ag2o.refine` | `agda2-refine` | edit | implemented |
 | `ag2o.caseSplit` | `agda2-make-case` | edit (`expression`: the variables, or the goal contents) | implemented |
-| `ag2o.solveOne` / `ag2o.auto` | `agda2-solve-maybe-all` / `agda2-auto-maybe-all` | edit | planned |
+| `ag2o.auto` | `agda2-auto-maybe-all` | edit | implemented |
+| `ag2o.solveOne` | `agda2-solve-maybe-all` | edit | planned |
 
 `expression` defaults to the goal's `contents`. A failed give or refine
 answers an error `-32803` with the checker's message and changes nothing.
@@ -240,6 +243,11 @@ changed, with the same imports, and never edits the document itself:
   message, such as `Don't know which constructor to introduce of zero suc`.
   With an empty goal of a function type it introduces every leading
   explicit argument at once, as Agda does: `λ x x₁ → ?`.
+- `ag2o.auto` runs the server's bounded proof search (function introduction
+  and assumption) over the document, with every goal it cannot solve left
+  open, and gives the solution it found for the goal as `ag2o.give` does.
+  It fails with `No solution found` otherwise; the search is far weaker than
+  Agda's Mimer.
 - `ag2o.caseSplit` rewrites the one-line clause whose whole right-hand side
   is the goal: one clause per combination of the constructors of the named
   variables, written as Agda writes them (`f (suc n) = ?`, `g (x ∷ xs) = ?`,
@@ -260,7 +268,6 @@ feature, the server implements the standard method so clients without
 
 | Capability member | Feature | Messages |
 | --- | --- | --- |
-| `goalDiffs` | Changed goals carry the previous version's type | `Goal.previous?: Display` in `ag2o/goals` |
 | `explore` | Expand implicit arguments or normalise a sub-term of a printed `Display` | `ag2o/explore` |
 | `profile` | Steps spent per declaration, termination and coverage explanations | `ag2o/profile` |
 | (standard) | Inlay hints: implicit arguments, binder types, instance arguments | `textDocument/inlayHint` |

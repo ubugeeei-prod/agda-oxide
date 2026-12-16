@@ -14,16 +14,8 @@ type t = {
   (* By open document, the classes of its last semantic tokens, carried into
      the next revision where its check stops early. Closing forgets them. *)
   highlighted : (string, Source.t * Navigation.highlight list) Hashtbl.t;
-  (* Whether the client declared the [ag2o/] extension, which asks for its
-     notifications. *)
-  mutable interaction_client : bool;
-  (* By open document, the diagnostics last published for it. *)
-  published : (string, Json.t list) Hashtbl.t;
-  (* Whether the client applies [workspace/applyEdit] requests, and the
-     commands waiting for its answer, by the request's id. *)
-  mutable apply_edit : bool;
-  mutable pending_edits : (string * Json.t) list;
-  mutable next_edit : int;
+  (* The ag2o/ extension's state. *)
+  interaction : Interaction_session.t;
 }
 
 type files = Sync.files = {
@@ -47,11 +39,7 @@ let create ?workspace () =
     hover_format = Navigate.Markdown;
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
-    interaction_client = false;
-    published = Hashtbl.create 8;
-    apply_edit = false;
-    pending_edits = [];
-    next_edit = 0;
+    interaction = Interaction_session.create ();
   }
 
 let supports_proof_actions capabilities =
@@ -77,19 +65,6 @@ let supports_proof_actions capabilities =
   versioned && literals
 
 let virtual_document_method = "agx/virtualDocument"
-let abbreviations_method = "ag2o/abbreviations"
-let goals_method = "ag2o/goals"
-let infoview_method = "ag2o/infoview"
-
-(* The [ag2o/] extension of interaction_protocol.md: its version and the features served. *)
-let interaction_capabilities () =
-  Wire.object_
-    [
-      ("version", Json.int 1);
-      ("infoview", Json.bool true);
-      ("abbreviations", Json.bool true);
-      ("commands", Json.array (List.map Json.string Commands.names));
-    ]
 
 let hover_format capabilities =
   let hover = Wire.object_path capabilities [ "textDocument"; "hover" ] in
@@ -145,8 +120,7 @@ let server_capabilities ~proof_actions =
          Wire.object_ [ ("resolveProvider", Json.bool false) ] );
        ("documentHighlightProvider", Json.bool true);
        ( "executeCommandProvider",
-         Wire.object_
-           [ ("commands", Json.array (List.map Json.string Commands.names)) ] );
+         Wire.object_ [ ("commands", Interaction_session.commands ()) ] );
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
        ( "experimental",
@@ -158,7 +132,7 @@ let server_capabilities ~proof_actions =
                    ("scheme", Json.string Navigation.builtin_scheme);
                    ("method", Json.string virtual_document_method);
                  ] );
-             ("ag2o", interaction_capabilities ());
+             ("ag2o", Interaction_session.capabilities ());
            ] );
      ]
     @ if proof_actions then [ ("codeActionProvider", Json.bool true) ] else [])
@@ -173,16 +147,7 @@ let initialize session ~watch_files request =
   session.folding_limit <- folding_limit capabilities;
   session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
-  session.apply_edit <-
-    Json.object_member
-      (Wire.object_path capabilities [ "workspace" ])
-      "applyEdit"
-    = Some (Json.bool true);
-  session.interaction_client <-
-    Option.is_some
-      (Json.object_member
-         (Wire.object_path capabilities [ "experimental" ])
-         "ag2o");
+  Interaction_session.configure session.interaction capabilities;
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
   in
@@ -226,25 +191,6 @@ let register_watcher session =
           (Wire.object_ [ ("registrations", Json.array [ registration ]) ]);
       ]
 
-(* The client's answer to [workspace/applyEdit] completes the command that
-   asked for it. *)
-let edit_response session value =
-  match (Json.member value "method", Json.member value "id") with
-  | None, Some (Json.String id) when List.mem_assoc id session.pending_edits ->
-      let command = List.assoc id session.pending_edits in
-      session.pending_edits <- List.remove_assoc id session.pending_edits;
-      let applied =
-        match Json.member value "result" with
-        | Some result -> Json.member result "applied" = Some (Json.bool true)
-        | None -> false
-      in
-      Some
-        [
-          Json_rpc.response ~id:command
-            (Wire.object_ [ ("applied", Json.bool applied) ]);
-        ]
-  | _ -> None
-
 let watch_response session value =
   if
     session.watch_registration = Awaiting_response
@@ -282,10 +228,7 @@ type method_kind =
   | Document_links
   | Document_highlight
   | Virtual_document
-  | Abbreviations
-  | Goals
-  | Infoview
-  | Execute_command
+  | Interaction
   | Semantic_tokens
   | Semantic_tokens_range
   | Unknown
@@ -313,19 +256,15 @@ let method_kind = function
   | "textDocument/semanticTokens/full" -> Semantic_tokens
   | "textDocument/semanticTokens/range" -> Semantic_tokens_range
   | name when String.equal name virtual_document_method -> Virtual_document
-  | name when String.equal name abbreviations_method -> Abbreviations
-  | name when String.equal name goals_method -> Goals
-  | name when String.equal name infoview_method -> Infoview
-  | "workspace/executeCommand" -> Execute_command
+  | name when Interaction_session.serves name -> Interaction
   | _ -> Unknown
 
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
-  | Document_links | Document_highlight | Virtual_document | Abbreviations
-  | Goals | Infoview | Execute_command | Semantic_tokens | Semantic_tokens_range
-  | Unknown ->
+  | Document_links | Document_highlight | Virtual_document | Interaction
+  | Semantic_tokens | Semantic_tokens_range | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -449,74 +388,13 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
           reply tokens)
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
-  | Abbreviations when not notification -> reply (Input.json ())
-  | Goals when not notification ->
-      let document = open_document session (Wire.params request) in
-      reply
-        (Interaction.goals (Sync.goals session.sync files document) document)
-  | Execute_command when not notification -> (
-      let value = Wire.params request in
-      let command = Wire.text (Wire.required value "command") in
-      if not (List.mem command Commands.names) then
-        Wire.invalid ("unknown command: " ^ Wire.bounded_text command);
-      let document, outcome =
-        Commands.execute session.sync files session.workspace command
-          (Json.object_member value "arguments")
-      in
-      match outcome with
-      | Commands.Display text ->
-          reply (Wire.object_ [ ("result", Interaction.display text) ])
-      | Commands.Edit { start; length; text } -> (
-          let edit = Interaction.document_edit document ~start ~length text in
-          match request.id with
-          | Some id when session.apply_edit ->
-              let edit_id = "ag2o-edit-" ^ string_of_int session.next_edit in
-              session.next_edit <- session.next_edit + 1;
-              (* Keep the latest few waiting commands. *)
-              session.pending_edits <-
-                List.filteri
-                  (fun index _ -> index < 16)
-                  ((edit_id, id) :: session.pending_edits);
-              [
-                Json_rpc.call ~id:(Json.string edit_id)
-                  ~method_:"workspace/applyEdit"
-                  (Wire.object_
-                     [ ("label", Json.string command); ("edit", edit) ]);
-              ]
-          | _ ->
-              reply
-                (Wire.object_ [ ("applied", Json.bool false); ("edit", edit) ]))
-      )
-  | Infoview when not notification ->
-      let value = Wire.params request in
-      let document = open_document session value in
-      let uri = Workspace.uri document in
-      reply
-        (Interaction.infoview
-           ~result:(Sync.goals session.sync files document)
-           ~navigation:(fun () -> Sync.navigation session.sync files document)
-           ~published:
-             (Option.value ~default:[] (Hashtbl.find_opt session.published uri))
-           document value)
+  | Interaction when not notification ->
+      Interaction_session.serve session.interaction session.sync files
+        session.workspace ~method_:request.method_ ~id:(Option.get request.id)
+        request
   | Initialize -> reject (-32600) "server is already initialized"
   | _ ->
       if notification then [] else reject (-32601) "method is not implemented"
-
-(* Remember what each document's diagnostics are, for the infoview, and
-   follow each versioned publication with [ag2o/didCheck] for a client of the
-   extension. *)
-let after_publish session messages =
-  List.iter
-    (fun message ->
-      match Interaction.published message with
-      | Some (uri, Some _, diagnostics) ->
-          Hashtbl.replace session.published uri diagnostics
-      | Some (uri, None, _) -> Hashtbl.remove session.published uri
-      | None -> ())
-    messages;
-  if session.interaction_client then
-    Interaction.did_check session.workspace messages
-  else messages
 
 let dispatch session (files @ local) (request : Json_rpc.request) =
   let notification = request.id = None in
@@ -555,7 +433,8 @@ let dispatch session (files @ local) (request : Json_rpc.request) =
   with error -> report session ~reject error
 
 let dispatch session (files @ local) request =
-  after_publish session (dispatch session files request)
+  Interaction_session.after_publish session.interaction session.workspace
+    (dispatch session files request)
 
 let step session messages =
   {
@@ -570,7 +449,7 @@ let handle ?(files @ local) session value =
   | Created | Running | Shutdown ->
       let messages =
         try
-          match edit_response session value with
+          match Interaction_session.response session.interaction value with
           | Some messages -> messages
           | None ->
               if watch_response session value then []

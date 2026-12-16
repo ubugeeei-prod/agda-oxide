@@ -12,6 +12,7 @@ let infer_type = "ag2o.inferType"
 let normalize = "ag2o.normalize"
 let goal_type_and_context = "ag2o.goalTypeAndContext"
 let case_split = "ag2o.caseSplit"
+let auto = "ag2o.auto"
 
 let names =
   [
@@ -22,9 +23,10 @@ let names =
     elaborate_and_give;
     refine;
     case_split;
+    auto;
   ]
 
-let edits = [ give; elaborate_and_give; refine; case_split ]
+let edits = [ give; elaborate_and_give; refine; case_split; auto ]
 
 let failed message =
   raise (Wire.Request_error (-32803, Wire.bounded_text message))
@@ -258,6 +260,21 @@ let goal_and_context (goal : Goals.goal) =
     :: String.concat "" (List.init 60 (fun _ -> "—"))
     :: List.map row rows)
 
+(* The proof search's solution for a goal, given as [ag2o.give] gives it. *)
+let search sync (files @ local) (request : request) =
+  match Sync.search sync files request.document with
+  | Error failure -> failed failure.message
+  | Ok result -> (
+      let tokens = Parse.tokens (Check.syntax result.checked) in
+      match
+        List.find_opt
+          (fun (solution : Prove.solution) ->
+            (Lex.token tokens solution.token).#start = request.goal.start)
+          result.solutions
+      with
+      | Some solution -> fill sync files request solution.replacement
+      | None -> failed "No solution found")
+
 let execute sync (files @ local) workspace command arguments =
   let request =
     parse workspace
@@ -309,6 +326,7 @@ let execute sync (files @ local) workspace command arguments =
                 else attempt (arguments + 1)
           in
           attempt 0)
+    else if command = auto then search sync files request
     else if command = case_split then (
       reached request;
       let variables =

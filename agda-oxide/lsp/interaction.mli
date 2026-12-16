@@ -2,9 +2,10 @@
     the infoview at a position, and the notification that a document version was
     checked. Malformed requests raise [Wire.Request_error]. *)
 
-val goals : Goals.t -> Workspace.document -> Json.t
+val goals : ?previous:Goals.t -> Goals.t -> Workspace.document -> Json.t
 (** The [ag2o/goals] result: every interaction point of the document's current
-    version in source order, with the editor check's types and contexts. *)
+    version in source order, with the editor check's types and contexts. A goal
+    whose number had another type in [previous] carries that type. *)
 
 val infoview :
   result:Goals.t ->

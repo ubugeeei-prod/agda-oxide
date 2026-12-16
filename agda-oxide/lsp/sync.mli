@@ -90,6 +90,10 @@ val goals : t -> files option @ local -> Workspace.document -> Goals.t
 (** The goals of the document's current version, with the same imports as its
     check, computed once per source and check. *)
 
+val previous_goals : t -> Workspace.document -> Goals.t option
+(** The goals computed before the document's current ones, while it stays open,
+    for showing how each goal changed. *)
+
 val goals_of_source :
   ?probe:int ->
   t ->
@@ -100,3 +104,11 @@ val goals_of_source :
 (** The goals of another source in the document's place, such as the document
     with a goal filled, or the error that stops it from parsing. [probe] is as
     for [Goals.collect]. *)
+
+val search :
+  t ->
+  files option @ local ->
+  Workspace.document ->
+  (Prove.t, Check.diagnostic) result
+(** Proof search over the document in an editor check with the same imports: a
+    goal it does not solve stays open, so the others are still searched. *)

@@ -50,7 +50,8 @@
           "ag2o.give",
           "ag2o.elaborateAndGive",
           "ag2o.refine",
-          "ag2o.caseSplit"
+          "ag2o.caseSplit",
+          "ag2o.auto"
         ]
       },
       "experimental": {
@@ -62,6 +63,7 @@
           "version": 1,
           "infoview": true,
           "abbreviations": true,
+          "goalDiffs": true,
           "commands": [
             "ag2o.goalTypeAndContext",
             "ag2o.inferType",
@@ -69,7 +71,8 @@
             "ag2o.give",
             "ag2o.elaborateAndGive",
             "ag2o.refine",
-            "ag2o.caseSplit"
+            "ag2o.caseSplit",
+            "ag2o.auto"
           ]
         }
       },

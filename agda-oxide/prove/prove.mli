@@ -30,8 +30,12 @@ val from_syntax :
   ?max_steps:int ->
   ?max_search:int ->
   ?max_goals:int ->
+  ?interact:Elab.interaction ->
   ?path:string ->
   ?load:Check.loader ->
   Parse.t ->
   (t, Check.diagnostic) result
-(** Search the goals of already parsed syntax, with the same limits as [run]. *)
+(** Search the goals of already parsed syntax, with the same limits as [run].
+    With [interact], an editor check: a goal the search does not solve stays
+    open as [Check.from_syntax] describes, so the other goals are still
+    searched; such a result is never a check of the source. *)

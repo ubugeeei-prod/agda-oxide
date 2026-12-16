@@ -15,6 +15,7 @@
  (public_name agx-lsp.sync)
  (modules sync document_imports)
  (libraries
+  agx-semantics.elab
   agx-json
   agx-syntax.lex
   agx-syntax.parse
@@ -104,6 +105,10 @@
  (modules commands case_split)
  (libraries
   agx-json
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.check
+  agx-prove
   agx-text-source
   agx-semantics.goals
   agx-workspace
@@ -113,12 +118,27 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name interaction_session)
+ (public_name agx-lsp.interaction_session)
+ (modules interaction_session)
+ (libraries
+  agx-json
+  agx-json-rpc
+  agx-input
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.sync
+  agx-lsp.interaction
+  agx-lsp.commands)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name lsp)
  (public_name agx-lsp)
  (modules lsp)
  (libraries
   agx-json
-  agx-input
   agx-semantics.navigation
   agx-syntax.lex
   agx-text-source
@@ -131,9 +151,7 @@
   agx-lsp.outline
   agx-lsp.navigate
   agx-lsp.edits
-  agx-lsp.interaction
-  agx-lsp.commands
-  agx-semantics.goals)
+  agx-lsp.interaction_session)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -238,6 +256,7 @@
   navigate.agda
   highlight.agda
   interaction.agda
+  interaction_session.agda
   commands.agda
   case_split.agda
   outline.agda

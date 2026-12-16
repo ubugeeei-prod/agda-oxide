@@ -30,6 +30,7 @@ type goal_entry = {
   goal_source : Source.t;
   goal_check : checked option;
   goals : Goals.t;
+  previous : Goals.t option; (* The goals this entry replaced. *)
 }
 
 type t = {
@@ -463,8 +464,13 @@ let goals sync (files @ local) document =
             { Goals.goals = []; failure = Some failure; probe = None }
         | Ok syntax -> interaction_check sync files document syntax
       in
+      let previous =
+        Option.map
+          (fun entry -> entry.goals)
+          (Hashtbl.find_opt sync.goal_entries uri)
+      in
       Hashtbl.replace sync.goal_entries uri
-        { goal_source = source; goal_check = check; goals };
+        { goal_source = source; goal_check = check; goals; previous };
       goals
 
 let goals_of_source ?probe sync (files @ local) document source =
@@ -472,3 +478,31 @@ let goals_of_source ?probe sync (files @ local) document source =
   match Result.bind (Check.scan ~path source) Check.parse with
   | Error failure -> Error failure
   | Ok syntax -> Ok (interaction_check ?probe sync files document syntax)
+
+(* Proof search in an editor check: a goal it does not solve stays open, so
+   every other goal is still searched. *)
+let search sync (files @ local) document =
+  match Workspace.syntax document with
+  | Error failure -> Error failure
+  | Ok syntax -> (
+      let max_steps = Workspace.max_steps sync.workspace in
+      let interact =
+        {
+          Elab.goal = (fun _ _ _ -> ());
+          probe_token = -1;
+          probe = (fun _ _ -> ());
+        }
+      in
+      match (files, Imports.file_path (Workspace.uri document)) with
+      | Some files, Some path ->
+          let source_bytes = Source.length (Workspace.source document) in
+          fst
+            (Imports.with_loader ~files ~overlay:(overlay sync) ~path
+               ~source_bytes syntax (fun ~load ~speculate:_ syntax ->
+                 Prove.from_syntax ~max_steps ~interact ~path ~load syntax))
+      | _ -> Prove.from_syntax ~max_steps ~interact syntax)
+
+let previous_goals sync document =
+  Option.bind
+    (Hashtbl.find_opt sync.goal_entries (Workspace.uri document))
+    (fun entry -> entry.previous)

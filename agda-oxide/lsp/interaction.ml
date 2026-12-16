@@ -35,7 +35,23 @@ let unreached (result : Goals.t) =
   in
   display ("The editor check stopped before this goal" ^ reason)
 
-let goal_json document (result : Goals.t) (goal : Goals.goal) =
+(* The type a goal had in the previous goal list, when the goal with the
+   same number was reached there with another type. *)
+let previous_type (previous : Goals.t option) (goal : Goals.goal) =
+  match previous with
+  | Some previous -> (
+      match
+        List.find_opt
+          (fun (other : Goals.goal) -> other.number = goal.number)
+          previous.goals
+      with
+      | Some other
+        when other.reached && goal.reached && other.type_ <> goal.type_ ->
+          [ ("previous", display other.type_) ]
+      | Some _ | None -> [])
+  | None -> []
+
+let goal_json ?previous document (result : Goals.t) (goal : Goals.goal) =
   Wire.object_
     ([
        ("id", Json.string (goal_id goal));
@@ -44,6 +60,7 @@ let goal_json document (result : Goals.t) (goal : Goals.goal) =
        ( "context",
          Json.array (List.map entry_json (bounded_context goal.context)) );
      ]
+    @ previous_type previous goal
     @ (if goal.reached then []
        else [ ("constraints", Json.array [ unreached result ]) ])
     @
@@ -53,11 +70,13 @@ let goal_json document (result : Goals.t) (goal : Goals.goal) =
 
 let version document = ("version", Json.int (Workspace.version document))
 
-let goals (result : Goals.t) document =
+let goals ?previous (result : Goals.t) document =
   Wire.object_
     [
       version document;
-      ("goals", Json.array (List.map (goal_json document result) result.goals));
+      ( "goals",
+        Json.array (List.map (goal_json ?previous document result) result.goals)
+      );
     ]
 
 (* Diagnostics are compared in editor positions: those of the request,
