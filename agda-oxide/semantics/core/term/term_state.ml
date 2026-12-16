@@ -217,9 +217,19 @@ type family_cache = {
   mutable native_hits : int;
 }
 
+type call_read = {
+  callee : int;
+  inputs : value list;
+  output : value;
+  call_depth : int;
+  call_bound : int;
+}
+
 (* Active during a single conversion or operand evaluation. A transport
    outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
+  mutable reducing : bool;
+  mutable call_reads : call_read or_null array;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -267,6 +277,8 @@ let evaluation_cache = function
 
 let evaluation_scope () =
   {
+    reducing = false;
+    call_reads = [||];
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;

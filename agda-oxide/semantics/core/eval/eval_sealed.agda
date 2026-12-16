@@ -175,3 +175,26 @@ module SealedExamples where
 
   _ : eval 4 false sig (plus (ref 0) (s z)) ≡ just (vplus (vconst 0) (vs vz))
   _ = refl
+
+-- Observations made within one reduction share an immutable meaning for
+-- each call. A failed or unfinished reduction supplies no saved result.
+-- The concrete bounded argument walk must return equality only on an
+-- exact match. Exhausting that walk always permits a miss.
+module CompletedCalls (Call Result : Set) (run : Call → Maybe Result) where
+  open import Agda.Builtin.List using (List; []; _∷_)
+
+  data Entry : Set where
+    saved : (key : Call) (v : Result) → run key ≡ just v → Entry
+
+  module Lookup (match : (q key : Call) → Maybe (q ≡ key)) where
+    lookup : Call → List Entry → Maybe Result
+    lookup q [] = run q
+    lookup q (saved key v _ ∷ rest) with match q key
+    ... | just _ = just v
+    ... | nothing = lookup q rest
+
+    agrees : ∀ q entries → lookup q entries ≡ run q
+    agrees q [] = refl
+    agrees q (saved key v done ∷ rest) with match q key
+    ... | just refl = sym done
+    ... | nothing = agrees q rest

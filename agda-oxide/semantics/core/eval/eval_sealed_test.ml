@@ -6,7 +6,103 @@ let set, add, datatype, complete, install =
 
 let function_ = Eval_fixture_test.function_
 
+module Calls = Eval.Sealed.Calls
+
 let register it =
+  it "should share a costly application only inside the surrounding call"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let pi body = Term.Pi (Term.explicit "x", set, body) in
+        let fn name body =
+          let id = add st name (pi set) (function_ ()) in
+          install st id (Term.Bind (Term.Body body));
+          id
+        in
+        let identity = fn "identity" (Term.Var 0) in
+        let rec nest n body =
+          if n = 0 then body
+          else nest (n - 1) (Term.App (Term.Def identity, body))
+        in
+        let costly = fn "costly" (nest 200 (Term.Var 0)) in
+        let call i = Term.App (Term.Def costly, Term.Var i) in
+        let pair = add st "pair" (pi (pi set)) Term.Axiom in
+        let body = Term.App (Term.App (Term.Def pair, call 1), call 0) in
+        let outer = add st "outer" (pi (pi set)) (function_ ()) in
+        install st outer (Term.Bind (Term.Bind (Term.Body body)));
+        let run st last =
+          let variable i = Term.VRigid (i, []) in
+          let start = Term.remaining_steps st in
+          let result =
+            Eval.apply_global st outer [ variable 0; variable last ]
+          in
+          let spent = start - Term.remaining_steps st in
+          assert_eq ~expected:false st.scope.reducing;
+          equal_int ~expected:0 (Array.length st.scope.call_reads);
+          (match Eval.force st result with
+          | Term.VDef (id, [ Term.EApp y; Term.EApp x ]) ->
+              equal_int ~expected:pair id;
+              let read cell = Eval.force st (Eval.force_operand st cell) in
+              assert_eq ~expected:(variable 0) (read x);
+              assert_eq ~expected:(variable last) (read y)
+          | _ -> fail "expected the two applications");
+          spent
+        in
+        let shared = run st 0 in
+        equal_int ~expected:shared (run st 0);
+        require (run st 1 > shared + 500) "unexpected sharing across arguments";
+        let limited = Term.fork st ~fuel:(shared - 1) in
+        Eval_fixture_test.exhausts_steps (fun () -> ignore (run limited 0));
+        assert_eq ~expected:false limited.scope.reducing;
+        equal_int ~expected:0 (Array.length limited.scope.call_reads)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+
+  it "should evict colliding calls and reject incomplete argument matches"
+    (fun () ->
+      let st = Term.create () in
+      let arg i = Term.VRigid (i, []) in
+      let call i = Term.VCall (0, [ Term.EProj (0, 0) ], arg i) in
+      let args i = [ call i ] in
+      Calls.within st (fun () ->
+          for i = 0 to Calls.ways do
+            Calls.save st (i * Calls.buckets) (args i) (arg i)
+          done;
+          let hit id xs =
+            match Calls.find st id xs with
+            | This value -> Some value
+            | Null -> None
+          in
+          let id = Calls.buckets in
+          assert_eq ~expected:None (hit 0 (args 0));
+          assert_eq ~expected:(Some (arg 1)) (hit id (args 1));
+          assert_eq ~expected:None (hit id (args 2));
+          assert_eq ~expected:None (hit id [ call 1; arg 0 ]);
+          let repeated () = List.init 128 arg in
+          Calls.save st id (repeated ()) (arg 1);
+          assert_eq ~expected:None (hit id (repeated ()))));
+
+  it "should propagate a deeper call bound and decline an unsafe replay"
+    (fun () ->
+      let st = Term.create ~max_depth:1024 () in
+      let value = Term.VRigid (0, []) in
+      Calls.within st (fun () ->
+          let present () =
+            match Calls.find st 1 [ value ] with
+            | This _ -> true
+            | Null -> false
+          in
+          st.scope.depth_bound <- 511;
+          Calls.save st 1 [ value ] value;
+          st.depth <- 257;
+          assert_eq ~expected:true (present ());
+          equal_int ~expected:768 st.scope.depth_bound;
+          st.depth <- 258;
+          assert_eq ~expected:false (present ());
+          st.depth <- 0));
+
   it
     "should follow visible eta helpers through both projections of a field call"
     (fun () ->
