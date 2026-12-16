@@ -10,7 +10,10 @@
   (source_tree ../../neovim)
   (source_tree ../../emacs)
   (source_tree ../../helix)
-  (source_tree ../../zed))
+  ../../zed/extension.toml
+  ../../zed/Cargo.toml
+  (source_tree ../../zed/src)
+  (source_tree ../../zed/languages))
  (action
   (with-stdout-to
    %{target}

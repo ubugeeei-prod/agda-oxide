@@ -166,6 +166,57 @@ let () =
           Paths.Vscode
       in
       require (Result.is_error unnamed) "accepted an extension without identity");
+  it "should merge the bundled Helix files with this server" (fun () ->
+      let assets =
+        [
+          ( "ag2o_languages.toml",
+            "[language-server.ag2o]\ncommand = \"ag2o\"\nargs = [\"lsp\"]\n" );
+          ("ag2o_keys.toml", "[keys.normal.space.A]\nk = \"hover\"\n");
+          ("runtime/queries/agda/highlights.scm", "(comment) @comment");
+        ]
+      in
+      let helix = recipe ~assets Paths.Helix in
+      assert_eq
+        ~expected:
+          [
+            "/h/.config/helix/runtime/queries/agda/highlights.scm";
+            "/h/.config/helix/languages.toml";
+            "/h/.config/helix/config.toml";
+          ]
+        (target_paths helix);
+      (match helix.targets with
+      | [ _; Block { body; _ }; Block { body = keys; _ } ] ->
+          has body {|command = "/opt/ag2o \"x\"/ag2o"|};
+          require (not (Test.contains body {|command = "ag2o"|})) body;
+          has keys "k = \"hover\""
+      | _ -> Test.fail "expected two managed blocks");
+      let read path =
+        if String.ends_with ~suffix:"config.toml" path then
+          Some "[keys.normal.space.A]\nx = \"no_op\"\n"
+        else None
+      in
+      let taken = recipe ~assets ~read Paths.Helix in
+      assert_eq ~expected:2 (List.length taken.targets);
+      require (taken.warnings <> []) "did not explain the skipped keys");
+  it "should keep the Zed extension in a stable directory and set its server"
+    (fun () ->
+      let zed =
+        recipe ~assets:[ ("extension.toml", "id = \"ag2o\"") ] Paths.Zed
+      in
+      assert_eq
+        ~expected:
+          [
+            "/h/.local/share/ag2o/zed/ag2o/extension.toml";
+            "/h/.config/zed/settings.json";
+          ]
+        (target_paths zed);
+      match List.rev zed.targets with
+      | Member { keys; value; _ } :: _ ->
+          assert_eq ~expected:[ "lsp"; "ag2o"; "binary" ] keys;
+          equal_string
+            ~expected:{|{"path":"/opt/ag2o \"x\"/ag2o","arguments":["lsp"]}|}
+            value
+      | _ -> Test.fail "expected the server setting last");
   it "should require bundled assets only for editors without an LSP client"
     (fun () ->
       List.iter

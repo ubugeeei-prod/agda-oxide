@@ -11,7 +11,16 @@ let skipped name =
   String.starts_with ~prefix:"." name
   || String.starts_with ~prefix:"_" name
   || List.mem name
-       [ "node_modules"; "test"; "tests"; "dune"; "dune-project"; "README.md" ]
+       [
+         "node_modules";
+         "target";
+         "grammars";
+         "test";
+         "tests";
+         "dune";
+         "dune-project";
+         "README.md";
+       ]
   || Filename.check_suffix (Filename.remove_extension name) "_test"
 
 (* The kinds of file an editor loads. Build outputs beside the sources, such
@@ -32,7 +41,7 @@ let extensions =
     ".html";
     ".png";
     ".svg";
-    ".wasm";
+    ".rs";
     ".txt";
   ]
 

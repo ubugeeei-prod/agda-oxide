@@ -8,9 +8,9 @@ loads it. Every client speaks `ag2o lsp` and the
 | --- | --- | --- |
 | Neovim | [neovim/](neovim/README.md) | Neovim 0.10 |
 | Emacs | [emacs/](emacs/README.md) | Emacs 29.1 (Eglot) |
-| Helix | Language server entry written by setup | Helix |
+| Helix | [helix/](helix/README.md) | Helix |
 | VS Code | [vscode/](vscode/README.md), built to `vscode/dist/extension` | VS Code 1.91 |
-| Zed | Not bundled yet | — |
+| Zed | [zed/](zed/README.md) | Zed and `rustup` |
 
 ## Editor setup
 
@@ -62,7 +62,8 @@ auto|always|never` controls color (`NO_COLOR` is honored).
 | Neovim | `neovim/` into the start package `site/pack/ag2o/start/ag2o` under Neovim's data directory, plus a generated `plugin/ag2o_setup.lua` | None. The generated script sets the client's default server command. Options passed to `require("ag2o").setup` still win. `vim.g.ag2o_manual = true` turns it off. |
 | Emacs | `emacs/` into `ag2o/emacs` under the data directory | A managed block in the init file Emacs reads (`~/.emacs.el`, `~/.emacs`, `~/.emacs.d/init.el` or `$XDG_CONFIG_HOME/emacs/init.el`). It adds the `load-path` entry and sets `ag2o-program`, unless Customize saved one. Then it loads `ag2o`. |
 | VS Code | The built extension into `ag2o.agda-oxide-VERSION` in the extensions directory of each installed variant: VS Code, Insiders, VSCodium and Cursor | The `ag2o.server.path` member of the variant's user `settings.json` |
-| Helix | Bundled runtime files, if any | A managed block in `languages.toml` with `[language-server.ag2o]` and the `agda` language entry. Setup warns when another Agda entry may take precedence. |
+| Helix | None | A managed block in `languages.toml` with the bundled `ag2o` server, pointed at this executable, and the `agda` language. Another block in `config.toml` adds the `space A` keys, unless `space A` is already bound. Setup warns when another Agda entry may take precedence. |
+| Zed | The extension into `ag2o/zed/ag2o` under the data directory, from which Zed's `zed: install dev extension` builds it once | The `lsp.ag2o.binary` member of Zed's `settings.json` |
 
 The data directory is `~/Library/Application Support/ag2o` on macOS,
 `$XDG_DATA_HOME/ag2o` on Linux and `%LOCALAPPDATA%\ag2o` on Windows. It

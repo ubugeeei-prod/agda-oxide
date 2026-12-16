@@ -72,6 +72,8 @@ let () =
               "helix/tests/case.toml";
               "helix/queries_test.ml";
               "helix/languages.toml.expected";
+              "helix/target/release/x.toml";
+              "helix/extension.wasm";
               "helix/build.ml";
             ];
           let output =

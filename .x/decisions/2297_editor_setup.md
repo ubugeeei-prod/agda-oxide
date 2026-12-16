@@ -93,7 +93,9 @@ and lets a single binary set up an editor offline. The digest tells
   `code --install-extension` needs a `.vsix` and an OxCaml ZIP writer.
   `Extension` targets and their uninstall commands are already planned and
   recorded.
-- Zed has no bundled client yet.
+- Zed installs local extensions only through its command palette. Setup
+  copies the extension to a stable directory and prints that step. The
+  first installation and the rebuild after `update` stay manual.
 - Setup does not prompt. Scripts and interactive use run the same
   command, and `--dry-run` previews it.
 - On Windows, the search path tries `.exe`, `.cmd` and `.bat`. Starting a

@@ -152,12 +152,16 @@ let () =
       in
       equal_int ~expected:0 status;
       has session "No supported editor was found");
-  it "should refuse an editor whose extension is not bundled" (fun () ->
+  it "should install the bundled VS Code extension and its server setting"
+    (fun () ->
       let status, session =
-        editor ~writable:false [ "setup"; "zed"; "--prefix"; "/p" ]
+        editor ~writable:false
+          [ "setup"; "vscode"; "--prefix"; "/p"; "--dry-run" ]
       in
-      equal_int ~expected:1 status;
-      has session "does not bundle the Zed extension");
+      equal_int ~expected:0 status;
+      has session "+ create /p/.vscode/extensions/ag2o.agda-oxide-";
+      has session "/out/extension.cjs";
+      has session "+ create /p/.config/Code/User/settings.json");
   it "should report every editor's state" (fun () ->
       let status, session = editor [ "status"; "--prefix"; "/p" ] in
       equal_int ~expected:0 status;

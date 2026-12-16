@@ -191,11 +191,11 @@ let emacs paths ~server ~assets ~exists =
 
 (* {1 Helix} *)
 
-let helix_block ~server =
+let generated_helix_languages =
   String.concat "\n"
     [
       "[language-server.ag2o]";
-      "command = " ^ toml_string server;
+      "command = \"ag2o\"";
       "args = [\"lsp\"]";
       "";
       "[[language]]";
@@ -204,38 +204,76 @@ let helix_block ~server =
       "";
     ]
 
-(* A second [[language]] entry for Agda outside the managed block can win
-   over setup's entry. *)
-let defines_agda text =
+(* The bundled [ag2o_languages.toml] names the server [ag2o]; setup names this
+   executable instead. *)
+let helix_languages ~server text =
+  String.split_on_char '\n' text
+  |> List.map (fun line ->
+         if String.trim line = "command = \"ag2o\"" then
+           "command = " ^ toml_string server
+         else line)
+  |> String.concat "\n"
+
+let compact line =
+  String.concat "" (String.split_on_char ' ' (String.trim line))
+
+(* The lines of a TOML file outside setup's managed block. *)
+let outside text =
   match Config_text.remove_block ~comment:"#" text with
-  | Error _ -> false
-  | Ok outside ->
-      String.split_on_char '\n' outside
-      |> List.exists (fun line ->
-             let compact =
-               String.concat "" (String.split_on_char ' ' (String.trim line))
-             in
-             compact = "name=\"agda\"" || compact = "[language-server.ag2o]")
+  | Error _ -> []
+  | Ok outside -> List.map compact (String.split_on_char '\n' outside)
 
 let helix paths ~server ~assets ~read =
   let config = Host_paths.helix_config paths in
-  let languages = Host_paths.join paths [ config; "languages.toml" ] in
+  let file name = Host_paths.join paths [ config; name ] in
+  let languages = file "languages.toml" and keys = file "config.toml" in
+  let bundled name = List.assoc_opt name assets in
+  let user name = Option.fold ~none:[] ~some:outside (read name) in
+  let blocks =
+    Block
+      {
+        path = languages;
+        comment = "#";
+        body =
+          helix_languages ~server
+            (Option.value
+               (bundled "ag2o_languages.toml")
+               ~default:generated_helix_languages);
+      }
+    ::
+    (match bundled "ag2o_keys.toml" with
+    | Some body when not (List.mem "[keys.normal.space.A]" (user keys)) ->
+        [ Block { path = keys; comment = "#"; body } ]
+    | Some _ | None -> [])
+  in
+  let others =
+    List.filter
+      (fun (name, _) ->
+        not (List.mem name [ "ag2o_languages.toml"; "ag2o_keys.toml" ]))
+      assets
+  in
+  let warn condition message = if condition then [ message ] else [] in
   {
-    targets =
-      owned paths config assets
-      @ [
-          Block { path = languages; comment = "#"; body = helix_block ~server };
-        ];
-    notes = [ "Restart Helix; hx --health agda shows the ag2o server." ];
+    targets = owned paths config others @ blocks;
+    notes =
+      [
+        "Restart Helix; hx --health agda shows the ag2o server. Run hx \
+         --grammar fetch && hx --grammar build once if the Agda grammar is \
+         missing.";
+      ];
     warnings =
-      (match read languages with
-      | Some text when defines_agda text ->
-          [
-            languages
-            ^ " already configures Agda outside the managed block; remove that \
-               entry so Helix uses ag2o.";
-          ]
-      | Some _ | None -> []);
+      warn
+        (List.exists
+           (fun line ->
+             line = "name=\"agda\"" || line = "[language-server.ag2o]")
+           (user languages))
+        (languages
+       ^ " already configures Agda outside the managed block; remove that \
+          entry so Helix uses ag2o.")
+      @ warn
+          (bundled "ag2o_keys.toml" <> None
+          && List.mem "[keys.normal.space.A]" (user keys))
+          (keys ^ " already binds space A; setup left its key suggestions out.");
   }
 
 (* {1 Editors with an extension} *)
@@ -324,6 +362,44 @@ let vscode paths ~server ~assets ~commands ~exists =
               warnings = [];
             })
 
+(* Zed installs a local extension only from its own command palette, so setup
+   keeps the extension in a stable directory and sets the server path that the
+   extension reads from [lsp.ag2o.binary]. *)
+let zed paths ~server ~assets =
+  if not (List.mem_assoc "extension.toml" assets) then not_bundled Zed
+  else
+    let directory =
+      Host_paths.join paths [ Host_paths.ag2o_data paths; "zed"; "ag2o" ]
+    in
+    Ok
+      {
+        targets =
+          owned paths directory assets
+          @ [
+              Member
+                {
+                  path =
+                    Host_paths.join paths
+                      [ Host_paths.zed_config paths; "settings.json" ];
+                  keys = [ "lsp"; "ag2o"; "binary" ];
+                  value =
+                    Json.render
+                      (Json.object_
+                         [
+                           ("path", Json.string server);
+                           ("arguments", Json.array [ Json.string "lsp" ]);
+                         ]);
+                };
+            ];
+        notes =
+          [
+            "In Zed, run zed: install dev extension and choose " ^ directory
+            ^ " once; Zed builds it with rustup. After ag2o editor update, \
+               rebuild it from the Extensions page.";
+          ];
+        warnings = [];
+      }
+
 let recipe paths ~server ~assets ~commands ~exists ~read
     (editor : Host_paths.editor) =
   match editor with
@@ -331,4 +407,4 @@ let recipe paths ~server ~assets ~commands ~exists ~read
   | Emacs -> Ok (emacs paths ~server ~assets ~exists)
   | Helix -> Ok (helix paths ~server ~assets ~read)
   | Vscode -> vscode paths ~server ~assets ~commands ~exists
-  | Zed -> not_bundled editor
+  | Zed -> zed paths ~server ~assets
