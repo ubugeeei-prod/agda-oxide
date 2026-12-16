@@ -57,23 +57,22 @@ use f x y = y
   point .Arrow.tag = yes
 |}
       in
-      accepts ~bare:true (source point);
-      rejects ~bare:true
-        (source
-           {|  point : ∀ {a} {A B : Set a} → Arrow (A → B)
+      let same =
+        {|  point : ∀ {a} {A B : Set a} → Arrow (A → B)
   point .Arrow.app f = f
   point .Arrow.tag = yes
-|})
-        "unsolved constraint";
-      rejects ~bare:true
-        (source
-           (point
-          ^ {|  other : ∀ {a b} {A : Set a} {B : Set b} → Arrow (A → B)
+|}
+      in
+      let other =
+        {|  other : ∀ {a b} {A : Set a} {B : Set b} → Arrow (A → B)
   other .Arrow.app f = f
   other .Arrow.tag = no
 |}
-           ))
-        "Resolve instance argument");
+      in
+      accepts ~bare:true (source point);
+      accepts ~bare:true (source (same ^ other));
+      rejects ~bare:true (source same) "No instance of type Arrow";
+      rejects ~bare:true (source (point ^ other)) "Resolve instance argument");
   Instances_indexed_search_test.register it;
   Instances_candidates_test.register it;
   Instances_trials_test.register it;

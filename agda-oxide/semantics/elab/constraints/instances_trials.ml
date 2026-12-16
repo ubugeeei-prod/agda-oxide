@@ -379,10 +379,10 @@ let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
         Unify.equate e.core ctx.Context.level result goal;
         if e.core.postponed != before then
           reject_escaping_index e ctx.level first before;
-        if bound && e.core.postponed != before && e.core.solved <> solved then (
+        if bound && e.core.solved <> solved then (
           if !levels <> [] && not (Options.cumulativity e.options) then
             List.iter (infer_carrier_level e ctx) !levels;
-          settle_bound_trial e.core before);
+          if e.core.postponed != before then settle_bound_trial e.core before);
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
