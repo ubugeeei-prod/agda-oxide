@@ -1,0 +1,9 @@
+case	agda	reference	cached	projection	native	gm2_steps	gc2_steps
+tree	accept	accept	accept	accept	accept	8536	538
+treebad	reject	reject	reject	reject	reject	8547	538
+plain	accept	accept	accept	accept	accept	82	102
+neg	reject	reject	reject	reject	reject	93	113
+nread	reject	reject	reject	reject	reject	94	115
+ignore	accept	accept	accept	accept	accept	77	100
+mutual	reject	reject	reject	reject	reject	85	85
+m2	accept	accept	accept	accept	accept	84	84

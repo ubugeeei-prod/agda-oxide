@@ -1,0 +1,2 @@
+Cubical/Algebra/GradedRing/Base.agda
+Cubical/Algebra/GradedRing/Instances/Polynomials.agda

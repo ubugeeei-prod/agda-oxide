@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/GradedRing/Base.agda	56	55.34	52.75	4315791360	584245208321
+cached	Cubical/Algebra/GradedRing/Base.agda	56	44.98	44.43	4656857088	585987348500
+native	Cubical/Algebra/GradedRing/Base.agda	56	44.95	44.50	4661886976	585890283448
+projection	Cubical/Algebra/GradedRing/Base.agda	56	44.90	44.46	4596613120	590125252766
+reference	Cubical/Algebra/GradedRing/Instances/Polynomials.agda	48	55.26	52.96	5021696000	587515872271
+cached	Cubical/Algebra/GradedRing/Instances/Polynomials.agda	48	45.06	44.52	4908875776	586055278274
+native	Cubical/Algebra/GradedRing/Instances/Polynomials.agda	48	44.69	44.23	4909203456	585927837062
+projection	Cubical/Algebra/GradedRing/Instances/Polynomials.agda	48	44.71	44.24	4832116736	589835078155

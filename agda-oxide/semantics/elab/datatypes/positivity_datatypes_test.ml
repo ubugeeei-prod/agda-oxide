@@ -3,6 +3,69 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "datatype positivity" @@ fun it ->
+  it "should track polarity through a closed builder without expanding its tree"
+    (fun () ->
+      let source carrier =
+        Source.of_string
+          ({|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Probe where
+open import Agda.Builtin.Unit using (⊤)
+
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Tree
+  fork : Tree → Tree → Tree
+
+grow : Nat → Tree → Tree
+grow zero t = t
+grow (suc n) t = grow n (fork t t)
+
+data Tagged (A : Set) (t : Tree) : Set where
+  tag : A → Tagged A t
+
+record Pack : Set₁ where
+  constructor pack
+  field
+    X : Set
+    tree : Tree
+
+make : Set → Pack
+make A = pack |}
+         ^ carrier
+         ^ {| (grow 12 leaf)
+
+read : Pack → Set
+read p = Tagged (Pack.X p) (Pack.tree p)
+
+record R (A : Set) : Set where
+  field
+    a : ⊤
+    b : read (make A)
+
+data D : Set where
+  wrap : R D → D
+|}
+          )
+      in
+      let check eval_mode =
+        let run carrier max_steps =
+          Check.run ~eval_mode ~max_steps ~path:"Probe.agda" (source carrier)
+        in
+        (match run "A" 800 with
+        | Ok result -> Test.assert_eq ~expected:18 (Check.declarations result)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message);
+        let negative = Result.get_error (run "(A → ⊤)" 800) in
+        Test.assert_eq ~expected:Check.Typing negative.kind;
+        Test.require
+          (String.starts_with ~prefix:"D is not strictly positive"
+             negative.message)
+          "a negative parameter escaped through the builder";
+        Test.assert_eq ~expected:Check.Resource
+          (Result.get_error (run "A" 300)).kind
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should check both endpoints of a higher constructor" (fun () ->
       let source path =
         "{-# OPTIONS --safe --cubical #-}\n\

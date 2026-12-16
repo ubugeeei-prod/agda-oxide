@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Cubical graded rings and their polynomial instance](history/2026_12_17_cubical_graded_fields/README.md) adds 2 Cubical roots, bringing the verified count to 962 of 1,257.
+
 [Matching implicit levels](history/2026_12_17_lossy_level_pairs/README.md) checks two Cubical workloads and six level equations.
 
 [Later fields constrain dependent pairs](history/2026_12_17_record_pair_family/README.md) compares two Cubical controls and seven record examples.

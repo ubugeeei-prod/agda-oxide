@@ -18,6 +18,59 @@ include Positivity_graph
 
 let scan, emit = Positivity_scan.(scan, emit)
 
+(* In a record field such as [Equiv R (build p ...)], normalizing the
+   builder can expand its entire proof tree. Keep both calls for the
+   occurrence graph only when they predate the block and every input is
+   a variable, a level join, or an eta expansion of a variable. *)
+let built_field core first level domain =
+  let earlier id = id >= 0 && id < first in
+  let variable = function Term.Var _ -> true | _ -> false in
+  let parameter = function
+    | Term.App (Term.App (Term.Def join, x), y) when join = Term.level_max ->
+        variable x && variable y
+    | term -> variable term
+  in
+  let rec forwarded depth = function
+    | Term.Lam (_, body) ->
+        Term.tick core;
+        forwarded (depth + 1) body
+    | term ->
+        let rec applied slot = function
+          | Term.Var index -> slot = depth && index >= depth
+          | Term.App (fn, Term.Var index) when index = slot ->
+              applied (slot + 1) fn
+          | _ -> false
+        in
+        applied 0 term
+  in
+  let call term =
+    match Term.spine_view [] term with
+    | Term.Def id, _ :: _ when earlier id -> (
+        match (Term.global core id).Term.definition with
+        | Term.Function _ -> true
+        | _ -> false)
+    | _ -> false
+  in
+  match domain with
+  | Term.App (_, builder) when call builder && call domain -> (
+      let field = Unify.instantiate_solved core level domain in
+      match field with
+      | Term.App (fn, builder) ->
+          let _, args = Term.spine_view [] fn in
+          let _, inputs = Term.spine_view [] builder in
+          if List.for_all parameter args && List.for_all (forwarded 0) inputs
+          then
+            let env =
+              List.init level (fun i ->
+                  { Term.operand_raw = Term.VRigid (level - i - 1, []) })
+            in
+            match Eval.force core (Eval.eval core env builder) with
+            | Term.VCon (_, _ :: _) -> Some field
+            | _ -> None
+          else None
+      | _ -> None)
+  | _ -> None
+
 (* The fields of a constructor after its datatype parameters, as de Bruijn
    domains in order, and its target, in normal form: upstream normalises
    the constructor telescope before it computes occurrences, so a field
@@ -95,13 +148,48 @@ let telescope e g constructor type_ =
           | _ -> None)
     | _ -> None
   in
+  (* A final field cannot occur in any later domain. Read every earlier
+     field and the target normally with the original variable levels. *)
+  let normalize_prefix last field =
+    let rec visit i env fields = function
+      | Term.Pi (_, _, target) when i = last ->
+          let env = { Term.operand_raw = Term.VRigid (i, []) } :: env in
+          let result = Eval.eval e.core env target in
+          Some (List.rev (field :: fields), Eval.quote e.core (i + 1) result)
+      | Term.Pi (_, domain, body) ->
+          Term.tick e.core;
+          let fields =
+            if i < info.parameters then fields
+            else Eval.quote e.core i (Eval.eval e.core env domain) :: fields
+          in
+          let env = { Term.operand_raw = Term.VRigid (i, []) } :: env in
+          visit (i + 1) env fields body
+      | _ -> None
+    in
+    visit 0 [] [] type_
+  in
+  let last () =
+    let level = info.parameters + info.fields - 1 in
+    let rec find i = function
+      | Term.Pi (_, _, body) when i < level -> find (i + 1) body
+      | Term.Pi (_, domain, _) ->
+          Option.bind
+            (built_field e.core g.first_open level domain)
+            (normalize_prefix level)
+      | _ -> None
+    in
+    find 0 type_
+  in
   let fields =
     match Session.datatype_of e info.datatype with
     | Some { Term.record = true; _ }
       when info.fields > 0
            && e.core.operand_capture = None
-           && not (Eval.rewriting_active e.core) ->
-        first 0 [] type_
+           && not (Eval.rewriting_active e.core) -> (
+        match first 0 [] type_ with
+        | None when info.fields > 1 && e.core.call_inference = Term.Lossy ->
+            last ()
+        | fields -> fields)
     | _ -> None
   in
   match fields with
