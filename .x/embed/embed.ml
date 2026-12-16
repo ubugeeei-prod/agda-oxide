@@ -1,6 +1,7 @@
-(* Embed the editor assets in the ag2o executable. Dune runs this at build
-   time over the editor directories and compiles the module it prints, so
-   [ag2o editor setup] works offline from a single binary. *)
+(* Embed the editor assets and the interactive proving examples in the ag2o
+   executable. Dune runs this at build time over the editor directories and
+   compiles the module it prints, so [ag2o editor setup] and
+   [ag2o editor examples] work offline from a single binary. *)
 
 let usage = "Usage: embed --system SYSTEM --root DIR NAME[=DIR]..."
 let file_limit = 8 * 1024 * 1024
@@ -43,6 +44,7 @@ let extensions =
     ".svg";
     ".rs";
     ".txt";
+    ".agda";
   ]
 
 let asset name =

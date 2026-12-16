@@ -1,7 +1,13 @@
 (library
  (name editor_setup)
  (public_name agx-editors.setup)
- (modules host_paths config_text install_manifest editor_recipes setup_plan)
+ (modules
+  host_paths
+  config_text
+  install_manifest
+  editor_recipes
+  setup_plan
+  example_copy)
  (libraries agx-json)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -12,13 +18,15 @@
   config_text_test
   install_manifest_test
   editor_recipes_test
-  setup_plan_test)
+  setup_plan_test
+  example_copy_test)
  (modules
   host_paths_test
   config_text_test
   install_manifest_test
   editor_recipes_test
-  setup_plan_test)
+  setup_plan_test
+  example_copy_test)
  (libraries agx-editors.setup agx-test))
 
 (install
@@ -28,7 +36,8 @@
   config_text.agda
   install_manifest.agda
   editor_recipes.agda
-  setup_plan.agda))
+  setup_plan.agda
+  example_copy.agda))
 
 (install
  (section share)

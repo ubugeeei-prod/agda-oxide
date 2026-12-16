@@ -38,3 +38,32 @@
  (name editor_assets_test)
  (modules editor_assets_test)
  (libraries agx-editors.assets agx-test))
+
+; The interactive proving examples, for `ag2o editor examples DIR`, with the
+; suite's data file beside them. They have their own digest, so a changed
+; example does not make an installed editor outdated.
+
+(rule
+ (target example_assets.ml)
+ (deps
+  (source_tree ../../examples))
+ (action
+  (with-stdout-to
+   %{target}
+   (run
+    %{exe:../../../../.x/embed/embed.exe}
+    --system
+    %{ocaml-config:system}
+    --root
+    ../..
+    examples))))
+
+(library
+ (name example_assets)
+ (public_name agx-editors.example_assets)
+ (modules example_assets))
+
+(test
+ (name example_assets_test)
+ (modules example_assets_test)
+ (libraries agx-editors.example_assets agx-test))

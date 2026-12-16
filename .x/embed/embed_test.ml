@@ -58,6 +58,19 @@ let () =
           require
             (not (Test.contains output "ignored"))
             "embedded an unnamed directory"));
+  it "should embed example Agda modules without their test suite" (fun () ->
+      Exec.with_directory (fun root ->
+          write root "examples/holes.agda" "module holes where\n";
+          write root "examples/examples_test.ml" "let () = ()\n";
+          write root "examples/.snap/holes.snap" "goal: Nat\n";
+          let output =
+            embed [ "--system"; "linux"; "--root"; root; "examples" ]
+          in
+          has output "\"examples/holes.agda\"";
+          require
+            ((not (Test.contains output "examples_test"))
+            && not (Test.contains output "goal: Nat"))
+            ("embedded a test file\n" ^ output)));
   it "should skip development files that an editor never loads" (fun () ->
       Exec.with_directory (fun root ->
           write root "helix/languages.toml" "[language]\n";
