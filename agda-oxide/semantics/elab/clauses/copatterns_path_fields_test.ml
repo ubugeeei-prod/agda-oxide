@@ -2,6 +2,49 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should check each open cell after refining a natural index" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source first rest =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data S (A : Set) : Set where
+  lo hi : S A
+  edge : A → lo ≡ hi
+D : Nat → Set
+D zero = S Bool
+D (suc m) = S Nat
+
+record R (m : Nat) : Set where
+  constructor box
+  field run : D m → D m
+open R using (run)
+base : ∀ m → R m
+base m = box (λ x → x)
+test : ∀ m → base m ≡ base m
+test zero i .run lo = lo
+test zero i .run hi = hi
+test zero i .run (edge a j) = edge |}
+        ^ first ^ " j\n" ^ rest
+      in
+      let points =
+        "test (suc m) i .run lo = lo\ntest (suc m) i .run hi = hi\n"
+      in
+      let next label =
+        points ^ "test (suc m) i .run (edge a j) = edge " ^ label ^ " j\n"
+      in
+      accepts ~options ~bare:true (source "a" (next "a"));
+      accepts ~options ~bare:true (source "a" "test (suc m) i .run x = x\n");
+      rejects ~options ~bare:true (source "a" points)
+        "incomplete pattern matching";
+      let changed first second =
+        rejects ~options ~bare:true
+          (source first (next second))
+          "at the endpoint i0"
+      in
+      changed "false" "a";
+      changed "a" "zero");
   it "should check both Boolean branches along each edge of a square" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source left right =

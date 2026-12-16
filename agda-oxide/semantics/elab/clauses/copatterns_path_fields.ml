@@ -75,25 +75,45 @@ let replay_cells (e : Session.state) data =
    branches only when the field's tree really splits on this binder.
    Earlier record patterns must be irrefutable. Count environment
    slots separately from arguments, since aliases and fields add slots. *)
-let field_split e auxiliary before data =
-  let rec walk count size last tree =
+let field_split ?under e auxiliary before data =
+  (* A refined natural chooses exactly one outer branch. Constructor
+     fields and the reconstructed scrutinee occupy slots, but neither
+     consumes another argument of the projected function. *)
+  let rec walk count size last pending tree =
     Term.tick e.Session.core;
     match tree with
     | Term.Bind rest when count <= before ->
-        walk (count + 1) (size + 1) size rest
-    | Term.Bound (Term.Var _, rest) -> walk count (size + 1) last rest
+        walk (count + 1) (size + 1) size pending rest
+    | Term.Bound (Term.Var _, rest) -> walk count (size + 1) last pending rest
     | Term.Split { slot; data = owner; branches; index_refinements = None }
-      when owner = data && count = before + 1 && slot = last ->
+      when owner = data && count = before + 1 && slot = last && pending = None
+      ->
         Some branches
     | Term.Split { data; branches; index_refinements = None; _ }
       when Term.eta_record e.core data && Iarray.length branches = 1 -> (
         match Iarray.get branches 0 with
-        | Some (fields, rest) -> walk count (size + fields) last rest
+        | Some (fields, rest) -> walk count (size + fields) last pending rest
         | None -> None)
+    | Term.Split { slot; data; branches; index_refinements = None } -> (
+        match pending with
+        | Some (index, id) when slot = index && id >= 0 -> (
+            let constructor = Term.constructor_info e.core id in
+            if constructor.datatype <> data then None
+            else
+              match Iarray.get branches constructor.ordinal with
+              | Some (fields, rest) when fields = constructor.fields -> (
+                  let size = size + fields in
+                  match rest with
+                  | Term.Bound (_, next) ->
+                      Term.tick e.core;
+                      walk count (size + 1) last None next
+                  | _ -> walk count size last None rest)
+              | _ -> None)
+        | _ -> None)
     | _ -> None
   in
   match (Term.global e.core auxiliary).Term.definition with
-  | Term.Function { Term.tree = Some tree; _ } -> walk 0 0 (-1) tree
+  | Term.Function { Term.tree = Some tree; _ } -> walk 0 0 (-1) under tree
   | _ -> None
 
 let covers_naturals e data branches =
@@ -228,7 +248,7 @@ let refine_cases e (ctx : Session.ctx) slot count (check @ local) =
   if count < 1 then invalid_arg "natural split count";
   Term.charge e.Session.core (count - 1);
   let refine scope value =
-    check (Session.refine e scope ~flexible:slot slot value)
+    check (Session.refine e scope ~flexible:slot slot value) value
   in
   for n = 0 to count - 1 do
     refine ctx (Term.VLit (Term.Nat n))
@@ -245,6 +265,60 @@ let refine_cases e (ctx : Session.ctx) slot count (check @ local) =
   refine scope (successor count (Term.VRigid (ctx.level, []))) [@nontail]
 
 let refine_natural e ctx slot (check @ local) = refine_cases e ctx slot 1 check
+
+let compare_cells e ctx head data spine branches (check_at @ local) =
+  let cases = Indices.path_cases e ctx head ~direct:true data spine in
+  if Array.length cases = 0 || Array.length cases <> Iarray.length branches then
+    raise Term.Mismatch;
+  for ordinal = 0 to Array.length cases - 1 do
+    let _, count, outcome = cases.(ordinal) in
+    Term.tick e.core;
+    match (Iarray.get branches ordinal, outcome) with
+    | Some (fields, _), Indices.Refined (scope, value) when fields = count ->
+        check_at scope value
+    | _ -> raise Term.Mismatch
+  done
+
+(* The outer split can reveal a different field domain in each branch.
+   Only replay cells if the helper actually splits the field argument
+   in this branch. An unsplit function still needs ordinary conversion. *)
+let compare_refined e head auxiliary before slot (inner : Session.ctx) value
+    (binder : Term.binder) input domain field target =
+  let input = Session.refresh e inner input in
+  match refutation e (inner.level + 1) inner.level input with
+  | Some _ -> ()
+  | None -> (
+      let domain = Session.refresh e inner domain in
+      let field = Session.refresh e inner field in
+      let target = Session.refresh e inner target in
+      let ordinary () =
+        Unify.equate_argument e.core
+          ~variable_type:(stack_ fun k -> Context.slot_type inner k)
+          inner.level domain field target [@nontail]
+      in
+      match Eval.force e.core input with
+      | Term.VDef (data, spine)
+        when (not binder.Term.irrelevant)
+             && replay_cells e data
+             && (Term.datatype_info e.core data).Term.indices = 0 -> (
+          let id =
+            match value with
+            | Term.VLit (Term.Nat 0) -> e.core.nat_zero
+            | Term.VCon (id, _) -> id
+            | _ -> raise Term.Mismatch
+          in
+          match field_split ~under:(slot, id) e auxiliary before data with
+          | None -> ordinary ()
+          | Some branches ->
+              compare_cells e inner head data spine branches
+                (fun (scope : Session.ctx) arg ->
+                  Unify.equate_argument e.core
+                    ~variable_type:(stack_ fun k -> Context.slot_type scope k)
+                    scope.level
+                    (Session.instantiate_pi e domain arg)
+                    (Eval.apply e.core field arg)
+                    (Eval.apply e.core target arg) [@nontail]))
+      | _ -> ordinary ())
 
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
@@ -428,23 +502,7 @@ let check_boundary e head
                         when replay_cells e data
                              && (Term.datatype_info e.core data).Term.indices
                                 = 0 ->
-                          let cases =
-                            Indices.path_cases e ctx head ~direct:true data
-                              spine
-                          in
-                          if
-                            Array.length cases = 0
-                            || Array.length cases <> Iarray.length branches
-                          then raise Term.Mismatch;
-                          Array.iteri
-                            (fun ordinal (_, count, outcome) ->
-                              Term.tick e.core;
-                              match (Iarray.get branches ordinal, outcome) with
-                              | Some (fields, _), Indices.Refined (scope, value)
-                                when fields = count ->
-                                  check_at scope value
-                              | _ -> raise Term.Mismatch)
-                            cases
+                          compare_cells e ctx head data spine branches check_at
                       | _ -> (
                           match
                             outer_natural e ctx (ctx.level - later)
@@ -452,26 +510,10 @@ let check_boundary e head
                           with
                           | None -> typed ()
                           | Some slot ->
-                              (* A field may have no inputs after refinement, as
-                                 happens for a function out of Fin zero. *)
-                              let check_at (inner : Session.ctx) =
-                                let input = Session.refresh e inner input in
-                                match
-                                  refutation e (inner.level + 1) inner.level
-                                    input
-                                with
-                                | Some _ -> ()
-                                | None ->
-                                    Unify.equate_argument e.core
-                                      ~variable_type:(stack_ fun k ->
-                                        Context.slot_type inner k)
-                                      inner.level
-                                      (Session.refresh e inner domain)
-                                      (Session.refresh e inner field)
-                                      (Session.refresh e inner target)
-                                    [@nontail]
-                              in
-                              refine_natural e ctx slot check_at))
+                              refine_natural e ctx slot (fun inner value ->
+                                  compare_refined e head auxiliaries.(index)
+                                    (ctx.level + 1) slot inner value binder
+                                    input domain field target)))
                   | _ -> Unify.equate e.core ctx.level field target)
               | Some _ -> (
                   let compare_path (scope : Session.ctx) field target =
@@ -489,7 +531,7 @@ let check_boundary e head
                   with
                   | None -> compare_path ctx field target
                   | Some (slot, count) ->
-                      refine_cases e ctx slot count (fun inner ->
+                      refine_cases e ctx slot count (fun inner _ ->
                           compare_path inner
                             (Session.refresh e inner field)
                             (Session.refresh e inner target)))

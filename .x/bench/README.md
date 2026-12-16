@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refined field cases](history/2026_12_16_refined_cells/README.md) measure projected functions under natural indices.
+
 [Per-module step budget](history/2026_12_16_per_module_budget/README.md) adds four Cubical module roots, bringing the lower bound to 865 of 1,257, and groups the remaining failures by their first import error.
 
 [Argument bounds for retained calls](history/2026_12_16_call_argument_bounds/README.md) cut Cubical GroupPath steps by 3.59% at equal output and user CPU. Peak RSS rose by 9.00% there and fell by 7.92% on IsomorphismTheorems.
