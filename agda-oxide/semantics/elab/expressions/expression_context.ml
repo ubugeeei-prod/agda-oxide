@@ -536,3 +536,42 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
           pending body || List.exists pending args
       | _ -> false)
   | _ -> false
+
+(* A local function can act on either a point or a path. The instances
+   can agree on the next binder even when overlap resolution would
+   discard the path action before seeing the argument. *)
+let local_function_action (e : Session.state) ctx term argument =
+  argument.Operators.arg_visibility = Term.Explicit
+  && argument.arg_name = None
+  && e.instance_obligations <> []
+  && Options.cubical e.options <> `None
+  &&
+  match term with
+  | Term.App (_, Term.Var index) -> (
+      Term.charge e.core (index + 1);
+      match Eval.force e.core (List.nth ctx.Context.types index) with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, _, _) -> true
+      | _ -> false)
+  | _ -> false
+
+(* A reversed path can supply the function acted on here. Once
+   instance search has selected the reversal, a postponed equation
+   can determine the path family and hence the next action binder. *)
+let retry_path_action (e : Session.state) term blocker =
+  let rec path_head remaining = function
+    | Term.Def id when remaining = 0 -> Session.builtin e "PATHAPPLY" = Some id
+    | Term.App (fn, _) when remaining > 0 -> path_head (remaining - 1) fn
+    | _ -> false
+  in
+  e.instance_obligations <> []
+  && Options.cubical e.options <> `None
+  && Term.postponed e.core <> []
+  &&
+  match term with
+  | Term.App (_, subject) when path_head 6 subject ->
+      let solved = Term.solved_count e.core in
+      Metas.retry_equations e;
+      Term.solved_count e.core <> solved
+      && (Term.meta_solved e.core blocker
+         || Instances.resolve_index e term blocker)
+  | _ -> false

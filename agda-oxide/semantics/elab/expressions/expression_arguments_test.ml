@@ -1,6 +1,56 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retry a blocked action after recovering a reversed path family"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source instances domain =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Cubical.Path using (PathP)
+open import Agda.Primitive.Cubical using (I; i0; i1; primINeg)
+record Reverse {A B : Set} (R : A → B → Set) (S : B → A → Set) : Set₁ where
+  no-eta-equality
+  field rev : {x : A} {y : B} → R x y → S y x
+open Reverse ⦃ ... ⦄ using (rev)
+Action : Bool → Set → Set → Set
+Action true A B = A → B
+Action false A B = B
+record Act (m : Bool) (F A : Set) (B : F → Set) : Set₁ where
+  no-eta-equality
+  field act : (f : F) → Action m A (B f)
+open Act ⦃ ... ⦄ using (act)
+instance
+  backward : {A : I → Set}
+           → Reverse (λ x y → PathP A x y)
+                     (λ y x → PathP (λ j → A (primINeg j)) y x)
+  backward .rev p j = p (primINeg j)
+|}
+        ^ instances
+        ^ {|  constant : Act false Bool Bool (λ _ → Bool)
+  constant .act b = b
+use : {A : I → Set} {B : Set} {f : A i0 → B} {g : A i1 → B}
+    → (p : PathP (λ j → A j → B) f g) (i : I) → |}
+        ^ domain ^ " → B\nuse p i x = act (rev p i) x\n"
+      in
+      let point =
+        {|  point : {A B : Set} → Act true (A → B) A (λ _ → B)
+  point .act f x = f x
+|}
+      in
+      let reversed = "A (primINeg i)" in
+      accepts ~bare:true ~options (source point reversed);
+      rejects ~bare:true ~options (source point "A i") "A i !=< A (primINeg i)";
+      rejects ~bare:true ~options (source "" reversed)
+        "Bool is not a function type";
+      rejects ~bare:true ~options
+        (source
+           (point
+          ^ {|  other : {A B : Set} → Act true (A → B) A (λ _ → B)
+  other .act f x = f x
+|}
+           )
+           reversed)
+        "candidates point, other");
   it "should keep the action on paths available until checking the operand"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

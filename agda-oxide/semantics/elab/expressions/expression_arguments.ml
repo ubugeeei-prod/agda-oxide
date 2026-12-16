@@ -338,23 +338,6 @@ and apply_arguments rules e ctx token term type_ arguments =
   let uses = Term.telescope_uses type_ arguments in
   apply_with_instances rules e ctx token uses [] term type_ arguments
 
-(* A local function can act on either a point or a path. The instances
-   can agree on the next binder even when overlap resolution would
-   discard the path action before seeing the argument. *)
-and local_function_action (e : Session.state) ctx term argument =
-  argument.Operators.arg_visibility = Term.Explicit
-  && argument.arg_name = None
-  && e.instance_obligations <> []
-  && Options.cubical e.options <> `None
-  &&
-  match term with
-  | Term.App (_, Term.Var index) -> (
-      Term.charge e.core (index + 1);
-      match Eval.force e.core (List.nth ctx.Context.types index) with
-      | Term.VPi ({ visibility = Term.Explicit; _ }, _, _) -> true
-      | _ -> false)
-  | _ -> false
-
 and apply_with_instances rules e ctx token uses pending term type_ arguments =
   match arguments with
   | [] ->
@@ -644,8 +627,13 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
         when blocker >= 0
              && (Instances.resolve_blocker e blocker
                 || Instances.resolve_index
-                     ~prefer_common:(local_function_action e ctx term argument)
-                     e term blocker) ->
+                     ~prefer_common:
+                       (Expression_context.local_function_action e ctx term
+                          argument)
+                     e term blocker
+                || argument.arg_visibility = Term.Explicit
+                   && argument.arg_name = None
+                   && Expression_context.retry_path_action e term blocker) ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments
       | other -> not_a_function e ctx argument_token other)
