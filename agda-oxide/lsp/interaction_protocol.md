@@ -45,6 +45,7 @@ The `initialize` result carries the extension under
 | `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
 | `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
+| `synthesis` | `ag2o/fills`, the `ag2o.auto` and `ag2o.solveOne` commands, fill quick fixes, and completion inside goals are served. |
 | `abbreviations` | `ag2o/abbreviations` is served. |
 | `commands` | The `workspace/executeCommand` names below that the server executes. The same list appears in `executeCommandProvider.commands`. |
 
@@ -163,6 +164,39 @@ that cycle through alternatives (an extension of the original sketch).
 The same table is the library `agda-oxide/input/`, which also renders it as
 JSON for editors that cannot send custom requests.
 
+### `ag2o/fills` — implemented
+
+Params `{ textDocument: { uri }, position }`. Result:
+
+```ts
+{
+  version: number;
+  range?: Range;          // the goal containing the position, if any
+  fills: Fill[];          // checked fills, cheapest first
+  rejected?: { text: string; reason: string }[];
+  exhausted?: boolean;    // a budget stopped the search or the rechecks
+  steps?: number;         // search steps spent
+  error?: string;         // the check stopped before reaching the goal
+}
+
+type Fill = {
+  text: string;           // the expression
+  replacement: string;    // the text replacing the goal, parenthesized as needed
+  cost: number;           // Mimer's cost of the expression
+  edit: WorkspaceEdit;    // versioned documentChanges for this version
+};
+```
+
+The server searches at the goal with Agda's Mimer costs (locals,
+constructors, record constructors, projections, definitions in scope whose
+result has the goal's head, introduction, absurd lambdas) and checks the
+whole document again with each proposal in the goal's place, every other
+goal an opaque constant. Only proposals that check are `fills`; the others
+are `rejected` with the checker's message. Results are cached per document
+version and goal, so the request, the commands below, quick fixes and
+completion share one search. No fill is not a proof that the goal is
+uninhabited. Decision 2291 records the design.
+
 ## Notifications
 
 ### `ag2o/didCheck` — implemented
@@ -212,8 +246,8 @@ Behaviour follows Agda's interaction commands.
 | `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | implemented |
 | `ag2o.refine` | `agda2-refine` | edit | implemented |
 | `ag2o.caseSplit` | `agda2-make-case` | edit (`expression`: the variables, or the goal contents) | implemented |
-| `ag2o.auto` | `agda2-auto-maybe-all` | edit | implemented |
-| `ag2o.solveOne` | `agda2-solve-maybe-all` | edit | planned |
+| `ag2o.auto` | `agda2-auto` | edit | implemented |
+| `ag2o.solveOne` | `agda2-solve` | edit | implemented |
 
 `expression` defaults to the goal's `contents`. A failed give or refine
 answers an error `-32803` with the checker's message and changes nothing.
@@ -243,11 +277,12 @@ changed, with the same imports, and never edits the document itself:
   message, such as `Don't know which constructor to introduce of zero suc`.
   With an empty goal of a function type it introduces every leading
   explicit argument at once, as Agda does: `λ x x₁ → ?`.
-- `ag2o.auto` runs the server's bounded proof search (function introduction
-  and assumption) over the document, with every goal it cannot solve left
-  open, and gives the solution it found for the goal as `ag2o.give` does.
-  It fails with `No solution found` otherwise; the search is far weaker than
-  Agda's Mimer.
+- `ag2o.auto` gives the cheapest fill of `ag2o/fills`, and fails with
+  `-32803` when there is none.
+- `ag2o.solveOne` gives a fill only when the search finished within its
+  budgets with exactly one checked fill. Agda's solve fills goals whose
+  metavariable unification determined; an editor check keeps goals frozen,
+  so the unique checked fill stands in for that.
 - `ag2o.caseSplit` rewrites the one-line clause whose whole right-hand side
   is the goal: one clause per combination of the constructors of the named
   variables, written as Agda writes them (`f (suc n) = ?`, `g (x ∷ xs) = ?`,
@@ -258,6 +293,12 @@ changed, with the same imports, and never edits the document itself:
   Unlike Agda it keeps a case whose new field has an empty type, splits
   only variables the left-hand side binds explicitly, and refuses a clause
   with a `where` block or a goal inside a larger right-hand side.
+
+Every goal also offers its checked fills, at most five, as `quickfix` code
+actions titled ``Fill goal with …``, and as `textDocument/completion` items
+whose `textEdit` replaces the whole goal. A code action request that the
+client sends on its own (`context.triggerKind` 2) only reads cached fills,
+so moving the cursor never starts a search.
 
 ## Planned extensions
 
@@ -272,7 +313,7 @@ feature, the server implements the standard method so clients without
 | `profile` | Steps spent per declaration, termination and coverage explanations | `ag2o/profile` |
 | (standard) | Inlay hints: implicit arguments, binder types, instance arguments | `textDocument/inlayHint` |
 | (standard) | Code lenses per definition: status, goal count, step cost | `textDocument/codeLens` |
-| (standard) | Completion with types; type-directed candidates in goals | `textDocument/completion` |
+| (standard) | Completion with types outside goals | `textDocument/completion` |
 | (standard) | Signature help | `textDocument/signatureHelp` |
 | (standard) | References, rename, workspace symbols, call hierarchy | `textDocument/references`, `textDocument/rename`, `workspace/symbol`, `textDocument/prepareCallHierarchy` |
 | (standard) | Case split on a pattern variable | `textDocument/codeAction` (`refactor.rewrite`) |

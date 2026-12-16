@@ -6,6 +6,9 @@ type t
 
 val create : unit -> t
 
+val synthesis : t -> Synthesize.t
+(** The checked hole fills of this session, for quick fixes and completion. *)
+
 val capabilities : unit -> Json.t
 (** [capabilities.experimental.ag2o]. *)
 

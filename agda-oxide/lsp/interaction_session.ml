@@ -12,6 +12,8 @@ type t = {
   mutable next_edit : int;
   (* By open document, the diagnostics last published for it. *)
   published : (string, Json.t list) Hashtbl.t;
+  (* Checked hole fills by document snapshot and goal. *)
+  synthesis : Synthesize.t;
 }
 
 let create () =
@@ -21,18 +23,27 @@ let create () =
     pending_edits = [];
     next_edit = 0;
     published = Hashtbl.create 8;
+    synthesis = Synthesize.create ();
   }
 
+let synthesis session = session.synthesis
 let abbreviations_method = "ag2o/abbreviations"
 let goals_method = "ag2o/goals"
 let infoview_method = "ag2o/infoview"
 let execute_method = "workspace/executeCommand"
 
 let methods =
-  [ abbreviations_method; goals_method; infoview_method; execute_method ]
+  [
+    abbreviations_method;
+    goals_method;
+    infoview_method;
+    execute_method;
+    Synthesize.fills_method;
+  ]
 
 let serves name = List.mem name methods
-let commands () = Json.array (List.map Json.string Commands.names)
+let command_names = Commands.names @ Synthesize.commands
+let commands () = Json.array (List.map Json.string command_names)
 
 let capabilities () =
   Wire.object_
@@ -41,6 +52,7 @@ let capabilities () =
       ("infoview", Json.bool true);
       ("abbreviations", Json.bool true);
       ("goalDiffs", Json.bool true);
+      ("synthesis", Json.bool true);
       ("commands", commands ());
     ]
 
@@ -98,13 +110,21 @@ let serve session sync (files @ local) workspace ~method_ ~id request =
              (Option.value ~default:[]
                 (Hashtbl.find_opt session.published (Workspace.uri document)))
            document params)
+    else if method_ = Synthesize.fills_method then
+      reply
+        (Synthesize.fills session.synthesis sync files
+           (open_document workspace params)
+           params)
     else
       let command = Wire.text (Wire.required params "command") in
-      if not (List.mem command Commands.names) then
+      if not (List.mem command command_names) then
         Wire.invalid ("unknown command: " ^ Wire.bounded_text command);
+      let arguments = Json.object_member params "arguments" in
       let document, outcome =
-        Commands.execute sync files workspace command
-          (Json.object_member params "arguments")
+        if List.mem command Synthesize.commands then
+          Synthesize.execute session.synthesis sync files workspace command
+            arguments
+        else Commands.execute sync files workspace command arguments
       in
       match outcome with
       | Commands.Display text ->

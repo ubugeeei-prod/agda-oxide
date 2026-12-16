@@ -166,9 +166,10 @@ let () =
         (Buffer.contents transcript));
   it "should reuse queries for proof actions and check them again as source"
     (fun () ->
+      (* Single-goal fills follow the document's proof action. *)
       let edits_from_action value =
         match value with
-        | Json.Array [ action ] -> (
+        | Json.Array (action :: _) -> (
             match field (field action "edit") "documentChanges" with
             | Json.Array [ document ] -> document
             | _ -> fail "missing versioned document edit")
@@ -247,8 +248,8 @@ let () =
       equal_int ~expected:0 (Workspace.statistics document).proofs;
       let expected = result (actions (action_params 10 11)) in
       (match expected with
-      | Json.Array [ _ ] -> ()
-      | _ -> fail "expected one quick fix for the goal");
+      | Json.Array (_ :: _) -> ()
+      | _ -> fail "expected quick fixes for the goal");
       List.iter
         (fun params ->
           assert_eq ~show:Json.render ~expected (result (actions params)))

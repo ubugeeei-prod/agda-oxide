@@ -121,6 +121,21 @@ let prove sync (files @ local) document =
       | _ -> Workspace.prove document)
   | _ -> Workspace.prove document
 
+let with_imports sync (files @ local) document run =
+  match
+    ( files,
+      Imports.file_path (Workspace.uri document),
+      Workspace.syntax document )
+  with
+  | Some files, Some path, Ok syntax ->
+      let source_bytes = Source.length (Workspace.source document) in
+      fst
+        (Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
+           syntax (fun ~load:_ ~speculate _ ->
+             let _, rewind = speculate () in
+             run ~path ~rewind))
+  | _ -> run ~path:"<source>" ~rewind:(fun () _ -> Check.Missing)
+
 (* An error in an imported file is reported with that file's position. *)
 let check_error document (error : Check.diagnostic) =
   match error.file with

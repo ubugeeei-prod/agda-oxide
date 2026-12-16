@@ -68,6 +68,17 @@ val prove :
   (Prove.t, Check.diagnostic) result
 (** Proof search with the same imports as the document's check. *)
 
+val with_imports :
+  t ->
+  files option @ local ->
+  Workspace.document ->
+  (path:string -> rewind:(unit -> Check.loader) -> 'a) ->
+  'a
+(** Run repeated checks of sources in the document's place with the same imports
+    as its check. Each call of [rewind] returns the loader with its lookup and
+    byte allowances restored, for one complete check. A document that is not a
+    local file, or that does not parse, has no imports. *)
+
 (** {1 Locations} *)
 
 val uri_for_path : t -> string -> string option

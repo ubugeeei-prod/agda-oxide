@@ -118,6 +118,25 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name synthesize)
+ (public_name agx-lsp.synthesize)
+ (modules synthesize)
+ (libraries
+  agx-json
+  agx-syntax.lex
+  agx-text-source
+  agx-semantics.check
+  agx-semantics.goals
+  agx-prove.fill
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.sync
+  agx-lsp.interaction
+  agx-lsp.commands)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name interaction_session)
  (public_name agx-lsp.interaction_session)
  (modules interaction_session)
@@ -129,7 +148,8 @@
   agx-lsp.wire
   agx-lsp.sync
   agx-lsp.interaction
-  agx-lsp.commands)
+  agx-lsp.commands
+  agx-lsp.synthesize)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -151,7 +171,8 @@
   agx-lsp.outline
   agx-lsp.navigate
   agx-lsp.edits
-  agx-lsp.interaction_session)
+  agx-lsp.interaction_session
+  agx-lsp.synthesize)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -212,7 +233,8 @@
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
-  interaction_test)
+  interaction_test
+  synthesize_test)
  (modules
   lsp_fixture_test
   commands_test
@@ -222,7 +244,8 @@
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
-  interaction_test)
+  interaction_test
+  synthesize_test)
  (deps .snap/editor_session.snap .snap/failures.snap)
  (libraries
   agx-lsp
@@ -265,6 +288,7 @@
   outline.agda
   sync.agda
   sync_utf16.agda
+  synthesize.agda
   wire.agda))
 
 (install

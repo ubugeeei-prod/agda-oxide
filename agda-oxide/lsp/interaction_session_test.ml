@@ -30,5 +30,5 @@ let run () =
         (nat ^ "id : (A : Set) → A → A\nid A x = ?\nn : Nat\nn = ?\n");
       equal_string ~expected:"\"x\""
         (proposed (command session "ag2o.auto" "0"));
-      equal_int ~expected:(-32803)
-        (error_code (command session "ag2o.auto" "1")))
+      equal_string ~expected:"\"zero\""
+        (proposed (command session "ag2o.auto" "1")))

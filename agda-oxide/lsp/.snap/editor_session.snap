@@ -51,9 +51,11 @@
           "ag2o.elaborateAndGive",
           "ag2o.refine",
           "ag2o.caseSplit",
-          "ag2o.auto"
+          "ag2o.auto",
+          "ag2o.solveOne"
         ]
       },
+      "completionProvider": {"resolveProvider":false},
       "experimental": {
         "virtualDocuments": {
           "scheme": "agx-builtin",
@@ -64,6 +66,7 @@
           "infoview": true,
           "abbreviations": true,
           "goalDiffs": true,
+          "synthesis": true,
           "commands": [
             "ag2o.goalTypeAndContext",
             "ag2o.inferType",
@@ -72,7 +75,8 @@
             "ag2o.elaborateAndGive",
             "ag2o.refine",
             "ag2o.caseSplit",
-            "ag2o.auto"
+            "ag2o.auto",
+            "ag2o.solveOne"
           ]
         }
       },
@@ -144,6 +148,27 @@
     {
       "title": "Fill checked goals in this document",
       "kind": "quickfix",
+      "edit": {
+        "documentChanges": [
+          {
+            "textDocument": {"uri":"file:///identity.agda","version":1},
+            "edits": [
+              {
+                "range": {
+                  "start": {"line":1,"character":10},
+                  "end": {"line":1,"character":11}
+                },
+                "newText": "😀"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Fill goal with 😀",
+      "kind": "quickfix",
+      "isPreferred": true,
       "edit": {
         "documentChanges": [
           {

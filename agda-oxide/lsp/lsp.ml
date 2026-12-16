@@ -121,6 +121,8 @@ let server_capabilities ~proof_actions =
        ("documentHighlightProvider", Json.bool true);
        ( "executeCommandProvider",
          Wire.object_ [ ("commands", Interaction_session.commands ()) ] );
+       ( "completionProvider",
+         Wire.object_ [ ("resolveProvider", Json.bool false) ] );
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
        ( "experimental",
@@ -223,6 +225,7 @@ type method_kind =
   | Folding_ranges
   | Selection_ranges
   | Actions
+  | Completion
   | Hover
   | Definition
   | Document_links
@@ -249,6 +252,7 @@ let method_kind = function
   | "textDocument/foldingRange" -> Folding_ranges
   | "textDocument/selectionRange" -> Selection_ranges
   | "textDocument/codeAction" -> Actions
+  | "textDocument/completion" -> Completion
   | "textDocument/hover" -> Hover
   | "textDocument/definition" -> Definition
   | "textDocument/documentLink" -> Document_links
@@ -262,9 +266,9 @@ let method_kind = function
 let is_notification = function
   | Initialized | Exit | Ignore | Open | Change | Close | Watched_files -> true
   | Initialize | Shutdown_request | Format | Range_format | Symbols
-  | Folding_ranges | Selection_ranges | Actions | Hover | Definition
-  | Document_links | Document_highlight | Virtual_document | Interaction
-  | Semantic_tokens | Semantic_tokens_range | Unknown ->
+  | Folding_ranges | Selection_ranges | Actions | Completion | Hover
+  | Definition | Document_links | Document_highlight | Virtual_document
+  | Interaction | Semantic_tokens | Semantic_tokens_range | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -309,6 +313,9 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
   | Close ->
       let document = open_document session (Wire.params request) in
       Hashtbl.remove session.highlighted (Workspace.uri document);
+      Synthesize.forget
+        (Interaction_session.synthesis session.interaction)
+        ~uri:(Workspace.uri document);
       Sync.did_close session.sync files document
   | Watched_files ->
       Sync.did_change_watched_files session.sync files (Wire.params request)
@@ -338,11 +345,30 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
   | Actions when (not notification) && session.proof_actions ->
       let value = Wire.params request in
       let document = open_document session value in
+      let proofs =
+        Edits.proof_actions
+          ~prove:(Sync.prove session.sync files)
+          document
+          (Edits.parse_code_actions value)
+      in
+      let fills =
+        Synthesize.code_actions
+          (Interaction_session.synthesis session.interaction)
+          session.sync files document value
+      in
       reply
-        (Edits.proof_actions
-           ~prove:(Sync.prove session.sync files)
-           document
-           (Edits.parse_code_actions value))
+        (match (proofs, fills) with
+        | _, [] -> proofs
+        | Json.Array actions, _ -> Json.array (actions @ fills)
+        | _ -> Json.array fills)
+  | Completion when not notification ->
+      let value = Wire.params request in
+      reply
+        (Synthesize.completion
+           (Interaction_session.synthesis session.interaction)
+           session.sync files
+           (open_document session value)
+           value)
   | Document_links when not notification ->
       let document = open_document session (Wire.params request) in
       let resolutions = Sync.resolutions session.sync files document in
