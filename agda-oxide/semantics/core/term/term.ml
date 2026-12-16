@@ -297,9 +297,14 @@ let fork st ~fuel =
     let meta = metas.(id) in
     metas.(id) <- { meta with solution = meta.solution }
   done;
+  (* The evaluation scope is scratch for one conversion, except for the
+     deepest stack a cached read has needed so far. That bound decides which
+     cached reads later conversions may reuse, so the copy keeps it. *)
+  let scope = evaluation_scope () in
+  scope.depth_bound <- st.scope.depth_bound;
   {
     evaluation = fresh_evaluation_cache st.evaluation;
-    scope = evaluation_scope ();
+    scope;
     globals;
     global_count = st.global_count;
     max_globals = st.max_globals;

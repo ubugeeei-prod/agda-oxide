@@ -349,8 +349,10 @@
 (library
  (name elab)
  (public_name agx-semantics.elab)
- (modules elab_session elab_modules elab)
+ (modules elab_session elab_checkpoints elab_modules elab)
  (libraries
+  agx-semantics.warning_triggers
+  agx-semantics.library
   agx-semantics.declaration_warnings
   agx-semantics.interface
   agx-mixfix

@@ -42,6 +42,7 @@
   (clauses/definition_body.agda as definition_body.agda)
   (clauses/definitions.agda as definitions.agda)
   (driver/elab.agda as elab.agda)
+  (driver/elab_checkpoints.agda as elab_checkpoints.agda)
   (driver/elab_modules.agda as elab_modules.agda)
   (driver/elab_session.agda as elab_session.agda)
   (expressions/expression.agda as expression.agda)

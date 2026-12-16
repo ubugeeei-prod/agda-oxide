@@ -108,6 +108,40 @@ let restore ?max_uses ?max_sites imported =
     builtins = Ints.copy imported.imported_builtins;
   }
 
+(* A private copy of a root module's recording, for a checkpoint between its
+   declarations or for a check that continues from one with [tokens], whose
+   source has the same bytes before the checkpoint. The root's declaration
+   sites then address that source. *)
+let fork m ~tokens =
+  let recorder = m.recorder in
+  let previous = Lex.source m.tokens and source = Lex.source tokens in
+  let readdress (site : Navigation.site) =
+    if site.source == previous then { site with source } else site
+  in
+  let sites table =
+    let copy = Ints.copy table in
+    Ints.filter_map_inplace (fun _ site -> Some (readdress site)) copy;
+    copy
+  in
+  let module_sites = Hashtbl.copy recorder.module_sites in
+  Hashtbl.filter_map_inplace (fun _ site -> Some (readdress site)) module_sites;
+  let copy =
+    {
+      recorder with
+      uses = Ints.copy recorder.uses;
+      sites = sites recorder.sites;
+      generalizable_sites = sites recorder.generalizable_sites;
+      module_sites;
+      builtins = Ints.copy recorder.builtins;
+      binders = Ints.copy recorder.binders;
+      root =
+        Option.map (fun (_, name, path) -> (tokens, name, path)) recorder.root;
+    }
+  in
+  { m with recorder = copy; tokens; pending = Hashtbl.copy m.pending }
+
+let recorder m = m.recorder
+
 let span tokens ~first ~last =
   let first = Lex.token tokens first and last = Lex.token tokens last in
   (first.#start, last.#start + last.#length - first.#start)

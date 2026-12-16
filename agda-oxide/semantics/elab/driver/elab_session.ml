@@ -221,6 +221,70 @@ let withheld_definition (session : session) id =
       Term.Datatype { info with Term.eta = seal.Session.eta }
   | definition, _ -> definition
 
+(* A copy of a session with writable entries of its own: the kernel's
+   entries and every table. Terms, values, and scopes are immutable and stay
+   shared. [view] is the copy's view of the module being checked. *)
+let fork_session (state : session) ~fuel ~view ~bound_generalized ~debug_trace =
+  {
+    Session.core = Term.fork state.Session.core ~fuel;
+    Session.default_options = state.default_options;
+    Session.primitives = state.primitives;
+    Session.set_id = state.set_id;
+    Session.modules = Hashtbl.copy state.modules;
+    Session.loaded = Interface.fork state.loaded;
+    Session.view;
+    Session.interfaces = state.interfaces;
+    Session.generalizables = Array.copy state.generalizables;
+    Session.generalizable_count = state.generalizable_count;
+    Session.definitions = state.definitions;
+    Session.debug_trace;
+    Session.next_synonym_warning_id = state.next_synonym_warning_id;
+    Session.section_count = state.section_count;
+    Session.next_copied_name = state.next_copied_name;
+    Session.literal_names = Session.Ids.copy state.literal_names;
+    Session.irrelevant = Session.Ids.copy state.irrelevant;
+    Session.irrelevant_lambda = Session.Ids.copy state.irrelevant_lambda;
+    Session.macros = Session.Ids.copy state.macros;
+    Session.erased = Session.Ids.copy state.erased;
+    Session.fields = Session.Ids.copy state.fields;
+    Session.module_parameters = Session.Ids.copy state.module_parameters;
+    Session.applied_records = Session.Ids.copy state.applied_records;
+    Session.applied_copies = Array.copy state.applied_copies;
+    Session.field_names = Session.Ids.copy state.field_names;
+    Session.field_origins = Session.Ids.copy state.field_origins;
+    Session.display_targets = Session.Ids.copy state.display_targets;
+    Session.not_projection_like = Session.Ids.copy state.not_projection_like;
+    Session.field_scoped = Session.Ids.copy state.field_scoped;
+    Session.bound_copies = Session.Ids.copy state.bound_copies;
+    Session.section_types = Session.Ids.copy state.section_types;
+    Session.datatype_sections = Session.Ids.copy state.datatype_sections;
+    Session.module_sections = Hashtbl.copy state.module_sections;
+    Session.inline = Session.Ids.copy state.inline;
+    Session.let_values = Session.Ids.copy state.let_values;
+    Session.overlap = Session.Ids.copy state.overlap;
+    Session.unmatchable = Session.Ids.copy state.unmatchable;
+    Session.higher_inductive = Session.Ids.copy state.higher_inductive;
+    Session.coinductive = Session.Ids.copy state.coinductive;
+    Session.guarding_projections = Session.Ids.copy state.guarding_projections;
+    Session.eta_refused = Session.Ids.copy state.eta_refused;
+    Session.inductive_records = Session.Ids.copy state.inductive_records;
+    Session.polarities = Session.Ids.copy state.polarities;
+    Session.occurrences = Session.Ids.copy state.occurrences;
+    Session.open_sorts = Session.Ids.copy state.open_sorts;
+    Session.kept_types = Session.Ids.copy state.kept_types;
+    Session.generalized = Session.Ids.copy state.generalized;
+    Session.seals = Session.Ids.copy state.seals;
+    Session.unfoldings = Session.Ids.copy state.unfoldings;
+    Session.instance_terms = Session.Ids.copy state.instance_terms;
+    Session.meta_names = Session.Ids.copy state.meta_names;
+    Session.instance_projections = Session.Ids.copy state.instance_projections;
+    Session.instance_registrations =
+      Session.Ids.copy state.instance_registrations;
+    Session.copattern_fields = Session.Ids.copy state.copattern_fields;
+    Session.shown = state.shown;
+    Session.bound_generalized;
+  }
+
 module Import_snapshot : sig @@ portable
   (** The checker state after a root's leading imports. Each module, the root
       included, has a step budget of its own, so a restoration charges nothing
@@ -258,66 +322,9 @@ end = struct
     | Encoded of t
     | Forked of { state : session; cost : cost; large : bool }
 
-  let fork (state : session) ~fuel =
-    {
-      Session.core = Term.fork state.Session.core ~fuel;
-      Session.default_options = state.default_options;
-      Session.primitives = state.primitives;
-      Session.set_id = state.set_id;
-      Session.modules = Hashtbl.copy state.modules;
-      Session.loaded = Interface.fork state.loaded;
-      Session.view = Interface.view ();
-      Session.interfaces = state.interfaces;
-      Session.generalizables = Array.copy state.generalizables;
-      Session.generalizable_count = state.generalizable_count;
-      Session.definitions = state.definitions;
-      Session.debug_trace = ([], 0);
-      Session.next_synonym_warning_id = state.next_synonym_warning_id;
-      Session.section_count = state.section_count;
-      Session.next_copied_name = state.next_copied_name;
-      Session.literal_names = Session.Ids.copy state.literal_names;
-      Session.irrelevant = Session.Ids.copy state.irrelevant;
-      Session.irrelevant_lambda = Session.Ids.copy state.irrelevant_lambda;
-      Session.macros = Session.Ids.copy state.macros;
-      Session.erased = Session.Ids.copy state.erased;
-      Session.fields = Session.Ids.copy state.fields;
-      Session.module_parameters = Session.Ids.copy state.module_parameters;
-      Session.applied_records = Session.Ids.copy state.applied_records;
-      Session.applied_copies = Array.copy state.applied_copies;
-      Session.field_names = Session.Ids.copy state.field_names;
-      Session.field_origins = Session.Ids.copy state.field_origins;
-      Session.display_targets = Session.Ids.copy state.display_targets;
-      Session.not_projection_like = Session.Ids.copy state.not_projection_like;
-      Session.field_scoped = Session.Ids.copy state.field_scoped;
-      Session.bound_copies = Session.Ids.copy state.bound_copies;
-      Session.section_types = Session.Ids.copy state.section_types;
-      Session.datatype_sections = Session.Ids.copy state.datatype_sections;
-      Session.module_sections = Hashtbl.copy state.module_sections;
-      Session.inline = Session.Ids.copy state.inline;
-      Session.let_values = Session.Ids.copy state.let_values;
-      Session.overlap = Session.Ids.copy state.overlap;
-      Session.unmatchable = Session.Ids.copy state.unmatchable;
-      Session.higher_inductive = Session.Ids.copy state.higher_inductive;
-      Session.coinductive = Session.Ids.copy state.coinductive;
-      Session.guarding_projections = Session.Ids.copy state.guarding_projections;
-      Session.eta_refused = Session.Ids.copy state.eta_refused;
-      Session.inductive_records = Session.Ids.copy state.inductive_records;
-      Session.polarities = Session.Ids.copy state.polarities;
-      Session.occurrences = Session.Ids.copy state.occurrences;
-      Session.open_sorts = Session.Ids.copy state.open_sorts;
-      Session.kept_types = Session.Ids.copy state.kept_types;
-      Session.generalized = Session.Ids.copy state.generalized;
-      Session.seals = Session.Ids.copy state.seals;
-      Session.unfoldings = Session.Ids.copy state.unfoldings;
-      Session.instance_terms = Session.Ids.copy state.instance_terms;
-      Session.meta_names = Session.Ids.copy state.meta_names;
-      Session.instance_projections = Session.Ids.copy state.instance_projections;
-      Session.instance_registrations =
-        Session.Ids.copy state.instance_registrations;
-      Session.copattern_fields = Session.Ids.copy state.copattern_fields;
-      Session.shown = state.shown;
-      Session.bound_generalized = [];
-    }
+  let fork state ~fuel =
+    fork_session state ~fuel ~view:(Interface.view ()) ~bound_generalized:[]
+      ~debug_trace:([], 0)
 
   let capture_with ?(min_steps = 1_024) (session : session) capture =
     let core = session.Session.core in

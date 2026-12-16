@@ -78,42 +78,59 @@ let imports_only file =
       && List.for_all (options_pragma (Parse.tokens file)) (Parse.preamble file)
   | _ -> false
 
-(* Check one module in a fresh state. The state carries the stages that
-   earlier stages reach indirectly: local blocks, pattern-matching lambdas,
-   with and rewrite, and loading of imported modules. *)
-let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
-    ~library ~path ~name tokens (file : Parse.t) =
-  let hooks =
-    {
-      Session.local_block_term =
-        (fun e ctx declarations continue ->
-          Declarations.local_block ~shadowing:true ~defer_types:true e ctx
-            declarations continue);
-      Session.local_block =
-        (fun e ctx declarations continue ->
-          Declarations.local_block ~shadowing:false ~defer_types:true e ctx
-            declarations continue);
-      Session.named_where = Declarations.named_where;
-      Session.extended_lambda = Declarations.extended_lambda;
-      Session.unquote = Metaprograms.unquote;
-      Session.run_tactic = Metaprograms.run_tactic;
-      Session.macro = Metaprograms.macro;
-      Session.with_abstraction = Auxiliary.with_;
-      Session.rewriting = Auxiliary.rewrite;
-      Session.load =
-        load_module ~load ~solve ~observe ~navigation
-          ~imports_only:(imports_only file);
-      Session.solve;
-      Session.interact;
-      Session.generalize = Generalization.instance;
-      Session.capture_signature = Generalization.capture_signature;
-      Session.resolve_constructor = Expression.resolve_constructor;
-      Session.force_lambda = Expression.force_lambda;
-      Session.resolve_instance = Instances.resolve_obligation;
-      Session.expand_projected = Metas.expand_projected;
-      Session.syntax = Declarations.syntax;
-    }
-  in
+(* A boundary between two of the root's top-level declarations: [reach]
+   sees the declarations still to check and the steps the root has taken,
+   and can take a checkpoint there. It may raise to stop the check. *)
+type boundary = {
+  reach :
+    remaining:Parse.declaration list ->
+    steps:int ->
+    capture:(unit -> Elab_checkpoints.t option) ->
+    unit;
+}
+
+let root_steps (e : Session.state) =
+  e.core.max_steps - Term.remaining_steps e.core
+
+(* The stages that earlier stages reach indirectly: local blocks,
+   pattern-matching lambdas, with and rewrite, and loading of imported
+   modules. *)
+let rec source_hooks ~load ~solve ~interact ~observe ~navigation file =
+  {
+    Session.local_block_term =
+      (fun e ctx declarations continue ->
+        Declarations.local_block ~shadowing:true ~defer_types:true e ctx
+          declarations continue);
+    Session.local_block =
+      (fun e ctx declarations continue ->
+        Declarations.local_block ~shadowing:false ~defer_types:true e ctx
+          declarations continue);
+    Session.named_where = Declarations.named_where;
+    Session.extended_lambda = Declarations.extended_lambda;
+    Session.unquote = Metaprograms.unquote;
+    Session.run_tactic = Metaprograms.run_tactic;
+    Session.macro = Metaprograms.macro;
+    Session.with_abstraction = Auxiliary.with_;
+    Session.rewriting = Auxiliary.rewrite;
+    Session.load =
+      load_module ~load ~solve ~observe ~navigation
+        ~imports_only:(imports_only file);
+    Session.solve;
+    Session.interact;
+    Session.generalize = Generalization.instance;
+    Session.capture_signature = Generalization.capture_signature;
+    Session.resolve_constructor = Expression.resolve_constructor;
+    Session.force_lambda = Expression.force_lambda;
+    Session.resolve_instance = Instances.resolve_obligation;
+    Session.expand_projected = Metas.expand_projected;
+    Session.syntax = Declarations.syntax;
+  }
+
+(* Check one module in a fresh state. A root module's check reports each
+   boundary of its top level to [boundary]. *)
+and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
+    ~navigation ~root ~library ~path ~name tokens (file : Parse.t) =
+  let hooks = source_hooks ~load ~solve ~interact ~observe ~navigation file in
   let e =
     {
       Session.session;
@@ -145,6 +162,7 @@ let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
       Session.warnings = [];
       Session.user_warning_sites = None;
       Session.deferred_usages = [];
+      Session.source_scans = [];
       Session.qualifier = name;
       Session.sections = [];
       Session.fixed_constructors = Hashtbl.create 8;
@@ -234,7 +252,9 @@ let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
             with the --erasure option.")
   | Some _ | None -> ());
   let module DeclWarnings = Declaration_warnings in
+  let before_pass = e.warnings in
   DeclWarnings.check e file;
+  let options = e.options and after_pass = e.warnings in
   ignore (Declarations.declarations e (Context.empty ()) (Parse.preamble file));
   e.declared <- Session.Spellings.of_list [];
   let ctx =
@@ -259,29 +279,59 @@ let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
   in
   e.session.section_count <- e.session.section_count + 1;
   e.sections <- [ (e.session.section_count, ctx.Context.level) ];
+  let boundary =
+    match boundary with
+    | Some { reach } when root ->
+        let prologue =
+          {
+            Elab_checkpoints.options;
+            start_scope = e.scope;
+            before_pass;
+            after_pass;
+          }
+        in
+        let imports_only = imports_only file in
+        Some
+          (fun remaining frame ->
+            reach ~remaining ~steps:(root_steps e) ~capture:(fun () ->
+                Elab_checkpoints.capture ~session ~e ~ctx ~frame ~entered
+                  ~prologue ~library ~imports_only file remaining))
+    | Some _ | None -> None
+  in
+  source_declarations ?boundary e ctx file;
+  close_source e ctx
+
+(* The top level of a module, from its start or from a checkpoint. *)
+and source_declarations ?boundary ?resume e ctx file =
+  let module DeclWarnings = Declaration_warnings in
   (* Agda's scope checker reports a clause without a signature before it
      type-checks any declaration of the file, so an error of an earlier
      declaration of this file gives way to it. The scope checker has by
      then checked the modules imported above the clause, whose errors stay
      first. The search runs only once the file has failed. *)
-  (try ignore (Declarations.declarations e ctx (Parse.declarations file))
-   with
-   | Session.Error diagnostic as error
-   when String.equal diagnostic.path e.path
-   -> (
-     match DeclWarnings.clause_without_signature e file with
-     | Some (clause : Parse.clause)
-       when diagnostic.start < (Lex.token e.tokens clause.lhs.first).#start ->
-         (* Name the clause as checking it in order would: an operator
+  try
+    ignore
+      (Declarations.top_level ?boundary ?resume e ctx (Parse.declarations file))
+  with
+  | Session.Error diagnostic as error
+  when String.equal diagnostic.path e.path
+  -> (
+    match DeclWarnings.clause_without_signature e file with
+    | Some (clause : Parse.clause)
+      when diagnostic.start < (Lex.token e.tokens clause.lhs.first).#start ->
+        (* Name the clause as checking it in order would: an operator
             imported above can be its head. *)
-         let head = clause.lhs.first in
-         let name, head =
-           match Patterns.lhs_root (Patterns.lhs e ctx clause) with
-           | Some root -> root
-           | None | (exception Session.Error _) -> (Session.text e head, head)
-         in
-         Session.fail e head ("missing type signature for " ^ name)
-     | Some _ | None -> raise error));
+        let head = clause.lhs.first in
+        let name, head =
+          match Patterns.lhs_root (Patterns.lhs e ctx clause) with
+          | Some root -> root
+          | None | (exception Session.Error _) -> (Session.text e head, head)
+        in
+        Session.fail e head ("missing type signature for " ^ name)
+    | Some _ | None -> raise error)
+
+(* What a module leaves to its end: its exports, options, and warnings. *)
+and close_source e ctx =
   (match e.deferred with
   | [] -> ()
   | deferred ->
@@ -325,68 +375,142 @@ let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
    receives what its imports bring. It also gets a step budget of its own:
    what its imports spend is not charged to it, and what it spends is not
    charged to its importer. *)
-and check_module session ~load ~solve ~interact ~observe ~navigation ~root
-    ~library ~path ~name tokens file =
-  let outer = session.Session.view in
-  let first = Term.global_count session.core in
-  let view = Interface.view () in
-  Interface.imported_globals view ~first:0 ~limit:first;
-  let core = session.core in
-  let before = Term.remaining_steps core in
-  core.fuel <- core.max_steps;
-  let pending = Term.postponed core in
-  let origin = Term.origin core in
-  (* The imported module shares the core but reduces sorts in its own mode. *)
-  let level_universe = core.Term.level_universe in
-  let omega_in_omega = core.omega_in_omega in
-  let call_inference = core.call_inference in
-  let rewriting = core.rewriting in
-  core.rewriting <- Term.no_rewriting;
-  let max_inversion_depth = core.max_inversion_depth in
-  core.postponed <- [];
-  Term.set_origin core 0;
-  session.view <- view;
-  let scope, options, warnings =
+and check_module ?boundary session ~load ~solve ~interact ~observe ~navigation
+    ~root ~library ~path ~name tokens file =
+  let entered = enter_module session in
+  let checked =
     Fun.protect
       (fun () ->
         let checked =
           try
-            check_source session ~load ~solve ~interact ~observe ~navigation
-              ~root ~library ~path ~name tokens file
+            check_source ?boundary ~entered session ~load ~solve ~interact
+              ~observe ~navigation ~root ~library ~path ~name tokens file
           with Term.Resource_exhausted resource when not root ->
             (* Name the import that ran out, at the last position its check
                recorded, rather than the importer. *)
-            raise (exhausted_import path tokens (Term.origin core) resource)
-        in
-        (match Term.postponed core with
-        | [] -> ()
-        | equation :: _ ->
             raise
-              (source_error path tokens equation.Term.origin
-                 "unsolved module equation"));
+              (exhausted_import path tokens
+                 (Term.origin session.Session.core)
+                 resource)
+        in
+        unsolved_equations session ~path tokens;
         checked)
-      ~finally:(fun () ->
-        session.view <- outer;
-        core.postponed <- pending;
-        core.level_universe <- level_universe;
-        core.omega_in_omega <- omega_in_omega;
-        (* After the check, the root module's rules stay in use. *)
-        if not root then (
-          core.call_inference <- call_inference;
-          core.rewriting <- rewriting);
-        core.max_inversion_depth <- max_inversion_depth;
-        Term.set_origin core origin)
+      ~finally:(fun () -> leave_module session ~root entered)
   in
+  finish_module session ~root entered ~path tokens checked
+
+(* Continue a root module's check from a checkpoint that its file admits:
+   the restored session, its navigation, and the rest of the check. *)
+and resume_module ?boundary plan ~max_steps ~load ~library ~path =
+  let file = plan.Elab_checkpoints.file in
+  let tokens = Parse.tokens file in
+  let hooks navigation =
+    source_hooks ~load ~solve:None ~interact:None ~observe:None ~navigation file
+  in
+  Option.map
+    (fun (session, e, entered, ctx, frame, remaining) ->
+      let continue () =
+        let checked =
+          Fun.protect
+            (fun () ->
+              let boundary =
+                Option.map
+                  (fun { reach } remaining frame ->
+                    reach ~remaining ~steps:(root_steps e) ~capture:(fun () ->
+                        Elab_checkpoints.capture ~session ~e ~ctx ~frame
+                          ~entered ~prologue:plan.checkpoint.prologue ~library
+                          ~imports_only:plan.checkpoint.imports_only file
+                          remaining))
+                  boundary
+              in
+              source_declarations ?boundary ~resume:(frame, remaining) e ctx
+                file;
+              let checked = close_source e ctx in
+              unsolved_equations session ~path tokens;
+              checked)
+            ~finally:(fun () -> leave_module session ~root:true entered)
+        in
+        finish_module session ~root:true entered ~path tokens checked
+      in
+      (session, Option.map Resolutions.recorder e.Session.navigation, continue))
+    (Elab_checkpoints.restore plan ~max_steps ~hooks)
+
+and enter_module session =
+  let core = session.Session.core in
+  let first = Term.global_count core in
+  let view = Interface.view () in
+  Interface.imported_globals view ~first:0 ~limit:first;
+  let entered =
+    {
+      Elab_checkpoints.outer = session.view;
+      view;
+      first;
+      before = Term.remaining_steps core;
+      pending = Term.postponed core;
+      origin = Term.origin core;
+      (* The imported module shares the core but reduces sorts in its own
+         mode. *)
+      level_universe = core.Term.level_universe;
+      omega_in_omega = core.omega_in_omega;
+      call_inference = core.call_inference;
+      rewriting = core.rewriting;
+      max_inversion_depth = core.max_inversion_depth;
+    }
+  in
+  core.fuel <- core.max_steps;
+  core.rewriting <- Term.no_rewriting;
+  core.postponed <- [];
+  Term.set_origin core 0;
+  session.view <- view;
+  entered
+
+and unsolved_equations session ~path tokens =
+  match Term.postponed session.Session.core with
+  | [] -> ()
+  | equation :: _ ->
+      raise
+        (source_error path tokens equation.Term.origin
+           "unsolved module equation")
+
+and leave_module session ~root (entered : Elab_checkpoints.entered) =
+  let core = session.Session.core in
+  session.view <- entered.outer;
+  core.postponed <- entered.pending;
+  core.level_universe <- entered.level_universe;
+  core.omega_in_omega <- entered.omega_in_omega;
+  (* After the check, the root module's rules stay in use. *)
+  if not root then (
+    core.call_inference <- entered.call_inference;
+    core.rewriting <- entered.rewriting);
+  core.max_inversion_depth <- entered.max_inversion_depth;
+  Term.set_origin core entered.origin
+
+and finish_module session ~root (entered : Elab_checkpoints.entered) ~path
+    tokens (scope, options, warnings) =
+  let core = session.Session.core in
   let steps = core.max_steps - Term.remaining_steps core in
   (* The importer continues with what it had left. An exhausted import does
      not return here, so its importer fails too. *)
   if not root then (
-    core.fuel <- before;
-    Interface.imported_globals outer ~first ~limit:(Term.global_count core));
+    core.fuel <- entered.before;
+    Interface.imported_globals entered.outer ~first:entered.first
+      ~limit:(Term.global_count core));
   let id = session.interfaces in
   session.interfaces <- id + 1;
-  Interface.finish ~loaded:session.loaded view ~id ~path
+  Interface.finish ~loaded:session.loaded entered.view ~id ~path
     ~source:(Lex.source tokens) ~scope ~options ~warnings ~steps
+
+(* Whether the source mentions a name that warns on use. The root records
+   each search of its whole source. *)
+and usage_scan e usage =
+  if not e.Session.root then Pragmas.possible_usage_warning e usage
+  else
+    let before = Term.remaining_steps e.core in
+    let mentioned = Pragmas.possible_usage_warning e usage in
+    let charged = before - Term.remaining_steps e.core in
+    e.source_scans <-
+      { Session.scanned = usage; mentioned; charged } :: e.source_scans;
+    mentioned
 
 and load_module ~load ~solve ~observe ~navigation ~imports_only e token
     ~warning_token name =
@@ -411,7 +535,7 @@ and load_module ~load ~solve ~observe ~navigation ~imports_only e token
     (* An open import's selection leaves the full qualified scope
        available. A written mention could also introduce a new alias,
        so invalidate the spelling for clients even in a pure re-export. *)
-    if Pragmas.possible_usage_warning e interface.usage then (
+    if usage_scan e interface.usage then (
       Interface.note_usage_warning session.view None;
       if not imports_only then Session.undecided e warning_token UserWarning);
     interface.scope

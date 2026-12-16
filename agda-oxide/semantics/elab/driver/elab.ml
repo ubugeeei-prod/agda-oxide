@@ -95,7 +95,16 @@ let matches_file_name ~path name =
         (Filename.chop_suffix path suffix)
         (List.rev (String.split_on_char '.' name))
 
-let check session ~load ?solve ?interact ?observe ?navigation
+(* The root's options stay in force in its session after its check. *)
+let checked_root (session : session) name interface =
+  Hashtbl.replace session.Session.modules name (Session.Checked interface);
+  session.core.level_universe <- Options.level_universe interface.options;
+  session.core.omega_in_omega <- Options.omega_in_omega interface.options;
+  session.core.max_inversion_depth <-
+    Options.inversion_max_depth interface.options;
+  interface.warnings
+
+let check ?boundary session ~load ?solve ?interact ?observe ?navigation
     ?(library = No_library) ~path (file : Parse.t) =
   let tokens = Parse.tokens file in
   let name = root_name ~path file in
@@ -110,16 +119,31 @@ let check session ~load ?solve ?interact ?observe ?navigation
       check_inferred_module_name path tokens name
   | Some _ | None -> ());
   Hashtbl.replace session.Session.modules name Session.Checking;
-  let interface =
-    check_module session ~load ~solve ~interact ~observe ~navigation ~root:true
-      ~library ~path ~name tokens file
-  in
-  Hashtbl.replace session.modules name (Session.Checked interface);
-  session.core.level_universe <- Options.level_universe interface.options;
-  session.core.omega_in_omega <- Options.omega_in_omega interface.options;
-  session.core.max_inversion_depth <-
-    Options.inversion_max_depth interface.options;
-  interface.warnings
+  checked_root session name
+    (check_module ?boundary session ~load ~solve ~interact ~observe ~navigation
+       ~root:true ~library ~path ~name tokens file)
+
+module Checkpoint = Elab_checkpoints
+
+type checkpoint = Checkpoint.t
+type resumption = Checkpoint.plan
+
+(* Whether a check of [file] can continue from [checkpoint]: see
+   [Elab_checkpoints]. *)
+let admits checkpoint ?(library = No_library) ~path ~navigating file =
+  Checkpoint.admit checkpoint ~path ~library ~navigating
+    ~imports_only:(imports_only file) file
+
+(* Continue the check that [plan] admits with a budget of [max_steps]: the
+   restored session, its navigation, and the rest of the check, which
+   returns the root's warnings. [None] when a check from the start would
+   run out of steps before the checkpoint. *)
+let resume ?boundary plan ~max_steps ~load ?(library = No_library) ~path () =
+  let name = root_name ~path plan.Checkpoint.file in
+  Option.map
+    (fun (session, navigation, continue) ->
+      (session, navigation, fun () -> checked_root session name (continue ())))
+    (resume_module ?boundary plan ~max_steps ~load ~library ~path)
 
 (* What kind of definition a global is, for navigation and highlighting. *)
 let global_kind (session : session) id =

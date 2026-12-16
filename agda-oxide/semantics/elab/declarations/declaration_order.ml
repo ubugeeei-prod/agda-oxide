@@ -289,9 +289,25 @@ let declare_local_lambda e ctx (clause : Parse.clause) =
           { Parse.first; last; form = Parse.Underscore }
   | _ -> ()
 
+(* What a block's loop keeps between two of its declarations, besides the
+   state: the outer values it restores at its end, the [syntax] declarations
+   it queued, and the context with the names hidden so far. A checkpoint
+   taken at a boundary of the root's top level resumes from one. *)
+type frame = {
+  outer_fixities : Mixfix.fixity Session.Names.t;
+  outer_polarities : Session.occurrence list Session.Names.t;
+  outer_delayed : Session.delayed_syntax list;
+  outer_postponed : Session.postponed_definition list option;
+  queued : Session.delayed_syntax list;
+  frame_ctx : Session.ctx;
+  frame_hidden : string list;
+}
+
 (* Elaborate declarations in order. Return the context in which the names
-   they define hide variables of the same name, and those names. *)
-let check
+   they define hide variables of the same name, and those names. [boundary]
+   sees each remaining list before its first declaration, and [resume]
+   continues a loop from such a boundary in place of its start. *)
+let check ?boundary ?resume
     ~(declare_one :
         ?postulate_mode:[ `Instance | `Instance_block | `Ordinary ] ->
         ?before_final_clauses:(Session.ctx -> unit) ->
@@ -307,18 +323,36 @@ let check
     | Some _ when Options.cubical e.Session.options <> `None -> before_retry
     | _ -> None
   in
-  let fixities = e.fixities in
-  e.fixities <- Session.declared_fixities e fixities list;
-  (* A keyword block shares the POLARITY pragmas of the block around it,
-     which looked into it. *)
-  let polarity_pragmas = e.polarity_pragmas in
-  if not keyword then
-    e.polarity_pragmas <- Declaration_warnings.polarities e list;
-  let delayed = e.delayed_syntax in
-  let queued = later_syntax e list in
-  e.delayed_syntax <- queued;
-  let ctx = ref ctx in
-  let hidden = ref [] in
+  let start =
+    match resume with
+    | Some (frame, _) -> frame
+    | None ->
+        let outer_fixities = e.fixities in
+        e.fixities <- Session.declared_fixities e outer_fixities list;
+        (* A keyword block shares the POLARITY pragmas of the block around
+           it, which looked into it. *)
+        let outer_polarities = e.polarity_pragmas in
+        if not keyword then
+          e.polarity_pragmas <- Declaration_warnings.polarities e list;
+        let outer_delayed = e.delayed_syntax in
+        let queued = later_syntax e list in
+        e.delayed_syntax <- queued;
+        let outer_postponed = e.postponed_definitions in
+        e.postponed_definitions <- Some [];
+        {
+          outer_fixities;
+          outer_polarities;
+          outer_delayed;
+          outer_postponed;
+          queued;
+          frame_ctx = ctx;
+          frame_hidden = [];
+        }
+  in
+  let list = match resume with Some (_, rest) -> rest | None -> list in
+  let queued = start.queued in
+  let ctx = ref start.frame_ctx in
+  let hidden = ref start.frame_hidden in
   (* A later use can determine a local record's carrier or the domain
      of an interval pattern. Replay the whole group in its written scope
      so a later declaration may constrain the type but cannot add names. *)
@@ -335,8 +369,6 @@ let check
         Definitions.pending_path_domain e ctx domain body
     | _ -> false
   in
-  let outer_postponed = e.postponed_definitions in
-  e.postponed_definitions <- Some [];
   let step token =
     Definitions.retry_postponed_definitions ~final:false e;
     (* Cached instances serve repeated demands within one declaration.
@@ -364,6 +396,10 @@ let check
     && match clause.lhs.form with Record_expr _ -> true | _ -> false
   in
   let rec loop (list : Parse.declaration list) (on_anonymous @ local) =
+    (match (boundary, list, !waiting_projections) with
+    | Some reach, _ :: _, [] ->
+        reach list { start with frame_ctx = !ctx; frame_hidden = !hidden }
+    | _ -> ());
     let prefix =
       match list with
       | { decl = Parse.Pragma; token } :: _ ->
@@ -577,9 +613,9 @@ let check
                   Definitions.define_clauses e inner clauses ignore_anonymous)))
         (List.rev waiting));
   Definitions.retry_postponed_definitions ~final:true e;
-  e.postponed_definitions <- outer_postponed;
-  e.fixities <- fixities;
-  e.polarity_pragmas <- polarity_pragmas;
+  e.postponed_definitions <- start.outer_postponed;
+  e.fixities <- start.outer_fixities;
+  e.polarity_pragmas <- start.outer_polarities;
   (* A keyword block shares the names of the block around it. *)
   (match e.delayed_syntax with
   | { Session.declaration; _ } :: _ when not keyword -> (
@@ -587,5 +623,5 @@ let check
       | Parse.Syntax { name; _ } ->
           Session.fail e name ("not in scope: " ^ Session.text e name)
       | _ -> raise (Term.Internal "delayed syntax declaration"))
-  | waiting -> e.delayed_syntax <- waiting @ delayed);
+  | waiting -> e.delayed_syntax <- waiting @ start.outer_delayed);
   (!ctx, !hidden)

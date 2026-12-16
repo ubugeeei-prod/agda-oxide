@@ -6,6 +6,16 @@ let ignore_anonymous, syntax, face_systems =
 let interleave, later_syntax, declare_local_lambda =
   Declaration_order.(interleave, later_syntax, declare_local_lambda)
 
+type frame = Declaration_order.frame = {
+  outer_fixities : Mixfix.fixity Session.Names.t;
+  outer_polarities : Session.occurrence list Session.Names.t;
+  outer_delayed : Session.delayed_syntax list;
+  outer_postponed : Session.postponed_definition list option;
+  queued : Session.delayed_syntax list;
+  frame_ctx : Session.ctx;
+  frame_hidden : string list;
+}
+
 let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
     ?before_retry e ctx (list : Parse.declaration list) (on_anonymous @ local) =
   Declaration_order.check ~declare_one ~keyword ~postulate_mode ~before_retry e
@@ -13,6 +23,14 @@ let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
 
 and declarations e ctx list =
   fst (declarations_hiding e ctx list ignore_anonymous)
+
+(* A module's own declarations, seen between any two of them by [boundary]
+   or continued from one by [resume]. *)
+and top_level ?boundary ?resume e ctx list =
+  fst
+    (Declaration_order.check ~declare_one ~keyword:false
+       ~postulate_mode:`Ordinary ~before_retry:None ?boundary ?resume e ctx list
+       ignore_anonymous)
 
 and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     (declaration : Parse.declaration) =

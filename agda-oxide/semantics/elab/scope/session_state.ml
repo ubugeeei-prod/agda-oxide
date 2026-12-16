@@ -337,6 +337,14 @@ type point_split = {
   points : (int * Term.tree) option array;
 }
 
+(* A search of the whole source for the names of a usage: whether one
+   occurs, and the steps the search took. *)
+type source_scan = {
+  scanned : Interface.usage;
+  mentioned : bool;
+  charged : int;
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -383,6 +391,10 @@ type state = {
   (* Overloaded constructors resolve during type checking. Their warnings use
      the attachments from the complete module, including later pragmas. *)
   mutable deferred_usages : (int * int) list;
+  (* The root's searches of its whole source for names that warn on use,
+     newest first: a check resumed after an edit repeats them on its own
+     source. *)
+  mutable source_scans : source_scan list;
   mutable qualifier : string;
   (* The modules open here, innermost first: each module's number and the
      context level its parameters end at. *)

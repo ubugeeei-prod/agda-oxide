@@ -9,6 +9,7 @@ let () =
   Elab_transport_families_test.register it;
   Elab_kan_primitives_test.register it;
   Elab_session_test.register it;
-  Elab_modules_test.register it
+  Elab_modules_test.register it;
+  Elab_checkpoints_test.register it
 
 let () = Elab_interval_differential_test.run ()
