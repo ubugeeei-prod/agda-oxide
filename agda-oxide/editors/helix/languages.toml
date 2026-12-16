@@ -1,0 +1,18 @@
+# ag2o for Helix. Merge into ~/.config/helix/languages.toml, or a project's
+# .helix/languages.toml. Helix merges a [[language]] entry with its built-in
+# `agda` entry by name.
+
+[language-server.ag2o]
+command = "ag2o"
+args = ["lsp"]
+
+[[language]]
+name = "agda"
+scope = "source.agda"
+file-types = ["agda", { glob = "*.lagda.md" }]
+roots = []
+comment-token = "--"
+block-comment-tokens = { start = "{-", end = "-}" }
+indent = { tab-width = 2, unit = "  " }
+language-servers = ["ag2o"]
+auto-format = false

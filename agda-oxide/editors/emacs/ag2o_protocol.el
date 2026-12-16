@@ -32,6 +32,10 @@
 With SYNC it returns the result and signals on error; otherwise it calls
 SUCCESS or ERROR with the reply.")
 
+(defvar ag2o-protocol-notify-function
+  (lambda (server method params) (jsonrpc-notify server (intern (concat ":" method)) params))
+  "Function sending a notification: (SERVER METHOD PARAMS).")
+
 (defvar ag2o-protocol-capabilities-function #'ag2o-protocol--server-capabilities
   "Function returning the capabilities plist of a server.")
 
@@ -153,6 +157,8 @@ An offset inside a surrogate pair rounds down."
     (eglot--signal-textDocument/didChange)))
 
 (defun ag2o-protocol--jsonrpc (server method params success error sync)
+  ;; jsonrpc names a method by a keyword; a string would be sent as none.
+  (setq method (intern (concat ":" method)))
   (if sync
       (with-suppressed-warnings ((obsolete eglot-confirm-server-initiated-edits))
         (let ((eglot-confirm-server-initiated-edits nil)
@@ -173,6 +179,12 @@ or ERROR with the error; otherwise return the result."
     (ag2o-protocol-flush)
     (funcall ag2o-protocol-request-function server method params
              success (or error #'ignore) (null success))))
+
+(defun ag2o-protocol-notify (method params)
+  "Send the notification METHOD with PARAMS to the buffer's server, if any."
+  (let ((server (ag2o-protocol-server)))
+    (when server
+      (funcall ag2o-protocol-notify-function server method params))))
 
 (provide 'ag2o_protocol)
 ;;; ag2o_protocol.el ends here

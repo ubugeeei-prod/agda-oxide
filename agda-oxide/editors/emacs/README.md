@@ -32,7 +32,8 @@ Then, in the init file:
 `ag2o` is on `exec-path`. The options are in `M-x customize-group RET
 ag2o`. They are `ag2o-program`, `ag2o-include-directories`,
 `ag2o-auto-start`, `ag2o-input-method`, `ag2o-infoview-auto-open`,
-`ag2o-infoview-diff`, `ag2o-goal-show-types` and the `ag2o-faces` group.
+`ag2o-infoview-diff`, `ag2o-goal-show-types`,
+`ag2o-browser-infoview-in-xwidget` and the `ag2o-faces` group.
 Byte-compiling the directory is optional.
 
 The `test/` directory, `dune` and this README are not needed at runtime.
@@ -51,6 +52,7 @@ The `test/` directory, `dune` and this README are not needed at runtime.
 | Completion | In a goal, `completion-at-point` offers the context, ranked by how well each type fits the goal. Other completion falls through to eglot. |
 | eldoc | The goal at point and its type |
 | Menu | `C-c C-x m` opens a `transient` menu of every command |
+| Browser infoview | `C-c C-x w` asks the server for the [shared web infoview](../infoview/README.md). It opens in an xwidget when Emacs has them, otherwise with `browse-url`. Point is then sent as `ag2o/cursor`. |
 
 Without `capabilities.experimental.ag2o`, holes are found lexically. The
 infoview then shows hover and the line's Flymake diagnostics.
@@ -71,7 +73,7 @@ normal.
 | `C-c C-c` | case split | `C-c C-?` | choose a goal |
 | `C-c C-d` | infer type | `C-c C-i` | toggle the infoview |
 | `C-c C-n` | normalize | `C-c C-u` | insert a symbol |
-| `C-c C-x m` | command menu | | |
+| `C-c C-x m` | command menu | `C-c C-x w` | browser infoview |
 
 In the infoview, `RET` or a click visits a definition, `n` and `p` move
 between names, `c` case splits on the context variable at point, `g SPC`
@@ -89,5 +91,8 @@ cover UTF-16 positions, feature detection, Display buttons, and infoview
 rendering, folds and differences. They also cover command arguments and
 modes, hole scanning, goal overlays and navigation, give, query results,
 the cursor-following infoview, completion ranking, typed Unicode input,
-and that every key is under `C-c`. They pass on Emacs 29.3 and 31.1.
-`dune build @runtest` runs them when `emacs` is on `PATH`.
+that every key is under `C-c`, the declared client capabilities and the
+browser infoview. `test/server_test.el` drives the real `ag2o lsp` named by
+`AG2O` through eglot: diagnostics, hover, the server's table and goals.
+They pass on Emacs 29.3 and 31.1. `dune build @runtest` runs them with the
+built server when `emacs` is on `PATH`.

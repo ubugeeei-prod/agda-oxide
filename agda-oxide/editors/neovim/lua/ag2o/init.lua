@@ -56,6 +56,7 @@ M.keymaps = {
   { "?", "goals", "list goals" },
   { "i", "infoview", "toggle the infoview" },
   { "u", "symbols", "insert a Unicode symbol" },
+  { "w", "browser", "open the browser infoview" },
 }
 
 -- Every action by name, shared by keymaps and `:Ag2o`.
@@ -80,6 +81,9 @@ M.actions = {
     if Infoview.is_open() then
       Infoview.update(vim.api.nvim_get_current_buf())
     end
+  end,
+  browser = function()
+    Infoview.open_browser()
   end,
   restart = function()
     for _, client in ipairs(vim.lsp.get_clients({ name = Client.name })) do

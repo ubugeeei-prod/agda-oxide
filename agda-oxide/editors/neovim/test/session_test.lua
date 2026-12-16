@@ -78,12 +78,6 @@ H.describe("ag2o client session", function(it)
     end
     H.assert_eq({ " ?0 : Nat", " ?1 : Nat" }, virtual)
 
-    -- Let the automatic update finish before requesting another position.
-    -- Only the newest request receives a callback.
-    H.wait_for(function()
-      return Infoview.source() == buffer
-    end, "the initial infoview")
-    local previous = #stub.sent("ag2o/infoview")
     vim.api.nvim_win_set_cursor(0, { 4, 10 })
     H.assert_eq("0", Goals.at_cursor(buffer).id)
     local drawn
@@ -96,7 +90,12 @@ H.describe("ag2o client session", function(it)
     end, "the infoview")
     H.assert_eq({ "Goal ?0 · 4:7", "  n : Nat", "  ────────────────────────", "  ⊢ Nat" }, drawn.lines)
     H.assert_eq(4, vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(Infoview.open())))
-    H.assert_eq({ line = 3, character = 10 }, stub.sent("ag2o/infoview")[previous + 1].params.position)
+    local positions = vim.tbl_map(function(request)
+      return request.params.position
+    end, stub.sent("ag2o/infoview"))
+    H.assert_true(vim.iter(positions):any(function(position)
+      return vim.deep_equal(position, { line = 3, character = 10 })
+    end), "the infoview asked for the cursor position")
 
     Goals.jump(buffer, 1)
     H.assert_eq({ 6, 4 }, vim.api.nvim_win_get_cursor(0))
@@ -228,6 +227,46 @@ H.describe("ag2o client session", function(it)
     local buffer = open_buffer(stub)
     H.assert_eq(0, #stub.sent("ag2o/goals"))
     H.assert_true(Goals.state(buffer).lexical)
+    close_all()
+  end)
+
+  it("should open the browser infoview and then send the cursor", function()
+    local capabilities = Stub.ag2o_capabilities()
+    table.insert(capabilities.experimental.ag2o.commands, "ag2o.openInfoview")
+    local stub = Stub.new(capabilities, {
+      ["ag2o/goals"] = function()
+        return { version = 0, goals = goals }
+      end,
+      ["ag2o/infoview"] = function()
+        return { version = 0, diagnostics = {}, messages = {} }
+      end,
+      ["workspace/executeCommand"] = function()
+        return vim.NIL
+      end,
+    })
+    local buffer = open_buffer(stub)
+    vim.api.nvim_win_set_cursor(0, { 3, 4 })
+    local opened = false
+    Infoview.open_browser(buffer, function()
+      opened = true
+    end)
+    H.wait_for(function()
+      return opened
+    end, "the command")
+    H.assert_eq("ag2o.openInfoview", stub.sent("workspace/executeCommand")[1].params.command)
+    local function cursor_notes()
+      return vim.tbl_filter(function(note)
+        return note.method == "ag2o/cursor"
+      end, stub.notifications)
+    end
+    H.assert_eq({ line = 2, character = 4 }, cursor_notes()[1].params.position)
+    vim.api.nvim_win_set_cursor(0, { 4, 2 })
+    Infoview.schedule(buffer)
+    H.wait_for(function()
+      return #cursor_notes() >= 2
+    end, "a second cursor notification")
+    H.assert_eq({ line = 3, character = 2 }, cursor_notes()[#cursor_notes()].params.position)
+    Infoview.browser_active = false
     close_all()
   end)
 

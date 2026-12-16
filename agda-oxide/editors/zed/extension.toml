@@ -1,0 +1,18 @@
+id = "ag2o"
+name = "Agda (ag2o)"
+description = "Agda with the ag2o language server: diagnostics, goals, hover, definitions and proof actions."
+version = "0.1.0"
+schema_version = 1
+authors = ["agda-oxide contributors"]
+repository = "https://github.com/ubugeeei-prod/agda-oxide"
+
+[language_servers.ag2o]
+name = "ag2o"
+languages = ["Agda"]
+
+[language_servers.ag2o.language_ids]
+"Agda" = "agda"
+
+[grammars.agda]
+repository = "https://github.com/tree-sitter/tree-sitter-agda"
+rev = "e8d47a6987effe34d5595baf321d82d3519a8527"

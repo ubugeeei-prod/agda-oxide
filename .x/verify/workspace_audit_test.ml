@@ -13,6 +13,7 @@ let () =
           "lib/diag/dune";
           "lib/agda/prelude/prelude.agda-lib";
           "lib/cranelift/Cargo.toml";
+          "agda-oxide/editors/zed/Cargo.toml";
           ".x/fixtures/git/agda/test/Succeed/Issue760.agda";
           "web/pnpm-lock.yaml";
           "web/pnpm-workspace.yaml";
@@ -30,6 +31,9 @@ let () =
         (problem "lib/agda/x/My-Lib.agda-lib");
       assert_eq ~expected:(Some "unaligned filename: lib/text/Cargo.toml")
         (problem "lib/text/Cargo.toml");
+      assert_eq
+        ~expected:(Some "unaligned filename: agda-oxide/editors/zed/Cargo.lock")
+        (problem "agda-oxide/editors/zed/Cargo.lock");
       assert_eq ~expected:(Some "unaligned filename: web/docs/pnpm-lock.yaml")
         (problem "web/docs/pnpm-lock.yaml");
       assert_eq ~expected:(Some "unaligned filename: web/brand/public/Logo.svg")

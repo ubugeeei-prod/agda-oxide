@@ -32,6 +32,8 @@ let filename_problem path =
     && (not
           (directory = "lib/cranelift"
           && List.mem name [ "Cargo.toml"; "Cargo.lock" ]))
+    (* Zed builds its extension from the crate's manifest. *)
+    && (not (directory = "agda-oxide/editors/zed" && name = "Cargo.toml"))
     && (not
           (directory = "web"
           && List.mem name [ "pnpm-lock.yaml"; "pnpm-workspace.yaml" ]))

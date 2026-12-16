@@ -6,13 +6,17 @@
  (alias editors)
  (deps
   abbreviations.json
+  ../../bin/ag2o.exe
   (source_tree ftdetect)
   (source_tree ftplugin)
   (source_tree lua)
   (source_tree plugin)
   (source_tree test))
  (action
-  (run nvim --headless --clean -l test/run.lua)))
+  (setenv
+   AG2O
+   %{dep:../../bin/ag2o.exe}
+   (run nvim --headless --clean -l test/run.lua))))
 
 (rule
  (alias runtest)

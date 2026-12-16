@@ -207,7 +207,8 @@ EXPRESSION overrides the hole's contents; MODE is the display mode."
     ("," "type and context" ag2o-goal-type-and-context)
     ("d" "infer type" ag2o-infer-type)
     ("n" "normalize" ag2o-normalize)
-    ("i" "infoview" ag2o-infoview-toggle)]
+    ("i" "infoview" ag2o-infoview-toggle)
+    ("w" "browser infoview" ag2o-open-browser-infoview)]
    ["Move"
     ("f" "next goal" ag2o-next-goal :transient t)
     ("b" "previous goal" ag2o-previous-goal :transient t)

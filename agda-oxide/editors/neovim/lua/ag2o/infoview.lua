@@ -259,7 +259,9 @@ local function fallback(buffer, client, position, done)
 end
 
 --- Queries the server for the cursor position of the current window, which
---- shows [buffer], and redraws. [done] receives the drawn document.
+--- shows [buffer], and redraws. [done] receives the drawn document. Only the
+--- newest reply is drawn; a newer update calls the [done] of the updates it
+--- superseded with its own document.
 function M.update(buffer, done)
   buffer = buffer or vim.api.nvim_get_current_buf()
   local cursor = vim.api.nvim_win_get_cursor(0)
@@ -267,11 +269,17 @@ function M.update(buffer, done)
   local client = Client.get(buffer)
   view.generation = view.generation + 1
   local generation = view.generation
+  view.waiting = view.waiting or {}
+  if done then
+    table.insert(view.waiting, done)
+  end
   local previous_goal = view.state.goal
   local function apply(reply)
     if generation ~= view.generation then
       return
     end
+    local waiting = view.waiting
+    view.waiting = {}
     view.source = buffer
     local goals = Goals.state(buffer)
     local goal = reply.goal
@@ -288,8 +296,8 @@ function M.update(buffer, done)
       result = keep_result and view.state.result or nil,
     }
     local document = M.draw()
-    if done then
-      done(document)
+    for _, callback in ipairs(waiting) do
+      callback(document)
     end
   end
   if client and Client.supports(client, "infoview") then
@@ -305,8 +313,58 @@ function M.update(buffer, done)
   end
 end
 
+-- Whether the server's browser infoview is open; the cursor is then sent
+-- to the server as `ag2o/cursor`.
+M.browser_active = false
+
+--- Tells the server's browser infoview where the cursor of [buffer] is.
+function M.send_cursor(buffer)
+  local client = Client.get(buffer)
+  if client then
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    Client.notify(client, "ag2o/cursor", {
+      textDocument = Client.document(buffer),
+      position = Utf16.position(buffer, cursor[1] - 1, cursor[2]),
+    })
+  end
+end
+
+--- Opens the infoview `ag2o lsp` serves in a browser. The server answers
+--- with `window/showDocument`, which Neovim opens with `vim.ui.open`.
+function M.open_browser(buffer, done)
+  buffer = buffer or vim.api.nvim_get_current_buf()
+  local client = Client.get(buffer)
+  if not (client and Client.supports(client, "ag2o.openInfoview")) then
+    return vim.notify("ag2o: this server does not serve the browser infoview", vim.log.levels.WARN)
+  end
+  local params = {
+    command = "ag2o.openInfoview",
+    arguments = { { uri = vim.uri_from_bufnr(buffer), version = Client.version(buffer) } },
+  }
+  Client.request(client, "workspace/executeCommand", params, function(err)
+    if err then
+      vim.notify("ag2o: " .. (err.message or "the browser infoview did not open"), vim.log.levels.ERROR)
+    else
+      M.browser_active = true
+      if vim.api.nvim_buf_is_valid(buffer) and vim.api.nvim_get_current_buf() == buffer then
+        M.send_cursor(buffer)
+      end
+    end
+    if done then
+      done(err)
+    end
+  end, buffer)
+end
+
 --- Schedules an update after the configured debounce delay.
 function M.schedule(buffer)
+  if M.browser_active then
+    vim.schedule(function()
+      if vim.api.nvim_buf_is_valid(buffer) and vim.api.nvim_get_current_buf() == buffer then
+        M.send_cursor(buffer)
+      end
+    end)
+  end
   local automatic = options.auto_open and not view.dismissed
   if not (M.is_open() or automatic) then
     return

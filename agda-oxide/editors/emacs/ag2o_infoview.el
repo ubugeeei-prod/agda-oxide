@@ -52,6 +52,8 @@
   "For each goal key, (SHOWN . BASE) snapshots for differences.")
 (defvar ag2o-infoview--timer nil)
 (defvar ag2o-infoview--generation 0)
+(defvar ag2o-infoview-browser-active nil
+  "Non-nil once the browser infoview is open; point is then sent as `ag2o/cursor'.")
 (defvar ag2o-infoview--dismissed nil
   "Non-nil after the user closed the infoview; it then opens only on request.")
 
@@ -371,10 +373,30 @@ protocol sends them, and the client's `:result', `:hover', `:previous',
            ag2o-infoview-delay nil
            (lambda ()
              (when (and (buffer-live-p buffer) (eq (current-buffer) buffer))
+               (when ag2o-infoview-browser-active
+                 (ag2o-infoview-send-cursor))
                (when (and ag2o-infoview-auto-open (not ag2o-infoview--dismissed))
                  (ag2o-infoview-open))
                (when (get-buffer-window ag2o-infoview-buffer-name)
                  (ag2o-infoview-update))))))))
+
+(defun ag2o-infoview-send-cursor ()
+  "Tell the server's browser infoview where point is."
+  (ag2o-protocol-notify "ag2o/cursor" (list :textDocument (ag2o-protocol-document)
+                                            :position (ag2o-protocol-position))))
+
+(defun ag2o-open-browser-infoview ()
+  "Open the infoview that `ag2o lsp' serves, in a browser or an xwidget.
+The server answers with `window/showDocument'; point then follows."
+  (interactive)
+  (unless (ag2o-protocol-supports "ag2o.openInfoview")
+    (user-error "ag2o: this server does not serve the browser infoview"))
+  (ag2o-protocol-request "workspace/executeCommand"
+                         (list :command "ag2o.openInfoview"
+                               :arguments (vector (list :uri (ag2o-protocol-uri)
+                                                        :version (ag2o-protocol-version)))))
+  (setq ag2o-infoview-browser-active t)
+  (ag2o-infoview-send-cursor))
 
 ;;;; Commands in the infoview
 

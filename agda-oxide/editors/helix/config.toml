@@ -1,0 +1,16 @@
+# Suggested keys for ag2o in Helix. Merge into ~/.config/helix/config.toml.
+# Helix runs LSP features by name; every key below is under `space`, so no
+# standard editing or motion key changes.
+
+[keys.normal.space.A]
+a = "code_action"          # proof actions, and give/refine/case split when offered
+k = "hover"                # type of the name under the cursor
+d = "goto_definition"
+r = "goto_reference"
+s = "symbol_picker"
+e = "diagnostics_picker"   # unsolved goals are diagnostics
+n = "goto_next_diag"
+p = "goto_prev_diag"
+c = ":lsp-workspace-command"
+h = ":toggle lsp.display-inlay-hints"
+l = ":lsp-restart"

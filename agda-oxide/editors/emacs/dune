@@ -6,10 +6,14 @@
  (alias editors)
  (deps
   abbreviations.json
+  ../../bin/ag2o.exe
   (glob_files *.el)
   (source_tree test))
  (action
-  (run emacs --batch -Q -l test/run.el)))
+  (setenv
+   AG2O
+   %{dep:../../bin/ag2o.exe}
+   (run emacs --batch -Q -l test/run.el))))
 
 (rule
  (alias runtest)

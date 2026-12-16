@@ -115,18 +115,51 @@
     (define-key map (kbd "C-c C-i") #'ag2o-infoview-toggle)
     (define-key map (kbd "C-c C-u") #'ag2o-insert-symbol)
     (define-key map (kbd "C-c C-x m") #'ag2o-menu)
+    (define-key map (kbd "C-c C-x w") #'ag2o-open-browser-infoview)
     map)
   "Keymap of `ag2o-mode'.  Every binding is under the `C-c' prefix.")
 
 ;;;; Server
 
+(defclass ag2o-eglot-server (eglot-lsp-server) ()
+  :documentation "An eglot connection to `ag2o lsp'.")
+
 (defun ag2o-server-program (&optional _interactive)
-  "The server command for eglot."
-  (append ag2o-program
-          (mapcan (lambda (directory) (list "--include" (expand-file-name directory)))
-                  ag2o-include-directories)))
+  "The server class and command for eglot."
+  (cons 'ag2o-eglot-server
+        (append ag2o-program
+                (mapcan (lambda (directory) (list "--include" (expand-file-name directory)))
+                        ag2o-include-directories))))
 
 (add-to-list 'eglot-server-programs '((ag2o-mode :language-id "agda") . ag2o-server-program))
+
+(cl-defmethod eglot-client-capabilities :around ((_server ag2o-eglot-server))
+  "Declare the ag2o extension, which enables `ag2o/didCheck', and
+`window/showDocument', which opens the browser infoview."
+  (let* ((capabilities (cl-call-next-method))
+         (window (copy-sequence (plist-get capabilities :window))))
+    (setq capabilities (plist-put capabilities :experimental (list :ag2o (list :version 1))))
+    (plist-put capabilities :window (plist-put window :showDocument (list :support t)))))
+
+(defcustom ag2o-browser-infoview-in-xwidget t
+  "Whether the browser infoview opens in an xwidget when Emacs has them."
+  :type 'boolean
+  :group 'ag2o)
+
+(defun ag2o-browse (url)
+  "Show URL, in an xwidget when available, otherwise with `browse-url'."
+  (if (and ag2o-browser-infoview-in-xwidget (featurep 'xwidget-internal)
+           (fboundp 'xwidget-webkit-browse-url))
+      (xwidget-webkit-browse-url url t)
+    (browse-url url)))
+
+(cl-defmethod eglot-handle-request ((_server ag2o-eglot-server) (_method (eql window/showDocument))
+                                    &key uri external selection &allow-other-keys)
+  "Open URI: a web page in a browser, a file at SELECTION."
+  (if (or (ag2o-protocol-true-p external) (string-match-p "\\`https?:" uri))
+      (ag2o-browse uri)
+    (ag2o-display-visit (list :uri uri :range selection)))
+  (list :success t))
 
 (cl-defmethod eglot-handle-notification (_server (_method (eql ag2o/didCheck)) &key uri &allow-other-keys)
   "Refresh goals and the infoview of the buffer the server checked."

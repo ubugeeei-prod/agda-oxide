@@ -295,5 +295,37 @@
     (forward-word 1)
     (should (equal "f" (buffer-substring (line-beginning-position) (point))))))
 
+(ert-deftest ag2o-infoview/should-open-the-browser-view-and-send-the-cursor ()
+  (let ((notified nil)
+        (ag2o-infoview-browser-active nil))
+    (ag2o-test-with-server (ag2o-test--capabilities)
+        (list (cons "workspace/executeCommand" (lambda (_) nil)))
+      (let ((ag2o-protocol-notify-function (lambda (_server method params) (push (cons method params) notified))))
+        (ag2o-test-with-buffer
+          (should-error (ag2o-open-browser-infoview) :type 'user-error)
+          (let ((capabilities (ag2o-test--capabilities)))
+            (plist-put (plist-get (plist-get capabilities :experimental) :ag2o) :commands ["ag2o.openInfoview"])
+            (let ((ag2o-protocol-capabilities-function (lambda (_server) capabilities)))
+              (goto-char (point-min))
+              (forward-line 2)
+              (ag2o-open-browser-infoview)))
+          (should ag2o-infoview-browser-active)
+          (should (equal "ag2o.openInfoview"
+                         (plist-get (cdr (assoc "workspace/executeCommand" ag2o-test--requests)) :command)))
+          (should (equal '(:line 2 :character 0)
+                         (plist-get (cdr (assoc "ag2o/cursor" notified)) :position))))))))
+
+(ert-deftest ag2o-mode/should-declare-the-extension-to-the-server ()
+  (let* ((process (make-pipe-process :name "ag2o-test" :noquery t))
+         (server (make-instance 'ag2o-eglot-server :process process))
+         (capabilities (progn (setf (slot-value server 'project) (cons 'transient default-directory))
+                              (eglot-client-capabilities server))))
+    (unwind-protect
+        (progn
+          (should (equal '(:version 1) (plist-get (plist-get capabilities :experimental) :ag2o)))
+          (should (equal '(:support t) (plist-get (plist-get capabilities :window) :showDocument)))
+          (should (plist-get (plist-get capabilities :workspace) :applyEdit)))
+      (delete-process process))))
+
 (provide 'ag2o_test)
 ;;; ag2o_test.el ends here

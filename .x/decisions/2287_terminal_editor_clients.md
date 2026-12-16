@@ -40,9 +40,17 @@ are separate lanes.
   `nvim --headless -l`, and ERT run with `emacs --batch`. Each client
   directory's `dune` defines an `editors` alias that runs them, and
   attaches it to `runtest` only when `%{bin-available:…}` finds the editor.
-  `./x test` therefore runs them on machines with the editor installed. No
-  shell or Python task logic is added. Helix and Zed TOML is checked by
-  parsing it in the same suites.
+  `./x test` therefore runs them on machines with the editor installed. The
+  alias also builds `ag2o` and passes it as `AG2O`, so each suite also
+  drives the real server. No shell or Python task logic is added. Helix and
+  Zed have no headless test mode. Their files were checked with the editors'
+  own tools, as listed under Evidence.
+- The native infoviews (Neovim window, Emacs buffer) stay the default. A
+  command opens the shared web infoview through `ag2o.openInfoview` when
+  the server lists it. The cursor is then sent as `ag2o/cursor`. Emacs
+  shows the page in an xwidget when it has them.
+- The Zed crate's `Cargo.toml` is admitted by name in the filename audit.
+  Zed builds an extension from that manifest.
 
 ## Rationale
 
@@ -63,19 +71,34 @@ the editors are installed.
 
 ## Evidence
 
-- `nvim --headless --clean -l agda-oxide/editors/neovim/test/run.lua`
-  passes 24 cases on Neovim 0.12.5. The cases cover UTF-16 conversion,
-  Display layout, infoview rendering, folds and differences, and typed
-  Unicode input. They also cover hole scanning, command arguments,
-  completion ranking, and a stub session: goal decorations, cursor-following
-  infoview, give with an applied edit, a query result, refresh on
-  `ag2o/didCheck`, the server table, version rejection and the plain-LSP
-  fallback.
+- The Neovim suites pass on Neovim 0.10.4, 0.12.5 and 0.13.0, including
+  the real server. They cover UTF-16 conversion, Display layout, and
+  infoview rendering, folds and differences. They cover typed Unicode
+  input, hole scanning, command arguments, completion ranking and keymaps
+  that keep user mappings and standard motions. A stub session covers goal
+  decorations, the cursor-following infoview, give with an applied edit, a
+  query result, refresh on `ag2o/didCheck`, the server table, version
+  rejection, the browser infoview and the plain-LSP fallback.
+- The Emacs suites byte-compile with warnings as errors and pass on Emacs
+  29.3 and 31.1, including the real server through eglot. Running them
+  against the server found that Emacs 29's `jsonrpc` sends a method given
+  as a string as no method. Requests now name methods by keyword.
+- Helix 25.07.1: `hx --health agda` finds the configured `ag2o` server and
+  the tree-sitter parser. Starting Helix with `config.toml` reports no
+  configuration error; a misspelt command in the same place does.
+- Zed: the extension builds for `wasm32-wasip1` with `zed_extension_api`
+  0.7.0, `cargo clippy` and `cargo fmt --check` pass, and `tree-sitter
+  query` accepts `highlights.scm` and `brackets.scm` against
+  tree-sitter-agda e8d47a69.
 
 ## Open questions
 
 - CI does not install Neovim or Emacs, so the editor suites run only
   locally and on the Testbox. Adding both to the flake's CI shell would
   make them required.
-- Helix has no client-side extension API. It can show only what standard
-  LSP carries: hover, code actions, inlay hints and completion.
+- Helix and Zed have no client-side UI API. They show only what standard
+  LSP carries: hover, code actions, inlay hints and completion. Give,
+  refine and case split reach them only when the server also offers them
+  as code actions. Their infoview is the browser view.
+- Zed installs a local extension only through its `install dev extension`
+  action. Setup can copy the files but cannot finish the install.

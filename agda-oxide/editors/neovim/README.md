@@ -46,6 +46,7 @@ the client yourself with `require("ag2o").attach(buffer)`.
 | Unicode input | Type `\` followed by an abbreviation such as `\to` or `\bN`. It converts once no longer abbreviation can continue it, or when the next character cannot. The table comes from `ag2o/abbreviations` when the server offers one, otherwise from `abbreviations.json` |
 | Completion | Inside a goal, context names, ranked by how well their type fits the goal. After `\`, symbols. Use `<C-x><C-u>` (`completefunc`), the nvim-cmp source `ag2o` or the blink.cmp module `ag2o.blink` |
 | Pickers | Goals and Unicode symbols through `vim.ui.select` |
+| Browser infoview | `<LocalLeader>w` asks the server for the [shared web infoview](../infoview/README.md), which Neovim opens with `vim.ui.open`. The cursor is then sent as `ag2o/cursor`. |
 | Health | `:checkhealth ag2o` |
 
 Without `capabilities.experimental.ag2o`, holes are found lexically. The
@@ -70,6 +71,7 @@ default. `1` is instantiated, `2` normalised and `3` head normal.
 | `c` | case split | `?` | goal picker |
 | `d` | infer type | `i` | toggle the infoview |
 | `n` | normalize | `u` | Unicode symbol picker |
+| | | `w` | open the browser infoview |
 
 In the infoview: `<CR>` or `gd` jumps to the definition of a name, `c`
 case splits on the context variable under the cursor, `g<Space>` gives it,
@@ -97,6 +99,9 @@ They check infoview rendering, folds and differences, and Unicode input as
 typed keys. They also check hole scanning, command arguments, completion
 ranking, and a session that decorates goals, follows the cursor, gives
 with an applied edit, shows a query result, refreshes on `ag2o/didCheck`,
-and falls back to plain LSP. `dune build @runtest` runs them when `nvim` is
-on `PATH`, and `dune build @agda-oxide/editors/neovim/editors` runs them on
-demand.
+opens the browser infoview, and falls back to plain LSP.
+`test/server_test.lua` drives the real `ag2o lsp` named by `AG2O`: protocol
+negotiation, the server's table, diagnostics, hover, and goals in the
+infoview. `dune build @runtest` runs every suite with the built server when
+`nvim` is on `PATH`. `dune build @agda-oxide/editors/neovim/editors` runs
+them on demand. They pass on Neovim 0.10.4, 0.12.5 and 0.13.0.
