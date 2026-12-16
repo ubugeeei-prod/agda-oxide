@@ -5,7 +5,7 @@
     fails [Check.run], and nothing here reports one as checked. *)
 
 (** What a printed name stands for. *)
-type role =
+type role = Goal_display.role =
   | Name of Navigation.kind  (** A definition, constructor, or field. *)
   | Bound  (** A variable of the context or of a binder in the term. *)
   | Goal of int  (** Another goal, printed [?n] by its number. *)
@@ -13,7 +13,7 @@ type role =
   | Sort  (** A universe, such as [Set₁]. *)
   | Literal
 
-type span = {
+type span = Goal_display.span = {
   first : int;  (** Byte offsets into the display's text, [last] exclusive. *)
   last : int;
   role : role;
@@ -21,7 +21,7 @@ type span = {
 }
 (** A printed atom. A display's spans are sorted and disjoint. *)
 
-type display = { text : string; spans : span list }
+type display = Goal_display.display = { text : string; spans : span list }
 (** A printed term with its names. Hidden and instance arguments are omitted as
     Agda omits them. *)
 
@@ -55,6 +55,9 @@ type split = Forms.split = {
 (** One constructor pattern of a split variable. *)
 
 type entry = {
+  slot : int;
+      (** The entry's position in the goal's context, outermost first, as
+          [Entry_type] and [Entry_value] name it. *)
   name : string;  (** ["_"] for an anonymous variable. *)
   type_ : display;
   value : display option;
@@ -95,13 +98,43 @@ type probed = {
   normal_form : display;  (** Its elaborated term, evaluated and read back. *)
 }
 
+type explorer
+(** The goals of an editor check and how it names what it prints. It keeps the
+    check's state alive: keep it only for the current goals. *)
+
 type t = {
   goals : goal list;  (** Every interaction point, in source order. *)
   failure : Check.diagnostic option;
       (** The error that stopped the editor check, if any. Goals after it may be
           unreached. *)
   probe : probed option;  (** The probed expression, if the check reached it. *)
+  explorer : explorer option;
+      (** The editor check kept for exploring printed terms, if any. *)
 }
+
+(** {1 Exploring printed terms} *)
+
+type part = Goal_explore.part =
+  | Goal_type
+  | Entry_type of int  (** The type of a context entry, outermost first. *)
+  | Entry_value of int  (** The value of a let-bound context entry. *)
+
+type action = Goal_explore.action =
+  | Normalise  (** The normal form. *)
+  | Implicit  (** Shown with hidden arguments in braces. *)
+  | Unfold  (** A definition's value. *)
+  | Type  (** The type of a name, a context variable or a goal. *)
+
+type step = Goal_explore.step =
+  | Atom of int  (** The term of the display's [n]th span. *)
+  | Act of action
+
+val explore : t -> goal:int -> part -> step list -> (display, string) result
+(** Print a part of a goal after the steps: each [Atom n] selects the term the
+    [n]th span of the current display prints, each [Act] changes it. Printing
+    and evaluation have their own step allowance; at most 32 steps. *)
+
+val without_explorer : t -> t
 
 val collect :
   ?max_goals:int ->

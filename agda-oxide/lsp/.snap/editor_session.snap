@@ -68,6 +68,7 @@
           "goalDiffs": true,
           "spans": true,
           "hoverInfo": true,
+          "explore": true,
           "synthesis": true,
           "suggest": true,
           "commands": [

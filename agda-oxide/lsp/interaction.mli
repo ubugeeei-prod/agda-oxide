@@ -7,6 +7,7 @@ type location = Navigation.site -> Json.t option
 
 val goals :
   location:location @ local ->
+  ?handles:string ->
   ?previous:Goals.t ->
   Goals.t ->
   Workspace.document ->
@@ -18,6 +19,7 @@ val goals :
 
 val infoview :
   location:location @ local ->
+  ?handles:string ->
   result:Goals.t ->
   navigation:(unit -> Navigation.t) @ local ->
   published:Json.t list ->
@@ -37,7 +39,8 @@ val did_check : Workspace.t -> Json.t list -> Json.t list
 
 val goal_id : Goals.goal -> string
 
-val display : location:location @ local -> Goals.display -> Json.t
+val display :
+  location:location @ local -> ?handle:string -> Goals.display -> Json.t
 (** A [Display] with a span per printed name: its UTF-16 range in the text, its
     kind, and its declaration. *)
 
@@ -48,3 +51,13 @@ val document_edit :
   Workspace.document -> start:int -> length:int -> string -> Json.t
 (** A versioned [WorkspaceEdit] replacing a byte range of the document's current
     version. *)
+
+val explore :
+  resolve:(int -> int -> Goals.t * location) @ local ->
+  (string * Json.t) list ->
+  Json.t
+(** The [ag2o/explore] result for [{ term, action }]: the display the action
+    gives for the handle's term, with handles again. [resolve] maps the handle's
+    document number and version to that version's goals; it raises
+    [Workspace.Stale_version] for another version. With [handles], the goals and
+    infoview displays carry handles that start with that prefix. *)

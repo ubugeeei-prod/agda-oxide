@@ -136,6 +136,33 @@ and a datatype; signature wrapping and telescopes) and `navigate_test.ml`
 (the exact hover of `ℕ` with constructors, input keys, definition and
 command links, and the exact `ag2o/hoverInfo` JSON).
 
+## Exploring printed terms
+
+`ag2o/explore` adopts the shape the shared infoview proposed
+(`agda-oxide/editors/infoview/`, commit 1caf66c61): handles on displays and
+spans, actions `implicit`, `normalise`, `unfold` and `type`, results that
+carry handles again. A handle names the document by a session number, its
+version, the goal, the part (type, a context entry's type or value) and
+the steps: a span index or an action. The server replays the steps on the
+editor check of the current goal list (`Goals.explore`), which keeps the
+recorded goals and the check's state. Only the current version keeps it;
+the previous goal list, kept for goal diffs, drops it, so at most one
+editor check per open document stays alive. Printing and evaluation run
+with their own step allowance, as goal printing does.
+
+A span stands for an atom, not for the application around it: the
+infoview replaces the clicked token with the result, so the sub-term must
+be the token's own. Applications are explored through their whole display
+(`implicit`, `normalise`).
+
+`Goal_display` now owns printing with spans and `Goal_explore` the
+exploring; `goals.ml` re-exports their types.
+
+Evidence: `goal_explore_test.ml` and `interaction_test.ml` (`P {Nat} n`,
+the type of `P` and of `n`, nested exploring of a braced display, refusals
+and a stale version), `goal_display_test.ml`; `goal_explore.agda` models
+that a result's handle replays to the result, so exploring nests.
+
 ## Open questions
 
 - The infoview's `term` type comes from the navigation index, which keeps

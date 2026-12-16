@@ -1,4 +1,4 @@
-type role =
+type role = Goal_display.role =
   | Name of Navigation.kind
   | Bound
   | Goal of int
@@ -6,37 +6,16 @@ type role =
   | Sort
   | Literal
 
-type span = {
+type span = Goal_display.span = {
   first : int;
   last : int;
   role : role;
   site : Navigation.site option;
 }
 
-type display = { text : string; spans : span list }
+type display = Goal_display.display = { text : string; spans : span list }
 
-let plain text = { text; spans = [] }
-
-let concat displays =
-  let buffer = Buffer.create 64 in
-  let spans =
-    List.fold_left
-      (fun spans display ->
-        let offset = Buffer.length buffer in
-        Buffer.add_string buffer display.text;
-        List.rev_append
-          (List.map
-             (fun span ->
-               {
-                 span with
-                 first = span.first + offset;
-                 last = span.last + offset;
-               })
-             display.spans)
-          spans)
-      [] displays
-  in
-  { text = Buffer.contents buffer; spans = List.rev spans }
+let plain, concat = Goal_display.(plain, concat)
 
 type field = Forms.field = {
   field_name : string;
@@ -54,6 +33,7 @@ type split = Forms.split = {
 }
 
 type entry = {
+  slot : int;
   name : string;
   type_ : display;
   value : display option;
@@ -77,11 +57,38 @@ type goal = {
 
 type probed = { probe_type : display; normal_form : display }
 
+(* What exploring a goal's printed terms needs of the editor check: its
+   recorded goals and how it names what it prints. *)
+type explorer = {
+  context : Goal_display.context;
+  recorded : (int, Elab.goal) Hashtbl.t;
+}
+
 type t = {
   goals : goal list;
   failure : Check.diagnostic option;
   probe : probed option;
+  explorer : explorer option;
 }
+
+type part = Goal_explore.part =
+  | Goal_type
+  | Entry_type of int
+  | Entry_value of int
+
+type action = Goal_explore.action = Normalise | Implicit | Unfold | Type
+type step = Goal_explore.step = Atom of int | Act of action
+
+let explore result ~goal part steps =
+  match result.explorer with
+  | None -> Error "the goal was not reached"
+  | Some { context; recorded } ->
+      context.remaining <- 1024 * 1024;
+      Goal_explore.explore
+        ~goals:(Hashtbl.find_opt recorded)
+        context ~goal part steps
+
+let without_explorer result = { result with explorer = None }
 
 (* The interaction points in source order: concrete token index, start and
    length. *)
@@ -121,16 +128,7 @@ let printing_failure = function
 (* The names a goal's context is shown with, newest first. A variable that
    the clause does not bind, such as an inserted hidden argument, takes the
    name of its binder, as Agda shows it, made distinct from the others. *)
-let shown_names (ctx : Context.t) =
-  let written = List.filter (fun name -> name <> "") ctx.names in
-  List.fold_left2
-    (fun shown name (binder : Term.binder) ->
-      let base = binder.Term.name in
-      (if name <> "" then name
-       else if base = "" || base = "_" then "_"
-       else Forms.fresh (written @ shown) base)
-      :: shown)
-    [] (List.rev ctx.names) (List.rev ctx.binders)
+let shown_names = Goal_display.shown_names
 
 (* A with-clause names copies of the with-function's unnamed parameters: the
    unnamed slot each named copy stands for, by slot. Agda lists the copy
@@ -210,6 +208,7 @@ let print_goal ~print (recorded : Elab.goal) =
         else
           let entry =
             {
+              slot;
               name = display;
               type_ = show type_;
               value;
@@ -258,17 +257,6 @@ let token_at syntax offset =
     else find (index + 1)
   in
   find 0
-
-(* The kind of a global from its definition alone, when the check recorded
-   no navigation. *)
-let definition_kind core id =
-  match (Term.global core id).Term.definition with
-  | Term.Axiom -> Navigation.Postulate
-  | Term.Function _ -> Navigation.Function
-  | Term.Datatype { Term.record = true; _ } -> Navigation.Record
-  | Term.Datatype _ -> Navigation.Datatype
-  | Term.Constructor _ -> Navigation.Constructor
-  | Term.Primitive _ -> Navigation.Primitive
 
 (* The faces a goal under a path lambda must agree with, as Agda's goal
    buffer prints them: the equations, waiting in the editor check, between
@@ -376,49 +364,14 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
     | Ok _ -> None
     | Error diagnostic -> Some diagnostic
   in
-  let remaining = ref max_output in
-  let meta_name meta =
-    Option.map
-      (fun number -> "?" ^ string_of_int number)
-      (Hashtbl.find_opt metas meta)
+  let context =
+    { Goal_display.navigation = !navigation; metas; remaining = max_output }
   in
   (* Print with the checker's state after the check, within a step
      allowance of its own, and restore its counters. *)
   let printing (recorded : Elab.goal) body =
     let core = recorded.goal_core in
-    let global id =
-      match
-        Option.bind !navigation (fun recorded ->
-            Check.navigation_global recorded id)
-      with
-      | Some (kind, site) -> (Name kind, site)
-      | None -> (Name (definition_kind core id), None)
-    in
-    let print names term =
-      if !remaining <= 0 then plain "…"
-      else
-        let spans = ref [] in
-        let mark first last atom _ =
-          let role, site =
-            match atom with
-            | Print.Atom.Global id -> global id
-            | Print.Atom.Variable _ -> (Bound, None)
-            | Print.Atom.Metavariable meta -> (
-                match Hashtbl.find_opt metas meta with
-                | Some number -> (Goal number, None)
-                | None -> (Metavariable, None))
-            | Print.Atom.Literal -> (Literal, None)
-            | Print.Atom.Sort -> (Sort, None)
-          in
-          spans := { first; last; role; site } :: !spans
-        in
-        let text =
-          Print.print ~meta_name ~arguments:Print.Arguments.Visible ~mark core
-            names term
-        in
-        remaining := !remaining - String.length text;
-        { text; spans = List.rev !spans }
-    in
+    let print names term = Goal_display.print context core names term in
     let fuel = core.Term.fuel and depth = core.depth in
     core.fuel <- 1_000_000;
     Fun.protect
@@ -496,7 +449,7 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
             }))
       !probed
   in
-  { goals; failure; probe }
+  { goals; failure; probe; explorer = Some { context; recorded } }
 
 let goal_at result ~offset =
   List.find_opt

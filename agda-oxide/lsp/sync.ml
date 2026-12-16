@@ -553,12 +553,18 @@ let goals sync (files @ local) document =
       let goals =
         match Workspace.syntax document with
         | Error failure ->
-            { Goals.goals = []; failure = Some failure; probe = None }
+            {
+              Goals.goals = [];
+              failure = Some failure;
+              probe = None;
+              explorer = None;
+            }
         | Ok syntax -> interaction_check sync files document syntax
       in
       let previous =
+        (* Only the current goals keep their check for exploring. *)
         Option.map
-          (fun entry -> entry.goals)
+          (fun entry -> Goals.without_explorer entry.goals)
           (Hashtbl.find_opt sync.goal_entries uri)
       in
       Hashtbl.replace sync.goal_entries uri

@@ -46,6 +46,7 @@ The `initialize` result carries the extension under
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
 | `spans` | Displays of goals, their contexts and query commands carry `spans`. |
 | `hoverInfo` | `ag2o/hoverInfo` is served. |
+| `explore` | Displays carry `term` handles and `ag2o/explore` is served. |
 | `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
 | `suggest` | `ag2o/suggest` and `ag2o/explain` are served. They answer only when the client configured a provider, as `agda-oxide/suggest/README.md` describes. |
 | `synthesis` | `ag2o/fills`, the `ag2o.auto` and `ag2o.solveOne` commands, fill quick fixes, and completion inside goals are served. |
@@ -276,6 +277,31 @@ nothing:
 }
 ```
 
+### `ag2o/explore` — implemented
+
+With `explore`, the displays of reached goals in `ag2o/goals` and
+`ag2o/infoview` (the goal type, each context entry's type and value)
+carry `term`, an opaque handle of the printed term, and each span of a
+name, variable or goal carries `term`, the handle of the atom it prints.
+Handles are valid for the document version of the reply that carried
+them; clients must not parse them.
+
+Params `{ term: string, action }`, `action` one of:
+
+| `action` | Result |
+| --- | --- |
+| `"implicit"` | The term with its hidden and instance arguments shown, `P {Nat} n` |
+| `"normalise"` | Its normal form |
+| `"unfold"` | A definition's value; fails for a postulate, constructor or stuck name |
+| `"type"` | The type of a name, of a variable of the goal's context, or of another goal |
+
+Result `{ display: Display }`, whose `term` and spans carry handles again,
+so that exploring nests. A handle of an older version, a closed document,
+or a malformed handle fails with `-32602`; an action that does not apply
+fails with `-32803` and a message. A handle replays at most 32 steps.
+Exploring reuses the editor check of the current goal list, which the
+server keeps for the current version only.
+
 ## Notifications
 
 ### `ag2o/didCheck` — implemented
@@ -462,7 +488,6 @@ feature, the server implements the standard method so clients without
 
 | Capability member | Feature | Messages |
 | --- | --- | --- |
-| `explore` | Expand implicit arguments or normalise a sub-term of a printed `Display` | `ag2o/explore` |
 | `profile` | Steps spent per declaration, termination and coverage explanations | `ag2o/profile` |
 | (standard) | Inlay hints for implicit and instance arguments | `textDocument/inlayHint` |
 | (standard) | Step cost in code lenses | `textDocument/codeLens` |
@@ -472,21 +497,3 @@ feature, the server implements the standard method so clients without
 
 The shape of each planned message is fixed when it is implemented and
 recorded here.
-
-### Proposed shape of `explore`
-
-The shared infoview (`agda-oxide/editors/infoview/`) already sends this
-shape when `explore` is announced, so the server can adopt or amend it.
-
-- A `Display` may carry `term?: string`, and each `Span` `term?: string`:
-  opaque handles of the printed term and of the sub-term the span prints,
-  valid for the document version of the reply that carried them.
-- `ag2o/explore`, params `{ term: string, action }` with `action` one of
-  `"implicit"` (print with implicit arguments), `"normalise"` (normal
-  form), `"unfold"` (unfold the head definition once) and `"type"` (the
-  sub-term's type). Result `{ display: Display }`, whose spans may carry
-  handles again so that exploring nests. A handle of an older version
-  fails with `-32602`.
-
-The view replaces the clicked sub-term with the result in place, with a
-control that restores it.

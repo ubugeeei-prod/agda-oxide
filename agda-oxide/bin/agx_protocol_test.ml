@@ -65,12 +65,13 @@ let register it =
       equal_string ~expected:"" result.stderr;
       containing result.stdout
         {|"method":"ag2o/didCheck","params":{"uri":"untitled:/goals.agda","version":4,"goalCount":1}|};
-      let nat =
-        {|{"text":"Nat","spans":[{"start":0,"end":3,"kind":"datatype","definition":{"uri":"agx-builtin:/Agda.Builtin.Nat.agda","range":{"start":{"line":7,"character":5},"end":{"line":7,"character":8}}}}]}|}
+      let nat handle =
+        {|{"text":"Nat","spans":[{"start":0,"end":3,"kind":"datatype","definition":{"uri":"agx-builtin:/Agda.Builtin.Nat.agda","range":{"start":{"line":7,"character":5},"end":{"line":7,"character":8}}},"term":"|}
+        ^ handle ^ {|/a0"}],"term":"|} ^ handle ^ {|"}|}
       in
       containing result.stdout
-        ({|"type":|} ^ nat ^ {|,"context":[{"name":"n","type":|} ^ nat
-       ^ {|,"kind":"local"}],"contents":"n"|});
+        ({|"type":|} ^ nat "0:4:0:t" ^ {|,"context":[{"name":"n","type":|}
+       ^ nat "0:4:0:c0" ^ {|,"kind":"local"}],"contents":"n"|});
       containing result.stdout {|"id":3,"result":{"version":4,"goal":{"id":"0"|};
       containing result.stdout
         {|"id":6,"result":{"result":{"text":"n + 6","spans":[{"start":0,"end":1,"kind":"bound"},{"start":2,"end":3,"kind":"function","definition":{"uri":"agx-builtin:/Agda.Builtin.Nat.agda","range":|};

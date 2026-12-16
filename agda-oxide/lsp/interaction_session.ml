@@ -16,6 +16,10 @@ type t = {
   synthesis : Synthesize.t;
   (* Which inlay hints the client asked for. *)
   mutable hint_options : Hints.options;
+  (* Short numbers of documents for explore handles, both ways; at most
+     4096 documents are numbered. *)
+  numbers : (string, int) Hashtbl.t;
+  numbered : (int, string) Hashtbl.t;
   (* The opt-in language-model suggester's configuration. *)
   assist : Assist.t;
 }
@@ -29,6 +33,8 @@ let create () =
     published = Hashtbl.create 8;
     synthesis = Synthesize.create ();
     hint_options = Hints.default_options;
+    numbers = Hashtbl.create 8;
+    numbered = Hashtbl.create 8;
     assist = Assist.create ();
   }
 
@@ -37,6 +43,7 @@ let abbreviations_method = "ag2o/abbreviations"
 let goals_method = "ag2o/goals"
 let infoview_method = "ag2o/infoview"
 let hover_info_method = "ag2o/hoverInfo"
+let explore_method = "ag2o/explore"
 let execute_method = "workspace/executeCommand"
 
 (* Standard requests answered from the same checks, with their server
@@ -66,6 +73,7 @@ let methods =
     goals_method;
     infoview_method;
     hover_info_method;
+    explore_method;
     execute_method;
     Synthesize.fills_method;
     Assist.suggest_method;
@@ -87,6 +95,7 @@ let capabilities () =
       ("goalDiffs", Json.bool true);
       ("spans", Json.bool true);
       ("hoverInfo", Json.bool true);
+      ("explore", Json.bool true);
       ("synthesis", Json.bool true);
       ("suggest", Json.bool true);
       ("commands", commands ());
@@ -202,6 +211,21 @@ let configure_options session options =
   Assist.configure session.assist options;
   session.hint_options <- Hints.parse_options options
 
+(* The prefix of the explore handles of a document's current version. *)
+let handles session document =
+  let uri = Workspace.uri document in
+  let number =
+    match Hashtbl.find_opt session.numbers uri with
+    | Some number -> number
+    | None ->
+        let number = Hashtbl.length session.numbers in
+        if number < 4096 then (
+          Hashtbl.replace session.numbers uri number;
+          Hashtbl.replace session.numbered number uri);
+        number
+  in
+  string_of_int number ^ ":" ^ string_of_int (Workspace.version document)
+
 let serve ?(provider @ local) session sync (files @ local) workspace ~method_
     ~id request =
   let reply value = [ Json_rpc.response ~id value ] in
@@ -217,6 +241,7 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
       reply
         (Interaction.goals
            ~location:(locator sync workspace document)
+           ~handles:(handles session document)
            ?previous:(Sync.previous_goals sync document)
            (Sync.goals sync files document)
            document)
@@ -225,6 +250,7 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
       reply
         (Interaction.infoview
            ~location:(locator sync workspace document)
+           ~handles:(handles session document)
            ~result:(Sync.goals sync files document)
            ~navigation:(fun () -> Sync.navigation sync files document)
            ~published:
@@ -244,6 +270,22 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
              (Option.value ~default:[]
                 (Hashtbl.find_opt session.published (Workspace.uri document)))
            document params)
+    else if method_ = explore_method then
+      reply
+        (Interaction.explore
+           ~resolve:(fun number version ->
+             let document =
+               match
+                 Option.bind (Hashtbl.find_opt session.numbered number)
+                   (fun uri -> Workspace.find workspace ~uri)
+               with
+               | Some document -> document
+               | None -> raise Workspace.Closed_document
+             in
+             if Workspace.version document <> version then
+               raise Workspace.Stale_version;
+             (Sync.goals sync files document, locator sync workspace document))
+           params)
     else if method_ = hover_info_method then
       let document = open_document workspace params in
       reply

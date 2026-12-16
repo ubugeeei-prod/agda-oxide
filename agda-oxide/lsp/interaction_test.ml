@@ -75,11 +75,11 @@ let () =
             (text found "range");
           equal_string
             ~expected:
-              "{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\"}]}"
+              "{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\",\"term\":\"0:3:0:t/a0\"}],\"term\":\"0:3:0:t\"}"
             (text found "type");
           equal_string
             ~expected:
-              "[{\"name\":\"A\",\"type\":{\"text\":\"Set\",\"spans\":[{\"start\":0,\"end\":3,\"kind\":\"keyword\"}]},\"kind\":\"local\"},{\"name\":\"x\",\"type\":{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\"}]},\"kind\":\"local\"}]"
+              "[{\"name\":\"A\",\"type\":{\"text\":\"Set\",\"spans\":[{\"start\":0,\"end\":3,\"kind\":\"keyword\"}],\"term\":\"0:3:0:c0\"},\"kind\":\"local\"},{\"name\":\"x\",\"type\":{\"text\":\"A\",\"spans\":[{\"start\":0,\"end\":1,\"kind\":\"bound\",\"term\":\"0:3:0:c1/a0\"}],\"term\":\"0:3:0:c1\"},\"kind\":\"local\"}]"
             (text found "context")
       | _ -> Test.fail "expected one goal");
   it "should link the names of goal types to their declarations" (fun () ->
@@ -156,6 +156,47 @@ let () =
       let session = Lsp.create () in
       ignore (initialize session);
       ignore (only (open_document session goal)))
+
+let () =
+  describe "lsp explore" @@ fun it ->
+  let explore session term action =
+    call session "ag2o/explore"
+      (object_ [ ("term", Json.string term); ("action", Json.string action) ])
+  in
+  let shown step = text (field (result step) "display") "text" in
+  it "should expand, type and normalise sub-terms of a goal's context"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore
+        (open_document session
+           "open import Agda.Builtin.Nat\n\
+            postulate P : {A : Set} → A → Set\n\
+            f : (n : Nat) → P n → Nat\n\
+            f n p = ?\n");
+      ignore (call session "ag2o/goals" document_params);
+      (* [p : P n] is the second context entry. *)
+      equal_string ~expected:"\"P {Nat} n\""
+        (shown (explore session "0:1:0:c1" "implicit"));
+      equal_string ~expected:"\"0:1:0:c1/i\""
+        (text
+           (field (result (explore session "0:1:0:c1" "implicit")) "display")
+           "term");
+      equal_string ~expected:"\"{A : Set} → A → Set\""
+        (shown (explore session "0:1:0:c1/a0" "type"));
+      equal_string ~expected:"\"Nat\""
+        (shown (explore session "0:1:0:c1/a1" "type"));
+      (* Exploring nests: the braced [Nat] is the second atom. *)
+      equal_string ~expected:"\"Set\""
+        (shown (explore session "0:1:0:c1/i/a1" "type"));
+      equal_string ~expected:"\"Nat\""
+        (shown (explore session "0:1:0:t" "normalise"));
+      equal_int ~expected:(-32803)
+        (Fixture.error_code (explore session "0:1:0:c1/a0" "unfold"));
+      equal_int ~expected:(-32602)
+        (Fixture.error_code (explore session "0:9:0:t" "type"));
+      equal_int ~expected:(-32602)
+        (Fixture.error_code (explore session "0:1:0:t" "fold")))
 
 let () =
   Commands_test.run ();

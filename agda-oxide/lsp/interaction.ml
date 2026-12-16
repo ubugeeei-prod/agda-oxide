@@ -48,39 +48,63 @@ let utf16_offsets text =
   offsets.(length) <- !units;
   offsets
 
-let display ~(location @ local) (shown : Goals.display) =
+(* With [handle], the display and each explorable span carry an
+   [ag2o/explore] handle: the display's, and the display's followed by
+   [/a] and the span's index. *)
+let display ~(location @ local) ?handle (shown : Goals.display) =
+  let term =
+    match handle with
+    | Some handle -> [ ("term", Json.string handle) ]
+    | None -> []
+  in
   match shown.spans with
-  | [] -> display_text shown.text
+  | [] -> Wire.object_ (("text", Json.string shown.text) :: term)
   | spans ->
       let offsets = utf16_offsets shown.text in
+      let index = ref (-1) in
       let span_json (span : Goals.span) =
+        incr index;
         Wire.object_
           ([
              ("start", Json.int offsets.(span.first));
              ("end", Json.int offsets.(span.last));
              ("kind", Json.string (span_kind span.role));
            ]
+          @ (match span.site with
+            | Some site -> (
+                match location site with
+                | Some definition -> [ ("definition", definition) ]
+                | None -> [])
+            | None -> [])
           @
-          match span.site with
-          | Some site -> (
-              match location site with
-              | Some definition -> [ ("definition", definition) ]
-              | None -> [])
-          | None -> [])
+          match (handle, span.role) with
+          | ( Some handle,
+              (Goals.Name _ | Goals.Bound | Goals.Goal _ | Goals.Metavariable) )
+            ->
+              [ ("term", Json.string (handle ^ "/a" ^ string_of_int !index)) ]
+          | _ -> [])
       in
       Wire.object_
-        [
-          ("text", Json.string shown.text);
-          ("spans", Json.array (map_local span_json spans));
-        ]
+        ([
+           ("text", Json.string shown.text);
+           ("spans", Json.array (map_local span_json spans));
+         ]
+        @ term)
 
-let entry_json ~(location @ local) (entry : Goals.entry) =
+let entry_json ~(location @ local) ?handle (entry : Goals.entry) =
+  let handle part =
+    Option.map
+      (fun prefix -> prefix ^ ":" ^ part ^ string_of_int entry.slot)
+      handle
+  in
   Wire.object_
     ([
-       ("name", Json.string entry.name); ("type", display ~location entry.type_);
+       ("name", Json.string entry.name);
+       ("type", display ~location ?handle:(handle "c") entry.type_);
      ]
     @ (match entry.value with
-      | Some value -> [ ("value", display ~location value) ]
+      | Some value ->
+          [ ("value", display ~location ?handle:(handle "v") value) ]
       | None -> [])
     @ [
         ( "kind",
@@ -122,16 +146,24 @@ let previous_type ~(location @ local) (previous : Goals.t option)
       | Some _ | None -> [])
   | None -> []
 
-let goal_json ~(location @ local) ?previous document (result : Goals.t)
+let goal_json ~(location @ local) ?handles ?previous document (result : Goals.t)
     (goal : Goals.goal) =
+  let handle =
+    if goal.reached then
+      Option.map (fun prefix -> prefix ^ ":" ^ goal_id goal) handles
+    else None
+  in
+  let part name = Option.map (fun handle -> handle ^ ":" ^ name) handle in
   Wire.object_
     ([
        ("id", Json.string (goal_id goal));
        ("range", Wire.range document goal.start goal.length);
-       ("type", display ~location goal.type_);
+       ("type", display ~location ?handle:(part "t") goal.type_);
        ( "context",
          Json.array
-           (map_local (entry_json ~location) (bounded_context goal.context)) );
+           (map_local
+              (entry_json ~location ?handle)
+              (bounded_context goal.context)) );
      ]
     @ previous_type ~location previous goal
     @ (match goal.boundary with
@@ -147,14 +179,14 @@ let goal_json ~(location @ local) ?previous document (result : Goals.t)
 
 let version document = ("version", Json.int (Workspace.version document))
 
-let goals ~(location @ local) ?previous (result : Goals.t) document =
+let goals ~(location @ local) ?handles ?previous (result : Goals.t) document =
   Wire.object_
     [
       version document;
       ( "goals",
         Json.array
           (map_local
-             (goal_json ~location ?previous document result)
+             (goal_json ~location ?handles ?previous document result)
              result.goals) );
     ]
 
@@ -192,8 +224,8 @@ let messages (result : Goals.t) =
       ]
   | Some { file = None; _ } | None -> []
 
-let infoview ~(location @ local) ~(result : Goals.t) ~navigation ~published
-    document value =
+let infoview ~(location @ local) ?handles ~(result : Goals.t) ~navigation
+    ~published document value =
   let offset = Wire.position_offset document (Wire.required value "position") in
   let position =
     let point = Index.position (Workspace.positions document) ~offset in
@@ -201,7 +233,8 @@ let infoview ~(location @ local) ~(result : Goals.t) ~navigation ~published
   in
   let goal =
     match Goals.goal_at result ~offset with
-    | Some goal -> [ ("goal", goal_json ~location document result goal) ]
+    | Some goal ->
+        [ ("goal", goal_json ~location ?handles document result goal) ]
     | None -> []
   in
   let term =
@@ -296,3 +329,74 @@ let document_edit document ~start ~length text =
               ];
           ] );
     ]
+
+(* [ag2o/explore]. A handle is [document:version:goal:part] followed by
+   steps: [/a] and a span's index, or an action's letter. *)
+let actions =
+  [
+    ("normalise", (Goals.Normalise, "n"));
+    ("implicit", (Goals.Implicit, "i"));
+    ("unfold", (Goals.Unfold, "u"));
+    ("type", (Goals.Type, "y"));
+  ]
+
+let parse_handle text =
+  let number text =
+    match int_of_string_opt text with
+    | Some number when number >= 0 -> number
+    | _ -> Wire.invalid "invalid explore handle"
+  in
+  match String.split_on_char '/' text with
+  | base :: steps -> (
+      match String.split_on_char ':' base with
+      | [ document; version; goal; part ] ->
+          let part =
+            match part with
+            | "t" -> Goals.Goal_type
+            | _ when String.length part > 1 && part.[0] = 'c' ->
+                Goals.Entry_type
+                  (number (String.sub part 1 (String.length part - 1)))
+            | _ when String.length part > 1 && part.[0] = 'v' ->
+                Goals.Entry_value
+                  (number (String.sub part 1 (String.length part - 1)))
+            | _ -> Wire.invalid "invalid explore handle"
+          in
+          let step text =
+            if String.length text > 1 && text.[0] = 'a' then
+              Goals.Atom (number (String.sub text 1 (String.length text - 1)))
+            else
+              match
+                List.find_opt (fun (_, (_, letter)) -> letter = text) actions
+              with
+              | Some (_, (action, _)) -> Goals.Act action
+              | None -> Wire.invalid "invalid explore handle"
+          in
+          if List.length steps > 32 then Wire.invalid "invalid explore handle";
+          ( number document,
+            int_of_string_opt version,
+            number goal,
+            part,
+            List.map step steps )
+      | _ -> Wire.invalid "invalid explore handle")
+  | [] -> Wire.invalid "invalid explore handle"
+
+let explore ~(resolve @ local) value =
+  let handle = Wire.text (Wire.required value "term") in
+  let action, letter =
+    match List.assoc_opt (Wire.text (Wire.required value "action")) actions with
+    | Some found -> found
+    | None -> Wire.invalid "unknown explore action"
+  in
+  let document, version, goal, part, steps = parse_handle handle in
+  let version =
+    match version with
+    | Some version -> version
+    | None -> Wire.invalid "invalid explore handle"
+  in
+  let (result : Goals.t), (location : location) = resolve document version in
+  match Goals.explore result ~goal part (steps @ [ Goals.Act action ]) with
+  | Ok shown ->
+      Wire.object_
+        [ ("display", display ~location ~handle:(handle ^ "/" ^ letter) shown) ]
+  | Error message ->
+      raise (Wire.Request_error (-32803, Wire.bounded_text message))
