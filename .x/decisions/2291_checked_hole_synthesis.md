@@ -15,7 +15,8 @@ optional language-model suggester build on it.
 - It follows Agda 2.8.0's Mimer (`src/full/Agda/Mimer/Mimer.hs`): every
   component has Mimer's default cost (local 3, constructor 3, record
   constructor 3, projection 3, definition 10, visible argument 10, hidden
-  argument 1), and the search deepens a cost bound by 10 up to 60. Mimer
+  argument 1), and the search deepens a cost bound by 10 up to 100 within
+  100,000 steps. Mimer
   refines the cheapest branch first; the deepening bound gives the same
   order of results with backtracking through `Unify.trial` instead of
   saved checker states.
@@ -24,8 +25,10 @@ optional language-model suggester build on it.
   scope), definitions in scope whose result type has the goal's head,
   definitions whose result is one of their own variables at cost 20,
   function introduction, and `λ ()` for a datatype without constructors.
-  A definition whose clauses are still being checked (the one around the
-  goal and its mutual block) costs 30 more, so recursive calls come last.
+  A call of the definition around the goal (named by the clause's first
+  token) or of one whose clauses are still being checked costs 10 more;
+  Mimer instead admits only structurally smaller arguments, which the
+  search cannot see, so the termination checker decides.
   Mimer by default uses no definitions besides recursive calls; the editor
   goal asks for lemmas, and the cost keeps them behind locals.
 - The search builds source expressions (`synth_expr.ml`), not core terms.
@@ -66,6 +69,11 @@ open goals that must stay distinct, a goal after earlier goals, recursive
 calls refused by the termination checker, both budgets, and goal listing.
 `fill.agda` proves that the filter publishes only accepted candidates, in
 the search's order, after at most the recheck budget of checks.
+
+On Agda's own auto tests ([hole synthesis](../bench/history/2026_12_16_hole_synthesis/README.md))
+ag2o fills 27 of 38 goals with checked text and Agda's auto 32; both fill
+25. Raising the bound from 60 to 100 and the steps from 20,000 to 100,000
+took ag2o from 22 to 27 goals and from 6 to 79 ms a goal.
 
 ## Open questions
 

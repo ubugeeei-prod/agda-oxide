@@ -177,3 +177,21 @@
  (name lsp_session_test)
  (modules lsp_session_test)
  (libraries agx-dev.lsp_session agx-test))
+
+(executable
+ (name synthesis)
+ (modules synthesis)
+ (modes native)
+ (libraries
+  agx-prove.fill
+  agx-semantics.check
+  agx-syntax.lex
+  agx-text-source
+  unix))
+
+(test
+ (name synthesis_test)
+ (modules synthesis_test)
+ (libraries agx-exec agx-test)
+ (action
+  (run %{test} ./%{exe:synthesis.exe})))

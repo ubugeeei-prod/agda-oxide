@@ -8,7 +8,7 @@ type limits = {
 }
 
 let default_limits =
-  { max_cost = 60; max_candidates = 8; max_steps = 20_000; max_heads = 256 }
+  { max_cost = 100; max_candidates = 8; max_steps = 100_000; max_heads = 256 }
 
 type candidate = { expr : Expr.t; text : string; cost : int }
 type outcome = { candidates : candidate list; steps : int; exhausted : bool }
@@ -21,7 +21,7 @@ let cost_constructor = 3
 let cost_global = 10
 let cost_polymorphic = 20
 let cost_projection = 3
-let cost_recursion = 30
+let cost_recursion = 10
 let cost_new_meta = 10
 let cost_hidden_meta = 1
 let cost_lambda = 1
@@ -42,6 +42,8 @@ type state = {
   core : Term.t;
   limits : limits;
   interrupt : unit -> bool;
+  (* Names of the definitions around the goal. *)
+  recursive : string list;
   mutable steps : int;
   (* The name in scope of each definition and constructor, the shortest
      when there are several. *)
@@ -120,28 +122,37 @@ let renderable name =
   && (not (String.contains name '.'))
   && not (List.exists (String.equal name) keywords)
 
+(* Names in scope, and the names one module deep, such as a record's
+   fields [_∧_.fst] where only the record module is in scope. A shorter
+   spelling wins, so an unqualified name is preferred. *)
 let index_scope scope =
   let names = Hashtbl.create 256 and taken = Hashtbl.create 256 in
   let add id name prefix =
-    if renderable name then
-      match Hashtbl.find_opt names id with
-      | Some (known : global)
-        when String.length known.name < String.length name
-             || String.length known.name = String.length name
-                && String.compare known.name name <= 0 ->
-          ()
-      | _ -> Hashtbl.replace names id { name; id; prefix }
+    match Hashtbl.find_opt names id with
+    | Some (known : global)
+      when String.length known.name < String.length name
+           || String.length known.name = String.length name
+              && String.compare known.name name <= 0 ->
+        ()
+    | _ -> Hashtbl.replace names id { name; id; prefix }
   in
-  Scope.fold_names scope () (fun name entry () ->
-      Hashtbl.replace taken name ();
-      match entry.Scope.entity with
-      | Session.Global { id; prefix; _ } -> add id name prefix
-      | Session.Constructors uses ->
-          List.iter
-            (fun (use : Session.scoped_constructor) ->
-              add use.constructor name 0)
-            uses
-      | _ -> ());
+  let entries qualifier scope =
+    Scope.fold_names scope () (fun name entry () ->
+        if renderable name then
+          let spelled = qualifier ^ name in
+          match entry.Scope.entity with
+          | Session.Global { id; prefix; _ } -> add id spelled prefix
+          | Session.Constructors uses ->
+              List.iter
+                (fun (use : Session.scoped_constructor) ->
+                  add use.constructor spelled 0)
+                uses
+          | _ -> ())
+  in
+  Scope.fold_names scope () (fun name _ () -> Hashtbl.replace taken name ());
+  entries "" scope;
+  Scope.fold_modules scope () (fun name contents () ->
+      if renderable name then entries (name ^ ".") contents);
   (names, taken)
 
 (* The key of a closed or contextual type, after at most 64 arguments. *)
@@ -313,14 +324,12 @@ let record_render fields arguments =
     Some (Expr.Record (List.combine fields arguments))
   else None
 
+(* A field label in a record expression is never qualified. *)
 let field_name st id =
-  match Hashtbl.find_opt st.names id with
-  | Some global -> global.name
-  | None -> (
-      let name = (Term.global st.core id).Term.name in
-      match String.rindex_opt name '.' with
-      | Some dot -> String.sub name (dot + 1) (String.length name - dot - 1)
-      | None -> name)
+  let name = (Term.global st.core id).Term.name in
+  match String.rindex_opt name '.' with
+  | Some dot -> String.sub name (dot + 1) (String.length name - dot - 1)
+  | None -> name
 
 let global_head st (ctx : Context.t) (global : global) cost =
   let prefix = min global.prefix ctx.level in
@@ -424,7 +433,11 @@ let heads st ctx goal =
             match (Term.global st.core global.id).Term.projection_status with
             | Term.Projection_at _ -> cost_projection
             | Term.No_projection | Term.Projection_candidate ->
-                if in_progress st global.id then cost + cost_recursion else cost
+                if
+                  in_progress st global.id
+                  || List.exists (String.equal global.name) st.recursive
+                then cost + cost_recursion
+                else cost
           in
           global_head st ctx global cost
         else None)
@@ -570,7 +583,7 @@ let compare_candidates (left : candidate) (right : candidate) =
   | order -> order
 
 let search ?(limits = default_limits) ?(interrupt = fun () -> false)
-    (goal : Elab.goal) =
+    ?(recursive = []) (goal : Elab.goal) =
   if
     limits.max_cost < 0 || limits.max_candidates < 0 || limits.max_steps < 0
     || limits.max_heads < 0
@@ -582,6 +595,7 @@ let search ?(limits = default_limits) ?(interrupt = fun () -> false)
       core;
       limits;
       interrupt;
+      recursive;
       steps = limits.max_steps;
       names;
       taken;

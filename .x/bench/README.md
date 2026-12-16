@@ -2,6 +2,8 @@
 
 [Homotopy group base](history/2026_12_16_homotopy_group/README.md) raises the Cubical lower bound to 866 of 1,257.
 
+[Hole synthesis](history/2026_12_16_hole_synthesis/README.md) fills 27 of the 38 goals of Agda's own auto tests with checked text, against 32 for Agda's auto; 25 goals are filled by both.
+
 [Refined field cases](history/2026_12_16_refined_cells/README.md) measure projected functions under natural indices.
 
 [Per-module step budget](history/2026_12_16_per_module_budget/README.md) adds four Cubical module roots, bringing the lower bound to 865 of 1,257, and groups the remaining failures by their first import error.
@@ -61,7 +63,6 @@
 [GroupPath and IsomorphismTheorems](history/2026_12_16_group_path/README.md) bring upstream Cubical to 825 of 1,257 modules. GroupPath retired 16.73% fewer instructions at an equal extended budget.
 
 [Share bounds across retained calls](history/2026_12_16_call_bounds/README.md) reduces GroupPath instructions by 3.26% with 3.25% higher peak RSS at 150 million steps.
-
 
 [Ordered-pair solutions](history/2026_12_16_iterative_w_solutions/README.md) traces the budget exhausted by Cubical `Data.IterativeSets.W` to one metavariable solved by an ordered-pair injectivity proof that readback normalizes.
 [Reuse nested calls](history/2026_12_16_nested_calls/README.md) cuts GroupPath instructions by 27.32% with 6.52% higher peak RSS at an extended budget.

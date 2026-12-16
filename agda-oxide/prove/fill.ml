@@ -93,6 +93,20 @@ let standalone tokens goal =
       | _ -> false)
   | None -> false
 
+(* The name a goal's clause defines: the first token of the nearest line
+   at or before the goal that starts at the first column with a name. *)
+let enclosing_definition tokens goal =
+  let rec back index =
+    if index < 0 then None
+    else if
+      Lex.column tokens index = 1
+      && Lex.kind tokens index = Lex.Name
+      && not (Lex.matches tokens index "open")
+    then Some (Lex.text tokens index)
+    else back (index - 1)
+  in
+  back goal.token
+
 exception Collected of Synth.outcome
 
 let unreached goal =
@@ -120,7 +134,11 @@ let run ?limits ?(max_rechecks = 8) ?interrupt ?path ~check source ~offset =
       | Some goal -> (
           let solve found (expression : Parse.expr) =
             if expression.first = goal.token then
-              raise (Collected (Synth.search ?limits ?interrupt found))
+              let recursive =
+                Option.to_list (enclosing_definition tokens goal)
+              in
+              raise
+                (Collected (Synth.search ?limits ?interrupt ~recursive found))
             else Some (opaque_goal found)
           in
           match check ~solve source with

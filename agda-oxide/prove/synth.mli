@@ -18,7 +18,7 @@ type limits = {
 }
 
 val default_limits : limits
-(** Cost 60, 8 candidates, 20000 steps, and 256 definitions per subgoal. *)
+(** Cost 100, 8 candidates, 20000 steps, and 256 definitions per subgoal. *)
 
 type candidate = {
   expr : Synth_expr.t;
@@ -35,8 +35,16 @@ type outcome = {
           search before every bound was explored. *)
 }
 
-val search : ?limits:limits -> ?interrupt:(unit -> bool) -> Elab.goal -> outcome
+val search :
+  ?limits:limits ->
+  ?interrupt:(unit -> bool) ->
+  ?recursive:string list ->
+  Elab.goal ->
+  outcome
 (** Search at a goal the elaborator reached. The goal's checker state is changed
     only inside rolled-back trials, but the kernel steps spent are not returned:
     run the search in a check that is abandoned afterwards. [interrupt] is
-    polled every 64 steps. Negative limits raise [Invalid_argument]. *)
+    polled every 64 steps. A call of a definition named in [recursive] (the
+    definitions around the goal), or of one whose clauses are still being
+    checked, costs 10 more: the termination checker decides it. Negative limits
+    raise [Invalid_argument]. *)
