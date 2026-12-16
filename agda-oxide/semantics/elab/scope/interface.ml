@@ -217,9 +217,16 @@ let happened ~loaded view event =
   view.log <- event :: view.log;
   agree ~loaded view
 
+(* An interval that continues the newest one extends it, so the ranges and
+   what testing an id against them costs depend only on the ids imported,
+   not on how many imports brought them: a check that restores checked
+   imports sees one interval where checking them one by one gave several. *)
 let imported_globals view ~first ~limit =
   if first < limit then
-    view.imported_ranges <- (first, limit) :: view.imported_ranges
+    view.imported_ranges <-
+      (match view.imported_ranges with
+      | (start, stop) :: rest when stop = first -> (start, limit) :: rest
+      | ranges -> (first, limit) :: ranges)
 
 let inference_marks view = view.inference_marks
 

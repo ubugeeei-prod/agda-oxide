@@ -125,6 +125,25 @@ let suite_1 () =
         (compare ~name:"C" cache (root ~name:"C" ~imports:[ "A"; "B" ] use));
       equal_int ~expected:(hits + 2) (statistics cache).hits;
       equal_int ~expected:2 (statistics cache).invalidations);
+  it "should take the steps of a check of every import after a restoration"
+    (fun () ->
+      reset ();
+      let cache = Check.editor_imports () in
+      (* Marking the root's constructor tests it against every range of
+         imported ids, which a restored check sees as one and a check of
+         every import as one per import. *)
+      let inline =
+        root
+          "record Pair (A B : Set) : Set where\n\
+          \  constructor _,_\n\
+          \  field\n\
+          \    fst : A\n\
+          \    snd : B\n\
+           {-# INLINE _,_ #-}\n"
+      in
+      require (Result.is_ok (compare cache inline)) "the root failed";
+      ignore (compare cache ("-- A comment.\n" ^ inline));
+      equal_int ~expected:1 (statistics cache).hits);
   it "should keep no prefix whose imports fail or run out of steps" (fun () ->
       reset ();
       let cache = Check.editor_imports () in
