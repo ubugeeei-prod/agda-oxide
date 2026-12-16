@@ -2,6 +2,47 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should remove solved trial blockers before ranking incoherent instances"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source pragma extra =
+        {|open import Agda.Primitive.Cubical using (I; primINeg)
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+record Dual {A B : Set} (R : A → B → Set) (S : B → A → Set) : Set where
+  no-eta-equality
+  field rev : {x : A} {y : B} → R x y → S y x
+open Dual ⦃ ... ⦄ using (rev)
+sym : {A : Set} {R : A → A → Set} ⦃ d : Dual R R ⦄ {x y : A} → R x y → R y x
+sym = rev
+open import Agda.Builtin.Unit using (⊤; tt)
+instance
+  alt : {A : Set} → Dual {⊤} {⊤} (λ _ _ → A) (λ _ _ → A)
+  alt .rev p = p
+|}
+        ^ pragma
+        ^ {|instance
+  dual : {A : I → Set} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  dual .rev p i = p (primINeg i)
+|}
+        ^ extra
+        ^ {|ap : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y)
+   → PathP (λ i → B (p i)) (f x) (f y)
+ap f p i = f (p i)
+pick : {A : Set} {x y : A} → x ≡ y → ⊤
+pick _ = tt
+law : {A : Set} {x y : A} {p q : x ≡ y} → p ≡ q → ⊤
+law h = pick (ap sym h)
+|}
+      in
+      let incoherent = "  {-# INCOHERENT alt #-}\n" in
+      accepts ~bare:true ~options (source incoherent "");
+      rejects ~bare:true ~options (source "" "") "candidates alt, dual";
+      rejects ~bare:true ~options
+        (source incoherent
+           {|  duplicate : {A : I → Set} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  duplicate .rev p i = p (primINeg i)
+|})
+        "Resolve instance argument of type Dual");
   it "should resolve a binder index at a rigid written level" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source choices =

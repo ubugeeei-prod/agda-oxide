@@ -365,6 +365,18 @@ let settle_bound_trial st before =
   | None when st.postponed = [] -> st.postponed <- before
   | _ -> raise Term.Mismatch
 
+(* Waking older equations can make a trial's own constraints reflexive.
+   Retry them in isolation. Mark the trial settled only if replay needs
+   no further assignments, preserving overlap blockers on failure. *)
+let discard_settled st before =
+  let solved = st.Term.solved and count = st.meta_count in
+  try
+    Unify.undo_on_error st (fun () ->
+        settle_bound_trial st before;
+        if st.solved <> solved || st.meta_count <> count then
+          raise Term.Mismatch)
+  with Term.Mismatch -> ()
+
 (* Agda's instance discrimination tree gives sorts and function
    spaces distinct rigid keys. Consult those keys before retrying
    every argument of an incompatible class telescope. Registered
@@ -430,8 +442,8 @@ let carrier_conflict st left right =
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?(lookup = true) ?(bound = false) ?(arguments = fun _ -> ()) ?blocked
-    e ctx candidate goal =
+let check ?(retry = false) ?(lookup = true) ?(bound = false)
+    ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -476,13 +488,19 @@ let check ?(lookup = true) ?(bound = false) ?(arguments = fun _ -> ()) ?blocked
         (match !blocked with
         | Some { equations = []; constructors = [] } -> ()
         | Some blocked ->
-            (if blocked.equations <> [] then
-               let awake equation =
-                 match List.assq_opt equation blocked.equations with
-                 | Some metas -> List.exists (Term.meta_solved e.core) metas
-                 | None -> false
-               in
-               Unify.wake ~awake e.core);
+            if blocked.equations <> [] then (
+              let awake equation =
+                match List.assq_opt equation blocked.equations with
+                | Some metas -> List.exists (Term.meta_solved e.core) metas
+                | None -> false
+              in
+              let prior = e.core.solved in
+              Unify.wake ~awake e.core;
+              if
+                retry && e.core.solved <> prior && e.core.postponed != before
+                && (not bound)
+                && Options.cubical e.options <> `None
+              then discard_settled e.core before);
             reject_wrong_constructor_heads e blocked.constructors
         | None ->
             let older (id, _) =
