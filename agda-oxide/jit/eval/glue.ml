@@ -457,6 +457,9 @@ let fused st p env base zero e =
    forward map an insufficient budget resumes just the right endpoint. *)
 let resume st p env base field projection =
   Term.charge st p.cost;
+  (* [endpoints] accepts exactly one join. [Eval.transport_line] charges
+     its visit after opening the family and before entering transport. *)
+  Term.tick st;
   Term.enter st;
   let zero = Term.VDef (p.names.endpoints.zero, []) in
   let result =
