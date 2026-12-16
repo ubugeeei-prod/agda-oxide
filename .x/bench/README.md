@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inner path reflection](history/2026_12_16_inner_path_reflection/README.md) checks reversed coordinates under later binders.
+
 [Glue and projected maps](history/2026_12_16_glue_and_projected_maps/README.md) verifies Kitcat and two TypeTopology modules.
 
 [Glue primitives](history/2026_12_16_glue_primitives/README.md) checks equivalence projections and empty-face computation.
