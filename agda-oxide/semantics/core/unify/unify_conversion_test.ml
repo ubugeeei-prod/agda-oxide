@@ -10,6 +10,53 @@ let selection, datatype_family, naturals, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, pair)
 
 let register it =
+  it "should align sealed path eta with its declared boundary" (fun () ->
+      let st = Term.create () in
+      let add name definition =
+        Term.add_global st ~name ~type_:set ~type_value:set_value definition
+      in
+      let path = add "PathP" Term.Axiom in
+      let apply = add "apply" (Term.Primitive Term.Path_apply) in
+      st.faces <- { st.faces with path; path_elim = apply };
+      let x = add "x" Term.Axiom and y = add "y" Term.Axiom in
+      let family = Term.Lam (Term.explicit "i", set) in
+      let type_ =
+        List.fold_left
+          (fun f a -> Term.App (f, a))
+          (Term.Def path)
+          [ Term.Def Term.level_zero; family; Term.Def x; Term.Def y ]
+      in
+      let fn =
+        Term.add_global st ~name:"line" ~type_ ~type_value:(eval st [] type_)
+          (Term.Function { tree = None; builtin = None; constant = None })
+      in
+      (Term.global st fn).sealed <- true;
+      let reason = Term.undefined fn in
+      let line = Term.VBlocked (fn, [], reason) and i = variable 1 in
+      let expanded = Term.VBlocked (fn, Term.spine_of [ i ], reason) in
+      let at ?(base = eval st [] family) ?(left = x) ?(right = y) point =
+        let args =
+          [
+            Term.zero_level;
+            base;
+            Term.VDef (left, []);
+            Term.VDef (right, []);
+            line;
+            point;
+          ]
+        in
+        Term.VBlocked (apply, Term.spine_of args, reason)
+      in
+      let same = Unify.convertible st 2 in
+      assert_eq ~expected:true (same expanded (at i));
+      assert_eq ~expected:true (same (at i) expanded);
+      assert_eq ~expected:false (same (at ~left:y i) expanded);
+      assert_eq ~expected:false (same expanded (at ~right:x i));
+      assert_eq ~expected:false (same (at (variable 0)) expanded);
+      let meta = Term.fresh_meta st in
+      let open_family = Term.VFlex (meta, []) in
+      assert_eq ~expected:false (same expanded (at ~base:open_family i));
+      assert_eq ~expected:false (Term.meta_solved st meta));
   it "should prune a sort's level metavariable of a variable out of scope"
     (fun () ->
       (* As upstream's occurs check: [?B x = Set (?l x a)] drops [a]. *)
