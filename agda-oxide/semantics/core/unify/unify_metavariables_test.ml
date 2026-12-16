@@ -8,6 +8,31 @@ let mismatch, record_fixture = Unify_fixture_test.(mismatch, record_fixture)
 let pair = Unify_fixture_test.pair
 
 let register it =
+  it "should infer a constant family on a reversed fresh interval" (fun () ->
+      let st = Term.create () in
+      let zero, one, meet, _, negate = Unify_fixture_test.interval st in
+      let x = variable 0 and y = variable 1 and i = variable 3 in
+      let reversed = negate i in
+      let check args target expected =
+        let meta = Term.fresh_meta st in
+        let spine = Term.spine_of args in
+        assert_eq ~expected (Unify.Metavariables.assign st 4 meta spine target);
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then
+          List.iter
+            (fun point ->
+              let line = Term.VFlex (meta, Term.spine_of [ x; y; point ]) in
+              assert_eq ~expected:target (Eval.force st line))
+            [ zero; one; i ]
+      in
+      check [ x; y; reversed ] x true;
+      check [ x; y; reversed ] y true;
+      check [ x; y; reversed ] i false;
+      check [ x; y; reversed ] (variable 2) false;
+      check [ x; y; zero ] y false;
+      check [ x; y; meet i reversed ] y false;
+      check [ x; y; negate y ] x false;
+      check [ x; x; reversed ] x false);
   it "should defer a record argument with no independently invertible fields"
     (fun () ->
       let st = Term.create () in

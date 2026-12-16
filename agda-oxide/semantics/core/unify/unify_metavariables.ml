@@ -90,6 +90,39 @@ let project_kept_argument st meta spine = function
       find 0 Null (Eval.observed_spine st spine)
   | _ -> false
 
+(* On a fresh interval i, [F Γ (~ i) = x] determines a constant line
+   when x belongs to the identity prefix Γ. Negation is involutive,
+   so this checks every point. Neither endpoint alone would suffice. *)
+let constant_reversed_line st level meta spine value =
+  match (value, spine) with
+  | Term.VRigid (target, []), Term.EApp argument :: rest
+    when (not st.Term.metas.(meta).kept)
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      match Eval.force st (Eval.force_operand st argument) with
+      | Term.VDef (neg, [ Term.EApp point ])
+        when neg >= 0 && neg < st.global_count
+             &&
+             match st.globals.(neg).definition with
+             | Term.Primitive (Term.Interval_negation _) -> true
+             | _ -> false -> (
+          match
+            ( Eval.force st (Eval.force_operand st point),
+              Eval.observed_spine st rest )
+          with
+          | ( Term.VRigid (i, []),
+              (Term.EApp { operand_raw = Term.VRigid (last, []) } :: _ as prefix)
+            )
+            when i = level - 1
+                 && last < i && target >= 0 && target <= last
+                 &&
+                 (Term.charge st (last + 1);
+                  Rename.full_context (last + 1) prefix) ->
+              install st meta (last + 2) (Term.Var (last + 1 - target))
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* Solve [meta spine := value] when the spine is a pattern and the value stays
    within the metavariable's scope. *)
 let assign st level meta spine value =
@@ -106,7 +139,9 @@ let assign st level meta spine value =
         install st meta level body
       else
         match Rename.rename_pattern st meta level spine value with
-        | None -> project_kept_argument st meta spine value
+        | None ->
+            project_kept_argument st meta spine value
+            || constant_reversed_line st level meta spine value
         | Some { Rename.arity; Rename.body } -> install st meta arity body
     with Exit ->
       st.depth <- depth;
