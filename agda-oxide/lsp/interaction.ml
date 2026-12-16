@@ -170,3 +170,30 @@ let did_check workspace messages =
           ]
       | Some (_, None, _) | None -> [ message ])
     messages
+
+let document_edit document ~start ~length text =
+  Wire.object_
+    [
+      ( "documentChanges",
+        Json.array
+          [
+            Wire.object_
+              [
+                ( "textDocument",
+                  Wire.object_
+                    [
+                      ("uri", Json.string (Workspace.uri document));
+                      ("version", Json.int (Workspace.version document));
+                    ] );
+                ( "edits",
+                  Json.array
+                    [
+                      Wire.object_
+                        [
+                          ("range", Wire.range document start length);
+                          ("newText", Json.string text);
+                        ];
+                    ] );
+              ];
+          ] );
+    ]

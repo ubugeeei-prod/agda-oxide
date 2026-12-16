@@ -116,7 +116,7 @@ val from_syntax :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Term.term option) ->
-  ?interact:(Elab.goal -> Parse.expr -> int -> unit) ->
+  ?interact:Elab.interaction ->
   ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->

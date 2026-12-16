@@ -18,12 +18,12 @@ let leading_variable = Expression_systems.leading_variable
 let interaction_point e ctx (expr : Parse.expr) (goal : Session.goal) =
   match e.Session.hooks.interact with
   | None -> Session.fail e expr.first "unsolved goal"
-  | Some record ->
+  | Some (interaction : Session.interaction) ->
       let term = Metas.typed_meta e ctx expr.first goal.goal_type in
       (match Session.eval e ctx term with
       | Term.VFlex (meta, _) ->
           Term.freeze_meta e.core meta;
-          record goal expr meta
+          interaction.goal goal expr meta
       | _ -> ());
       term
 
@@ -45,7 +45,15 @@ and check e ctx (expr : Parse.expr) expected =
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> check e ctx inner expected
+  | Parse.Paren inner -> (
+      match e.hooks.interact with
+      | Some interaction when interaction.probe_token = expr.first ->
+          let term = check e ctx inner expected in
+          interaction.probe
+            { Session.goal_core = e.core; goal_ctx = ctx; goal_type = expected }
+            term;
+          term
+      | Some _ | None -> check e ctx inner expected)
   | Parse.Idiom alternatives ->
       check_tree e ctx (Operators.idiom e ctx expr alternatives) expected
   | Parse.Html root -> (
@@ -182,7 +190,15 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> infer ~defer_constructor e ctx inner
+  | Parse.Paren inner -> (
+      match e.hooks.interact with
+      | Some interaction when interaction.probe_token = expr.first ->
+          let term, type_ = infer ~defer_constructor e ctx inner in
+          interaction.probe
+            { Session.goal_core = e.core; goal_ctx = ctx; goal_type = type_ }
+            term;
+          (term, type_)
+      | Some _ | None -> infer ~defer_constructor e ctx inner)
   | Parse.Idiom alternatives ->
       infer_tree e ctx (Operators.idiom e ctx expr alternatives)
   | Parse.Html root -> infer_tree e ctx (Operators.html e ctx expr root)

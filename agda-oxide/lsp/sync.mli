@@ -91,10 +91,12 @@ val goals : t -> files option @ local -> Workspace.document -> Goals.t
     check, computed once per source and check. *)
 
 val goals_of_source :
+  ?probe:int ->
   t ->
   files option @ local ->
   Workspace.document ->
   Source.t ->
   (Goals.t, Check.diagnostic) result
 (** The goals of another source in the document's place, such as the document
-    with a goal filled, or the error that stops it from parsing. *)
+    with a goal filled, or the error that stops it from parsing. [probe] is as
+    for [Goals.collect]. *)

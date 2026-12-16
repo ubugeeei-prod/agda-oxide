@@ -56,6 +56,7 @@ let register it =
                {|{"jsonrpc":"2.0","id":3,"method":"ag2o/infoview","params":{|}
                ^ document ^ {|,"position":{"line":2,"character":12}}}|};
                {|{"jsonrpc":"2.0","id":4,"method":"ag2o/abbreviations"}|};
+               {|{"jsonrpc":"2.0","id":6,"method":"workspace/executeCommand","params":{"command":"ag2o.normalize","arguments":[{"uri":"untitled:/goals.agda","version":4,"goal":"0","expression":"n + 2 * 3"}]}}|};
                {|{"jsonrpc":"2.0","id":5,"method":"shutdown"}|};
                {|{"jsonrpc":"2.0","method":"exit"}|};
              ])
@@ -67,6 +68,7 @@ let register it =
       containing result.stdout
         {|"type":{"text":"Nat"},"context":[{"name":"n","type":{"text":"Nat"},"kind":"local"}],"contents":"n"|};
       containing result.stdout {|"id":3,"result":{"version":4,"goal":{"id":"0"|};
+      containing result.stdout {|"id":6,"result":{"result":{"text":"n + 6"}}|};
       containing result.stdout {|"to":"→"|});
   it "should republish diagnostics when a range edits an open transitive import"
     (fun () ->

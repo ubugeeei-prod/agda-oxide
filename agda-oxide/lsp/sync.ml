@@ -427,10 +427,10 @@ let uri_for_path sync path =
 
 (* An editor check of a syntax of the document, with the same imports as
    its check. It leaves goals open and is never reported as a check. *)
-let interaction_check sync (files @ local) document syntax =
+let interaction_check ?probe sync (files @ local) document syntax =
   let max_steps = Workspace.max_steps sync.workspace in
   let collect ~path ~load syntax =
-    Goals.collect syntax ~check:(fun interact ->
+    Goals.collect ?probe syntax ~check:(fun interact ->
         Check.from_syntax ~max_steps ~interact ~path ~load syntax)
   in
   match (files, Imports.file_path (Workspace.uri document)) with
@@ -459,15 +459,16 @@ let goals sync (files @ local) document =
   | _ ->
       let goals =
         match Workspace.syntax document with
-        | Error failure -> { Goals.goals = []; failure = Some failure }
+        | Error failure ->
+            { Goals.goals = []; failure = Some failure; probe = None }
         | Ok syntax -> interaction_check sync files document syntax
       in
       Hashtbl.replace sync.goal_entries uri
         { goal_source = source; goal_check = check; goals };
       goals
 
-let goals_of_source sync (files @ local) document source =
+let goals_of_source ?probe sync (files @ local) document source =
   let path = Workspace.uri document in
   match Result.bind (Check.scan ~path source) Check.parse with
   | Error failure -> Error failure
-  | Ok syntax -> Ok (interaction_check sync files document syntax)
+  | Ok syntax -> Ok (interaction_check ?probe sync files document syntax)

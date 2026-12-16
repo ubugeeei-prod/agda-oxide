@@ -34,6 +34,13 @@ exception Import_failed of import_error
 exception Import_exhausted of Term.resource * diagnostic
 
 type goal = Session.goal
+
+type interaction = Session.interaction = {
+  goal : goal -> Parse.expr -> int -> unit;
+  probe_token : int;
+  probe : goal -> Term.term -> unit;
+}
+
 type session = Session.session
 
 (* Modules and files. *)

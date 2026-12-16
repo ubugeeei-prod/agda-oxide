@@ -99,6 +99,20 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name commands)
+ (public_name agx-lsp.commands)
+ (modules commands)
+ (libraries
+  agx-json
+  agx-text-source
+  agx-semantics.goals
+  agx-workspace
+  agx-lsp.wire
+  agx-lsp.sync)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name lsp)
  (public_name agx-lsp)
  (modules lsp)
@@ -118,6 +132,7 @@
   agx-lsp.navigate
   agx-lsp.edits
   agx-lsp.interaction
+  agx-lsp.commands
   agx-semantics.goals)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -223,6 +238,7 @@
   navigate.agda
   highlight.agda
   interaction.agda
+  commands.agda
   outline.agda
   sync.agda
   sync_utf16.agda

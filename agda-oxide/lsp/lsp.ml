@@ -19,6 +19,11 @@ type t = {
   mutable interaction_client : bool;
   (* By open document, the diagnostics last published for it. *)
   published : (string, Json.t list) Hashtbl.t;
+  (* Whether the client applies [workspace/applyEdit] requests, and the
+     commands waiting for its answer, by the request's id. *)
+  mutable apply_edit : bool;
+  mutable pending_edits : (string * Json.t) list;
+  mutable next_edit : int;
 }
 
 type files = Sync.files = {
@@ -44,6 +49,9 @@ let create ?workspace () =
     highlighted = Hashtbl.create 8;
     interaction_client = false;
     published = Hashtbl.create 8;
+    apply_edit = false;
+    pending_edits = [];
+    next_edit = 0;
   }
 
 let supports_proof_actions capabilities =
@@ -80,7 +88,7 @@ let interaction_capabilities () =
       ("version", Json.int 1);
       ("infoview", Json.bool true);
       ("abbreviations", Json.bool true);
-      ("commands", Json.array []);
+      ("commands", Json.array (List.map Json.string Commands.names));
     ]
 
 let hover_format capabilities =
@@ -136,6 +144,9 @@ let server_capabilities ~proof_actions =
        ( "documentLinkProvider",
          Wire.object_ [ ("resolveProvider", Json.bool false) ] );
        ("documentHighlightProvider", Json.bool true);
+       ( "executeCommandProvider",
+         Wire.object_
+           [ ("commands", Json.array (List.map Json.string Commands.names)) ] );
        (* Embedded builtin modules are read-only documents under their own
           URI scheme, read through [agx/virtualDocument]. *)
        ( "experimental",
@@ -162,6 +173,11 @@ let initialize session ~watch_files request =
   session.folding_limit <- folding_limit capabilities;
   session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
+  session.apply_edit <-
+    Json.object_member
+      (Wire.object_path capabilities [ "workspace" ])
+      "applyEdit"
+    = Some (Json.bool true);
   session.interaction_client <-
     Option.is_some
       (Json.object_member
@@ -210,6 +226,25 @@ let register_watcher session =
           (Wire.object_ [ ("registrations", Json.array [ registration ]) ]);
       ]
 
+(* The client's answer to [workspace/applyEdit] completes the command that
+   asked for it. *)
+let edit_response session value =
+  match (Json.member value "method", Json.member value "id") with
+  | None, Some (Json.String id) when List.mem_assoc id session.pending_edits ->
+      let command = List.assoc id session.pending_edits in
+      session.pending_edits <- List.remove_assoc id session.pending_edits;
+      let applied =
+        match Json.member value "result" with
+        | Some result -> Json.member result "applied" = Some (Json.bool true)
+        | None -> false
+      in
+      Some
+        [
+          Json_rpc.response ~id:command
+            (Wire.object_ [ ("applied", Json.bool applied) ]);
+        ]
+  | _ -> None
+
 let watch_response session value =
   if
     session.watch_registration = Awaiting_response
@@ -250,6 +285,7 @@ type method_kind =
   | Abbreviations
   | Goals
   | Infoview
+  | Execute_command
   | Semantic_tokens
   | Semantic_tokens_range
   | Unknown
@@ -280,6 +316,7 @@ let method_kind = function
   | name when String.equal name abbreviations_method -> Abbreviations
   | name when String.equal name goals_method -> Goals
   | name when String.equal name infoview_method -> Infoview
+  | "workspace/executeCommand" -> Execute_command
   | _ -> Unknown
 
 let is_notification = function
@@ -287,7 +324,8 @@ let is_notification = function
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
   | Document_links | Document_highlight | Virtual_document | Abbreviations
-  | Goals | Infoview | Semantic_tokens | Semantic_tokens_range | Unknown ->
+  | Goals | Infoview | Execute_command | Semantic_tokens | Semantic_tokens_range
+  | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -416,6 +454,39 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
       let document = open_document session (Wire.params request) in
       reply
         (Interaction.goals (Sync.goals session.sync files document) document)
+  | Execute_command when not notification -> (
+      let value = Wire.params request in
+      let command = Wire.text (Wire.required value "command") in
+      if not (List.mem command Commands.names) then
+        Wire.invalid ("unknown command: " ^ Wire.bounded_text command);
+      let document, outcome =
+        Commands.execute session.sync files session.workspace command
+          (Json.object_member value "arguments")
+      in
+      match outcome with
+      | Commands.Display text ->
+          reply (Wire.object_ [ ("result", Interaction.display text) ])
+      | Commands.Edit { start; length; text } -> (
+          let edit = Interaction.document_edit document ~start ~length text in
+          match request.id with
+          | Some id when session.apply_edit ->
+              let edit_id = "ag2o-edit-" ^ string_of_int session.next_edit in
+              session.next_edit <- session.next_edit + 1;
+              (* Keep the latest few waiting commands. *)
+              session.pending_edits <-
+                List.filteri
+                  (fun index _ -> index < 16)
+                  ((edit_id, id) :: session.pending_edits);
+              [
+                Json_rpc.call ~id:(Json.string edit_id)
+                  ~method_:"workspace/applyEdit"
+                  (Wire.object_
+                     [ ("label", Json.string command); ("edit", edit) ]);
+              ]
+          | _ ->
+              reply
+                (Wire.object_ [ ("applied", Json.bool false); ("edit", edit) ]))
+      )
   | Infoview when not notification ->
       let value = Wire.params request in
       let document = open_document session value in
@@ -499,8 +570,11 @@ let handle ?(files @ local) session value =
   | Created | Running | Shutdown ->
       let messages =
         try
-          if watch_response session value then []
-          else dispatch session files (Json_rpc.request value)
+          match edit_response session value with
+          | Some messages -> messages
+          | None ->
+              if watch_response session value then []
+              else dispatch session files (Json_rpc.request value)
         with Json_rpc.Invalid_request | Json.Duplicate_member _ ->
           [ Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request" ]
       in

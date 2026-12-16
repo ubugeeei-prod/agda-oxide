@@ -484,6 +484,15 @@ type state = {
 
 (* Elaboration stages that depend on later ones call through the state, so no
    stage needs a global forward reference. *)
+(* An editor check's observers: each goal left open with its metavariable,
+   and the parenthesized expression that starts at [probe_token], with its
+   context, expected type and elaborated term. *)
+and interaction = {
+  goal : goal -> Parse.expr -> int -> unit;
+  probe_token : int;
+  probe : goal -> Term.term -> unit;
+}
+
 and hooks = {
   local_block_term :
     'a. state -> ctx -> Parse.declaration list -> (ctx -> 'a) -> 'a;
@@ -524,9 +533,8 @@ and hooks = {
   load : state -> int -> warning_token:int -> string -> entity Scope.t;
   solve : (goal -> Parse.expr -> Term.term option) option;
   (* Editor checks only: an unsolved goal of the root module becomes a
-     frozen metavariable, whose number is reported with the goal, and
-     checking continues. *)
-  interact : (goal -> Parse.expr -> int -> unit) option;
+     frozen metavariable, reported with its number, and checking continues. *)
+  interact : interaction option;
   (* The metavariable for a generalizable variable, and its type. *)
   generalize : state -> int -> Term.value * Term.value;
   (* Close a lifted body and its types over the current signature's

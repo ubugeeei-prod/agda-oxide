@@ -26,3 +26,8 @@ val did_check : Workspace.t -> Json.t list -> Json.t list
 
 val goal_id : Goals.goal -> string
 val display : string -> Json.t
+
+val document_edit :
+  Workspace.document -> start:int -> length:int -> string -> Json.t
+(** A versioned [WorkspaceEdit] replacing a byte range of the document's current
+    version. *)

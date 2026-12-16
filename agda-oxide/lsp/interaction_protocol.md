@@ -196,25 +196,48 @@ A `version` that is not the server's latest fails with `-32602`
 
 Edit-producing commands send `workspace/applyEdit` with a versioned
 `documentChanges` edit for that version and answer `{ applied: boolean }`
-once the client replies. Query commands answer `{ result: Display }`.
+once the client replies. A client that does not declare
+`capabilities.workspace.applyEdit` receives `{ applied: false, edit:
+WorkspaceEdit }` instead and may apply the edit itself (an extension). Query commands answer `{ result: Display }`.
 Behaviour follows Agda's interaction commands.
 
 | Command | Agda | Kind | Status |
 | --- | --- | --- | --- |
-| `ag2o.goalTypeAndContext` | `agda2-goal-and-context` | query | specified |
-| `ag2o.inferType` | `agda2-infer-type` | query (needs `expression`, or the goal contents) | specified |
-| `ag2o.normalize` | `agda2-compute-normalised` | query (needs `expression`, or the goal contents) | specified |
-| `ag2o.give` | `agda2-give` | edit | specified |
-| `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | specified |
-| `ag2o.refine` | `agda2-refine` | edit | specified |
+| `ag2o.goalTypeAndContext` | `agda2-goal-and-context` | query | implemented |
+| `ag2o.inferType` | `agda2-infer-type` | query (needs `expression`, or the goal contents) | implemented |
+| `ag2o.normalize` | `agda2-compute-normalised` | query (needs `expression`, or the goal contents) | implemented |
+| `ag2o.give` | `agda2-give` | edit | implemented |
+| `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | implemented |
+| `ag2o.refine` | `agda2-refine` | edit | implemented |
 | `ag2o.caseSplit` | `agda2-make-case` | edit | planned |
 | `ag2o.solveOne` / `ag2o.auto` | `agda2-solve-maybe-all` / `agda2-auto-maybe-all` | edit | planned |
 
 `expression` defaults to the goal's `contents`. A failed give or refine
 answers an error `-32803` with the checker's message and changes nothing.
-`mode` defaults to `simplified`; the server prints `simplified` and
-`instantiated` as its ordinary printer does, and `normalised` and
-`headNormal` after full and head normalisation.
+`mode` is validated but does not change the output yet: the checker reads
+every value back in normal form, so all four modes print the normal form.
+
+Each command runs one or more editor checks of the document with the goal
+changed, with the same imports, and never edits the document itself:
+
+- `ag2o.goalTypeAndContext` prints Agda's goal buffer: `Goal: T`, a rule of
+  60 `—`, and the context innermost first, names aligned below ten
+  characters, let-bound entries followed by `x = value`, and
+  `(not in scope)` after an inaccessible name.
+- `ag2o.inferType` and `ag2o.normalize` check `(let ag2o-term = (e) in ?)` in
+  the goal's place and report the type and normal form the checker gave
+  `(e)`.
+- `ag2o.give` checks the expression in the goal's place and accepts it when
+  neither the expression nor the rest of its declaration (up to the next line
+  at the first column) has a new error. The expression is parenthesized
+  unless it is atomic or fills a whole right-hand side or bracket.
+- `ag2o.elaborateAndGive` gives the normal form of the expression.
+- `ag2o.refine` with an expression gives `e`, `e ?`, … up to ten new goals,
+  the first that is accepted. With an empty goal it introduces, as Agda's
+  `introTactic`: `λ x → ?` for a function type (`λ {x} → ?` when hidden), the
+  only constructor of a datatype applied to a goal per explicit field,
+  `record { f = ? ; … }` for a record type, and otherwise fails with Agda's
+  message, such as `Don't know which constructor to introduce of zero suc`.
 
 ## Planned extensions
 

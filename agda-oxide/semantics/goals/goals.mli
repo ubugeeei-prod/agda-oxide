@@ -21,6 +21,16 @@ type goal = {
   reached : bool;  (** Whether the editor check reached the goal. *)
   type_ : string;  (** The expected type; ["?"] when not reached. *)
   context : entry list;  (** Outermost first; empty when not reached. *)
+  intro : (string, string) result;
+      (** What Agda's refine introduces at an empty goal: a lambda for a
+          function type, the constructor of a datatype that has one applied to a
+          goal per explicit field, or record syntax for a record. Otherwise the
+          reason none applies. *)
+}
+
+type probed = {
+  probe_type : string;  (** The type the expression was checked against. *)
+  normal_form : string;  (** Its elaborated term, evaluated and read back. *)
 }
 
 type t = {
@@ -28,23 +38,23 @@ type t = {
   failure : Check.diagnostic option;
       (** The error that stopped the editor check, if any. Goals after it may be
           unreached. *)
+  probe : probed option;  (** The probed expression, if the check reached it. *)
 }
-
-type interact = Elab.goal -> Parse.expr -> int -> unit
-(** The hook an editor check passes to [Check.from_syntax ~interact]. *)
 
 val collect :
   ?max_goals:int ->
   ?max_output:int ->
-  check:(interact -> (Check.t, Check.diagnostic) result) @ local ->
+  ?probe:int ->
+  check:(Elab.interaction -> (Check.t, Check.diagnostic) result) @ local ->
   Parse.t ->
   t
-(** Run [check] once with a hook recording each goal it reaches, then print the
-    goals with every metavariable solution the check found. Printing has its own
-    step allowance and restores the checker's counters. At most [max_goals]
-    goals (1024) are listed and at most [max_output] bytes (4 MiB) of types are
-    printed; a type past the budget is shown as ["…"]. A check that raises
-    propagates. *)
+(** Run [check] once with hooks that record each goal it reaches and the
+    parenthesized expression whose [(] starts at the byte offset [probe], then
+    print them with every metavariable solution the check found. Printing has
+    its own step allowance and restores the checker's counters. At most
+    [max_goals] goals (1024) are listed and at most [max_output] bytes (4 MiB)
+    of types are printed; a type past the budget is shown as ["…"]. A check that
+    raises propagates. *)
 
 val holes : Parse.t -> (int * int) list
 (** The byte ranges of the source's interaction points, in source order. *)
