@@ -1079,6 +1079,88 @@
       ]
     },
     {
+      "module": "auto_lemmas",
+      "holes": [
+        {
+          "command": "auto",
+          "solution": "+-identityʳ k",
+          "auto": true,
+          "agda": {
+            "goal": "k + 0 ≡ k",
+            "context": [
+              "k : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "+-identityʳ (a + b)",
+          "auto": true,
+          "agda": {
+            "goal": "a + b + 0 ≡ a + b",
+            "context": [
+              "a : Nat",
+              "b : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "sym (+-suc m n)",
+          "auto": true,
+          "agda": {
+            "goal": "suc (m + n) ≡ m + suc n",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "+-comm y x",
+          "auto": true,
+          "agda": {
+            "goal": "y + x ≡ x + y",
+            "context": [
+              "x : Nat",
+              "y : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "cong suc (+-comm x y)",
+          "auto": true,
+          "agda": {
+            "goal": "suc (x + y) ≡ suc (y + x)",
+            "context": [
+              "x : Nat",
+              "y : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "+-comm m (suc n)",
+          "auto": true,
+          "agda": {
+            "goal": "m + suc n ≡ suc (n + m)",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
       "module": "auto_functor_laws",
       "holes": [
         {

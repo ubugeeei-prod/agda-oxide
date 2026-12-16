@@ -1,9 +1,15 @@
-examples: 16
-holes compared with Agda 2.8.0: 92
-goal and context displayed as Agda does: 74
-holes auto fills, ag2o: 58
+examples: 17
+holes compared with Agda 2.8.0: 98
+goal and context displayed as Agda does: 75
+holes auto fills, ag2o: 64
 holes auto fills, Agda: 56
 filled only by ag2o:
   dependent_pairs hole 0
   decidable_equality hole 4
+  auto_lemmas hole 0
+  auto_lemmas hole 1
+  auto_lemmas hole 2
+  auto_lemmas hole 3
+  auto_lemmas hole 4
+  auto_lemmas hole 5
 filled only by Agda:

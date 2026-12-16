@@ -40,6 +40,7 @@ Proof search:
 | --- | --- |
 | [`auto_programs`](auto_programs.agda) | Auto writes programs whose types leave no choice. |
 | [`auto_logic`](auto_logic.agda) | Tautologies of intuitionistic logic. |
+| [`auto_lemmas`](auto_lemmas.agda) | Lemmas in scope, applied at the right arguments. |
 | [`auto_functor_laws`](auto_functor_laws.agda) | Split, then auto closes each case. |
 | [`cubical_paths`](cubical_paths.agda) | Paths given by hand, guided by boundaries. |
 | [`auto_limits`](auto_limits.agda) | Goals auto cannot fill, and what each needs. |

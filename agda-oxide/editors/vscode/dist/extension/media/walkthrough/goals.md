@@ -19,7 +19,7 @@ command palette under **Agda**.
 
 ## Try the examples
 
-`ag2o editor examples ~/ag2o-examples` copies sixteen modules with holes
+`ag2o editor examples ~/ag2o-examples` copies modules with holes
 and guided comments into a folder: giving and refining, case splits,
 records, equality proofs, induction and proof search. Open the folder and
 start with `holes_and_give.agda`.

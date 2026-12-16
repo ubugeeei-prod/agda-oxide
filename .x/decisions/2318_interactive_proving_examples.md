@@ -9,13 +9,13 @@ shows at a hole.
 
 ## Decision
 
-- The examples are 16 Agda modules with holes in `agda-oxide/editors/examples/`,
+- The examples are 17 Agda modules with holes in `agda-oxide/editors/examples/`,
   each with a short narrative in comments: holes and give, case splits on
   numbers, booleans and lists, absurd patterns, records and copatterns,
   dependent pairs, vectors and `Fin`, equality proofs, list induction,
-  decidable equality and `with`. Five more show proof search: programs,
-  propositional logic, functor laws, Cubical paths and the goals where search
-  stops. They import only builtin modules with explicit names, as the
+  decidable equality and `with`. Six more show proof search: programs,
+  propositional logic, lemmas in scope, functor laws, Cubical paths and the
+  goals where search stops. They import only builtin modules with explicit names, as the
   playground's examples do.
 - They live with the editor clients, not under `web/playground/examples/`.
   Every playground example must check completely, natively, in the
@@ -64,11 +64,13 @@ shows at a hole.
 
 ## Evidence
 
-The first baseline, on top of `7b9650d05`, covers 92 holes. In 74 of them
-the goal and context match Agda's display exactly. ag2o's auto fills 58 holes
-and Agda's fills 56; ag2o alone fills `2 , refl` for `Σ Nat (λ n → n + n ≡ 4)`
-and `different (suc-injective p)` under a `with`. Agda alone fills none. Every
-documented solution checks with ag2o and with Agda 2.8.0.
+The baseline, on top of `7b9650d05` with the lemma example added later,
+covers 98 holes. In 75 of them the goal and context match Agda's display
+exactly. ag2o's auto fills 64 holes and Agda's fills 56. ag2o alone fills
+`2 , refl` for `Σ Nat (λ n → n + n ≡ 4)`, `different (suc-injective p)`
+under a `with`, and all six goals of `auto_lemmas`, where Agda's auto uses
+no definitions without hints. Agda alone fills none. Every documented
+solution checks with ag2o and with Agda 2.8.0.
 
 ## Open questions
 
