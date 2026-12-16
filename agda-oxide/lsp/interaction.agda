@@ -10,7 +10,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 -- A model of how the infoview selects published diagnostics: a position
 -- selects a diagnostic whose range contains it, both ends included, and
 -- how a goal's context is bounded to its innermost entries.
--- lsp_interaction_test.ml checks the native replies; this model does not
+-- interaction_test.ml checks the native replies; this model does not
 -- prove them.
 
 _≤_ : Nat → Nat → Bool

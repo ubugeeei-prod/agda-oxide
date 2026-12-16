@@ -179,14 +179,14 @@
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
-  lsp_interaction_test)
+  interaction_test)
  (modules
   lsp_fixture_test
   lsp_test
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
-  lsp_interaction_test)
+  interaction_test)
  (deps .snap/editor_session.snap .snap/failures.snap)
  (libraries
   agx-lsp
