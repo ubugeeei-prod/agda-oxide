@@ -1,6 +1,65 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep shared endpoint calls when applying a path to a point"
+    (fun () ->
+      let source =
+        Source.of_string
+          {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Branches where
+open import Agda.Primitive.Cubical using (I)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Tree
+  fork : Tree → Tree → Tree
+
+grow : Nat → Tree → Tree
+grow zero x = x
+grow (suc n) x = grow n (fork x x)
+
+at : (x y : Tree) → grow 14 x ≡ grow 14 y → I → Tree
+at x y p i = p i
+|}
+      in
+      let check eval_mode =
+        let run max_steps =
+          Check.run ~eval_mode ~max_steps ~path:"Branches.agda" source
+        in
+        (match run 1500 with
+        | Ok checked -> Test.assert_eq ~expected:5 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message);
+        Test.assert_eq ~expected:Check.Resource
+          (Result.get_error (run 1000)).kind
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should distinguish the endpoints of a retained path signature" (fun () ->
+      let source point =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Points where
+
+open import Agda.Primitive.Cubical using (I; i0; i1)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data Tree : Set where
+  leaf : Tree
+  fork : Tree → Tree → Tree
+
+dup : Tree → Tree
+dup t = fork t t
+
+at : (x y : Tree) → dup x ≡ dup y → I → Tree
+at x y p i = p i
+
+left : (x y : Tree) (p : dup x ≡ dup y) → at x y p |}
+        ^ point ^ {| ≡ fork x x
+left x y p _ = dup x
+|}
+      in
+      accepts ~bare:true (source "i0");
+      rejects ~bare:true (source "i1") "at the endpoint");
   it "should use the reversed subject to select an operator section" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source points domain =

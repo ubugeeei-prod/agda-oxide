@@ -153,3 +153,13 @@ module FamilyAction {A : Set} (B C : A → Set)
   backward : {x y : A} (p : x ≡ y) (b : B y) →
              move C (reverse p) (f b) ≡ f (move B (reverse p) b)
   backward p b = forward (reverse p) b
+
+-- The endpoint of a path application can retain its original call.
+-- Replacing that call by its image preserves the result whenever
+-- evaluation agrees, even for a family with different endpoint types.
+module PathParameters (I : Set) (left right : I)
+                      (A : I → Set) (p : (i : I) → A i)
+                      (apply : A left → A right → (i : I) → A i) where
+  endpoints : ∀ {x y} → p left ≡ x → p right ≡ y →
+              (i : I) → apply (p left) (p right) i ≡ apply x y i
+  endpoints refl refl i = refl

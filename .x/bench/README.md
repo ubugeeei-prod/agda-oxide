@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve path parameters](history/2026_12_16_path_parameters/README.md) brings the 63-definition GroupPath reduction within the default budget.
+
 [Bound repeated lambda inspections](history/2026_12_16_inspection_depth/README.md) checks the 63-definition GroupPath reduction at 140 million steps.
 
 [Skip rigid solutions when indexing holes](history/2026_12_16_rigid_solutions/README.md) saves 13.18% of instructions on the GroupPath prefix through line 158.

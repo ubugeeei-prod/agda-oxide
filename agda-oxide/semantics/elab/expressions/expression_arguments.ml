@@ -612,7 +612,9 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
           let point =
             check_argument rules e ctx argument (Session.interval_type e token)
           in
-          let quoted value = Session.quote e ctx value in
+          (* The four inferred parameters are part of the path signature.
+             Keep calls available to lossy inference at both endpoints. *)
+          let quoted value = Eval.quote_signature e.core ctx.level value in
           let term =
             Session.path_application e argument_token
               (quoted level, quoted family, quoted x, quoted y)
