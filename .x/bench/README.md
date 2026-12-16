@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Implicit fields](history/2026_12_16_implicit_fields/README.md) compare explicit and omitted arguments in mixed clauses.
+
 [Local indices](history/2026_12_16_local_indices/README.md) compare two controls for retrying a local split after instance resolution.
 
 [Solution instances](history/2026_12_16_solution_instances/README.md) cut the steps of GroupPath and its first 206 lines by 6.8% on the Testbox, with identical reports on 823 Cubical modules.

@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   let options = Copatterns_sources_test.safe in
+  it "should align a named implicit before splitting a trailing field argument"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source first second =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+record R : Set where
+  constructor mk
+  field
+    f : Bool → Nat
+    g : Nat
+open R using (f; g)
+test : {A : Nat} → Nat → Nat → R
+|}
+        ^ first ^ "\n" ^ second
+        ^ {|
+g (test {A = a} zero n) = a
+test (suc m) n = mk (λ _ → n) m
+|}
+      in
+      let first = "f (test zero n) false = n" in
+      let second = "f (test {A = a} zero n) true = a" in
+      accepts ~bare:true ~options (source first second);
+      accepts ~bare:true ~options
+        (source "f (test {A = a} zero n) false = a" "f (test zero n) true = n");
+      rejects ~bare:true ~options (source first "")
+        "incomplete pattern matching";
+      rejects ~bare:true ~options
+        (source "f (test zero n) false = a" second)
+        "not in scope: a");
   let mixed_record endpoint f g law =
     {|
 open import Agda.Builtin.Cubical.Path

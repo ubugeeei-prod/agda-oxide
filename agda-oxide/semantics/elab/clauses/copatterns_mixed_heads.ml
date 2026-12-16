@@ -264,6 +264,15 @@ let mixed_branches e ctx clauses =
           Some args
       | _ -> None
   in
+  (* A named implicit variable can precede the constructor in just one
+     clause. Compare aligned explicit arguments for the disjointness
+     check only. [merge] still checks capture and keeps the binder. *)
+  let separate prefix other =
+    match (explicit_name prefix, explicit_name other) with
+    | Some (_, rest), None -> disjoint rest other
+    | None, Some (_, rest) -> disjoint prefix rest
+    | _ -> disjoint prefix other
+  in
   (* In [fst (f true x y)] and [snd (f true x .x) refl] only the
      constructor selects the outer branch. Keep the trailing patterns
      in the field clauses so splitting on [refl] can force [.x]. *)
@@ -308,7 +317,7 @@ let mixed_branches e ctx clauses =
               (fun (_, _, lhs) ->
                 Term.tick e.core;
                 match lhs with
-                | Patterns.Lhs_name (_, _, other) -> disjoint prefix other
+                | Patterns.Lhs_name (_, _, other) -> separate prefix other
                 | Patterns.Lhs_field _ -> true
                 | Patterns.Lhs_ellipsis -> false)
               following
