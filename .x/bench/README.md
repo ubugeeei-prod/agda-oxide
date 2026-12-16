@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking mixed projections with unused arguments](history/2026_12_17_mixed_projection_arguments/README.md) brings Cubical to 938 of 1,257.
+
 [Checking variable patterns in a local lambda](history/2026_12_17_pattern_lambda_types/README.md) brings Cubical to 937 of 1,257.
 
 [Checking let-bound path lambdas](history/2026_12_17_local_path_lambdas/README.md) brings Cubical to 936 of 1,257.

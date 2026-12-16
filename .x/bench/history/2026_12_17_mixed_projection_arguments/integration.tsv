@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/IntegerMatrix/Smith/Normalization.agda	193	84.17	78.62	2226667520	713897755923
+cached	Cubical/Algebra/IntegerMatrix/Smith/Normalization.agda	193	81.20	79.01	2250457088	714893012523
+native	Cubical/Algebra/IntegerMatrix/Smith/Normalization.agda	193	81.57	79.18	2102837248	713408633928
+projection	Cubical/Algebra/IntegerMatrix/Smith/Normalization.agda	193	83.00	80.56	2256093184	730368766995

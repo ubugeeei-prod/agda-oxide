@@ -144,10 +144,8 @@ let mixed_branches e ctx clauses =
       clause.withs <> [] || clause.rewrites <> [] || clause.using_ <> []
       || clause.with_patterns <> []
       || List.exists (mentions spelling) args
-      || not
-           (match Session.field_of e ctx atom with
-           | Some (id, _) -> ids = [ id ]
-           | _ -> false)
+      || ids = []
+      || Session.fields_of e ctx atom <> ids
     then Session.unsupported e token "a mixed projection clause in this form";
     let argument = function
       | Mixfix.Leaf expr -> expr
@@ -251,6 +249,32 @@ let mixed_branches e ctx clauses =
     clause.where_ = None && unused clause.lhs
     && Option.fold ~none:true ~some:unused clause.rhs
   in
+  (* Projections can name different arguments of the same branch.
+     A wildcard may take the other clause's variable only when the
+     new binder cannot capture any occurrence in the receiving clauses. *)
+  let align arguments previous args clause =
+    let variable clauses = function
+      | Mixfix.Leaf ({ Parse.form = Ident; _ } as expr) -> (
+          match Patterns.pattern_of e ctx expr with
+          | Session.P_var (name, _) -> List.for_all (absent name) clauses
+          | _ -> false)
+      | _ -> false
+    in
+    let rec loop acc left right =
+      Term.tick e.core;
+      match (left, right) with
+      | [], [] -> Some (List.rev acc)
+      | a :: xs, b :: ys when same a b -> loop (a :: acc) xs ys
+      | Mixfix.Leaf { Parse.form = Underscore; _ } :: xs, b :: ys
+        when variable previous b ->
+          loop (b :: acc) xs ys
+      | a :: xs, Mixfix.Leaf { Parse.form = Underscore; _ } :: ys
+        when variable [ clause ] a ->
+          loop (a :: acc) xs ys
+      | _ -> None
+    in
+    loop [] arguments args
+  in
   let merge arguments previous args clause =
     if List.equal same arguments args then Some arguments
     else
@@ -262,7 +286,7 @@ let mixed_branches e ctx clauses =
         when List.equal same arguments rest
              && List.for_all (absent name) previous ->
           Some args
-      | _ -> None
+      | _ -> align arguments previous args clause
   in
   (* A named implicit variable can precede the constructor in just one
      clause. Compare aligned explicit arguments for the disjointness

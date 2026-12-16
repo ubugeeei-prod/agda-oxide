@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should group overloaded fields across unused arguments without capture"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source ?(opened = "open Other") first second =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true; false)
+record Other : Set where
+  field fst : Bool
+%s
+record Pair : Set where
+  field fst snd : Nat
+open Pair
+pair : Nat → Nat → Bool → Pair
+%s
+%s
+pair _ _ false = record { fst = zero ; snd = zero }
+|}
+          opened first second
+      in
+      let first = "pair n _ true .fst = n" in
+      let second = "pair _ m true .snd = m" in
+      accepts ~bare:true ~options (source first second);
+      accepts ~bare:true ~options (source ~opened:"" first second);
+      accepts ~bare:true ~options
+        (source "pair n m true .fst = n" "pair n m true .snd = m");
+      rejects ~bare:true ~options
+        (source "pair n _ true .fst = false" second)
+        "Bool !=< Nat";
+      rejects ~bare:true ~options (source first "")
+        "no clause defines the field snd";
+      rejects ~bare:true ~options
+        (source first "pair _ m true .snd = n")
+        "no clause defines the field snd";
+      rejects ~bare:true ~options
+        (source "pair n _ true .fst = m" second)
+        "not in scope: m");
   it "should infer a hidden tag from the preceding field in each branch"
     (fun () ->
       let source left right =
