@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Repeated endpoint joins](history/2026_12_16_repeated_endpoint_joins/README.md) checks diagonal composition and path transport.
+
 [Kitcat equivalences](history/2026_12_16_kitcat_equivalences/README.md) verifies 15 modules across paths, transport and data types.
 
 [Projected level search](history/2026_12_16_projected_level_search/README.md) checks generalized level rigidity against ambiguity.
