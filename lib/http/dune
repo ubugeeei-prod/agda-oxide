@@ -1,0 +1,19 @@
+(library
+ (name http)
+ (public_name agx-http)
+ (modules http)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name http_test)
+ (modules http_test)
+ (libraries agx-http agx-test))
+
+(install
+ (section lib)
+ (files http.agda))
+
+(install
+ (section share)
+ (files ../../LICENSE))

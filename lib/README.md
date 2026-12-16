@@ -10,6 +10,7 @@ model, and tests together. Each package exposes a specific contract.
 | [`cranelift`](cranelift/README.md) | Build and verify I64 functions, render CLIF and emit host objects | `agx-cranelift` |
 | [`diag`](diag/README.md) | Source ranges, diagnostics, and rendering | `agx-diag` |
 | [`hash`](hash/README.md) | Seeded native-word and borrowed byte-range hashing | `agx-hash` |
+| [`http`](http/http.mli) | Bounded HTTP/1.1 request heads, responses and server-sent events | `agx-http` |
 | [`incremental`](incremental/README.md) | Typed dependency queries and result backdating | `agx-incremental` |
 | [`inline_vec`](inline_vec/README.md) | Inline short vectors with immutable spill | `agx-inline-vec` |
 | [`int_option`](int_option/README.md) | Reserved-value integer options | `agx-int-option` |

@@ -1,0 +1,51 @@
+; The built page, embedded as string literals. Quoted strings need no
+; escaping; the bridge tests compare the literals with the files.
+
+(rule
+ (target infoview_assets.ml)
+ (deps
+  (:html ../dist/index.html)
+  (:js ../dist/infoview.js)
+  (:css ../dist/infoview.css))
+ (action
+  (with-stdout-to
+   %{target}
+   (progn
+    (echo "(* Generated from agda-oxide/editors/infoview/dist. *)\n")
+    (echo "let index_html = {infoview_asset|")
+    (cat %{html})
+    (echo "|infoview_asset}\n\nlet infoview_js = {infoview_asset|")
+    (cat %{js})
+    (echo "|infoview_asset}\n\nlet infoview_css = {infoview_asset|")
+    (cat %{css})
+    (echo "|infoview_asset}\n")))))
+
+(library
+ (name infoview_bridge)
+ (public_name agx-infoview-bridge)
+ (modules infoview_assets routes cursor bridge)
+ (private_modules infoview_assets)
+ (libraries agx-http agx-json agx-json-rpc agx-lsp)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(tests
+ (names routes_test cursor_test bridge_test)
+ (modules routes_test cursor_test bridge_test)
+ (deps ../dist/index.html ../dist/infoview.js ../dist/infoview.css)
+ (libraries
+  agx-infoview-bridge
+  agx-http
+  agx-json
+  agx-json-rpc
+  agx-lsp
+  agx-workspace
+  agx-test))
+
+(install
+ (section lib)
+ (files bridge.agda cursor.agda routes.agda))
+
+(install
+ (section share)
+ (files ../../../../LICENSE))
