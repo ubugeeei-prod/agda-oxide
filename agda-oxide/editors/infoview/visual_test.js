@@ -15,8 +15,13 @@ const open = async (page, theme) => {
 };
 const moveCursor = (page, line, character) =>
   page.evaluate(([l, c]) => globalThis.ag2oDemo.moveCursor(l, c), [line, character]);
-const same = (page, name) =>
-  expect(page).toHaveScreenshot(name, { maxDiffPixelRatio: 0.01, animations: "disabled" });
+// Baselines live at .snap/THEME/SCENE.png: Playwright keeps path segments
+// as given, but would rewrite underscores in a single name.
+const same = (page, theme, scene) =>
+  expect(page).toHaveScreenshot([theme, `${scene}.png`], {
+    maxDiffPixelRatio: 0.01,
+    animations: "disabled",
+  });
 
 for (const theme of ["light", "dark", "hc"]) {
   test.describe(`in the ${theme} theme`, () => {
@@ -31,7 +36,7 @@ for (const theme of ["light", "dark", "hc"]) {
       await page.getByRole("button", { name: "Refine" }).click();
       await expect(page.locator(".was del").first()).toBeVisible();
       await page.locator(".panels").focus();
-      await same(page, `goal_${theme}.png`);
+      await same(page, theme, "goal");
     });
 
     test("draws a hover card over a name", async ({ page }) => {
@@ -41,7 +46,7 @@ for (const theme of ["light", "dark", "hc"]) {
       await expect(page.locator(".tooltip .tip-type")).toHaveText(
         "data _≡_ {A : Set} (x : A) : A → Set",
       );
-      await same(page, `hover_${theme}.png`);
+      await same(page, theme, "hover");
     });
 
     test("draws the command menu and the timeline", async ({ page }) => {
@@ -49,7 +54,7 @@ for (const theme of ["light", "dark", "hc"]) {
       await moveCursor(page, 10, 16);
       await page.getByRole("button", { name: "More commands" }).click();
       await expect(page.getByRole("menuitem", { name: /Infer type/ })).toBeFocused();
-      await same(page, `menu_${theme}.png`);
+      await same(page, theme, "menu");
     });
 
     test("draws an earlier state and the empty state", async ({ page }) => {
@@ -59,9 +64,9 @@ for (const theme of ["light", "dark", "hc"]) {
       await page.locator(".panels").focus();
       await page.keyboard.press("[");
       await expect(page.locator(".banner")).toBeVisible();
-      await same(page, `history_${theme}.png`);
+      await same(page, theme, "history");
       await page.keyboard.press("l");
-      await same(page, `empty_${theme}.png`);
+      await same(page, theme, "empty");
     });
   });
 }
