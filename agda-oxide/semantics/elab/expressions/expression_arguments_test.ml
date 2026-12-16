@@ -1,6 +1,51 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should use the reversed subject to select an operator section" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source points domain =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+record Iso (A B : Set) : Set where
+  constructor iso
+  field to : A → B
+        from : B → A
+record Dual (R S : Set → Set → Set) : Set₁ where
+  no-eta-equality
+  field _⁻¹ : {A B : Set} → R A B → S B A
+open Dual ⦃ ... ⦄ using (_⁻¹)
+Action : Bool → Set → Set → Set
+Action true A B = A → B
+Action false A B = B
+record Act (m : Bool) (F A B : Set) : Set₁ where
+  no-eta-equality
+  field _$_ : F → Action m A B
+open Act ⦃ ... ⦄ using (_$_)
+instance
+  reverse : Dual Iso Iso
+  reverse ._⁻¹ (iso f g) = iso g f
+  constant : Act false Bool Bool Bool
+  constant ._$_ b = b
+|}
+        ^ points ^ "test : {A B : Set} → Iso A B → " ^ domain
+        ^ " → A\ntest e = (e ⁻¹) $_\n"
+      in
+      let point =
+        {|  point : {A B : Set} → Act true (Iso A B) A B
+  point ._$_ f = Iso.to f
+|}
+      in
+      accepts ~bare:true ~options (source point "B");
+      rejects ~bare:true ~options (source point "A") "A !=< B";
+      rejects ~bare:true ~options (source "" "B") "Bool is not a function type";
+      rejects ~bare:true ~options
+        (source
+           (point
+          ^ {|  other : {A B : Set} → Act true (Iso A B) A B
+  other ._$_ f = Iso.to f
+|}
+           )
+           "B")
+        "candidates point, other");
   it "should retry a blocked action after recovering a reversed path family"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

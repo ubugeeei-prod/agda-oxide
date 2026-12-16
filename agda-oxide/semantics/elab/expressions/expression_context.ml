@@ -575,3 +575,29 @@ let retry_path_action (e : Session.state) term blocker =
       && (Term.meta_solved e.core blocker
          || Instances.resolve_index e term blocker)
   | _ -> false
+
+(* A function-like section can first invert its subject through a second
+   instance. Search only the evidence applied to that subject, then use
+   the resulting type to determine the next explicit binder. *)
+let retry_subject_action (e : Session.state) term blocker =
+  let rec evidence = function
+    | Term.App (fn, _) ->
+        Term.tick e.core;
+        evidence fn
+    | Term.Meta id -> Instances.resolve_blocker e id
+    | _ -> false
+  in
+  let rec resolve = function
+    | Term.App (fn, arg) ->
+        Term.tick e.core;
+        evidence arg || resolve fn
+    | _ -> false
+  in
+  e.instance_obligations <> []
+  && Options.cubical e.options <> `None
+  &&
+  match term with
+  | Term.App (_, (Term.App _ as subject)) when resolve subject ->
+      Metas.retry_equations e;
+      Term.meta_solved e.core blocker || Instances.resolve_index e term blocker
+  | _ -> false
