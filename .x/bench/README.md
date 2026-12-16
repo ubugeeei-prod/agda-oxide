@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local path actions](history/2026_12_16_local_path_actions/README.md) compares ordinary application and path mapping.
+
 [Mixfix pattern binders](history/2026_12_16_mixfix_pattern_binders/README.md) checks ordinary names inside a pending operator clause.
 
 [Projection inputs](history/2026_12_16_projection_inputs/README.md) measures EvalJIT field calls, avoided binding cells and dispatch costs on Cubical.
