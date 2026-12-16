@@ -1,0 +1,65 @@
+--- a/agda-oxide/jit/eval/partial_spines.ml
++++ b/agda-oxide/jit/eval/partial_spines.ml
+@@ -27,5 +27,5 @@
+
+ let buckets = 16
+-let ways = 4
++let ways = 2
+ let capacity = buckets * ways
+ let minimum_ticks = 65_536
+@@ -77,27 +77,19 @@
+   | _ -> false
+
+-(* Collisions only choose a bucket. Require both ordered
++(* Collisions only choose the two candidates. Require both ordered
+    spines, including the code and captures of any closures. *)
+-let index head level =
+-  let bucket = (head + level) land (buckets - 1) in
+-  bucket * ways
++let index head level = ((head * 17) + level) land (buckets - 1) * ways
+
+-let rec find (st : Term.t) entries head level left right (same @ local) i stop =
+-  if i = stop then false
+-  else
+-    match entries.(i) with
+-    | Null -> false
+-    | This entry ->
+-        if
+-          entry.head = head && entry.level = level && entry.price <= st.fuel
+-          && entry.rise <= st.max_depth - st.depth - 256
+-          && same st probe_ticks left entry.left
+-          && same st probe_ticks right entry.right
+-        then (
+-          Term.tick st;
+-          st.scope.depth_bound <-
+-            max st.scope.depth_bound (st.depth + entry.rise);
+-          true)
+-        else find st entries head level left right same (i + 1) stop
++let matches (st : Term.t) head level left right (same @ local) = function
++  | Null -> false
++  | This entry ->
++      entry.head = head && entry.level = level && entry.price <= st.fuel
++      && entry.rise <= st.max_depth - st.depth - 256
++      && same st probe_ticks left entry.left
++      && same st probe_ticks right entry.right
++      &&
++      (Term.tick st;
++       st.scope.depth_bound <- max st.scope.depth_bound (st.depth + entry.rise);
++       true)
+
+ let save t (st : Term.t) slot head level left right price =
+@@ -109,5 +101,5 @@
+     if Array.length t.entries = 0 then t.entries <- Array.make capacity Null;
+     let rise = max 255 (st.scope.depth_bound - st.depth) in
+-    Array.blit t.entries slot t.entries (slot + 1) (ways - 1);
++    t.entries.(slot + 1) <- t.entries.(slot);
+     t.entries.(slot) <- This { head; level; left; right; price; rise })
+
+@@ -120,5 +112,6 @@
+   else if
+     Array.length t.entries > 0
+-    && find st t.entries head level left right same slot (slot + ways)
++    && (matches st head level left right same t.entries.(slot)
++       || matches st head level left right same t.entries.(slot + 1))
+   then true
+   else

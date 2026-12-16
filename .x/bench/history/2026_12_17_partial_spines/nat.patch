@@ -1,0 +1,8 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -238,4 +238,5 @@
+        | Term.VDef (i, []), Term.VDef (j, []) ->
+            i = j
++       | Term.VLit (Term.Nat i), Term.VLit (Term.Nat j) -> i = j
+        | Term.VLit i, Term.VLit j -> i == j
+        | Term.VFlex (id, args), Term.VRigid (level, [])

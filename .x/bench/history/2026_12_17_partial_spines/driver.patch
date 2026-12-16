@@ -1,0 +1,165 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -150,4 +150,5 @@
+   | Solve
+   | Inspect of {
++      mutable partials : Eval_jit.Partial_spines.t or_null;
+       mutable replay : bool;
+       mutable family : Family.t or_null;
+@@ -173,5 +174,5 @@
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { partials=Null; replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold;
+                        paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+@@ -301,5 +302,7 @@
+     | x :: xs, y :: ys ->
+         step ()
+-        && same depth (Eval.force_operand st x) (Eval.force_operand st y)
++        && (match Eval.peek_operand x, Eval.peek_operand y with
++            | This a, This b -> same depth a b
++            | _ -> false)
+         && values depth xs ys
+     | _ -> false
+@@ -309,7 +312,9 @@
+     match (xs, ys) with
+     | x :: xs, y :: ys ->
+-        let x = Eval.force_operand st x in
+-        let y = Eval.force_operand st y in
+-        step () && same depth x y && cells depth xs ys
++        step ()
++        && (match Eval.peek_operand x, Eval.peek_operand y with
++            | This a, This b -> same depth a b
++            | _ -> false)
++        && cells depth xs ys
+     | _ -> false
+   and spine depth xs ys =
+@@ -318,7 +323,9 @@
+     match (xs, ys) with
+     | Term.EApp x :: xs, Term.EApp y :: ys ->
+-        let x = Eval.force_operand st x in
+-        let y = Eval.force_operand st y in
+-        step () && same depth x y && spine depth xs ys
++        step ()
++        && (match Eval.peek_operand x, Eval.peek_operand y with
++            | This a, This b -> same depth a b
++            | _ -> false)
++        && spine depth xs ys
+     | Term.EProj (i, j) :: xs, Term.EProj (k, l) :: ys ->
+         i = k && j = l && step () && spine depth xs ys
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -38,4 +38,81 @@
+   | _ -> false
+
++module Trial = struct
++  module Partial = Eval_jit.Partial_spines
++  let count = Sys.getenv_opt "FLOW" = Some "count"
++  let audit = Sys.getenv_opt "ORACLE17" = Some "on"
++  let stats = Iarray.init 12 (fun _ -> Atomic.make 0)
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get stats i) n)
++  let () = if count then at_exit (fun () ->
++    Printf.eprintf "hits17";
++    Iarray.iter (fun a -> Printf.eprintf " %d" (Atomic.get a)) stats;
++    Printf.eprintf "\n")
++  let same (st:Term.t) budget xs ys =
++    let start = st.fuel in
++    let ok = Spines.matching_graph st ~project:false budget
++      (stack_ Spines.Spines (xs,ys)) [@nontail] in
++    if count then (add 3 1; add 4 (start-st.fuel));
++    ok
++  let replay (engine:Spines.engine) (st:Term.t) level left right start =
++    let scope=st.scope in
++    let copy=Spines.shadow st in
++    let copy={copy with Term.fuel=start; leaf=Null; fields=Null; trace=Null;
++            program=Null; history=Null; watch=Term.Tainted;prefix_watch=Term.Tainted;
++            depth_mark=st.depth;scope={copy.scope with call_reads=Array.copy scope.call_reads;
++              retained=Array.copy scope.retained}} in
++    let read=Spines.inspect copy in
++    (* In this single-worker diagnostic process do not let nested trials
++       rearm an opening marker or reset the shadow depth mark. *)
++    let field=Atomic.exchange Eval.field_handler None in
++    let bound=Atomic.exchange Eval.bound_handler None in
++    let work=Atomic.exchange Eval.workload None in
++    let restore () =
++      Atomic.set Eval.workload work;
++      Atomic.set Eval.bound_handler bound;
++      Atomic.set Eval.field_handler field in
++    let pass=match engine.compare_partial_spine copy read level left right with
++      | answer -> restore ();answer
++      | exception exn -> restore ();raise exn in
++    let independent=match read with Spines.Inspect p->not p.replay|_->false in
++    if not pass || not independent || copy.solved<>st.solved ||
++      copy.retractions<>st.retractions || copy.meta_count<>st.meta_count ||
++      copy.postponed!=st.postponed || copy.depth<>st.depth ||
++      copy.demand_depth<>st.demand_depth || copy.argument_depth<>st.argument_depth ||
++      copy.inversion_depth<>st.inversion_depth ||
++      copy.scope.flexible_scrutinee!=scope.flexible_scrutinee ||
++      copy.depth_mark>scope.depth_bound then
++      failwith (Printf.sprintf "partial comparison diverged at %d, success %b independent %b peak %d bound %d"
++              start pass independent copy.depth_mark scope.depth_bound);
++    add 7 1; add 8 (start-copy.fuel)
++  let compare (engine:Spines.engine) (st:Term.t) (mode @ local) level id left right =
++    match mode with
++    | Spines.Inspect p when st.fields<>Null && not p.replay &&
++        st.leaf==Null && st.watch<>Term.Watching && st.prefix_watch<>Term.Watching &&
++        st.depth_mark=st.max_depth ->
++      let table=match p.partials with
++        | This t -> t
++        | Null -> let t=Partial.create st in p.partials<-This t;
++            if count then add 9 1; t in
++      let start=st.fuel and effects=st.effects in
++      let ran=stack_ {contents=false} in
++      let observe () =
++        ran:=true;
++        let before=st.fuel in
++        let yes=engine.compare_partial_spine st mode level left right in
++        let reusable=not p.replay && effects=st.effects &&
++          st.watch<>Term.Watching && st.prefix_watch<>Term.Watching in
++        if count && yes && before-st.fuel>=Partial.minimum_ticks then (
++          add 1 1; if reusable then add 2 1);
++        #(yes, if reusable then Partial.Reusable else Partial.Transient)
++      in
++      let result=Partial.check table st ~head:id ~level left right ~same observe in
++      if count then add 0 1;
++      if not !ran then (
++        if count then (add 5 1;add 6 (start-st.fuel));
++        if audit then replay engine st level left right start);
++      result
++    | _ -> engine.compare_partial_spine st mode level left right
++end
++
+ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+@@ -507,5 +584,5 @@
+             (Term.VDef (right, right_spine))
+         else if left <> Term.erased && Paths.awaits_argument st left then
+-          if engine.compare_partial_spine st mode level left_spine right_spine
++          if Trial.compare engine st mode level left left_spine right_spine
+           then ()
+           else
+--- a/agda-oxide/jit/eval/dune
++++ b/agda-oxide/jit/eval/dune
+@@ -17,4 +17,5 @@
+   path_calls
+   path_sources
++  partial_spines
+   score
+   schedule
+--- a/agda-oxide/jit/eval/eval_jit.ml
++++ b/agda-oxide/jit/eval/eval_jit.ml
+@@ -11,4 +11,5 @@
+ module Path_calls = Path_calls
+ module Path_sources = Path_sources
++module Partial_spines = Partial_spines
+ module Rigid_level = Rigid_level
+ module Rigid_maximum = Rigid_maximum
+--- a/agda-oxide/jit/eval/eval_jit.mli
++++ b/agda-oxide/jit/eval/eval_jit.mli
+@@ -13,4 +13,5 @@
+ module Path_calls = Path_calls
+ module Path_sources = Path_sources
++module Partial_spines = Partial_spines
+ module Rigid_level = Rigid_level
+ module Rigid_maximum = Rigid_maximum

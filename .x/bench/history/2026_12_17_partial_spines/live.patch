@@ -1,0 +1,66 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -41,5 +41,5 @@
+   let tag = function
+     | Term.VLam _ -> "lam" | Term.VPi _ -> "pi" | Term.VSort _ -> "sort"
+-    | Term.VLevel (n,_) -> "level" ^ string_of_int n | Term.VLit _ -> "lit"
++    | Term.VLevel (n,_) -> "level" ^ string_of_int n | Term.VLit (Term.Nat n) -> "nat" ^ string_of_int n | Term.VLit _ -> "lit"
+     | Term.VFlex (i,_) -> "meta" ^ string_of_int i
+     | Term.VCall (i,_,_) -> "call" ^ string_of_int i
+@@ -58,5 +58,5 @@
+    spine comparison nor retained evidence depends on the current solutions.
+    A different capture or a local limit leaves ordinary unification in charge. *)
+-let matching_graph st ~project budget (pair @ local) =
++let matching_graph kind st ~project budget (pair @ local) =
+   let scope = st.Term.scope in
+   let retain = match pair with Captures _ -> true | Spines _ -> false in
+@@ -105,5 +105,5 @@
+        | Term.VDef (i, []), Term.VDef (j, []) ->
+            i = j
+-       | Term.VLit i, Term.VLit j -> i == j
++       | Term.VLit i, Term.VLit j -> i == j || kind land 1 <> 0 && Term.equal_literals i j
+        | Term.VFlex (id, args), Term.VRigid (level, [])
+        | Term.VRigid (level, []), Term.VFlex (id, args) ->
+@@ -171,6 +171,6 @@
+         && values depth xs ys
+     | _ -> false
+-  and cells depth xs ys =
+-    xs == ys
++  and cells bits depth xs ys =
++    bits=0 || xs == ys
+     ||
+     match (xs, ys) with
+@@ -178,5 +178,5 @@
+         let x = Eval.force_operand st x in
+         let y = Eval.force_operand st y in
+-        step () && (if not (same depth x y) then (Printf.eprintf "cell17 %d %d\n" depth (List.length xs);false) else cells depth xs ys)
++        step () && (if bits land 1<>0 && not (same depth x y) then (Printf.eprintf "cell17 %d %d\n" depth (List.length xs);false) else cells (bits asr 1) depth xs ys)
+     | _ -> false
+   and spine depth xs ys =
+@@ -192,5 +192,6 @@
+     | _ -> false
+   and closure depth (c : Term.closure) d =
+-    let ok=c.Term.body == d.Term.body && cells depth c.env d.env in
++    let mask=if kind land 2=0 then -1 else Term.term_reads (ref 512) 1 c.Term.body in
++    let ok=c.Term.body == d.Term.body && cells mask depth c.env d.env in
+     if not ok then Printf.eprintf "closure17 %d %d %d %b %d %d\n" depth (List.length c.env) (List.length d.env) (c.body==d.body) (Eval.term_slots 1 c.body) (Hashtbl.hash c.body);
+     ok
+@@ -205,13 +206,14 @@
+   let pairs : (Term.spine*Term.spine) option Atomic.t iarray = Iarray.init 2 (fun _->Atomic.make None)
+   let count = Atomic.make 0
+-  let inspect st id left right =
++  let inspect (st:Term.t) id left right =
+     let key = Iarray.get pairs (if id=156 then 0 else 1) in
+     match Atomic.get key with
+     | None -> Atomic.set key (Some(left,right))
+     | Some(a,b) ->
+-      let test xs ys =
++      let test xs ys = for kind=0 to 3 do
+         let copy=Spines.shadow st in
+-        let ok=matching_graph copy ~project:false 65536 (Spines(xs,ys)) in
+-        Printf.eprintf "graph17 %d %b %d\n%!" id ok (st.fuel-copy.fuel)
++        let ok=matching_graph kind copy ~project:false 65536 (Spines(xs,ys)) in
++        Printf.eprintf "graph17 %d %d %b %d\n%!" id kind ok (st.fuel-copy.fuel)
++        done
+       in
+       test a left;test b right;

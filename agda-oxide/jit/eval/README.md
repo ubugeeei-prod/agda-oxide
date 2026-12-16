@@ -48,6 +48,7 @@ boundary. They do not implement CertificateEval.
 | Reuse a private fresh-level search | [`Transport_bound`](#reuse-a-private-transport-bound) | Up to 96 versions in one record-line scope after solving |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
+| Reuse a successful partial comparison | [`Partial_spines`](#reuse-a-successful-partial-application-comparison) | Up to 64 argument pairs in one read-only inspection |
 | Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
@@ -396,6 +397,40 @@ and [paired cases](projected_family_pair_test.ml) check the evaluator,
 argument order and failures. The [paired experiment](../../../.x/bench/history/2026_12_16_relation_residual/README.md)
 reopens every deferred pair and checks the ordinary judgment. The
 private drivers use TrustedEval. The normal checker stays independent of EvalJIT.
+
+## Reuse a successful partial application comparison
+
+The experimental Woset driver uses [`Partial_spines`](partial_spines.mli)
+inside an existing read-only conversion inspection. When two occurrences
+of the same definition still await an argument, comparison may descend
+through both spines and their captured environments several times. Keep
+a successful read for the rest of this inspection. Resume the current
+continuation on a hit. A miss runs the ordinary comparison once and
+keeps its mismatch handling.
+
+1. Allocate the owner lazily after field observation has started. Bypass
+   solving, requests for replay, active nested observers and changes to
+   the evaluation context. Discard the owner on exit or rollback.
+2. Publish only completed reads costing at least 65,536 steps, including
+   any earlier specializations. Require unchanged effects, solutions,
+   pending work and balanced depth. Retain at most 32 eliminations per
+   side. Four entries share each of 16 buckets. New observations evict
+   the oldest collision. The limit bounds roots. A closure can still
+   keep a large environment alive.
+3. Match the definition, binder level and **both** ordered argument
+   graphs, including closure code and captures. Give the caller's graph
+   check 512 steps per side. Decline on uncertainty or an unobserved
+   operand. Check the saved price and depth margin before a probe.
+   Charge the probes plus one step on success and propagate the
+   translated depth bound. Remaining fuel can differ.
+
+The [Agda model](partial_spines.agda) fixes the interpretation of the
+inputs and proves that a matching successful read preserves the
+continuation under that assumption. The private TrustedEval driver
+owns the graph comparison and evidence for a read without effects.
+The [experiment](../../../.x/bench/history/2026_12_17_partial_spines/README.md)
+checks those obligations by replaying each hit in a separate inspection.
+The installed checker does not install this hook.
 
 ## Reuse a path before building its arguments
 

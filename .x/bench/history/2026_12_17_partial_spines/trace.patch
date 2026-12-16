@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -223,5 +223,5 @@
+     let yes=engine.compare_partial_spine st mode level left right in
+     let cost=start-st.fuel in
+-    if cost>=100000 && Atomic.fetch_and_add count 1 < 4096 then (
++    if cost>=500000 && Atomic.fetch_and_add count 1 < 4096 then (
+       let after=match mode with Spines.Solve->0|Read->1|Inspect p->if p.replay then 3 else 2 in
+       Printf.eprintf "cost17 %d %d %s %d %d %d %d %b %d %d %d %d %d %d %d %d\n"

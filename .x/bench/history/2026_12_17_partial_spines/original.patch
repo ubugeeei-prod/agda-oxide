@@ -1,0 +1,25 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -58,20 +58,9 @@
+     let copy=Spines.shadow st in
+     let copy={copy with Term.fuel=start; leaf=Null; fields=Null; trace=Null;
+-            program=Null; history=Null; watch=Term.Tainted;prefix_watch=Term.Tainted;
++            program=Null; history=Null; watch=Term.Idle;prefix_watch=Term.Idle;
+             depth_mark=st.depth;scope={copy.scope with call_reads=Array.copy scope.call_reads;
+               retained=Array.copy scope.retained}} in
+     let read=Spines.inspect copy in
+-    (* In this single-worker diagnostic process do not let nested trials
+-       rearm an opening marker or reset the shadow depth mark. *)
+-    let field=Atomic.exchange Eval.field_handler None in
+-    let bound=Atomic.exchange Eval.bound_handler None in
+-    let work=Atomic.exchange Eval.workload None in
+-    let restore () =
+-      Atomic.set Eval.workload work;
+-      Atomic.set Eval.bound_handler bound;
+-      Atomic.set Eval.field_handler field in
+-    let pass=match engine.compare_partial_spine copy read level left right with
+-      | answer -> restore ();answer
+-      | exception exn -> restore ();raise exn in
++    let pass=engine.compare_partial_spine copy read level left right in
+     let independent=match read with Spines.Inspect p->not p.replay|_->false in
+     if not pass || not independent || copy.solved<>st.solved ||

@@ -1,0 +1,207 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -38,4 +38,197 @@
+   | _ -> false
+
++module Study = struct
++  let tag = function
++    | Term.VLam _ -> "lam" | Term.VPi _ -> "pi" | Term.VSort _ -> "sort"
++    | Term.VLevel (n,_) -> "level" ^ string_of_int n | Term.VLit _ -> "lit"
++    | Term.VFlex (i,_) -> "meta" ^ string_of_int i
++    | Term.VCall (i,_,_) -> "call" ^ string_of_int i
++    | Term.VCon (i,_) -> "c" ^ string_of_int i
++    | Term.VDef (i,_) -> "d" ^ string_of_int i
++    | Term.VBlocked (i,_,_) -> "b" ^ string_of_int i
++    | Term.VRigid (i,_) -> "v" ^ string_of_int i
++    | _ -> "?"
++type graph_pair =
++  | Captures of Term.closure @@ global * Term.closure @@ global
++  | Spines of Term.spine @@ global * Term.spine @@ global
++
++(* Identical lambda code can close over independently built copies of the
++   same value graph. Establish reflexivity on that graph before opening the
++   bodies. Only direct conversion can inspect a projection solution. Neither
++   spine comparison nor retained evidence depends on the current solutions.
++   A different capture or a local limit leaves ordinary unification in charge. *)
++let matching_graph st ~project budget (pair @ local) =
++  let scope = st.Term.scope in
++  let retain = match pair with Captures _ -> true | Spines _ -> false in
++  let start = st.fuel in
++  let step () =
++    if start - st.fuel >= budget then false
++    else (
++      Term.tick st;
++      true)
++  in
++  (* A solved meta can select one of its arguments without evaluating
++     any of them. The spine is newest first, just like de Bruijn indices.
++     Require exactly the supplied number of lambdas and a bare variable
++     in the selected slot. Count successful projections so no enclosing
++     pair can publish evidence that a trial might roll back. *)
++  let projections = ref 0 in
++  let selects id spine level =
++    let rec body arity args term =
++      arity <= 32 && step ()
++      &&
++      match (args, term) with
++      | Term.EApp _ :: rest, Term.Lam (_, inner) -> body (arity + 1) rest inner
++      | [ Term.EApp _ ], Term.Var index when index >= 0 && index < arity -> (
++          match List.nth (Eval.observed_spine st spine) index with
++          | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) }
++            when slot = level ->
++              incr projections;
++              true
++          | _ -> false)
++      | _ -> false
++    in
++    match st.metas.(id).solution with
++    | Some (Term.VLam (_, { Term.body = term; env = [] })) -> body 1 spine term
++    | _ -> false
++  in
++  let rec same depth a b =
++    let ok = same0 depth a b in
++    if not ok then Printf.eprintf "reject17 %d %s %s\n" depth (tag a) (tag b);
++    ok
++  and same0 depth a b =
++    a == b
++    || depth > 0 && step ()
++       &&
++       match (a, b) with
++       | Term.VRigid (i, []), Term.VRigid (j, [])
++       | Term.VDef (i, []), Term.VDef (j, []) ->
++           i = j
++       | Term.VLit i, Term.VLit j -> i == j
++       | Term.VFlex (id, args), Term.VRigid (level, [])
++       | Term.VRigid (level, []), Term.VFlex (id, args) ->
++           project && selects id args level
++       | _
++         when (not retain)
++              || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
++         ->
++           node (depth - 1) a b
++       | _ ->
++           if Array.length scope.captures = 0 then
++             scope.captures <- Array.make 2048 [];
++           (* A short structural hash selects the bucket; both identities
++              still determine a hit. *)
++           let slot = Hashtbl.hash_param 32 32 a land 2047 in
++           let seen = scope.captures.(slot) in
++           List.exists (fun (x, y) -> a == x && b == y) seen
++           ||
++           let before = st.fuel in
++           let count = !projections in
++           let equal = node (depth - 1) a b in
++           (if equal && count = !projections && before - st.fuel >= 8 then
++              let pairs = scope.captures.(slot) in
++              (* Repeated copies of the same graph hash alike but have
++                 distinct identities. A full bucket must still admit
++                 a completed pair for the next shared edge. *)
++              let keep =
++                if List.length pairs < 16 then pairs else List.take 15 pairs
++              in
++              scope.captures.(slot) <- (a, b) :: keep);
++           equal
++  and node depth a b =
++    match (a, b) with
++    | Term.VRigid (i, s), Term.VRigid (j, t)
++    | Term.VDef (i, s), Term.VDef (j, t)
++    | Term.VField_transport (i, s), Term.VField_transport (j, t)
++    | Term.VFlex (i, s), Term.VFlex (j, t) ->
++        i = j && spine depth s t
++    | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
++        i = j && spine depth s t && same depth x y
++    | Term.VBlocked (i, s, k), Term.VBlocked (j, t, l) ->
++        k = l && i = j && spine depth s t
++    | Term.VCon (i, xs), Term.VCon (j, ys) -> i = j && values depth xs ys
++    | Term.VLam (p, c), Term.VLam (q, d) -> p == q && closure depth c d
++    | Term.VPi (p, x, c), Term.VPi (q, y, d) ->
++        p == q && same depth x y && closure depth c d
++    | Term.VSort (Term.VUniverse x), Term.VSort (Term.VUniverse y) ->
++        same depth x y
++    | Term.VLevel (i, xs), Term.VLevel (j, ys) -> i = j && levels depth xs ys
++    | _ -> false
++  and levels depth xs ys =
++    xs == ys
++    ||
++    match (xs, ys) with
++    | (x, i) :: xs, (y, j) :: ys ->
++        i = j && step () && same depth x y && levels depth xs ys
++    | _ -> false
++  and values depth xs ys =
++    xs == ys
++    ||
++    match (xs, ys) with
++    | x :: xs, y :: ys ->
++        step ()
++        && same depth (Eval.force_operand st x) (Eval.force_operand st y)
++        && values depth xs ys
++    | _ -> false
++  and cells depth xs ys =
++    xs == ys
++    ||
++    match (xs, ys) with
++    | x :: xs, y :: ys ->
++        let x = Eval.force_operand st x in
++        let y = Eval.force_operand st y in
++        step () && (if not (same depth x y) then (Printf.eprintf "cell17 %d %d\n" depth (List.length xs);false) else cells depth xs ys)
++    | _ -> false
++  and spine depth xs ys =
++    xs == ys
++    ||
++    match (xs, ys) with
++    | Term.EApp x :: xs, Term.EApp y :: ys ->
++        let x = Eval.force_operand st x in
++        let y = Eval.force_operand st y in
++        step () && (if not (same depth x y) then (Printf.eprintf "slot17 %d %d\n" depth (List.length xs);false) else spine depth xs ys)
++    | Term.EProj (i, j) :: xs, Term.EProj (k, l) :: ys ->
++        i = k && j = l && step () && spine depth xs ys
++    | _ -> false
++  and closure depth (c : Term.closure) d =
++    let ok=c.Term.body == d.Term.body && cells depth c.env d.env in
++    if not ok then Printf.eprintf "closure17 %d %d %d %b %d %d\n" depth (List.length c.env) (List.length d.env) (c.body==d.body) (Eval.term_slots 1 c.body) (Hashtbl.hash c.body);
++    ok
++  in
++
++  let depth = min 256 (st.max_depth - st.depth) in
++  match pair with
++  | Captures (left, right) -> closure depth left right
++  | Spines (left, right) -> spine depth left right
++
++
++  let pairs : (Term.spine*Term.spine) option Atomic.t iarray = Iarray.init 2 (fun _->Atomic.make None)
++  let count = Atomic.make 0
++  let inspect st id left right =
++    let key = Iarray.get pairs (if id=156 then 0 else 1) in
++    match Atomic.get key with
++    | None -> Atomic.set key (Some(left,right))
++    | Some(a,b) ->
++      let test xs ys =
++        let copy=Spines.shadow st in
++        let ok=matching_graph copy ~project:false 65536 (Spines(xs,ys)) in
++        Printf.eprintf "graph17 %d %b %d\n%!" id ok (st.fuel-copy.fuel)
++      in
++      test a left;test b right;
++      Atomic.set key None
++  let compare (engine:Spines.engine) (st:Term.t) (mode @ local) level id left right =
++    let start=st.fuel in
++    let replay=match mode with Spines.Solve->0|Read->1|Inspect p->if p.replay then 3 else 2 in
++    let solved=st.solved and before=st.effects in
++    let yes=engine.compare_partial_spine st mode level left right in
++    let cost=start-st.fuel in
++    if cost>=100000 && Atomic.fetch_and_add count 1 < 4096 then (
++      let after=match mode with Spines.Solve->0|Read->1|Inspect p->if p.replay then 3 else 2 in
++      Printf.eprintf "cost17 %d %d %s %d %d %d %d %b %d %d %d %d %d %d %d %d\n"
++        start id (Term.short_name st.globals.(id).name) level st.depth replay after yes cost solved st.solved st.retractions before st.effects (Hashtbl.hash left) (Hashtbl.hash right);
++      if (id=156 || id=1413) && level=18 && cost>10000000 && st.meta_count=69010 then inspect st id left right);
++    yes
++end
++
+ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+@@ -507,5 +700,5 @@
+             (Term.VDef (right, right_spine))
+         else if left <> Term.erased && Paths.awaits_argument st left then
+-          if engine.compare_partial_spine st mode level left_spine right_spine
++          if Study.compare engine st mode level left left_spine right_spine
+           then ()
+           else

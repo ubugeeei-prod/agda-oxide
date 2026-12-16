@@ -1,0 +1,89 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -146,8 +146,11 @@
+     Printf.eprintf "\n%!")
+
++let owners17 = Atomic.make 0
++let turns17 = Atomic.make 0
+ type comparison =
+   | Read
+   | Solve
+   | Inspect of {
++      serial : int;
+       mutable replay : bool;
+       mutable family : Family.t or_null;
+@@ -173,5 +176,5 @@
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { serial=Atomic.fetch_and_add turns17 1+1; replay = false; family=Null; leaves=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold;
+                        paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -38,4 +38,45 @@
+   | _ -> false
+
++module Meter = struct
++  type saved = { op:int; level:int; left:Term.spine; right:Term.spine;
++                 owner:int; inspection:int; start:int; stop:int;
++                 solved:int; retracted:int; rank:int; kind:int }
++  let slots : saved list Atomic.t = Atomic.make []
++  let seen=Atomic.make 0
++  let tests=Atomic.make 0
++  let rec keep n = function [] -> [] | _ when n=0 -> [] | x::xs->x::keep (n-1) xs
++  let note (st:Term.t) (mode @ local) owner start id level left right =
++    let inspection,kind=match mode with
++      | Spines.Solve -> 0,0 | Read -> 0,1 | Inspect p -> p.serial,(if p.replay then 3 else 2) in
++    let saved=Atomic.get slots in
++    let cost=start-st.fuel in
++    let curr={op=id;level;left;right;owner;inspection;start;stop=st.fuel;solved=st.solved;retracted=st.retractions;rank=st.depth;kind} in
++    let rec search idx = function
++      | [] -> ()
++      | x::xs ->
++        if x.op=id && x.level=level && x.stop>=start && x.solved=st.solved && x.retracted=st.retractions &&
++           Atomic.fetch_and_add tests 1 < 32768 then (
++          let copy=Spines.shadow st in
++          let equal a b=Spines.matching_graph copy ~project:false 65536 (Spines.Spines(a,b)) in
++          let a=equal x.left left in
++          let both=a && equal x.right right in
++          if both then Printf.eprintf "match17 %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n"
++            start id level cost kind owner inspection st.depth x.start (x.start-x.stop) x.kind x.owner x.inspection x.rank idx (st.fuel-copy.fuel)
++          else search (idx+1) xs)
++        else search (idx+1) xs
++    in
++    search 0 saved;
++    Printf.eprintf "seen17 %d %d %d %d %d %d %d %d %b %b %d %d\n"
++      start id level cost kind owner inspection st.depth (Eval.can_reuse_opening st) (st.call_inference=Term.Unique) st.solved st.scope.line_count;
++    Atomic.set slots (curr::keep 127 saved)
++  let compare (engine:Spines.engine) (st:Term.t) (mode @ local) level id left right =
++    let start=st.fuel in
++    let owner = if st.fields==Null then -1 else Atomic.get Spines.owners17 in
++    let yes=engine.compare_partial_spine st mode level left right in
++    if yes && start-st.fuel>=262144 && Atomic.fetch_and_add seen 1 < 16384 then
++      note st mode owner start id level left right;
++    yes
++end
++
+ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
+   (* A failed trial restores its assignments. Reuse the exposed solutions
+@@ -507,5 +548,5 @@
+             (Term.VDef (right, right_spine))
+         else if left <> Term.erased && Paths.awaits_argument st left then
+-          if engine.compare_partial_spine st mode level left_spine right_spine
++          if Meter.compare engine st mode level left left_spine right_spine
+           then ()
+           else
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -294,8 +294,9 @@
+            | This t -> t
+            | Null -> let t=Field.create () in p.pending <- This t;t)
+-      | _ -> let t=Field.create () in st.fields<-This(Fields t);t)
++      | _ -> let t=Field.create () in Atomic.incr Unify.owners17;st.fields<-This(Fields t);t)
+   in
+   let #(result,event) = Field.dispatch t st ~env ~head ~record in
+   if event = Field.Prepared && st.fields == Null && Field.has_body_candidate t then (
++    Atomic.incr Unify.owners17;
+     st.fields <- This (Fields t);
+     match st.program with This (Segment p) -> p.pending <- Null | _ -> ());
