@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Polynomials/Typevariate/UniversalProperty.agda	91	60.11	49.78	2035744768	454577747447
+cached	Cubical/Algebra/CommRing/Polynomials/Typevariate/UniversalProperty.agda	91	57.90	48.53	1816969216	455043824551
+native	Cubical/Algebra/CommRing/Polynomials/Typevariate/UniversalProperty.agda	91	69.39	53.04	1815412736	456068800172
+projection	Cubical/Algebra/CommRing/Polynomials/Typevariate/UniversalProperty.agda	91	54.60	47.04	1831157760	461572576616
+reference	Cubical/Algebra/CommAlgebra/AsModule/Instances/Unit.agda	45	68.34	50.44	1840152576	453753053848
+cached	Cubical/Algebra/CommAlgebra/AsModule/Instances/Unit.agda	45	72.24	53.07	1866235904	453952011028
+native	Cubical/Algebra/CommAlgebra/AsModule/Instances/Unit.agda	45	105.80	54.06	1869594624	454210014353
+projection	Cubical/Algebra/CommAlgebra/AsModule/Instances/Unit.agda	45	69.71	49.97	1817264128	459897763833
+reference	Cubical/Algebra/CommRing/Ideal/Base.agda	169	72.24	51.83	1774632960	434820733878
+cached	Cubical/Algebra/CommRing/Ideal/Base.agda	169	70.13	50.80	1751187456	434463602376
+native	Cubical/Algebra/CommRing/Ideal/Base.agda	169	132.53	52.77	1751269376	434618717986
+projection	Cubical/Algebra/CommRing/Ideal/Base.agda	169	79.70	49.68	1701117952	441317533491
