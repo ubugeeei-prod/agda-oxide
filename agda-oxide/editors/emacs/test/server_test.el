@@ -20,7 +20,7 @@
       (accept-process-output nil 0.05))
     (funcall predicate)))
 
-(ert-deftest ag2o-server/should-check-hover-and-serve-the-protocol ()
+(ert-deftest ag2o-server/should-check-hover-and-run-agda-commands ()
   (skip-unless (getenv "AG2O"))
   (let* ((directory (make-temp-file "ag2o-server" t))
          (file (expand-file-name "Server.agda" directory))
@@ -48,7 +48,8 @@
                           (list :textDocument (ag2o-protocol-document)
                                 :position (list :line 6 :character 22)))))
               (should (string-match-p "Nat → Nat" (format "%s" (plist-get (plist-get hover :contents) :value)))))
-            (when (ag2o-protocol-supports :infoview)
+            (should (ag2o-protocol-supports :infoview))
+            (progn
               (should (ag2o-server-test--wait
                        (lambda () (and (not ag2o-goals-lexical) (= 1 (length ag2o-goals)))) 10))
               (goto-char (point-max))
@@ -58,7 +59,13 @@
                 (should (ag2o-server-test--wait (lambda () done) 10)))
               (with-current-buffer (ag2o-infoview-buffer)
                 (should (string-match-p "n : Nat" (buffer-string)))
-                (should (string-match-p "⊢ Nat" (buffer-string))))))
+                (should (string-match-p "⊢ Nat" (buffer-string))))
+              (ag2o-run 'infer-type :expression "double")
+              (with-current-buffer (ag2o-infoview-buffer)
+                (should (string-match-p "Inferred type\n  Nat → Nat" (buffer-string))))
+              (ag2o-run 'give :expression "suc n")
+              (should (equal "hole n = suc n"
+                             (buffer-substring-no-properties (line-beginning-position) (line-end-position))))))
         (let ((server (ag2o-protocol-server)))
           (when server (ignore-errors (eglot-shutdown server nil 2))))
         (kill-buffer)))))

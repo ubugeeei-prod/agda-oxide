@@ -25,6 +25,9 @@ local source = {
   "",
   "hole : Nat → Nat",
   "hole n = ?",
+  "",
+  "pred : Nat → Nat",
+  "pred n = ?",
 }
 
 H.describe("ag2o client with the real server", function(it)
@@ -83,11 +86,7 @@ H.describe("ag2o client with the real server", function(it)
     H.assert_contains("Nat → Nat", table.concat(text, "\n"))
   end)
 
-  it("should list the hole and show it in the infoview when the server serves goals", function()
-    local client = Client.get(buffer)
-    if not Client.supports(client, "infoview") then
-      return
-    end
+  local function goals_now()
     local listed
     Goals.refresh(buffer, function(goals)
       listed = goals
@@ -95,7 +94,26 @@ H.describe("ag2o client with the real server", function(it)
     H.wait_for(function()
       return listed ~= nil
     end, "goals", 10000)
-    H.assert_eq(1, #listed)
+    return listed
+  end
+
+  local function run(name, options)
+    local reply
+    options.done = function(err, result)
+      reply = { err = err, result = result }
+    end
+    require("ag2o.commands").run(name, options)
+    H.wait_for(function()
+      return reply ~= nil
+    end, name, 20000)
+    H.assert_eq(nil, reply.err)
+    return reply.result
+  end
+
+  it("should list the holes and show one in the infoview", function()
+    H.assert_true(Client.supports(Client.get(buffer), "infoview"), "the server serves goals")
+    local listed = goals_now()
+    H.assert_eq(2, #listed)
     H.assert_eq("Nat", require("ag2o.display").text(listed[1].type))
     vim.api.nvim_win_set_cursor(0, { 10, 9 })
     local drawn
@@ -107,6 +125,30 @@ H.describe("ag2o client with the real server", function(it)
     end, "the infoview", 10000)
     H.assert_contains("n : Nat", table.concat(drawn.lines, "\n"))
     H.assert_contains("⊢ Nat", table.concat(drawn.lines, "\n"))
+  end)
+
+  it("should infer a type into the infoview", function()
+    vim.api.nvim_win_set_cursor(0, { 10, 9 })
+    local result = run("infer_type", { expression = "double", count = 0 })
+    H.assert_contains("Nat → Nat", require("ag2o.display").text(result.result))
+    H.assert_contains("Nat → Nat", table.concat(Infoview.rendered().lines, "\n"))
+  end)
+
+  it("should give an expression through the server's edit", function()
+    vim.api.nvim_win_set_cursor(0, { 10, 9 })
+    local result = run("give", { expression = "suc n", count = 0 })
+    H.assert_eq(true, result.applied)
+    H.assert_eq("hole n = suc n", vim.api.nvim_buf_get_lines(buffer, 9, 10, false)[1])
+  end)
+
+  it("should split a clause on a variable", function()
+    H.wait_for(function()
+      return #goals_now() == 1
+    end, "the remaining goal", 20000)
+    vim.api.nvim_win_set_cursor(0, { 13, 9 })
+    local result = run("case_split", { expression = "n", count = 0 })
+    H.assert_eq(true, result.applied)
+    H.assert_eq({ "pred zero = ?", "pred (suc n) = ?" }, vim.api.nvim_buf_get_lines(buffer, 12, 14, false))
   end)
 
   Infoview.close()
