@@ -593,9 +593,15 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
   in
   e.nesting <- e.nesting + 1;
   let compile () =
-    if boundaries = [] then
-      Definitions.compile_clause_bodies ~parameters:total
-        ~definitions:!definitions e problem
+    if boundaries = [] then (
+      let tree =
+        Definitions.compile_clause_bodies ~parameters:total
+          ~definitions:!definitions e problem
+      in
+      (* As for a written function, a with-clause that coverage excludes
+         is still checked under its own patterns. *)
+      Definitions.check_unreachable_clauses ~postpone:false e problem;
+      tree)
     else Clauses.compile e problem
   in
   let tree =

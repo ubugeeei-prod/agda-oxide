@@ -606,9 +606,9 @@ k P f n a b rfl with f n
           name name name name
       in
       accepts (clauses "lemma");
-      rejects
-        (clauses "again" ^ "again f x refl | true = 1\n")
-        "this clause is unreachable");
+      (* The unreachable with-clause is still checked, as Agda does. *)
+      accepts (clauses "again" ^ "again f x refl | true = 1\n");
+      rejects (clauses "again" ^ "again f x refl | true = true\n") "!=<");
   it "should compute a catchall with local declarations in its own context"
     (fun () ->
       accepts
