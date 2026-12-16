@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reversed composition walls](history/2026_12_16_reversed_composition_walls/README.md) checks both boundary faces of a reversed path.
+
 [Pending path equations](history/2026_12_16_pending_path_equations/README.md) checks a delayed duality instance and 64 original Cubical Mini files.
 
 [Signature levels](history/2026_12_16_signature_levels/README.md) checks generalized action indices and inferred level dependencies.
