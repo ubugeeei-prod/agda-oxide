@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini equivalences](history/2026_12_16_mini_equivalence/README.md) reaches 60 checked paths in the package.
+
 [Usage warning scans](history/2026_12_16_usage_scan/README.md) checks word and candidate costs against the original quotation and playground limits.
 
 [H-levels and the empty type](history/2026_12_16_hlevel_and_empty/README.md) verifies two Mini files and fourteen controls.

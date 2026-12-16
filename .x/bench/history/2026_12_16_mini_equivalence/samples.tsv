@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Base.agda	56	0.23	0.22	37339136	2143712937
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Base.agda	56	0.23	0.22	37355520	2143879811
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Base.agda	56	0.23	0.22	37470208	2142854016
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Base.agda	56	0.23	0.22	37076992	2143437399
