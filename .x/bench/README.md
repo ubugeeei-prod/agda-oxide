@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking local rings and image quotients in Cubical](history/2026_12_17_cubical_local_and_image/README.md) adds 2 Cubical roots, bringing the verified count to 956 of 1,257.
+
 [Checking Cubical quotient rings and radical ideals](history/2026_12_17_cubical_radicals/README.md) adds 3 Cubical roots, bringing the verified count to 954 of 1,257.
 
 [Inferring path macro endpoints in Cubical ideals and divisibility](history/2026_12_17_cubical_path_macros/README.md) adds 2 Cubical roots, bringing the verified count to 951 of 1,257.

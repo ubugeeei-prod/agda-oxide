@@ -1,0 +1,2 @@
+Cubical/Algebra/CommRing/LocalRing.agda
+Cubical/Algebra/CommRing/Quotient/ImageQuotient.agda
