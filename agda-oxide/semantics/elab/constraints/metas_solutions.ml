@@ -89,6 +89,14 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
       true
   | solution -> (
       match Session.type_of e ctx solution with
+      (* Agda never compares a solution's type. A stuck one could fix an
+         open type at a non-pattern instance, such as ?n i0. Wait. *)
+      | Some inferred
+        when match (Eval.force e.core expected, Eval.force e.core inferred) with
+             | Term.VFlex (meta, _), Term.VBlocked (_, _, blocker) ->
+                 blocker <> Term.rigid && not (Term.meta_solved e.core meta)
+             | _ -> false ->
+          false
       | Some inferred ->
           (* Only an omitted domain in a discarded signature sort owns
              this fresh level. A Setω solution has no finite level to

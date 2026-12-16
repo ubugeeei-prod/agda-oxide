@@ -294,3 +294,34 @@ module PathAssignment where
 
     later-mismatch : ∀ s → square fits waits fits different s ≡ (different , s)
     later-mismatch s = refl
+
+-- Agda does not compare the type of an assigned solution. The checker
+-- does, as an obligation. When the solution's type still waits for a
+-- metavariable and its expected type is open, the obligation stays
+-- pending instead of solving that type. Every obligation is still
+-- checked against the final assignment, and the verdict is their
+-- conjunction, so the order in which they run does not change it.
+module DeferredTypes where
+  open import Agda.Builtin.Bool using (Bool; true; false)
+  open import Agda.Builtin.List using (List; []; _∷_)
+
+  _∧_ : Bool → Bool → Bool
+  true ∧ b = b
+  false ∧ _ = false
+
+  all : List Bool → Bool
+  all [] = true
+  all (b ∷ bs) = b ∧ all bs
+
+  _++_ : List Bool → List Bool → List Bool
+  [] ++ ys = ys
+  (x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+  ∧-swap : ∀ a b c → a ∧ (b ∧ c) ≡ b ∧ (a ∧ c)
+  ∧-swap true b c = refl
+  ∧-swap false true c = refl
+  ∧-swap false false c = refl
+
+  defer : ∀ o xs → all (xs ++ (o ∷ [])) ≡ all (o ∷ xs)
+  defer o [] = refl
+  defer o (x ∷ xs) rewrite defer o xs = ∧-swap x o (all xs)
