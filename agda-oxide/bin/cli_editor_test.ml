@@ -162,7 +162,7 @@ let () =
       let status, session = editor [ "status"; "--prefix"; "/p" ] in
       equal_int ~expected:0 status;
       has session "Neovim    not found";
-      has session "VS Code   not bundled in this build");
+      has session "VS Code   not found");
   it "should check the server handshake in the doctor" (fun () ->
       let answer (process : Io.process) messages =
         require
