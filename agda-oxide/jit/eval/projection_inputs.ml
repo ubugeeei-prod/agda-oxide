@@ -3,7 +3,28 @@
 type action = Drop | Replay of Term.term
 type input = { meta : int; code : Term.term; action : action }
 
+(* Only group a whole parameter list. Every other position in the
+   chosen schedule must already be a pure drop. *)
+type group = Separate | Adjacent of int | Repeated_maximum of int * int * int
+
+let group a b c d =
+  match (a.action, b.action, c.action, d.action) with
+  | ( Drop,
+      Drop,
+      Replay (Term.App (Term.Var i, Term.Var x)),
+      Replay (Term.App (Term.Var j, Term.Var y)) )
+    when i = j + 1 && x = y ->
+      Adjacent j
+  | ( Replay (Term.App (Term.App (Term.Def m, Term.Var i), Term.Var j)),
+      Replay (Term.App (Term.App (Term.Def n, Term.Var k), Term.Var l)),
+      Drop,
+      Drop )
+    when m = n && i = k && j = l ->
+      Repeated_maximum (m, i, j)
+  | _ -> Separate
+
 type plan = {
+  group : group;
   source : Term.term;
   a : input;
   b : input;
@@ -74,7 +95,7 @@ let prepare st source a b c last nd =
   let c = prepare_input st mc nc in
   let d = prepare_input st last nd in
   let width = max (max na nb) (max nc nd) in
-  { source; a; b; c; d; width }
+  { source; a; b; c; d; width; group = group a b c d }
 
 (* Captures may differ. All reads are inside the checked prefix. *)
 let[@inline] matches (st : Term.t) input =
@@ -91,22 +112,94 @@ let rec ready n env =
   | op :: tail when Eval.peek_operand op <> Null -> ready (n - 1) tail
   | _ -> false
 
+(* The enclosing plan has checked both slots. A variable body still
+   observes its current capture. Enter the lambda even when its fresh
+   closure or argument will be discarded. *)
+let[@inline] discard_call (st : Term.t) env i j =
+  let arg = Eval.read_cell st env j in
+  let fn = Eval.read_cell st env i in
+  match fn with
+  | Term.VLam (_, { body = Term.Var slot; env = captured })
+    when slot >= 0 && slot <= max_width ->
+      Term.enter st;
+      if slot > 0 then ignore (Eval.read_cell st captured (slot - 1));
+      st.depth <- st.depth - 1
+  | Term.VLam (_, { body = Term.Lam _; _ }) ->
+      Term.enter st;
+      st.depth <- st.depth - 1
+  | _ -> ignore (Eval.apply st fn arg)
+
+let[@inline] primitive (st : Term.t) id expected =
+  id >= 0 && id < st.global_count
+  &&
+  match st.globals.(id).definition with
+  | Term.Primitive p -> p == expected
+  | _ -> false
+
+(* Rigid successors only allocate. A maximum can charge a comparison
+   even for equal rigid identifiers. The shared guard also requires
+   physical identity. Keep forcing and comparison on every miss. *)
+let[@inline] discard (st : Term.t) env leaf =
+  match leaf with
+  | Term.App (Term.Var i, Term.Var j) -> discard_call st env i j
+  | Term.App (Term.Def id, Term.Var i) when primitive st id Term.Level_suc -> (
+      let level = Eval.read_cell st env i in
+      match level with
+      | Term.VRigid (_, []) -> ()
+      | _ -> ignore (Eval.level_successor st level))
+  | Term.App (Term.App (Term.Def id, Term.Var i), Term.Var j)
+    when primitive st id Term.Level_max ->
+      let right = Eval.read_cell st env j in
+      let left = Eval.read_cell st env i in
+      if not (Rigid_level.holds left right) then
+        ignore (Eval.level_maximum st left right)
+  | _ -> ignore (Eval.eval st env leaf)
+
 let[@inline] execute (st : Term.t) env input =
   match input.action with
   | Drop -> ()
   | Replay leaf ->
       Term.enter st;
-      ignore (Eval.eval st env leaf);
+      discard st env leaf;
       st.depth <- st.depth - 1
+
+(* The ready prefix covers both functions and their common argument.
+   A pair of variable bodies reaches the same two frames twice. Enter
+   both frames before the first capture, read right to left, and leave
+   only on success. No miss is possible after the first entry. *)
+let together (st : Term.t) env = function
+  | Separate -> false
+  | Repeated_maximum (id, i, j) when primitive st id Term.Level_max -> (
+      let peek k = Eval.peek_operand (Term.lookup env k) in
+      match (peek i, peek j) with
+      | This left, This right -> Rigid_level.holds left right
+      | _ -> false)
+  | Repeated_maximum _ -> false
+  | Adjacent slot -> (
+      match Eval.drop_variables env slot with
+      | right :: left :: _ -> (
+          match (Eval.peek_operand right, Eval.peek_operand left) with
+          | ( This (Term.VLam (_, { body = Term.Var i; env = xs })),
+              This (Term.VLam (_, { body = Term.Var j; env = ys })) )
+            when i >= 0 && i <= max_width && j >= 0 && j <= max_width ->
+              Term.enter st;
+              Term.enter st;
+              if i > 0 then ignore (Eval.read_cell st xs (i - 1));
+              if j > 0 then ignore (Eval.read_cell st ys (j - 1));
+              st.depth <- st.depth - 2;
+              true
+          | _ -> false)
+      | _ -> false)
 
 (* [record] is already evaluated. Hidden inputs are next, right to left.
    Every skipped body is a pure, zero-step construction. A replay or the
    final field entry reaches the same depth check before any later work. *)
 let run plan (st : Term.t) env record field projection =
-  execute st env plan.d;
-  execute st env plan.c;
-  execute st env plan.b;
-  execute st env plan.a;
+  if not (together st env plan.group) then (
+    execute st env plan.d;
+    execute st env plan.c;
+    execute st env plan.b;
+    execute st env plan.a);
   Term.enter st;
   Term.tick st;
   let result = Eval.project st record field projection in

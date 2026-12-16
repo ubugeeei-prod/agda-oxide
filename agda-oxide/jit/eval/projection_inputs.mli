@@ -33,6 +33,11 @@ val dispatch :
 
     Only native direct field calls with four solved, consecutive variable slices
     qualify. Guard every solution body and ready slot before work. Execute live
-    leaves right to left and project the current record. Preparation walks at
-    most 32 applications and 31 lambdas per input. Neither preparation nor a
-    decline evaluates an operand. *)
+    leaves right to left and project the current record. Variable closures still
+    read their current captures. Two adjacent calls may share their depth
+    checks. Only a current primitive on guarded rigid operands may skip level
+    construction. Failed local guards continue at the original leaf without
+    retrying an earlier one.
+
+    Preparation walks at most 32 applications and 31 lambdas per input. Neither
+    preparation nor a decline evaluates an operand. *)

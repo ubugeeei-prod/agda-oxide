@@ -120,6 +120,96 @@ let () =
       compare t st head env record;
       let fn = Eval.eval st [] (lam charge) in
       compare t st head [ cell (rigid 1); cell fn ] record);
+  it "should recheck adjacent functions and preserve nested depth on a miss"
+    (fun () ->
+      let st, id = fixture () in
+      let tick = define st "tick" 1 (fun _ -> Term.Var 0) in
+      let value = rigid 6 in
+      let closed i =
+        Eval.eval st (List.init i (fun _ -> cell value)) (lam (Term.Var i))
+      in
+      let invoke i = Term.App (Term.Var i, Term.Var 2) in
+      let head =
+        call id
+          (List.map (argument st 3)
+             [ Term.Var 1; Term.Var 0; invoke 1; invoke 0 ])
+      in
+      let t = warm st head in
+      let run right left =
+        compare t st head [ cell right; cell left; cell value ] record
+      in
+      let costly = Eval.eval st [] (lam (call tick [ Term.Var 0 ])) in
+      let partial = Eval.eval st [] (lam (lam (Term.Var 1))) in
+      run (closed 7) (closed 9);
+      run (closed 0) (closed 32);
+      run (closed 33) (closed 1);
+      run costly (closed 2);
+      run (closed 1) costly;
+      run partial (closed 1);
+      run (closed 1) partial;
+      run (closed 7) (closed 9));
+  it "should read both captures inside the lambda frame" (fun () ->
+      let st, id = fixture () in
+      let drop = argument st 2 (Term.Var 0) in
+      let invoke i = argument st 2 (Term.App (Term.Var i, Term.Var 0)) in
+      let head = call id [ drop; drop; invoke 1; invoke 0 ] in
+      let t = warm st head in
+      let missing = Eval.eval st [] (lam (Term.Var 1)) in
+      let present = Eval.eval st env (lam (Term.Var 1)) in
+      let check values =
+        st.depth <- 0;
+        let fuel = st.fuel in
+        (match Field.dispatch t st ~env:values ~head ~record with
+        | exception Term.Internal "unbound variable" -> ()
+        | _ -> fail "skipped a missing capture");
+        assert_eq ~expected:(fuel, 2) (st.fuel, st.depth)
+      in
+      check [ cell present; cell missing ];
+      check [ cell missing; cell present ]);
+  it "should retain both comparison ticks when two maxima lose sharing"
+    (fun () ->
+      let st, id = fixture () in
+      let max () =
+        argument st 2 (call Term.level_max [ Term.Var 1; Term.Var 0 ])
+      in
+      let drop = argument st 2 (Term.Var 0) in
+      let head = call id [ max (); max (); drop; drop ] in
+      let t = warm st head in
+      let x = rigid (Sys.opaque_identity 12)
+      and y = rigid (Sys.opaque_identity 12) in
+      assert_eq ~expected:false (x == y);
+      let run l r = compare t st head [ cell r; cell l ] record in
+      run x x;
+      run x y;
+      run x (rigid 7);
+      run x x;
+      let fn = define st "changed" 2 (fun _ -> Term.Var 1) in
+      st.globals.(Term.level_max).definition <- st.globals.(fn).definition;
+      run x x);
+  it "should force live levels and run a replacement successor" (fun () ->
+      let st, id = fixture () in
+      let tick = define st "tick" 1 (fun _ -> Term.Var 0) in
+      let head =
+        call id
+          (List.map (argument st 2)
+             [
+               Term.Var 0;
+               Term.Var 1;
+               call Term.level_max [ Term.Var 0; Term.Var 1 ];
+               call Term.level_suc [ Term.Var 0 ];
+             ])
+      in
+      let t = warm st head in
+      let x = rigid 8 in
+      let run value = compare t st head [ cell value; cell x ] record in
+      run x;
+      let meta = Term.fresh_meta st in
+      st.metas.(meta).solution <-
+        Some (Eval.eval st [] (lam (call tick [ Term.Var 0 ])));
+      run (Term.VFlex (meta, [ Term.EApp (cell x) ]));
+      run (Term.VLevel (0, [ (x, 1) ]));
+      st.globals.(Term.level_suc).definition <- st.globals.(tick).definition;
+      run x);
   it "should guard all four solutions before entering any live body" (fun () ->
       let st, id = fixture () in
       let unary = define st "tick" 1 (fun _ -> Term.Var 0) in

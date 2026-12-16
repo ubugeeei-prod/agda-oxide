@@ -48,3 +48,32 @@ module Schedule (State Outcome : Set) (depth-error : State → Outcome)
   preserves (live _ _ _ _ ∷ _) zero = refl
   preserves (live env i j f ∷ xs) (suc d)
     rewrite selected env i | selected env j | preserves xs (suc d) = refl
+
+  -- A checked variable closure consumes an input frame and a lambda
+  -- frame. A capture can fail or update state. On return it restores
+  -- the available depth, so the next capture starts at the same depth.
+  module Calls (lambda-error : Step) where
+    Capture = Nat → Step → Step
+
+    enter : Capture → Nat → Step → Step
+    enter _ zero _ = depth-error
+    enter _ (suc zero) _ = lambda-error
+    enter read-slot (suc (suc d)) k = read-slot d k
+
+    separate : Capture → Capture → Nat → Step
+    separate r l d = enter r d (enter l d (ordinary [] d))
+
+    grouped : Capture → Capture → Nat → Step
+    grouped r l d = enter (λ room k → r room (l room k)) d (direct [] d)
+
+    preserves-calls : ∀ r l d → separate r l d ≡ grouped r l d
+    preserves-calls r l zero = refl
+    preserves-calls r l (suc zero) = refl
+    preserves-calls r l (suc (suc d)) = refl
+
+  -- Physical identity of the two bare rigid operands makes the
+  -- comparison free. Under this hypothesis the two repeated maxima
+  -- are pure inputs. Only the field still needs a depth check.
+  preserves-maxima : ∀ d →
+    ordinary (pure ∷ pure ∷ pure ∷ pure ∷ []) d ≡ direct [] d
+  preserves-maxima d = preserves (pure ∷ pure ∷ pure ∷ pure ∷ []) d
