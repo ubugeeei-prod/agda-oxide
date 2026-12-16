@@ -357,6 +357,25 @@ f (suc n) = base
     base = 7
 |}
         "not in scope: base");
+  it "should infer a local module parameter from its enclosing clause"
+    (fun () ->
+      let source name body result =
+        Printf.sprintf
+          {|
+postulate F : ℕ → Set
+test : F 0 → F %d
+test = %s
+  where
+  module %s (n : F _) where
+    f : F _
+    f = n
+|}
+          result body name
+      in
+      accepts (source "_" "f" 0);
+      accepts (source "M" "M.f" 0);
+      rejects (source "_" "f" 1) "!=<";
+      rejects (source "_" "λ n → n" 0) "unsolved metavariable");
   it "should infer codomain dependencies only for accessible arguments"
     (fun () ->
       rejects "identity : ℕ → _\nidentity n = refl {x = n}\n"

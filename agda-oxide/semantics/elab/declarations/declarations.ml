@@ -474,7 +474,10 @@ and module_ e ctx token name params body =
    in
    e.deferred <- others;
    if own <> [] then
-     Metas.finish_declaration e (Term.meta_count e.core)
+     (* A where module is lifted into the enclosing clause. Its application
+        in the right-hand side can still determine a parameter's type. *)
+     Metas.finish_declaration ~defer:e.defer_local_types e
+       (Term.meta_count e.core)
        ~also:(List.map (fun (_, first, last) -> (first, last)) own));
   e.scope <- scope;
   e.exports <- exports;
