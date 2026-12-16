@@ -195,6 +195,29 @@ from-right-order (earlier ▻ last) suffix
   rewrite from-right-order earlier (last ∷ suffix) =
   append-one-++ (in-source-order earlier) last suffix
 
+-- A closed form can share its first word with a prefix at the level
+-- of the surrounding right-associative operator.
+module PrefixChoice where
+  module Number where
+    infix 8 pos_
+
+    pos_ : ℕ → ℕ
+    pos n = suc n
+
+    pos_less_end : ℕ → ℕ → ℕ
+    pos m less n end = n
+
+  infixr 8 _on_
+
+  _on_ : ℕ → ℕ → ℕ
+  x on y = y
+
+  closed : (x m n : ℕ) → x on Number.pos m less n end ≡ n
+  closed x m n = refl
+
+  short : (x m : ℕ) → x on Number.pos m ≡ suc m
+  short x m = refl
+
 -- The native resolver uses floating-point levels and backtracks over
 -- candidate notations within a step budget; neither is modeled here. Nor is
 -- it proved that the resolver accepts exactly the expressions of this

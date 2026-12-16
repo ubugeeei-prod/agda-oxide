@@ -468,9 +468,24 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
             | result -> result
             | exception No_parse -> (left, next))
       in
-      first_success position
-        (List.map (fun attempt () -> fst2 (attempt ())) prefixes @ [ tighter ])
-  and fst2 (tree, _, position) = (tree, position)
+      (* A same-level prefix in [x ^ M.+ m +-[1+ n ]] strands the
+         delimiter of a closed form. Let the tighter expression try it
+         unless an enclosing hole or an infix can consume that part. *)
+      let prefix attempt () =
+        let tree, _, next = attempt () in
+        (if next < count && not (stops stop next) then
+           match tokens.(next) with
+           | Part (_, spelling, candidates)
+             when List.for_all
+                    (fun (op : notation) ->
+                      spend ();
+                      not (op.leading && op.parts.(0) = spelling))
+                    candidates ->
+               fail next
+           | _ -> ());
+        (tree, next)
+      in
+      first_success position (List.map prefix prefixes @ [ tighter ])
   (* Prefix operators, and operators whose first hole is left open, that
      begin at [position] and whose level [fits]. *)
   and prefix_forms ~stop fits position =

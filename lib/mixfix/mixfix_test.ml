@@ -300,6 +300,54 @@ let () =
         Result.is_error
           (Mixfix.resolve
              (phrase (Mixfix.Qualified_part ("M.then", "then", choices))))));
+  it "should retry a closed form when an equal-level prefix strands a delimiter"
+    (fun () ->
+      let op name associativity level =
+        Option.get (Mixfix.notation name (fixity associativity level))
+      in
+      let power = op "_^_" Mixfix.Right 8.0 in
+      let prefix = op "pos_" Mixfix.Non 8.0 in
+      let closed = op "pos_less_end" Mixfix.Non 20.0 in
+      let choices = [ prefix; closed ] in
+      let atom x = Mixfix.Atom x and part x ops = Mixfix.Part (x, x, ops) in
+      let start = [ atom "x"; part "^" [ power ] ] in
+      let left = Mixfix.Qualified_part ("M.pos", "pos", choices) in
+      let parse head tail =
+        Mixfix.resolve (Array.of_list (start @ [ head; atom "m" ] @ tail))
+      in
+      let check head delimiters =
+        match
+          parse head [ part "less" delimiters; atom "n"; part "end" delimiters ]
+        with
+        | Ok tree ->
+            equal_string ~expected:"[_^_ x [pos_less_end m n]]" (show tree)
+        | Error _ -> fail "a short prefix consumed the first closed part"
+      in
+      check left [];
+      check (part "pos" choices) [ closed ];
+      require
+        (Result.is_error (parse left [ part "less" []; atom "n" ]))
+        "accepted a missing closing delimiter";
+      require
+        (Result.is_error
+           (parse (part "pos" choices)
+              [ part "less" []; atom "n"; part "end" [] ]))
+        "an unqualified prefix borrowed a foreign delimiter";
+      let wrapper = op "begin_less_" Mixfix.Non 2.0 in
+      let wrapped =
+        Array.of_list
+          ((part "begin" [ wrapper ] :: start)
+          @ [ left; atom "m"; part "less" [ wrapper ]; atom "n" ])
+      in
+      (match Mixfix.resolve wrapped with
+      | Ok tree ->
+          equal_string ~expected:"[begin_less_ [_^_ x [pos_ m]] n]" (show tree)
+      | Error _ -> fail "the enclosing delimiter was consumed");
+      let less = op "_less_" Mixfix.Non 3.0 in
+      match parse left [ part "less" [ less ]; atom "n" ] with
+      | Ok tree ->
+          equal_string ~expected:"[_less_ [_^_ x [pos_ m]] n]" (show tree)
+      | Error _ -> fail "an infix was mistaken for a delimiter");
   (* An infix operator of another level is no part of a right form. *)
   it "should ensure that right forms take operators of their own level"
     (fun () ->
