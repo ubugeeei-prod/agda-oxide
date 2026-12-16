@@ -1,0 +1,17 @@
+{
+  "name": "@ag2o/infoview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "check": "vp check",
+    "dev": "vp dev",
+    "preview": "vp preview",
+    "unit": "vp test run"
+  },
+  "devDependencies": {
+    "@playwright/test": "link:../../../web/node_modules/@playwright/test",
+    "@types/node": "link:../../../web/node_modules/@types/node",
+    "vite-plus": "link:../../../web/node_modules/vite-plus"
+  }
+}

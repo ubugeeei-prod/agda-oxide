@@ -8,4 +8,6 @@ packages:
   - agda_demo
   # The VS Code extension builds and tests with the site's toolchain.
   - ../agda-oxide/editors/vscode
+  # So does the infoview that the extension and ag2o lsp serve.
+  - ../agda-oxide/editors/infoview
 allowBuilds: {}

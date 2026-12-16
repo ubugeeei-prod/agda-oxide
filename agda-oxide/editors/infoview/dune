@@ -1,0 +1,3 @@
+; pnpm links the web toolchain into node_modules; Dune must not read it.
+
+(dirs :standard \ node_modules)

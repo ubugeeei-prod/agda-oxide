@@ -195,6 +195,18 @@ importers:
         specifier: 1.10.0
         version: 1.10.0(@types/node@24.19.4)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(playwright@1.65.2)(vite@8.4.3(@types/node@24.19.4))(vitest@5.1.2)
 
+  ../agda-oxide/editors/infoview:
+    devDependencies:
+      '@playwright/test':
+        specifier: link:../../../web/node_modules/@playwright/test
+        version: link:../../../web/node_modules/@playwright/test
+      '@types/node':
+        specifier: link:../../../web/node_modules/@types/node
+        version: link:../../../web/node_modules/@types/node
+      vite-plus:
+        specifier: link:../../../web/node_modules/vite-plus
+        version: link:../../../web/node_modules/vite-plus
+
   ../agda-oxide/editors/vscode:
     dependencies:
       vscode-languageclient:

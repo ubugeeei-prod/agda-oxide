@@ -1,0 +1,117 @@
+/* The infoview's look. Colours follow the host: VS Code's theme variables
+   when present, the data-theme a host announces, or the system scheme.
+   The light palette is the site's code palette (web/brand/src/code_palette.ts). */
+
+:root {
+  --bg: #f4f3ee;
+  --panel: #fbfaf6;
+  --ink: #282622;
+  --muted: #5f5a51;
+  --line: #d9d4c7;
+  --accent: #1859ad;
+  --ins: #d7f0d9;
+  --del: #f7d8d3;
+  --new: #1a6b31;
+  --warn: #9a4700;
+  --error: #a3301f;
+  --k-keyword: #9a4700;
+  --k-literal: #7b2f97;
+  --k-datatype: #1b3f86;
+  --k-record: #1b3f86;
+  --k-constructor: #1a6b31;
+  --k-function: #1859ad;
+  --k-field: #a12c78;
+  --k-postulate: #0b6a72;
+  --k-meta: #2f6b3a;
+  --k-bound: #282622;
+  --mono: var(
+    --vscode-editor-font-family,
+    ui-monospace,
+    "SF Mono",
+    "JuliaMono",
+    "DejaVu Sans Mono",
+    Menlo,
+    Consolas,
+    monospace
+  );
+  --size: var(--vscode-editor-font-size, 13px);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1b19;
+    --panel: #24231f;
+    --ink: #e8e4da;
+    --muted: #a9a294;
+    --line: #3a3832;
+    --accent: #7fb0ff;
+    --ins: #1f4a2a;
+    --del: #5a2621;
+    --new: #7fd38e;
+    --warn: #f0a868;
+    --error: #ff8f7f;
+    --k-keyword: #f0a868;
+    --k-literal: #d7a6ff;
+    --k-datatype: #8fb5ff;
+    --k-record: #8fb5ff;
+    --k-constructor: #7fd38e;
+    --k-function: #7fb0ff;
+    --k-field: #f29ad0;
+    --k-postulate: #6fd6de;
+    --k-meta: #9fe0a8;
+    --k-bound: #e8e4da;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #1c1b19;
+  --panel: #24231f;
+  --ink: #e8e4da;
+  --muted: #a9a294;
+  --line: #3a3832;
+  --accent: #7fb0ff;
+  --ins: #1f4a2a;
+  --del: #5a2621;
+  --new: #7fd38e;
+  --warn: #f0a868;
+  --error: #ff8f7f;
+  --k-keyword: #f0a868;
+  --k-literal: #d7a6ff;
+  --k-datatype: #8fb5ff;
+  --k-record: #8fb5ff;
+  --k-constructor: #7fd38e;
+  --k-function: #7fb0ff;
+  --k-field: #f29ad0;
+  --k-postulate: #6fd6de;
+  --k-meta: #9fe0a8;
+  --k-bound: #e8e4da;
+}
+
+:root[data-theme="highContrast"] {
+  --bg: #000;
+  --panel: #000;
+  --ink: #fff;
+  --muted: #fff;
+  --line: #fff;
+  --accent: #ffd700;
+  --ins: #004400;
+  --del: #550000;
+}
+
+/* Inside VS Code, the editor's own colours win. */
+body.vscode-light,
+body.vscode-dark,
+body.vscode-high-contrast {
+  --bg: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --panel: var(--vscode-editor-background);
+  --ink: var(--vscode-editor-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --line: var(--vscode-panel-border, var(--vscode-editorGroup-border));
+  --accent: var(--vscode-textLink-foreground);
+  --ins: var(--vscode-diffEditor-insertedTextBackground);
+  --del: var(--vscode-diffEditor-removedTextBackground);
+  --error: var(--vscode-errorForeground);
+  --warn: var(--vscode-editorWarning-foreground);
+  --k-keyword: var(--vscode-debugTokenExpression-name, var(--k-keyword));
+}
