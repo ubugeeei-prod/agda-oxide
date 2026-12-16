@@ -1,6 +1,23 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare partial elements under a shared function binder" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source face endpoint =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical using (I; i0; i1; primINeg)
+open import Agda.Builtin.Cubical.Sub using (Sub)
+test : (A : Set) (a : I → A)
+     → ((i : I) → Sub A %s (λ _ → a i))
+     → ((i : I) → Sub A %s (λ _ → a %s))
+test A a f = f
+|}
+          face face endpoint
+      in
+      accepts ~bare:true ~options (source "i" "i1");
+      accepts ~bare:true ~options (source "(primINeg i)" "i0");
+      rejects ~bare:true ~options (source "i" "i0") "!=<";
+      rejects ~bare:true ~options (source "(primINeg i)" "i1") "!=<");
   it "should compare a path lambda at the type of each endpoint" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \

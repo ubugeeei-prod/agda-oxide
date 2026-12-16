@@ -452,6 +452,55 @@ struct
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
+  let at_telescope st ~(variable_type @ local) level ~defer_faces type_ left
+      right =
+    match
+      Eval.force st
+        (equate_spine ~defer_faces st ~variable_type level type_ left right)
+    with
+    | Term.VSort _ -> ()
+    | _ -> raise Term.Mismatch
+
+  (* After ordinary comparison fails, a Cubical family may take a partial
+     element in the result of a function. Walk the common binders once so
+     the final spine can compare that element on its face. *)
+  let rec equate_at_head st ~(variable_type @ local) level left right =
+    match (Eval.force st left, Eval.force st right) with
+    | Term.VPi (a, domain, body), Term.VPi (b, other, result)
+      when st.Term.faces.is_one >= 0
+           && a.Term.visibility = b.Term.visibility
+           && a.irrelevant = b.irrelevant
+           && a.erased = b.erased ->
+        Term.tick st;
+        Term.enter st;
+        Conversion.equate st level domain other;
+        let fresh = Term.VRigid (level, []) in
+        let variable_type slot =
+          if slot = level then domain else variable_type slot
+        in
+        equate_at_head st ~variable_type (level + 1)
+          (Eval.instantiate st body fresh)
+          (Eval.instantiate st result fresh);
+        st.depth <- st.depth - 1
+    | Term.VRigid (head, left), Term.VRigid (other, right)
+      when head = other && head >= 0 && head < level ->
+        at_telescope st ~variable_type level ~defer_faces:false
+          (variable_type head) left right
+    | Term.VDef (id, left), Term.VDef (other, right) when id = other -> (
+        let entry = Term.global st id in
+        match entry.definition with
+        | Term.Datatype _ ->
+            at_telescope st ~variable_type level ~defer_faces:false
+              entry.type_value left right
+        (* Under Cubical Agda, a postulated type former such as [Sub]
+           or [PathP] can take partial elements, which only the types
+           compare where their faces hold. *)
+        | Term.Axiom when st.faces.is_one >= 0 ->
+            at_telescope st ~variable_type level ~defer_faces:true
+              entry.type_value left right
+        | _ -> raise Term.Mismatch)
+    | _ -> raise Term.Mismatch
+
   (* The caller has checked that both values are types. Start with ordinary
    conversion, including solving the constructor's inferred parameters.
    A local family, a datatype, or under Cubical Agda a postulate can
@@ -461,32 +510,7 @@ struct
     | () -> ()
     | exception Term.Mismatch -> (
         let depth = st.Term.depth in
-        let at_telescope ~defer_faces type_ left right =
-          match
-            Eval.force st
-              (equate_spine ~defer_faces st ~variable_type level type_ left
-                 right)
-          with
-          | Term.VSort _ -> ()
-          | _ -> raise Term.Mismatch
-        in
-        try
-          match (Eval.force st left, Eval.force st right) with
-          | Term.VRigid (head, left), Term.VRigid (other, right)
-            when head = other && head >= 0 && head < level ->
-              at_telescope ~defer_faces:false (variable_type head) left right
-          | Term.VDef (id, left), Term.VDef (other, right) when id = other -> (
-              let entry = Term.global st id in
-              match entry.definition with
-              | Term.Datatype _ ->
-                  at_telescope ~defer_faces:false entry.type_value left right
-              (* Under Cubical Agda, a postulated type former such as [Sub]
-               or [PathP] can take partial elements, which only the types
-               compare where their faces hold. *)
-              | Term.Axiom when st.faces.is_one >= 0 ->
-                  at_telescope ~defer_faces:true entry.type_value left right
-              | _ -> raise Term.Mismatch)
-          | _ -> raise Term.Mismatch
+        try equate_at_head st ~variable_type level left right
         with Term.Mismatch ->
           st.depth <- depth;
           raise Term.Mismatch)
