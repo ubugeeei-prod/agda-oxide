@@ -1,0 +1,123 @@
+// The extension's entry point: start the server, then connect the goal
+// store, the infoview, the input method, the status bar and the commands.
+
+import * as vscode from "vscode";
+import { Session } from "./client";
+import { GoalActions } from "./goal_actions";
+import { GoalStore } from "./goals";
+import { Infoview } from "./infoview_panel";
+import { InputMethod } from "./input_method";
+import { Status } from "./status";
+
+/** What `activate` returns, for the integration tests. */
+export type Api = {
+  session: Session;
+  goals: GoalStore;
+  input: InputMethod;
+  infoview: Infoview;
+};
+
+let lastAgdaEditor: vscode.TextEditor | undefined;
+
+export async function activate(context: vscode.ExtensionContext): Promise<Api> {
+  const session = new Session();
+  const goals = new GoalStore(session);
+  const input = new InputMethod();
+  // The infoview and the actions refer to each other through `show`.
+  let infoview: Infoview | undefined;
+  const actions = new GoalActions(session, goals, (title, display, error) =>
+    infoview?.showResult(title, display, error),
+  );
+  infoview = new Infoview(context, session, goals, actions);
+  const status = new Status(session, goals);
+  const activeEditor = () => {
+    const editor = vscode.window.activeTextEditor;
+    return editor?.document.languageId === "agda" ? editor : lastAgdaEditor;
+  };
+  const shown = infoview;
+
+  context.subscriptions.push(
+    session,
+    goals,
+    input,
+    shown,
+    status,
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      if (editor?.document.languageId === "agda") lastAgdaEditor = editor;
+    }),
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      if (document.languageId === "agda") autoOpen(shown);
+    }),
+    vscode.workspace.registerTextDocumentContentProvider("agx-builtin", {
+      provideTextDocumentContent: async (uri) => (await session.virtualDocument(uri)) ?? "",
+    }),
+    session.onDidChangeState((state) => {
+      if (state === "running") void loadServerAbbreviations(session, input);
+    }),
+    vscode.commands.registerCommand("ag2o.restartServer", async () => {
+      await session.restart();
+      void vscode.window.setStatusBarMessage("Agda language server restarted", 3000);
+    }),
+    vscode.commands.registerCommand("ag2o.showOutput", () => session.output.show()),
+    vscode.commands.registerCommand("ag2o.infoview.toggle", () => shown.toggle()),
+    vscode.commands.registerCommand("ag2o.input.cancel", () => input.cancel()),
+    vscode.commands.registerCommand("ag2o.goal.next", () => goals.move(1)),
+    vscode.commands.registerCommand("ag2o.goal.previous", () => goals.move(-1)),
+    vscode.commands.registerCommand("ag2o.load", async () => {
+      const editor = activeEditor();
+      if (editor === undefined) return;
+      if (editor.document.isDirty && !editor.document.isUntitled) await editor.document.save();
+      if (session.state === "stopped") await session.start();
+      const current = await actions.currentGoals(editor.document);
+      shown.open();
+      const count = current.length === 1 ? "1 goal" : `${current.length} goals`;
+      void vscode.window.setStatusBarMessage(`Agda: loaded, ${count}`, 3000);
+    }),
+    ...actions.register(activeEditor),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("ag2o.server")) {
+        void vscode.window
+          .showInformationMessage("The Agda server settings changed.", "Restart server")
+          .then((choice) => (choice === undefined ? undefined : session.restart()));
+      }
+    }),
+  );
+
+  if (vscode.window.activeTextEditor?.document.languageId === "agda") {
+    lastAgdaEditor = vscode.window.activeTextEditor;
+    autoOpen(shown);
+  }
+  void session.start();
+  return { session, goals, input, infoview: shown };
+}
+
+function autoOpen(infoview: Infoview): void {
+  if (
+    !infoview.visible &&
+    vscode.workspace.getConfiguration("ag2o").get<boolean>("infoview.autoOpen") !== false
+  ) {
+    infoview.open();
+  }
+}
+
+async function loadServerAbbreviations(session: Session, input: InputMethod): Promise<void> {
+  try {
+    const table = await session.abbreviations();
+    if (
+      table !== undefined &&
+      typeof table.leader === "string" &&
+      typeof table.abbreviations === "object"
+    ) {
+      input.useServerTable(table.leader, table.abbreviations, table.candidates ?? {});
+      session.output.info(
+        `Using ${Object.keys(table.abbreviations).length} abbreviations from the server.`,
+      );
+    }
+  } catch (error) {
+    session.output.warn(`ag2o/abbreviations failed; using the bundled table: ${String(error)}`);
+  }
+}
+
+export function deactivate(): void {
+  lastAgdaEditor = undefined;
+}

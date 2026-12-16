@@ -1,0 +1,93 @@
+# 2291. Build the VS Code extension with the site's toolchain
+
+Owner goal, 2026-12-16: editor integration richer than Lean 4's VS Code
+extension, set up from the `ag2o` CLI. This record covers the VS Code client
+in `agda-oxide/editors/vscode/`. The protocol is
+[2285](2285_editor_interaction_protocol.md); the other editors are
+[2287](2287_terminal_editor_clients.md).
+
+## Decision
+
+- The extension is a package of the site's pnpm workspace:
+  `web/pnpm-workspace.yaml` lists `../agda-oxide/editors/vscode`. It shares
+  `web/pnpm-lock.yaml`, Node, pnpm and Vite+ with the site, so the website
+  workflow's `pnpm check`, `pnpm unit` and `pnpm build` cover it with no new
+  tool or lockfile. pnpm accepts a workspace package outside the workspace
+  root; the probe below shows the lockfile records it as an importer.
+- One runtime dependency, `vscode-languageclient` 12.0.0, pinned. Vite+
+  bundles it into `out/extension.cjs`, so the package ships no
+  `node_modules`. `@types/vscode` 1.91.0 matches `engines.vscode`
+  `^1.91.0`, the client's own minimum.
+- The `.vsix` is written by `scripts/package.ts` with a 100-line ZIP writer
+  on Node's `zlib`, not `@vscode/vsce`, which would add about 100
+  transitive packages. Entries are sorted and stamped 1980-01-01, so the
+  package is reproducible byte for byte. The build writes
+  `dist/extension/` (the unpacked extension) and `dist/agda-oxide.vsix` at
+  fixed paths for `ag2o editor setup`; the README documents both install
+  routes (`code --install-extension`, or copying to
+  `~/.vscode/extensions/ag2o.agda-oxide-<version>/`).
+- Package scripts are TypeScript run by Node's type stripping or by Vite+,
+  like the site's configuration. No shell or Python task logic.
+- The bundled `abbreviations.json` is the server's `ag2o/abbreviations`
+  reply. Its Dune `diff` rule compares it with the Neovim client's
+  generated expectation, as the Emacs client does. The live reply replaces
+  it when the server advertises `abbreviations`.
+- Features are detected from `capabilities.experimental.ag2o` with a known
+  `version`. Without it the extension is a plain LSP client with a lexical
+  goal scan, and the goal commands say they are unsupported.
+- Keybindings never shadow platform keys. Agda's `C-c` chords apply only in
+  Agda editors without a selection, so Ctrl+C keeps copying. On Linux and
+  Windows, Ctrl+C copies the line even without a selection, so
+  `ag2o.keybindings.agdaMode` defaults to `auto`, which binds the chords on
+  macOS only; `always` binds them everywhere. Tab converts an abbreviation
+  only while one is pending, outside suggestions and snippets. A test checks
+  every contributed binding against these rules. The input method only acts
+  on single code-point insertions, so IME composition, which replaces its
+  own text, never triggers a replacement.
+- The infoview's HTML renderer is interim. The shared infoview app of
+  `agda-oxide/editors/infoview/` replaces it; the panel keeps the host side:
+  the content security policy, theming through VS Code's variables, message
+  validation, cursor following and the editor commands. Every text is
+  escaped, the policy admits only the extension's stylesheet and the nonce
+  script, and definitions and clipboard texts stay host-side as indices.
+
+## Rationale
+
+VS Code requires a JavaScript extension host. The site already pins Node
+24, pnpm 12 and Vite+ in CI, so a second toolchain or lockfile would only
+duplicate the supply-chain review of
+[1487](1487_web_workspace.md). Bundling keeps the installed package to 12
+files and makes the setup command a copy.
+
+Lean 4's extension shows the goal at the cursor beside the editor; Agda's
+Emacs mode puts the same goal and context in a buffer and binds the
+interaction commands to `C-c` chords. The extension takes both: the panel
+follows the cursor, and the chords send the protocol's commands.
+
+## Evidence
+
+- Probe: a workspace whose `pnpm-workspace.yaml` lists `../ext` installs it
+  and records `../ext` under `importers` with pnpm 12.
+- `vp build` bundles the extension in 0.2 s: `out/extension.cjs` is 986 kB,
+  `out/infoview.js` 5.5 kB. Packaging twice gives the same SHA-1.
+- `code --extensions-dir … --install-extension dist/agda-oxide.vsix` with
+  VS Code 1.149 installs it as `ag2o.agda-oxide-0.1.0`.
+- 66 unit tests pass. The 7 integration tests drive the Dune-built
+  `ag2o lsp` at a1a6a568e with `AG2O_STRICT=1`, so every protocol feature
+  they use must be advertised: the unsolved-goal diagnostics and
+  `ag2o/goals` match the lexical scan's goals, `ag2o/infoview` renders the
+  goal at the cursor, `ag2o/abbreviations` matches the bundled table,
+  `ag2o.give` edits through `workspace/applyEdit` and the recheck reports
+  one goal, a stale version is rejected with -32602, and shutdown exits 0.
+- The server sends `ag2o/didCheck` only to a client that declares
+  `capabilities.experimental.ag2o`, so the client registers a static
+  feature declaring `{ version: 1 }`.
+
+## Open questions
+
+- An `@vscode/test-electron` run of the extension inside VS Code would
+  cover the editor side (decorations, input method, webview); it needs a
+  VS Code download and a display, so it belongs on the test box first.
+- The protocol's `shutdown` request: the server answers `params: null`
+  with `-32600` and a null id. VS Code omits the params, so the client is
+  unaffected; the integration harness does the same.

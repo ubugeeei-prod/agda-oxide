@@ -6,4 +6,6 @@ packages:
   - playground
   - editor
   - agda_demo
+  # The VS Code extension builds and tests with the site's toolchain.
+  - ../agda-oxide/editors/vscode
 allowBuilds: {}

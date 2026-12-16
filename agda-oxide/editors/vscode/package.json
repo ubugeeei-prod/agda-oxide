@@ -1,0 +1,414 @@
+{
+  "name": "agda-oxide",
+  "displayName": "Agda Oxide (ag2o)",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agda through the ag2o language server: infoview, goals, Unicode input and Agda-mode commands",
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "agda",
+    "dependent types",
+    "proof assistant"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ubugeeei-prod/agda-oxide"
+  },
+  "publisher": "ag2o",
+  "type": "module",
+  "main": "./out/extension.cjs",
+  "scripts": {
+    "build": "vp build && node scripts/package.ts",
+    "check": "vp check",
+    "unit": "vp test run",
+    "integration": "vp test run src/server_integration_test.ts"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/vscode": "1.91.0",
+    "vite-plus": "1.10.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "agda",
+        "aliases": [
+          "Agda",
+          "agda"
+        ],
+        "extensions": [
+          ".agda"
+        ],
+        "configuration": "./language_configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "agda",
+        "scopeName": "source.agda",
+        "path": "./syntaxes/agda_grammar.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "agda",
+        "path": "./snippets/agda.json"
+      }
+    ],
+    "configuration": {
+      "title": "Agda Oxide",
+      "properties": {
+        "ag2o.server.path": {
+          "type": "string",
+          "default": "ag2o",
+          "markdownDescription": "The `ag2o` executable. A bare name is looked up on `PATH`.",
+          "scope": "machine-overridable"
+        },
+        "ag2o.server.includeDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Directories passed to `ag2o lsp` as `--include DIR`, in order. Relative paths resolve against the first workspace folder.",
+          "scope": "resource"
+        },
+        "ag2o.server.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Further arguments appended after `ag2o lsp`.",
+          "scope": "machine-overridable"
+        },
+        "ag2o.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Trace the JSON-RPC traffic with the server in the Agda Oxide trace channel."
+        },
+        "ag2o.input.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Translate `\\abbreviation` into Unicode while typing, as Agda's input method does."
+        },
+        "ag2o.input.leader": {
+          "type": "string",
+          "default": "\\",
+          "description": "The character that starts an abbreviation. The server's leader takes precedence."
+        },
+        "ag2o.input.languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "agda",
+            "markdown"
+          ],
+          "description": "Language identifiers in which the input method is active."
+        },
+        "ag2o.keybindings.agdaMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Bind the C-c chords on macOS, where Ctrl+C is free.",
+            "Bind them everywhere; on Linux and Windows Ctrl+C then copies only with a selection.",
+            "Never bind them."
+          ],
+          "default": "auto",
+          "markdownDescription": "Agda-mode chords such as `C-c C-l` in Agda editors. They never apply with a selection, so copying keeps working."
+        },
+        "ag2o.infoview.autoOpen": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open the infoview when an Agda file is opened."
+        },
+        "ag2o.infoview.debounceMs": {
+          "type": "number",
+          "default": 80,
+          "minimum": 0,
+          "maximum": 2000,
+          "description": "Delay after a cursor move before the infoview asks the server."
+        },
+        "ag2o.goals.decorations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight goals and show their numbers in the editor."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "ag2o.load",
+        "title": "Load (check) file",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.restartServer",
+        "title": "Restart language server",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.showOutput",
+        "title": "Show server output",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.infoview.toggle",
+        "title": "Toggle infoview",
+        "category": "Agda",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "ag2o.goal.typeAndContext",
+        "title": "Goal type and context",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.give",
+        "title": "Give",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.refine",
+        "title": "Refine",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.elaborateAndGive",
+        "title": "Elaborate and give",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.caseSplit",
+        "title": "Case split",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.auto",
+        "title": "Auto (solve goal)",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.inferType",
+        "title": "Infer type",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.normalize",
+        "title": "Compute normal form",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.next",
+        "title": "Next goal",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.goal.previous",
+        "title": "Previous goal",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.input.pick",
+        "title": "Insert Unicode symbol",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.input.commit",
+        "title": "Convert the pending abbreviation",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.input.cancel",
+        "title": "Forget the pending abbreviation",
+        "category": "Agda"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "ag2o.infoview.toggle",
+          "when": "editorLangId == agda",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ag2o.goal.typeAndContext",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.give",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.refine",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.elaborateAndGive",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.caseSplit",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.auto",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.inferType",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.normalize",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.next",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.goal.previous",
+          "when": "editorLangId == agda"
+        },
+        {
+          "command": "ag2o.input.commit",
+          "when": "ag2o.input.active"
+        },
+        {
+          "command": "ag2o.input.cancel",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "ag2o.load",
+        "key": "ctrl+c ctrl+l",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.typeAndContext",
+        "key": "ctrl+c ctrl+,",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.give",
+        "key": "ctrl+c ctrl+space",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.refine",
+        "key": "ctrl+c ctrl+r",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.elaborateAndGive",
+        "key": "ctrl+c ctrl+m",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.caseSplit",
+        "key": "ctrl+c ctrl+c",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.auto",
+        "key": "ctrl+c ctrl+a",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.inferType",
+        "key": "ctrl+c ctrl+d",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.normalize",
+        "key": "ctrl+c ctrl+n",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.next",
+        "key": "ctrl+c ctrl+f",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.goal.previous",
+        "key": "ctrl+c ctrl+b",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.restartServer",
+        "key": "ctrl+c ctrl+x",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.infoview.toggle",
+        "key": "ctrl+c ctrl+i",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.input.pick",
+        "key": "ctrl+c ctrl+u",
+        "when": "editorTextFocus && editorLangId == agda && config.ag2o.keybindings.agdaMode != never && (isMac || config.ag2o.keybindings.agdaMode == always) && !editorHasSelection"
+      },
+      {
+        "command": "ag2o.input.commit",
+        "key": "tab",
+        "when": "editorTextFocus && ag2o.input.active && !suggestWidgetVisible && !inSnippetMode"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ag2o",
+          "title": "Agda",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "ag2o": [
+        {
+          "id": "ag2o.goals",
+          "name": "Goals",
+          "icon": "media/icon.svg",
+          "contextualTitle": "Agda goals"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "ag2o.goals",
+        "contents": "No open Agda document has goals. Write ? or {! !} where a term is missing.\n[Open the infoview](command:ag2o.infoview.toggle)"
+      }
+    ]
+  },
+  "activationEvents": [
+    "onLanguage:agda",
+    "workspaceContains:**/*.agda"
+  ],
+  "engines": {
+    "vscode": "^1.91.0"
+  }
+}

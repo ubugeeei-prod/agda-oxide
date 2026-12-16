@@ -1,0 +1,63 @@
+{
+  "Module": {
+    "prefix": "module",
+    "body": ["module ${1:${TM_FILENAME_BASE}} where", "", "$0"],
+    "description": "A top-level module named after the file"
+  },
+  "Data type": {
+    "prefix": "data",
+    "body": ["data ${1:Name} : ${2:Set} where", "  ${3:con} : $1", "$0"],
+    "description": "A data declaration"
+  },
+  "Record": {
+    "prefix": "record",
+    "body": [
+      "record ${1:Name} : ${2:Set} where",
+      "  constructor ${3:mk}",
+      "  field",
+      "    ${4:field} : ${5:Type}",
+      "$0"
+    ],
+    "description": "A record declaration with a constructor"
+  },
+  "Function": {
+    "prefix": "fun",
+    "body": ["${1:f} : ${2:A} → ${3:B}", "$1 ${4:x} = {! $0 !}"],
+    "description": "A function signature with one clause and a goal"
+  },
+  "Lemma": {
+    "prefix": "lemma",
+    "body": ["${1:lemma} : ∀ ${2:x} → ${3:P $2}", "$1 $2 = {! $0 !}"],
+    "description": "A proposition and its proof goal"
+  },
+  "With": {
+    "prefix": "with",
+    "body": ["... | ${1:pattern} = {! $0 !}"],
+    "description": "A with-clause continuation"
+  },
+  "Goal": {
+    "prefix": "goal",
+    "body": ["{! $0 !}"],
+    "description": "An interaction point"
+  },
+  "Equational reasoning": {
+    "prefix": "begin",
+    "body": ["begin", "  ${1:a}", "≡⟨ ${2:refl} ⟩", "  ${3:b}", "∎"],
+    "description": "A chain of equational reasoning"
+  },
+  "Import": {
+    "prefix": "import",
+    "body": ["open import ${1:Module} using (${2:names})"],
+    "description": "Open an imported module with an explicit list"
+  },
+  "Options pragma": {
+    "prefix": "options",
+    "body": ["{-# OPTIONS ${1:--safe} #-}"],
+    "description": "An OPTIONS pragma"
+  },
+  "Builtin pragma": {
+    "prefix": "builtin",
+    "body": ["{-# BUILTIN ${1:NATURAL} ${2:ℕ} #-}"],
+    "description": "A BUILTIN pragma"
+  }
+}

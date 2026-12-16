@@ -1,0 +1,10 @@
+{
+  "extends": "../../../web/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vscode", "vite-plus/client"],
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["*.ts", "src/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

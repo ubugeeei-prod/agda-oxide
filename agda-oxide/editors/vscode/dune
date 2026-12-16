@@ -1,0 +1,13 @@
+; pnpm installs packages here and the build writes dist/; Dune must not
+; read them.
+
+(dirs :standard \ node_modules dist)
+
+; The bundled table is the server's ag2o/abbreviations reply; see
+; ../neovim/dune. After the input table changes, `dune promote` there and
+; copy the result here.
+
+(rule
+ (alias runtest)
+ (action
+  (diff abbreviations.json ../neovim/abbreviations.json.expected)))
