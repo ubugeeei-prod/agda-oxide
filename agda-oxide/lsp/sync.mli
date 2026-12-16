@@ -33,12 +33,26 @@ val did_open : t -> files option @ local -> open_request -> Json.t list
     path. *)
 
 val did_change :
-  t -> files option @ local -> (string * Json.t) list -> Json.t list
+  ?defer:bool ->
+  t ->
+  files option @ local ->
+  (string * Json.t) list ->
+  Json.t list
 (** Apply at most 4096 full-text or ranged changes, within 64 MiB of edit work,
     to a newer version. A file whose text changed is checked again with its
-    dependents; an unchanged one republishes its last report. A rejected update
-    closes the document and raises [Rejected_update] with diagnostics to clear
-    the closed document and refresh its dependents. *)
+    dependents; an unchanged one republishes its last report. With [defer] the
+    check waits for [check_deferred] or the next change of the document made
+    without [defer], and nothing is published now: a burst of changes is checked
+    once, at its last version. A change without [defer] first publishes the
+    other deferred documents. A rejected update closes the document and raises
+    [Rejected_update] with diagnostics to clear the closed document and refresh
+    its dependents. *)
+
+val check_deferred : t -> files option @ local -> Json.t list
+(** Check the documents with deferred changes, in the order they first changed,
+    as [did_change] without [defer] would have, and publish their diagnostics at
+    their current versions. Every other operation expects no deferred check:
+    check them first. *)
 
 exception
   Rejected_update of { uri : string; error : exn; diagnostics : Json.t list }

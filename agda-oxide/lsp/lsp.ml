@@ -16,6 +16,9 @@ type t = {
   highlighted : (string, Source.t * Navigation.highlight list) Hashtbl.t;
   (* The ag2o/ extension's state. *)
   interaction : Interaction_session.t;
+  (* Set by [run] while it handles a change directly followed by another
+     queued change, whose check can wait for it. *)
+  mutable defer_change : bool;
 }
 
 type files = Sync.files = {
@@ -40,6 +43,7 @@ let create ?workspace () =
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
     interaction = Interaction_session.create ();
+    defer_change = false;
   }
 
 let supports_proof_actions capabilities =
@@ -310,7 +314,9 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
   | Ignore -> []
   | Open ->
       Sync.did_open session.sync files (Sync.parse_open (Wire.params request))
-  | Change -> Sync.did_change session.sync files (Wire.params request)
+  | Change ->
+      Sync.did_change ~defer:session.defer_change session.sync files
+        (Wire.params request)
   | Close ->
       let document = open_document session (Wire.params request) in
       Hashtbl.remove session.highlighted (Workspace.uri document);
@@ -470,7 +476,7 @@ let step session messages =
       (match session.phase with Exited code -> Some code | _ -> None);
   }
 
-let handle ?(files @ local) session value =
+let handle_now ?(files @ local) session value =
   match session.phase with
   | Exited _ -> step session []
   | Created | Running | Shutdown ->
@@ -480,17 +486,33 @@ let handle ?(files @ local) session value =
           | Some messages -> messages
           | None ->
               if watch_response session value then []
-              else dispatch session files (Json_rpc.request value)
+              else
+                (* Every message but a deferred change sees checked
+                   documents. *)
+                let checked =
+                  if session.defer_change then []
+                  else
+                    Interaction_session.after_publish session.interaction
+                      session.workspace
+                      (Sync.check_deferred session.sync files)
+                in
+                checked @ dispatch session files (Json_rpc.request value)
         with Json_rpc.Invalid_request | Json.Duplicate_member _ ->
           [ Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request" ]
       in
       step session messages
 
-let receive ?(files @ local) session body =
+let handle ?(files @ local) ?(defer = false) session value =
+  session.defer_change <- defer && Schedule.is_change value;
+  let result = handle_now ?files session value in
+  session.defer_change <- false;
+  result
+
+let receive ?(files @ local) ?defer session body =
   match session.phase with
   | Exited _ -> step session []
   | Created | Running | Shutdown -> (
-      try handle ?files session (Json.parse body) with
+      try handle ?files ?defer session (Json.parse body) with
       | Json.Error _ ->
           step session
             [ Json_rpc.error ~id:Json.null ~code:(-32700) "invalid JSON" ]
@@ -512,7 +534,8 @@ let encode message =
     in
     Json.render fallback
 
-let run ?(files @ local) session ~(next @ local) ~(send @ local) =
+let run ?(files @ local) ?(ready @ local) session ~(next @ local)
+    ~(send @ local) =
   let rec send_messages = function
     | [] -> ()
     | [ message ] -> send (encode message)
@@ -520,11 +543,38 @@ let run ?(files @ local) session ~(next @ local) ~(send @ local) =
         send (encode message);
         send_messages rest
   in
-  let rec loop () =
+  let queue = Schedule.create () in
+  let closed = ref false in
+  let read () =
     match next () with
+    | None -> closed := true
+    | Some body -> Schedule.push queue body
+  in
+  (* Read what is already waiting, without blocking. *)
+  let rec read_ahead () =
+    match ready with
+    | Some ready when (not !closed) && Schedule.has_room queue && ready () ->
+        read ();
+        read_ahead ()
+    | Some _ | None -> ()
+  in
+  let rec loop () =
+    if Schedule.is_empty queue && not !closed then read ();
+    read_ahead ();
+    match Schedule.pop queue with
     | None -> 1
-    | Some body -> (
-        let result = receive ?files session body in
+    | Some (Schedule.Cancelled id) ->
+        send
+          (encode
+             (Json_rpc.error ~id ~code:Schedule.cancelled_code
+                "request cancelled"));
+        loop ()
+    | Some (Schedule.Message { body; value; defer }) -> (
+        let result =
+          match value with
+          | Some value -> handle ?files ~defer session value
+          | None -> receive ?files session body
+        in
         send_messages result.messages;
         match result.exit_code with Some code -> code | None -> loop ())
   in

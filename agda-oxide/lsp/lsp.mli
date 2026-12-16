@@ -18,6 +18,7 @@ val create : ?workspace:Workspace.t -> unit -> t
 
 val run :
   ?files:files @ local ->
+  ?ready:(unit -> bool) @ local ->
   t ->
   next:(unit -> string option) @ local ->
   send:(string -> unit) @ local ->
@@ -26,7 +27,14 @@ val run :
     I/O. EOF without an exit notification returns status 1. An already exited
     session returns its recorded status without calling either callback. The
     optional file reader is scoped to this run. Paths are absolute and [None]
-    means only that the candidate is absent. *)
+    means only that the candidate is absent.
+
+    [ready] tells whether [next] has input waiting. With it, the session reads
+    waiting messages ahead (see {!Schedule}): a document change directly
+    followed by another queued change is applied without a check, so a burst of
+    typing is checked and published once, at its last version, and a request
+    cancelled while it waited is answered with [RequestCancelled] (-32800).
+    Every other message is handled after the deferred checks, in order. *)
 
 (** {1 Single messages} *)
 
@@ -34,14 +42,19 @@ type step = { messages : Json.t list; exit_code : int option }
 (** The messages to send, in order, and the exit status once the session has
     exited. *)
 
-val receive : ?files:files @ local -> t -> string -> step
+val receive : ?files:files @ local -> ?defer:bool -> t -> string -> step
 (** Handle one JSON body. Malformed or oversized JSON is answered with a
     protocol error. *)
 
-val handle : ?files:files @ local -> t -> Json.t -> step
+val handle : ?files:files @ local -> ?defer:bool -> t -> Json.t -> step
 (** Handle one message with the host's file reader scoped to this call. Supply
     the same file view on initialization and subsequent calls to enable watched
-    imports. An exited session returns its recorded status. *)
+    imports. An exited session returns its recorded status.
+
+    A host that knows another [textDocument/didChange] is already waiting passes
+    [defer] with a change: it is applied without a check, and the next message
+    handled without [defer] first checks and publishes the deferred documents.
+    [defer] has no effect on any other message. *)
 
 val encode : Json.t -> string
 (** Encode one outgoing message, substituting a protocol error when the original

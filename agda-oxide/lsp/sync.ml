@@ -33,14 +33,24 @@ type goal_entry = {
   previous : Goals.t option; (* The goals this entry replaced. *)
 }
 
+(* A document whose changes are applied and whose check waits for
+   [check_deferred], with whether any of those changes altered its text. *)
+type deferred = { uri : string; mutable changed : bool }
+
 type t = {
   workspace : Workspace.t;
   mutable open_files : entry Files.t;
   goal_entries : (string, goal_entry) Hashtbl.t;
+  mutable deferred : deferred list;  (** Newest first, one per document. *)
 }
 
 let create workspace =
-  { workspace; open_files = Files.empty; goal_entries = Hashtbl.create 8 }
+  {
+    workspace;
+    open_files = Files.empty;
+    goal_entries = Hashtbl.create 8;
+    deferred = [];
+  }
 
 let workspace sync = sync.workspace
 
@@ -417,11 +427,54 @@ let changed_diagnostics sync (files @ local) document ~changed =
       | None -> [ standalone_diagnostics document ])
   | _ -> [ standalone_diagnostics document ]
 
-let did_change sync (files @ local) value =
+let defer_check sync uri changed =
+  match
+    List.find_opt
+      (fun (entry : deferred) -> String.equal entry.uri uri)
+      sync.deferred
+  with
+  | Some entry -> entry.changed <- entry.changed || changed
+  | None -> sync.deferred <- { uri; changed } :: sync.deferred
+
+let check_deferred sync (files @ local) =
+  let rec check messages = function
+    | [] -> List.concat (List.rev messages)
+    | ({ uri; changed } : deferred) :: rest ->
+        let messages =
+          match Workspace.find sync.workspace ~uri with
+          | Some document ->
+              changed_diagnostics sync files document ~changed :: messages
+          | None -> messages
+        in
+        check messages rest
+  in
+  let deferred = List.rev sync.deferred in
+  sync.deferred <- [];
+  check [] deferred [@nontail]
+
+let did_change ?(defer = false) sync (files @ local) value =
   let identifier, document = Wire.document sync.workspace value in
   let uri = Workspace.uri document in
   match change_snapshot sync.workspace identifier document value with
-  | changed -> changed_diagnostics sync files document ~changed [@nontail]
+  | changed when defer ->
+      defer_check sync uri changed;
+      []
+  | changed ->
+      (* Its own earlier deferred changes count; other documents waiting
+         for a check publish first, in the order they changed. *)
+      let changed =
+        List.exists
+          (fun (entry : deferred) ->
+            String.equal entry.uri uri && entry.changed)
+          sync.deferred
+        || changed
+      in
+      sync.deferred <-
+        List.filter
+          (fun (entry : deferred) -> not (String.equal entry.uri uri))
+          sync.deferred;
+      let earlier = check_deferred sync files in
+      earlier @ (changed_diagnostics sync files document ~changed [@nontail])
   | exception error ->
       if Option.is_some (Workspace.find sync.workspace ~uri) then raise error;
       let diagnostics = closed_diagnostics sync files uri in

@@ -45,6 +45,13 @@ let offer channel item =
        Condition.signal channel.filled;
        true))
 
+(* Whether the oldest waiting item satisfies [test], without taking it. *)
+let next_is channel test =
+  Mutex.protect channel.lock (fun () ->
+      match Queue.peek_opt channel.items with
+      | Some item -> test item
+      | None -> false)
+
 let receive channel =
   Mutex.protect channel.lock (fun () ->
       while Queue.is_empty channel.items do
@@ -324,7 +331,14 @@ let run ~infoview ~files session =
     | Editor_failed (error, backtrace) ->
         Printexc.raise_with_backtrace error backtrace
     | Input input -> (
-        match perform (Bridge.step ~files bridge input) with
+        (* A change directly followed by another waiting change is checked
+           with the later one: typing is checked once per burst. *)
+        let defer =
+          next_is events (function
+            | Input (Bridge.Editor body) -> Schedule.is_change_body body
+            | Input _ | Editor_closed | Editor_failed _ -> false)
+        in
+        match perform (Bridge.step ~files ~defer bridge input) with
         | Some status -> status
         | None -> loop ())
   in

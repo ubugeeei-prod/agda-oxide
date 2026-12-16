@@ -20,6 +20,7 @@ commands, and the Unicode input table.
 | `navigate` | Hover, go to definition, import targets, document highlights, and read-only builtin documents |
 | `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
+| `schedule` | Messages read ahead: coalesced document changes and cancelled requests |
 | `interaction` | The `ag2o/` goals, infoview, and check notifications |
 | `lsp` | The session's phases, dispatch, and the serving loop |
 
@@ -172,16 +173,30 @@ The [`Goals`](../semantics/goals/goals.mli) library prints them, and
 
 Only implemented capabilities are advertised. The server checks the same Agda
 subset as `ag2o check`; the [roadmap](../roadmap.md) tracks what is supported.
-Completion, asynchronous scheduling, and preemptive cancellation are not
-implemented. The serial loop completes one bounded request before the next; it
-does not advertise or claim asynchronous cancellation.
+Completion and preemptive cancellation are not implemented. The session
+handles one bounded message before the next. A host that knows another
+document change is already waiting passes `defer` to `Lsp.handle`: the change
+is applied without a check, so a burst of typing is checked and published
+once, at its last version, as a serial session would have published last.
+Every other message first publishes the deferred checks, so requests see
+checked documents in arrival order. The native CLI's reader thread queues the
+editor's messages and defers a change when the next queued message is
+another change. `Lsp.run ?ready` does the same for a host that can tell
+whether input is waiting, reading up to 1,024 messages and 64 MiB ahead, and
+also answers a request cancelled with `$/cancelRequest` while it waited with
+`RequestCancelled` (-32800) without doing its work; a cancellation that
+arrives after the request was handled changes nothing.
 
 Each module has a safe model beside it. `lsp` proves that an exited session
 processes nothing, that exit code 0 is reached only from the shutdown phase,
 and that the code is 0 or 1. `sync` proves that versions never go back, that a
 stale or repeated message changes nothing and that a range uses the current
 snapshot within a batch. It also bounds the work of a successful replay.
-`sync_utf16` proves that applying UTF-16 range edits at the corresponding
+`schedule` proves that checking a burst of changes once publishes, last, what
+the serial session publishes last, with at most one check, and that
+cancellation neither drops nor reorders a queued message and marks the
+request it names. `schedule_test.ml` compares randomized edit sessions read
+ahead with serial ones. `sync_utf16` proves that applying UTF-16 range edits at the corresponding
 UTF-8 byte offsets produces the bytes a full replacement would send.
 `sync_utf16_test.ml` checks native edits against an independent reference.
 `sync_recheck_test.ml` compares rechecks with fresh sessions after randomized

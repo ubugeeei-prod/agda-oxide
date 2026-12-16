@@ -203,6 +203,14 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name schedule)
+ (public_name agx-lsp.schedule)
+ (modules schedule)
+ (libraries agx-json)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name lsp)
  (public_name agx-lsp)
  (modules lsp)
@@ -221,7 +229,8 @@
   agx-lsp.navigate
   agx-lsp.edits
   agx-lsp.interaction_session
-  agx-lsp.synthesize)
+  agx-lsp.synthesize
+  agx-lsp.schedule)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -314,6 +323,11 @@
   agx-test))
 
 (test
+ (name schedule_test)
+ (modules schedule_test)
+ (libraries agx-lsp agx-lsp.schedule agx-json agx-test))
+
+(test
  (name highlight_test)
  (modules highlight_test)
  (libraries agx-lsp agx-lsp.navigate agx-json agx-json-rpc agx-test))
@@ -344,6 +358,7 @@
   hints.agda
   signatures.agda
   outline.agda
+  schedule.agda
   sync.agda
   sync_utf16.agda
   synthesize.agda

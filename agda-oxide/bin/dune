@@ -62,6 +62,7 @@
   agx-text-source
   unix
   agx-lsp
+  agx-lsp.schedule
   agx-wasm.emit
   agx-aot.lower
   agx-semantics.check

@@ -221,7 +221,7 @@ let command_name params =
   | Some (Json.String name) -> Some name
   | _ -> None
 
-let from_editor ?(files @ local) t body =
+let from_editor ?(files @ local) ?defer t body =
   match Json.parse body with
   | exception (Json.Error _ | Json.Resource_exhausted) ->
       route t (Lsp.receive ?files t.session body)
@@ -257,7 +257,7 @@ let from_editor ?(files @ local) t body =
             t.listen_requested <- true;
             out @ [ Listen ])
           else out
-      | _ -> route t (Lsp.handle ?files t.session message) @ moved)
+      | _ -> route t (Lsp.handle ?files ?defer t.session message) @ moved)
 
 (* The requests a page may make: the extension's queries, navigation, and
    the session's commands. Pages never edit documents or end the session. *)
@@ -338,10 +338,10 @@ let from_page ?(files @ local) t page body =
             (Json_rpc.error ~id ~code:(-32601) "not available to the infoview")
       | _ -> [])
 
-let step ?(files @ local) t input =
+let step ?(files @ local) ?defer t input =
   try
     match input with
-    | Editor body -> from_editor ?files t body
+    | Editor body -> from_editor ?files ?defer t body
     | Page (page, body) -> from_page ?files t page body
     | Opened page ->
         t.pages <- page :: List.filter (( <> ) page) t.pages;
