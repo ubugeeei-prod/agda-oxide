@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Pi.agda	0	1.89	0.72	76103680	7848880130
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Pi/Properties.agda	54	0.95	0.79	76677120	7849274420
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Pi.agda	0	0.74	0.66	76103680	7816586335
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Pi/Properties.agda	54	0.79	0.7	77053952	7843959184
+native	.x/fixtures/git/cubical_mini/src/Foundations/Pi.agda	0	0.74	0.66	76087296	7815016053
+native	.x/fixtures/git/cubical_mini/src/Foundations/Pi/Properties.agda	54	0.79	0.7	76709888	7849966400
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Pi.agda	0	0.9	0.81	75923456	7846947274
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Pi/Properties.agda	54	0.91	0.84	77004800	7851666373

@@ -1,6 +1,55 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the domain of a pointwise path before instance search"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source ?(operand = "zero") evidence argument =
+        {|open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data Mode : Set where use skip : Mode
+Run : Mode → Set
+Run use = Nat → zero ≡ zero
+Run skip = Nat
+record Action (m : Mode) : Set where
+  no-eta-equality
+  field run : Nat → Run m
+open Action ⦃ ... ⦄ using (run)
+|}
+        ^ evidence
+        ^ {|map : {A : Set} → (A → zero ≡ zero) → A → zero ≡ zero
+map h = h
+outer : {A B : Set} → (A → B) → A → B
+outer h = h
+test : zero ≡ zero
+test = outer (λ f → map λ x → run f |}
+        ^ argument ^ ") zero " ^ operand ^ "\n"
+      in
+      let action =
+        {|instance
+  action : Action use
+  action .Action.run n x _ = zero
+|}
+      in
+      accepts ~bare:true ~options (source action "x");
+      rejects ~bare:true ~options (source action "_") "unsolved metavariable";
+      rejects ~bare:true ~options (source "" "x") "No instance of type";
+      rejects ~bare:true ~options
+        (source
+           (action ^ "  other : Action use\n  other .Action.run n x _ = zero\n")
+           "x")
+        "candidates action, other";
+      let box =
+        {|record Box : Set where
+  constructor box
+  field
+    ⦃ method ⦄ : Action use
+    get : Nat
+|}
+      in
+      rejects ~bare:true ~options
+        (source ~operand:"(box zero)" (action ^ box) "(Box.get x)")
+        "candidates x .method, action");
   it "should retain the hidden binder of a named proof over an empty domain"
     (fun () ->
       let source operand =

@@ -487,13 +487,21 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
           };
         ],
         ({ form = Parse.Raw_app _; _ } as body) )
-    when (match Eval.force e.core expected with
-         | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+    when match Eval.force e.core expected with
+         | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, codomain)
+           -> (
              match Eval.force e.core domain with
-             | Term.VFlex _ -> true
+             | Term.VFlex _ ->
+                 uses_numeral e body
+                 ||
+                 (* In a pointwise path proof, this binder may supply
+                    instance fields. A later operand can determine its
+                    domain before the body needs to search for them. *)
+                 let x = Term.VRigid (ctx.Context.level, []) in
+                 Option.is_some
+                   (Session.path_type e (Eval.instantiate e.core codomain x))
              | _ -> false)
-         | _ -> false)
-         && uses_numeral e body ->
+         | _ -> false ->
       true
   | Parse.Lambda
       ( [
