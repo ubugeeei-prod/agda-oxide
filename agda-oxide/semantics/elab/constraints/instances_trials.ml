@@ -12,7 +12,19 @@ let non_rigid_argument (e : Session.state) goal =
     | Term.VFlex (meta, spine) ->
         (not (Term.meta_frozen e.core meta)) || elims spine
     | Term.VDef (head, spine) ->
-        arguments (Term.global e.core head).Term.type_value spine
+        (* Eliminations are stored newest first. A dependent domain can
+           only be instantiated with the preceding arguments in order. *)
+        let ordered =
+          match spine with
+          | [] | [ _ ] -> spine
+          | _ ->
+              List.fold_left
+                (fun acc elim ->
+                  Term.tick e.core;
+                  elim :: acc)
+                [] spine
+        in
+        arguments (Term.global e.core head).Term.type_value ordered
     | Term.VRigid (_, spine) -> elims spine
     | Term.VCon _ -> false
     | _ -> false
@@ -376,7 +388,12 @@ let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
         in
         let term, result, instances = instantiate e ctx ~fresh candidate in
         let before = e.core.postponed and solved = e.core.solved in
-        Unify.equate e.core ctx.Context.level result goal;
+        (* Match the same checked types as [Session.unify] on commit.
+           A pointwise definition of a relation may need the class
+           telescope to compare it with a partial application by eta. *)
+        Unify.equate_types e.core
+          ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+          ctx.Context.level result goal;
         if e.core.postponed != before then
           reject_escaping_index e ctx.level first before;
         if bound && e.core.solved <> solved then (
