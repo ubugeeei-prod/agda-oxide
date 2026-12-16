@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/IntegerMatrix/Base.agda	107	75.60	71.52	1795768320	599650140078
+cached	Cubical/Algebra/IntegerMatrix/Base.agda	107	75.63	71.70	1841020928	600266503188
+native	Cubical/Algebra/IntegerMatrix/Base.agda	107	75.40	71.48	1840840704	600251319270
+projection	Cubical/Algebra/IntegerMatrix/Base.agda	107	76.64	72.55	1909014528	613139846195
+reference	Cubical/Data/Int/GCD.agda	16	65.39	59.30	1894301696	475009722683
+cached	Cubical/Data/Int/GCD.agda	16	59.49	56.19	1981939712	475441301369
+native	Cubical/Data/Int/GCD.agda	16	59.66	56.36	1982824448	475432320732
+projection	Cubical/Data/Int/GCD.agda	16	60.23	56.93	1945255936	483300883866
+reference	Cubical/Data/Nat/Coprime.agda	89	245.16	234.02	3953655808	2306186751113
+cached	Cubical/Data/Nat/Coprime.agda	89	248.27	238.77	3919446016	2305849692831
+native	Cubical/Data/Nat/Coprime.agda	89	248.22	238.61	3917987840	2305886105957
+projection	Cubical/Data/Nat/Coprime.agda	89	249.82	240.26	3544350720	2330799794418
