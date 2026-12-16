@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Closed notation after a same-level prefix](history/2026_12_16_closed_prefix_choice/README.md) compares 313 integer definitions (+0.018% retired instructions and +816 KiB peak RSS).
+
 [Equality bijections](history/2026_12_16_equality_bijection/README.md) adds five modules and 1,394 definitions per mode.
 
 [Explicit unrestricted binder quantities](history/2026_12_16_unrestricted_binder_quantities/README.md) compares 344 H-level definitions at 0.015% more instructions and 64 KiB lower peak RSS.
