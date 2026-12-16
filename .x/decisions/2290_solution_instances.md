@@ -1,4 +1,4 @@
-# 2289. Share the weak head of a solution at its own context
+# 2290. Share the weak head of a solution at its own context
 
 A per-declaration step profile of the first 206 lines of Cubical
 GroupPath (Cubical f92da774) put more than a third of their steps in

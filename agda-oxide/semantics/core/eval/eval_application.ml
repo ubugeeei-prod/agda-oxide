@@ -373,7 +373,7 @@ and solve_spine (engine : Operands.engine) st original meta solution spine =
 (* A solution is a closed body. Agda instantiates it once, whereas
    evaluating that body again repeats every call it retains. Share the
    weak head at the metavariable's own context until a retraction.
-   Retain only heads that cost at least 256 steps. Decision 2289. *)
+   Retain only heads that cost at least 256 steps. Decision 2290. *)
 and force_solution (engine : Operands.engine) st original meta cell solution
     spine =
   let arity = identity_arity spine in

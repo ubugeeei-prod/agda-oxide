@@ -1,6 +1,6 @@
 # Share the weak head of a solution at its own context
 
-[Decision 2289](../../../decisions/2289_solution_instances.md) compares
+[Decision 2290](../../../decisions/2290_solution_instances.md) compares
 base (`cd9f28ec7`) with cand (the same tree plus the solution instances).
 Both are release builds on the Blacksmith Testbox (32 vCPU Linux, quiet
 host) with Cubical f92da774, one job and a fresh process per row. The
