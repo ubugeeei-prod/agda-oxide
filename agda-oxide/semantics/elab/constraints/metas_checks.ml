@@ -267,6 +267,41 @@ let rec has_open_meta (e : Session.state) first limit =
      has_open_meta e (first + 1) limit
    else true)
 
+(* The coverage index needs only exposed metavariables. A constructor,
+   a lambda or a function still waiting for an argument cannot expose
+   one. Follow only straight-line binders. The obligation pass in settlement
+   still forces and checks each solution in its current context. *)
+let rigid_solution (core : Term.t) id spine =
+  let rec arguments fuel count = function
+    | _ when fuel = 0 -> false
+    | [] -> solved fuel count id
+    | Term.EApp _ :: rest -> arguments (fuel - 1) (count + 1) rest
+    | Term.EProj _ :: _ -> false
+  and solved fuel count meta =
+    match core.metas.(meta).Term.solution with
+    | Some (Term.VLam (_, body)) ->
+        count = 0 || head (fuel - 1) (count - 1) body.body
+    | _ -> false
+  and head fuel count = function
+    | _ when fuel = 0 -> false
+    | Term.App (fn, _) -> head (fuel - 1) (count + 1) fn
+    | Term.Lam (_, body) -> count = 0 || head (fuel - 1) (count - 1) body
+    | Term.Con _ -> true
+    | Term.Meta meta -> solved fuel count meta
+    | Term.Def fn when fn >= 0 -> (
+        match (Term.global core fn).definition with
+        | Term.Function { tree = Some tree; constant = None; builtin = None } ->
+            clause (fuel - 1) count tree
+        | _ -> false)
+    | _ -> false
+  and clause fuel count = function
+    | _ when fuel = 0 -> false
+    | Term.Bind tree -> count = 0 || clause (fuel - 1) (count - 1) tree
+    | Term.Body body -> head (fuel - 1) count body
+    | _ -> false
+  in
+  arguments 64 0 spine
+
 let unsolved_argument e token =
   Session.fail e token
     "unsolved metavariable: this implicit argument cannot be inferred"

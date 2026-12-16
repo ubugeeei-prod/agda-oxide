@@ -24,3 +24,12 @@ resource limit. Unsolved arguments and an ill-typed tree still fail.
 [Measurements](../bench/history/2026_12_16_rigid_solutions/README.md)
 include a small instruction increase on Sigma. What makes opening
 record families under the two group equivalence eliminators so costly?
+
+## Keep the head inspection with the other metavariable checks
+
+The [codomain level change](2252_open_level_atoms.md) brought
+metas_solutions.ml to 678 lines after integration. Move the
+predicate and its Agda model into metas_checks.ml and
+metas_checks.agda. Metas still exports the predicate. The two
+implementation files now have 387 and 643 lines. Keep the end-to-end
+cases at the settlement boundary.
