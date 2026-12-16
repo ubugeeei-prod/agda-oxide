@@ -1,0 +1,7 @@
+.x/fixtures/git/graded_type_theory/Graded/Derived/Sum.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Non-terminating.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Nr.agda
+.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Properties.agda
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Decidable.agda
