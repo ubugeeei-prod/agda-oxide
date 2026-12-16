@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Signature levels](history/2026_12_16_signature_levels/README.md) checks generalized action indices and inferred level dependencies.
+
 [Cubical Mini transport](history/2026_12_16_mini_transport/README.md) records the original module in all four modes.
 
 [Reversed path actions](history/2026_12_16_reversed_path_actions/README.md) checks a dependent transport law with postponed equations.
