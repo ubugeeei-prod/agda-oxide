@@ -96,3 +96,24 @@ part-own true (true ∷ cs) = refl ∷ part-own true cs
 part-own true (false ∷ cs) = part-own true cs
 part-own false (true ∷ cs) = part-own false cs
 part-own false (false ∷ cs) = refl ∷ part-own false cs
+
+-- The prefix hole contains the whole constructor application. Both
+-- projections refer to the same predecessor, including under the record.
+module AppliedArgument where
+  record Box (n : ℕ) : Set where
+    constructor box
+    field next : ℕ
+          step : next ≡ suc n
+  open Box using (next; step)
+
+  pack_ : ℕ → Σ ℕ Box
+  pack zero = zero , box (suc zero) refl
+  fst (pack suc n) = n
+  next (snd (pack suc n)) = suc n
+  step (snd (pack suc n)) = refl
+
+  first : ∀ n → fst (pack suc n) ≡ n
+  first n = refl
+
+  second : ∀ n → next (snd (pack suc n)) ≡ suc n
+  second n = refl

@@ -107,6 +107,9 @@ let mixed_branches e ctx clauses =
   let rec same left right =
     match (left, right) with
     | Mixfix.Leaf a, Mixfix.Leaf b -> same_atom e a b
+    | Mixfix.Apply (f, xs), Mixfix.Apply (g, ys) ->
+        Term.tick e.Session.core;
+        same f g && List.equal same xs ys
     | Mixfix.Operator (f, a, xs), Mixfix.Operator (g, b, ys) ->
         Term.tick e.Session.core;
         String.equal f g
@@ -123,6 +126,9 @@ let mixed_branches e ctx clauses =
            String.equal (Session.text e i) spelling || mentions (i + 1))
         in
         mentions expr.first
+    | Mixfix.Apply (head, args) ->
+        Term.tick e.core;
+        mentions spelling head || List.exists (mentions spelling) args
     | Mixfix.Operator (_, atom, args) ->
         Term.tick e.core;
         mentions spelling (Mixfix.Leaf atom)

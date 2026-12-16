@@ -1,0 +1,7 @@
+file	count	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+Paren	300	1	borrow	0	1.59	0.43	0.62	25952256	7108137016
+Paren	300	2	mixed	0	1.97	0.44	0.72	25903104	7072742086
+Paren	300	3	mixed	0	1.43	0.41	0.61	25903104	7064363525
+Paren	300	4	borrow	0	1.32	0.40	0.58	25952256	7051634998
+Packed	300	2	mixed	0	1.38	0.40	0.60	25821184	7051822665
+Packed	300	3	mixed	0	1.40	0.42	0.60	25804800	7055748984

@@ -207,6 +207,36 @@ first (tab (pack x %s)) = x
       rejects ~bare:true ~options
         (source "second (tab (pack x refl)) = suc _\n")
         "unsolved metavariable");
+  it "should group mixed projections on an applied constructor in a prefix hole"
+    (fun () ->
+      let source pattern body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box : Set where
+  constructor box
+  field read : Nat
+open Box using (read)
+make_ : Nat → Σ Nat (λ _ → Box)
+make zero = zero , box zero
+fst (make suc n) = n
+read (snd (make %s)) = %s
+result : (n : Nat) → make suc n ≡ (n , box (suc n))
+result n = refl
+|}
+          pattern body
+      in
+      accepts ~bare:true (source "suc n" "suc n");
+      rejects ~bare:true (source "suc n" "n") "!=<";
+      rejects ~bare:true
+        (source "suc (suc n)" "suc n")
+        "no clause defines the field snd";
+      rejects ~bare:true
+        (source "suc read" "suc read")
+        "a mixed projection clause in this form");
   it "should group mixed copatterns on matching operator patterns" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(extra = "") second =
