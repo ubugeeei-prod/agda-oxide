@@ -1,0 +1,2 @@
+Cubical/Algebra/IntegerMatrix/Smith.agda
+Cubical/Experiments/IntegerMatrix.agda

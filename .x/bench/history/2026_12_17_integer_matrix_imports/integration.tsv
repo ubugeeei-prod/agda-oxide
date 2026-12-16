@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/IntegerMatrix/Smith.agda	0	81.49	79.17	2110504960	712364532320
+cached	Cubical/Algebra/IntegerMatrix/Smith.agda	0	85.21	80.46	2120957952	713282298888
+native	Cubical/Algebra/IntegerMatrix/Smith.agda	0	85.28	80.41	2260942848	714136856088
+projection	Cubical/Algebra/IntegerMatrix/Smith.agda	0	86.88	82.07	2200240128	728951984143
+reference	Cubical/Experiments/IntegerMatrix.agda	78	82.61	80.42	2116157440	725332194120
+cached	Cubical/Experiments/IntegerMatrix.agda	78	86.56	81.86	2068152320	725256068453
+native	Cubical/Experiments/IntegerMatrix.agda	78	86.50	81.79	2070413312	725234089944
+projection	Cubical/Experiments/IntegerMatrix.agda	78	86.68	79.40	2206138368	741161341238

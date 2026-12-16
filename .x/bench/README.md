@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Smith imports and integer matrix experiments](history/2026_12_17_integer_matrix_imports/README.md) brings Cubical to 941 of 1,257.
+
 [Checking the Sigma representation of rationals](history/2026_12_17_sigma_rationals/README.md) brings Cubical to 939 of 1,257.
 
 [Checking mixed projections with unused arguments](history/2026_12_17_mixed_projection_arguments/README.md) brings Cubical to 938 of 1,257.
