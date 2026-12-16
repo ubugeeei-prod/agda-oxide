@@ -105,7 +105,12 @@ follows the cursor, and the chords send the protocol's commands.
   activation, the server's goals, navigation, the input method on typed
   keys, give and the recheck, and the infoview's goal at the cursor. With
   the shared infoview hosted, the last case checks that the view's
-  `ag2o/infoview` request went through the relay.
+  `ag2o/infoview` request went through the relay. Later cases cover the
+  goal tree's scan of an unopened file and the walkthrough and new-file
+  commands; all 9 pass.
+- Checking in the build made VS Code bundled, which an `ag2o editor status`
+  test still expected to be absent; the test now expects "not found".
+  The website workflow's rebuild check passed on CI.
 - The build on the test box (Linux, Node 22) gives the same bytes for every
   file of `dist/extension/` as on macOS (Node 26).
 - `ag2o editor setup vscode --dry-run` on the test box lists the extension's
