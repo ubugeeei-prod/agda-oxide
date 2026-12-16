@@ -172,3 +172,8 @@
  (libraries agx-exec agx-test)
  (action
   (run %{test} ./%{exe:bench.exe} ./%{exe:../../agda-oxide/bin/ag2o.exe})))
+
+(test
+ (name lsp_session_test)
+ (modules lsp_session_test)
+ (libraries agx-dev.lsp_session agx-test))
