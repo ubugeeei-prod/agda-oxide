@@ -1,0 +1,7 @@
+Cubical/Algebra/DirectSum/DirectSumHIT/PseudoNormalForm.agda
+Cubical/Algebra/DirectSum/DirectSumHIT/UniversalProperty.agda
+Cubical/Algebra/DirectSum/Equiv-DSHIT-DSFun.agda
+Cubical/Algebra/OrderedCommRing/Morphisms.agda
+Cubical/Algebra/SymmetricGroup.agda
+Cubical/Homotopy/EilenbergSteenrod.agda
+Cubical/Homotopy/Serre/FiberOrCofiberSequences/ShortExact.agda
