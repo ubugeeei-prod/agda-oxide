@@ -21,6 +21,19 @@ data W (A : Set) (B : A → Set) : Set where
         "Bad is not strictly positive";
       rejects "data Bad (A : Set) : Set where\n  bad : (Bad A → A) → Bad A\n"
         "Bad is not strictly positive");
+  it "should accept a negative occurrence under --no-positivity-check"
+    (fun () ->
+      (* Pinned Agda 2.8.0 accepts this module without a warning. *)
+      let source = "data Bad : Set where\n  bad : (Bad → ℕ) → Bad\n" in
+      accepts ~options:"{-# OPTIONS --no-positivity-check #-}\n" source;
+      rejects ~options:"{-# OPTIONS --safe --no-positivity-check #-}\n" source
+        "--safe mode does not allow OPTIONS pragma --no-positivity-check";
+      (* Agda's [checkInduction] is skipped as well. *)
+      let record = "record R : Set where\n  field f : R\n" in
+      accepts ~options:"{-# OPTIONS --no-positivity-check #-}\n" record;
+      rejects record
+        "Recursive record R needs to be declared as either inductive or \
+         coinductive");
   it "should ensure that an occurrence under an unknown function is rejected"
     (fun () ->
       (* Nothing is known about how a variable uses its argument. *)

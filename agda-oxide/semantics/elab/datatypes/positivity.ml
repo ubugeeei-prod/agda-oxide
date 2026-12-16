@@ -487,7 +487,13 @@ let check_group e start group =
     let _, _, loop = List.find (fun (other, _, _) -> other = id) results in
     loop
   in
-  match List.find_opt (fun id -> not_strictly_positive (loop id)) datatypes with
+  (* Agda's [checkStrictlyPositive] reports neither error under
+     --no-positivity-check, but still infers eta for recursive records. *)
+  let failing id =
+    Options.positivity_check e.Session.options
+    && not_strictly_positive (loop id)
+  in
+  match List.find_opt failing datatypes with
   | Some id ->
       let wrong, walk = reason g (node g (id, -1)) in
       let steps = List.map (describe_edge e) walk in
@@ -517,7 +523,10 @@ let check_group e start group =
         | [], _ -> ()
         | member :: members, (id, _, loop) :: rest
           when member.Session.member = id ->
-            if (not member.inductive) && loop <> Session.Unused then
+            if
+              (not member.inductive) && loop <> Session.Unused
+              && Options.positivity_check e.Session.options
+            then
               Session.fail e member.member_token
                 ("Recursive record " ^ name e id
                ^ " needs to be declared as either inductive or coinductive");

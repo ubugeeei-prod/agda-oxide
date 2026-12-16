@@ -212,3 +212,24 @@ infective-library-reaches-importers {j} {defaults} {top} {bottom} holds path =
   where
   forced : ∀ a b → b ≡ true → Compatible infective a b → a ≡ true
   forced true true refl on = refl
+
+------------------------------------------------------------------------
+-- Disabled termination and positivity checks
+
+-- Agda's --no-termination-check and --no-positivity-check skip a check
+-- instead of weakening it, and agx does the same. A failed check rejects
+-- the module only while the check is enabled. Both settings are unsafe, so
+-- a --safe module never reaches the skip.
+
+after-check : (enabled fails : Bool) → Outcome
+after-check true true = refused
+after-check true false = accepted
+after-check false _ = accepted
+
+skipped : ∀ fails → after-check false fails ≡ accepted
+skipped _ = refl
+
+rejection-needs-the-check :
+  ∀ enabled → after-check enabled true ≡ refused → enabled ≡ true
+rejection-needs-the-check true _ = refl
+rejection-needs-the-check false ()

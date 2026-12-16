@@ -131,6 +131,8 @@ let erased_matches options = value options Erased_matches
 let projection_like options = value options Projection_like
 let infer_absurd_clauses options = value options Infer_absurd_clauses
 let rewriting options = value options Rewriting
+let termination_check options = value options Termination_check
+let positivity_check options = value options Positivity_check
 
 let backtracking_instance_search options =
   value options Backtracking_instance_search
@@ -503,7 +505,10 @@ let unsafe options =
    --guardedness, and --exact-split adds only benign warnings, which agx does
    not report. agx never drops the parameters of a defined function, so the
    only effect of --projection-like that it models is on overloaded
-   projections made by applying a module. --allow-unsolved-metas affects
+   projections made by applying a module. Like Agda's [termMutual] and
+   [checkStrictlyPositive], --no-termination-check skips the termination
+   check and --no-positivity-check its NotStrictlyPositive error; both
+   remain unsafe. --allow-unsolved-metas affects
    the warning mode and remains unsafe. Unsolved goals and constraints
    always fail elaboration independently of warning settings. *)
 let honoured = function
@@ -516,7 +521,7 @@ let honoured = function
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
   | Erase_record_parameters | Projection_like | Rewriting | Two_level
   | Irrelevant_projections | Infer_absurd_clauses | Cumulativity
-  | Omega_in_omega ->
+  | Omega_in_omega | Termination_check | Positivity_check ->
       true
   | Require_unique_meta_solutions ->
       (* In Agda 2.8.0, Conversion.compareAs consults this setting only for

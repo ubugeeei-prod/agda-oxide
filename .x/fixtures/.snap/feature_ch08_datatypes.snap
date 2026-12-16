@@ -15,4 +15,4 @@ ex14_reject_index_as_parameter	reject	rejected	ch08_datatypes/ex14_reject_index_
 ex15_strictly_positive_nesting	accept	accepted
 ex16_reject_negative_occurrence	reject	rejected	ch08_datatypes/ex16_reject_negative_occurrence.agda:12:9: typing: Bad is not strictly positive, because it occurs to the left of an arrow in the type of the constructor bad in the definition of Bad
 ex17_reject_positive_but_not_strict	reject	rejected	ch08_datatypes/ex17_reject_positive_but_not_strict.agda:12:11: typing: Twice is not strictly positive, because it occurs to the left of an arrow in the type of the constructor twice in the definition 
-ex18_no_positivity_check_paradox	accept	unsupported	ch08_datatypes/ex18_no_positivity_check_paradox.agda:1:1: typing: unsupported: option --no-positivity-check
+ex18_no_positivity_check_paradox	accept	accepted

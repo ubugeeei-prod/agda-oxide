@@ -215,4 +215,24 @@ both x = get (step x)
          loop n = keep zero (loop n)\n"
         "termination checking failed for loop";
       rejects ~options "loop : ℕ → ℕ\nloop n = loop zero\n"
-        "termination checking failed for loop")
+        "termination checking failed for loop");
+  it "should skip the termination check under --no-termination-check" (fun () ->
+      (* Pinned Agda 2.8.0 accepts this module without a warning. Its
+         [termMutual] does nothing, so [stuck zero] still unfolds. *)
+      let source =
+        "stuck : ℕ → ℕ\n\
+         stuck zero = zero\n\
+         stuck (suc n) = stuck (suc n)\n\
+         law : stuck zero ≡ zero\n\
+         law = refl\n"
+      in
+      accepts ~options:"{-# OPTIONS --no-termination-check #-}\n" source;
+      rejects source "termination checking failed for stuck";
+      rejects ~options:"{-# OPTIONS --safe --no-termination-check #-}\n" source
+        "--safe mode does not allow OPTIONS pragma --no-termination-check";
+      (* A later option turns the check back on. *)
+      rejects
+        ~options:
+          "{-# OPTIONS --no-termination-check #-}\n\
+           {-# OPTIONS --termination-check #-}\n"
+        source "termination checking failed for stuck")

@@ -60,9 +60,12 @@ let end_group (e : Session.state) =
         group
     in
     e.session.shown <- disclosed @ e.session.shown;
-    Fun.protect
-      ~finally:(fun () -> Session.conceal e)
-      (fun () -> Termination.check ~captures e group);
+    (* Agda's [termMutual] does nothing under --no-termination-check. *)
+    if Options.termination_check e.options then
+      Fun.protect
+        ~finally:(fun () -> Session.conceal e)
+        (fun () -> Termination.check ~captures e group)
+    else Session.conceal e;
     (* Agda's [checkProjectionLikeness_] examines only a completed
        singleton group. The kernel can then inspect its checked clauses. *)
     match group with

@@ -103,6 +103,15 @@ val projection_like : t -> bool
 val rewriting : t -> bool
 (** Whether rewrite rules may be declared and are used, [--rewriting]. *)
 
+val termination_check : t -> bool
+(** Whether recursive definitions are termination checked. Agda's
+    [--no-termination-check] skips the check, and definitions then unfold as if
+    they had passed it. *)
+
+val positivity_check : t -> bool
+(** Whether a datatype that is not strictly positive is an error. Agda's
+    [--no-positivity-check] still computes occurrences and record recursion. *)
+
 val qualified_instances : t -> bool
 (** Whether instances in scope only under a qualified name are candidates. *)
 

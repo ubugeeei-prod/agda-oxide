@@ -35,14 +35,14 @@ let register ~options ~unsupported it =
           ("two-level", false);
           ("cumulativity", false);
           ("omega-in-omega", false);
+          ("positivity-check", true);
+          ("termination-check", true);
         ]
       and refused =
         [
           ("forced-argument-recursion", true);
           ("unicode", true);
           ("allow-incomplete-matches", false);
-          ("positivity-check", true);
-          ("termination-check", true);
           ("type-in-type", false);
           ("cohesion", false);
           ("polarity", false);

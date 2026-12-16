@@ -14,7 +14,7 @@ ex13_cycle_through_fields	reject	rejected	ch27_positivity_checking/ex13_cycle_th
 ex14_cycle_through_function	reject	rejected	ch27_positivity_checking/ex14_cycle_through_function.agda:15:1: typing: Bad is not strictly positive, because it occurs to the left of an arrow in the definition of Arg, which occurs in the type of th
 ex15_induction_recursion	accept	accepted
 ex16_index_occurrence	accept	accepted
-ex17_skip_single_type	accept	unsupported	ch27_positivity_checking/ex17_skip_single_type.agda:1:1: typing: unsupported: option --no-termination-check
+ex17_skip_single_type	accept	unsupported	ch27_positivity_checking/ex17_skip_single_type.agda:11:1: typing: unsupported: pragma NO_POSITIVITY_CHECK
 ex18_skip_single_rec	accept	unsupported	ch27_positivity_checking/ex18_skip_single_rec.agda:7:1: typing: unsupported: pragma NO_POSITIVITY_CHECK
 ex19_skip_inside_block	accept	unsupported	ch27_positivity_checking/ex19_skip_inside_block.agda:12:3: typing: unsupported: pragma NO_POSITIVITY_CHECK
 ex20_skip_before_block	accept	unsupported	ch27_positivity_checking/ex20_skip_before_block.agda:7:1: typing: unsupported: pragma NO_POSITIVITY_CHECK

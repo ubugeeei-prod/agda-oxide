@@ -171,7 +171,8 @@ let define_function (r : Values.run) name_value clauses continuation =
   (* A tactic can immediately use the function in [unify], before its
      enclosing group is complete. Reject direct loops before evaluation.
      The ordinary group check still covers mutual calls. *)
-  if generation.tactic then Termination.check e [ (id, r.token) ]
+  if generation.tactic && Options.termination_check e.options then
+    Termination.check e [ (id, r.token) ]
 
 let message_part (r : Values.run) ctx part =
   match Values.view r part with
