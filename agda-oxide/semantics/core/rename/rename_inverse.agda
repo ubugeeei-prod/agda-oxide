@@ -31,3 +31,22 @@ module Independent (p q : Σ Set (λ A → A))
 
   result : (a : Σ Set (λ A → A)) → F (fst q)
   result = example
+
+open import Agda.Builtin.Nat using (Nat; zero)
+
+-- The hidden function must be inferred at a fresh record field.
+-- Applying the inferred solution also checks the ordering of its arguments.
+module Projected where
+  record R : Set where
+    field op : Nat → Nat
+
+  pick : {f : Nat → (Nat → Nat) → Nat} (g : Nat → (Nat → Nat) → Nat)
+       → ((r : R) (x : Nat) → f x (λ i → r .R.op i) ≡ g x (λ i → r .R.op i))
+       → Nat
+  pick {f} _ _ = f zero (λ i → i)
+
+  result : (g : Nat → (Nat → Nat) → Nat) → Nat
+  result g = pick g (λ r x → refl)
+
+  computes : (g : Nat → (Nat → Nat) → Nat) → result g ≡ g zero (λ i → i)
+  computes g = refl

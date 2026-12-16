@@ -116,6 +116,32 @@ let[@zero_alloc strict] rec full_context size = function
       full_context (size - 1) rest
   | _ -> false
 
+(* A function field may appear as [fun x -> r.f x]. Its receiver comes
+   from the closure, outside [x]. Contract only the literal application
+   to the bound variable and feed the resulting projection through the
+   usual distinctness and receiver checks. *)
+let pattern_argument st argument =
+  match Eval.force st argument with
+  | Term.VLam
+      ( {
+          visibility = Term.Explicit;
+          erased = false;
+          irrelevant = false;
+          tactic = None;
+          transport_levels = Term.Unknown_levels | Term.Closed_levels _;
+          _;
+        },
+        { env; body = Term.App (Term.Proj (Term.Var n, field, id), Term.Var 0) }
+      ) as value
+    when n > 0 && field >= 0 && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      Term.charge st n;
+      match Eval.read_cell st env (n - 1) with
+      | Term.VRigid (receiver, []) ->
+          Term.VRigid (receiver, [ Term.EProj (field, id) ])
+      | _ -> value)
+  | value -> value
+
 (* The positions of the arguments of a metavariable, when they make a
    pattern: how many there are, and the key of each with its position. *)
 let rec invert_spine st target spine = exclave_
@@ -126,7 +152,7 @@ let rec invert_spine st target spine = exclave_
       match invert_spine st target rest with
       | None -> None
       | Some (domain, map) -> (
-          match Eval.force st argument with
+          match pattern_argument st argument with
           | Term.VRigid (variable, [])
             when (not (mapped variable map)) && not (projected variable map) ->
               Some (domain + 1, (variable, domain) :: map)
