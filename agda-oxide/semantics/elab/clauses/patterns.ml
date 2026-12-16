@@ -137,6 +137,56 @@ let lhs_tree e ctx (expr : Parse.expr) =
           arguments
     | _ -> false
   in
+  (* A mixfix head needs its own delimiters even in the pattern
+     grammar. A part of another ordinary definition, such as [is] in
+     [Reveal_·_is_], can bind a variable if its opening is absent.
+     Keep constructors, fields and pending notation on this retry. *)
+  let pending_mixfix error =
+    match expr.form with
+    | Parse.Raw_app atoms
+      when not (List.exists Operators.qualified_operator atoms) -> (
+        let tails = Session.Spellings.of_list [] in
+        let written =
+          List.fold_left
+            (fun names (atom : Parse.expr) ->
+              Term.tick e.Session.core;
+              match atom.form with
+              | Parse.Ident ->
+                  Session.Spellings.add (Session.text e atom.first) names
+              | _ -> names)
+            tails atoms
+        in
+        let changed = ref false in
+        let classify atom =
+          Term.tick e.Session.core;
+          let ordinary (notation : Mixfix.notation) =
+            Term.tick e.core;
+            (not (Session.Spellings.mem notation.parts.(0) written))
+            &&
+            match Scope.find e.scope notation.name with
+            | Some { entity = Session.Global { id; _ }; _ } ->
+                (not
+                   (Session.is_pending e id
+                   || Scope.is_conflicting notation.fixity))
+                && operator_fields e ctx notation.name atom = []
+            | _ -> false
+          in
+          match Operators.classify ~tails ~sections:false e ctx atom with
+          | Mixfix.Part (_, _, candidates) when List.for_all ordinary candidates
+            ->
+              changed := true;
+              Mixfix.Atom atom
+          | token -> token
+        in
+        let tokens = Array.of_list (List.map classify atoms) in
+        if not !changed then raise error;
+        match Mixfix.resolve tokens with
+        | Ok (Mixfix.Operator (name, _, _) as tree) when awaited e name -> tree
+        | _ -> raise error
+        | exception Mixfix.Resource_exhausted ->
+            raise (Term.Resource_exhausted Term.Steps))
+    | _ -> raise error
+  in
   let tree =
     (* A clause head can name the function it defines by an operator. When
        no reading succeeds, a let can still bind a constructor pattern, where
@@ -155,7 +205,7 @@ let lhs_tree e ctx (expr : Parse.expr) =
       | Mixfix.Operator (name, origin, _) as tree
         when (not (Operators.qualified_operator origin)) && constructor name ->
           tree
-      | _ | (exception Session.Error _) -> raise error)
+      | _ | (exception Session.Error _) -> pending_mixfix error)
   in
   match (defined e tree, expr.form) with
   | Some name, Parse.Raw_app atoms when not (awaited e name) -> (

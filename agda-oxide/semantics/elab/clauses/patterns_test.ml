@@ -69,6 +69,49 @@ proof = refl
       rejects
         (prefix ^ "select : ℕ → ℕ → ℕ → ℕ\nselect ⊆ ⊆ z = z\n")
         "repeated pattern variable");
+  it "should bind an unmatched notation part inside a pending mixfix head"
+    (fun () ->
+      let relation = "postulate Reveal_·_is_ : ℕ → ℕ → ℕ → Set\n" in
+      let head = "⟪[_]⟫_≈:_ : ℕ → ℕ → ℕ → ℕ\n" in
+      let clause = "⟪[ is ]⟫ eq ≈: t = is\n" in
+      accepts
+        (relation ^ head ^ clause
+       ^ "proof : (⟪[ 1 ]⟫ 2 ≈: 3) ≡ 1\nproof = refl\n");
+      rejects
+        {|postulate
+  N : Set
+  _eq_ : N → N → N
+  _∈ᵇ_ : N → N → N
+  ⟦_⟧ : N → N
+  rwBy : (N → N) → N → N → N
+
+⟪[_]⟫_≈:_ : N → N → N → N
+⟪[ is ]⟫ eq ≈: t = rwBy (_∈ᵇ ⟦_⟧ is) eq t
+|}
+        "could not parse this operator application";
+      rejects (relation ^ head ^ "⟪[ is ]⟫ eq ≈: t = true\n") "Bool !=< Nat";
+      rejects
+        (relation ^ head ^ "⟪[ is ]⟫ is ≈: t = is\n")
+        "repeated pattern variable";
+      rejects
+        (relation ^ head ^ "⟪[ Reveal x · y is z ]⟫ eq ≈: t = z\n")
+        "is not a constructor";
+      rejects
+        ({|record R : Set where
+  field Reveal_·_is_ : ℕ → ℕ → ℕ → ℕ
+open R using (Reveal_·_is_)
+|}
+       ^ head ^ clause)
+        "could not parse this operator application";
+      accepts
+        (relation
+       ^ {|
+data Box : Set where
+  wrap_·_is_ : ℕ → ℕ → ℕ → Box
+⟪[_]⟫_≈:_ : Box → ℕ → ℕ → ℕ
+⟪[ wrap x · y is z ]⟫ eq ≈: t = z
+|}
+        ));
   it "should recover a constructor operator after an invalid pattern head"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
