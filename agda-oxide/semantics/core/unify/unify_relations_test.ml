@@ -168,6 +168,66 @@ let register it =
       let m = Term.fresh_meta st in
       different (direct ()) (lifted ~argument:(Term.VFlex (m, [])) ());
       assert_eq ~expected:false (Term.meta_solved st m));
+  it "should read the same relation captures before binding the point"
+    (fun () ->
+      let st = Term.create () in
+      let direct, lifted, _, _ = relations st in
+      Eval.with_record_lines st @@ fun () ->
+      let fresh = variable 0 in
+      let tail = cells (List.init 32 (fun i -> variable (i + 1))) in
+      let env = { Term.operand_raw = fresh } :: tail in
+      let check body slot (live : Term.closure) expected =
+        let receiver =
+          #(slot, Eval.peek_operand (Term.lookup env (slot - 1)))
+        in
+        let ordinary = { Term.body; env } in
+        let open_ = #(body, tail, This fresh) in
+        let closed = #(live.body, live.env, Null) in
+        assert_eq ~expected (Unify.same_projected_relation st ordinary live);
+        assert_eq ~expected
+          (Unify.same_projected_relation_in st open_ closed ~receiver);
+        assert_eq ~expected
+          (Unify.same_projected_relation_in st closed open_ ~receiver)
+      in
+      for v = 1 to 33 do
+        let head =
+          match (direct ~slot:v ()).body with
+          | Term.App (fn, _) -> fn
+          | _ -> assert false
+        in
+        for x = 1 to 33 do
+          let body = Term.App (head, Term.Var x) in
+          let other receiver argument =
+            lifted ~receiver:(variable receiver) ~argument:(variable argument)
+              ()
+          in
+          let slot = max 2 (min v 32) in
+          let allowed = v <= 32 && x <= 32 in
+          check body slot (other (v - 1) (x - 1)) allowed;
+          check body 2 (other (v - 1) (x - 1)) allowed;
+          check body slot (other v (x - 1)) false;
+          check body slot (other (v - 1) x) false
+        done;
+        check (Term.App (head, Term.Var 0)) 2 (lifted ()) false
+      done);
+  it "should recheck a deferred projection alias and reject non-rigid points"
+    (fun () ->
+      let st = Term.create () in
+      let direct, lifted, _, getter = relations st in
+      Eval.with_record_lines st @@ fun () ->
+      let d = direct () and l = lifted () in
+      let matches point =
+        Unify.same_projected_relation_in st
+          #(l.body, cells [ variable 0 ], This point)
+          #(d.body, d.env, Null)
+          ~receiver:#(2, This (variable 0))
+      in
+      assert_eq ~expected:true (matches (variable 1));
+      assert_eq ~expected:false (matches (variable 0));
+      assert_eq ~expected:false
+        (matches (Term.VRigid (1, [ Term.EProj (0, 0) ])));
+      (Term.global st getter).sealed <- true;
+      assert_eq ~expected:false (matches (variable 1)));
   it "should decline stale or hidden relation plans and long captures"
     (fun () ->
       let st = Term.create () in

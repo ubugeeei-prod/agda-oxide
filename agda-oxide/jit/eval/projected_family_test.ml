@@ -7,6 +7,7 @@ module S = R.Sample
 module Sampled = Family.Sampled
 module Indexed = Family.Indexed
 
+let relation = Unify.same_projected_relation_under
 let binder = Term.explicit "i"
 let rigid i = Term.VRigid (i, [])
 let cell operand_raw = { Term.operand_raw }
@@ -36,7 +37,7 @@ let setup ?(eval_mode = Term.Native) () =
 (* Insert optional unused bindings before and between the receiver and
    parameter. The relation also reads a capture below both binders. *)
 let closure ?(offset = 0) ?(gap = 0) ?(field = 0) ?(receiver = 2)
-    ?(parameter = 1) ?(capture = 3) id =
+    ?(parameter = 1) ?(capture = 3) ?(point = false) id =
   let env =
     List.init offset (fun _ -> cell (rigid 0))
     @ [ cell (rigid receiver) ]
@@ -45,7 +46,8 @@ let closure ?(offset = 0) ?(gap = 0) ?(field = 0) ?(receiver = 2)
   in
   let var i = Term.Var (offset + i) in
   let head = Term.Proj (Term.Proj (var 2, 0, 11), 1, 12) in
-  let relation = Term.App (Term.App (head, Term.Var 0), var (4 + gap)) in
+  let argument = if point then Term.Var 1 else var (4 + gap) in
+  let relation = Term.App (Term.App (head, Term.Var 0), argument) in
   let body =
     List.fold_left
       (fun f x -> Term.App (f, x))
@@ -60,8 +62,7 @@ let closure ?(offset = 0) ?(gap = 0) ?(field = 0) ?(receiver = 2)
   { Term.env; body }
 
 let read t st left right (compare @ local) =
-  Family.read t st ~fresh ~left ~right ~relation:Unify.same_projected_relation
-    ~compare
+  Family.read t st ~fresh ~left ~right ~relation ~compare
 
 let train st (mode @ local) input =
   let t = Family.create () in
@@ -86,8 +87,7 @@ let () =
       in
       let trial = Trial.create price in
       let run left right =
-        Trial.read trial st ~fresh ~left ~right
-          ~relation:Unify.same_projected_relation
+        Trial.read trial st ~fresh ~left ~right ~relation
           ~compare:(Unify.unify st mode 5) [@nontail]
       in
       let before = st.fuel in
@@ -117,8 +117,7 @@ let () =
       in
       let trial = Trial.create price in
       let run t =
-        Trial.read t st ~fresh ~left:input ~right:input
-          ~relation:Unify.same_projected_relation
+        Trial.read t st ~fresh ~left:input ~right:input ~relation
           ~compare:(Unify.unify st mode 5) [@nontail]
       in
       for _ = 1 to 8 do
@@ -147,8 +146,7 @@ let () =
       in
       let trial = Trial.create price in
       let run left (compare @ local) =
-        Trial.read trial st ~fresh ~left ~right:input
-          ~relation:Unify.same_projected_relation ~compare
+        Trial.read trial st ~fresh ~left ~right:input ~relation ~compare
       in
       for _ = 1 to 8 do
         assert_eq ~expected:Family.Ordinary (run input (Unify.unify st mode 5))
@@ -175,8 +173,7 @@ let () =
       let run t =
         let k = Sampled.enter t in
         let outcome =
-          Sampled.read t k st ~fresh ~left:input ~right:input
-            ~relation:Unify.same_projected_relation
+          Sampled.read t k st ~fresh ~left:input ~right:input ~relation
             ~compare:(Unify.unify st mode 5)
         in
         #(k, outcome)
@@ -219,8 +216,7 @@ let () =
           if i <= Family.required then Family.Ordinary else Family.Fused
         in
         assert_eq ~expected
-          (Sampled.read sampled k st ~fresh ~left:input ~right:input
-             ~relation:Unify.same_projected_relation
+          (Sampled.read sampled k st ~fresh ~left:input ~right:input ~relation
              ~compare:(Unify.unify st mode 5))
       done;
       assert_eq ~expected:(before - 40) st.fuel;
@@ -244,7 +240,7 @@ let () =
       let sampled = Sampled.create stream ~trial:None in
       let run right (compare @ local) =
         Sampled.read sampled (Sampled.enter sampled) st ~fresh ~left:input
-          ~right ~relation:Unify.same_projected_relation ~compare
+          ~right ~relation ~compare
       in
       for _ = 1 to Family.required do
         assert_eq ~expected:Family.Ordinary (run input (Unify.unify st mode 5))
@@ -273,8 +269,7 @@ let () =
       let group = Indexed.start history in
       let run group input =
         Indexed.read group st ~active:true ~fresh ~left:input ~right:input
-          ~relation:Unify.same_projected_relation
-          ~compare:(Unify.unify st mode 5) [@nontail]
+          ~relation ~compare:(Unify.unify st mode 5) [@nontail]
       in
       let a = closure id and b = closure ~offset:4 id in
       let slot right =
@@ -322,8 +317,8 @@ let () =
       let history = Option.get (Indexed.history ~stride:4 ~seed:0) in
       let group = Indexed.start history in
       let run active right (compare @ local) =
-        Indexed.read group st ~active ~fresh ~left:input ~right
-          ~relation:Unify.same_projected_relation ~compare
+        Indexed.read group st ~active ~fresh ~left:input ~right ~relation
+          ~compare
       in
       let fusions = ref 0 in
       for _ = 1 to 40 do
@@ -363,8 +358,8 @@ let () =
       let st, id = setup () in
       Eval.with_record_lines st @@ fun () ->
       let mode = Unify.inspect st and t = Family.create () in
-      let family = closure ~offset:4 ~gap:2 id in
-      let value = Eval.instantiate st (closure id) fresh in
+      let family = closure ~offset:4 ~gap:2 ~point:true id in
+      let value = Eval.instantiate st (closure ~capture:4 id) fresh in
       let saved = { Term.body = Term.Var 1; env = [ cell value ] } in
       let select left right =
         match Family.select ~left ~right with
@@ -373,15 +368,14 @@ let () =
       in
       assert_eq ~expected:None (select saved saved);
       assert_eq ~expected:(Some Family.Right) (select family family);
-      let run side =
+      let run ?(fresh = fresh) side =
         let left, right =
           match side with
           | Family.Left -> (family, saved)
           | Family.Right -> (saved, family)
         in
         assert_eq ~expected:(Some side) (select left right);
-        Family.read_on side t st ~fresh ~left ~right
-          ~relation:Unify.same_projected_relation
+        Family.read_on side t st ~fresh ~left ~right ~relation
           ~compare:(Unify.unify st mode 5) [@nontail]
       in
       let before = st.fuel in
@@ -394,7 +388,11 @@ let () =
       assert_eq ~expected:Family.Fused (run Family.Left);
       assert_eq ~expected:Family.Fused (run Family.Right);
       assert_eq ~expected:(st.max_depth - 1) st.depth;
-      assert_eq ~expected:(before - Family.required - 2) st.fuel);
+      assert_eq ~expected:(before - Family.required - 2) st.fuel;
+      st.depth <- 0;
+      match run ~fresh:(rigid 3) Family.Right with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "reused the previous point");
   it "should restore a changed left family and compare the original right once"
     (fun () ->
       let st, id = setup () in
@@ -406,13 +404,19 @@ let () =
       let value = Eval.instantiate st input fresh in
       let right = { Term.body = Term.Var 1; env = [ cell value ] } in
       let relation_calls = ref 0 and comparisons = ref 0 in
-      let relation st l r =
+      let relation st ~deferred_left r ~body ~env ~fresh ~receiver =
+        let #(slot, operand) = receiver in
+        assert_eq ~expected:true deferred_left;
+        assert_eq ~expected:true (env == left.env);
+        assert_eq ~expected:2 slot;
+        assert_eq ~expected:true (operand == (Term.lookup env 0).operand_raw);
         incr relation_calls;
         (match value with
         | Term.VDef (_, Term.EApp { operand_raw = Term.VLam (_, live) } :: _) ->
             assert_eq ~expected:true (r == live)
         | _ -> fail "expected a live relation");
-        Unify.same_projected_relation st l r
+        Unify.same_projected_relation_under st ~deferred_left r ~body ~env
+          ~fresh ~receiver
       in
       let compare x y =
         incr comparisons;
@@ -434,8 +438,7 @@ let () =
       let mode = Unify.inspect st and input = closure id in
       let t = train st mode input in
       let run left right =
-        Family.read_on Family.Left t st ~fresh ~left ~right
-          ~relation:Unify.same_projected_relation
+        Family.read_on Family.Left t st ~fresh ~left ~right ~relation
           ~compare:(Unify.unify st mode 5) [@nontail]
       in
       let miss arg = assert_eq ~expected:Family.Ordinary (run arg arg) in
@@ -456,8 +459,7 @@ let () =
       let mode = Unify.inspect st and input = closure id in
       let t = train st mode input in
       let run right =
-        Family.read_on Family.Left t st ~fresh ~left:input ~right
-          ~relation:Unify.same_projected_relation
+        Family.read_on Family.Left t st ~fresh ~left:input ~right ~relation
           ~compare:(Unify.unify st mode 5) [@nontail]
       in
       st.fuel <- 0;

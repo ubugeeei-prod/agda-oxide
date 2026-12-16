@@ -456,40 +456,61 @@ let projected_receiver st i p j q = function
       | _ -> 0)
   | _ -> 0
 
-let same_rigid_capture xs x ys y =
+(* A relation's own argument is slot zero. A deferred opening supplies
+   slot one separately, so its original environment starts at slot two.
+   Only the deferred side can reuse the receiver verified by the caller
+   at the given index. A materialized closure ignores that input. *)
+let[@inline] relation_capture env fresh slot cached n =
+  match fresh with
+  | Null -> Eval.peek_operand (Term.lookup env (n - 1))
+  | This _ when n = slot -> cached
+  | This _ when n = 1 -> fresh
+  | This _ -> Eval.peek_operand (Term.lookup env (n - 2))
+
+let[@inline always] same_rigid_capture slot cached xs xf x ys yf y =
   x > 0 && y > 0 && x <= 32 && y <= 32
   &&
-  (* Conservative: cells that are not plain rigid variables differ. *)
   match
-    ( (Term.lookup xs (x - 1)).Term.operand_raw,
-      (Term.lookup ys (y - 1)).Term.operand_raw )
+    #(relation_capture xs xf slot cached x, relation_capture ys yf slot cached y)
   with
-  | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
+  | #(This (Term.VRigid (i, [])), This (Term.VRigid (j, []))) -> i = j
   | _ -> false
-
-let[@zero_alloc strict] relation_application = function
-  | Term.App (Term.App (head, Term.Var 0), Term.Var argument) ->
-      #(This head, argument)
-  | _ -> #(Null, 0)
 
 (* Both bodies project the same rigid variable, apply the result to
    the same fresh argument and then to the same captured variable.
    No elimination can reduce or ask for solving permission. *)
-let same_projected_relation st (l : Term.closure) (r : Term.closure) =
-  let #(left_head, x) = relation_application l.body in
-  let #(right_head, y) = relation_application r.body in
-  match #(left_head, right_head) with
-  | #(This lh, This rh)
+let[@inline always] same_projected_relation_in st #(left, xs, xf)
+    #(right, ys, yf) ~receiver:#(slot, cached) =
+  match (left, right) with
+  | ( Term.App (Term.App (lh, Term.Var 0), Term.Var x),
+      Term.App (Term.App (rh, Term.Var 0), Term.Var y) )
     when st.Term.call_inference = Term.Unique
          && Eval.can_reuse_opening st
-         && same_rigid_capture l.env x r.env y -> (
+         && same_rigid_capture slot cached xs xf x ys yf y -> (
       match (lh, rh) with
       | Term.Proj (Term.Proj (Term.Var v, i, p), j, q), _ ->
-          same_rigid_capture l.env v r.env (projected_receiver st i p j q rh)
+          same_rigid_capture slot cached xs xf v ys yf
+            (projected_receiver st i p j q rh)
       | _, Term.Proj (Term.Proj (Term.Var v, i, p), j, q) ->
-          same_rigid_capture r.env v l.env (projected_receiver st i p j q lh)
+          same_rigid_capture slot cached ys yf v xs xf
+            (projected_receiver st i p j q lh)
       | _ -> false)
   | _ -> false
+
+let same_projected_relation st (l : Term.closure) (r : Term.closure) =
+  same_projected_relation_in st #(l.body, l.env, Null) #(r.body, r.env, Null)
+    ~receiver:#(0, Null)
+
+(* The caller checked the receiver in this environment before opening
+   the other side. Its index includes the extra binder. Keep the two
+   orientations explicit so only the deferred side consults that slot. *)
+let same_projected_relation_under st ~deferred_left (live : Term.closure) ~body
+    ~env ~fresh ~receiver:#(slot, value) =
+  let delayed = #(body, env, This fresh) in
+  let opened = #(live.body, live.env, Null) in
+  let receiver = #(slot, This value) in
+  if deferred_left then same_projected_relation_in st delayed opened ~receiver
+  else same_projected_relation_in st opened delayed ~receiver
 
 (* A datatype can take a projected relation as its final parameter.
    Discharge the application together only for a short rigid prefix.

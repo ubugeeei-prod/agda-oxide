@@ -8,6 +8,33 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+-- The relation binder occupies index zero. An outer application supplies
+-- the point at one. The saved receiver was read from the original list,
+-- before either binder. The kernel separately bounds indices at 32.
+module RelationCaptures (A : Set) where
+  lookup : List A → ℕ → Maybe A
+  lookup []       i       = nothing
+  lookup (a ∷ xs) zero    = just a
+  lookup (a ∷ xs) (suc i) = lookup xs i
+
+  capture : List A → ℕ → Maybe A
+  capture env zero    = nothing
+  capture env (suc i) = lookup env i
+
+  module Opening (point : A) (env : List A) (k : ℕ) (receiver : A)
+                 (checked : lookup env k ≡ just receiver) where
+    read : (i : ℕ) → Maybe (i ≡ suc (suc k)) → Maybe A
+    read .(suc (suc k)) (just refl) = just receiver
+    read zero           nothing     = nothing
+    read (suc zero)     nothing     = just point
+    read (suc (suc i))  nothing     = lookup env i
+
+    agrees : ∀ i hit → capture (point ∷ env) i ≡ read i hit
+    agrees .(suc (suc k)) (just refl) = checked
+    agrees zero           nothing     = refl
+    agrees (suc zero)     nothing     = refl
+    agrees (suc (suc i))  nothing     = refl
+
 -- A substitution with an extra entry computes to the original
 -- constructor action under a consumer that is opaque at the use site.
 module SubstitutionConversion where

@@ -8,20 +8,34 @@ val create : unit -> t
 
 type result = Ordinary | Fused | Resumed
 
+type relation_guard =
+  Term.t ->
+  deferred_left:bool ->
+  Term.closure ->
+  body:Term.term ->
+  env:Term.operand list ->
+  fresh:Term.value ->
+  receiver:#(int * Term.value) ->
+  bool
+(** Use [Unify.same_projected_relation_under] for all readers. The closure is
+    the live operand. The deferred relation is [body] over [env] with [fresh] as
+    capture one. [receiver] gives its capture index and the value checked in
+    this call. Only that side may reuse it. *)
+
 val read :
   t ->
   Term.t ->
   fresh:Term.value ->
   left:Term.closure ->
   right:Term.closure ->
-  relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+  relation:relation_guard @ local ->
   compare:(Term.value -> Term.value -> unit) @ local ->
   result
 (** Replace the two openings in [Unify.unify_lambdas] and their immediate
-    comparison. Only call during Inspect, with the original fresh value,
-    [Unify.same_projected_relation] as [relation] and the ordinary comparison at
-    the next binder level as [compare]. Keep globals and solutions fixed and the
-    shared replay flag live. Discard the profile on both exits.
+    comparison. Only call during Inspect, with the original fresh value, the
+    kernel relation guard and the ordinary comparison at the next binder level
+    as [compare]. Keep globals and solutions fixed and the shared replay flag
+    live. Discard the profile on both exits.
 
     [Ordinary] takes the ordinary right-then-left path. [Fused] discharges the
     datatype comparison on current inputs for its original step. [Resumed]
@@ -42,14 +56,14 @@ val read_on :
   fresh:Term.value ->
   left:Term.closure ->
   right:Term.closure ->
-  relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+  relation:relation_guard @ local ->
   compare:(Term.value -> Term.value -> unit) @ local ->
   result
 (** Like [read], deferring the selected datatype opening on either side. [read]
     is [read_on Right]. Both directions share one training budget and version.
     Recheck the entire guard even on a stale selection. Ordinary openings still
-    run right first. Both callbacks always receive left then right, including
-    when restoring the left spine on [Resumed].
+    run right first. [deferred_left] specifies the order for the relation guard.
+    [compare] receives left then right, including on [Resumed].
 
     For either entry the guarded body is [D u u (r.field) (λ x → body)]. The
     receiver and parameter are captured variables at indices [k] and [i] in the
@@ -85,7 +99,7 @@ module Trial : sig
     fresh:Term.value ->
     left:Term.closure ->
     right:Term.closure ->
-    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    relation:relation_guard @ local ->
     compare:(Term.value -> Term.value -> unit) @ local ->
     result
   (** Call either [skip] or [read] once per reached dispatch. This has the guard
@@ -129,7 +143,7 @@ module Sampled : sig
     fresh:Term.value ->
     left:Term.closure ->
     right:Term.closure ->
-    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    relation:relation_guard @ local ->
     compare:(Term.value -> Term.value -> unit) @ local ->
     result
   (** Use on the current ticket only, with the same guards and continuation as
@@ -167,7 +181,7 @@ module Indexed : sig
     fresh:Term.value ->
     left:Term.closure ->
     right:Term.closure ->
-    relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+    relation:relation_guard @ local ->
     compare:(Term.value -> Term.value -> unit) @ local ->
     result
   (** Call either [skip] or [read] per reached dispatch. Use the guards and
