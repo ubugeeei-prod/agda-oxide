@@ -114,8 +114,10 @@ let register it =
       let meta = Term.fresh_meta st in
       let hole = Term.VFlex (meta, Term.spine_of [ x; y; p ]) in
       (* Solving ?q (~ i) = p i requires ?q to start at y and end at x. *)
-      let solve left right =
-        Unify.assign_path st 4 (Term.spine_of (at left right hole reversed)) rhs
+      let solve ?(level = 4) ?(target = rhs) left right =
+        Unify.assign_path st level
+          (Term.spine_of (at left right hole reversed))
+          target
       in
       let reject left right =
         assert_eq ~expected:false (solve left right);
@@ -125,6 +127,14 @@ let register it =
       in
       reject x x;
       reject y y;
+      assert_eq ~expected:false (solve ~level:6 x y);
+      let escaping = Eval.apply_global st path_elim (at x y p (variable 4)) in
+      assert_eq ~expected:false (solve ~level:6 ~target:escaping y x);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:Unify.Fits
+        (Unify.trial ~commit:false st (fun () ->
+             assert_eq ~expected:true (solve ~level:6 y x)));
+      assert_eq ~expected:false (Term.meta_solved st meta);
       assert_eq ~expected:true (solve y x);
       let solution = Eval.force st hole in
       assert_eq ~expected:y (Eval.apply st solution (Term.VDef (zero, [])));

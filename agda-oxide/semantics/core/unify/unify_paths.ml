@@ -193,9 +193,9 @@ let rec assign_path ~(unify : Spines.convert) ?(pending = false) st level
         let left = Eval.force_operand st left in
         Term.tick st;
         match Eval.force st i with
-        (* Negation is its own inverse. Reflect the last coordinate
-           of the candidate, check both endpoints and replay the
-           original equation read-only before committing. *)
+        (* Negation is its own inverse. A comparison under later binders
+           can still use an earlier coordinate. Reflect just that slot,
+           check both endpoints and replay the equation read-only. *)
         | Term.VDef (neg, [ Term.EApp inner ]) as reversed
           when points = [] && faces = [] && st.operand_capture = None
                && (not (Eval.rewriting_active st))
@@ -207,7 +207,8 @@ let rec assign_path ~(unify : Spines.convert) ?(pending = false) st level
             let inner = Eval.force_operand st inner in
             match (Eval.force st inner, Eval.force st path) with
             | (Term.VRigid (x, []) as point), Term.VFlex (meta, args)
-              when x = next
+              when (x = next
+                   || (x >= 0 && x < next && older_path_result st x rhs))
                    && List.for_all
                         (function
                           | Term.EApp v -> (
@@ -223,7 +224,7 @@ let rec assign_path ~(unify : Spines.convert) ?(pending = false) st level
                           Term.tick st;
                           {
                             Term.operand_raw =
-                              (if i = 0 then reversed
+                              (if level - 1 - i = x then reversed
                                else Term.VRigid (level - 1 - i, []));
                           })
                     in
