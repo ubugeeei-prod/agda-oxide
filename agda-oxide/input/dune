@@ -12,6 +12,11 @@
  (modules input_test)
  (libraries agx-input agx-json agx-test))
 
+(test
+ (name input_table_test)
+ (modules input_table_test)
+ (libraries agx-input agx-test))
+
 (install
  (section lib)
  (files input.agda input_table.agda))
