@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Mixfix macros](history/2026_12_16_mixfix_macros/README.md) compares quotation of named operands and reflected terms.
+
 [Meta eta tactic](history/2026_12_16_meta_eta/README.md) brings standard library meta to 50 checked files.
 
 [Inferred telescopes](history/2026_12_16_inferred_telescopes/README.md) measures reflection queries and verifies Tactic.Eta.
