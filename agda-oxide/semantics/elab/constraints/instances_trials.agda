@@ -542,3 +542,32 @@ module CarrierExample where
   reject-shared : ∀ {a} → Fits a a false true → Empty
   reject-shared evidence with shared evidence
   ... | ()
+
+-- A class may depend on the entire relation. Comparing at its function
+-- type permits the pointwise wrapper without exchanging the endpoints.
+module RelationEta {A : Set} (C : (A → A → Set) → Set) where
+  pointwise : (A → A → Set) → A → A → Set
+  pointwise R x y = R x y
+
+  recover : (R : A → A → Set) → C (pointwise R) → C R
+  recover R witness = witness
+
+  unchanged : (R : A → A → Set) (w : C (pointwise R)) → recover R w ≡ w
+  unchanged R w = refl
+
+module RelationOrder where
+  data Step : Bool → Bool → Set where
+    advance : Step false true
+
+  Witness : (Bool → Bool → Set) → Set
+  Witness R = R false true
+
+  open RelationEta Witness using (recover)
+
+  forward : Witness Step
+  forward = recover Step advance
+
+  data Empty : Set where
+
+  reverse-impossible : Witness (λ x y → Step y x) → Empty
+  reverse-impossible ()
