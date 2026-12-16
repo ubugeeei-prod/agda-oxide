@@ -56,6 +56,13 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
       vscode.workspace.onDidCloseTextDocument((document) => this.forget(document.uri)),
       vscode.window.onDidChangeVisibleTextEditors(() => this.decorateAll()),
       session.onDidCheck((check) => void this.refresh(vscode.Uri.parse(check.uri))),
+      // Documents checked before the client knew the server's features.
+      session.onDidChangeState((state) => {
+        if (state !== "running") return;
+        for (const document of vscode.workspace.textDocuments) {
+          if (document.languageId === "agda") void this.refresh(document.uri);
+        }
+      }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration("ag2o.goals")) this.decorateAll();
       }),

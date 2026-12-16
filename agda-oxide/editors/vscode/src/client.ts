@@ -54,6 +54,12 @@ export class Session implements vscode.Disposable {
   }
 
   get supported(): Features {
+    // The first ag2o/didCheck can arrive before start() resolves, so read
+    // the capabilities as soon as the client has them.
+    const capabilities = this.client?.initializeResult?.capabilities;
+    if (this.features === noFeatures && capabilities !== undefined) {
+      this.features = parseFeatures(capabilities);
+    }
     return this.features;
   }
 
@@ -161,8 +167,9 @@ export class Session implements vscode.Disposable {
 
   async goals(uri: vscode.Uri, token?: vscode.CancellationToken): Promise<GoalsResult | undefined> {
     const client = this.running();
-    if (client === undefined || !this.features.infoview) return undefined;
-    return client.sendRequest<GoalsResult>(
+    if (client === undefined || !this.supported.infoview) return undefined;
+    return send<GoalsResult>(
+      client,
       methods.goals,
       { textDocument: { uri: uri.toString() } },
       token,
@@ -175,17 +182,14 @@ export class Session implements vscode.Disposable {
     token?: vscode.CancellationToken,
   ): Promise<InfoviewResult | undefined> {
     const client = this.running();
-    if (client === undefined || !this.features.infoview) return undefined;
-    return client.sendRequest<InfoviewResult>(
-      methods.infoview,
-      { textDocument: { uri: uri.toString() }, position },
-      token,
-    );
+    if (client === undefined || !this.supported.infoview) return undefined;
+    const params = { textDocument: { uri: uri.toString() }, position };
+    return send<InfoviewResult>(client, methods.infoview, params, token);
   }
 
   async abbreviations(): Promise<Abbreviations | undefined> {
     const client = this.running();
-    if (client === undefined || !this.features.flags.has("abbreviations")) return undefined;
+    if (client === undefined || !this.supported.flags.has("abbreviations")) return undefined;
     return client.sendRequest<Abbreviations>(methods.abbreviations, {});
   }
 
@@ -193,12 +197,12 @@ export class Session implements vscode.Disposable {
   async request<R>(
     flag: string,
     method: string,
-    params: unknown,
+    params: object,
     token?: vscode.CancellationToken,
   ): Promise<R | undefined> {
     const client = this.running();
-    if (client === undefined || !this.features.flags.has(flag)) return undefined;
-    return client.sendRequest<R>(method, params, token);
+    if (client === undefined || !this.supported.flags.has(flag)) return undefined;
+    return send<R>(client, method, params, token);
   }
 
   async execute<R>(command: string, args: CommandArguments): Promise<R> {
@@ -223,6 +227,22 @@ export class Session implements vscode.Disposable {
     this.output.dispose();
     this.trace.dispose();
   }
+}
+
+/**
+ * Sends a request with one params object. vscode-jsonrpc collects every
+ * argument after the method into the params, so an undefined token would
+ * turn them into the array `[params, null]`; pass the token only when set.
+ */
+function send<R>(
+  client: LanguageClient,
+  method: string,
+  params: object,
+  token: vscode.CancellationToken | undefined,
+): Promise<R> {
+  return token === undefined
+    ? client.sendRequest<R>(method, params)
+    : client.sendRequest<R>(method, params, token);
 }
 
 /** The extension's own resources, such as the bundled abbreviations. */
