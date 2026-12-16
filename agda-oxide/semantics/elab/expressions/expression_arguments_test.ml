@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve a result family before applying it to an interval"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source result =
+        {|
+open import Agda.Primitive.Cubical using (I; i0)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Act (A : Set) (R : A → A → Set) : Set where
+  no-eta-equality
+  field hold : (x y : A) → x ≡ y → R x y
+open Act ⦃ ... ⦄ using (hold)
+|}
+        ^ result
+        ^ {|
+test : {A : Set} (x y : A) → x ≡ y → I → A
+test x y p i = hold x y p i
+|}
+      in
+      let path =
+        source
+          {|
+instance
+  via : {A : Set} → Act A _≡_
+  via .hold x y p = p
+|}
+      in
+      let law endpoint =
+        path ^ "law : {A : Set} (x y : A) (p : x ≡ y) → test x y p i0 ≡ "
+        ^ endpoint ^ "\nlaw x y p = λ _ → x\n"
+      in
+      accepts ~bare:true ~options (law "x");
+      rejects ~bare:true ~options (law "y") "x != y";
+      rejects ~bare:true ~options (source "") "No instance of type Act";
+      accepts ~bare:true ~options
+        (source
+           {|
+instance
+  via : {A : Set} → Act A (λ _ _ → I → A)
+  via .hold x y p i = x
+|}));
   it "should retain overloaded constructor heads inside parentheses" (fun () ->
       let source result head value =
         {|module tpbase where

@@ -572,6 +572,16 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
              A path here accepts an interval argument instead. *)
           apply_with_instances rules e ctx token uses pending term type_
             arguments
+      | Term.VFlex (meta, Term.EApp _ :: _)
+        when argument.arg_visibility = Term.Explicit
+             && argument.arg_name = None
+             && Options.cubical e.options <> `None
+             && Instances.resolve_index e term meta ->
+          (* An overloaded composition can return a path. Resolve a pending
+             instance that takes the result family as a class argument
+             before imposing a function type for the next application. *)
+          apply_with_instances rules e ctx token uses pending term type_
+            arguments
       | Term.VFlex _ as flexible
         when argument.arg_visibility = Term.Explicit
              || argument.arg_visibility = Term.Implicit
