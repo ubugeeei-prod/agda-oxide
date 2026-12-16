@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected argument types](history/2026_12_16_projected_argument_types/README.md) recovers function domains through nested record projections.
+
 [Lossy image quotation](history/2026_12_16_lossy_image_quotation/README.md) records a rejected GroupPath experiment and its memory cost.
 
 [Speculative actions](history/2026_12_16_speculative_actions/README.md) checks nested rollback and pending obligations with a 3,000-definition control.

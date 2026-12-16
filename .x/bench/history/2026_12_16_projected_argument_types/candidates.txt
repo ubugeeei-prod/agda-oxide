@@ -1,0 +1,11 @@
+.x/fixtures/git/equality/src/Equality.agda
+.x/fixtures/git/equality/src/Equality/Decidable-UIP.agda
+.x/fixtures/git/equality/src/Equality/Decision-procedures.agda
+.x/fixtures/git/equality/src/Equality/Propositional.agda
+.x/fixtures/git/equality/src/Equality/Tactic.agda
+.x/fixtures/git/equality/src/H-level.agda
+.x/fixtures/git/equality/src/Injection.agda
+.x/fixtures/git/equality/src/Integer/Basics.agda
+.x/fixtures/git/equality/src/Nat.agda
+.x/fixtures/git/equality/src/Sum.agda
+.x/fixtures/git/equality/src/Surjection.agda
