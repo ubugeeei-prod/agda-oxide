@@ -289,6 +289,39 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         let result = Session.instantiate_pi e next (Session.eval e ctx path) in
         plan term applied_family defer_functions result rest
           (Ready path :: Ready motive :: operands)
+    | ( Term.VPi
+          (binder, _, { Term.body = Term.App (Term.Var index, Term.Var 0); env }),
+        [ argument ] )
+      when e.core.call_inference = Term.Lossy
+           && index > 0
+           && binder.visibility = Term.Explicit
+           && (not (binder.irrelevant || binder.erased))
+           && argument.arg_visibility = Term.Explicit
+           && argument.arg_name = None && argument.arg_binders = []
+           && argument.arg_checker = None
+           && e.core.operand_capture = None
+           && (not (Eval.rewriting_active e.core))
+           && (match operands with
+              | Waiting (_, Term.VPi _, false, false) :: _ -> true
+              | _ -> false)
+           && Operands.clausal_operand argument.arg_tree
+           && Option.is_some (Session.path_type e expected) ->
+        (* In [apply f (build λ where …)] the result [B x] may cease to
+         depend on [x] once [f] fixes [B]. Let the target path determine
+         its endpoints before a field of the lambda can mention itself
+         in an inferred argument. Still check the entire application. *)
+        let term = build term operands in
+        (match
+           Eval.force e.core (Eval.eval e.core env (Term.Var (index - 1)))
+         with
+        | Term.VLam (_, family)
+          when Term.term_reads (ref 256) 0 family.body land 1 = 0 ->
+            let result =
+              Eval.instantiate e.core family (Term.VDef (Term.erased, []))
+            in
+            ignore (Unify.try_equate e.core ctx.level result expected)
+        | _ -> ());
+        in_order term [] type_ arguments
     | Term.VPi (binder, domain, closure), [ argument ]
       when binder.visibility = Term.Explicit
            && (not (binder.irrelevant || binder.erased))
