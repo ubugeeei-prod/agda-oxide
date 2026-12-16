@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Path/Reasoning.agda	19	0.94	0.27	42172416	2657761225
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Path.agda	0	0.27	0.26	41811968	2634615469
+reference	.x/fixtures/git/cubical_mini/src/Data/Flip/Properties.agda	1	0.28	0.27	42369024	2666528591
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Path/Reasoning.agda	19	0.27	0.26	42319872	2633628643
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Path.agda	0	0.28	0.26	41779200	2635870832
+cached	.x/fixtures/git/cubical_mini/src/Data/Flip/Properties.agda	1	0.28	0.27	42500096	2667625332
+native	.x/fixtures/git/cubical_mini/src/Foundations/Path/Reasoning.agda	19	0.27	0.26	42205184	2633225633
+native	.x/fixtures/git/cubical_mini/src/Foundations/Path.agda	0	0.28	0.27	41877504	2634298401
+native	.x/fixtures/git/cubical_mini/src/Data/Flip/Properties.agda	1	0.28	0.27	42500096	2667112619
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Path/Reasoning.agda	19	0.27	0.26	42008576	2643768775
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Path.agda	0	0.28	0.26	42041344	2646411567
+projection	.x/fixtures/git/cubical_mini/src/Data/Flip/Properties.agda	1	0.28	0.27	42467328	2675574458

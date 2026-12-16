@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini path reasoning](history/2026_12_16_mini_reasoning/README.md) verifies three more modules and 3,786 additional project files in total.
+
 [Path trial replay](history/2026_12_16_path_trial_replay/README.md) checks a higher-order reversal against competing instances.
 
 [Live projection inputs](history/2026_12_16_live_inputs/README.md) measures EvalJIT specialization of discarded calls and rigid levels on Cubical.

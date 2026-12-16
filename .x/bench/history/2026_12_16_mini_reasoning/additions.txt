@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Data/Flip/Properties.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Path.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Path/Reasoning.agda
