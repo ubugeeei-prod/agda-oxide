@@ -200,6 +200,12 @@ let checked_positions tokens declarations relevance_attributes =
     | Arrow (domain, body) ->
         signature domain;
         signature body
+    | Absurd_lambda Explicit ->
+        (* An absurd lambda has no clause body of its own. Mark just
+           the parentheses and leave emptiness to the lambda checker. *)
+        for token = type_.first to type_.last do
+          if Lex.kind tokens token = Lex.Left_paren then mark token
+        done
     | Paren inner -> signature inner
     | Raw_app arguments -> List.iter signature arguments
     | _ -> ()
@@ -278,16 +284,9 @@ let checked_positions tokens declarations relevance_attributes =
         | _ -> ())
       body
   in
-  (* An absurd lambda in a right-hand side has no clause body of its
-     own. Mark just its empty parentheses and leave the domain's
-     emptiness to the normal lambda checker. *)
   let rec rhs (expr : Parse.expr) =
     match expr.form with
-    | Absurd_lambda Explicit ->
-        for token = expr.first to expr.last do
-          if Lex.kind tokens token = Lex.Left_paren then mark token
-        done
-    | Pi _ | Erased_arrow _ | Arrow _ -> signature expr
+    | Absurd_lambda Explicit | Pi _ | Erased_arrow _ | Arrow _ -> signature expr
     | Raw_app args -> List.iter rhs args
     | Paren body | Lambda (_, body) | Do (_, Do_result body) -> rhs body
     | _ -> ()
@@ -310,11 +309,14 @@ let checked_positions tokens declarations relevance_attributes =
            members. The surrounding block does not. *)
         List.iter (visit ~exports:false) body
     | Block (Opaque, body) ->
-        (* Opacity changes unfolding, but the binder quantities in a
-           signature are checked just as outside the block. *)
+        (* Opacity changes unfolding. The same checks govern quantities in
+           signatures and absurd lambdas in right-hand sides. *)
         List.iter
           (fun (item : Parse.declaration) ->
-            match item.decl with Signature _ -> visit ~exports item | _ -> ())
+            match item.decl with
+            | Signature _ -> visit ~exports item
+            | Clause { rhs = Some body; _ } -> rhs body
+            | _ -> ())
           body
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
     | Signature { type_; erasure; tactic; _ } ->

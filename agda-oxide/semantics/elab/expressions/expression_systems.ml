@@ -14,7 +14,21 @@ let rec path_boundary e ctx token family body x y =
           body
       in
       Term.set_origin e.core token;
-      try Unify.equate e.core ctx.level actual expected
+      try
+        match
+          Unify.undo_on_error e.core (fun () ->
+              Unify.equate e.core ctx.level actual expected)
+        with
+        | () -> ()
+        | exception Term.Mismatch ->
+            (* A partial argument can have empty extent at this endpoint.
+               Compare checked applications at the endpoint type so each
+               argument is tested only on its own face. *)
+            Unify.equate_argument e.core
+              ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+              ctx.level
+              (Eval.apply e.core family endpoint)
+              actual expected [@nontail]
       with Term.Mismatch ->
         Session.fail e token
           (Printf.sprintf "%s != %s of type %s"

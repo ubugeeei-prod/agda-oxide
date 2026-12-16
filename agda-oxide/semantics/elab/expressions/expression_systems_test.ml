@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare a path lambda at the type of each endpoint" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source ?(partial = "λ _ → y") extension point =
+        {|open import Agda.Primitive.Cubical using (I; i0; Partial)
+open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+opaque
+  empty : {A : Set} → Partial i0 A
+  empty = λ ()
+  test : {A : Set} (P : Partial i0 A → Set) → P (λ ()) → P (λ ())
+  test P p = p
+  law : {A : Set} (x y : A) (ex ey : (i : I) (p : Partial i A) → Sub A i p)
+      → primSubOut (ex i0 (|}
+        ^ partial ^ {|)) ≡ x
+  law x y ex ey = λ i → primSubOut (|} ^ extension
+        ^ " i (λ _ → " ^ point ^ "))\n"
+      in
+      accepts ~bare:true ~options (source "ex" "x");
+      (* An implicit partial element inferred from an absurd lambda
+         still leaves a goal in an opaque signature. *)
+      rejects ~bare:true ~options (source ~partial:"λ ()" "ex" "x")
+        "Missing type signature for opaque definition law.";
+      rejects ~bare:true ~options (source "ey" "x") "!=";
+      rejects ~bare:true ~options (source "ex" "y") "y != x");
   it "should infer a hidden path beneath a later binder" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source endpoint target body =
