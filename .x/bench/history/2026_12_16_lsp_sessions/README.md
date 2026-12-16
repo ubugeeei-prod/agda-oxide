@@ -3,7 +3,7 @@
 `./x bench-lsp-session` replays an editing session on a real file through
 `ag2o lsp` over its stdio transport and times what an editor waits for.
 This record gives the first baselines and the effect of reading waiting
-messages ahead ([decision 2302](../../../decisions/2302_lsp_read_ahead.md)).
+messages ahead ([decision 2306](../../../decisions/2306_lsp_read_ahead.md)).
 
 ## Method
 
@@ -11,7 +11,10 @@ Both servers were built with `dune build --profile release --build-dir
 _build_release agda-oxide/bin/ag2o.exe` on a dedicated Blacksmith Testbox
 (`blacksmith-32vcpu-ubuntu-2404`, 32 AMD EPYC vCPUs, Ubuntu 24.04, Linux
 6.6.141 x86-64; load average below 2.2). The baseline is `d793aa238` with
-the benchmark of `ae4ddab39`; the change is `e77733dcf`. One benchmark
+the benchmark of `ae4ddab39`; the change is `e77733dcf`, which read ahead
+through its own buffer on standard input. On `main` the same rule reads the
+queue that the CLI's editor reader thread fills (decision below); a burst
+measured on a small file still publishes two versions instead of eight. One benchmark
 binary drove both. For each of three standard library modules, at the
 pinned fixture, with `--include` its `src` directory, each build ran one
 session of `--runs 10 --warmup 1`, in the order baseline then change, and

@@ -1,4 +1,4 @@
-# 2302. Read waiting LSP messages ahead and check a burst once
+# 2306. Read waiting LSP messages ahead and check a burst once
 
 Owner goal, 2026-12-16: editor integration that is fast and light, beyond
 existing tools. This record covers the first measured step of the
@@ -7,25 +7,26 @@ already waiting when it finishes one.
 
 ## Decision
 
-- `ag2o lsp` reads standard input through its own buffer at the executable
-  root, so it can tell whether input is waiting: buffered bytes, or a
-  readable descriptor by a zero-timeout `select`. On Windows, where
-  `select` does not accept pipes, nothing is read ahead.
-- `Lsp.run ?ready` reads every waiting message into a bounded queue
+- `ag2o lsp` already reads the editor's messages on a thread of its own
+  into a bounded queue (`agda-oxide/bin/agx_serve.ml`). When the next
+  queued message is another `textDocument/didChange`, the session handles
+  the current change with `Lsp.handle ~defer:true`.
+- `Lsp.run ?ready`, for a host that can tell whether input is waiting,
+  reads every waiting message into a bounded queue
   (`agda-oxide/lsp/schedule.ml`): at most 1,024 messages and 64 MiB of
-  bodies. A full queue is handled before more input is read.
+  bodies, and defers in the same way.
 - A `textDocument/didChange` directly followed by another queued
   `didChange` is applied without a check (`Sync.did_change ~defer:true`).
   The check of each deferred document runs before any other message is
   handled (`Sync.check_deferred`), in the order the documents first
   changed, and before a non-deferred change of another document. A burst
   of typing is therefore checked and published once, at its last version.
-- A `$/cancelRequest` that arrives while the request it names is still
-  queued makes the session answer that request with `RequestCancelled`
+- In `Lsp.run ?ready`, a `$/cancelRequest` that arrives while the request
+  it names is still queued makes the session answer that request with `RequestCancelled`
   (-32800) without its work. A cancellation of a handled request changes
   nothing, as before.
-- Hosts that call `Lsp.handle` or `Lsp.receive`, and `Lsp.run` without
-  `ready`, behave exactly as before.
+- Hosts that call `Lsp.handle` or `Lsp.receive` without `defer`, and
+  `Lsp.run` without `ready`, behave exactly as before.
 
 ## Rationale
 
@@ -65,6 +66,9 @@ questions.
   queries through the stdio transport on standard library modules.
 
 ## Open questions
+
+- The native CLI does not yet cancel a request still queued in its reader
+  thread's queue; only `Lsp.run ?ready` does.
 
 - Preemption of a running check. The kernel's step counter is the only
   point the checker visits regularly, and it is on the hottest path. A
