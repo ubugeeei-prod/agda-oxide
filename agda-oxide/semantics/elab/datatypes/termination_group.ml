@@ -129,7 +129,8 @@ let create e group =
         match Session.Ids.find_opt e.session.let_values id with
         | Some Session.Inline_let -> ()
         | Some Session.Pattern_let | None -> fn.tree <- None)
-      functions
+      functions;
+    Term.withhold_definitions e.Session.core
   in
   remove ();
   let restore () =

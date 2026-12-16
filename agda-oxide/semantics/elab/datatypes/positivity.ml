@@ -439,6 +439,7 @@ let check_group e start group =
     (fun (id, (fn : Term.function_), _) ->
       if not (inline_let e id) then fn.tree <- None)
     functions;
+  Term.withhold_definitions e.Session.core;
   Fun.protect
     ~finally:(fun () ->
       List.iter

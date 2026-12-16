@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retained lossy calls](history/2026_12_16_retained_calls/README.md) cut `uaCompRingEquiv` from 87.6 to 14.8 million steps and let ten Ring.Properties dependents finish at 882e4f76f, with identical reports on 889 Cubical modules.
+
 [Checking Boolean rings with reexported fields](history/2026_12_17_reexported_fields/README.md) brings Cubical to 946 of 1,257.
 
 [Rechecking the six remaining agda-categories roots](history/2026_12_17_category_roots/README.md) records the resource limits at 485 of 502.

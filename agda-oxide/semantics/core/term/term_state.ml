@@ -243,6 +243,12 @@ type call_read = {
 type evaluation_scope = {
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
+  (* Expensive lossy calls shared by the reductions of one declaration.
+     They stay valid while [retained_at] equals the retraction count:
+     assignments only add solutions and definitions, and consumers force
+     what they read. Decision 2331. *)
+  mutable retained : call_read or_null array;
+  mutable retained_at : int;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -292,6 +298,8 @@ let evaluation_scope () =
   {
     reducing = false;
     call_reads = [||];
+    retained = [||];
+    retained_at = -1;
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;
@@ -419,7 +427,13 @@ let release_instances st =
   List.iter
     (fun meta -> if meta < st.meta_count then st.metas.(meta).instance <- None)
     st.instanced;
-  st.instanced <- []
+  st.instanced <- [];
+  st.scope.retained <- [||];
+  st.scope.retained_at <- -1
+
+(* Withholding a definition can make a cached reduction unfold what the
+   current scope may no longer see. *)
+let withhold_definitions st = st.retractions <- st.retractions + 1
 
 let retract st trail ~count =
   List.iter (fun (meta, previous) -> st.metas.(meta).solution <- previous) trail;

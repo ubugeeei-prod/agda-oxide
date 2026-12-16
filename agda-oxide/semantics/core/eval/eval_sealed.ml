@@ -189,6 +189,7 @@ module Case_projection = struct
 end
 
 module Calls = Eval_limits.Calls
+module Retained = Eval_limits.Retained
 
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
@@ -277,18 +278,29 @@ and reduce_call (engine : Operands.engine) st id definition arguments =
          && arguments <> [] && st.operand_capture = None
          && (not st.scope.reading_line)
          && not (Operands.rewriting_active st) -> (
-      if (not st.scope.reducing) && st.scope.opening_at <> st.solved then
-        Calls.within st (fun () ->
-            apply_definition engine st id definition arguments)
-      else
-        match Calls.find st id arguments with
-        | This value -> value
-        | Null ->
-            let before = st.fuel in
-            let value = apply_definition engine st id definition arguments in
-            if before - st.fuel >= Calls.minimum_cost then
-              Calls.save st id arguments value;
-            value)
+      match Retained.find st id arguments with
+      | This value -> value
+      | Null ->
+          let epoch = st.retractions and start = st.fuel in
+          let value =
+            if (not st.scope.reducing) && st.scope.opening_at <> st.solved then
+              Calls.within st (fun () ->
+                  apply_definition engine st id definition arguments)
+            else
+              match Calls.find st id arguments with
+              | This value -> value
+              | Null ->
+                  let before = st.fuel in
+                  let value =
+                    apply_definition engine st id definition arguments
+                  in
+                  if before - st.fuel >= Calls.minimum_cost then
+                    Calls.save st id arguments value;
+                  value
+          in
+          if start - st.fuel >= Retained.minimum_cost then
+            Retained.save st ~epoch id arguments value;
+          value)
   | _ -> apply_definition engine st id definition arguments
 
 and apply_definition (engine : Operands.engine) st id definition arguments =

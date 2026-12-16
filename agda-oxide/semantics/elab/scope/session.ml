@@ -252,6 +252,7 @@ let withhold e id (seal : seal) =
         Ids.replace e.session.seals id { seal with eta = info.Term.eta };
         info.eta <- false
     | _ -> ());
+    Term.withhold_definitions e.core;
     global.sealed <- true)
 
 let disclose e id (seal : seal) =

@@ -267,6 +267,76 @@ let register it =
           assert_eq ~expected:false (present ());
           st.depth <- 0));
 
+  it "should retain a costly lossy call until a retraction or release"
+    (fun () ->
+      let module Retained = Eval.Limits.Retained in
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let pi body = Term.Pi (Term.explicit "x", set, body) in
+        let fn name body =
+          let id = add st name (pi set) (function_ ()) in
+          install st id (Term.Bind (Term.Body body));
+          id
+        in
+        let identity = fn "identity" (Term.Var 0) in
+        let rec nest n body =
+          if n = 0 then body
+          else nest (n - 1) (Term.App (Term.Def identity, body))
+        in
+        (* Distinct callees, so no reduction can share them itself. *)
+        let pair = add st "pair" (pi (pi set)) Term.Axiom in
+        let body =
+          List.fold_left
+            (fun rest i ->
+              let costly =
+                fn (Printf.sprintf "costly%d" i) (nest 200 (Term.Var 0))
+              in
+              Term.App
+                ( Term.App
+                    (Term.Def pair, Term.App (Term.Def costly, Term.Var 0)),
+                  rest ))
+            (Term.Var 0) (List.init 48 Fun.id)
+        in
+        let big = fn "big" body in
+        let x = Term.VRigid (0, []) in
+        let run () =
+          let start = Term.remaining_steps st in
+          let result = Eval.force st (Eval.apply_global st big [ x ]) in
+          (start - Term.remaining_steps st, result)
+        in
+        let full, expected = run () in
+        require (full >= Retained.minimum_cost) "the call is not costly";
+        let reused () =
+          let spent, result = run () in
+          assert_eq ~expected result;
+          spent < 16
+        in
+        assert_eq ~expected:true (reused ());
+        (* A rollback that discards a metavariable makes the entry stale. *)
+        let count = Term.meta_count st in
+        ignore (Term.fresh_meta st);
+        Term.retract st [] ~count;
+        assert_eq ~expected:false (reused ());
+        assert_eq ~expected:true (reused ());
+        Term.withhold_definitions st;
+        assert_eq ~expected:false (reused ());
+        Term.release_instances st;
+        equal_int ~expected:0 (Array.length st.scope.retained);
+        assert_eq ~expected:false (reused ());
+        (* An evaluation that saw a retraction saves nothing. *)
+        Term.release_instances st;
+        Retained.save st ~epoch:(st.retractions - 1) big [ x ] expected;
+        assert_eq ~expected:false (reused ());
+        (* Unique inference never reads or saves the table. *)
+        st.call_inference <- Term.Unique;
+        Term.release_instances st;
+        ignore (run ());
+        equal_int ~expected:0 (Array.length st.scope.retained)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+
   it
     "should follow visible eta helpers through both projections of a field call"
     (fun () ->

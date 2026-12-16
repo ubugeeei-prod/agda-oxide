@@ -179,6 +179,8 @@ type call_read = {
 type evaluation_scope = {
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
+  mutable retained : call_read or_null array;
+  mutable retained_at : int;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -334,7 +336,12 @@ val retract : t -> (int * value option) list -> count:int -> unit
     [count] on. Either change makes every cached instance stale. *)
 
 val release_instances : t -> unit
-(** Drop every cached instance, releasing the values it retains. *)
+(** Drop every cached instance and retained call, releasing the values they
+    retain. *)
+
+val withhold_definitions : t -> unit
+(** Record that a definition was withheld or replaced. Like a retraction, it
+    makes every cached instance and retained call stale. *)
 
 val meta_count : t -> int @@ stateless
 val meta_origin : t -> int -> int

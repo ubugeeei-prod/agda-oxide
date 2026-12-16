@@ -415,9 +415,8 @@ module Calls = struct
       let key = folded lxor (folded lsr 6) in
       #(key land (buckets - 1) * ways, ways)
 
-  let find st id arguments =
+  let search_at st table first ways id arguments =
     let scope = st.Term.scope in
-    let table = scope.call_reads in
     let rec search index stop =
       if index = stop then Null
       else
@@ -437,17 +436,14 @@ module Calls = struct
               This entry.output)
             else search (index + 1) stop
     in
-    if Array.length table = 0 then Null
-    else
-      let #(first, ways) = bucket id in
-      search first (first + ways)
+    if Array.length table = 0 then Null else search first (first + ways)
 
-  let save st id arguments value =
+  let find st id arguments =
+    let #(first, ways) = bucket id in
+    search_at st st.Term.scope.call_reads first ways id arguments
+
+  let insert_at st table start ways id arguments value =
     let scope = st.Term.scope in
-    if Array.length scope.call_reads = 0 then
-      scope.call_reads <- Array.make slots Null;
-    let table = scope.call_reads in
-    let #(start, ways) = bucket id in
     Array.blit table start table (start + 1) (ways - 1);
     table.(start) <-
       This
@@ -458,6 +454,13 @@ module Calls = struct
           call_depth = st.depth;
           call_bound = max 255 (scope.depth_bound - st.depth);
         }
+
+  let save st id arguments value =
+    let scope = st.Term.scope in
+    if Array.length scope.call_reads = 0 then
+      scope.call_reads <- Array.make slots Null;
+    let #(start, ways) = bucket id in
+    insert_at st scope.call_reads start ways id arguments value
 
   (* Sibling operands share a single fixed assignment state. An existing
      reduction or conversion already owns the table in its own scope. *)
@@ -485,4 +488,39 @@ module Calls = struct
     | exception error ->
         clear ();
         raise error
+end
+
+(* Lossy checking of one declaration evaluates the same expensive call
+   in many separate reductions, between which assignments end each
+   reduction's own table. Agda shares such a call as an unevaluated
+   term. Keep the completed results costing at least [minimum_cost]
+   steps until the declaration ends or a retraction makes them stale.
+   Decision 2331. *)
+module Retained = struct
+  let minimum_cost = 16_384
+  let buckets = 128
+  let ways = 4
+
+  (* Nested calls of a retained one are saved first. Give each callee
+     its own bucket where possible so they rarely evict their caller. *)
+  let[@inline] start id = id lxor (id lsr 7) land (buckets - 1) * ways
+
+  let find st id arguments =
+    let scope = st.Term.scope in
+    if scope.retained_at <> st.retractions then Null
+    else
+      match Calls.search_at st scope.retained (start id) ways id arguments with
+      | This value ->
+          Term.tick st;
+          This value
+      | Null -> Null
+
+  (* [epoch] is the retraction count when the evaluation started. *)
+  let save st ~epoch id arguments value =
+    let scope = st.Term.scope in
+    if epoch = st.retractions then (
+      if scope.retained_at <> epoch || Array.length scope.retained = 0 then (
+        scope.retained <- Array.make (buckets * ways) Null;
+        scope.retained_at <- epoch);
+      Calls.insert_at st scope.retained (start id) ways id arguments value)
 end

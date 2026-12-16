@@ -509,6 +509,7 @@ let define e id (parts : part list) check =
               | Term.Function fn ->
                   let tree = fn.Term.tree in
                   fn.tree <- None;
+                  Term.withhold_definitions e.Session.core;
                   Some (fn, tree)
               | _ -> None)
           !defined

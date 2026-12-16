@@ -65,3 +65,73 @@ module RetainedCallBounds
   argument-bound : ∀ {i arguments} → Free i (image arguments) →
     suc i ≤ bound arguments
   argument-bound free = fresh (closed free)
+
+-- Expensive lossy calls kept across the reductions of one declaration
+-- (decision 2331). [run e q] is the result of call [q] while the
+-- retraction count is [e]. The model assumes that this result is fixed
+-- for each count: an assignment only adds a solution or a definition,
+-- and consumers force what they read. A retraction or a withheld
+-- definition starts a new count. The table remembers the count its
+-- entries were completed at and answers only at that count. An
+-- evaluation that saw the count change saves nothing.
+module RetainedCalls (Epoch Call Result : Set)
+    (run : Epoch → Call → Result)
+    (same-epoch : (e f : Epoch) → Maybe (e ≡ f))
+    (match : (q key : Call) → Maybe (q ≡ key)) where
+
+  sym : {A : Set} {x y : A} → x ≡ y → y ≡ x
+  sym refl = refl
+
+  data Entry (e : Epoch) : Set where
+    saved : (key : Call) (v : Result) → run e key ≡ v → Entry e
+
+  record Table : Set where
+    constructor table
+    field
+      epoch : Epoch
+      entries : List (Entry epoch)
+
+  search : ∀ {e} → Call → List (Entry e) → Maybe Result
+  search q [] = nothing
+  search q (saved key v _ ∷ rest) with match q key
+  ... | just _ = just v
+  ... | nothing = search q rest
+
+  find : Epoch → Call → Table → Maybe Result
+  find now q (table e entries) with same-epoch e now
+  ... | just _ = search q entries
+  ... | nothing = nothing
+
+  -- The evaluator falls back to [run] on a miss.
+  lookup : Epoch → Call → Table → Result
+  lookup now q t with find now q t
+  ... | just v = v
+  ... | nothing = run now q
+
+  search-agrees : ∀ {e} q (entries : List (Entry e)) v →
+    search q entries ≡ just v → run e q ≡ v
+  search-agrees q (saved key w done ∷ rest) v found with match q key
+  search-agrees q (saved key w done ∷ rest) .w refl | just refl = done
+  ... | nothing = search-agrees q rest v found
+
+  find-agrees : ∀ now q t v → find now q t ≡ just v → run now q ≡ v
+  find-agrees now q (table e entries) v found with same-epoch e now
+  find-agrees now q (table e entries) v found | just refl =
+    search-agrees q entries v found
+  find-agrees now q (table e entries) v () | nothing
+
+  agrees : ∀ now q t → lookup now q t ≡ run now q
+  agrees now q t with find now q t in found
+  ... | just v = sym (find-agrees now q t v found)
+  ... | nothing = refl
+
+  -- [start] is the count when the evaluation began and [now] when it
+  -- completed with [v]. A different count leaves the table unchanged. A
+  -- table from another count is replaced by an empty one first.
+  save : (start now : Epoch) (q : Call) (v : Result) → run now q ≡ v →
+    Table → Table
+  save start now q v done t with same-epoch start now
+  save start now q v done (table e entries) | just _ with same-epoch e now
+  ... | just refl = table e (saved q v done ∷ entries)
+  ... | nothing = table now (saved q v done ∷ [])
+  save start now q v done t | nothing = t

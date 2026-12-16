@@ -1,0 +1,10 @@
+Cubical/Algebra/CommAlgebra/Polynomials.agda
+Cubical/Algebra/Determinant/Minor.agda
+Cubical/Algebra/Determinant/RingSum.agda
+Cubical/Algebra/Matrix.agda
+Cubical/Algebra/Matrix/CommRingCoefficient.agda
+Cubical/Algebra/Matrix/RowTransformation.agda
+Cubical/Algebra/Module/Instances/FinMatrix.agda
+Cubical/Algebra/Polynomials/TypevariateHIT.agda
+Cubical/Algebra/Polynomials/TypevariateHIT/Base.agda
+Cubical/Algebra/Ring/BigOps.agda
