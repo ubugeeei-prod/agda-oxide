@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/OrderedCommRing/Univalence.agda	123	31.19	26.81	1324859392	246489335560
+cached	Cubical/Algebra/OrderedCommRing/Univalence.agda	123	28.25	25.65	1332494336	247089644845
+native	Cubical/Algebra/OrderedCommRing/Univalence.agda	123	27.50	25.36	1323761664	246976787024
+projection	Cubical/Algebra/OrderedCommRing/Univalence.agda	123	26.51	25.33	1435828224	250434272702
+reference	Cubical/Algebra/CommRing/Univalence.agda	149	38.65	28.59	1364623360	264267798525
+cached	Cubical/Algebra/CommRing/Univalence.agda	149	36.75	28.99	1356316672	264290158608
+native	Cubical/Algebra/CommRing/Univalence.agda	149	39.81	29.70	1363804160	264455342082
+projection	Cubical/Algebra/CommRing/Univalence.agda	149	26.71	25.66	1235075072	268390891065
+reference	Cubical/Algebra/ChainComplex/Base.agda	42	22.40	18.42	889405440	174800060277
+cached	Cubical/Algebra/ChainComplex/Base.agda	42	21.01	18.11	894107648	174821278094
+native	Cubical/Algebra/ChainComplex/Base.agda	42	19.52	16.42	898220032	175076617665
+projection	Cubical/Algebra/ChainComplex/Base.agda	42	20.12	17.73	900235264	176870958968
+reference	Cubical/Algebra/ChainComplex/Finite.agda	32	27.89	21.90	912687104	213434472664
+cached	Cubical/Algebra/ChainComplex/Finite.agda	32	23.40	18.99	914292736	213115917160
+native	Cubical/Algebra/ChainComplex/Finite.agda	32	26.81	19.08	909803520	213061649797
+projection	Cubical/Algebra/ChainComplex/Finite.agda	32	15.53	14.90	920813568	215393250219

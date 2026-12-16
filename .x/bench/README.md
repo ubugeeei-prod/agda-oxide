@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Chain complexes and ring univalence](history/2026_12_16_chain_complex/README.md) bring Cubical to 861 of 1,257 verified modules.
+
 [Successive natural splits](history/2026_12_16_successor_fields/README.md) let the Group.Base path field check through line 178.
 
 [Direct sum equivalence](history/2026_12_16_sum_equivalence/README.md) and six more checks bring Cubical to 857 verified modules.
