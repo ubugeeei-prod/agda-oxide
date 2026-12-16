@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Instances/Int.agda	10	32.58	31.56	1968914432	445780601740
+cached	Cubical/Algebra/CommRing/Instances/Int.agda	10	39.15	38.00	2250539008	446052766706
+native	Cubical/Algebra/CommRing/Instances/Int.agda	10	45.50	43.47	2245361664	446342805285
+projection	Cubical/Algebra/CommRing/Instances/Int.agda	10	35.49	34.84	1913356288	451666275505
+reference	Cubical/Algebra/CommRing/FiberedProduct.agda	119	41.35	39.27	1829715968	506278274893
+cached	Cubical/Algebra/CommRing/FiberedProduct.agda	119	44.49	42.06	1813266432	506678280705
+native	Cubical/Algebra/CommRing/FiberedProduct.agda	119	45.85	44.75	1834434560	506407401167
+projection	Cubical/Algebra/CommRing/FiberedProduct.agda	119	46.22	44.31	1866760192	513242179245
+reference	Cubical/Algebra/Algebra/Base.agda	537	31.29	29.77	1797898240	294151677543
+cached	Cubical/Algebra/Algebra/Base.agda	537	33.02	30.87	1662631936	294577453534
+native	Cubical/Algebra/Algebra/Base.agda	537	24.47	22.79	1705312256	294098965345
+projection	Cubical/Algebra/Algebra/Base.agda	537	25.18	24.64	1667497984	298515624515
+reference	Cubical/Algebra/Algebra/Properties.agda	143	25.43	23.54	1640316928	282865971883
+cached	Cubical/Algebra/Algebra/Properties.agda	143	24.58	23.76	1789460480	281778601794
+native	Cubical/Algebra/Algebra/Properties.agda	143	25.91	25.03	1794097152	281903636951
+projection	Cubical/Algebra/Algebra/Properties.agda	143	26.21	24.66	1678131200	285281592889
