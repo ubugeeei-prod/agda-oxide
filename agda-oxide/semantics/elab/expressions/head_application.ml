@@ -538,6 +538,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           ~value:(lazy (Session.eval e ctx term))
           e ctx token result expected;
         term
+    | Term.VBlocked (family, _, blocker), []
+      when blocker >= 0 && Order.supplies_indices e family blocker operands ->
+        in_order term operands type_ []
     | Term.VBlocked (_, _, blocker), []
       when blocker >= 0
            && List.exists (function Waiting _ -> true | _ -> false) operands

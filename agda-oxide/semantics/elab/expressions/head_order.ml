@@ -6,6 +6,32 @@ let operand (argument : Operators.argument) =
   | Mixfix.Leaf { form = Parse.Dot _; _ } -> false
   | _ -> true
 
+(* In [lift p a : F ?n], the proof [p : R ?m ?n] can determine
+   both the type [F ?m] of [a] and the hidden arguments of the result.
+   Check that proof before trying to match the still blocked result. *)
+let supplies_indices (e : Session.state) family target = function
+  | Waiting
+      ( { arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
+        domain,
+        false,
+        false )
+    :: Waiting (_, relation, false, false)
+    :: earlier
+    when List.for_all (function Ready _ -> true | _ -> false) earlier -> (
+      match Eval.force e.core domain with
+      | Term.VBlocked (id, _, source) when family = id && source >= 0 -> (
+          let index operand expected =
+            match Eval.force e.core (Eval.force_operand e.core operand) with
+            | Term.VFlex (meta, _) -> meta = expected
+            | _ -> false
+          in
+          match Eval.force e.core relation with
+          | Term.VDef (_, Term.EApp n :: Term.EApp m :: _) ->
+              index m source && index n target
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 let is_overloaded = function
   | Some (Session.Constructors (_ :: _ :: _)) -> true
   | _ -> false

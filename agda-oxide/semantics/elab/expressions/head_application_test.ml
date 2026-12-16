@@ -48,6 +48,35 @@ module _ (c : Cat) where
       accepts ~bare:true (source "g");
       rejects ~bare:true (source "f") "!=<";
       rejects ~bare:true (source "_") "unsolved metavariable");
+  it "should let a relation fix both indices before inserting hidden arguments"
+    (fun () ->
+      let source ?(base = "{x y : Nat} → x ≡ y") body =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+H : Nat → Set → Set
+H zero A = A
+H (suc zero) A = A
+H (suc (suc n)) A = {x y : A} → H (suc n) (x ≡ y)
+postulate
+  Le : Nat → Nat → Set
+  lift : {m n : Nat} {A : Set} → Le m n → H m A → H n A
+  lem : (n : Nat) → Le 2 (suc (suc n))
+  base : %s
+law : (n : Nat) → H (suc (suc n)) Nat
+law n = %s
+|}
+          base body
+      in
+      let body = "lift (lem n) base" in
+      accepts ~bare:true (source body);
+      accepts ~bare:true (source ~base:"H 2 Nat" body);
+      rejects ~bare:true (source ~base:"(x y : Nat) → x ≡ y" body) "!=<";
+      rejects ~bare:true (source ~base:"{x y : Nat} → x ≡ x" body) "!=<";
+      rejects ~bare:true (source "lift (lem (suc n)) base") "!=<";
+      rejects ~bare:true (source "lift _ base") "unsolved metavariable");
   it "should check a dependent result against its written index" (fun () ->
       let source result =
         Printf.sprintf
