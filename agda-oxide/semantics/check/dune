@@ -63,7 +63,26 @@
   check_cache.agda
   check_editor.agda
   check_request.agda
+  owning_library.agda
   recovery.agda))
+
+(library
+ (name owning_library)
+ (public_name agx-semantics.owning_library)
+ (modules owning_library)
+ (libraries agx-text-source agx-syntax.agda_lib agx-semantics.check)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name owning_library_test)
+ (modules owning_library_test)
+ (libraries
+  agx-semantics.owning_library
+  agx-semantics.check
+  agx-syntax.agda_lib
+  agx-text-source
+  agx-test))
 
 (library
  (name recovery)

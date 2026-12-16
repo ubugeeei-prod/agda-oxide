@@ -43,9 +43,18 @@ type read_error =
 
 val read : 'a input -> limit:int -> ('a, read_error) result
 
+type read = { read : 'a. 'a input -> limit:int -> ('a, read_error) result }
+(** Any read operation: [read] on the calling domain, or a worker's portable
+    reader called directly. *)
+
 type reader = {
   read : 'a. 'a input -> limit:int -> ('a, read_error) result @@ portable;
 }
+
+val library_files : read -> Owning_library.files @@ portable
+(** The reads that resolving a module's owning library performs, the same for
+    every command. A library file larger than the limit reads as
+    "the file is larger than 1 MiB". *)
 
 (** {1 Output and processes} *)
 

@@ -21,10 +21,24 @@ type _ input =
 let subdirectory_limit = 256
 
 type read_error = Input_limit | Io_error of string
+type read = { read : 'a. 'a input -> limit:int -> ('a, read_error) result }
 
 type reader = {
   read : 'a. 'a input -> limit:int -> ('a, read_error) result @@ portable;
 }
+
+let read_error_text = function
+  | Input_limit -> "the file is larger than 1 MiB"
+  | Io_error message -> message
+
+let library_files ({ read } : read) : Owning_library.files =
+  let text result = Result.map_error read_error_text result in
+  {
+    list_directory = (fun path -> text (read (Directory path) ~limit:0));
+    read_library = (fun path ~limit -> text (read (File path) ~limit));
+    list_subdirectories =
+      (fun path -> text (read (Subdirectories path) ~limit:0));
+  }
 
 (* Backend exceptions must be raised at the performing call, where the
    workflow can classify them. *)

@@ -31,6 +31,7 @@
   agx-syntax.parse
   agx-semantics.term
   agx-semantics.check
+  agx-semantics.owning_library
   agx-semantics.dump
   agx-aot.lower
   agx-erase

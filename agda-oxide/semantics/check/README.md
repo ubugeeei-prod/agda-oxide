@@ -17,3 +17,11 @@ exhausting either is a resource diagnostic, not a typing result.
 
 The safe outcome model distinguishes checked results from failures. It is not a
 refinement of the source pipeline or a proof of full Agda compatibility.
+
+[`Owning_library`](owning_library.mli) finds the `.agda-lib` file that owns a
+module and the include directories that it and its `depend:` libraries name,
+from directory listings and file contents that the caller reads. `ag2o check`
+and the language server both resolve libraries through it, so a module has the
+same flags and imports in the terminal and in the editor.
+[`owning_library.agda`](owning_library.agda) models the resulting search
+order: library include directories before explicit ones.
