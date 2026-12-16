@@ -55,9 +55,9 @@ applies to each module's own check, the root and every import alike
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_16_spans_properties/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_16_per_module_unimath/README.md) | ≥4,216 / 9,424 | 44.74% |
+| [47 additional projects](.x/bench/history/2026_12_16_per_module_unimath_2/README.md) | ≥4,366 / 9,424 | 46.33% |
 
-[10 of the 47 additional projects](.x/bench/history/2026_12_16_per_module_unimath/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
+[10 of the 47 additional projects](.x/bench/history/2026_12_16_per_module_unimath_2/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
 The total includes 87 files checked with explicit source roots in HoTT-Agda and IAL.
 We count each file once across [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects).
 
