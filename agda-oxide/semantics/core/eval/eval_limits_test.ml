@@ -44,8 +44,7 @@ let register_depth it =
       run 2)
 
 let register it =
-  it "should share a live bound across retained calls with the same result"
-    (fun () ->
+  it "should bound a live retained call by its arguments" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
         st.call_inference <- Term.Lossy;
@@ -55,29 +54,33 @@ let register it =
               List.init 256 (fun _ ->
                   { Term.operand_raw = Term.VRigid (level, []) }) )
         in
-        let result = tree 4 in
-        let read value level cost =
+        let at level =
+          Term.EApp { Term.operand_raw = Term.VRigid (level, []) }
+        in
+        let read bound value level cost =
           let before = Term.remaining_steps st in
-          equal_int ~expected:level (Eval.transport_bound st value);
+          equal_int ~expected:level (bound st value);
           equal_int ~expected:cost (before - Term.remaining_steps st)
         in
+        let live = Eval.transport_bound in
         Eval.with_record_lines st (fun () ->
-            read (tree 0) 1 257;
-            read (Term.VCall (1, [], result)) 5 257;
-            read (Term.VCall (2, [], result)) 5 1;
-            read result 5 1;
-            read (Term.VCall (2, [], tree 6)) 7 257;
+            read live (tree 0) 1 257;
+            (* The arguments bound the image of a closed definition. The
+               fixture's image is wider only to show it stays unread. *)
+            read live (Term.VCall (1, [ at 4 ], tree 6)) 5 2;
+            read live (Term.VCall (1, [], tree 6)) 0 1;
+            read live (Term.VCall (2, [ at 1; at 3 ], tree 6)) 4 3;
             (* A bare suspended field exposes its arguments. A retained
                call must still try to force this incomplete field. *)
             let arg = { Term.operand_raw = Term.VRigid (4, []) } in
             let field = Term.VField_transport (0, [ Term.EApp arg ]) in
-            read field 5 2;
-            read field 5 1;
+            read live field 5 2;
+            read live field 5 1;
             raises ~expected:"incomplete transported field"
               ~matches:(function Term.Internal _ -> true | _ -> false)
-              (fun () ->
-                ignore (Eval.transport_bound st (Term.VCall (1, [], field)))));
-        read (Term.VCall (1, [], result)) 5 257
+              (fun () -> ignore (live st (Term.VCall (1, [], field)))));
+        (* Exact bounds still read the image, as independence tests need. *)
+        read Eval.rigid_bound (Term.VCall (1, [ at 4 ], tree 6)) 7 257
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

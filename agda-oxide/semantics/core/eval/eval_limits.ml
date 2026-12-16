@@ -227,6 +227,7 @@ and variable_bound (engine : Operands.engine) st live value =
           let value =
             match value with
             | Term.VCall (_, _, Term.VField_transport _) -> value
+            | Term.VCall _ when live -> value
             | Term.VCall (_, _, result) -> result
             | _ -> value
           in
@@ -264,6 +265,17 @@ and variable_bound (engine : Operands.engine) st live value =
     st.depth <- st.depth - 1;
     bound
   and visit bound value =
+    (* A retained call applies a closed definition to its arguments, so
+       they bound every free variable of its image. A live bound may
+       exceed the image's own bound, which only widens the opened line.
+       Still force a transported field to expose an incomplete one. *)
+    match value with
+    | Term.VCall (_, spine, result)
+      when live
+           && match result with Term.VField_transport _ -> false | _ -> true ->
+        spine_bound bound spine
+    | _ -> visit_forced bound value
+  and visit_forced bound value =
     (* The original transport and its eliminations bound every free
        variable in the projected function. Keep the body suspended. *)
     let value =

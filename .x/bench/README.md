@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Argument bounds for retained calls](history/2026_12_16_call_argument_bounds/README.md) cut Cubical GroupPath steps by 3.59% at equal output and user CPU. Peak RSS rose by 9.00% there and fell by 7.92% on IsomorphismTheorems.
+
 [Boolean edges](history/2026_12_16_boolean_edges/README.md) compare projected squares with Boolean and natural domains.
 
 [Implicit fields](history/2026_12_16_implicit_fields/README.md) compare explicit and omitted arguments in mixed clauses.

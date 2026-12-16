@@ -47,3 +47,21 @@ module TransportScope where
     suc i ≤ larger previous saved
   merge-fresh previous {xs = xs} live refl =
     ≤-trans (fresh live) (second previous (bound xs))
+
+-- A retained call applies a closed definition to its arguments. Each
+-- argument contributes its own bound. If every free level of the image
+-- is read through some argument, the argument bounds bound the image,
+-- so a live traversal need not force the call. The closedness premise
+-- states what the evaluator relies on; it is not derived here.
+module RetainedCallBounds
+  (Value : Set)
+  (Free : ℕ → Value → Set)
+  (image : List (Maybe ℕ) → Value)
+  (closed : ∀ {i arguments} → Free i (image arguments) →
+    TransportScope.Live i arguments)
+  where
+  open TransportScope using (bound; fresh)
+
+  argument-bound : ∀ {i arguments} → Free i (image arguments) →
+    suc i ≤ bound arguments
+  argument-bound free = fresh (closed free)
