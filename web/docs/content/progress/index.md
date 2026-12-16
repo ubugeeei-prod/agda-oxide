@@ -1,6 +1,6 @@
 ---
 title: Development progress
-description: How many modules of each pinned Agda library ag2o check accepts, and how Cubical v0.9 compares.
+description: How many modules of each pinned Agda library ag2o check accepts, how Cubical v0.9 compares, and how ag2o checks its own specifications.
 ---
 
 # Development progress
@@ -36,6 +36,25 @@ versions. The linked report gives results for each version.
     it.
   </p>
 </details>
+
+## Self-hosting {#self-hosting}
+
+ag2o checks the Agda specifications and proofs of its own implementation:
+all 424 `.agda` files under `agda-oxide/` and `lib/`. It uses `--safe --without-K`,
+except for six modules that postulate JavaScript bindings. CI checks every file
+with each of the four type-checking evaluators. Pinned Agda 2.8.0 checks the
+same files with `--double-check`.
+
+We also broke the specifications on purpose. ag2o accepted none of the 8,306
+mutants that Agda rejects, and its four evaluators always agreed. Checking the
+331 specifications from source took 15.3 s of CPU time with ag2o and 86.9 s
+with Agda. The natural-number specifications are the exception: 12.8 s against
+8.9 s.
+
+This shows that ag2o accepts its own specifications as Agda does. It does not
+show that the OCaml implementation refines them. The
+[report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_16_self_hosted_specifications/README.md)
+gives the method, the mutation results, the timings and the data.
 
 ## Roadmap {#roadmap}
 

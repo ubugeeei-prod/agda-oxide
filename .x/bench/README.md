@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Self-hosted specifications](history/2026_12_16_self_hosted_specifications/README.md) compare pinned Agda and Ag2O on the 477 self-checked files: 86.9 s against 15.3 s of CPU from source for 331 specifications, and no accepted mutant that Agda rejects among 8,306.
+
 [Chain complexes and ring univalence](history/2026_12_16_chain_complex/README.md) bring Cubical to 861 of 1,257 verified modules.
 
 [Successive natural splits](history/2026_12_16_successor_fields/README.md) let the Group.Base path field check through line 178.

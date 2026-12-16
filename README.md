@@ -63,6 +63,28 @@ There are 66 unsupported cases, 0 exhausted, 0 other mismatches,
 
 </details>
 
+## Self-hosting
+
+Ag2O checks the Agda specifications and proofs of its own implementation:
+all 424 `.agda` files under `agda-oxide/` and `lib/`. It uses the options Agda
+needs, `--safe --without-K`. The exception is six modules that postulate
+JavaScript bindings, which are checked without `--safe`. CI checks every file
+with each of the four type-checking evaluators. Pinned Agda 2.8.0 checks the
+same files with `--double-check`.
+
+To see whether this check rejects what it should, we broke the specifications
+on purpose. Ag2O accepted none of the 8,306 mutants that Agda rejects, and
+its four evaluators always agreed.
+
+| Checking 331 specifications from source | Agda 2.8.0 | Ag2O |
+| --- | ---: | ---: |
+| CPU time, sum of per-file medians | 86.9 s | 15.3 s |
+| `lib/natural` and `lib/nat128` only (7 files) | 8.9 s | 12.8 s |
+
+These checks show that Ag2O accepts its own specifications as Agda does.
+They do not show that the OCaml implementation refines them.
+[Method, mutants, timings and data](.x/bench/history/2026_12_16_self_hosted_specifications/README.md)
+
 ## Performance
 
 Median CPU seconds to check one module and its imports from source on an
