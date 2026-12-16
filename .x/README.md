@@ -80,6 +80,7 @@ build session.
 | `toolchain` | Print resolved developer tool versions |
 | `bench` / `bench-agda` | Measure primitives / production checking stages |
 | `bench-lsp` | Measure native LSP pipe round trips and disk versus editor import reads |
+| `bench-lsp-session` | Replay keystrokes, hovers and queries on a real file and report editor latency and server memory |
 | `profile` | Sample heap allocations with source locations |
 | `benchmark` | Retain raw measurements and their environment |
 | `dashboard` | Render the README figure after a successful `check --full` |

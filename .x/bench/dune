@@ -67,6 +67,12 @@
  (modules lsp_io)
  (libraries agx-bench agx-exec agx-json agx-json-rpc unix))
 
+(library
+ (name lsp_session)
+ (public_name agx-dev.lsp_session)
+ (modules lsp_session)
+ (libraries agx-bench agx-dev.lsp_io agx-json unix))
+
 (test
  (name corpus_rows_test)
  (modules corpus_rows_test corpus_collect_test)
@@ -118,6 +124,7 @@
   agx-dev.dashboard
   agx-dev.corpus
   agx-dev.lsp_io
+  agx-dev.lsp_session
   agx-json
   agx-json-rpc
   agx-exec

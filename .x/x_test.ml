@@ -322,6 +322,15 @@ let () =
         (contains result.stdout
            {|"bench-lsp" "_build/default/agda-oxide/bin/ag2o.exe" "stdio_4k" "--runs" "3"|})
         "the benchmark did not receive the server and arguments");
+  it "should build the release server for the LSP session benchmark" (fun () ->
+      let result =
+        invoke [ "--plan"; "bench-lsp-session"; "Main.agda"; "--summary" ]
+      in
+      require (result.status = Exec.Exited 0) result.stderr;
+      require
+        (contains result.stdout
+           {|"bench-lsp-session" "_build/default/agda-oxide/bin/ag2o.exe" "Main.agda" "--summary"|})
+        "the session benchmark did not receive the server and arguments");
   it "should measure the primary CLI when collecting benchmark results"
     (fun () ->
       let result = invoke [ "--plan"; "benchmark"; "output" ] in

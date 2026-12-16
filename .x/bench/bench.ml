@@ -10,6 +10,7 @@ let usage =
   \       performance jit-trial WORKLOAD ITERATIONS\n\
   \       performance dashboard VERIFICATION COMPATIBILITY SERIAL OUTPUT\n\
   \       performance bench-lsp AG2O [WORKLOAD] [OPTIONS]\n\
+  \       performance bench-lsp-session AG2O FILE [OPTIONS]\n\
   \       performance corpus AG2O [OPTIONS]\n\
   \       performance corpus AG2O compare FIXTURE BEFORE AFTER"
 
@@ -507,6 +508,8 @@ let () =
         Corpus.main executable arguments
     | _ :: "bench-lsp" :: executable :: arguments ->
         LspIo.main executable arguments
+    | _ :: "bench-lsp-session" :: executable :: arguments ->
+        Lsp_session.main executable arguments
     | _ :: "bench" :: _ -> parse_and_run (Benchmark Small)
     | _ :: "bench-agda" :: _ -> parse_and_run (Benchmark Agda)
     | _ :: "profile" :: _ -> parse_and_run Profile

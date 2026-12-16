@@ -330,7 +330,7 @@ let setup () =
 let usage =
   "Usage: x [--system] [--plan] [--output rich|compact] [--color \
    auto|always|never] \
-   <setup|build|clean|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|profile|benchmark|dashboard|mutate|cover|snap|replay|docs>\n\
+   <setup|build|clean|test|check|fmt|fmt-check|oracle|feature-matrix|corpus|toolchain|bench|bench-agda|bench-lsp|bench-lsp-session|profile|benchmark|dashboard|mutate|cover|snap|replay|docs>\n\
    Benchmark, profile, corpus, mutate, cover, snapshot, and replay arguments \
    are forwarded unchanged.\n\
    replay checks freshly seeded differential cases with pinned Agda.\n\
@@ -365,7 +365,10 @@ let valid = function
       List.for_all
         (function "--full" | "--no-cache" -> true | _ -> false)
         flags
-  | ("bench" | "bench-agda" | "bench-lsp" | "profile" | "corpus") :: _ -> true
+  | ( "bench" | "bench-agda" | "bench-lsp" | "bench-lsp-session" | "profile"
+    | "corpus" )
+    :: _ ->
+      true
   | ("snap" | "cover" | "replay") :: _ -> true
   | "mutate" :: _ :: _ -> true
   | [ "benchmark" ] | [ "benchmark"; _ ] -> true
@@ -545,9 +548,9 @@ let dispatch = function
   | (("bench" | "bench-agda" | "profile") as action) :: arguments ->
       build [ "--profile"; "release"; ".x/bench/bench.exe" ];
       opam (benchmark :: action :: arguments)
-  | "bench-lsp" :: arguments ->
+  | (("bench-lsp" | "bench-lsp-session") as action) :: arguments ->
       build_release_server ();
-      opam (benchmark :: "bench-lsp" :: agx :: arguments)
+      opam (benchmark :: action :: agx :: arguments)
   | "mutate" :: arguments ->
       build [ ".x/mutate/mutate_run.exe" ];
       opam (mutator :: arguments)

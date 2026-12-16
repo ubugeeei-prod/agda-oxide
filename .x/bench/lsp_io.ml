@@ -1,4 +1,5 @@
 type channel = {
+  pid : int;
   send : Unix.file_descr;
   receive : Unix.file_descr;
   buffer : bytes;
@@ -74,7 +75,7 @@ let receive channel until =
       copy 0;
       Some (Bytes.unsafe_to_string body, !header_bytes + length)
 
-let with_server executable action =
+let with_server ?(arguments = []) executable action =
   let descriptors = ref [] in
   let pipe () =
     let reader, writer = Unix.pipe ~cloexec:true () in
@@ -94,8 +95,9 @@ let with_server executable action =
       let input, send = pipe () in
       let receive, output = pipe () in
       let pid =
-        Unix.create_process executable [| executable; "lsp" |] input output
-          Unix.stderr
+        Unix.create_process executable
+          (Array.of_list (executable :: "lsp" :: arguments))
+          input output Unix.stderr
       in
       let reaped = ref false in
       let rec wait flags =
@@ -117,6 +119,7 @@ let with_server executable action =
           let result =
             action
               {
+                pid;
                 send;
                 receive;
                 buffer = Bytes.create 65536;
