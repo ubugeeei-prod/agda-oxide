@@ -117,4 +117,4 @@ tree
     text/right_paren 541..542 ")"
     space/newline 542..543 "\n"
 concrete unavailable
-features/ch44_guarded/ex07_tick_on_both_sides.agda:15:12: syntax: unsupported syntax: expected @0 or @erased
+features/ch44_guarded/ex07_tick_on_both_sides.agda:15:12: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

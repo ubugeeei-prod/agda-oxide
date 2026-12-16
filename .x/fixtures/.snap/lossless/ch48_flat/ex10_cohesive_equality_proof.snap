@@ -114,4 +114,4 @@ tree
     text/name 429..430 "p"
     space/newline 430..431 "\n"
 concrete unavailable
-features/ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

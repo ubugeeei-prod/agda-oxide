@@ -1,12 +1,12 @@
-ex01_flat_modality	accept	unsupported	ch48_flat/ex01_flat_modality.agda:12:9: syntax: unsupported syntax: expected @0 or @erased
-ex02_crisp_unit	accept	unsupported	ch48_flat/ex02_crisp_unit.agda:11:9: syntax: unsupported syntax: expected @0 or @erased
-ex03_cohesive_unit	reject	unsupported	ch48_flat/ex03_cohesive_unit.agda:12:9: syntax: unsupported syntax: expected @0 or @erased
-ex04_flat_keyword	accept	unsupported	ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased
-ex05_flat_needs_cohesion	reject	unsupported	ch48_flat/ex05_flat_needs_cohesion.agda:8:22: syntax: unsupported syntax: expected @0 or @erased
-ex06_cohesion_infective	reject	unsupported	ch48_flat/ex01_flat_modality.agda:12:9: typing: unsupported syntax: expected @0 or @erased
-ex07_flat_split_sum	accept	unsupported	ch48_flat/ex07_flat_split_sum.agda:16:12: syntax: unsupported syntax: expected @0 or @erased
-ex08_flat_match_without_split	reject	unsupported	ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased
-ex09_flat_subst	accept	unsupported	ch48_flat/ex09_flat_subst.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
-ex10_cohesive_equality_proof	reject	unsupported	ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
-ex11_flat_split_implies_cohesion	accept	unsupported	ch48_flat/ex11_flat_split_implies_cohesion.agda:11:13: syntax: unsupported syntax: expected @0 or @erased
-ex12_flat_split_under_cubical	accept	unsupported	ch48_flat/ex12_flat_split_under_cubical.agda:13:14: syntax: unsupported syntax: expected @0 or @erased
+ex01_flat_modality	accept	unsupported	ch48_flat/ex01_flat_modality.agda:12:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex02_crisp_unit	accept	unsupported	ch48_flat/ex02_crisp_unit.agda:11:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex03_cohesive_unit	reject	unsupported	ch48_flat/ex03_cohesive_unit.agda:12:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex04_flat_keyword	accept	unsupported	ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex05_flat_needs_cohesion	reject	unsupported	ch48_flat/ex05_flat_needs_cohesion.agda:8:22: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex06_cohesion_infective	reject	unsupported	ch48_flat/ex01_flat_modality.agda:12:9: typing: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex07_flat_split_sum	accept	unsupported	ch48_flat/ex07_flat_split_sum.agda:16:12: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex08_flat_match_without_split	reject	unsupported	ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex09_flat_subst	accept	unsupported	ch48_flat/ex09_flat_subst.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex10_cohesive_equality_proof	reject	unsupported	ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex11_flat_split_implies_cohesion	accept	unsupported	ch48_flat/ex11_flat_split_implies_cohesion.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex12_flat_split_under_cubical	accept	unsupported	ch48_flat/ex12_flat_split_under_cubical.agda:13:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

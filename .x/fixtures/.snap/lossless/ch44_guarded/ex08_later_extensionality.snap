@@ -164,4 +164,4 @@ tree
     text/name 523..524 "i"
     space/newline 524..525 "\n"
 concrete unavailable
-features/ch44_guarded/ex08_later_extensionality.agda:18:8: syntax: unsupported syntax: expected @0 or @erased
+features/ch44_guarded/ex08_later_extensionality.agda:18:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

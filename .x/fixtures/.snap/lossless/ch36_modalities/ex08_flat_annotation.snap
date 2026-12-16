@@ -57,4 +57,4 @@ tree
     text/name 308..309 "x"
     space/newline 309..310 "\n"
 concrete unavailable
-features/ch36_modalities/ex08_flat_annotation.agda:8:10: syntax: unsupported syntax: expected @0 or @erased
+features/ch36_modalities/ex08_flat_annotation.agda:8:10: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

@@ -73,4 +73,4 @@ tree
     text/name 259..260 "x"
     space/newline 260..261 "\n"
 concrete unavailable
-features/ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

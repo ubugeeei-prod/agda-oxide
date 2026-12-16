@@ -75,4 +75,4 @@ tree
     text/name 309..310 "x"
     space/newline 310..311 "\n"
 concrete unavailable
-features/ch48_flat/ex02_crisp_unit.agda:11:9: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex02_crisp_unit.agda:11:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

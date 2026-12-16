@@ -70,4 +70,4 @@ tree
     text/name 376..380 "true"
     space/newline 380..381 "\n"
 concrete unavailable
-features/ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

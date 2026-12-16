@@ -121,4 +121,4 @@ tree
     text/name 508..509 "p"
     space/newline 509..510 "\n"
 concrete unavailable
-features/ch48_flat/ex12_flat_split_under_cubical.agda:13:14: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex12_flat_split_under_cubical.agda:13:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

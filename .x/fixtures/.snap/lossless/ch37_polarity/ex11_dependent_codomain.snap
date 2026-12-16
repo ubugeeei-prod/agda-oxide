@@ -58,4 +58,4 @@ tree
     text/name 280..281 "x"
     space/newline 281..282 "\n"
 concrete unavailable
-features/ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased
+features/ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

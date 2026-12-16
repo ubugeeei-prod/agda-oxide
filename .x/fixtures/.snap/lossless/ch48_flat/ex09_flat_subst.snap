@@ -117,4 +117,4 @@ tree
     text/name 401..402 "p"
     space/newline 402..403 "\n"
 concrete unavailable
-features/ch48_flat/ex09_flat_subst.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
+features/ch48_flat/ex09_flat_subst.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder

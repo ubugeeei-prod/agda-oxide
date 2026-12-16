@@ -1,10 +1,10 @@
-ex01_later_modality	accept	unsupported	ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased
-ex02_lock_synonym	accept	unsupported	ch44_guarded/ex02_lock_synonym.agda:12:8: syntax: unsupported syntax: expected @0 or @erased
-ex03_tick_needs_guarded	reject	unsupported	ch44_guarded/ex03_tick_needs_guarded.agda:15:8: syntax: unsupported syntax: expected @0 or @erased
+ex01_later_modality	accept	unsupported	ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex02_lock_synonym	accept	unsupported	ch44_guarded/ex02_lock_synonym.agda:12:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex03_tick_needs_guarded	reject	unsupported	ch44_guarded/ex03_tick_needs_guarded.agda:15:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
 ex04_guarded_stream	accept	unsupported	ch44_guarded/ex04_guarded_stream.agda:1:1: typing: unsupported: option --guarded
 ex05_tick_used_twice	reject	unsupported	ch44_guarded/ex05_tick_used_twice.agda:1:1: typing: unsupported: option --guarded
 ex06_bound_after_tick	reject	unsupported	ch44_guarded/ex06_bound_after_tick.agda:12:23: syntax: unsupported syntax: expected @0 or @erased
-ex07_tick_on_both_sides	reject	unsupported	ch44_guarded/ex07_tick_on_both_sides.agda:15:12: syntax: unsupported syntax: expected @0 or @erased
-ex08_later_extensionality	accept	unsupported	ch44_guarded/ex08_later_extensionality.agda:18:8: syntax: unsupported syntax: expected @0 or @erased
+ex07_tick_on_both_sides	reject	unsupported	ch44_guarded/ex07_tick_on_both_sides.agda:15:12: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex08_later_extensionality	accept	unsupported	ch44_guarded/ex08_later_extensionality.agda:18:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
 ex09_interval_after_tick	accept	unsupported	ch44_guarded/ex09_interval_after_tick.agda:1:1: typing: unsupported: option --guarded
 ex10_ordinary_after_tick	reject	unsupported	ch44_guarded/ex10_ordinary_after_tick.agda:1:1: typing: unsupported: option --guarded
