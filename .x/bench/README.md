@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Linked macro goals](history/2026_12_16_macro_heads/README.md) let CommRing.Univalence reach the resource limit and finish with diagnostic fuel.
+
 [Direct sums and products](history/2026_12_16_direct_sums/README.md) add four verified Cubical modules, bringing the lower bound to 845 of 1,257.
 
 [Path eliminators](history/2026_12_16_path_eliminators/README.md) keep retained path calls folded in solutions. GroupPath spends 38.21% fewer steps, 32.87% less user CPU and 41.26% less peak RSS.

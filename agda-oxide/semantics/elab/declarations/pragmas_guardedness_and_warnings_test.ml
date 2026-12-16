@@ -173,6 +173,45 @@ witness .snd = refl
       rejects ~bare:true ~options
         (witness prop "_" ^ "make : Nat → Box\nmake n = box n\n")
         "[InlineNoExactSplit]");
+  it "should follow solved macro goals to a named function under INLINE"
+    (fun () ->
+      let source ty rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Reflection using (Term; TC; unify; bindTC; checkType; unknown; def)
+open import Agda.Builtin.List using ([])
+open import Agda.Builtin.Unit using (⊤)
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field contents : Nat
+{-# INLINE Box.constructor #-}
+
+copyNat : Nat → Nat
+copyNat zero = zero
+copyNat (suc x) = suc x
+
+macro
+  copy : Term → Term → TC ⊤
+  copy t hole = bindTC (checkType unknown (def (quote %s) [])) λ y →
+    bindTC (unify hole y) λ _ → unify y t
+
+example : Nat → %s
+example x = helper
+  where
+  helper = copy (%s)
+|}
+          ty ty rhs
+      in
+      accepts ~bare:true (source "Nat" "copyNat x");
+      accepts ~bare:true (source "Nat" "suc (copyNat x)");
+      rejects ~bare:true (source "Nat" "box x") "Box !=< Nat";
+      rejects ~bare:true (source "Nat" "_") "unsolved metavariables";
+      (* A marked constructor still needs copattern translation. *)
+      rejects ~bare:true (source "Box" "box x")
+        "copattern translation of an inline non-eta record constructor");
   it "should inline checked fields behind non-eta copatterns" (fun () ->
       let source =
         {|

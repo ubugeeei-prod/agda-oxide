@@ -377,11 +377,20 @@ let translate_inline_constructors e id tree =
   let unmarked con =
     Interface.constructor_mode view con = Interface.Not_inline
   in
-  let rec unmarked_head term =
+  (* A macro can solve one goal by applying another solved goal to
+     the local parameters. Instantiation follows those substitutions,
+     but does not unfold a named function to look for a constructor. *)
+  let rec unmarked_head aliases term =
     Term.tick core;
     match term with
-    | Term.App (fn, _) | Term.Lam (_, fn) -> unmarked_head fn
+    | Term.App (fn, _) | Term.Lam (_, fn) -> unmarked_head aliases fn
     | Term.Con con -> unmarked con
+    | Term.Def id -> id >= 0 && Option.is_none (Session.projection_site e id)
+    | Term.Meta id when aliases > 0 -> (
+        match core.Term.metas.(id).Term.solution with
+        | Some (Term.VLam (_, closure)) ->
+            unmarked_head (aliases - 1) closure.body
+        | _ -> false)
     | _ -> false
   in
   let rec head term =
@@ -403,7 +412,8 @@ let translate_inline_constructors e id tree =
            checking still rejects an unresolved hole. *)
         | None -> false
         | Some (Term.VCon (con, _)) when unmarked con -> false
-        | Some (Term.VLam (_, closure)) when unmarked_head closure.body -> false
+        | Some (Term.VLam (_, closure)) when unmarked_head 32 closure.body ->
+            false
         | Some (Term.VSort _ | Term.VPi _ | Term.VLit _) -> false
         | Some (Term.VDef (data, _))
           when Option.is_some (Session.datatype_of e data) ->
