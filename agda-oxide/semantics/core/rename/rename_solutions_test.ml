@@ -136,6 +136,35 @@ let register it =
         ->
           ()
       | _ -> fail "lost a captured projection");
+  it "should fold a path eliminator or fall back to its image" (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let apply =
+        Term.add_global st ~name:"apply" ~type_ ~type_value:set_value
+          (Term.Primitive Term.Path_apply)
+      in
+      let meta = Term.fresh_meta st in
+      let eliminator point =
+        Term.VCall
+          ( apply,
+            spine
+              [
+                set_value; set_value; variable 0; variable 0; variable 0; point;
+              ],
+            variable 1 )
+      in
+      let read value =
+        st.depth <- 0;
+        Rename.rename st meta 2 3 [ (0, 0); (1, 1) ] value
+      in
+      (match Term.spine_view [] (read (eliminator (variable 1))) with
+      | Term.Def head, arguments ->
+          assert_eq ~expected:apply head;
+          assert_eq ~expected:(Term.Var 0) (List.nth arguments 5)
+      | _ -> fail "lost the path eliminator");
+      (* The point lies outside the solution, but the image does not. *)
+      assert_eq ~expected:(Term.Var 0) (read (eliminator (variable 2))));
   it "should ensure that what a solution cannot say is refused" (fun () ->
       let st = Term.create () in
       let meta = Term.fresh_meta st in

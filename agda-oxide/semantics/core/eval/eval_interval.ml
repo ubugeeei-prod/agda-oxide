@@ -216,7 +216,17 @@ and path_apply (engine : Operands.engine) st id left right path point rest
       let original = path in
       let path = engine.force st path in
       match path_body engine st path point with
-      | This value -> engine.apply_all st value rest
+      | This value -> (
+          match (original, arguments) with
+          | Term.VCall _, level :: family :: left :: right :: _ :: _ :: _
+            when retains_path st ->
+              engine.apply_all st
+                (Operands.remember_call st id
+                   (Term.spine_of
+                      [ level; family; left; right; original; point ])
+                   value)
+                rest
+          | _ -> engine.apply_all st value rest)
       | Null when path != original -> (
           (* A solved constructor must remain visible to the path split.
              Retaining the old meta here would make the wrapper rigid. *)
@@ -227,6 +237,14 @@ and path_apply (engine : Operands.engine) st id left right path point rest
                 [ point; path ]
           | _ -> interval_stuck id arguments [ point; path ])
       | Null -> interval_stuck id arguments [ point; path ])
+
+(* A retained call applied at an interior point stays a call of the
+   eliminator, so a later endpoint can select it without the path. *)
+and retains_path st =
+  st.Term.call_inference <> Term.Unique
+  && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && not (Operands.rewriting_active st)
 
 and path_transport_ready st (names : Term.kan_names) =
   st.Term.faces.path_elim >= 0

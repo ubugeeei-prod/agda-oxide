@@ -134,6 +134,11 @@ let rec reject_occurrence st = function
 (* Steps for renaming the unfolded value of a call retained in unique mode. *)
 let unfolded_budget = 8192
 
+let path_eliminator st id =
+  id >= 0
+  && id < Term.global_count st
+  && (Term.global st id).Term.definition = Term.Primitive Term.Path_apply
+
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
@@ -229,6 +234,8 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
           st.depth <- depth;
           let retry =
             match result with
+            (* A retained path eliminator only folds its image. *)
+            | _ when path_eliminator st id -> true
             | Term.VRigid (_, Term.EProj _ :: _) -> true
             | _
               when st.call_inference <> Term.Lossy

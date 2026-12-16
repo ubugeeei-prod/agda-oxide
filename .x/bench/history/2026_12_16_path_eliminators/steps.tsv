@@ -1,0 +1,15 @@
+input	build	module_steps
+GroupPath.agda	main	90196348
+GroupPath.agda	retain	55734348
+gpHom.agda	main	32013578
+gpHom.agda	retain	9738775
+Sigma.agda	main	4687576
+Sigma.agda	retain	4687644
+OrderedPair.agda	main	4459566
+OrderedPair.agda	retain	4459570
+Sum.agda	main	5065693
+Sum.agda	retain	5065697
+Univalence.agda	main	281560
+Univalence.agda	retain	281560
+MorphismProperties.agda	main	3059358
+MorphismProperties.agda	retain	3059358

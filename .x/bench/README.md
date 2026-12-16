@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Path eliminators](history/2026_12_16_path_eliminators/README.md) keep retained path calls folded in solutions. GroupPath spends 38.21% fewer steps, 32.87% less user CPU and 41.26% less peak RSS.
+
 [Abelian group imports](history/2026_12_16_abelian_imports/README.md) bring Cubical to 841 of 1,257 with four fresh processes per new input.
 
 [Shared application spines](history/2026_12_16_stuck_spines/README.md) bring Cubical to 835 of 1,257. ZAction used 6.98% fewer instructions and 10.26% less peak memory.

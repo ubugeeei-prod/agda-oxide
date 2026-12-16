@@ -332,3 +332,53 @@ module IntervalReductions where
 
   _ : negate (atom 0 ∧ atom 1) ≡ ~ atom 0 ∨ ~ atom 1
   _ = refl
+
+------------------------------------------------------------------------
+-- A retained path call stays under its eliminator in the interior
+
+-- Under call inference, `path_apply` and `eval_path` wrap the value of a
+-- retained path call at an interior point together with the eliminator's
+-- endpoints. Forcing the wrapper yields the value computed before. A
+-- solution that keeps the eliminator selects an endpoint later without
+-- reading the path, which agrees with the path because a checked path
+-- has the endpoints of its type.
+--
+-- The model abstracts values and lines. It does not model metavariables,
+-- sharing or the step budget, and is not a refinement proof of `eval.ml`.
+module RetainedPathApplications (V : Set) where
+  data Point : Set where
+    i0 i1 : Point
+    inner : ℕ → Point
+
+  record Line : Set where
+    field
+      left right : V
+      at : Point → V
+      at-i0 : at i0 ≡ left
+      at-i1 : at i1 ≡ right
+
+  data Value : Set where
+    plain : V → Value
+    retained : Line → Point → V → Value
+
+  force : Value → V
+  force (plain v) = v
+  force (retained _ _ v) = v
+
+  -- The interior value of a retained call keeps its eliminator.
+  interior : Line → Point → Value
+  interior p i = retained p i (Line.at p i)
+
+  interior-forces : ∀ p i → force (interior p i) ≡ Line.at p i
+  interior-forces p i = refl
+
+  -- Rereading the eliminator at a point selects an endpoint first.
+  select : Line → Point → V
+  select p i0 = Line.left p
+  select p i1 = Line.right p
+  select p (inner n) = Line.at p (inner n)
+
+  select-sound : ∀ p i → select p i ≡ Line.at p i
+  select-sound p i0 = sym (Line.at-i0 p)
+  select-sound p i1 = sym (Line.at-i1 p)
+  select-sound p (inner n) = refl

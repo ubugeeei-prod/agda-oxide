@@ -327,6 +327,83 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should keep a retained path call under its eliminator in the interior"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let id, call, zero, one = path_fixture st in
+        let pair = add st "pair" set Term.Axiom in
+        let line = add st "line" set (function_ ()) in
+        let pair_at =
+          Term.App (Term.App (Term.Def pair, Term.Var 1), Term.Var 0)
+        in
+        install st line
+          (Term.Bind (Term.Body (Term.Lam (Term.explicit "i", pair_at))));
+        let x = Term.VRigid (0, []) and i = Term.VRigid (1, []) in
+        let level = Term.Def Term.level_zero in
+        let term =
+          call level set zero one
+            (Term.App (Term.Def line, Term.Var 1))
+            (Term.Var 0)
+        in
+        let image = Eval.eval st (cells [ i; x ]) pair_at in
+        let run mode =
+          st.Term.call_inference <- mode;
+          Eval.eval st (cells [ i; x ]) term
+        in
+        assert_eq ~expected:image (run Term.Unique);
+        let retained = run Term.Lossy in
+        (match retained with
+        | Term.VCall
+            ( head,
+              [
+                Term.EApp point;
+                Term.EApp path;
+                Term.EApp right;
+                Term.EApp left;
+                _;
+                _;
+              ],
+              result )
+          when head = id -> (
+            let read cell = Eval.force_operand st cell in
+            assert_eq ~expected:i (read point);
+            assert_eq ~expected:(Eval.eval st [] zero) (read left);
+            assert_eq ~expected:(Eval.eval st [] one) (read right);
+            assert_eq ~expected:image (Eval.force st result);
+            match read path with
+            | Term.VCall (callee, _, _) -> equal_int ~expected:line callee
+            | _ -> fail "lost the retained path call")
+        | _ -> fail "lost the path eliminator");
+        assert_eq ~expected:image (Eval.force st retained);
+        assert_eq ~expected:(Eval.quote st 2 image) (Eval.quote st 2 retained);
+        (* Rereading the folded eliminator at an endpoint skips the path. *)
+        let before = Term.remaining_steps st in
+        assert_eq ~expected:(Eval.eval st [] zero)
+          (Eval.eval st (cells [ Eval.eval st [] zero; x ]) term);
+        equal_int ~expected:1 (before - Term.remaining_steps st);
+        (* A primitive application with checked arguments keeps it too. *)
+        let applied =
+          Eval.apply_global st id
+            [
+              Eval.eval st [] level;
+              Eval.eval st [] set;
+              Eval.eval st [] zero;
+              Eval.eval st [] one;
+              Eval.eval st
+                (cells [ i; x ])
+                (Term.App (Term.Def line, Term.Var 1));
+              i;
+            ]
+        in
+        (match applied with
+        | Term.VCall (head, _, _) -> equal_int ~expected:id head
+        | _ -> fail "lost the primitive path eliminator");
+        assert_eq ~expected:image (Eval.force st applied);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should expose the constructor of a solved path to a split" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

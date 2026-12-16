@@ -101,8 +101,10 @@ and eval_application (engine : Operands.engine) st env head first rest =
 
 (* The point is evaluated first. Once it selects an endpoint the other
    inputs are unnecessary. In the interior try the path before building
-   its type and endpoints. Keep the original arguments except when
-   forcing the path exposes a constructor needed by a later split. *)
+   its type and endpoints. Only a retained path call needs them after
+   its body applies, to keep the eliminator for a later endpoint. Keep
+   the original arguments except when forcing the path exposes a
+   constructor needed by a later split. *)
 and eval_path (engine : Operands.engine) st env id level family left right path
     first rest =
   Term.tick st;
@@ -115,7 +117,20 @@ and eval_path (engine : Operands.engine) st env id level family left right path
       let original = engine.eval st env path in
       let path = force engine st original in
       match Interval.path_body engine st path point with
-      | This value -> apply_all engine st value rest
+      | This value -> (
+          match original with
+          | Term.VCall _ when Interval.retains_path st ->
+              let right = engine.eval st env right in
+              let left = engine.eval st env left in
+              let family = engine.eval st env family in
+              let level = engine.eval st env level in
+              apply_all engine st
+                (Operands.remember_call st id
+                   (Term.spine_of
+                      [ level; family; left; right; original; point ])
+                   value)
+                rest
+          | _ -> apply_all engine st value rest)
       | Null ->
           stuck_path engine st env id level family left right original first
             point path rest)
