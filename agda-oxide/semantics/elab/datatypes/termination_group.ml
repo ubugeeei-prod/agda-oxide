@@ -174,48 +174,55 @@ let create e group =
   (* The roots of the components in the order Agda checks them: each after
      those it calls. A component is cyclic when it has a call inside. *)
   let roots = ref [] and cyclic = Hashtbl.create 8 in
+  (* The functions of the group that a function's type and clauses
+     mention. *)
+  let successors_of id tree =
+    let found =
+      ref
+        (Terms.mentioned_members core functions []
+           (Term.global core id).Term.type_)
+    in
+    let rec visit count = function
+      | Term.Bind rest -> visit (count + 1) rest
+      | Term.Bound (term, rest) ->
+          found := clause_mentions 8 count !found term;
+          visit (count + 1) rest
+      | Term.Body term -> found := clause_mentions 8 count !found term
+      | Term.Split { branches; _ } ->
+          Iarray.iter
+            (function
+              | Some (fields, subtree) -> visit (count + fields) subtree
+              | None -> ())
+            branches
+      | Term.Split_literal { cases; fallback; _ } ->
+          Iarray.iter (fun (_, subtree) -> visit count subtree) cases;
+          visit count fallback
+      | Term.Copattern { fields; _ } ->
+          Iarray.iter (fun field -> found := field :: !found) fields
+      | Term.Unreachable -> ()
+    in
+    Term.tick core;
+    visit 0 tree;
+    List.filter (fun other -> Terms.group_member other functions) !found
+  in
   (match functions with
-  | [ (id, _, _, _) ] ->
-      (* Most groups are one function. Without a self-call the walk records
-         nothing, so its clauses need not be read for one. *)
+  | [ (id, _, _, tree) ] -> (
+      (* Most groups are one function. Agda checks it only when it mentions
+         itself. The size-change walk would otherwise expand every callee
+         of a clause that holds a metavariable and record nothing. *)
       Hashtbl.replace component id id;
-      Hashtbl.replace cyclic id ();
-      roots := [ id ]
+      roots := [ id ];
+      try
+        if List.mem id (successors_of id tree) then Hashtbl.replace cyclic id ()
+      with error ->
+        restore ();
+        raise error)
   | _ -> (
       try
         let successors = Hashtbl.create 8 in
         List.iter
           (fun (id, _, _, tree) ->
-            let found =
-              ref
-                (Terms.mentioned_members core functions []
-                   (Term.global core id).Term.type_)
-            in
-            let rec visit count = function
-              | Term.Bind rest -> visit (count + 1) rest
-              | Term.Bound (term, rest) ->
-                  found := clause_mentions 8 count !found term;
-                  visit (count + 1) rest
-              | Term.Body term -> found := clause_mentions 8 count !found term
-              | Term.Split { branches; _ } ->
-                  Iarray.iter
-                    (function
-                      | Some (fields, subtree) -> visit (count + fields) subtree
-                      | None -> ())
-                    branches
-              | Term.Split_literal { cases; fallback; _ } ->
-                  Iarray.iter (fun (_, subtree) -> visit count subtree) cases;
-                  visit count fallback
-              | Term.Copattern { fields; _ } ->
-                  Iarray.iter (fun field -> found := field :: !found) fields
-              | Term.Unreachable -> ()
-            in
-            Term.tick core;
-            visit 0 tree;
-            Hashtbl.replace successors id
-              (List.filter
-                 (fun other -> Terms.group_member other functions)
-                 !found))
+            Hashtbl.replace successors id (successors_of id tree))
           functions;
         (* Tarjan's algorithm over the group, which is bounded by its size. *)
         let index = Hashtbl.create 8 and low = Hashtbl.create 8 in
