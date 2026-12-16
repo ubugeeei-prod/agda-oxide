@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Mixfix pattern binders](history/2026_12_16_mixfix_pattern_binders/README.md) checks ordinary names inside a pending operator clause.
+
 [Projection inputs](history/2026_12_16_projection_inputs/README.md) measures EvalJIT field calls, avoided binding cells and dispatch costs on Cubical.
 
 [Indexed path records](history/2026_12_16_indexed_path_records/README.md) covers Cubical Mini unit paths and string literals.
