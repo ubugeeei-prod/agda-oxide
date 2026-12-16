@@ -164,9 +164,34 @@ let rec refutation e size slot type_ =
       | _ -> None)
   | _ -> None
 
+(* After suc the predecessor occupies the first fresh slot. A Bound
+   for the reconstructed scrutinee adds another slot without moving
+   that predecessor. Follow only complete splits on the predecessor;
+   leave the suffix generic at a different split. *)
+let natural_cases e data size branches =
+  let ordinal = (Term.constructor_info e.Session.core e.core.nat_suc).ordinal in
+  let rec count depth size branches =
+    match Iarray.get branches ordinal with
+    | Some (1, rest) -> descend depth size (size + 1) rest
+    | _ -> depth
+  and descend depth predecessor size tree =
+    Term.tick e.core;
+    match tree with
+    | Term.Bound (_, rest) when size = predecessor + 1 ->
+        descend depth predecessor (size + 1) rest
+    | Term.Split { slot; data = next; branches; index_refinements = None }
+      when slot = predecessor && next = data && covers_naturals e data branches
+      ->
+        if depth >= e.core.max_depth - e.core.depth then
+          raise (Term.Resource_exhausted Term.Depth);
+        count (depth + 1) size branches
+    | _ -> depth
+  in
+  count 1 size branches
+
 (* A field can split on a natural in the telescope before its path.
    Only replay a direct split on an argument of that telescope. *)
-let outer_natural ?(complete = false) e (ctx : Session.ctx) before auxiliary =
+let outer_split ~complete e (ctx : Session.ctx) before auxiliary =
   let rec walk count = function
     | Term.Bind tree when count < before ->
         Term.tick e.Session.core;
@@ -178,7 +203,9 @@ let outer_natural ?(complete = false) e (ctx : Session.ctx) before auxiliary =
            && Session.builtin e "NATURAL" = Some data
            && ((not complete) || covers_naturals e data branches) -> (
         match Eval.force e.core (Context.slot_type ctx slot) with
-        | Term.VDef (id, []) when id = data -> Some slot
+        | Term.VDef (id, []) when id = data ->
+            Some
+              (slot, if complete then natural_cases e data count branches else 1)
         | _ -> None)
     | _ -> None
   in
@@ -187,17 +214,30 @@ let outer_natural ?(complete = false) e (ctx : Session.ctx) before auxiliary =
       walk 0 tree
   | _ -> None
 
-let refine_natural e (ctx : Session.ctx) slot (check @ local) =
-  check (Session.refine e ctx ~flexible:slot slot (Term.VLit (Term.Nat 0)));
+let outer_natural ?(complete = false) e ctx before auxiliary =
+  Option.map fst (outer_split ~complete e ctx before auxiliary)
+
+let refine_cases e (ctx : Session.ctx) slot count (check @ local) =
+  if count < 1 then invalid_arg "natural split count";
+  Term.charge e.Session.core (count - 1);
+  let refine scope value =
+    check (Session.refine e scope ~flexible:slot slot value)
+  in
+  for n = 0 to count - 1 do
+    refine ctx (Term.VLit (Term.Nat n))
+  done;
   let scope =
     Session.bind e ctx "" (Term.explicit "") (Context.slot_type ctx slot)
   in
-  let successor =
-    Term.VCon
-      ( e.Session.core.nat_suc,
-        [ { Term.operand_raw = Term.VRigid (ctx.level, []) } ] )
+  let rec successor n value =
+    if n = 0 then value
+    else
+      successor (n - 1)
+        (Term.VCon (e.Session.core.nat_suc, [ { Term.operand_raw = value } ]))
   in
-  check (Session.refine e scope ~flexible:slot slot successor)
+  refine scope (successor count (Term.VRigid (ctx.level, []))) [@nontail]
+
+let refine_natural e ctx slot (check @ local) = refine_cases e ctx slot 1 check
 
 (* Evaluate the compiled clauses directly. Path application at an endpoint
    would return the declared value without consulting any clause. Check
@@ -438,12 +478,12 @@ let check_boundary e head
                      outer path. Compare the entire inner path in each
                      branch, keeping its interval fresh even under suc. *)
                   match
-                    outer_natural ~complete:true e ctx (ctx.level - later)
+                    outer_split ~complete:true e ctx (ctx.level - later)
                       auxiliaries.(index)
                   with
                   | None -> compare_path ctx field target
-                  | Some slot ->
-                      refine_natural e ctx slot (fun inner ->
+                  | Some (slot, count) ->
+                      refine_cases e ctx slot count (fun inner ->
                           compare_path inner
                             (Session.refresh e inner field)
                             (Session.refresh e inner target)))

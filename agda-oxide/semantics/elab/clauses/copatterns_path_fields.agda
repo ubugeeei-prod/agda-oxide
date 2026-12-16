@@ -21,3 +21,23 @@ module FieldBoundaries where
 
   tail-boundary : ∀ s → tl (cons (hd s) (tl s)) ≡ tl s
   tail-boundary s = refl
+
+-- Each successful successor split adds one concrete case. The last
+-- branch is a function of an arbitrary predecessor, even at the limit.
+module NaturalBoundaries where
+  open import Agda.Builtin.Nat using (zero; suc)
+
+  record Pair (A B : Set) : Set where
+    field
+      here : A
+      later : B
+
+  Cases : ℕ → (ℕ → Set) → Set
+  Cases zero P = (n : ℕ) → P n
+  Cases (suc k) P = Pair (P zero) (Cases k (λ n → P (suc n)))
+
+  cover : ∀ k P → Cases k P → (n : ℕ) → P n
+  cover zero P all n = all n
+  cover (suc k) P cases zero = Pair.here cases
+  cover (suc k) P cases (suc n) =
+    cover k (λ m → P (suc m)) (Pair.later cases) n

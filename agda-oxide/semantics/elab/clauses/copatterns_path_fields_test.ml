@@ -58,6 +58,44 @@ snd (test zero r p i) j = |}
         (source point "λ j → fst (p i)")
         "at the endpoint i1");
 
+  it "should check every successor branch at both ends of a path field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source left right zero one many =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+record R : Set where
+  field
+    fst : Nat
+    snd : fst ≡ fst
+open R
+flat : R → R
+fst (flat r) = fst r
+snd (flat r) j = fst r
+freeze : Nat → R → R
+freeze zero r = r
+freeze (suc n) r = r
+test : (n : Nat) (r : R) (p : %s ≡ %s) → %s ≡ %s
+fst (test n r p i) = fst (p i)
+snd (test zero r p i) = %s
+snd (test (suc zero) r p i) = %s
+snd (test (suc (suc n)) r p i) = %s
+|}
+          left right left right zero one many
+      in
+      let check left right endpoint =
+        let test = source left right in
+        let path = "snd (p i)" and point = "λ j → fst (p i)" in
+        accepts ~bare:true ~options (test path path path);
+        List.iter
+          (fun body -> rejects ~bare:true ~options body endpoint)
+          [ test point path path; test path point path; test path path point ]
+      in
+      check "flat r" "freeze n r" "at the endpoint i1";
+      check "freeze n r" "flat r" "at the endpoint i0");
+
   it "should check both branches of a natural split after projection" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let line zero successor =

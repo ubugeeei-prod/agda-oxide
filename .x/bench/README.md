@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Successive natural splits](history/2026_12_16_successor_fields/README.md) let the Group.Base path field check through line 178.
+
 [Direct sum equivalence](history/2026_12_16_sum_equivalence/README.md) and six more checks bring Cubical to 857 verified modules.
 
 [Ring instances and abelian constructions](history/2026_12_16_ring_instances/README.md) bring Cubical to 850 verified modules.
