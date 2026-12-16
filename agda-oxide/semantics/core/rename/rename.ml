@@ -97,7 +97,7 @@ let parameter st domain (inverse @ local) at =
   if at > repeated then Term.Var (domain - at - 1)
   else
     let code = -at - 3 in
-    let slot = code / field_limit and field = code mod field_limit in
+    let slot = code / field_stride and field = code mod field_stride in
     match inverse with
     | Sparse (map, _) | Eta_pair (map, _, _) -> (
         match position (record_key slot) map with
@@ -106,11 +106,14 @@ let parameter st domain (inverse @ local) at =
             let projections = (Term.datatype_info st data).Term.projections in
             let root = Term.Var (domain - slot - 1) in
             if Array.length projections = 2 && field >= 2 then
-              let outer = (field - 2) / 2 and inner = field mod 2 in
-              Term.Proj
-                ( Term.Proj (root, outer, projections.(outer)),
-                  inner,
-                  projections.(inner) )
+              let rec select path =
+                let parent =
+                  if path < 2 then root else select ((path - 2) / 2)
+                in
+                let side = path mod 2 in
+                Term.Proj (parent, side, projections.(side))
+              in
+              select field
             else Term.Proj (root, field, projections.(field))
         | Null ->
             raise (Term.Internal "record argument without its constructor"))

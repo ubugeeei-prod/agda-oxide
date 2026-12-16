@@ -51,11 +51,17 @@ let repeated = -1
    variable is kept at a position below [repeated] that codes the
    parameter's position and the field, and the parameter's own key, below
    every other key but those of frozen metavariables, holds the
-   constructor. *)
-let field_position position field = -(3 + (position * field_limit) + field)
+   constructor. The first path at depth d has code 2^d - 2. *)
+let pair_depth = 16
+let field_stride = 1 lsl (pair_depth + 1)
+let field_position position field = -(3 + (position * field_stride) + field)
+
+(* Number the two projections 0 and 1, then their children 2 to 5 and
+   so on. The stride keeps up to sixteen projections in one slot. *)
+let child path side = 2 + (2 * path) + side
 
 let nested_field_position position outer inner =
-  field_position position (2 + (2 * outer) + inner)
+  field_position position (child outer inner)
 
 let record_key position = (min_int / 2) + position
 
@@ -223,6 +229,32 @@ let rec invert_spine st target spine = exclave_
 and invert_fields st target (initial @ local) domain constructor fields
     = exclave_
   let count = List.length fields in
+  (* The outer field has already been forced. Look inside raw pairs
+     beyond it only without capture or rewrite rules. Require the same
+     eta constructor and distinct bare leaves throughout. Limit breadth
+     too since every leaf checks the inverse built so far. *)
+  let rec invert_pair (map @ local) remaining path value = exclave_
+    match value with
+    | Term.VRigid (variable, [])
+      when not (mapped variable map || projected variable map) ->
+        Some ((variable, field_position domain path) :: map, remaining)
+    | Term.VCon (id, [ right; left ])
+      when id = constructor && remaining > 0
+           && path < (1 lsl pair_depth) - 2
+           && (path < 2
+              || (st.operand_capture = None && not (Eval.rewriting_active st)))
+      -> (
+        Term.tick st;
+        match
+          invert_pair map (remaining - 1) (child path 1)
+            (Eval.force_operand st right)
+        with
+        | None -> None
+        | Some (map, remaining) ->
+            invert_pair map remaining (child path 0)
+              (Eval.force_operand st left))
+    | _ -> None
+  in
   let rec go (map @ local) reused_projection index fields = exclave_
     match fields with
     (* Inverting an argument made entirely from projections of earlier
@@ -238,29 +270,15 @@ and invert_fields st target (initial @ local) domain constructor fields
             reused_projection (index - 1) rest
         in
         match Eval.observed st (Eval.force st field) with
-        | Term.VCon
-            ( id,
-              [
-                { Term.operand_raw = Term.VRigid (y, []) };
-                { Term.operand_raw = Term.VRigid (x, []) };
-              ] )
-          when id = constructor && count = 2 && x <> y
-               && (not
-                     (mapped x map || projected x map || mapped y map
-                    || projected y map))
+        | Term.VCon (id, [ _; _ ]) as pair
+          when id = constructor && count = 2
                &&
                let info = Term.constructor_info st id in
                let record = Term.datatype_info st info.datatype in
-               record.defined && Array.length record.projections = 2 ->
-            (* For a binary eta record, slots 0 and 1 denote direct
-               projections. Reusing its constructor in a field permits
-               two more projections per field, numbered 2 through 5. *)
-            Term.tick st;
-            go
-              ((x, nested_field_position domain index 0)
-              :: (y, nested_field_position domain index 1)
-              :: map)
-              reused_projection (index - 1) rest
+               record.defined && Array.length record.projections = 2 -> (
+            match invert_pair map 64 index pair with
+            | None -> None
+            | Some (map, _) -> go map reused_projection (index - 1) rest)
         | Term.VCon (id, [])
           when let info = Term.constructor_info st id in
                info.Term.fields = 0

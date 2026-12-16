@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nested pair fields](history/2026_12_16_nested_pair_fields/README.md) checks TypeTopology's Field/Axioms and measures unchanged allocation in all seven inversion probes.
+
 [Route path projections by evaluation scope](history/2026_12_16_projection_scope/README.md) removes 91.76% of missed body probes on the 600M Simulation prefix while preserving 7,153,498 hits.
 
 [Project a path before binding the point](history/2026_12_16_projection_tails/README.md) measures 7,155,586 early projections and 2.44% less allocation on a 600M Simulation prefix.

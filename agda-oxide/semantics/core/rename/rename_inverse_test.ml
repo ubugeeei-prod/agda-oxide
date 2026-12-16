@@ -1,6 +1,41 @@
 let assert_eq = Test.assert_eq
 let cells, spine, set_value = Rename_fixture_test.(cells, spine, set_value)
 
+let pair st =
+  let add name definition =
+    let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+    Term.add_global st ~name ~type_ ~type_value:set_value definition
+  in
+  let first = add "fst" Term.Axiom and second = add "snd" Term.Axiom in
+  let record =
+    {
+      Term.parameters = 0;
+      indices = 0;
+      constructors = [||];
+      record = true;
+      eta = true;
+      projections = [| first; second |];
+      transport_parameters = [||];
+      irrelevant = [| false; false |];
+      positive = [||];
+      defined = true;
+    }
+  in
+  let datatype = add "Pair" (Term.Datatype record) in
+  let constructor =
+    add "pair"
+      (Term.Constructor
+         {
+           datatype;
+           ordinal = 0;
+           parameters = 0;
+           fields = 2;
+           index_fields = None;
+         })
+  in
+  record.constructors <- [| constructor |];
+  (record, constructor, first, second)
+
 let register it =
   it "should invert only exact eta projections on independent receivers"
     (fun () ->
@@ -38,38 +73,7 @@ let register it =
   it "should invert the surviving projections of a refined nested eta pair"
     (fun () ->
       let st = Term.create () in
-      let add name definition =
-        let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
-        Term.add_global st ~name ~type_ ~type_value:set_value definition
-      in
-      let first = add "fst" Term.Axiom and second = add "snd" Term.Axiom in
-      let record =
-        {
-          Term.parameters = 0;
-          indices = 0;
-          constructors = [||];
-          record = true;
-          eta = true;
-          projections = [| first; second |];
-          transport_parameters = [||];
-          irrelevant = [| false; false |];
-          positive = [||];
-          defined = true;
-        }
-      in
-      let datatype = add "Pair" (Term.Datatype record) in
-      let constructor =
-        add "pair"
-          (Term.Constructor
-             {
-               datatype;
-               ordinal = 0;
-               parameters = 0;
-               fields = 2;
-               index_fields = None;
-             })
-      in
-      record.constructors <- [| constructor |];
+      let record, constructor, first, second = pair st in
       let outer_first source =
         Term.VRigid (source, [ Term.EProj (0, first) ])
       in
@@ -95,4 +99,98 @@ let register it =
       assert_eq ~expected:None (solve [ argument 1 ]);
       assert_eq ~expected:None (solve [ Term.VRigid (0, []); argument 0 ]);
       record.eta <- false;
-      assert_eq ~expected:None (solve [ argument 0 ]))
+      assert_eq ~expected:None (solve [ argument 0 ]));
+  it "should recover the exact parameter and path through nested eta pairs"
+    (fun () ->
+      let st = Term.create () in
+      let _, constructor, first, second = pair st in
+      let v = Rename_fixture_test.variable in
+      let pack x y = Term.VCon (constructor, cells [ y; x ]) in
+      let meta = Term.fresh_meta st in
+      let solve tree target =
+        let args = spine [ v 30; tree; v 31 ] in
+        match Rename.rename_pattern st meta 32 args target with
+        | Some { body; _ } -> Some body
+        | None -> None
+      in
+      let fst t = Term.Proj (t, 0, first)
+      and snd t = Term.Proj (t, 1, second) in
+      let root = Term.Var 1 in
+      let tree = pack (pack (v 0) (pack (v 1) (v 2))) (pack (v 3) (v 4)) in
+      assert_eq ~expected:(Some (fst (snd (fst root)))) (solve tree (v 1));
+      assert_eq ~expected:(Some (snd (snd (fst root)))) (solve tree (v 2));
+      assert_eq ~expected:(Some (fst (snd root))) (solve tree (v 3));
+      let rec chain n join base =
+        if n = 0 then base else join n (chain (n - 1) join base)
+      in
+      let left n = chain n (fun i t -> pack t (v i)) (v 0) in
+      let right n = chain n (fun i t -> pack (v i) t) (v 0) in
+      let projected proj = Some (chain 16 (fun _ t -> proj t) root) in
+      assert_eq ~expected:(projected fst) (solve (left 16) (v 0));
+      assert_eq ~expected:(projected snd) (solve (right 16) (v 0));
+      assert_eq ~expected:None (solve (left 17) (v 0));
+      assert_eq ~expected:None (solve (right 17) (v 0)));
+  it "should require fresh bare leaves in bounded trees of the same pair"
+    (fun () ->
+      let st = Term.create () in
+      let record, constructor, first, _ = pair st in
+      let v = Rename_fixture_test.variable in
+      let pack x y = Term.VCon (constructor, cells [ y; x ]) in
+      let invert args =
+        match Rename.invert st (spine args) with
+        | Some _ -> true
+        | None -> false
+      in
+      let tree x = pack (v 0) (pack (pack (v 1) x) (v 2)) in
+      let reject args = assert_eq ~expected:false (invert args) in
+      reject [ tree (v 0) ];
+      reject [ tree (v 1) ];
+      reject [ v 3; tree (v 3) ];
+      let projection = Term.VRigid (3, [ Term.EProj (0, first) ]) in
+      reject [ projection; tree (v 3) ];
+      reject [ tree projection ];
+      reject [ tree (Term.VCon (first, cells [ v 3; v 4 ])) ];
+      reject [ tree (Term.VCon (constructor, cells [ v 3 ])) ];
+      let rec balanced start size =
+        if size = 1 then v start
+        else
+          let left = size / 2 in
+          pack (balanced start left) (balanced (start + left) (size - left))
+      in
+      assert_eq ~expected:true (invert [ pack (v 0) (balanced 1 65) ]);
+      reject [ pack (v 0) (balanced 1 66) ];
+      let valid = [ tree (v 3) ] in
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+        (fun () -> reject valid);
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = Term.erased;
+            head = first;
+            uninvertible = true;
+            patterns = [ Term.Rewrite_variable 0 ];
+            arity = 1;
+            variables = 1;
+            rhs = Term.Var 0;
+          }
+      in
+      Term.activate_rewrite_rules st [ rule ];
+      reject valid;
+      Term.activate_rewrite_rules st [];
+      let before = st.fuel in
+      assert_eq ~expected:true (invert valid);
+      let steps = before - st.fuel in
+      st.fuel <- steps - 1;
+      Test.raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (invert valid));
+      st.fuel <- steps;
+      assert_eq ~expected:true (invert valid);
+      assert_eq ~expected:0 st.fuel;
+      st.fuel <- 1000;
+      record.irrelevant.(0) <- true;
+      reject valid;
+      record.irrelevant.(0) <- false;
+      record.eta <- false;
+      reject valid)

@@ -50,3 +50,17 @@ module Projected where
 
   computes : (g : Nat → (Nat → Nat) → Nat) → result g ≡ g zero (λ i → i)
   computes g = refl
+
+-- The result hole can depend on the named argument. After matching
+-- nested pairs, all three domains must still refer to that argument.
+module Nested where
+  T = Σ Set (λ A → Σ Set (λ B → Σ Set (λ C → A → B → C)))
+
+  read : (p : T) → _
+  read (A , B , C , f) = f
+
+  check : (p : T) → fst p → fst (snd p) → fst (snd (snd p))
+  check = read
+
+  computes : (p : T) → check p ≡ snd (snd (snd p))
+  computes p = refl

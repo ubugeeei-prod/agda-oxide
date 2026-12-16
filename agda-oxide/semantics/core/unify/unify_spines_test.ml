@@ -211,7 +211,7 @@ let register it =
       check ~extra:[ Term.EApp { Term.operand_raw = a } ] a false;
       check ~irrelevant:true a false;
       check ~frozen:true a false);
-  it "should invert both levels of a nested eta pair" (fun () ->
+  it "should invert nested eta pairs with distinct variables" (fun () ->
       let st = Term.create () in
       let constructor, _, _ = pair st ~irrelevant:false in
       let pack a b =
@@ -238,7 +238,12 @@ let register it =
       blocked (solve (pack (pack x x) y) x);
       blocked (solve (pack x (pack x y)) x);
       blocked (solve (pack (pack x y) (pack z x)) x);
-      blocked (solve (pack x (pack y (pack z w))) w);
+      let right = pack x (pack y (pack z w)) in
+      List.iter
+        (fun value -> assert_eq ~expected:(true, true) (solve right value))
+        [ x; y; z; w ];
+      blocked (solve ~frozen:true right w);
+      blocked (solve (pack x (pack y (pack z x))) z);
       blocked
         (solve (Term.VCon (constructor, [ { Term.operand_raw = pack x y } ])) x);
       blocked
