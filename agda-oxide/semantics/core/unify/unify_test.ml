@@ -25,4 +25,5 @@ let () =
   Unify_interval_test.register it;
   Unify_faces_test.register it;
   Unify_projected_systems_test.register it;
-  Unify_cubical_sorts_test.register it
+  Unify_cubical_sorts_test.register it;
+  Unify_calls_test.register it

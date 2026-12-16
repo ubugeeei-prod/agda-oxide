@@ -216,6 +216,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       level_universe = false;
       omega_in_omega = false;
       call_inference = Unique;
+      retain_calls = false;
       faces = no_faces;
       transp_proof = false;
       rewrite_rules = [||];
@@ -319,6 +320,7 @@ let fork st ~fuel =
     level_universe = st.level_universe;
     omega_in_omega = st.omega_in_omega;
     call_inference = st.call_inference;
+    retain_calls = st.retain_calls;
     faces = st.faces;
     transp_proof = st.transp_proof;
     rewrite_rules = Array.copy st.rewrite_rules;

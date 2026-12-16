@@ -65,6 +65,7 @@
  (modules
   unify
   unify_arguments
+  unify_calls
   unify_clause_heads
   unify_conversion
   unify_faces
@@ -186,7 +187,8 @@
   unify_interval_test
   unify_faces_test
   unify_projected_systems_test
-  unify_cubical_sorts_test)
+  unify_cubical_sorts_test
+  unify_calls_test)
  (libraries
   agx-semantics.term
   agx-semantics.eval
@@ -236,6 +238,7 @@
   rename/rename_inverse.agda
   unify/unify.agda
   unify/unify_arguments.agda
+  unify/unify_calls.agda
   unify/unify_clause_heads.agda
   unify/unify_conversion.agda
   unify/unify_faces.agda

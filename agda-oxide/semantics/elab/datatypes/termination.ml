@@ -4,7 +4,7 @@ let mentioned_members = Termination_terms.mentioned_members
 
 (* Check each strongly connected component with its shared size-change
    budget, restoring the original definitions even on a failed check. *)
-let check ?(captures = []) (e : Session.state) members =
+let check_group captures (e : Session.state) members =
   let module SizeChange = Size_change in
   let core = e.core in
   let group_member = Termination_terms.group_member in
@@ -86,3 +86,13 @@ let check ?(captures = []) (e : Session.state) members =
            "termination checking failed for %s: a recursive call does not \
             decrease any argument"
            (Term.short_name (Term.global core caller).Term.name))
+
+(* Calls and patterns are compared by their reduced shapes, so evaluation
+   during the check need not retain the calls it unfolds. *)
+let check ?(captures = []) (e : Session.state) members =
+  let core = e.core in
+  let retain = core.Term.retain_calls in
+  core.retain_calls <- false;
+  Fun.protect
+    ~finally:(fun () -> core.retain_calls <- retain)
+    (fun () -> check_group captures e members)

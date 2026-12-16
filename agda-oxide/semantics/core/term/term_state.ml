@@ -333,6 +333,10 @@ type t = {
   mutable level_universe : bool;
   mutable omega_in_omega : bool;
   mutable call_inference : call_inference;
+  (* Whether evaluation retains definition calls when no argument is
+     inferred from them. Conversion can then compare two calls by their
+     arguments before unfolding them. *)
+  mutable retain_calls : bool;
   mutable faces : faces;
   mutable transp_proof : bool;
   (* Every rewrite rule checked in this state, by number, and the rules of

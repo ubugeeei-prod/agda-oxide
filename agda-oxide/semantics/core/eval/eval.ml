@@ -238,7 +238,7 @@ and eval_application_from st env tail next head first rest =
                           (first :: rest)))
           in
           st.depth <- st.depth - 1;
-          value
+          Sealed.retain_unique st id first rest value
       | Term.Primitive Term.Level_suc when rest = [] ->
           Levels.level_successor engine st first
       | Term.Primitive Term.Level_max as definition -> (

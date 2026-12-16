@@ -241,6 +241,7 @@ type t = {
   mutable level_universe : bool;
   mutable omega_in_omega : bool;
   mutable call_inference : call_inference;
+  mutable retain_calls : bool;
   mutable faces : faces;
   mutable transp_proof : bool;
   mutable rewrite_rules : rewrite_rule array;

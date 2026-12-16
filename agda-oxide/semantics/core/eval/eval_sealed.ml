@@ -199,6 +199,16 @@ let rec global_value (engine : Operands.engine) st id =
       Rewriting.rewrite engine st id [] (Term.VDef (id, []))
   | _ -> Term.VDef (id, [])
 
+(* Unique mode evaluates many calls without [apply_global]. A session that
+   retains calls still records the call whose value it computed. *)
+and retain_unique st id first rest value =
+  let unfolded = match value with Term.VCall (_, _, v) -> v | _ -> value in
+  if
+    st.Term.call_inference = Term.Unique
+    && Operands.unique_retains st id unfolded
+  then Term.VCall (id, Term.spine_of (first :: rest), unfolded)
+  else value
+
 and apply_global (engine : Operands.engine) st id arguments =
   let definition = st.Term.globals.(id).Term.definition in
   let value =
@@ -229,6 +239,10 @@ and apply_global (engine : Operands.engine) st id arguments =
          && not st.scope.reading_line ->
       Term.charge st (List.length arguments);
       Operands.remember_call st id (Term.spine_of arguments) value
+  | Term.Function _ -> (
+      match arguments with
+      | first :: rest -> retain_unique st id first rest value
+      | [] -> value)
   | _ -> value
 
 and apply_definition (engine : Operands.engine) st id definition arguments =

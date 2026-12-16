@@ -131,6 +131,9 @@ let rec reject_occurrence st = function
       Term.tick st;
       reject_occurrence st rest
 
+(* Steps for renaming the unfolded value of a call retained in unique mode. *)
+let unfolded_budget = 8192
+
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
@@ -138,7 +141,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   let read () =
     match
       match value with
-      | Term.VCall _ when st.Term.call_inference <> Term.Unique -> value
+      | Term.VCall _ -> value
       | _ -> Eval.force_for_quote st value
     with
     | Term.VRigid (variable, spine) -> (
@@ -200,6 +203,25 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
        type of a composite map. Preserve a call that still fits. Otherwise
        check the entire reduced result against the same inverse, including
        the indices of a pointwise equality and both map applications. *)
+    | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
+        (* No argument is inferred from this call. Rename its unfolded
+           value as before, unless that exceeds a small budget; then keep
+           the call itself if it fits the solution's scope. *)
+        let depth = st.depth
+        and saved = st.fuel in
+        let limit = min saved unfolded_budget in
+        st.fuel <- limit;
+        match rename_with st meta domain codomain inverse result with
+        | term ->
+            st.fuel <- saved - (limit - st.fuel);
+            term
+        | exception Term.Resource_exhausted Term.Steps when saved > limit ->
+            st.fuel <- saved - limit;
+            st.depth <- depth;
+            flexible st meta domain codomain inverse (Term.Def id) spine
+        | exception error ->
+            st.fuel <- saved - (limit - st.fuel);
+            raise error)
     | Term.VCall (id, spine, result) -> (
         let depth = st.depth in
         try flexible st meta domain codomain inverse (Term.Def id) spine

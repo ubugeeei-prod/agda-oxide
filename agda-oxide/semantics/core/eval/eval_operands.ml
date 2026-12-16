@@ -474,11 +474,46 @@ let[@zero_alloc] rec drop_variables env n =
     | _ :: _ :: _ :: tail when n = 3 -> tail
     | _ -> raise (Term.Internal "unbound variable")
 
+(* Inference from calls needs every call. Without it, a session can still
+   retain calls for conversion by arguments, outside Cubical paths, whose
+   specialized comparisons read unfolded lines. *)
+let[@inline] retains_calls st =
+  st.Term.call_inference <> Term.Unique || (st.retain_calls && st.faces.path < 0)
+
+(* A definition whose clauses only bind their arguments, as a proof term
+   usually does, unfolds by plain substitution. Its call is worth keeping:
+   the unfolded value has no data to inspect and can be large. *)
+let unfolds_without_matching st id =
+  let rec plain = function
+    | Term.Bind tree | Term.Bound (_, tree) -> plain tree
+    | Term.Body _ -> true
+    | _ -> false
+  in
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> plain tree
+  | _ -> false
+
+(* Without inference from calls, retain only an unfolded function,
+   function type or applied neutral, whose comparison can grow with the
+   definition. Variables, projections and constructors stay visible to
+   pattern and constructor checks. Decide before building the spine. *)
+let unique_retains st id result =
+  retains_calls st
+  && st.Term.operand_capture = None
+  && (not st.scope.reading_line)
+  && (match result with
+     | Term.VLam _ | Term.VPi _ -> true
+     | Term.VRigid (_, elims) | Term.VDef (_, elims) ->
+         List.exists (function Term.EApp _ -> true | _ -> false) elims
+     | _ -> false)
+  && unfolds_without_matching st id
+
 let remember_call st id spine result =
+  let unfolded = match result with Term.VCall (_, _, v) -> v | _ -> result in
   if st.Term.call_inference <> Term.Unique then (
     Term.tick st;
-    let result = match result with Term.VCall (_, _, v) -> v | _ -> result in
-    Term.VCall (id, spine, result))
+    Term.VCall (id, spine, unfolded))
+  else if unique_retains st id unfolded then Term.VCall (id, spine, unfolded)
   else result
 
 let arguments_of st spine = reverse_arguments st [] spine

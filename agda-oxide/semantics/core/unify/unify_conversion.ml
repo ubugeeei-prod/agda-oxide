@@ -41,8 +41,10 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
   (* A failed trial restores its assignments. Reuse the exposed solutions
      for ordinary forcing only. Postpone the original equation. *)
   let #(equal, x, y) =
-    if left == right || Spines.congruent engine st mode level left right then
-      #(true, left, right)
+    if
+      Unify_calls.same_call st left right
+      || Spines.congruent engine st mode level left right
+    then #(true, left, right)
     else if st.call_inference <> Term.Unique && mode = Spines.Solve then
       Injectivity.compare_calls engine st level left right
     else #(false, left, right)

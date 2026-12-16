@@ -174,6 +174,7 @@ let literal_converter e kind =
 
 let update_call_inference e =
   let ids = Interface.inference_marks e.session.view in
+  e.core.retain_calls <- true;
   e.core.call_inference <-
     (if Options.lossy_unification e.options then Term.Lossy
      else if
