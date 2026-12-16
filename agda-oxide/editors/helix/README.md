@@ -40,6 +40,9 @@ holes, code lenses or a Unicode input method. It also cannot send the
 `ag2o/` requests. `:lsp-workspace-command` runs a command without
 arguments, so the `ag2o.*` interaction commands need code actions instead.
 For the full infoview, open the browser view that `ag2o lsp` serves (see
-[`../infoview`](../infoview/README.md)); it follows the cursor through the
-positions Helix already sends. Type Unicode with the system input method or
+[`../infoview`](../infoview/README.md)) with `space A i`, which runs
+`:lsp-workspace-command ag2o.openInfoview`, or start the server with
+`args = ["lsp", "--infoview"]` to open it with every session. It follows
+the cursor through the positions Helix already sends: hovers, highlights,
+code actions and edits. Type Unicode with the system input method or
 the browser view's symbol table.

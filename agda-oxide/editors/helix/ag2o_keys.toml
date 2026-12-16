@@ -14,3 +14,4 @@ p = "goto_prev_diag"
 c = ":lsp-workspace-command"
 h = ":toggle lsp.display-inlay-hints"
 l = ":lsp-restart"
+i = ":lsp-workspace-command ag2o.openInfoview"  # the browser infoview, which follows the cursor

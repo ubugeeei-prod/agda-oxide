@@ -43,7 +43,10 @@ server command, languages and queries. It cannot add an infoview panel,
 goal decorations, commands that send `ag2o/` requests, or an input method.
 Interaction therefore goes through standard code actions. Zed highlights
 with tree-sitter. For the infoview, open the browser view that `ag2o lsp`
-serves (see [`../infoview`](../infoview/README.md)).
+serves (see [`../infoview`](../infoview/README.md)): start the server with
+`"lsp": { "ag2o": { "binary": { "arguments": ["lsp", "--infoview"] } } }` in
+Zed's settings, and the page opens beside the editor and follows the
+positions Zed sends with hovers, highlights, code actions and edits.
 
 The queries are adapted from tree-sitter-agda's `queries/highlights.scm`
 (MIT, Copyright (c) 2018 LUA Ting-Gan). They use Zed's capture names.
