@@ -138,18 +138,66 @@ let pragma_name e token kind tokens =
   in
   name [] (pragma_token tokens (pragma_token tokens 0 + 1))
 
+(* Include qualified uses, pragma bodies and renaming sources. Looking
+   through trivia is conservative, since a match keeps the refusal. *)
+let mentions (e : Session.state) name =
+  let source = Lex.source e.tokens in
+  let bytes = Source.bytes source in
+  let length = String.length name in
+  Term.charge e.core (String.length bytes);
+  let rec search start =
+    match String.index_from_opt bytes start name.[0] with
+    | None -> false
+    | Some i ->
+        Source.equal_slice source ~start:i (Source.of_string name)
+          ~other_start:0 ~length
+        || search (i + 1)
+  in
+  search 0
+
+let possible_usage_warning e = function
+  | Interface.No_usage -> false
+  | Undecided -> true
+  | Ordinary names -> List.exists (mentions e) names
+
+let warning_spelling (e : Session.state) name
+    (entry : Session.entity Scope.entry) =
+  match entry.entity with
+  | Session.Global { id; prefix = 0; parameters = 0; reexported = false }
+    when e.file_scope && e.nesting = 0
+         && String.length name > 0
+         && String.length name <= 64
+         && String.for_all
+              (function
+                | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' -> true | _ -> false)
+              name -> (
+      let global = Term.global e.core id in
+      match global.definition with
+      | (Term.Axiom | Term.Function _)
+        when String.equal global.name (Session.qualified e name)
+             && not (mentions e "syntax" || mentions e "renaming") ->
+          Some name
+      | _ -> None)
+  | _ -> None
+
 let usage_warning e ctx token body =
   let tokens = Lex.scan (Source.of_string body) in
   let path, name, message = pragma_name e token "WARNING_ON_USAGE" tokens in
   let message = warning_message e token "WARNING_ON_USAGE" tokens message in
-  Interface.note_usage_warning e.Session.session.view;
-  if path = [] && Context.lookup ctx name >= 0 then
-    Session.warn e token UselessPragma ("Not a defined name: " ^ name)
+  if path = [] && Context.lookup ctx name >= 0 then (
+    Interface.note_usage_warning e.Session.session.view None;
+    Session.warn e token UselessPragma ("Not a defined name: " ^ name))
   else
     let entry =
       Option.bind (Scope.find_module e.scope path) (fun scope ->
           Scope.find scope name)
     in
+    let spelling =
+      if path = [] && ctx.level = 0 then
+        Option.bind entry (warning_spelling e name)
+      else None
+    in
+    Interface.note_usage_warning e.session.view spelling;
     let rec attach = function
       | Session.Global { id; _ } ->
           Interface.warn_on_usage e.session.view id message

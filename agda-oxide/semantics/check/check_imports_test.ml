@@ -163,6 +163,91 @@ module Leaf where
                warning UserWarning here"
             diagnostic.message
       | Ok _ -> fail "the import brought a usage warning that agx cannot decide");
+  it "should rule out unused imported names without losing aliases or operators"
+    (fun () ->
+      let load name =
+        let source =
+          match name with
+          | "leaf" ->
+              Some
+                {|
+postulate fresh stale : Set
+{-# WARNING_ON_USAGE stale "Use fresh" #-}
+|}
+          | "relay" -> Some {|
+open import leaf public
+|}
+          | "renamed" ->
+              Some
+                {|
+open import leaf public using (fresh) renaming (stale to legacy)
+|}
+          | "ops" ->
+              Some
+                {|
+postulate _∘_ : Set → Set → Set
+{-# WARNING_ON_USAGE _∘_ "Use another operator" #-}
+|}
+          | "nest" ->
+              Some
+                {|
+module Inner where
+  postulate legacy : Set
+  {-# WARNING_ON_USAGE legacy "Use fresh" #-}
+|}
+          | "alt" ->
+              Some
+                {|
+postulate stale : Set → Set
+syntax stale x = alternate x
+{-# WARNING_ON_USAGE stale "Use fresh" #-}
+|}
+          | _ -> None
+        in
+        match source with
+        | None -> Check.Missing
+        | Some body ->
+            Check.Loaded
+              ( name ^ ".agda",
+                Source.of_string ("module " ^ name ^ " where\n" ^ body),
+                Check.No_library )
+      in
+      let check body =
+        let source =
+          "{-# OPTIONS -Werror #-}\nmodule Root where\n" ^ body ^ "\n"
+        in
+        Check.run ~path:"Root.agda" ~load (Source.of_string source)
+      in
+      List.iter
+        (fun body ->
+          match check body with
+          | Ok _ -> ()
+          | Error diagnostic -> fail diagnostic.message)
+        [
+          "open import leaf using (fresh)\nf : fresh → fresh\nf x = x";
+          "import leaf\nf = leaf.fresh";
+          "open import relay\nf = fresh";
+        ];
+      List.iter
+        (fun body ->
+          match check body with
+          | Error diagnostic ->
+              equal_string
+                ~expected:
+                  "unsupported: --warning=error, as agx does not decide the \
+                   warning UserWarning here"
+                diagnostic.message
+          | Ok _ -> fail "a warned name escaped through an import")
+        [
+          "open import relay\nf = stale";
+          "open import leaf using (fresh)\nf = leaf.stale";
+          "open import leaf using (fresh) renaming (stale to legacy)\n\
+           f = legacy";
+          "open import renamed\nf = legacy";
+          "open import nest\nf = Inner.legacy";
+          "open import ops\npostulate T : Set\nf = T ∘ T";
+          "open import alt\npostulate T : Set\nf = alternate T";
+        ]);
   it "should reject a malformed warning-on-import pragma" (fun () ->
       match check "{-# WARNING_ON_IMPORT Deprecated #-}\n" with
       | Error diagnostic ->

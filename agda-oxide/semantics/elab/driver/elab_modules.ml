@@ -390,8 +390,12 @@ and load_module ~load ~solve ~observe ~navigation ~imports_only e token
     (* Cache the imported check before charging for this source occurrence. *)
     Option.iter (fun observe -> observe name session) observe;
     Option.iter (Session.warn_user e warning_token) interface.import_warning;
-    if interface.undecided_usage_warning && not imports_only then
-      Session.undecided e warning_token UserWarning;
+    (* An open import's selection leaves the full qualified scope
+       available. A written mention could also introduce a new alias,
+       so invalidate the spelling for clients even in a pure re-export. *)
+    if Pragmas.possible_usage_warning e interface.usage then (
+      Interface.note_usage_warning session.view None;
+      if not imports_only then Session.undecided e warning_token UserWarning);
     interface.scope
   in
   match Hashtbl.find_opt session.modules name with

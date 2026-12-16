@@ -7,6 +7,10 @@ module Ids : Hashtbl.S with type key = int
 (** Tables keyed by global, metavariable, and interface identities. They hash
     and compare keys as integers. *)
 
+(** [Ordinary names] keeps up to 32 simple spellings whose absence rules out a
+    written use. [Undecided] includes aliases and operators. *)
+type usage = private No_usage | Ordinary of string list | Undecided
+
 (** What a checked module gives to the modules that import it.
 
     Checking a module binds builtins and registers instances for the whole
@@ -32,8 +36,7 @@ type 'scope t = private {
   usage_warnings : (int * string) list;
       (** Messages attached to definitions and pattern synonyms, keyed by
           identity. *)
-  undecided_usage_warning : bool;
-      (** This module or one of its imports declares a usage warning. *)
+  usage : usage;  (** Usage warnings in this module and its imports. *)
   cost : int;  (** Steps of its own check, without those of its imports. *)
   reusable : bool;
       (** It saw nothing that its imports did not bring, and so did they. *)
@@ -129,8 +132,8 @@ val spend : 'scope view -> int -> unit
 val warn_on_import : 'scope view -> string -> unit
 (** Set the module's warning on import, replacing any earlier message. *)
 
-val note_usage_warning : 'scope view -> unit
-(** A usage-warning pragma means the interface may cause an undecided warning. *)
+val note_usage_warning : 'scope view -> string option -> unit
+(** Record a plain spelling or [None] if absence is inconclusive. *)
 
 val warn_on_usage : 'scope view -> int -> string -> unit
 (** Attach a local warning to the given identity. *)

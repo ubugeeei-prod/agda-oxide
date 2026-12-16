@@ -12,6 +12,8 @@ module Ids = Hashtbl.MakePortable (struct
   let hash id = id land max_int
 end)
 
+type usage = No_usage | Ordinary of string list | Undecided
+
 type 'scope t = {
   id : int;
   path : string;
@@ -22,7 +24,7 @@ type 'scope t = {
   warnings : Warnings.report list;
   import_warning : string option;
   usage_warnings : (int * string) list;
-  undecided_usage_warning : bool;
+  usage : usage;
   cost : int;
   reusable : bool;
 }
@@ -66,7 +68,7 @@ type 'scope view = {
   mutable import_warning : string option;
   mutable local_usage : string Ids.t option;
   mutable imported_usage : string Ids.t option;
-  mutable undecided_usage_warning : bool;
+  mutable usage : usage;
   mutable nested : int;
 }
 
@@ -93,7 +95,7 @@ let view () =
     import_warning = None;
     local_usage = None;
     imported_usage = None;
-    undecided_usage_warning = false;
+    usage = No_usage;
     nested = 0;
   }
 
@@ -120,7 +122,7 @@ let fork view =
     import_warning = view.import_warning;
     local_usage = Option.map Ids.copy view.local_usage;
     imported_usage = Option.map Ids.copy view.imported_usage;
-    undecided_usage_warning = view.undecided_usage_warning;
+    usage = view.usage;
     nested = view.nested;
   }
 
@@ -140,14 +142,30 @@ let bring_usage_warnings view = function
           if not (Ids.mem table id) then Ids.add table id message)
         warnings
 
+(* A bounded set of plain names can rule out written uses. Losing this
+   evidence never discards the actual warning table. *)
+let note_usage_warning view spelling =
+  match (view.usage, spelling) with
+  | Undecided, _ -> ()
+  | _, None -> view.usage <- Undecided
+  | No_usage, Some name -> view.usage <- Ordinary [ name ]
+  | Ordinary names, Some name ->
+      if not (List.mem name names) then
+        view.usage <-
+          (if List.length names < 32 then Ordinary (name :: names)
+           else Undecided)
+
 let rec apply : type scope. scope view -> scope event -> unit =
  fun view -> function
   | Imported (_, interface) ->
       if not (Ids.mem view.brought interface.id) then (
         Ids.replace view.brought interface.id ();
         if not interface.reusable then view.reusable <- false;
-        if interface.undecided_usage_warning then
-          view.undecided_usage_warning <- true;
+        (match interface.usage with
+        | No_usage -> ()
+        | Undecided -> view.usage <- Undecided
+        | Ordinary names ->
+            List.iter (fun name -> note_usage_warning view (Some name)) names);
         List.iter (apply view) interface.events;
         bring_usage_warnings view interface.usage_warnings)
   | Bound (name, id) -> Hashtbl.replace view.builtins name id
@@ -281,7 +299,6 @@ let rewrite_relations view = view.rewrite_relations
 let[@zero_alloc strict] rewrite_rules view = view.rewrite_rules
 let spend view steps = view.nested <- view.nested + steps
 let warn_on_import view message = view.import_warning <- Some message
-let note_usage_warning view = view.undecided_usage_warning <- true
 
 let warn_on_usage view id message =
   let table =
@@ -316,7 +333,7 @@ let finish ~loaded view ~id ~path ~source ~scope ~options ~warnings ~steps =
       | None -> []
       | Some table ->
           Ids.fold (fun id message found -> (id, message) :: found) table []);
-    undecided_usage_warning = view.undecided_usage_warning;
+    usage = view.usage;
     cost = steps - view.nested;
     reusable = view.reusable;
   }
