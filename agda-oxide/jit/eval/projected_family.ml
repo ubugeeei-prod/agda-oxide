@@ -20,7 +20,7 @@ type result = Ordinary | Fused | Resumed
 type relation_guard =
   Term.t ->
   deferred_left:bool ->
-  Term.closure ->
+  #(Term.term * Term.operand list * Term.value or_null) ->
   body:Term.term ->
   env:Term.operand list ->
   fresh:Term.value ->
@@ -112,12 +112,46 @@ let inputs k i env =
       | param :: _ -> #(Eval.peek_operand receiver, Eval.peek_operand param)
       | [] -> #(Null, Null))
 
-(* Only the guarded datatype opening can be deferred. It has no redex
-   and needs the same depth slot as the other opening. Never reverse
-   the kernel's relation or conversion, including on guard failure.
-   The relation binder shifts the current receiver from k to k + 1. *)
-let resume side st v parameter fresh (deferred : Term.closure) binder body other
-    k receiver_value (relation @ local) (compare @ local) =
+(* Read both datatype applications with the same bounded syntax test.
+   Check the final lambda before inspecting the rest of the spine. *)
+type source =
+  | Other
+  | Family of
+      int * int * int * int * int * Term.binder @@ global * Term.term @@ global
+
+let[@inline always] [@zero_alloc] source = function
+  | Term.App (prefix, Term.Lam (binder, body)) -> (
+      match prefix with
+      | Term.App
+          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
+            Term.Proj (Term.Var k, field, projection) )
+        when k > 0 && k < i && i <= receiver_slots + 1 && j = i ->
+          exclave_ Family (head, field, projection, k, i, binder, body)
+      | _ -> Other)
+  | _ -> Other
+
+let restore v parameter env fresh binder body =
+  let family = { Term.body; env = { Term.operand_raw = fresh } :: env } in
+  let field =
+    Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ])
+  in
+  Term.VDef
+    ( v.head,
+      Term.spine_of [ parameter; parameter; field; Term.VLam (binder, family) ]
+    )
+
+let resume side v parameter fresh (deferred : Term.closure) binder body value
+    (compare @ local) =
+  let restored = restore v parameter deferred.env fresh binder body in
+  (match side with
+  | Right -> compare value restored
+  | Left -> compare restored value);
+  Resumed
+
+(* Open the other side once if the second syntax or input guard misses.
+   A materialized relation already has its point at the head of its list. *)
+let open_one side st v parameter fresh (deferred : Term.closure) binder body
+    other k receiver_value (relation @ local) (compare @ local) =
   let value = Eval.instantiate st other fresh in
   match Eval.observed st value with
   | Term.VDef
@@ -129,30 +163,48 @@ let resume side st v parameter fresh (deferred : Term.closure) binder body other
           Term.EApp { operand_raw = Term.VRigid (b, []) };
         ] )
     when a = b && agrees v h i p a r && st.fuel > 0
-         && relation st ~deferred_left:(side = Left) live ~body
-              ~env:deferred.env ~fresh
+         && relation st ~deferred_left:(side = Left)
+              #(live.body, live.env, Null)
+              ~body ~env:deferred.env ~fresh
               ~receiver:#(k + 1, receiver_value) ->
       Term.tick st;
       Fused
-  | _ ->
-      (* Only a resumed conversion needs a closure and an extended
-         environment. Keep the other opening and the original order. *)
-      let family =
-        { Term.body; env = { Term.operand_raw = fresh } :: deferred.env }
-      in
-      let field =
-        Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ])
-      in
-      let restored =
-        Term.VDef
-          ( v.head,
-            Term.spine_of
-              [ parameter; parameter; field; Term.VLam (binder, family) ] )
-      in
-      (match side with
-      | Right -> compare value restored
-      | Left -> compare restored value);
-      Resumed
+  | _ -> resume side v parameter fresh deferred binder body value compare
+
+(* The selected side has established eligibility for this datatype.
+   If both applications have the observed rigid arguments, one depth
+   slot covers both inert openings. Preserve the entry high-water mark.
+   The kernel may share a receiver slot only if it names that receiver
+   in both environments. Zero disables reuse when the indices differ. *)
+let open_pair side st v parameter fresh (deferred : Term.closure) binder body
+    (other : Term.closure) k receiver_value (relation @ local) (compare @ local)
+    =
+  let single () =
+    open_one side st v parameter fresh deferred binder body other k
+      receiver_value relation compare
+  in
+  match source other.body with
+  | Family (h, field, projection, r, i, b, inner)
+    when v.head = h && v.field = field && v.projection = projection
+         && st.Term.fuel > 0 -> (
+      match inputs r i other.env with
+      | #(This (Term.VRigid (x, [])), This (Term.VRigid (a, []) as arg))
+        when a = v.parameter && x = v.receiver ->
+          Term.enter st;
+          st.depth <- st.depth - 1;
+          let slot = if r = k then k + 1 else 0 in
+          if
+            relation st ~deferred_left:(side = Left)
+              #(inner, other.env, This fresh)
+              ~body ~env:deferred.env ~fresh ~receiver:#(slot, receiver_value)
+          then (
+            Term.tick st;
+            Fused)
+          else
+            let value = restore v arg other.env fresh b inner in
+            resume side v parameter fresh deferred binder body value compare
+      | _ -> single () [@nontail])
+  | _ -> single () [@nontail]
 
 let ordinary st fresh left right (compare @ local) =
   let y = Eval.instantiate st right fresh in
@@ -166,13 +218,8 @@ let read_on side t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
   let #(deferred, other) =
     match side with Right -> #(right, left) | Left -> #(left, right)
   in
-  match deferred.body with
-  | Term.App
-      ( Term.App
-          ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
-            Term.Proj (Term.Var k, field, projection) ),
-        Term.Lam (binder, body) )
-    when k > 0 && k < i && i <= receiver_slots + 1 && j = i && eligible st head
+  match source deferred.body with
+  | Family (head, field, projection, k, i, binder, body) when eligible st head
     -> (
       match t.candidate with
       | This v when ready t -> (
@@ -180,7 +227,7 @@ let read_on side t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
           | #( This (Term.VRigid (r, []) as receiver_value),
                This (Term.VRigid (a, []) as parameter) )
             when agrees v head field projection a r ->
-              resume side st v parameter fresh deferred binder body other k
+              open_pair side st v parameter fresh deferred binder body other k
                 receiver_value relation compare
           | _ -> ordinary () [@nontail])
       | _ when t.remaining > 0 ->

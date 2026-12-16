@@ -92,7 +92,10 @@
 
 (test
  (name projected_family_test)
- (modules projected_family_test)
+ (modules
+  projected_family_test
+  projected_family_fixture_test
+  projected_family_pair_test)
  (libraries
   agx-jit.eval
   agx-semantics.term

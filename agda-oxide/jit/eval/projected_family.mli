@@ -11,16 +11,17 @@ type result = Ordinary | Fused | Resumed
 type relation_guard =
   Term.t ->
   deferred_left:bool ->
-  Term.closure ->
+  #(Term.term * Term.operand list * Term.value or_null) ->
   body:Term.term ->
   env:Term.operand list ->
   fresh:Term.value ->
   receiver:#(int * Term.value) ->
   bool
-(** Use [Unify.same_projected_relation_under] for all readers. The closure is
-    the live operand. The deferred relation is [body] over [env] with [fresh] as
-    capture one. [receiver] gives its capture index and the value checked in
-    this call. Only that side may reuse it. *)
+(** Use [Unify.same_projected_relation_under] for all readers. The unboxed input
+    describes the partner's body, environment and optional unbound point. [Null]
+    means the partner is already open. The selected relation is [body] over
+    [env] with [fresh] as capture one. A positive [receiver] index names the
+    checked value in every unextended environment. Zero disables reuse. *)
 
 val read :
   t ->
@@ -39,8 +40,8 @@ val read :
 
     [Ordinary] takes the ordinary right-then-left path. [Fused] discharges the
     datatype comparison on current inputs for its original step. [Resumed]
-    materializes the deferred right value and calls [compare] once with the
-    already opened left value. Do not retry after an exception. *)
+    materializes any deferred values and calls [compare] once in the original
+    order. Do not retry after an exception. *)
 
 type side = Left | Right
 
@@ -68,7 +69,9 @@ val read_on :
     For either entry the guarded body is [D u u (r.field) (λ x → body)]. The
     receiver and parameter are captured variables at indices [k] and [i] in the
     body, with [0 < k < i <= 32]. Skip intervening cells without observing them.
-    A missing or suspended input takes the ordinary path. *)
+    A missing or suspended selected input takes the ordinary path. If the
+    partner passes the same guard for this version, both openings can be
+    deferred. Otherwise open the partner once before testing the relation. *)
 
 val ready : t -> bool
 [@@zero_alloc]

@@ -35,6 +35,33 @@ module RelationCaptures (A : Set) where
     agrees (suc zero)     nothing     = refl
     agrees (suc (suc i))  nothing     = refl
 
+  -- Reusing one index for both unextended lists requires agreement of
+  -- their receiver positions. The two trailing arguments can differ.
+  module Paired (point receiver : A) (xs ys : List A) (k j : ℕ)
+                (left  : lookup xs k ≡ just receiver)
+                (right : lookup ys j ≡ just receiver)
+                (test : Maybe A → Maybe A → Bool) where
+    module L = Opening point xs k receiver left
+    module R = Opening point ys j receiver right
+
+    ordinary : ℕ → ℕ → Bool
+    ordinary x y = test (capture (point ∷ xs) x) (capture (point ∷ ys) y)
+
+    separate : ∀ x y → ordinary x y ≡ test (L.read x nothing) (R.read y nothing)
+    separate x y rewrite L.agrees x nothing | R.agrees y nothing = refl
+
+    transfer : k ≡ j → ∀ y → Maybe (y ≡ suc (suc k)) → Maybe (y ≡ suc (suc j))
+    transfer eq y nothing = nothing
+    transfer eq .(suc (suc k)) (just refl) = just (shift eq)
+      where
+      shift : ∀ {a b} → a ≡ b → suc (suc a) ≡ suc (suc b)
+      shift refl = refl
+
+    shared : ∀ eq x y hit₁ hit₂ →
+      ordinary x y ≡ test (L.read x hit₁) (R.read y (transfer eq y hit₂))
+    shared eq x y hit₁ hit₂
+      rewrite L.agrees x hit₁ | R.agrees y (transfer eq y hit₂) = refl
+
 -- A substitution with an extra entry computes to the original
 -- constructor action under a consumer that is opaque at the use site.
 module SubstitutionConversion where

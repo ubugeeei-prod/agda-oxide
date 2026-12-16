@@ -516,16 +516,15 @@ let same_projected_relation st (l : Term.closure) (r : Term.closure) =
   same_projected_relation_in st #(l.body, l.env, Null) #(r.body, r.env, Null)
     ~receiver:#(0, Null)
 
-(* The caller checked the receiver in this environment before opening
-   the other side. Its index includes the extra binder. Keep the two
-   orientations explicit so only the deferred side consults that slot. *)
-let same_projected_relation_under st ~deferred_left (live : Term.closure) ~body
-    ~env ~fresh ~receiver:#(slot, value) =
+(* The partner can be open or waiting for the same point. A nonzero
+   slot is valid in every deferred environment. Materialized closures
+   use their own complete lists regardless of that index. *)
+let same_projected_relation_under st ~deferred_left partner ~body ~env ~fresh
+    ~receiver:#(slot, value) =
   let delayed = #(body, env, This fresh) in
-  let opened = #(live.body, live.env, Null) in
   let receiver = #(slot, This value) in
-  if deferred_left then same_projected_relation_in st delayed opened ~receiver
-  else same_projected_relation_in st opened delayed ~receiver
+  if deferred_left then same_projected_relation_in st delayed partner ~receiver
+  else same_projected_relation_in st partner delayed ~receiver
 
 (* A datatype can take a projected relation as its final parameter.
    Discharge the application together only for a short rigid prefix.
