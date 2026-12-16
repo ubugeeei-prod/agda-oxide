@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini univalence](history/2026_12_16_mini_univalence/README.md) verifies the fibre extension on both walls and brings Mini to 69 files.
+
 [Mixfix macros](history/2026_12_16_mixfix_macros/README.md) compares quotation of named operands and reflected terms.
 
 [Meta eta tactic](history/2026_12_16_meta_eta/README.md) brings standard library meta to 50 checked files.

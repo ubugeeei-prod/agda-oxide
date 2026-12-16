@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Univalence.agda	38	1.04	0.52	62636032	5324805292
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Univalence.agda	38	0.53	0.52	62734336	5307708359
+native	.x/fixtures/git/cubical_mini/src/Foundations/Univalence.agda	38	0.53	0.52	62734336	5306702919
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Univalence.agda	38	0.53	0.52	62259200	5306964273
