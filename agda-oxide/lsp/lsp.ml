@@ -487,10 +487,11 @@ let handle_now ?(files @ local) session value =
           | None ->
               if watch_response session value then []
               else
-                (* Every message but a deferred change sees checked
-                   documents. *)
+                (* Every message but a change sees checked documents. A
+                   change checks the deferred documents itself, its own
+                   earlier versions with it, so a burst publishes once. *)
                 let checked =
-                  if session.defer_change then []
+                  if session.defer_change || Schedule.is_change value then []
                   else
                     Interaction_session.after_publish session.interaction
                       session.workspace
