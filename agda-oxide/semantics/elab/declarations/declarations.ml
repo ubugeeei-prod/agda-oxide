@@ -451,9 +451,10 @@ and module_ e ctx token name params body =
   let limit = Term.meta_count e.core in
   let key = -(mark + 2) in
   if limit > mark then e.deferred <- (key, mark, limit) :: e.deferred;
-  (* An abstract block does not reach into a module; an opaque one does. *)
+  (* A module starts its own declarations, even inside a sealed clause's
+     where block. Only a block inside that module seals its members. *)
   let sealing = e.sealing in
-  if sealing = Session.Sealing_abstract then e.sealing <- Session.Transparent;
+  e.sealing <- Session.Transparent;
   let contents =
     enclosed e ~outer:ctx.Context.level
       ?qualifier:

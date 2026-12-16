@@ -359,6 +359,31 @@ keep f = f
         "Missing type signature for abstract definition x.";
       rejects "opaque\n  x = 0\n"
         "Missing type signature for opaque definition x.");
+  it "should stop an opaque block at a module declaration" (fun () ->
+      let outer = "opaque\n  secret : ℕ\n  secret = 0\n" in
+      let named = outer ^ "  module M where\n" in
+      let value = named ^ "    f : ℕ\n    f = 0\n" in
+      accepts (value ^ "p : M.f ≡ 0\np = refl\n");
+      rejects (named ^ "    p : secret ≡ 0\n    p = refl\n") "!=<";
+      rejects
+        (named ^ "    opaque\n      f : ℕ\n      f = 0\np : M.f ≡ 0\np = refl\n")
+        "!=<";
+      rejects
+        (value ^ "  g : ℕ\n  g = 0\np : g ≡ 0\np = refl\n")
+        "!=<";
+      let local body =
+        {|
+opaque
+  owner : ℕ
+  owner = f 0
+    where
+    module _ (n : ℕ) where
+      f : _
+      f = |}
+        ^ body ^ "\n"
+      in
+      accepts (local "n");
+      rejects (local "true") "!=<");
   it "should infer let annotations inside sealed definitions" (fun () ->
       let check block =
         let source rhs = block ^ "\n  f : ℕ\n  f = " ^ rhs ^ "\n" in
