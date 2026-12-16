@@ -134,6 +134,10 @@ let goal_json ~(location @ local) ?previous document (result : Goals.t)
            (map_local (entry_json ~location) (bounded_context goal.context)) );
      ]
     @ previous_type ~location previous goal
+    @ (match goal.boundary with
+      | [] -> []
+      | faces ->
+          [ ("boundary", Json.array (map_local (display ~location) faces)) ])
     @ (if goal.reached then []
        else [ ("constraints", Json.array [ unreached result ]) ])
     @

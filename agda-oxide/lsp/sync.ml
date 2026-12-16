@@ -582,6 +582,7 @@ let search sync (files @ local) document =
         {
           Elab.goal = (fun _ _ _ -> ());
           probe_token = -1;
+          waiting = (fun _ -> ());
           probe = (fun _ _ -> ());
         }
       in

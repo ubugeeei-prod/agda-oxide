@@ -98,6 +98,24 @@ lambda group and `let`; range requests; options and the configuration
 notification; the cut label and its tooltip). `hints.agda` models the label
 bound.
 
+## Cubical goals as Agda shows them
+
+On real Cubical files a goal under a path lambda stopped the editor check:
+the boundary equations `g i0 = y` and `g i1 = x` of the goal's frozen
+metavariable can never be solved, so the declaration failed with
+`unsolved constraint` and every later goal was unreached. In an editor
+check such an equation now waits (`Metas.waits_on_goal`) and is reported
+through the interaction hook `waiting`; the goal list prints it as Agda's
+boundary, `i = i0 ⊢ y`. An ordinary check is unchanged: it still fails at
+the goal. Hidden variables the clause does not bind are shown by their
+binder's names, and `PathP {ℓ} (λ i → A) x y` with a constant line is
+printed `x ≡ y`, the equality it unfolds from, as Agda prints it.
+
+Evidence: `goals_test.ml` asserts, for `sym'`, `cong'` and a dependent
+path, the goal types, contexts and boundaries that pinned Agda 2.8.0's
+`Cmd_goal_type_context Simplified` gave on the same source (`A`, `i = i0
+⊢ y`/`i = i1 ⊢ x`, `f x ≡ f y`, `PathP (λ i → B (p i)) (f x) (f y)`).
+
 ## Open questions
 
 - The infoview's `term` type comes from the navigation index, which keeps

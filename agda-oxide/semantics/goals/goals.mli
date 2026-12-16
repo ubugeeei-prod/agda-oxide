@@ -86,6 +86,8 @@ type goal = {
   arguments : string list;
       (** Fresh names for the goal type's leading explicit arguments, which a
           case split with nothing to split binds. *)
+  boundary : display list;
+      (** The Cubical faces the goal must agree with, as [i = i0 ⊢ y]. *)
 }
 
 type probed = {

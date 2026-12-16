@@ -105,7 +105,7 @@ type Goal = {
   context: ContextEntry[]; // outermost first, as Agda's goal buffer lists them reversed
   previous?: Display;      // with `goalDiffs`: the type this goal number had before
   constraints?: Display[];
-  boundary?: Display[];    // Cubical faces the goal must agree with, if any
+  boundary?: Display[];    // Cubical faces the goal must agree with, if any (implemented)
   contents?: string;       // the text between `{!` and `!}`, trimmed
 };
 
@@ -117,6 +117,14 @@ type ContextEntry = {
   hidden?: boolean;        // true for inaccessible or generated names
 };
 ```
+
+`boundary` (implemented) lists the faces a goal under a path lambda must
+agree with, as Agda's goal buffer prints them: `i = i0 ⊢ y`, faces at `i0`
+first. In the editor check, an equation between an open goal and its value
+at a face waits rather than stopping the check, so later goals are still
+reached. A variable the clause does not bind, such as an inserted hidden
+argument, is shown by its binder's name (`A`, `x`), marked `hidden`, and a
+path type over a constant line is shown as `x ≡ y`, as Agda shows them.
 
 `context` lists entries in binding order: the first entry is the outermost
 variable. Agda's Emacs mode prints the same entries innermost first; clients

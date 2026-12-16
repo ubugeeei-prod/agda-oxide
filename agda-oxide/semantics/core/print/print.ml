@@ -165,6 +165,18 @@ let print ?(projections = Prefix) ?(meta_name = fun _ -> None)
       | Term.App _ -> (
           let head, arguments = Term.spine_view [] term in
           match (head, arguments) with
+          | Term.Def id, [ _; Term.Lam (_, line); left; right ]
+            when arguments_mode <> Arguments.All
+                 && id = st.Term.faces.path
+                 && not (Term.free_in 0 line) ->
+              (* As Agda, a path type over a constant line is shown as
+                 the equality [_≡_ {A = A}] that it unfolds from. *)
+              parenthesize precedence Operator (fun () ->
+                  go names Application left;
+                  add " ";
+                  atom names (Atom.Global id) "\xe2\x89\xa1";
+                  add " ";
+                  go names Application right)
           | Term.Def id, _ :: _ :: _ :: _ :: path :: (_ :: _ as rest)
             when (Term.global st id).Term.definition
                  = Term.Primitive Term.Path_apply ->

@@ -72,6 +72,7 @@ type goal = {
   context : entry list;
   intro : (string, string) result;
   arguments : string list;
+  boundary : display list;
 }
 
 type probed = { probe_type : display; normal_form : display }
@@ -221,6 +222,76 @@ let definition_kind core id =
   | Term.Constructor _ -> Navigation.Constructor
   | Term.Primitive _ -> Navigation.Primitive
 
+(* The faces a goal under a path lambda must agree with, as Agda's goal
+   buffer prints them: the equations, waiting in the editor check, between
+   the goal's metavariable applied with an interval variable at an endpoint
+   and the value it must have there, such as [i = i0 ⊢ y]. *)
+let boundary ~print ~waiting (recorded : Elab.goal) ~meta =
+  let core = recorded.Session.goal_core and ctx = recorded.goal_ctx in
+  let level = ctx.Context.level in
+  let names =
+    match shown_names ctx with
+    | names -> names
+    | exception Invalid_argument _ -> List.map (fun _ -> "_") ctx.names
+  in
+  let oldest = Array.of_list (List.rev names) in
+  let endpoints = core.Term.faces.endpoints in
+  let endpoint value =
+    match Eval.force core value with
+    | Term.VDef (id, []) | Term.VCon (id, []) ->
+        if id = endpoints.zero then Some "i0"
+        else if id = endpoints.one then Some "i1"
+        else None
+    | _ -> None
+  in
+  let face spine =
+    let arguments =
+      List.rev
+        (List.filter_map
+           (function
+             | Term.EApp operand -> Some (Eval.force_operand core operand)
+             | Term.EProj _ -> None)
+           spine)
+    in
+    if List.length arguments <> Array.length oldest then []
+    else
+      List.concat
+        (List.mapi
+           (fun index value ->
+             match endpoint value with
+             | Some point -> [ oldest.(index) ^ " = " ^ point ]
+             | None -> [])
+           arguments)
+  in
+  let goal_side value =
+    match Eval.force core value with
+    | Term.VFlex (other, spine) when other = meta -> Some spine
+    | _ -> None
+  in
+  List.filter_map
+    (fun (equation : Term.postponed) ->
+      if equation.level <> level then None
+      else
+        match (goal_side equation.left, goal_side equation.right) with
+        | Some spine, None -> Some (spine, equation.right)
+        | None, Some spine -> Some (spine, equation.left)
+        | _ -> None)
+    waiting
+  |> List.filter_map (fun (spine, value) ->
+         match face spine with
+         | [] -> None
+         | atoms ->
+             Some
+               (concat
+                  [
+                    plain
+                      (String.concat " \xe2\x88\xa7 " atoms ^ " \xe2\x8a\xa2 ");
+                    print names (Eval.quote core level value);
+                  ]))
+  (* The same face can wait more than once; Agda lists each once, the
+     faces at [i0] before those at [i1]. *)
+  |> List.sort_uniq (fun left right -> String.compare left.text right.text)
+
 let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
     ~(check @ local) syntax =
   let holes = hole_tokens syntax in
@@ -232,6 +303,7 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
   let recorded = Hashtbl.create 16 in
   let metas = Hashtbl.create 16 in
   let probed = ref None in
+  let waiting = ref [] in
   let interaction =
     {
       Elab.goal =
@@ -244,6 +316,10 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
       probe_token =
         (match probe with Some offset -> token_at syntax offset | None -> -1);
       probe = (fun goal term -> probed := Some (goal, term));
+      waiting =
+        (fun equation ->
+          if List.length !waiting < 256 && not (List.memq equation !waiting)
+          then waiting := equation :: !waiting);
     }
   in
   let navigation = ref None in
@@ -316,6 +392,7 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
         context = [];
         intro = Forms.no_intro;
         arguments = [];
+        boundary = [];
       }
     in
     match Hashtbl.find_opt recorded number with
@@ -324,7 +401,22 @@ let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
         let type_, context, intro, arguments =
           printing recorded (fun print -> print_goal ~print recorded)
         in
-        { base with reached = true; type_; context; intro; arguments }
+        let boundary =
+          match
+            Hashtbl.fold
+              (fun meta found acc -> if found = number then Some meta else acc)
+              metas None
+          with
+          | Some meta -> (
+              match
+                printing recorded (fun print ->
+                    boundary ~print ~waiting:(List.rev !waiting) recorded ~meta)
+              with
+              | faces -> faces
+              | exception error when printing_failure error -> [])
+          | None -> []
+        in
+        { base with reached = true; type_; context; intro; arguments; boundary }
   in
   let goals =
     List.filteri (fun number _ -> number < max_goals) holes |> List.mapi goal

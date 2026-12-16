@@ -122,7 +122,7 @@ let register it =
           assert_eq ~expected:[ Json.array [] ] (diagnostics output owned);
           (* The goal sees the path and the interval variable. *)
           let goals = reply output 11 in
-          containing goals {|"name":"p","type":{"text":"PathP|};
+          containing goals {|"name":"p","type":{"text":"x ≡ y"|};
           containing goals {|"name":"i","type":{"text":"I"|};
           (* Without a library, the same module is rejected. *)
           (match diagnostics (session [ (loose, paths) ]) loose with

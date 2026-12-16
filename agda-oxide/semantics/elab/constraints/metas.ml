@@ -1,6 +1,25 @@
 include Metas_checks
 include Metas_solutions
 
+(* In an editor check, an equation about an open goal, such as the
+   boundary [g i0 = y] of a goal [g] under a path lambda, can never be
+   solved: the goal's metavariable is frozen. It waits instead of stopping
+   the check, so later goals are reached. Such a check is never reported
+   as a check of the source. *)
+let waits_on_goal (e : Session.state) (equation : Term.postponed) =
+  match e.Session.hooks.interact with
+  | None -> false
+  | Some interaction ->
+      let frozen value =
+        match Eval.force e.core value with
+        | Term.VFlex (meta, _) -> Term.meta_frozen e.core meta
+        | _ -> false
+        | exception (Term.Internal _ | Term.Resource_exhausted _) -> false
+      in
+      let waits = frozen equation.Term.left || frozen equation.right in
+      if waits then interaction.waiting equation;
+      waits
+
 (* Within a nested definition, a metavariable that stands in for one born
    before [first] belongs to the enclosing declaration, which checks it. *)
 let unsolved e first limit =
@@ -345,8 +364,10 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
             || Option.is_some e.cumulative_mutual
                && Unify.is_level_equation e.core eq
           in
-          if not (List.for_all waits pending) then
-            Session.fail e equation.Term.origin "unsolved constraint"
+          if
+            not
+              (List.for_all (fun eq -> waits eq || waits_on_goal e eq) pending)
+          then Session.fail e equation.Term.origin "unsolved constraint"
       | [] -> ()))
 
 (* In a local map [λ f x → f x] both the target of the second lambda

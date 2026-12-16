@@ -485,12 +485,14 @@ type state = {
 (* Elaboration stages that depend on later ones call through the state, so no
    stage needs a global forward reference. *)
 (* An editor check's observers: each goal left open with its metavariable,
-   and the parenthesized expression that starts at [probe_token], with its
-   context, expected type and elaborated term. *)
+   the parenthesized expression that starts at [probe_token], with its
+   context, expected type and elaborated term, and each equation about a
+   goal left waiting, such as a Cubical boundary. *)
 and interaction = {
   goal : goal -> Parse.expr -> int -> unit;
   probe_token : int;
   probe : goal -> Term.term -> unit;
+  waiting : Term.postponed -> unit;
 }
 
 and hooks = {

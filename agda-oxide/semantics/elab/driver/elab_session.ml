@@ -39,6 +39,7 @@ type interaction = Session.interaction = {
   goal : goal -> Parse.expr -> int -> unit;
   probe_token : int;
   probe : goal -> Term.term -> unit;
+  waiting : Term.postponed -> unit;
 }
 
 type session = Session.session

@@ -471,8 +471,10 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
       | [] -> ()
       | eq :: rest ->
           Term.tick e.core;
-          if not (Unify.convertible e.core eq.Term.level eq.left eq.right) then
-            Session.fail e eq.origin "unsolved constraint";
+          if
+            (not (Metas.waits_on_goal e eq))
+            && not (Unify.convertible e.core eq.Term.level eq.left eq.right)
+          then Session.fail e eq.origin "unsolved constraint";
           e.core.postponed <- rest;
           discharge ()
     in
