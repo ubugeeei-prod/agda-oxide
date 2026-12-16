@@ -8,6 +8,36 @@ let mismatch = Unify_fixture_test.mismatch
 let interval = Unify_fixture_test.interval
 
 let register it =
+  it "should infer constant path types only from the earlier context" (fun () ->
+      let st = Term.create () in
+      let zero, one, _, _, negate = interval st in
+      let path =
+        Term.add_global st ~name:"PathP" ~type_:set ~type_value:set_value
+          Term.Axiom
+      in
+      st.faces <- { st.faces with path };
+      let x = variable 0 and y = variable 1 and i = variable 2 in
+      let args point = Term.spine_of [ x; y; point ] in
+      let check family left right expected =
+        let value =
+          Term.VDef
+            (path, Term.spine_of [ Term.zero_level; family; left; right ])
+        in
+        let meta = Term.fresh_meta st in
+        assert_eq ~expected
+          (Unify.Metavariables.assign st 3 meta (args (negate i)) value);
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then
+          List.iter
+            (fun point ->
+              let actual = Eval.force st (Term.VFlex (meta, args point)) in
+              assert_eq ~expected:true (Unify.convertible st 3 value actual))
+            [ zero; one; i ]
+      in
+      check set_value x y true;
+      check set_value x i false;
+      check set_value i y false;
+      check i x y false);
   it "should sleep only while a projected path cannot be assigned" (fun () ->
       let check trailing =
         let st = Term.create () in

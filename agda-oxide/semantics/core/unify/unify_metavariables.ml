@@ -90,35 +90,42 @@ let project_kept_argument st meta spine = function
       find 0 Null (Eval.observed_spine st spine)
   | _ -> false
 
-(* On a fresh interval i, [F Γ (~ i) = x] determines a constant line
-   when x belongs to the identity prefix Γ. Negation is involutive,
-   so this checks every point. Neither endpoint alone would suffice. *)
+(* On a fresh interval i, [F Γ (~ i) = A] determines a constant line
+   when A depends only on the prefix Γ. Leave i out of the inverse,
+   including in the level, family and endpoints of a path type. *)
 let constant_reversed_line st level meta spine value =
-  match (value, spine) with
-  | Term.VRigid (target, []), Term.EApp argument :: rest
-    when (not st.Term.metas.(meta).kept)
+  let eligible = function
+    | Term.VRigid (_, []) -> true
+    | Term.VDef (p, [ _; _; _; _ ]) -> p >= 0 && p = st.Term.faces.path
+    | _ -> false
+  in
+  match spine with
+  | Term.EApp argument :: rest
+    when eligible value
+         && (not st.Term.metas.(meta).kept)
          && st.operand_capture = None
          && not (Eval.rewriting_active st) -> (
       match Eval.force st (Eval.force_operand st argument) with
       | Term.VDef (neg, [ Term.EApp point ])
-        when neg >= 0 && neg < st.global_count
-             &&
-             match st.globals.(neg).definition with
-             | Term.Primitive (Term.Interval_negation _) -> true
-             | _ -> false -> (
+        when neg >= 0 && neg < st.global_count -> (
+          let prefix = Eval.observed_spine st rest in
           match
-            ( Eval.force st (Eval.force_operand st point),
-              Eval.observed_spine st rest )
+            ( st.globals.(neg).definition,
+              Eval.force st (Eval.force_operand st point),
+              prefix )
           with
-          | ( Term.VRigid (i, []),
-              (Term.EApp { operand_raw = Term.VRigid (last, []) } :: _ as prefix)
-            )
-            when i = level - 1
-                 && last < i && target >= 0 && target <= last
-                 &&
-                 (Term.charge st (last + 1);
-                  Rename.full_context (last + 1) prefix) ->
-              install st meta (last + 2) (Term.Var (last + 1 - target))
+          | ( Term.Primitive (Term.Interval_negation _),
+              Term.VRigid (i, []),
+              Term.EApp { operand_raw = Term.VRigid (last, []) } :: _ )
+            when i = level - 1 && last < i && last >= 0 ->
+              Term.charge st (last + 1);
+              if not (Rename.full_context (last + 1) prefix) then false
+              else
+                let rec identity k @ local =
+                  if k < 0 then [] else exclave_ (k, k) :: identity (k - 1)
+                in
+                install st meta (last + 2)
+                  (Rename.rename st meta (last + 2) level (identity last) value)
           | _ -> false)
       | _ -> false)
   | _ -> false
