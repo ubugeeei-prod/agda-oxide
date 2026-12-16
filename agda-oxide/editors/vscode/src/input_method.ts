@@ -96,6 +96,8 @@ export class InputMethod implements vscode.Disposable {
 
   /** Opens the suggestion list for the pending abbreviation. */
   private suggest(): void {
+    // An empty abbreviation would list everything; wait for a character.
+    if (this.pending === undefined || this.pending.abbreviation === "") return;
     void vscode.commands.executeCommand("editor.action.triggerSuggest");
   }
 

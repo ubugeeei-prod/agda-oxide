@@ -60,6 +60,12 @@ describe("abbreviation engine", () => {
     expect(type(table, "b", ")")).toEqual({ kind: "commit" });
   });
 
+  it("should never offer a whitespace key that inserts an invisible character", () => {
+    const spaced = makeTable("\\", { " ": "\u00a0", ne: "≠" });
+    expect(completionEntries(spaced, "", 10)).toEqual([{ key: "ne", symbol: "≠" }]);
+    expect(howToType(spaced, "\u00a0")).toEqual(["\\␣"]);
+  });
+
   it("should keep a mistyped abbreviation pending until whitespace or the leader", () => {
     expect(mistyped(table, "b", "q")).toBe("bq");
     expect(mistyped(table, "bq", "x")).toBe("bqx");

@@ -154,6 +154,9 @@ export function completionEntries(table: Table, prefix: string, limit: number): 
   );
   const entries: CompletionEntry[] = [];
   for (const key of keys) {
+    // Whitespace ends the input, so a key like "\\ " is never typed; offering
+    // it would insert an invisible character such as U+00A0.
+    if (/\s/.test(key)) continue;
     const symbols = key === prefix ? alternatives(table, key) : [];
     for (const symbol of symbols.length > 0 ? symbols : [table.symbols.get(key) as string]) {
       if (entries.length >= limit) return entries;
@@ -170,7 +173,7 @@ export function alternatives(table: Table, key: string): readonly string[] {
 
 /** How to type `symbol`, shortest abbreviations first, leader included. */
 export function howToType(table: Table, symbol: string): string[] {
-  return (table.sources.get(symbol) ?? []).map((key) => table.leader + key);
+  return (table.sources.get(symbol) ?? []).map((key) => table.leader + key.replace(/ /g, "␣"));
 }
 
 /** A table merging `extra` over `base`. */
