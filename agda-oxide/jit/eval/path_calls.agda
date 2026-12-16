@@ -17,6 +17,20 @@ fits : ∀ n rest → consume n (n + rest) ≡ just rest
 fits zero rest = refl
 fits (suc n) rest = fits n rest
 
+-- The charge for a completed projection includes the work already
+-- charged by a nested case hit. A single debit preserves exhaustion
+-- and the remainder at every budget, including the boundary.
+separate : Nat → Nat → Nat → Maybe Nat
+separate prefix body fuel with consume prefix fuel
+... | nothing = nothing
+... | just rest = consume body rest
+
+one-debit : ∀ prefix body fuel →
+  consume (prefix + body) fuel ≡ separate prefix body fuel
+one-debit zero body fuel = refl
+one-debit (suc prefix) body zero = refl
+one-debit (suc prefix) body (suc fuel) = one-debit prefix body fuel
+
 module Opening (Input Value : Set) where
   record Completed : Set where
     constructor returned
@@ -57,7 +71,8 @@ module Opening (Input Value : Set) where
     resume v left (vetoed (maximum old peak))
 
   -- A single opening fixes definitions, solutions and evaluation mode.
-  -- Input equality includes the exact leaf, demand context and environment.
+  -- Input equality includes the demand context and either the exact leaf
+  -- and environment or the identical record, field and projection.
   -- Only completed, effect-free reductions provide an entry.
   module Active (reduce : Input → Completed) where
     record Entry : Set where

@@ -417,7 +417,20 @@ results, even if the previous opening selected the same callees.
    body, demand depth and identical values in all environment cells.
    Peek at most 32 cells. Decline suspension, capture, rewriting, line
    reading and inference modes other than `Unique`.
-3. The driver supplies an exact peak and vetoes observations that
+3. On the second opening, observe projections after the case hints
+   take effect. Projecting a rigid blocked record can involve forcing
+   it, reversing its spine, building arguments and entering a field
+   helper. Reuse that sequence only
+   for the identical record, field, projection and demand depth with
+   the same evaluator guards. Require 1–32 ready application cells
+   and a positive charge. Record identity lets a hit skip the
+   spine traversal after checking the shape on capture.
+4. Estimate the extra benefit from the reversed list cells. A tick
+   may already belong to a reused case body. In the sample, credit the
+   spine length on a hit and debit three list cells per installation
+   for a nine-word entry. Saturate the balance at ±256 and select
+   positive balances. Check the number before building the observer.
+5. The driver supplies an exact peak and vetoes observations that
    consulted mutable state. A veto also reaches enclosing calls. Keep
    this signal independent of the Glue observer so that training does
    not disable an earlier specialization. While a transport prefix is
@@ -425,17 +438,18 @@ results, even if the previous opening selected the same callees.
    prefix still blocks nested prefix samples. A path may then reuse
    its own completed children. Preserve the veto and the enclosing
    depth mark on both exits.
-4. On reuse, debit the original fuel and translate the peak to the
+6. On reuse, debit the original fuel and translate the peak to the
    current depth. Update the block bound and propagate the peak.
    Insufficient headroom or fuel leaves the failure to ordinary
-   evaluation. Release all 32 direct-mapped slots on either exit.
-   The profile keeps only integer hints between openings.
+   evaluation. Release the 32 case slots and 16 projection slots
+   on either exit. Only integer hints survive between openings.
 
-A later hit takes one slot lookup and O(environment width) identity
-checks. The [Agda model](path_calls.agda) assumes a fixed evaluator,
+A case hit needs O(environment width) identity checks. A projection
+hit takes constant work. The [Agda model](path_calls.agda) assumes a fixed evaluator,
 a completed pure result and equal inputs. It proves the value, remaining
 fuel and translated peak under the two budget witnesses. It also
-models the maximum mark on return to a vetoed prefix. [Native cases](path_calls_test.ml)
+models the maximum mark on return to a vetoed prefix and shows that
+one combined charge preserves exhaustion and remaining fuel. [Native cases](path_calls_test.ml)
 exercise the guards and resource failures separately. This version
 requires explicit activation in a checker driver.
 

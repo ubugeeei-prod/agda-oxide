@@ -3,8 +3,8 @@
 type t
 
 val create : unit -> t
-(** One worker's callee selection for a fixed set of earlier rules. Only integer
-    hints persist between openings. *)
+(** One worker's case and projection selection for a fixed set of earlier rules.
+    Only integer hints persist between openings. *)
 
 val within : t -> Term.t -> (unit -> Term.value) @ local -> Term.value
 (** Open one path during inspection. The evaluator, definitions, solutions and
@@ -35,6 +35,28 @@ val dispatch :
     and charged its fuel. Propagate [peak] into any enclosing measurement. Never
     restart a completed or failed reduction. *)
 
+val project :
+  t ->
+  Term.t ->
+  projection:int ->
+  field:int ->
+  record:Term.value ->
+  observe:(unit -> #(Term.value * int)) @ local ->
+  #(Term.value or_null * int)
+(** Before forcing and projecting a blocked record, observe the complete
+    operation under the same contract as [dispatch]. Only a rigid blocker with a
+    nonempty, ready application spine is eligible. Reuse requires the identical
+    record, projection, field and demand context. *)
+
+val considers_case : t -> int -> bool [@@zero_alloc]
+
+val considers_projection : t -> int -> bool
+[@@zero_alloc]
+(** Cheap filters for the callee and projection numbers during [within]. A
+    negative answer lets the driver skip building the observer. A positive
+    answer still requires [dispatch] or [project] to check the current call. *)
+
+val projection_capacity : int
 val capacity : int
 val max_inputs : int
 
@@ -43,5 +65,6 @@ val minimum_ticks : int
     tick. A zero-cost observation never installs an entry. *)
 
 val period : int
-(** Sample on the first opening and then once every [period] openings. Only
-    callees with actual hits qualify for the following openings. *)
+(** Sample case bodies on the first opening of each period and projections on
+    the second. Later openings retain only case hints with actual hits and
+    projection hints whose estimated savings cover recording. *)
