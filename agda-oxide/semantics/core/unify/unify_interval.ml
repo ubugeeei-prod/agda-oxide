@@ -314,3 +314,21 @@ and general_below (engine : Spines.engine) st level left right =
         || clause_has_literal related st level atom positive rest
   in
   form_included engine.same st level right left
+
+(* The boundary of one coordinate requires exactly two assignments. *)
+let is_complement st i neg =
+  match Eval.interval_view st (Eval.force st neg) with
+  | Eval.Interval_complement inner -> (
+      match Eval.force st inner with Term.VRigid (j, []) -> i = j | _ -> false)
+  | _ -> false
+
+let same_boundary st level left right =
+  let coordinate face =
+    match Eval.interval_view st (Eval.force st face) with
+    | Eval.Interval_join (Term.VRigid (i, []), neg)
+    | Eval.Interval_join (neg, Term.VRigid (i, [])) ->
+        if is_complement st i neg then i else -1
+    | _ -> -1
+  in
+  let i = coordinate left in
+  i >= 0 && i < level && i = coordinate right

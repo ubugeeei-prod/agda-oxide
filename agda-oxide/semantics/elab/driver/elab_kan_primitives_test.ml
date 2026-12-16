@@ -2,6 +2,42 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should project the first field through transport of a path of pairs"
+    (fun () ->
+      Source_cases.accepts ~bare:true ~options:cubical
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; fst)
+open import Agda.Primitive.Cubical using (primTransp; i0)
+open import Agda.Primitive using (lsuc)
+module _ {ℓ} {D : Set ℓ → Set (lsuc ℓ)} (A B : Σ (Set ℓ) D) (p : A ≡ B) where
+  first : fst A ≡ fst B
+  first i = fst (p i)
+  test : primTransp (λ _ → fst A ≡ fst B) i0 first
+       ≡ (λ i → fst (primTransp (λ _ → A ≡ B) i0 p i))
+  test _ i = primTransp (λ _ → fst A ≡ fst B) i0 first i
+|});
+  it "should distinguish the two walls of a composition of types" (fun () ->
+      let source upper =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1; primHComp; primIMax; primINeg)
+module _ (A : Set) (p q : A ≡ A) (i : I) where
+  box : (A ≡ A) → (A ≡ A) → Set
+  box x y = primHComp {φ = primIMax (primINeg i) i}
+    (λ k → λ { (i = i0) → x k ; (i = i1) → y k }) A
+  test : box p q ≡ box %s
+  test _ = box p q
+|}
+          upper
+      in
+      Source_cases.accepts ~bare:true ~options:cubical (source "p q");
+      let reject args =
+        Source_cases.rejects ~bare:true ~options:cubical (source args) "!="
+      in
+      reject "p p";
+      reject "q q");
   it "should compare local family arguments after inferring a composition level"
     (fun () ->
       let source wall argument =

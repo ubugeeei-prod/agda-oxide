@@ -303,18 +303,12 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
         match Eval.force st pending with Term.VRigid (x, []) -> x | _ -> -1)
     | _ -> -1
   in
-  (* Reversing the coordinate swaps the two branches of [i ∨ ~ i].
-     The systems need only agree at the two endpoints of the same i. *)
-  let complement i neg =
-    match Eval.interval_view st (Eval.force st neg) with
-    | Eval.Interval_complement inner -> (
-        match Eval.force st inner with
-        | Term.VRigid (j, []) -> i = j
-        | _ -> false)
-    | _ -> false
-  in
   let compare_on_face face face' carrier carrier' =
     match (carrier, carrier') with
+    (* Projecting a pair after path transport can leave the projection
+       outside the partial union. Only compare its two selected walls. *)
+    | Term.VSort (Term.VUniverse _), Term.VSort (Term.VUniverse _) ->
+        Interval.same_boundary st level face face'
     | Term.VDef (id, _), Term.VDef (id', _)
       when id = id' && id = st.Term.faces.path ->
         true
@@ -345,7 +339,9 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
                 Eval.Interval_join (neg', Term.VRigid (j, [])) )
             | ( Eval.Interval_join (neg, Term.VRigid (i, [])),
                 Eval.Interval_join (Term.VRigid (j, []), neg') ) ->
-                i = j && valid i && complement i neg && complement i neg'
+                i = j && valid i
+                && Interval.is_complement st i neg
+                && Interval.is_complement st i neg'
             | _ -> false))
   in
   match (Eval.observed_spine st left, Eval.observed_spine st right) with
