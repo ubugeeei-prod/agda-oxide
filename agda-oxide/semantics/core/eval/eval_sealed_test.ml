@@ -9,6 +9,60 @@ let function_ = Eval_fixture_test.function_
 module Calls = Eval.Sealed.Calls
 
 let register it =
+  it "should reuse exactly the original application spine of a stuck call"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let id = add st "stuck" set (function_ ()) in
+        let rec bind = function
+          | 0 -> Term.Unreachable
+          | n -> Term.Bind (bind (n - 1))
+        in
+        install st id (bind 16);
+        let run size =
+          let args = List.init size (fun i -> Term.VRigid (i, [])) in
+          let start = Term.remaining_steps st in
+          let result = Eval.apply_global st id args in
+          let cost = start - Term.remaining_steps st in
+          (match result with
+          | Term.VCall (head, spine, value) ->
+              equal_int ~expected:id head;
+              assert_eq ~expected:(Term.spine_of args) spine;
+              let existing =
+                match value with
+                | Term.VDef (_, old) when size < 16 -> old
+                | Term.VBlocked (_, old, _) when size >= 16 -> old
+                | _ -> fail "expected a partial or blocked call"
+              in
+              assert_eq ~expected:(size <= 16) (spine == existing)
+          | _ -> fail "missing retained call");
+          let limited = Term.fork st ~fuel:(cost - 1) in
+          Eval_fixture_test.exhausts_steps (fun () ->
+              ignore (Eval.apply_global limited id args))
+        in
+        List.iter run [ 1; 2; 15; 16; 17 ];
+        let x = Term.VRigid (0, []) and y = Term.VRigid (1, []) in
+        let inputs = [ x; y ] in
+        let different prior =
+          Calls.within st (fun () ->
+              let value = Term.VBlocked (id, prior, Term.rigid) in
+              Calls.save st id inputs value;
+              match Eval.apply_global st id inputs with
+              | Term.VCall (_, spine, returned) ->
+                  assert_eq ~expected:(Term.spine_of inputs) spine;
+                  require (spine != prior) "shared a different spine";
+                  require (returned == value) "lost the cached result"
+              | _ -> fail "missing retained call")
+        in
+        different (Term.spine_of [ y; x ]);
+        different (Term.spine_of [ x ]);
+        different (Term.spine_of [ x; y; x ]);
+        different (Term.EProj (0, id) :: Term.spine_of [ x ])
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+
   it "should share a costly application only inside the surrounding call"
     (fun () ->
       let check eval_mode =

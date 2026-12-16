@@ -53,10 +53,10 @@ example x = take (box (|}
         let run max_steps =
           Check.run ~eval_mode ~max_steps ~path:"Relay.agda" source
         in
-        (match run 3095 with
+        (match run 3092 with
         | Ok checked -> Test.assert_eq ~expected:10 (Check.declarations checked)
         | Error diagnostic -> Test.failf "%s" diagnostic.message);
-        match run 3094 with
+        match run 3091 with
         | Error diagnostic ->
             Test.assert_eq ~expected:Check.Resource diagnostic.kind
         | Ok _ -> Test.fail "the solution must still be checked"

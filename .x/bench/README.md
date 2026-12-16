@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Shared application spines](history/2026_12_16_stuck_spines/README.md) bring Cubical to 835 of 1,257. ZAction used 6.98% fewer instructions and 10.26% less peak memory.
+
 [Record arguments](history/2026_12_16_record_arguments/README.md) compare inference under retained calls on a kernel lemma, IntMod and GroupPath.
 
 [Path calls after a prefix veto](history/2026_12_16_path_observer/README.md) reduce instructions by 0.69% and allocation by 1.17% in the 600M Simulation prefix. Peak RSS rises by 9.29%.

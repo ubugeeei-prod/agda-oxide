@@ -237,8 +237,34 @@ and apply_global (engine : Operands.engine) st id arguments =
     when st.call_inference <> Term.Unique
          && arguments <> [] && st.operand_capture = None
          && not st.scope.reading_line ->
-      Term.charge st (List.length arguments);
-      Operands.remember_call st id (Term.spine_of arguments) value
+      (* A stuck function has already built its application spine. Only
+         borrow it when every argument is the original unobserved value,
+         in reverse order. A recursive call can have the same head but
+         different inputs. Bound the walk before descending the list. *)
+      let rec matches remaining spine = function
+        | [] -> This spine
+        | _ when remaining = 0 -> Null
+        | argument :: rest -> (
+            match matches (remaining - 1) spine rest with
+            | This (Term.EApp cell :: tail)
+              when cell.Term.operand_raw == argument ->
+                This tail
+            | _ -> Null)
+      in
+      let fresh () =
+        Term.charge st (List.length arguments);
+        Term.spine_of arguments
+      in
+      let spine =
+        match value with
+        | (Term.VBlocked (head, spine, _) | Term.VDef (head, spine))
+          when head = id -> (
+            match matches 16 spine arguments with
+            | This [] -> spine
+            | _ -> fresh ())
+        | _ -> fresh ()
+      in
+      Operands.remember_call st id spine value
   | Term.Function _ -> (
       match arguments with
       | first :: rest -> retain_unique st id first rest value

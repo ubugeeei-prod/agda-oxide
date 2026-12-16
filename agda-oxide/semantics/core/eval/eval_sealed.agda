@@ -198,3 +198,33 @@ module CompletedCalls (Call Result : Set) (run : Call → Maybe Result) where
     agrees q (saved key v done ∷ rest) with match q key
     ... | just refl = sym done
     ... | nothing = agrees q rest
+
+-- The evaluator collects the reverse of the argument list. Matching
+-- unwinds the same recursion and consumes only application cells.
+module RetainedSpine (Value : Set) where
+  open import Agda.Builtin.List using (List; []; _∷_)
+
+  data Step : Set where
+    apply : Value → Step
+    project : ℕ → Step
+
+  build : List Value → List Step → List Step
+  build [] tail = tail
+  build (x ∷ rest) tail = build rest (apply x ∷ tail)
+
+  -- Successful matches witness the exact suffix left over. A failed
+  -- comparison, including reaching the size limit, supplies no witness.
+  data Matches : ℕ → List Value → List Step → List Step → Set where
+    done : ∀ {fuel spine} → Matches fuel [] spine spine
+    pop : ∀ {fuel x rest spine tail} →
+          Matches fuel rest spine (apply x ∷ tail) →
+          Matches (suc fuel) (x ∷ rest) spine tail
+
+  suffix : ∀ {fuel args spine tail} →
+           Matches fuel args spine tail → spine ≡ build args tail
+  suffix done = refl
+  suffix (pop smaller) = suffix smaller
+
+  reuse : ∀ {fuel args spine} →
+          Matches fuel args spine [] → spine ≡ build args []
+  reuse = suffix
