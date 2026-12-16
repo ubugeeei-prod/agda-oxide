@@ -54,3 +54,30 @@ module Wall (I A : Set) where
                restrict (λ k → system (low′ k) (high′ k)) j) →
     (j : I) → high j ≡ high′ j
   recover-inside low low′ high high′ agree j = agree j
+
+  -- Enumerating [i ∨ ~ i] visits the same two faces as [~ i ∨ i].
+  -- A point of this boundary is an endpoint assignment, not an
+  -- arbitrary element of the ambient interval I.
+  flip : Bool → Bool
+  flip false = true
+  flip true = false
+
+  Agreement : (I → System A) → (I → System A) → Set
+  Agreement direct reversed =
+    (j : I) (b : Bool) → select b (direct j) ≡ select (flip b) (reversed j)
+
+  both-faces : (a b c d : I → A) →
+    ((j : I) → a j ≡ d j) → ((j : I) → b j ≡ c j) →
+    Agreement (λ j → system (a j) (b j)) (λ j → system (c j) (d j))
+  both-faces a b c d low high j false = low j
+  both-faces a b c d low high j true = high j
+
+  recover-low : (a b c d : I → A) →
+    Agreement (λ j → system (a j) (b j)) (λ j → system (c j) (d j)) →
+    (j : I) → a j ≡ d j
+  recover-low a b c d agree j = agree j false
+
+  recover-high : (a b c d : I → A) →
+    Agreement (λ j → system (a j) (b j)) (λ j → system (c j) (d j)) →
+    (j : I) → b j ≡ c j
+  recover-high a b c d agree j = agree j true
