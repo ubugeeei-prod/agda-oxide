@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should index exposed holes without expanding a rigid partial call twice"
+    (fun () ->
+      let example argument =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Relay where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+data Tree : Set where
+  leaf : Tree
+  node : Tree → Tree → Tree
+grow : Nat → Tree → Tree
+grow zero x = x
+grow (suc n) x = node (grow n x) (grow n x)
+left : Tree → Tree → Tree
+left t _ = t
+relay : Tree → Tree → Tree
+relay t = left t
+data Box : (Tree → Tree) → Set where
+  box : (t : Tree → Tree) → Box t
+take : {t : Tree → Tree} → Box t → Nat
+take _ = zero
+example : Tree → Nat
+example x = take (box (|}
+        ^ argument ^ "))\n"
+      in
+      let source = Source.of_string (example "relay (grow 9 x)") in
+      let check eval_mode =
+        let run max_steps =
+          Check.run ~eval_mode ~max_steps ~path:"Relay.agda" source
+        in
+        (match run 10000 with
+        | Ok checked -> Test.assert_eq ~expected:10 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message);
+        match run 8000 with
+        | Error diagnostic ->
+            Test.assert_eq ~expected:Check.Resource diagnostic.kind
+        | Ok _ -> Test.fail "the solution must still be checked"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      rejects ~bare:true (example "left _") "unsolved metavariable";
+      rejects ~bare:true (example "(λ z → z) _") "unsolved metavariable";
+      rejects ~bare:true (example "relay zero") "Nat !=< Tree");
   it "should prune a neutral argument using a partially applied map's image"
     (fun () ->
       let program image point =

@@ -416,6 +416,41 @@ let inherit_local_levels (e : Session.state) mark =
     && Metas_checks.has_open_meta e mark (Term.meta_count st)
   then inspect 64 e.obligations
 
+(* The coverage index needs only exposed metavariables. A constructor,
+   a lambda or a function still waiting for an argument cannot expose
+   one. Follow only straight-line binders. The obligation pass below
+   still forces and checks each solution in its current context. *)
+let rigid_solution (core : Term.t) id spine =
+  let rec arguments fuel count = function
+    | _ when fuel = 0 -> false
+    | [] -> solved fuel count id
+    | Term.EApp _ :: rest -> arguments (fuel - 1) (count + 1) rest
+    | Term.EProj _ :: _ -> false
+  and solved fuel count meta =
+    match core.metas.(meta).Term.solution with
+    | Some (Term.VLam (_, body)) ->
+        count = 0 || head (fuel - 1) (count - 1) body.body
+    | _ -> false
+  and head fuel count = function
+    | _ when fuel = 0 -> false
+    | Term.App (fn, _) -> head (fuel - 1) (count + 1) fn
+    | Term.Lam (_, body) -> count = 0 || head (fuel - 1) (count - 1) body
+    | Term.Con _ -> true
+    | Term.Meta meta -> solved fuel count meta
+    | Term.Def fn when fn >= 0 -> (
+        match (Term.global core fn).definition with
+        | Term.Function { tree = Some tree; constant = None; builtin = None } ->
+            clause (fuel - 1) count tree
+        | _ -> false)
+    | _ -> false
+  and clause fuel count = function
+    | _ when fuel = 0 -> false
+    | Term.Bind tree -> count = 0 || clause (fuel - 1) (count - 1) tree
+    | Term.Body body -> head (fuel - 1) count body
+    | _ -> false
+  in
+  arguments 64 0 spine
+
 let settle e =
   let progress = ref true in
   while !progress do
@@ -426,9 +461,18 @@ let settle e =
     let covered = Hashtbl.create 16 in
     List.iter
       (fun obligation ->
-        match Eval.force e.core obligation.Session.obligation_meta with
-        | Term.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
-        | _ -> ())
+        match obligation.Session.obligation_meta with
+        | Term.VFlex (id, spine)
+          when e.core.call_inference = Term.Lossy
+               && e.core.operand_capture = None
+               && Term.meta_solved e.core id
+               && (not (Eval.rewriting_active e.core))
+               && rigid_solution e.core id spine ->
+            ()
+        | value -> (
+            match Eval.force e.core value with
+            | Term.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
+            | _ -> ()))
       pending;
     e.obligations <- [];
     List.iter
