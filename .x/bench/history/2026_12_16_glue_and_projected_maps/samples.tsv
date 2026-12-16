@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/kitcat/src/Core/Glue.lagda.md	6	0.77	0.14	37486592	1378023785
+cached	.x/fixtures/git/kitcat/src/Core/Glue.lagda.md	6	0.14	0.14	37421056	1357253846
+native	.x/fixtures/git/kitcat/src/Core/Glue.lagda.md	6	0.14	0.14	37519360	1357480626
+projection	.x/fixtures/git/kitcat/src/Core/Glue.lagda.md	6	0.14	0.13	37404672	1362348111
+reference	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree.lagda	189	3.28	2.45	304021504	20520481141
+reference	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree-blackboard.lagda	493	4.20	3.69	506429440	31297827667
+cached	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree.lagda	189	2.58	2.43	305381376	20498740384
+cached	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree-blackboard.lagda	493	3.95	3.64	505856000	31299263649
+native	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree.lagda	189	2.46	2.36	304381952	20493782302
+native	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree-blackboard.lagda	493	3.31	3.18	505856000	31288115020
+projection	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree.lagda	189	2.21	2.11	299614208	20739258109
+projection	.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree-blackboard.lagda	493	3.03	2.97	501940224	31400738916

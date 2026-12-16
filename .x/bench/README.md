@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Glue and projected maps](history/2026_12_16_glue_and_projected_maps/README.md) verifies Kitcat and two TypeTopology modules.
+
 [Glue primitives](history/2026_12_16_glue_primitives/README.md) checks equivalence projections and empty-face computation.
 
 [Sealed path eta](history/2026_12_16_sealed_path_eta/README.md) checks path boundaries and opacity.

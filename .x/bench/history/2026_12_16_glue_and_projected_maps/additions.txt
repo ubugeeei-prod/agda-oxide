@@ -1,0 +1,3 @@
+.x/fixtures/git/kitcat/src/Core/Glue.lagda.md
+.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree-blackboard.lagda
+.x/fixtures/git/type_topology/source/Lifting/AnAlgebraWhichIsNotAlwaysFree.lagda
