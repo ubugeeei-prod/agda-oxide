@@ -1,0 +1,42 @@
+(** Type-directed proof search at one interaction point.
+
+    The search refines the goal with local variables, constructors of the goal's
+    datatype, record constructors, definitions in scope whose result type has
+    the goal's head, function introduction, and absurd lambdas. It follows
+    Agda's Mimer: each component has a cost, and the search deepens a cost bound
+    until it has enough candidates or runs out of steps. Unification with fresh
+    metavariables prunes components; each attempt is rolled back.
+
+    A candidate is a proposal only. The search never decides that it is a proof:
+    [Fill] checks every candidate's text again before an editor may offer it. *)
+
+type limits = {
+  max_cost : int;  (** The largest total cost of a candidate. *)
+  max_candidates : int;  (** Stop once this many distinct texts are found. *)
+  max_steps : int;  (** Search steps, each a goal or a component attempt. *)
+  max_heads : int;  (** Definitions tried for one subgoal. *)
+}
+
+val default_limits : limits
+(** Cost 60, 8 candidates, 20000 steps, and 256 definitions per subgoal. *)
+
+type candidate = {
+  expr : Synth_expr.t;
+  text : string;  (** [Synth_expr.render expr]. *)
+  cost : int;
+}
+
+type outcome = {
+  candidates : candidate list;
+      (** Distinct texts by increasing cost, then size, then text. *)
+  steps : int;  (** Search steps spent. *)
+  exhausted : bool;
+      (** The step budget, the kernel's budget, or [interrupt] stopped the
+          search before every bound was explored. *)
+}
+
+val search : ?limits:limits -> ?interrupt:(unit -> bool) -> Elab.goal -> outcome
+(** Search at a goal the elaborator reached. The goal's checker state is changed
+    only inside rolled-back trials, but the kernel steps spent are not returned:
+    run the search in a check that is abandoned afterwards. [interrupt] is
+    polled every 64 steps. Negative limits raise [Invalid_argument]. *)

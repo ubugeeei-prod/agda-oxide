@@ -13,14 +13,73 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
+(library
+ (name synth_expr)
+ (public_name agx-prove.synth_expr)
+ (modules synth_expr)
+ (libraries agx-text-build)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name synth)
+ (public_name agx-prove.synth)
+ (modules synth)
+ (libraries
+  agx-prove.synth_expr
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.elab)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name fill)
+ (public_name agx-prove.fill)
+ (modules fill)
+ (libraries
+  agx-text-source
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.elab
+  agx-semantics.check
+  agx-prove.synth_expr
+  agx-prove.synth)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
 (test
  (name prove_test)
  (modules prove_test)
  (libraries agx-prove agx-semantics.term agx-test))
 
+(test
+ (name synth_expr_test)
+ (modules synth_expr_test)
+ (libraries agx-prove.synth_expr agx-test))
+
+(test
+ (name fill_test)
+ (modules fill_test)
+ (libraries
+  agx-prove.synth
+  agx-prove.fill
+  agx-syntax.lex
+  agx-text-source
+  agx-semantics.check
+  agx-test))
+
 (install
  (section lib)
- (files prove.agda))
+ (files prove.agda synth_expr.agda synth.agda fill.agda))
 
 (install
  (section share)

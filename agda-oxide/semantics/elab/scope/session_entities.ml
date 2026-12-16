@@ -199,7 +199,16 @@ type size_domain_check = {
 }
 
 type module_state = Checking | Checked of entity Scope.t Interface.t
-type goal = { goal_core : Term.t; goal_ctx : ctx; goal_type : Term.value }
+
+(* An interaction point as a proof search sees it: the checker state, the
+   typed local context, the expected type, and the names in scope there. *)
+type goal = {
+  goal_core : Term.t;
+  goal_ctx : ctx;
+  goal_type : Term.value;
+  goal_scope : entity Scope.t;
+}
+
 type import_error = Import_limit of string | Import_read of string
 
 (* [Field_overlap] marks the projection of an [overlap] instance field. *)

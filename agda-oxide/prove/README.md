@@ -17,3 +17,13 @@ guided. General application search, metas, rewriting, equality reasoning,
 interactive goal state, and the rest of Agda remain unfinished. The safe
 candidate model does not refine the search, renderer, or executable type
 checker.
+
+## Hole synthesis
+
+`synth.ml` searches at one goal with Mimer's costs: locals, constructors of
+the goal's datatype, record constructors, definitions in scope whose result
+has the goal's head, introduction, and absurd lambdas, deepening a cost bound
+within a step budget. It proposes source text; `fill.ml` splices each proposal
+into the document and keeps only those whose whole edited document checks,
+with every other goal an opaque constant. `fill.agda` proves that the filter
+publishes only accepted proposals, in order, within its recheck budget.

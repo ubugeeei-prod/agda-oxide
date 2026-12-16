@@ -115,7 +115,12 @@ and check e ctx (expr : Parse.expr) expected =
       (* A goal is never success by itself. A solver may propose a term; it
          is accepted only after the kernel checker confirms its type. *)
       let goal =
-        { Session.goal_core = e.core; goal_ctx = ctx; goal_type = expected }
+        {
+          Session.goal_core = e.core;
+          goal_ctx = ctx;
+          goal_type = expected;
+          goal_scope = e.scope;
+        }
       in
       match e.hooks.solve with
       | None -> interaction_point e ctx expr goal
@@ -277,7 +282,12 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   | Parse.Question ->
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
       let goal =
-        { Session.goal_core = e.core; goal_ctx = ctx; goal_type = type_ }
+        {
+          Session.goal_core = e.core;
+          goal_ctx = ctx;
+          goal_type = type_;
+          goal_scope = e.scope;
+        }
       in
       (interaction_point e ctx expr goal, type_)
   | Parse.Absurd_lambda _ ->
