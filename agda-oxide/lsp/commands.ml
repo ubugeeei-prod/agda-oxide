@@ -186,7 +186,21 @@ let given (request : request) text =
   let atomic =
     not (String.exists (function ' ' | '\t' | '\n' -> true | _ -> false) text)
   in
-  if atomic || (opens && closes) then text else "(" ^ text ^ ")"
+  (* An expression already in one pair of parentheses, as [(b + c)]. *)
+  let enclosed =
+    let length = String.length text in
+    let rec scan index depth =
+      index < length
+      &&
+      match text.[index] with
+      | '(' -> scan (index + 1) (depth + 1)
+      | ')' when depth = 1 -> index = length - 1
+      | ')' -> scan (index + 1) (depth - 1)
+      | _ -> depth > 0 && scan (index + 1) depth
+    in
+    length >= 2 && text.[0] = '(' && scan 0 0
+  in
+  if atomic || enclosed || (opens && closes) then text else "(" ^ text ^ ")"
 
 let fill sync (files @ local) request text =
   let text = given request text in

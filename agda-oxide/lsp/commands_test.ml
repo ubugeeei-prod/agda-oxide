@@ -126,6 +126,16 @@ let run () =
         (error_code (command session "ag2o.give" "0" ~version:2));
       equal_int ~expected:(-32602)
         (error_code (command session "ag2o.give" "7")));
+  it "should parenthesize a given argument only once" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      open_text session (nat ^ "f : Nat → Nat → Nat\nf m n = suc {! !}\n");
+      equal_string ~expected:"\"(suc n)\""
+        (proposed (command session "ag2o.give" "0" ~expression:"suc n"));
+      equal_string ~expected:"\"(suc n)\""
+        (proposed (command session "ag2o.give" "0" ~expression:"(suc n)"));
+      equal_string ~expected:"\"((suc) (n))\""
+        (proposed (command session "ag2o.give" "0" ~expression:"(suc) (n)")));
   it "should refine by introduction or by applying to new goals" (fun () ->
       let session = Lsp.create () in
       ignore (initialize session);
