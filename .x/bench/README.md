@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Path clause indices](history/2026_12_16_path_index/README.md) compares two orders on three Cubical roots.
+
 [Checking ideal sums and polynomial properties](history/2026_12_16_cubical_ideal_sums/README.md) adds 3 Cubical roots, bringing the verified count to 912 of 1,257.
 
 [Checking row transformations and finite matrices](history/2026_12_16_cubical_row_transformations/README.md) adds 3 Cubical roots, bringing the verified count to 909 of 1,257.

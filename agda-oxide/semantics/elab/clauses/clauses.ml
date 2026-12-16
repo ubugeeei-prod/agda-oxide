@@ -415,8 +415,8 @@ let may_refine e (earlier : Session.row) (later : Session.row) =
    body once in that context, in source order, so the splits of earlier
    clauses do not refine it and a later clause can use an earlier clause's
    named where module. A clause whose left-hand side cannot be compiled
-   alone, or that binds an interval variable, keeps leaf checking. The case
-   tree then reports any error in its left-hand side. *)
+   alone keeps leaf checking. Path endpoints are checked in the case tree,
+   where earlier clauses can compute. *)
 let own_contexts e (p : Session.problem) =
   let skipped (node : Session.node) =
     match e.Session.clause_mode with

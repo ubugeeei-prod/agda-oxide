@@ -173,19 +173,26 @@ let instantiate_checked (e : Session.state) (p : Session.problem)
       when slot >= 0 && slot < own_level && own_bound.(slot) ->
         if unset slot then
           bound_image.(slot) <- This (Eval.quote core level value)
-    | Term.VCon (constructor, own_fields) -> (
+    | Term.VCon (id, fields) -> (
         match Eval.force core value with
-        | Term.VCon (other, fields)
-          when other = constructor && List.compare_lengths own_fields fields = 0
-          ->
-            List.iter2
-              (fun own value ->
-                let own = Eval.force_operand e.core own in
-                let value = Eval.force_operand e.core value in
-                match_value own value)
-              own_fields fields
+        | Term.VCon (other, at) when id = other -> match_fields fields at
         | _ -> ())
+    | Term.VDef _ as path when p.boundaries <> [] -> (
+        match Eval.path_constructor core path with
+        | None -> ()
+        | Some (id, fields, _) -> (
+            match Eval.path_constructor core (Eval.force core value) with
+            | Some (other, at, _) when id = other -> match_fields fields at
+            | _ -> ()))
     | _ -> ()
+  and match_fields fields at =
+    if List.compare_lengths fields at = 0 then
+      List.iter2
+        (fun field value ->
+          let own = Eval.force_operand core field in
+          let value = Eval.force_operand core value in
+          match_value own value)
+        fields at
   in
   List.iter
     (fun (own_slot, slot) ->
@@ -389,9 +396,14 @@ and finish_in_scope e p (row : Session.row) =
 and finish_clause e p (row : Session.row) =
   match e.Session.clause_mode with
   | Session.Own_context (owner, _)
-    when owner = p.Session.owner && p.boundaries <> [] ->
-      (* A path clause's endpoints can run the clauses before it, which
-         only the case tree compiles. It keeps leaf checking. *)
+    when owner = p.Session.owner && p.boundaries <> []
+         && (row.trailing <> Session.As_written
+            || row.rhs.rewrites <> [] || row.rhs.node.withs <> []
+            || row.rhs.node.using_ <> []
+            || row.rhs.node.where_ <> None
+            || row.rhs.node.body = None) ->
+      (* Additional bindings and forwarded arguments need their leaf
+         context to evaluate a path at the endpoints. *)
       Term.Unreachable
   | Session.Own_context (owner, own) when owner = p.Session.owner ->
       (* Only the clause's own patterns refined this context. Its dot
@@ -402,7 +414,14 @@ and finish_clause e p (row : Session.row) =
       own.Session.own_reached <- true;
       own.own_commit ();
       check_dots e ctx row;
-      let tree = finish_rhs e p ctx row in
+      (* Check a plain path body before a split from an earlier clause
+         specializes its indices. Its endpoints can use those clauses,
+         so compare them only after substitution at each leaf. *)
+      let tree =
+        match (p.boundaries, row.rhs.node.body) with
+        | _ :: _, Some expr -> Term.Body (Expression.check e ctx expr p.target)
+        | _ -> finish_rhs e p ctx row
+      in
       own.own_result <-
         Some
           {
@@ -481,9 +500,6 @@ and checked_leaf e p ctx (row : Session.row) checked =
     | Session.Forward { first_slot; expected } ->
         (Session.refresh e ctx expected, Some first_slot)
   in
-  (* A leaf under a path split checks its endpoints with the clauses
-     compiled so far. It checks the body again there. *)
-  if p.boundaries <> [] then raise Unmatched;
   let tree, forwarded =
     instantiate_checked e p ctx ~expected ~row_bindings:row.bindings checked
   in
@@ -511,6 +527,11 @@ and checked_leaf e p ctx (row : Session.row) checked =
         forward ctx.Context.level tree
     | None, _ -> raise Unmatched
   in
+  (match (p.boundaries, row.trailing, row.rhs.node.body, tree) with
+  | [], _, _, _ -> ()
+  | _ :: _, Session.As_written, Some expr, Term.Body term ->
+      check_boundaries e p ctx expr.first term
+  | _ -> raise Unmatched);
   row.rhs.node.used <- true;
   tree
 
