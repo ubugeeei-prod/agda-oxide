@@ -76,8 +76,18 @@ let () =
     (fun () ->
       let st, transport, names, size, family = fixture () in
       let t = Glue.create () and base = Term.VRigid (2, []) in
+      let start = st.fuel in
       install t st transport names size family;
+      let opening = start - st.fuel in
       let generic () = ordinary st transport names size family base in
+      let hit () =
+        match Glue.run t st ~transport ~names ~size ~family ~base with
+        | This value -> value
+        | Null -> fail "miss at the exact opening budget"
+      in
+      let exhausted = (Error Term.Steps, 0, 0) in
+      assert_eq ~expected:exhausted (measure st opening 0 generic);
+      assert_eq ~expected:exhausted (measure st opening 0 hit);
       let resumed () =
         match Glue.run t st ~transport ~names ~size ~family ~base with
         | This value -> value
