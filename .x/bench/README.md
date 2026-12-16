@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reopened transport lines](history/2026_12_16_reopened_line_variables/README.md) checks reuse on 114 GroupPath definitions and reports elapsed time and memory.
+
 [Bound erased inputs](history/2026_12_16_bound_erased_inputs/README.md) checks dependent codomains and captures of erased variables.
 
 [Projection guards](history/2026_12_16_projection_guards/README.md) measures how often EvalJIT can reuse two recent projection slots on Cubical.
