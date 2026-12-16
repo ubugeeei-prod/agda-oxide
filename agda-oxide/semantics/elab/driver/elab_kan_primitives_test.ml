@@ -94,6 +94,53 @@ test : ∀ {ℓ} (X : Family ℓ) (n : Nat) (x : at X n)
       Source_cases.accepts ~bare:true ~options
         (source "(primTransp (λ _ → at X n) i0 x)");
       Source_cases.rejects ~bare:true ~options (source "x") "at the endpoint i0");
+  it "should compose a dependent pair field over the filler of the first"
+    (fun () ->
+      let source left right =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; primHComp; primTransp)
+  renaming (primIMax to _∨_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Bool using (Bool; true; false)
+data S¹ : Set where
+  base : S¹
+  loop : base ≡ base
+Fam : S¹ → Set
+Fam _ = Bool
+pair : S¹ → Σ S¹ Fam
+pair base = base , true
+pair (loop i) = loop i , true
+module _ (i : I) {A : Set} {B : A → Set} (p : I → Σ A B) where
+  box : Σ S¹ Fam
+  box = primHComp {φ = i ∨ ~ i} (λ _ _ → base , true) (base , true)
+  mapped : Fam (pair (primHComp {φ = i ∨ ~ i} (λ _ _ → base) base) .fst)
+  mapped = pair (primHComp {φ = i ∨ ~ i} (λ _ _ → base) base) .snd
+  neutral : Σ A B
+  neutral = primHComp {φ = ~ i} (λ j _ → p j) (p i0)
+  test : %s ≡ %s
+  test _ = %s
+|}
+          left right left
+      in
+      let full b =
+        Printf.sprintf "primHComp {φ = i ∨ ~ i} (λ _ _ → %s) %s" b b
+      in
+      let accepts = Source_cases.accepts ~bare:true ~options:cubical in
+      let rejects = Source_cases.rejects ~bare:true ~options:cubical in
+      accepts (source "box .snd" (full "true"));
+      accepts (source "mapped" (full "true"));
+      rejects (source "mapped" (full "false")) "!=";
+      (* A constant line of a neutral type does not transport away. *)
+      accepts
+        (source "neutral .fst"
+           "primHComp {φ = ~ i} (λ j _ → primTransp (λ _ → A) j (p j .fst)) \
+            (primTransp (λ _ → A) i0 (p i0 .fst))");
+      rejects
+        (source "neutral .fst"
+           "primHComp {φ = ~ i} (λ j _ → p j .fst) (p i0 .fst)")
+        "!=");
   it "should reduce hcomp and check its base against its sides" (fun () ->
       let composition =
         interval

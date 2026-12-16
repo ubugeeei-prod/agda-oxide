@@ -228,67 +228,10 @@ let projected_family st family =
       | _ -> family)
   | _ -> family
 
-(* Project a homogeneous composition at a universe-valued record field.
-   A direct parameter supplies its level. Project the partial element
-   at its original interval and face witness as well as the base. *)
-let rec project_composition (engine : Operands.engine) st id spine head
-    parameters face sides base field projection =
-  let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
-  let rec follow remaining type_ args =
-    Term.tick st;
-    match (engine.force st type_, args) with
-    | Term.VPi (_, domain, c), arg :: rest -> (
-        if remaining > 0 then
-          follow (remaining - 1) (engine.instantiate st c arg) rest
-        else
-          match (engine.force st domain, engine.force st arg) with
-          | Term.VSort (Term.VUniverse level), Term.VSort (Term.VUniverse _) ->
-              let wall =
-                Term.VLam
-                  ( Term.explicit "i",
-                    {
-                      Term.env = [ { Term.operand_raw = sides } ];
-                      Term.body =
-                        Term.Lam
-                          ( { (Term.explicit "o") with Term.irrelevant = true },
-                            Term.Proj
-                              ( Term.App
-                                  (Term.App (Term.Var 2, Term.Var 1), Term.Var 0),
-                                field,
-                                projection ) );
-                    } )
-              in
-              engine.apply_global st id
-                [
-                  level;
-                  arg;
-                  face;
-                  wall;
-                  engine.project st base field projection;
-                ]
-          | _ -> stuck ())
-    | _ -> stuck ()
-  in
-  match st.Term.globals.(head).Term.definition with
-  | Term.Datatype info
-    when info.Term.record && info.defined && info.eta
-         && field < Array.length info.transport_parameters
-         && info.projections.(field) = projection
-         && List.compare_length_with parameters info.parameters = 0
-         && List.for_all
-              (function Term.EApp _ -> true | _ -> false)
-              parameters -> (
-      match info.transport_parameters.(field) with
-      | Term.Type_parameter pos ->
-          follow pos st.globals.(head).Term.type_value
-            (Operands.arguments_of st parameters)
-      | _ -> stuck ())
-  | _ -> stuck ()
-
 (* Within one evaluation the stuck transport and its projections often
    open the same record family. Reuse only the opened type. Each field
    must still pass the record, telescope and dependency checks below. *)
-and remember_line st family size line =
+let rec remember_line st family size line =
   let cache = st.Term.scope in
   match line with
   | Term.VDef (head, _) when Limits.can_reuse_opening st -> (

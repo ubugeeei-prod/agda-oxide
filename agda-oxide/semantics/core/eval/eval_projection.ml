@@ -5,6 +5,7 @@ module Identity = Eval_identity
 module Interval = Eval_interval
 module Operands = Eval_operands
 module Readback = Eval_readback
+module Compositions = Eval_compositions
 
 (* Observe one or two fields immediately after applying a projected
    function. Each fused body consumes its ordinary depth and step. A
@@ -232,8 +233,8 @@ and project (engine : Operands.engine) st record field projection =
           let face = Operands.force_operand st face in
           Term.enter st;
           let result =
-            Fields.project_composition engine st id spine head parameters face
-              sides base field projection
+            Compositions.project_composition engine st id spine head parameters
+              face sides base field projection
           in
           st.depth <- st.depth - 1;
           result

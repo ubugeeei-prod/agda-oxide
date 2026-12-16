@@ -35,6 +35,7 @@ module Primitives = Eval_primitives
 module Projection = Eval_projection
 module Quotation = Eval_quotation
 module Readback = Eval_readback
+module Compositions = Eval_compositions
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module Transport = Eval_transport
@@ -380,8 +381,8 @@ let split_composition st fn data comp face sides base rest slot env projection =
 
 let project_composition st id spine head parameters face sides base field
     projection =
-  Fields.project_composition engine st id spine head parameters face sides base
-    field projection
+  Compositions.project_composition engine st id spine head parameters face sides
+    base field projection
 
 let transport_second st id names size face la a lb b first second =
   Fields.transport_second engine st id names size face la a lb b first second

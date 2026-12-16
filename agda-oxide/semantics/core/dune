@@ -37,6 +37,7 @@
   eval_projection
   eval_quotation
   eval_readback
+  eval_compositions
   eval_rewriting
   eval_sealed
   eval_transport)
@@ -211,6 +212,7 @@
   eval/eval_deferred.agda
   eval/eval_faces.agda
   eval/eval_fields.agda
+  eval/eval_compositions.agda
   eval/eval_function.agda
   eval/eval_glue.agda
   eval/eval_identity.agda

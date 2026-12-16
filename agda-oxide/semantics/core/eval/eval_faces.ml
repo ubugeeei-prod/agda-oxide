@@ -496,7 +496,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
               codomain
           else Null
       | This codomain -> (
-          let map ?(transport = false) level target =
+          let map ?(transport = false) ?(projection = projection) level target =
             let builder = Build.create () in
             let call =
               Build.applied (Build.global fn)
@@ -597,6 +597,23 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
                             (engine.force st
                                (engine.instantiate st body
                                   (Term.VDef (Term.erased, []))))
+                      | _ when field = 1 ->
+                          (* A dependent second field follows the filler
+                             of the first. Compose the whole pair. *)
+                          let rec level type_ args =
+                            Term.tick st;
+                            match (engine.force st type_, args) with
+                            | Term.VPi (_, _, body), x :: xs ->
+                                level (engine.instantiate st body x) xs
+                            | Term.VSort (Term.VUniverse level), [] -> (
+                                match map ~projection:None level result with
+                                | This pair ->
+                                    This (engine.project st pair field proj)
+                                | Null -> Null)
+                            | _ -> Null
+                          in
+                          level (Term.global st head).type_value
+                            (Operands.arguments_of st params)
                       | _ -> Null)
                   | _ -> Null)
               | _ -> Null)
