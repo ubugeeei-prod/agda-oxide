@@ -32,9 +32,9 @@ Each module must pass `ag2o check` with its imports. ≥ marks a lower bound.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100% |
 | [agda-categories](.x/bench/history/2026_12_15_projection_captures/README.md) | ≥484 / 502 | 96.41% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100% |
-| [47 additional projects](.x/bench/history/2026_12_16_transport_and_notation/README.md) | ≥3,735 / 9,424 | 39.63% |
+| [47 additional projects](.x/bench/history/2026_12_16_kitcat_equivalences/README.md) | ≥3,750 / 9,424 | 39.79% |
 
-[10 of the 47 additional projects](.x/bench/history/2026_12_16_transport_and_notation/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
+[10 of the 47 additional projects](.x/bench/history/2026_12_16_kitcat_equivalences/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
 The total includes 87 files checked with explicit source roots in HoTT-Agda and IAL.
 We count each file once across [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects).
 

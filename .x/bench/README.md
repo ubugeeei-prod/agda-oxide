@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Kitcat equivalences](history/2026_12_16_kitcat_equivalences/README.md) verifies 15 modules across paths, transport and data types.
+
 [Projected level search](history/2026_12_16_projected_level_search/README.md) checks generalized level rigidity against ambiguity.
 
 [Equivalence operations](history/2026_12_16_equivalence_operations/README.md) checks Sigma projections and closed definitions.

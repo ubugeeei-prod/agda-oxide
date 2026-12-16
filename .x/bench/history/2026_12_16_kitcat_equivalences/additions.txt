@@ -1,0 +1,15 @@
+.x/fixtures/git/kitcat/src/Bb/WeakDeductiveSystem/Type.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Bool/Properties.lagda.md
+.x/fixtures/git/kitcat/src/Core/Data/Nat/Properties.lagda.md
+.x/fixtures/git/kitcat/src/Core/Equiv/Base.lagda.md
+.x/fixtures/git/kitcat/src/Core/Function/Pullback.lagda.md
+.x/fixtures/git/kitcat/src/Core/IdSys.lagda.md
+.x/fixtures/git/kitcat/src/Core/Path.lagda.md
+.x/fixtures/git/kitcat/src/Core/Path/Exchange.lagda.md
+.x/fixtures/git/kitcat/src/Core/Path/IdType.lagda.md
+.x/fixtures/git/kitcat/src/Core/Transport.lagda.md
+.x/fixtures/git/kitcat/src/Core/Transport/Properties.lagda.md
+.x/fixtures/git/kitcat/src/Data/Tree.lagda.md
+.x/fixtures/git/kitcat/src/Data/Tree/Properties.lagda.md
+.x/fixtures/git/kitcat/src/HData/Join.lagda.md
+.x/fixtures/git/kitcat/src/HData/Join/Properties.lagda.md
