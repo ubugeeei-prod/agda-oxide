@@ -567,14 +567,15 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           expected;
         build term operands
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
-      when (function_result || chain)
-           && binder.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && argument.arg_visibility = Term.Explicit
            && Option.is_none argument.arg_name
            && (not binder.irrelevant) && Order.operand argument
-           && (Order.returns_type e ctx.level domain
-              || Order.index_before_family e function_result argument closure)
-      ->
+           && ((function_result || chain)
+               && (Order.returns_type e ctx.level domain
+                  || Order.index_before_family e function_result argument
+                       closure)
+              || Operands.before_macro e ctx domain rest) ->
         (* A type or family that occurs in the result must be checked first.
            The resulting type can then guide the remaining proofs. *)
         let term = build term operands in

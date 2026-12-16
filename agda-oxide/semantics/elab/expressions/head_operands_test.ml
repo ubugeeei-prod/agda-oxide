@@ -3,6 +3,50 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it "should settle the endpoints before a path macro inspects its goal"
+    (fun () ->
+      let source target =
+        {|{-# OPTIONS --safe --cubical #-}
+module test where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (primTransp; i0)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([])
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; lit; nat; bindTC; normalise; inferType; unify)
+open import Agda.Builtin.Unit using (⊤; tt)
+
+move : {x y : Nat} (P : Nat → Set) → x ≡ y → P x → P y
+move P q z = primTransp (λ i → P (q i)) i0 z
+
+zeroPath : 0 ≡ 0
+zeroPath i = 0
+
+inspect : Term → Term → TC ⊤
+inspect (def _ _) h = unify h (def (quote zeroPath) [])
+inspect _ h = unify h (lit (nat 0))
+
+macro
+  solve : ⊤ → Term → TC ⊤
+  solve _ h = bindTC (inferType h) λ t → bindTC (normalise t) λ v → inspect v h
+
+direct : (P : Nat → Set) → P 0 → P 0
+direct P z = move P (solve tt) z
+
+record Box : Set₁ where
+  field carrier : Set
+open Box using (carrier)
+
+lift : (P : Nat → Box) {x y : Nat} → x ≡ y → carrier (P x) → carrier (P y)
+lift P q z = primTransp (λ i → carrier (P (q i))) i0 z
+
+boxed : (P : Nat → Box) → carrier (P 0) → carrier (P |}
+        ^ target ^ {|)
+boxed P z = lift P (solve tt) z
+|}
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf

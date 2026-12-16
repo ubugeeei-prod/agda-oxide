@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Path macro operands](history/2026_12_16_path_macro_operands/README.md) compares a solver and a group proof across the change in argument order.
+
 [Checking matrix coefficients and free algebras](history/2026_12_16_cubical_matrix_coefficients/README.md) adds 3 Cubical roots, bringing the verified count to 903 of 1,257.
 
 [Checking finite sums and matrices](history/2026_12_16_cubical_big_ops/README.md) adds 4 Cubical roots, bringing the verified count to 900 of 1,257.

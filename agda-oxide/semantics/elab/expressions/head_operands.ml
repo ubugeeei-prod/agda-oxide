@@ -330,6 +330,26 @@ let wrapped_function (e : Session.state) = function
       | _ -> false)
   | _ -> false
 
+(* A path macro can inspect its goal before constructing the proof.
+   In [subst P (solve R) z], keep planning after the dependent family P
+   so that z and the expected result can determine the two endpoints. *)
+let macro_head (e : Session.state) ctx atom =
+  let rec head (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren inner -> head inner
+    | Parse.Raw_app (fn :: _) -> head fn
+    | _ -> Option.is_some (Head_names.macro_entity e ctx expr)
+  in
+  Session.Ids.length e.session.macros > 0 && head atom
+
+let before_macro (e : Session.state) ctx domain rest =
+  match (domain, rest) with
+  | ( Term.VPi _,
+      { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } :: _ :: _
+    ) ->
+      macro_head e ctx atom
+  | _ -> false
+
 (* A section binds the open operand like a lambda. For example the
    eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
    both missing operands start with implicit binders. *)
@@ -379,15 +399,16 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
          needs the hidden domain too. Its result may determine ?A as
          an eta record before the body compares x and y. *)
-      written_function atom
-      && (unknown_domain e ctx.level domain
-         ||
-         match Eval.force e.core domain with
-         | Term.VPi ({ Term.visibility = Term.Implicit; _ }, input, _) -> (
-             match Eval.force e.core input with
-             | Term.VFlex _ -> true
-             | _ -> false)
-         | _ -> false)
+      (macro_head e ctx atom && Option.is_some (Session.path_type e domain))
+      || written_function atom
+         && (unknown_domain e ctx.level domain
+            ||
+            match Eval.force e.core domain with
+            | Term.VPi ({ Term.visibility = Term.Implicit; _ }, input, _) -> (
+                match Eval.force e.core input with
+                | Term.VFlex _ -> true
+                | _ -> false)
+            | _ -> false)
       || (match domain with
          | Term.VPi _ | Term.VFlex _ ->
              unknown_domain e ctx.level domain && needs_operand_type e ctx atom
