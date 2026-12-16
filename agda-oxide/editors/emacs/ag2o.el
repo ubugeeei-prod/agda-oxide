@@ -193,7 +193,14 @@
 ;;;; Mode
 
 ;;;###autoload
-(define-derived-mode ag2o-mode prog-mode "Agda"
+(defun ag2o-mode-line ()
+  "The goal count for the mode line: ` ?3', ` ✓', or nothing."
+  (cond (ag2o-goals-lexical "")
+        ((null ag2o-goals-version) "")
+        ((null ag2o-goals) " ✓")
+        (t (format " ?%d" (length ag2o-goals)))))
+
+(define-derived-mode ag2o-mode prog-mode '("Agda" (:eval (ag2o-mode-line)))
   "Major mode for Agda with the ag2o language server.
 \\{ag2o-mode-map}"
   :syntax-table ag2o-mode-syntax-table

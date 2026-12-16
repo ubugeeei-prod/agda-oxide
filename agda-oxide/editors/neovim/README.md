@@ -41,7 +41,7 @@ the client yourself with `require("ag2o").attach(buffer)`.
 | Diagnostics, hover, definition, highlights, symbols, folding, selection ranges, formatting, semantic tokens, code actions | Built-in LSP client |
 | Inlay hints, code lenses, LSP completion | Enabled when the server advertises them |
 | Infoview | A split or floating window that follows the cursor. It shows the goal, its context and the term type at the cursor. It also shows diagnostics, messages and the last query result. Changed context entries are highlighted and marked in the sign column: `+` added, `~` changed, `-` removed. Hidden entries fold closed. |
-| Goal decorations | Each hole is highlighted and shows `?id : type` at the end of its line |
+| Goal decorations | Each hole is highlighted and shows `?id : type` at the end of its line. Away from a goal, the infoview lists every goal with a link to its hole. `require("ag2o").statusline()` gives `?3`, or `✓` when no goal is left, for `'statusline'`. |
 | Interaction commands | Give, refine, case split, infer, normalize, auto and elaborate-and-give run through `workspace/executeCommand` |
 | Unicode input | Type `\` followed by an abbreviation such as `\to` or `\bN`. It converts once no longer abbreviation can continue it, or when the next character cannot. The table comes from `ag2o/abbreviations` when the server offers one, otherwise from `abbreviations.json` |
 | Completion | Inside a goal, context names, ranked by how well their type fits the goal. After `\`, symbols. Use `<C-x><C-u>` (`completefunc`), the nvim-cmp source `ag2o` or the blink.cmp module `ag2o.blink` |

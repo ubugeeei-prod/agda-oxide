@@ -173,7 +173,7 @@
   "Insert STATE, a plist of infoview fields, into the current buffer.
 STATE holds `:goal', `:term', `:diagnostics' and `:messages' as the
 protocol sends them, and the client's `:result', `:hover', `:previous',
-`:goal-count' and `:supported'."
+`:goal-count', `:all-goals', `:uri' and `:supported'."
   (let ((goal (plist-get state :goal))
         (before (and ag2o-infoview-diff (plist-get state :previous))))
     (when (and before goal (not (equal (plist-get before :id) (plist-get goal :id))))
@@ -185,8 +185,21 @@ protocol sends them, and the client's `:result', `:hover', `:previous',
      ((eql (plist-get state :goal-count) 0)
       (insert (propertize "No goals ✓\n" 'face 'ag2o-header-face)))
      ((plist-get state :goal-count)
-      (insert (propertize (format "No goal at point · %d goals\n" (plist-get state :goal-count))
-                          'face 'ag2o-hidden-face)))
+      (let ((count (plist-get state :goal-count)))
+        (insert (propertize (format "No goal at point · %d goal%s\n" count (if (= count 1) "" "s"))
+                            'face 'ag2o-hidden-face)))
+      ;; Agda's all-goals list: each goal is a button to its hole.
+      (dolist (listed (plist-get state :all-goals))
+        (let* ((label (format "?%s" (plist-get listed :id)))
+               (start (point)))
+          (ag2o-display-insert (plist-get listed :type) (concat "  " label " : ")
+                               (make-string (+ (length label) 5) ?\s))
+          (when (plist-get state :uri)
+            (make-text-button (+ start 2) (+ start 2 (length label)) 'type 'ag2o-definition
+                              'ag2o-definition (list :uri (plist-get state :uri)
+                                                     :range (plist-get listed :range))
+                              'face 'ag2o-goal-face))
+          (insert "\n"))))
      (t (insert (propertize "No goal at point\n" 'face 'ag2o-hidden-face))))
     (let ((term (plist-get state :term)))
       (when (and term (plist-get term :type))
@@ -366,6 +379,8 @@ The server's `goalDiffs' sends it in `ag2o/goals'."
                             :supported (plist-get reply :supported)
                             :goal-count (with-current-buffer buffer
                                           (and (not ag2o-goals-lexical) (length ag2o-goals)))
+                            :all-goals (with-current-buffer buffer
+                                         (and (not ag2o-goals-lexical) ag2o-goals))
                             :result (and same (plist-get ag2o-infoview--state :result))))
                 (ag2o-infoview-draw)
                 (when done (funcall done)))))))

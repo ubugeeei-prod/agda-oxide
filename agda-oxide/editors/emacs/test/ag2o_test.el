@@ -161,6 +161,16 @@
                         :messages (vector (list :severity 3 :text "checked"))))))
   (should (equal "No goals ✓\n" (ag2o-test--render (list :goal-count 0)))))
 
+(ert-deftest ag2o-infoview/should-list-every-goal-away-from-goals ()
+  (with-temp-buffer
+    (ag2o-infoview-render (list :goal-count 1 :uri "file:///A.agda"
+                                :all-goals (list (list :id "0" :range (ag2o-test--range 4 4 5)
+                                                       :type (list :text "Nat → Nat")))))
+    (should (equal "No goal at point · 1 goal\n  ?0 : Nat → Nat\n" (buffer-string)))
+    (let ((button (button-at (+ (point-min) (length "No goal at point · 1 goal\n  ")))))
+      (should button)
+      (should (equal "file:///A.agda" (plist-get (button-get button 'ag2o-definition) :uri))))))
+
 (ert-deftest ag2o-commands/should-build-arguments-and-modes ()
   (should (equal (list :command "ag2o.give"
                        :arguments (vector (list :uri "file:///A.agda" :version 3 :goal "0" :expression "suc n")))
@@ -194,6 +204,7 @@
     (ag2o-test-with-buffer
       (ag2o-goals-refresh)
       (should (= 2 (length ag2o-goals)))
+      (should (equal " ?2" (ag2o-mode-line)))
       (should (equal '(" ?0 : Nat" " ?1 : Nat")
                      (mapcar (lambda (overlay) (substring-no-properties (overlay-get overlay 'after-string)))
                              (sort (seq-filter (lambda (overlay) (overlay-get overlay 'ag2o-goal))

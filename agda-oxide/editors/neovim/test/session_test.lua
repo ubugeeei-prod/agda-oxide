@@ -77,6 +77,7 @@ H.describe("ag2o client session", function(it)
       end
     end
     H.assert_eq({ " ?0 : Nat", " ?1 : Nat" }, virtual)
+    H.assert_eq("?2", require("ag2o").statusline(buffer))
 
     vim.api.nvim_win_set_cursor(0, { 4, 10 })
     H.assert_eq("0", Goals.at_cursor(buffer).id)

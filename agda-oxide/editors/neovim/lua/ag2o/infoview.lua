@@ -302,6 +302,7 @@ function M.update(buffer, done)
       hover = reply.hover,
       supported = reply.supported,
       goal_count = goals and not goals.lexical and #goals.goals or nil,
+      all_goals = goals and not goals.lexical and goals.goals or nil,
       result = keep_result and view.state.result or nil,
     }
     local document = M.draw()

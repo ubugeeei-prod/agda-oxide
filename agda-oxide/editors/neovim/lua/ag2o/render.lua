@@ -183,7 +183,8 @@ end
 --- Renders [state] into `{ lines, marks, folds, links, entries, diffs,
 --- snapshot }`. [state] holds the protocol's infoview reply fields (`goal`,
 --- `term`, `diagnostics`, `messages`) and the client's `result`, `hover`,
---- `previous` snapshot, `goal_count`, `supported` and option flags.
+--- `previous` snapshot, `goal_count`, `all_goals`, `uri`, `supported` and
+--- option flags.
 function M.render(state, options)
   options = options or {}
   local document = new_document()
@@ -195,7 +196,24 @@ function M.render(state, options)
   elseif state.goal_count == 0 then
     document.line("No goals ✓", "Ag2oHeader")
   elseif state.goal_count then
-    document.line(string.format("No goal at cursor · %d goals", state.goal_count), "Ag2oHidden")
+    local plural = state.goal_count == 1 and "" or "s"
+    document.line(string.format("No goal at cursor · %d goal%s", state.goal_count, plural), "Ag2oHidden")
+    -- Agda's all-goals list: each goal links to its hole.
+    for _, listed in ipairs(state.all_goals or {}) do
+      local label = string.format("?%s", tostring(listed.id))
+      local row = document.display(listed.type, "  " .. label .. " : ", string.rep(" ", #label + 5))
+      local mark = {
+        row = row,
+        start = 2,
+        finish = 2 + #label,
+        group = "Ag2oGoal",
+        definition = state.uri and { uri = state.uri, range = listed.range } or nil,
+      }
+      document.marks[#document.marks + 1] = mark
+      if mark.definition then
+        document.links[#document.links + 1] = mark
+      end
+    end
   else
     document.line("No goal at cursor", "Ag2oHidden")
   end

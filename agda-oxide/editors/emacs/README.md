@@ -46,7 +46,7 @@ The `test/` directory, `dune` and this README are not needed at runtime.
 | Inlay hints | `eglot-inlay-hints-mode`, which eglot enables when the server advertises them |
 | Highlighting | `font-lock` keywords and a syntax table for nested `{- -}` and `--` comments |
 | Infoview | `*ag2o-info*` follows point. It shows the goal, its context above `⊢ type` and the term type. It also shows diagnostics, messages and the last query result. Names are buttons that visit their definitions, including builtin modules through `agx/virtualDocument`. Entries that changed since the goal's previous state are highlighted with a `+`, `~` or `-` prefix. Hidden entries and long sections fold with `TAB`. |
-| Goals | Each hole has an overlay with `?id : type` after it |
+| Goals | Each hole has an overlay with `?id : type` after it. The mode line shows `Agda ?3`, or `Agda ✓` when no goal is left. Away from a goal, the infoview lists every goal as a button to its hole. |
 | Interaction commands | Give, refine, case split, infer, normalize, auto and elaborate-and-give run through `workspace/executeCommand`. Eglot applies the returned edit without asking. |
 | Unicode input | The `ag2o` quail input method. Keys with several symbols cycle like Agda's. `C-c C-u` picks a symbol by name. |
 | Completion | In a goal, `completion-at-point` offers the context, ranked by how well each type fits the goal. Other completion falls through to eglot. |

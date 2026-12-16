@@ -268,6 +268,17 @@ function M.attach(buffer)
   })
 end
 
+--- A short status for the statusline: `?3` with three open goals, `✓`
+--- when the checked buffer has none, and the empty string otherwise. Use
+--- `%{v:lua.require'ag2o'.statusline()}` in 'statusline'.
+function M.statusline(buffer)
+  local state = Goals.state(buffer or vim.api.nvim_get_current_buf())
+  if not state or state.lexical then
+    return ""
+  end
+  return #state.goals == 0 and "✓" or ("?" .. #state.goals)
+end
+
 --- Merges [options] into the configuration. Calling it is optional.
 function M.setup(options)
   M.config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), options or {})
