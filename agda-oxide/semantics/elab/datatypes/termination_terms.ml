@@ -6,6 +6,57 @@ let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
 let first_member functions =
   List.fold_left (fun first (id, _, _, _) -> min first id) max_int functions
 
+(* Readback can share an application between several branches. Keep only
+   completed visits within one walk. A bounded hash prefix picks a bucket,
+   and only physical identity permits skipping a second visit. *)
+module Visited = struct
+  let buckets = 512
+  let ways = 16
+
+  (* Probe consecutive applications so that siblings can reuse work.
+     Over a mostly distinct tree, a lookup at every node costs more
+     than the traversal itself. Outside each window, still walk both
+     children. Only a completed physical match can skip a subtree. *)
+  let window_size = 32
+  let period = 1024
+
+  type t = {
+    mutable remaining : int;
+    mutable window : int;
+    mutable entries : Term.term array;
+    mutable cursors : int array;
+  }
+
+  let create () =
+    { remaining = 65_536; window = 0; entries = [||]; cursors = [||] }
+
+  let[@inline] visit core seen term ~hit (scan @ local) =
+    if seen.remaining > 0 then (
+      seen.remaining <- seen.remaining - 1;
+      scan ())
+    else (
+      Term.tick core;
+      seen.window <- seen.window + 1;
+      if seen.window = window_size then (
+        seen.window <- 0;
+        seen.remaining <- period - window_size);
+      if Array.length seen.entries = 0 then (
+        seen.entries <- Array.make (buckets * ways) (Term.Var 0);
+        seen.cursors <- Array.make buckets 0);
+      let bucket = Hashtbl.hash term land (buckets - 1) in
+      let base = ways * bucket in
+      let rec visited i =
+        i < ways && (seen.entries.(base + i) == term || visited (i + 1))
+      in
+      if visited 0 then hit
+      else
+        let result = scan () in
+        let slot = seen.cursors.(bucket) in
+        seen.entries.(base + slot) <- term;
+        seen.cursors.(bucket) <- (slot + 1) land (ways - 1);
+        result)
+end
+
 (* Whether the value can reach a definition at or after the first member,
    or an unsolved metavariable, without expanding the clause. A definition
    completed before the group's first id only mentions earlier ids, so it
@@ -18,15 +69,25 @@ let first_member functions =
 let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
   let scan_limit = 1 lsl 16 in
   let remaining = ref scan_limit and read = ref [] in
+  let seen = ref Null in
+  let applications () =
+    match !seen with
+    | This table -> table
+    | Null ->
+        let table = Visited.create () in
+        seen := This table;
+        table
+  in
   let exception Possible in
   let step () =
     decr remaining;
     if !remaining < 0 then (
-      if (not clause) || !remaining < -(1 lsl 23) then raise Possible;
-      (* Pay for each started block of 128 raw nodes. The ordinary
-         membership scan charges a window of applications, while this
-         walk also visits their variables and constructors. *)
-      if !remaining land 127 = 127 then Term.tick core)
+      if not clause then raise Possible;
+      (* After the initial blocks of 128 raw nodes, charge a step for
+         every eight visits instead of switching to full readback.
+         The application probes pay separately for each lookup. *)
+      let mask = if !remaining < -(1 lsl 23) then 7 else 127 in
+      if !remaining land mask = mask then Term.tick core)
   in
   let rec value = function
     | Term.VRigid (_, spine) -> elims spine
@@ -101,6 +162,14 @@ let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
         binder_terms binder;
         syntax domain;
         syntax body
+    (* No substitution takes place here. The same syntax has the same
+       references in every closure, whose environment we scan separately.
+       A possible member aborts the walk before the visit is published. *)
+    | Term.App (fn, argument) when !remaining < 0 ->
+        Visited.visit core (applications ()) term ~hit:() (fun () ->
+            syntax fn;
+            syntax argument)
+        [@nontail]
     | Term.App (fn, argument) ->
         syntax fn;
         syntax argument
@@ -114,57 +183,6 @@ let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
   with
   | () -> false
   | exception Possible -> true
-
-(* Readback can share an application between several branches. Keep only
-   completed visits within one walk. A bounded hash prefix picks a bucket,
-   and only physical identity permits skipping a second visit. *)
-module Visited = struct
-  let buckets = 512
-  let ways = 16
-
-  (* Probe consecutive applications so that siblings can reuse work.
-     Over a mostly distinct tree, a lookup at every node costs more
-     than the traversal itself. Outside each window, still walk both
-     children. Only a completed physical match can skip a subtree. *)
-  let window_size = 32
-  let period = 1024
-
-  type t = {
-    mutable remaining : int;
-    mutable window : int;
-    mutable entries : Term.term array;
-    mutable cursors : int array;
-  }
-
-  let create () =
-    { remaining = 65_536; window = 0; entries = [||]; cursors = [||] }
-
-  let[@inline] visit core seen term ~hit (scan @ local) =
-    if seen.remaining > 0 then (
-      seen.remaining <- seen.remaining - 1;
-      scan ())
-    else (
-      Term.tick core;
-      seen.window <- seen.window + 1;
-      if seen.window = window_size then (
-        seen.window <- 0;
-        seen.remaining <- period - window_size);
-      if Array.length seen.entries = 0 then (
-        seen.entries <- Array.make (buckets * ways) (Term.Var 0);
-        seen.cursors <- Array.make buckets 0);
-      let bucket = Hashtbl.hash term land (buckets - 1) in
-      let base = ways * bucket in
-      let rec visited i =
-        i < ways && (seen.entries.(base + i) == term || visited (i + 1))
-      in
-      if visited 0 then hit
-      else
-        let result = scan () in
-        let slot = seen.cursors.(bucket) in
-        seen.entries.(base + slot) <- term;
-        seen.cursors.(bucket) <- (slot + 1) land (ways - 1);
-        result)
-end
 
 (* The members of the group that [term] mentions, added to [found] once
    each. An instantiated clause can be far larger than the clause, and

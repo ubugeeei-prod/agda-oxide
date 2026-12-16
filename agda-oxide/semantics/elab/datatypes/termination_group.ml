@@ -148,12 +148,12 @@ let create e group =
      which has already unfolded it. *)
   (* A clause starts under plain variables. Its solved arguments can
      unfold a large proof of a path even when it can only reach
-     earlier definitions. Still inspect the original instance terms below. *)
+     earlier definitions. This ordering holds for every inference mode.
+     Still inspect the original instance terms below. *)
   let rec clause_mentions fuel count found term =
     let found =
       if
-        core.call_inference = Term.Lossy
-        && core.faces.path >= 0
+        core.faces.path >= 0
         && core.operand_capture = None
         && (not (Eval.rewriting_active core))
         && not (Terms.may_reach_member ~clause:true core first_member [] term)

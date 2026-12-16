@@ -3,8 +3,9 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination components" @@ fun it ->
-  let grove =
-    {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+  let grove_with options =
+    options
+    ^ {|
 module Grove where
 open import Agda.Builtin.Cubical.Path
 open import Agda.Builtin.Nat using (Nat; suc; zero)
@@ -20,6 +21,9 @@ unbox : {t : Tree} → Box t → Tree
 unbox {t} _ = t
 |}
   in
+  let grove =
+    grove_with "{-# OPTIONS --safe --cubical --lossy-unification #-}"
+  in
   it "should avoid expanding a solved tree again to find a self-call" (fun () ->
       let source =
         Source.of_string
@@ -34,12 +38,28 @@ unbox {t} _ = t
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  let rec tree n =
+    if n = 0 then "x" else "((λ (z : Tree) → node z z) " ^ tree (n - 1) ^ ")"
+  in
+  it "should inspect shared solutions without lossy unification" (fun () ->
+      let prefix = grove_with "{-# OPTIONS --safe --cubical #-}" in
+      let prefix = prefix ^ "example : Tree → Tree\nexample x = unbox (box " in
+      let shared = tree 17 in
+      let source = Source.of_string (prefix ^ shared ^ ")\n") in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:4000 ~path:"Grove.agda" source
+        with
+        | Ok checked -> Test.assert_eq ~expected:8 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      rejects ~bare:true
+        (prefix ^ "(node " ^ shared ^ " (example x)))\n")
+        "termination checking failed for example");
   it "should bound a large solved argument without losing a later call"
     (fun () ->
-      let rec tree n =
-        if n = 0 then "x"
-        else "((λ (z : Tree) → node z z) " ^ tree (n - 1) ^ ")"
-      in
       let source =
         Source.of_string
           (grove ^ "example : Tree → Tree\nexample x = unbox (box " ^ tree 16
