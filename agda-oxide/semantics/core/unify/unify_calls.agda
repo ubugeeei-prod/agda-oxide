@@ -61,3 +61,31 @@ module Congruence
   call-sound f xs g ys p | true with head-sound f g heads | spine-sound xs ys p
   ... | refl | refl = refl
   call-sound f xs g ys () | false
+
+-- A dependent pair whose second component itself expands to a record.
+-- The model assumes the fields came from the same argument in order.
+module RecordArgument
+  (A : Set) (B : A → Set) (C : (a : A) → B a → Set) where
+
+  record Fields (a : A) : Set where
+    constructor fields
+    field
+      point : B a
+      evidence : C a point
+
+  record Object : Set where
+    constructor object
+    field
+      carrier : A
+      structure : Fields carrier
+
+  expand : Object → Object
+  expand x = object (Object.carrier x)
+    (fields (Fields.point (Object.structure x))
+            (Fields.evidence (Object.structure x)))
+
+  contract : (x : Object) → expand x ≡ x
+  contract x = refl
+
+  under-call : {Y : Set} (f : Object → Y) (x : Object) → f (expand x) ≡ f x
+  under-call f x = refl

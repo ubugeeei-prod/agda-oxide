@@ -2,6 +2,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let polymorphism = Metas_inferred_levels_test.polymorphism
 
 let register it =
+  it "should infer nested record arguments under retained kernel calls"
+    (fun () ->
+      let source a b =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Kernel where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Point (A : Set) : Set where
+  constructor marked
+  field
+    unit : A
+    law : (x y : A) → (p q : x ≡ y) → p ≡ q
+open Point using (unit; law)
+Obj : Set₁
+Obj = Σ Set Point
+record Preserves (A B : Obj) (f : fst A → fst B) : Set where
+  field image : f (unit (snd A)) ≡ unit (snd B)
+Hom : Obj → Obj → Set
+Hom A B = Σ (fst A → fst B) (Preserves A B)
+K : {A B : Obj} → Hom A B → fst A → Set
+K {B = B} f x = fst f x ≡ unit (snd B)
+Prop : Set → Set
+Prop T = (x y : T) → x ≡ y
+lemma : {A B : Obj} (f : Hom A B) (x : fst A)
+      → Prop (K {|}
+        ^ a ^ "} {" ^ b
+        ^ {|} f x)
+lemma {B = B} f x = law (snd B) (fst f x) (unit (snd B))
+example : (A B : Obj) (f : Hom A B) (x : fst A) → Prop (K f x)
+example A B f x = lemma _ _
+|}
+      in
+      let a = "A .fst , marked (A .snd .unit) (A .snd .law)" in
+      let b = "B .fst , marked (B .snd .unit) (B .snd .law)" in
+      accepts ~bare:true (source a b);
+      rejects ~bare:true (source a a) "!=");
   it
     "should expose generalized record fields before searching a dependent class"
     (fun () ->

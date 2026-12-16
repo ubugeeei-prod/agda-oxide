@@ -192,6 +192,12 @@ and unify_values st (mode @ local) level left right =
    Siblings share the parent depth. Nested inversion has its own limit. *)
 and unify_argument st (mode @ local) level left right =
   let depth = st.Term.argument_depth in
+  let module Calls = Unify_calls in
+  let #(left, right) =
+    match mode with
+    | Solve -> Calls.record_arguments st left right
+    | Read | Inspect _ -> #(left, right)
+  in
   st.argument_depth <- depth + 1;
   match unify st mode level left right with
   | () -> st.argument_depth <- depth

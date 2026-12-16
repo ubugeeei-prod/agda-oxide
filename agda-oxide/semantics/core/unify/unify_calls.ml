@@ -79,3 +79,70 @@ let same_call st left right =
   | Term.VCall (i, s, _), Term.VCall (j, t, _) when i = j ->
       same_arguments st s t
   | _ -> false
+
+(* Prefix projections may keep the defining call around their value. *)
+let field_value st cell =
+  match Eval.force_operand st cell with
+  | Term.VCall (_, _, field) -> field
+  | field -> field
+
+(* A retained argument can be an eta expansion of one unknown record.
+   Find a candidate in the first field, then require every projection
+   to lead back to that same application, in declaration order. *)
+let record_argument st constructor fields =
+  let rec first fuel = function
+    | _ when fuel = 0 -> Null
+    | [ field ] -> (
+        match field_value st field with
+        | Term.VFlex (id, Term.EProj (0, _) :: spine)
+          when not (Term.meta_solved st id) ->
+            This (Term.VFlex (id, spine))
+        | _ -> Null)
+    | _ :: tail -> first (fuel - 1) tail
+    | [] -> Null
+  in
+  match first 64 fields with
+  | This (Term.VFlex (id, spine) as candidate) ->
+      let start = st.Term.fuel in
+      let rec record constructor fields path =
+        let data = (Term.constructor_info st constructor).Term.datatype in
+        let info = Term.datatype_info st data in
+        (* A constructor stores the last field first. *)
+        let rec check count = function
+          | [] -> count = 0
+          | _ when count <= 0 || start - st.fuel >= budget -> false
+          | field :: rest ->
+              Term.tick st;
+              let index = count - 1 in
+              let prefix =
+                Term.EProj (index, info.projections.(index)) :: path
+              in
+              (match field_value st field with
+              | Term.VFlex (other, actual) ->
+                  other = id && same_arguments st actual prefix
+              | Term.VCon (child, inner) -> record child inner prefix
+              | _ -> false)
+              && check index rest
+        in
+        info.defined && Term.eta_record st data
+        && check (Array.length info.projections) fields
+      in
+      if record constructor fields spine then This candidate else Null
+  | _ -> Null
+
+let contract st value other =
+  match (value, other) with
+  | Term.VCon (constructor, fields), (Term.VRigid (_, []) | Term.VCon _) -> (
+      match record_argument st constructor fields with
+      | This arg -> arg
+      | Null -> value)
+  | _ -> value
+
+(* Only a rollback-capable comparison may propose an assignment. *)
+let[@inline] record_arguments st left right =
+  if
+    st.Term.call_inference = Term.Lossy
+    && st.solution_trail <> None && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then #(contract st left right, contract st right left)
+  else #(left, right)
