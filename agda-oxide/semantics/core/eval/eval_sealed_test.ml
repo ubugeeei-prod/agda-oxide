@@ -84,6 +84,32 @@ let register it =
           Calls.save st id (repeated ()) (arg 1);
           assert_eq ~expected:None (hit id (repeated ()))));
 
+  it "should bound both call tables and evict each kind independently"
+    (fun () ->
+      let st = Term.create () in
+      let value = Term.VRigid (0, []) in
+      let args = [ value ] in
+      let save id = Calls.save st id args value in
+      let present id =
+        match Calls.find st id args with This _ -> true | Null -> false
+      in
+      let solution i = Calls.solution_key (i * Calls.solution_buckets) in
+      let global i = Calls.buckets - 1 + (i * Calls.buckets) in
+      Calls.within st (fun () ->
+          save (solution 0);
+          equal_int ~expected:256 (Array.length st.scope.call_reads);
+          for i = 0 to Calls.ways do
+            save (global i)
+          done;
+          assert_eq ~expected:false (present (global 0));
+          assert_eq ~expected:true (present (solution 0));
+          save (solution 1);
+          save (solution 2);
+          assert_eq ~expected:false (present (solution 0));
+          assert_eq ~expected:true (present (solution 1));
+          assert_eq ~expected:true (present (solution 2));
+          assert_eq ~expected:true (present (global 1))));
+
   it "should propagate a deeper call bound and decline an unsafe replay"
     (fun () ->
       let st = Term.create ~max_depth:1024 () in

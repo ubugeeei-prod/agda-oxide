@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Group/Instances/Unit.agda	57	25.77	16.26	1170702336	135913626319
+reference	Cubical/Algebra/Group/GroupPath.agda	127	17.73	15.43	1097367552	134863876801
+reference	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	24.02	16.24	1250000896	139595706092
+cached	Cubical/Algebra/Group/Instances/Unit.agda	57	23.74	15.74	1163460608	135957367907
+cached	Cubical/Algebra/Group/GroupPath.agda	127	17.38	15.15	1115275264	134992781638
+cached	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	23.21	16.01	1249247232	139767785113
+native	Cubical/Algebra/Group/Instances/Unit.agda	57	21.37	15.81	1164328960	135949078369
+native	Cubical/Algebra/Group/GroupPath.agda	127	20.32	16.01	1115242496	135054012503
+native	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	20.37	16.30	1250557952	139732796421
+projection	Cubical/Algebra/Group/Instances/Unit.agda	57	24.32	16.14	1157349376	137195544342
+projection	Cubical/Algebra/Group/GroupPath.agda	127	21.39	15.84	1057325056	136423588675
+projection	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	20.81	16.11	1263239168	141368976349

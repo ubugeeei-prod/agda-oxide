@@ -332,8 +332,8 @@ and variable_bound (engine : Operands.engine) st live value =
    Keep completed calls inside the enclosing evaluation. A changed
    solution state can only borrow a fresh table for a single reduction. *)
 module Calls = struct
-  let ways = 8
-  let buckets = 16
+  let ways = 3
+  let buckets = 64
   let minimum_cost = 512
 
   (* Exact equality only. Compare a bounded prefix of the argument graph,
@@ -389,7 +389,7 @@ module Calls = struct
   (* Global indices are nonnegative. Reserve the negative keys for
      solved metavariables, so calls inside a solution cannot evict it. *)
   let solution_key meta = lnot meta
-  let solution_buckets = 64
+  let solution_buckets = 32
   let slots = (buckets * ways) + (solution_buckets * 2)
 
   let bucket id =
