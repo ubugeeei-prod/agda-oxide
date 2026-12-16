@@ -1,6 +1,45 @@
 let instantiate, hidden = Instances_candidates.(instantiate, hidden)
 let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 
+(* Defer backtracking on an unknown argument to avoid searching recursively
+   for a type that has no known head. A constructor fixes the head even if
+   some fields are open. Comparing a candidate may determine those fields,
+   including through an instance argument of its own. Levels and frozen
+   generalizable variables do not block the search. *)
+let non_rigid_argument (e : Session.state) goal =
+  let rec within value =
+    Term.tick e.core;
+    match Eval.force e.core value with
+    | Term.VFlex (meta, spine) ->
+        (not (Term.meta_frozen e.core meta)) || elims spine
+    | Term.VDef (head, spine) ->
+        arguments (Term.global e.core head).Term.type_value spine
+    | Term.VRigid (_, spine) -> elims spine
+    | Term.VCon _ -> false
+    | _ -> false
+  and elims spine =
+    List.exists
+      (function
+        | Term.EApp value ->
+            let value = Eval.force_operand e.core value in
+            within value
+        | Term.EProj _ -> false)
+      spine
+  and arguments type_ spine =
+    match (spine, Eval.force e.core type_) with
+    | Term.EApp value :: rest, Term.VPi (_, domain, closure) ->
+        let value = Eval.force_operand e.core value in
+        let level =
+          match Eval.force e.core domain with
+          | Term.VDef (id, []) -> id = Term.level_type
+          | _ -> false
+        in
+        ((not level) && within value)
+        || arguments (Eval.instantiate e.core closure value) rest
+    | _ -> elims spine
+  in
+  within goal
+
 (* An instance argument is solved by search, never by eta expansion, so it is
    no obligation of the ordinary kind. *)
 let argument_meta e ctx token (binder : Term.binder) domain =

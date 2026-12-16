@@ -5,45 +5,6 @@ type outcome = Found of Term.term | Waiting of string
 
 exception Depth_exhausted of string
 
-(* Defer backtracking on an unknown argument to avoid searching recursively
-   for a type that has no known head. A constructor fixes the head even if
-   some fields are open. Comparing a candidate may determine those fields,
-   including through an instance argument of its own. Levels and frozen
-   generalizable variables do not block the search. *)
-let non_rigid_argument (e : Session.state) goal =
-  let rec within value =
-    Term.tick e.core;
-    match Eval.force e.core value with
-    | Term.VFlex (meta, spine) ->
-        (not (Term.meta_frozen e.core meta)) || elims spine
-    | Term.VDef (head, spine) ->
-        arguments (Term.global e.core head).Term.type_value spine
-    | Term.VRigid (_, spine) -> elims spine
-    | Term.VCon _ -> false
-    | _ -> false
-  and elims spine =
-    List.exists
-      (function
-        | Term.EApp value ->
-            let value = Eval.force_operand e.core value in
-            within value
-        | Term.EProj _ -> false)
-      spine
-  and arguments type_ spine =
-    match (spine, Eval.force e.core type_) with
-    | Term.EApp value :: rest, Term.VPi (_, domain, closure) ->
-        let value = Eval.force_operand e.core value in
-        let level =
-          match Eval.force e.core domain with
-          | Term.VDef (id, []) -> id = Term.level_type
-          | _ -> false
-        in
-        ((not level) && within value)
-        || arguments (Eval.instantiate e.core closure value) rest
-    | _ -> elims spine
-  in
-  within goal
-
 (* A candidate as Agda lists it among those left. *)
 let candidate_name e ctx candidate =
   Session.show_term e ctx candidate.candidate_term
@@ -441,12 +402,15 @@ let instance_origin e obligation =
     Session.compile_time = obligation.instance_compile_time;
   }
 
-let resolve_obligation e ~final obligation =
+let run_obligation attempt e ~final obligation =
   let origin = instance_origin e obligation in
   let solved = attempt origin ~final obligation in
   e.Session.obligations <- origin.Session.obligations;
   e.instance_obligations <- origin.instance_obligations;
   solved
+
+let resolve_obligation e ~final obligation =
+  run_obligation attempt e ~final obligation
 
 (* An intermediate result type can compute its next binder from a field
    of an instance, for example an overloaded numeral used as an index.
@@ -483,13 +447,13 @@ let projected e spine =
    locals. A pair's second domain can use an instance projection that is
    still pending under an enclosing application. Open the family with a
    fresh rigid only to recognize that earlier receiver. *)
-let resolve_earlier (e : Session.state) goal =
+let resolve_earlier ~resolve (e : Session.state) goal =
   let meta = Metas.instance_meta goal in
   let direct solved value =
     Term.tick e.core;
     match value with
     | Term.VFlex (prior, elims) when prior < meta && projected e elims ->
-        resolve_blocker e prior || solved
+        resolve prior || solved
     | _ -> solved
   in
   let earlier solved domain =
@@ -520,14 +484,66 @@ let resolve_candidate (e : Session.state) meta accepts =
   match try_instance e meta accepts with
   | `Waiting -> (
       match find_instance e meta with
-      | Some goal when resolve_earlier e goal -> try_blocker e meta
+      | Some goal when resolve_earlier ~resolve:(resolve_blocker e) e goal ->
+          try_blocker e meta
       | _ -> `Waiting)
   | result -> result
+
+(* A projected carrier can determine the next binder before the signature
+   closes. Only plain written levels can be bound early. A dependency of
+   another generalizable variable might still have to be inferred. *)
+let rec written_levels e levels instances =
+  match (levels, instances) with
+  | [], [] -> true
+  | ( (id, _, Term.VDef (head, [])) :: levels,
+      (_, Term.VFlex (written, _), _) :: instances ) ->
+      Term.tick e.Session.core;
+      head = Term.level_type && id = written
+      && (not (Term.meta_solved e.core id))
+      && written_levels e levels instances
+  | _ -> false
+
+let level_projection (e : Session.state) meta =
+  match (e.generalizing, find_instance e meta) with
+  | ( Some
+        {
+          created = _ :: _ as levels;
+          mark;
+          instances;
+          annotated_variables = [];
+          owner = "";
+          _;
+        },
+      Some goal )
+    when meta >= mark && goal.instance_relevant
+         && (not goal.instance_deferred)
+         && awaits_generalization e goal
+         && written_levels e levels instances ->
+      (* Keep these levels rigid through postponed equations. Keep the
+         obligation too, so the ordinary search must agree once all
+         generalized variables and their instance fields are in scope. *)
+      List.iter (fun (id, _, _) -> Term.freeze_meta e.core id) levels;
+      let resolve id =
+        match find_instance e id with
+        | Some candidate
+          when id >= mark && candidate.instance_relevant
+               && (not candidate.instance_deferred)
+               && not (Term.meta_solved e.core id) ->
+            run_obligation attempt_now e ~final:false candidate
+            && Term.meta_solved e.core id
+        | _ -> false
+      in
+      resolve meta || (resolve_earlier ~resolve e goal && resolve meta)
+  | _ -> false
 
 let resolve_projection (e : Session.state) meta spine =
   e.instance_obligations <> []
   && projected e spine
-  && resolve_candidate e meta (fun _ -> true) = `Resolved
+  &&
+  match resolve_candidate e meta (fun _ -> true) with
+  | `Resolved -> true
+  | `Waiting -> level_projection e meta
+  | `Other -> false
 
 (* The domain of the next binder can distinguish witnesses which
    agree on the constructor selecting that binder. Keep the instance
