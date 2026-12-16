@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+
+[Ordered-pair solutions](history/2026_12_16_iterative_w_solutions/README.md) traces the budget exhausted by Cubical `Data.IterativeSets.W` to one metavariable solved by an ordered-pair injectivity proof that readback normalizes.
 [Reuse nested calls](history/2026_12_16_nested_calls/README.md) cuts GroupPath instructions by 27.32% with 6.52% higher peak RSS at an extended budget.
 
 [Defer both projected datatype openings](history/2026_12_16_relation_residual/README.md) measures 1,461,953 paired hits and traces 41,822,919 steps into two remaining path expressions on a 600M Simulation prefix.
