@@ -1,0 +1,5 @@
+Cubical/Algebra/AbGroup/Instances/DirectSumFun.agda
+Cubical/Algebra/CommRing/Instances/Pointwise.agda
+Cubical/Algebra/CommRing/Polynomials/Typevariate/Base.agda
+Cubical/Algebra/OrderedCommRing/Base.agda
+Cubical/Categories/Abelian/Instances/Terminal.agda

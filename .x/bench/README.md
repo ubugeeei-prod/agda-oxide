@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ring instances and abelian constructions](history/2026_12_16_ring_instances/README.md) bring Cubical to 850 verified modules.
+
 [Lazy solution types](history/2026_12_16_lazy_spine_types/README.md) cut GroupPath's own work by 8.22% before path eliminators and 1.22% after, with identical reports on the accepted Cubical modules.
 
 [Linked macro goals](history/2026_12_16_macro_heads/README.md) let CommRing.Univalence reach the resource limit and finish with diagnostic fuel.
