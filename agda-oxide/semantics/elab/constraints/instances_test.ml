@@ -31,6 +31,49 @@ law f x i = f x
         (source
            (polymorphic ^ "  other : ∀ {ℓ} → Arrow ℓ\n  other .Arrow.Fn A = A\n"))
         "is not a function type");
+  it "should recover both levels of an instance for a function carrier"
+    (fun () ->
+      let source instances =
+        {|open import Agda.Primitive using (Level)
+data Bit : Set where yes no : Bit
+record Arrow {a} (A : Set a) : Set a where
+  field
+    app : A → A
+    tag : Bit
+open Arrow ⦃ ... ⦄ using (app)
+instance
+|}
+        ^ instances
+        ^ {|variable
+  a b : Level
+  X : Set a
+use : (f : X → Set b) → (x : X) → app f x → f x
+use f x y = y
+|}
+      in
+      let point =
+        {|  point : ∀ {a b} {A : Set a} {B : Set b} → Arrow (A → B)
+  point .Arrow.app f = f
+  point .Arrow.tag = yes
+|}
+      in
+      accepts ~bare:true (source point);
+      rejects ~bare:true
+        (source
+           {|  point : ∀ {a} {A B : Set a} → Arrow (A → B)
+  point .Arrow.app f = f
+  point .Arrow.tag = yes
+|})
+        "unsolved constraint";
+      rejects ~bare:true
+        (source
+           (point
+          ^ {|  other : ∀ {a b} {A : Set a} {B : Set b} → Arrow (A → B)
+  other .Arrow.app f = f
+  other .Arrow.tag = no
+|}
+           ))
+        "Resolve instance argument");
   Instances_indexed_search_test.register it;
   Instances_candidates_test.register it;
   Instances_trials_test.register it;

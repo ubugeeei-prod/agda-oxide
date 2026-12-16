@@ -1,5 +1,4 @@
 let instantiate, hidden = Instances_candidates.(instantiate, hidden)
-let raw_meta e ctx _ _ = Context.fresh_meta e.Session.core ctx
 
 (* Defer backtracking on an unknown argument to avoid searching recursively
    for a type that has no known head. A constructor fixes the head even if
@@ -320,6 +319,21 @@ let reject_escaping_index e level first before =
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
 
+(* A function carrier reveals its domain and codomain even when its sort
+   exposes only the join of their levels. Use only known small sorts of
+   rigid arguments to constrain the candidate's fresh levels. A cumulative
+   universe would give a bound instead of an equality. *)
+let infer_carrier_level e ctx (argument, level) =
+  Term.tick e.Session.core;
+  match Eval.force e.core (Session.eval e ctx argument) with
+  | (Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, []))
+    as carrier -> (
+      match Session.type_of e ctx carrier with
+      | Some (Term.VSort (Term.VUniverse actual)) ->
+          Unify.equate e.core ctx.level level actual
+      | _ -> ())
+  | _ -> ()
+
 (* The initial level join of a class can wait for the parameters of
    a later argument. Once those parameters have been solved, retry only
    this candidate's equations. When generalization has already bound
@@ -349,15 +363,26 @@ let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
   let solution = ref None in
   let attempt () =
     Unify.trial ~commit:false e.core (fun () ->
-        let term, result, instances =
-          instantiate e ctx ~fresh:(raw_meta e ctx) candidate
+        let levels = ref [] in
+        let fresh binder domain =
+          let argument = Context.fresh_meta e.core ctx in
+          (if bound && binder.Term.visibility = Term.Implicit then
+             match domain with
+             | Term.VSort (Term.VUniverse (Term.VFlex (meta, _) as level))
+               when meta >= first ->
+                 levels := (argument, level) :: !levels
+             | _ -> ());
+          argument
         in
+        let term, result, instances = instantiate e ctx ~fresh candidate in
         let before = e.core.postponed and solved = e.core.solved in
         Unify.equate e.core ctx.Context.level result goal;
         if e.core.postponed != before then
           reject_escaping_index e ctx.level first before;
-        if bound && e.core.postponed != before && e.core.solved <> solved then
-          settle_bound_trial e.core before;
+        if bound && e.core.postponed != before && e.core.solved <> solved then (
+          if !levels <> [] && not (Options.cumulativity e.options) then
+            List.iter (infer_carrier_level e ctx) !levels;
+          settle_bound_trial e.core before);
         (* As upstream's [checkCandidateForMeta], an equation postponed
            before the search may now fail and rule the candidate out. Only
            an equation that waited on a metavariable the comparison solved
