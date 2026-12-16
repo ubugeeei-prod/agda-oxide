@@ -34,3 +34,34 @@ different-heads : ∀ {Spine : Set} (arguments : Spine → Spine → Bool)
                    false
 different-heads arguments head other left right distinct rewrite distinct =
   refl
+
+-- A case split on a generalized parameter cannot reduce. The missing
+-- final argument can still expose the same blocked call on both sides.
+module Frozen where
+  builder : Nat → Nat → Nat
+  builder zero x = x
+  builder (suc n) x = suc x
+
+  wrapper : Nat → Nat → Nat
+  wrapper n x = builder n x
+
+  data Indexed (f : Nat → Nat) : Set where
+    witness : Indexed f
+
+  private variable
+    n : Nat
+
+  forward : Indexed (builder n) → Indexed (wrapper n)
+  forward x = x
+
+  backward : Indexed (wrapper n) → Indexed (builder n)
+  backward x = x
+
+  round-trip : (x : Indexed (builder n)) → backward (forward x) ≡ x
+  round-trip x = refl
+
+  data Needed {n : Nat} (v : Indexed (wrapper n)) : Set where
+    yes : Needed v
+
+  consume : (x : Indexed (builder n)) → Needed {n} x → Nat
+  consume x p = zero

@@ -431,6 +431,17 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
            && Spines.can_solve mode
            && Paths.assign_path ~unify:engine.unify st level blocked rhs ->
         ()
+    | Term.VBlocked (id, spine, m), Term.VDef (fn, args)
+    | Term.VDef (fn, args), Term.VBlocked (id, spine, m)
+      when m >= 0 && Term.meta_frozen st m && id >= 0 && fn >= 0
+           && Paths.awaits_argument st id
+           && Paths.awaits_argument st fn
+           && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           && Spines.can_solve mode
+           && Injectivity.frozen_eta engine st level left right id spine fn args
+      ->
+        ()
     | Term.VBlocked (id, spine, blocker), other
       when Variance.settled st blocker <> Term.rigid ->
         if

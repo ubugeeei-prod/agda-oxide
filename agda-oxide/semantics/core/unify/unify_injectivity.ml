@@ -570,6 +570,22 @@ let unify_partial_functions (engine : Spines.engine) st (mode @ local) level
         (Eval.apply st (Term.VDef (right, right_spine)) fresh)
   | _ -> raise Term.Mismatch
 
+(* A generalized parameter can block a clause before its last argument.
+   Compare the residual Pi types before applying both terms. Keep the
+   original blocked call, and roll back if either comparison waits. *)
+let frozen_eta (engine : Spines.engine) st level left right id spine fn args =
+  let residual f xs = Spines.applied_type st (Term.global st f) xs in
+  Trials.trial ~commit:true st (fun () ->
+      match (residual id spine, residual fn args) with
+      | (Term.VPi (binder, _, _) as blocked), (Term.VPi _ as partial)
+        when not (binder.irrelevant || binder.erased) ->
+          engine.unify st Spines.Solve level blocked partial;
+          let fresh = Term.VRigid (level, []) in
+          engine.unify st Spines.Solve (level + 1) (Eval.apply st left fresh)
+            (Eval.apply st right fresh)
+      | _ -> raise Term.Mismatch)
+  = Trials.Fits
+
 let lossy_compare (engine : Spines.engine) st level left right =
   Term.tick st;
   Term.enter st;

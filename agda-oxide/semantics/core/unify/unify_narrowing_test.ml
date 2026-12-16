@@ -7,6 +7,116 @@ let mismatch = Unify_fixture_test.mismatch
 let datatype_family = Unify_fixture_test.datatype_family
 
 let register it =
+  let blocked_pair ?(index = `Same) ?(wrong_constructor = false)
+      ?(last = Term.explicit "") () =
+    let st = Term.create () in
+    let data, zero, suc = Unify_fixture_test.naturals st in
+    let function_of = Unify_fixture_test.function_of st in
+    let nat = Term.Def data in
+    let binder = Term.explicit "" in
+    let zero = Term.Con zero in
+    let one = Term.App (Term.Con suc, zero) in
+    let add name type_ =
+      Term.add_global st ~name ~type_ ~type_value:(eval st [] type_) Term.Axiom
+    in
+    let family = add "family" (Term.Pi (binder, nat, set)) in
+    let at index = Term.App (Term.Def family, index) in
+    let indexed = at zero in
+    let signature ?(final = binder) domain =
+      Term.Pi (binder, nat, Term.Pi (final, domain, nat))
+    in
+    let builder =
+      function_of "builder" (signature indexed)
+        (Unify_fixture_test.on_nat data (Term.Bind (Term.Body zero))
+           (Term.Bind (Term.Body one)))
+    in
+    let hole = Term.fresh_meta st in
+    let wrapper_domain =
+      match index with
+      | `Same -> indexed
+      | `Different -> at one
+      | `Infer -> at (Term.Meta hole)
+    in
+    let supplied =
+      if index = `Different then Term.Def (add "at_zero" indexed)
+      else Term.Var 0
+    in
+    let body =
+      if wrong_constructor then one
+      else Term.App (Term.App (Term.Def builder, Term.Var 1), supplied)
+    in
+    let wrapper =
+      function_of "wrapper"
+        (signature ~final:last wrapper_domain)
+        (Term.Bind (Term.Bind (Term.Body body)))
+    in
+    let gate = Term.fresh_meta st in
+    let input = Term.Meta gate in
+    let call head = eval st [] (Term.App (Term.Def head, input)) in
+    let left = call builder and right = call wrapper in
+    (match left with
+    | Term.VBlocked (id, _, blocker) when id = builder && blocker = gate -> ()
+    | _ -> fail "the partial builder did not wait on its first argument");
+    (st, gate, left, right, hole)
+  in
+  it "should only try eta on a call blocked by a frozen meta" (fun () ->
+      let st, gate, left, right, _ = blocked_pair () in
+      assert_eq ~expected:Unify.Waits (Unify.probe_equate st 0 left right);
+      assert_eq ~expected:false (Term.meta_solved st gate);
+      Term.freeze_meta st gate;
+      assert_eq ~expected:false (Unify.convertible st 0 left right);
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 0 left right);
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 0 right left);
+      assert_eq ~expected:false (Term.meta_solved st gate));
+  it "should retain blocked equations with different types or results"
+    (fun () ->
+      let last = Term.explicit "" in
+      List.iter
+        (fun (st, gate, left, right, _) ->
+          Term.freeze_meta st gate;
+          assert_eq ~expected:Unify.Waits (Unify.probe_equate st 0 left right);
+          assert_eq ~expected:Unify.Waits (Unify.probe_equate st 0 right left);
+          assert_eq ~expected:false (Term.meta_solved st gate))
+        [
+          blocked_pair ~index:`Different ();
+          blocked_pair ~wrong_constructor:true ();
+          blocked_pair ~last:{ last with visibility = Term.Implicit } ();
+          blocked_pair ~last:{ last with erased = true } ();
+          blocked_pair ~last:{ last with irrelevant = true } ();
+        ]);
+  it "should roll back an inferred domain if the application still waits"
+    (fun () ->
+      List.iter
+        (fun wrong_constructor ->
+          let st, gate, left, right, hole =
+            blocked_pair ~index:`Infer ~wrong_constructor ()
+          in
+          Term.freeze_meta st gate;
+          Unify.equate st 0 left right;
+          assert_eq ~expected:(not wrong_constructor) (Term.meta_solved st hole);
+          assert_eq
+            ~expected:(if wrong_constructor then 1 else 0)
+            (List.length (Term.postponed st));
+          assert_eq ~expected:false (Term.meta_solved st gate))
+        [ false; true ]);
+  it "should charge eta work to the enclosing checking budget" (fun () ->
+      let st, gate, left, right, _ = blocked_pair () in
+      Term.freeze_meta st gate;
+      let fuel = st.fuel in
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate st 0 left right);
+      let spent = fuel - st.fuel in
+      let limited, gate, left, right, _ = blocked_pair () in
+      Term.freeze_meta limited gate;
+      limited.fuel <- spent - 1;
+      Test.raises ~expected:"checking step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (Unify.probe_equate limited 0 left right));
+      assert_eq ~expected:false (Term.meta_solved limited gate);
+      assert_eq ~expected:[] (Term.postponed limited);
+      assert_eq ~expected:0 (Term.depth limited);
+      limited.fuel <- spent;
+      assert_eq ~expected:Unify.Fits (Unify.probe_equate limited 0 left right));
   it "should compare partial functions using their checked telescopes"
     (fun () ->
       let st = Term.create () in
