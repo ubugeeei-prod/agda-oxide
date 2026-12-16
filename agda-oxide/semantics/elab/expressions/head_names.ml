@@ -147,6 +147,43 @@ let macro_entity e ctx (atom : Parse.expr) =
       | _ -> None)
   | _ -> None
 
+(* A mixfix origin contains only the first written part of the name.
+   Resolve the whole operator, respecting qualification and local shadowing,
+   before asking whether its arguments need quotation. *)
+let apply_macro e ctx tree expected =
+  if Session.Ids.length e.Session.session.macros = 0 then None
+  else
+    let ready () =
+      match expected with
+      | None -> true
+      | Some type_ -> (
+          match Eval.force e.core type_ with
+          | Term.VPi (binder, _, _) -> binder.visibility = Term.Explicit
+          | _ -> true)
+    in
+    match tree with
+    | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) -> (
+        match macro_entity e ctx atom with
+        | Some entity when ready () ->
+            let arguments =
+              match tree with Mixfix.Apply (_, args) -> args | _ -> []
+            in
+            Some (e.hooks.macro e ctx atom.first entity arguments expected)
+        | _ -> None)
+    | Mixfix.Operator (name, origin, arguments) -> (
+        match Operators.operator_entry e ctx name origin with
+        | Some entry -> (
+            match Operators.selected_infix e origin.first entry with
+            | Session.Global { id; _ } as entity
+              when Session.Ids.mem e.session.macros id && ready () ->
+                Session.warn_entity_use e origin.first entity;
+                Session.note_parts e origin.first name;
+                Some
+                  (e.hooks.macro e ctx origin.first entity arguments expected)
+            | _ -> None)
+        | None -> None)
+    | _ -> None
+
 (* Where a constructor that a module application copies is written, the
    copies it can stand for. Agda rejects two copies of one constructor
    ([CantResolveOverloadedConstructorsTargetingSameDatatype]). *)

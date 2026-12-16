@@ -4,12 +4,14 @@ let complete_empty_implicit, empty_implicit_operand, empty_implicit =
 
 let rec head_of_tree (rules : Expression_context.checker) (e : Session.state)
     ctx (tree : Parse.expr Mixfix.tree) =
+  match Heads.apply_macro e ctx tree None with
+  | Some (term, type_) -> (Heads.Head_term (term, type_), [])
+  | None -> ordinary_head rules e ctx tree
+
+and ordinary_head rules e ctx tree =
   match tree with
   | Mixfix.Section_operand (origin, level) ->
       (Heads.head_of_local e ctx origin.last (ctx.Context.level - level - 1), [])
-  | Mixfix.Leaf atom when Option.is_some (Heads.macro_entity e ctx atom) ->
-      let term, type_, rest = e.hooks.macro e ctx atom [] None in
-      (Heads.Head_term (term, type_), List.map (Operators.argument_of e) rest)
   | Mixfix.Leaf atom -> (
       match Heads.head_of_atom e ctx atom with
       | Some head -> (head, [])
@@ -45,10 +47,6 @@ let rec head_of_tree (rules : Expression_context.checker) (e : Session.state)
       let term = e.hooks.unquote e ctx keyword.first tactic type_ in
       ( Heads.Head_term (term, type_),
         List.map (Operators.argument_of e) arguments )
-  | Mixfix.Apply (Mixfix.Leaf atom, arguments)
-    when Option.is_some (Heads.macro_entity e ctx atom) ->
-      let term, type_, rest = e.hooks.macro e ctx atom arguments None in
-      (Heads.Head_term (term, type_), List.map (Operators.argument_of e) rest)
   | Mixfix.Apply (head, arguments) ->
       (* In [(_,_) x], a parenthesis around the constructor name
          must not force selection before the arguments are available. *)

@@ -18,7 +18,7 @@ open import reflected_clauses public using
   (module CopatternSpine; module RecordEquivSpine)
 open import reflection_declarations public using (module MacroGeneration)
 open import reflection_queries public using
-  (module DefaultReduction; module ProjectionReduction)
+  (module DefaultReduction; module ProjectionReduction; module RemainingDomain)
 
 -- The instance selects the operation after getContext for any local input.
 module InstanceAction where
@@ -48,3 +48,23 @@ module InstanceAction where
 
   selected-branch : ∀ x → value x ≡ 7
   selected-branch x = refl
+
+-- The same reflected argument reaches the macro in prefix and infix form.
+module MixfixQuotation where
+  open import Agda.Builtin.Unit using (⊤)
+  import Agda.Builtin.Reflection as R
+
+  macro
+    _≈:_ : R.Term → ℕ → R.Term → R.TC ⊤
+    t ≈: k = R.unify t
+
+  inferred = suc zero ≈: 2
+
+  checked : ℕ
+  checked = _≈:_ (suc zero) 2
+
+  same : inferred ≡ checked
+  same = refl
+
+  value : inferred ≡ 1
+  value = refl

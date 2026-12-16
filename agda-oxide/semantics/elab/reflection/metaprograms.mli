@@ -23,13 +23,13 @@ val unquote :
   Term.term
 
 val macro :
-  ('a : value_or_null).
   Session.state ->
   Session.ctx ->
-  Parse.expr ->
+  int ->
+  Session.entity ->
   Parse.expr Mixfix.tree list ->
   Term.value option ->
-  Term.term * Term.value * 'a list
+  Term.term * Term.value
 
 val declarations :
   ?before_final_clauses:(Session.ctx -> unit) ->

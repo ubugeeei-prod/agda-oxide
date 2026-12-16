@@ -170,8 +170,13 @@ and projection_head rules e ctx token candidates arguments expected =
 
 and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     (tree : Parse.expr Mixfix.tree) expected =
-  let module Arguments = Expression_arguments in
   Instances.postponing e @@ fun () ->
+  match Heads.apply_macro e ctx tree (Some expected) with
+  | Some (term, _) -> term
+  | None -> check_ordinary_tree rules ~as_operand e ctx tree expected
+
+and check_ordinary_tree rules ~as_operand e ctx tree expected =
+  let module Arguments = Expression_arguments in
   match tree with
   | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), [ tactic ])
     when Session.text e keyword.first = "unquote"
@@ -180,25 +185,6 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
          | Term.VPi (binder, _, _) -> binder.visibility = Term.Explicit
          | _ -> true ->
       e.hooks.unquote e ctx keyword.first tactic expected
-  (* A macro is checked as [unquote] of its application, against the type
-     when it takes no more arguments. *)
-  | (Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _))
-    when Option.is_some (Heads.macro_entity e ctx atom)
-         &&
-         match Eval.force e.core expected with
-         | Term.VPi (binder, _, _) -> binder.visibility = Term.Explicit
-         | _ -> true -> (
-      let arguments =
-        match tree with Mixfix.Apply (_, arguments) -> arguments | _ -> []
-      in
-      match e.hooks.macro e ctx atom arguments (Some expected) with
-      | term, _, [] -> term
-      | term, type_, rest ->
-          let term, type_ =
-            rules.apply_arguments e ctx atom.first term type_
-              (List.map (Operators.argument_of e) rest)
-          in
-          Heads.check_implicit e ctx atom.first term type_ expected)
   | Mixfix.Leaf atom
     when match atom.form with Parse.Ident -> false | _ -> true ->
       rules.check e ctx atom expected

@@ -509,15 +509,16 @@ and hooks = {
   run_tactic :
     state -> ctx -> int -> Term.value -> Term.term -> Term.value -> unit;
   (* Apply a macro to the arguments it takes, as Agda's [checkApplication]
-     does: against [expected] when it is given. The term, its type, and the
-     arguments that are left. *)
+     does: check the result against [expected] after applying any
+   arguments beyond the macro's own telescope. *)
   macro :
     state ->
     ctx ->
-    Parse.expr ->
+    int ->
+    entity ->
     Parse.expr Mixfix.tree list ->
     Term.value option ->
-    Term.term * Term.value * Parse.expr Mixfix.tree list;
+    Term.term * Term.value;
   with_abstraction : state -> problem -> ctx -> rhs -> Term.tree;
   rewriting : state -> problem -> ctx -> Parse.expr -> rhs -> Term.tree;
   load : state -> int -> warning_token:int -> string -> entity Scope.t;

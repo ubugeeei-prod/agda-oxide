@@ -112,9 +112,7 @@ let unquote e ctx token tactic expected =
    domain is written [Term] is [quoteTerm aᵢ], one whose domain is [Name] is
    [quote aᵢ], and others are as written. [expected] is the type of the
    result when no arguments are left. *)
-let macro e ctx (atom : Parse.expr) trees expected =
-  let token = atom.first in
-  let entity = Option.get (Heads.macro_entity e ctx atom) in
+let macro e ctx token entity trees expected =
   let id, prefix =
     match entity with
     | Session.Global { id; prefix; _ } -> (id, min prefix ctx.Context.level)
@@ -234,7 +232,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
   | Some expected, [] ->
       let hole = Metas.typed_meta e ctx token expected in
       run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole expected;
-      (hole, expected, [])
+      (hole, expected)
   | _ ->
       (* Agda's [unquote v a b]: the hole is a function of new types, the
          arguments are checked against them, and then the tactic runs. *)
@@ -270,7 +268,7 @@ let macro e ctx (atom : Parse.expr) trees expected =
          tactic runs. *)
       Option.iter (Session.unify e ctx token type_) expected;
       run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole hole_type;
-      (applied, type_, [])
+      (applied, type_)
 
 (* [TC ⊤]. *)
 let tc_unit e token =
