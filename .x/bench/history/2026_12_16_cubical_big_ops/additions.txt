@@ -1,0 +1,4 @@
+Cubical/Algebra/Matrix.agda
+Cubical/Algebra/Ring/BigOps.agda
+Cubical/Tactics/CommRingSolver/Reflection.agda
+Cubical/Tactics/CommRingSolver/Solver.agda

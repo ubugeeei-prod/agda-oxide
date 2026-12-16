@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking finite sums and matrices](history/2026_12_16_cubical_big_ops/README.md) adds 4 Cubical roots, bringing the verified count to 900 of 1,257.
+
 [Global call bucket distribution](history/2026_12_16_global_call_buckets/README.md) compares ring and group imports at fixed cache capacity.
 
 [Checking maps into the unit ring and Horner evaluation laws](history/2026_12_16_cubical_unit_maps/README.md) adds 2 Cubical roots, bringing the verified count to 896 of 1,257.

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Tactics/CommRingSolver/Solver.agda	80	45.11	41.69	1879277568	433542941855
+cached	Cubical/Tactics/CommRingSolver/Solver.agda	80	46.26	43.38	1772584960	433623146381
+native	Cubical/Tactics/CommRingSolver/Solver.agda	80	51.11	46.10	1771028480	433660606888
+projection	Cubical/Tactics/CommRingSolver/Solver.agda	80	60.10	46.80	1699725312	438418181844
+reference	Cubical/Tactics/CommRingSolver/Reflection.agda	65	49.88	44.78	1802764288	445840261687
+cached	Cubical/Tactics/CommRingSolver/Reflection.agda	65	53.86	48.94	1732411392	447676866719
+native	Cubical/Tactics/CommRingSolver/Reflection.agda	65	56.44	48.42	1767784448	447927032220
+projection	Cubical/Tactics/CommRingSolver/Reflection.agda	65	47.38	45.25	1845575680	453009544850
+reference	Cubical/Algebra/Ring/BigOps.agda	131	32.83	29.25	1702723584	284621042659
+cached	Cubical/Algebra/Ring/BigOps.agda	131	30.71	28.36	1531609088	284590179997
+native	Cubical/Algebra/Ring/BigOps.agda	131	37.03	29.14	1531166720	284695256100
+projection	Cubical/Algebra/Ring/BigOps.agda	131	35.26	29.43	1504559104	288424167164
+reference	Cubical/Algebra/Matrix.agda	229	49.74	46.23	1733738496	460241424717
+cached	Cubical/Algebra/Matrix.agda	229	63.10	49.45	1867644928	460163931388
+native	Cubical/Algebra/Matrix.agda	229	49.59	45.16	1866448896	459569113634
+projection	Cubical/Algebra/Matrix.agda	229	53.20	48.28	1874722816	468662723442
