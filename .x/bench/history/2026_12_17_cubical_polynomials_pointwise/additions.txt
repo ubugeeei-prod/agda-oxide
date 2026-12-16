@@ -1,0 +1,2 @@
+Cubical/Algebra/CommAlgebra/AsModule/Instances/Pointwise.agda
+Cubical/Algebra/CommAlgebra/Polynomials.agda

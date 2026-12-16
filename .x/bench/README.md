@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking commutative algebra polynomials and pointwise instances](history/2026_12_17_cubical_polynomials_pointwise/README.md) adds 2 Cubical roots, bringing the verified count to 948 of 1,257.
+
 [Retained lossy calls](history/2026_12_16_retained_calls/README.md) cut `uaCompRingEquiv` from 87.6 to 14.8 million steps and let ten Ring.Properties dependents finish at 882e4f76f, with identical reports on 889 Cubical modules.
 
 [Checking Boolean rings with reexported fields](history/2026_12_17_reexported_fields/README.md) brings Cubical to 946 of 1,257.

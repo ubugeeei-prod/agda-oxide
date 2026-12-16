@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/Polynomials.agda	6	1013.73	21.36	1384857600	316869061145
+cached	Cubical/Algebra/CommAlgebra/Polynomials.agda	6	21.43	21.25	1463713792	316750591223
+native	Cubical/Algebra/CommAlgebra/Polynomials.agda	6	22.08	21.88	1366409216	317353076268
+projection	Cubical/Algebra/CommAlgebra/Polynomials.agda	6	1021.16	26.07	1469104128	322321809201
+reference	Cubical/Algebra/CommAlgebra/AsModule/Instances/Pointwise.agda	42	21.32	21.15	1485045760	312875607127
+cached	Cubical/Algebra/CommAlgebra/AsModule/Instances/Pointwise.agda	42	21.21	21.03	1468710912	313582389445
+native	Cubical/Algebra/CommAlgebra/AsModule/Instances/Pointwise.agda	42	21.08	20.92	1468710912	313572522325
+projection	Cubical/Algebra/CommAlgebra/AsModule/Instances/Pointwise.agda	42	21.33	21.13	1446903808	318412901641
