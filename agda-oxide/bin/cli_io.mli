@@ -104,6 +104,12 @@ val run_process : process -> (process_output, string) result
 (** Run a program with the input on its standard input and collect its standard
     output and error. A program that cannot start is an error. *)
 
+val suggestion_provider :
+  (process -> (process_output, string) result) -> Suggest.provider
+(** Run the opt-in suggestion provider a client configured with a process runner
+    that keeps standard error apart: its standard output once it exits with
+    status 0, and otherwise a message. *)
+
 val exchange_lsp : process -> Json.t list -> (Json.t list, string) result
 (** Run a language server with the messages framed as its input and decode the
     framed messages of its output. [input] is ignored. *)

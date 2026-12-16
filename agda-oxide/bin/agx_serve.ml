@@ -331,7 +331,7 @@ let deliver server page body =
 
 (* {1 The session} *)
 
-let run ~infoview ~files session =
+let run ~infoview ~files ~provider session =
   let bridge = Bridge.create ~open_on_start:infoview session in
   let events = channel 256 in
   let server = ref None in
@@ -398,7 +398,7 @@ let run ~infoview ~files session =
         (* A change directly followed by another waiting change is checked
            with the later one: typing is checked once per burst. *)
         let defer = change_waiting () in
-        match perform (Bridge.step ~files ~defer bridge input) with
+        match perform (Bridge.step ~files ~provider ~defer bridge input) with
         | Some status -> status
         | None -> loop ())
   in

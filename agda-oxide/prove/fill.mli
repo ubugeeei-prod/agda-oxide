@@ -76,6 +76,19 @@ val run :
     [exhausted]. A source that does not scan, an offset outside every goal, and
     a check that stops before reaching the goal are errors. *)
 
+val check_texts :
+  ?max_rechecks:int ->
+  ?path:string ->
+  check:checker ->
+  Source.t ->
+  offset:int ->
+  string list ->
+  (t, Check.diagnostic) result
+(** Check proposals from elsewhere, such as a language model, exactly as [run]
+    checks the search's: each text in the goal's place, parenthesized unless it
+    is one word, already enclosed, or the goal stands alone, with the other
+    goals opaque. Fills keep the given order and have cost 0. *)
+
 val opaque_goal : Elab.goal -> Term.term
 (** A new opaque constant of the goal's type, closed over and applied to the
     goal's context. The checker accepts it where the goal is, and it is equal

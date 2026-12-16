@@ -24,7 +24,7 @@
  (name infoview_bridge)
  (public_name agx-infoview-bridge)
  (modules infoview_assets routes cursor bridge)
- (libraries agx-http agx-json agx-json-rpc agx-lsp)
+ (libraries agx-http agx-json agx-json-rpc agx-lsp agx-suggest)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

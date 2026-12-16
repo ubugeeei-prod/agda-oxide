@@ -67,6 +67,7 @@
           "abbreviations": true,
           "goalDiffs": true,
           "synthesis": true,
+          "suggest": true,
           "commands": [
             "ag2o.goalTypeAndContext",
             "ag2o.inferType",

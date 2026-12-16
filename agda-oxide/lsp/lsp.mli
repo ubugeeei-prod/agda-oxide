@@ -18,6 +18,7 @@ val create : ?workspace:Workspace.t -> unit -> t
 
 val run :
   ?files:files @ local ->
+  ?provider:Suggest.provider @ local ->
   ?ready:(unit -> bool) @ local ->
   t ->
   next:(unit -> string option) @ local ->
@@ -27,7 +28,9 @@ val run :
     I/O. EOF without an exit notification returns status 1. An already exited
     session returns its recorded status without calling either callback. The
     optional file reader is scoped to this run. Paths are absolute and [None]
-    means only that the candidate is absent.
+    means only that the candidate is absent. [provider] runs the opt-in
+    suggestion provider a client configures; without it, suggestion requests
+    fail.
 
     [ready] tells whether [next] has input waiting. With it, the session reads
     waiting messages ahead (see {!Schedule}): a document change directly
@@ -42,11 +45,23 @@ type step = { messages : Json.t list; exit_code : int option }
 (** The messages to send, in order, and the exit status once the session has
     exited. *)
 
-val receive : ?files:files @ local -> ?defer:bool -> t -> string -> step
+val receive :
+  ?files:files @ local ->
+  ?provider:Suggest.provider @ local ->
+  ?defer:bool ->
+  t ->
+  string ->
+  step
 (** Handle one JSON body. Malformed or oversized JSON is answered with a
     protocol error. *)
 
-val handle : ?files:files @ local -> ?defer:bool -> t -> Json.t -> step
+val handle :
+  ?files:files @ local ->
+  ?provider:Suggest.provider @ local ->
+  ?defer:bool ->
+  t ->
+  Json.t ->
+  step
 (** Handle one message with the host's file reader scoped to this call. Supply
     the same file view on initialization and subsequent calls to enable watched
     imports. An exited session returns its recorded status.

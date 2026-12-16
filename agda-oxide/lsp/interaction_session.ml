@@ -14,6 +14,8 @@ type t = {
   published : (string, Json.t list) Hashtbl.t;
   (* Checked hole fills by document snapshot and goal. *)
   synthesis : Synthesize.t;
+  (* The opt-in language-model suggester's configuration. *)
+  assist : Assist.t;
 }
 
 let create () =
@@ -24,6 +26,7 @@ let create () =
     next_edit = 0;
     published = Hashtbl.create 8;
     synthesis = Synthesize.create ();
+    assist = Assist.create ();
   }
 
 let synthesis session = session.synthesis
@@ -60,6 +63,8 @@ let methods =
     infoview_method;
     execute_method;
     Synthesize.fills_method;
+    Assist.suggest_method;
+    Assist.explain_method;
     "textDocument/prepareRename";
   ]
   @ List.map (fun (method_, _, _) -> method_) standard
@@ -76,6 +81,7 @@ let capabilities () =
       ("abbreviations", Json.bool true);
       ("goalDiffs", Json.bool true);
       ("synthesis", Json.bool true);
+      ("suggest", Json.bool true);
       ("commands", commands ());
     ]
 
@@ -164,7 +170,10 @@ let edit session ~id ~reply command document ~start ~length text =
     ])
   else reply (Wire.object_ [ ("applied", Json.bool false); ("edit", edit) ])
 
-let serve session sync (files @ local) workspace ~method_ ~id request =
+let configure_options session options = Assist.configure session.assist options
+
+let serve ?(provider @ local) session sync (files @ local) workspace ~method_
+    ~id request =
   let reply value = [ Json_rpc.response ~id value ] in
   if method_ = abbreviations_method then reply (Input.json ())
   else
@@ -186,6 +195,19 @@ let serve session sync (files @ local) workspace ~method_ ~id request =
         (Interaction.infoview
            ~result:(Sync.goals sync files document)
            ~navigation:(fun () -> Sync.navigation sync files document)
+           ~published:
+             (Option.value ~default:[]
+                (Hashtbl.find_opt session.published (Workspace.uri document)))
+           document params)
+    else if method_ = Assist.suggest_method then
+      reply
+        (Assist.suggest session.assist ~provider sync files
+           (open_document workspace params)
+           params)
+    else if method_ = Assist.explain_method then
+      let document = open_document workspace params in
+      reply
+        (Assist.explain session.assist ~provider sync files
            ~published:
              (Option.value ~default:[]
                 (Hashtbl.find_opt session.published (Workspace.uri document)))

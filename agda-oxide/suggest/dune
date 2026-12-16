@@ -1,0 +1,20 @@
+(library
+ (name suggest)
+ (public_name agx-suggest)
+ (modules suggest)
+ (libraries agx-json)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name suggest_test)
+ (modules suggest_test)
+ (libraries agx-suggest agx-json agx-test))
+
+(install
+ (section lib)
+ (files suggest.agda))
+
+(install
+ (section share)
+ (files ../../LICENSE))

@@ -147,3 +147,29 @@ let () =
       in
       assert_eq ~expected:[ 4; 10; 22 ]
         (List.map (fun (goal : Fill.goal) -> goal.start) (Fill.goals tokens)))
+
+let () =
+  describe "fill texts" @@ fun it ->
+  it "should keep only proposals the checker accepts" (fun () ->
+      let text =
+        "data Nat : Set where\n\
+        \  zero : Nat\n\
+        \  suc : Nat → Nat\n\
+         f : Nat → Nat\n\
+         f n = suc ?\n"
+      in
+      let offset = String.length text - 2 in
+      match
+        Fill.check_texts ~check:(Fill.checker ()) (Source.of_string text)
+          ~offset
+          [ "n"; "Set"; "suc n"; "(suc zero)"; "undefined" ]
+      with
+      | Ok result ->
+          Test.assert_eq
+            ~expected:[ "n"; "(suc n)"; "(suc zero)" ]
+            (List.map (fun (fill : Fill.fill) -> fill.replacement) result.fills);
+          Test.assert_eq ~expected:[ "Set"; "undefined" ]
+            (List.map
+               (fun (rejection : Fill.rejection) -> rejection.candidate)
+               result.rejected)
+      | Error diagnostic -> Test.fail diagnostic.message)

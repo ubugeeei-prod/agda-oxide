@@ -45,6 +45,7 @@ The `initialize` result carries the extension under
 | `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
 | `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
+| `suggest` | `ag2o/suggest` and `ag2o/explain` are served. They answer only when the client configured a provider, as `agda-oxide/suggest/README.md` describes. |
 | `synthesis` | `ag2o/fills`, the `ag2o.auto` and `ag2o.solveOne` commands, fill quick fixes, and completion inside goals are served. |
 | `abbreviations` | `ag2o/abbreviations` is served. |
 | `commands` | The `workspace/executeCommand` names below that the server executes. The same list appears in `executeCommandProvider.commands`. |
@@ -196,6 +197,31 @@ are `rejected` with the checker's message. Results are cached per document
 version and goal, so the request, the commands below, quick fixes and
 completion share one search. No fill is not a proof that the goal is
 uninhabited. Decision 2291 records the design.
+
+### `ag2o/suggest` and `ag2o/explain` — implemented, opt-in
+
+Params `{ textDocument: { uri }, position }`. Off unless the client passes
+`initializationOptions.ag2o.suggest.command`; otherwise both fail with
+`-32803` and say how to turn them on. `ag2o/suggest` sends the goal around
+the position to the configured provider and answers:
+
+```ts
+{
+  version: number;
+  range: Range;
+  fills: { text: string; replacement: string; edit: WorkspaceEdit }[];
+  rejected: { text: string; reason: string }[];
+  explanation?: { text: string; verified: false; source: string };
+}
+```
+
+Every entry of `fills` passed the same complete check as `ag2o/fills`;
+everything the provider proposed that did not is under `rejected`.
+`ag2o/explain` sends the goal and the published diagnostics at the position
+and answers `{ version, explanation: { text, verified: false, source } }`.
+An explanation is never checked: clients must show it as unverified text and
+never apply it. A position with neither a goal nor a diagnostic fails with
+`-32602`, as does a suggestion outside every goal.
 
 ## Notifications
 

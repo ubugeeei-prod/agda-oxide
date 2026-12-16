@@ -19,11 +19,16 @@ val configure : t -> (string * Json.t) list -> unit
 (** Read the client's capabilities: whether it applies edits and whether it
     declared the extension. *)
 
+val configure_options : t -> Json.t option -> unit
+(** Read the client's [initializationOptions]: the opt-in suggester's
+    configuration under [ag2o.suggest]. *)
+
 val serves : string -> bool
 (** Whether a request method belongs to the extension, including
     [workspace/executeCommand]. *)
 
 val serve :
+  ?provider:Suggest.provider @ local ->
   t ->
   Sync.t ->
   Sync.files option @ local ->

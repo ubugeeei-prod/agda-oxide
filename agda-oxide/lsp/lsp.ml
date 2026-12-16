@@ -155,6 +155,8 @@ let initialize session ~watch_files request =
   session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
   Interaction_session.configure session.interaction capabilities;
+  Interaction_session.configure_options session.interaction
+    (Json.object_member value "initializationOptions");
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
   in
@@ -304,8 +306,8 @@ let valid_request_id = function
   | Some _ -> false
 
 (* Serve one message between initialization and shutdown. *)
-let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
-    ~reject =
+let serve ?(provider @ local) session (files @ local)
+    (request : Json_rpc.request) method_ ~reply ~reject =
   let notification = request.id = None in
   if is_notification method_ && not notification then
     raise (Wire.Request_error (-32600, "method requires a notification"));
@@ -422,14 +424,15 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
   | Interaction when not notification ->
-      Interaction_session.serve session.interaction session.sync files
+      Interaction_session.serve ?provider session.interaction session.sync files
         session.workspace ~method_:request.method_ ~id:(Option.get request.id)
         request
   | Initialize -> reject (-32600) "server is already initialized"
   | _ ->
       if notification then [] else reject (-32601) "method is not implemented"
 
-let dispatch session (files @ local) (request : Json_rpc.request) =
+let dispatch ?(provider @ local) session (files @ local)
+    (request : Json_rpc.request) =
   let notification = request.id = None in
   let reply value =
     match request.id with
@@ -462,12 +465,12 @@ let dispatch session (files @ local) (request : Json_rpc.request) =
           else reject (-32002) "server is not initialized"
       | Shutdown ->
           if notification then [] else reject (-32600) "server is shut down"
-      | Running -> serve session files request method_ ~reply ~reject
+      | Running -> serve ?provider session files request method_ ~reply ~reject
   with error -> report session ~reject error
 
-let dispatch session (files @ local) request =
+let dispatch ?(provider @ local) session (files @ local) request =
   Interaction_session.after_publish session.interaction session.workspace
-    (dispatch session files request)
+    (dispatch ?provider session files request)
 
 let step session messages =
   {
@@ -476,7 +479,7 @@ let step session messages =
       (match session.phase with Exited code -> Some code | _ -> None);
   }
 
-let handle_now ?(files @ local) session value =
+let handle_now ?(files @ local) ?(provider @ local) session value =
   match session.phase with
   | Exited _ -> step session []
   | Created | Running | Shutdown ->
@@ -497,23 +500,24 @@ let handle_now ?(files @ local) session value =
                       session.workspace
                       (Sync.check_deferred session.sync files)
                 in
-                checked @ dispatch session files (Json_rpc.request value)
+                checked
+                @ dispatch ?provider session files (Json_rpc.request value)
         with Json_rpc.Invalid_request | Json.Duplicate_member _ ->
           [ Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request" ]
       in
       step session messages
 
-let handle ?(files @ local) ?(defer = false) session value =
+let handle ?(files @ local) ?(provider @ local) ?(defer = false) session value =
   session.defer_change <- defer && Schedule.is_change value;
-  let result = handle_now ?files session value in
+  let result = handle_now ?files ?provider session value in
   session.defer_change <- false;
   result
 
-let receive ?(files @ local) ?defer session body =
+let receive ?(files @ local) ?(provider @ local) ?defer session body =
   match session.phase with
   | Exited _ -> step session []
   | Created | Running | Shutdown -> (
-      try handle ?files ?defer session (Json.parse body) with
+      try handle ?files ?provider ?defer session (Json.parse body) with
       | Json.Error _ ->
           step session
             [ Json_rpc.error ~id:Json.null ~code:(-32700) "invalid JSON" ]
@@ -535,8 +539,8 @@ let encode message =
     in
     Json.render fallback
 
-let run ?(files @ local) ?(ready @ local) session ~(next @ local)
-    ~(send @ local) =
+let run ?(files @ local) ?(provider @ local) ?(ready @ local) session
+    ~(next @ local) ~(send @ local) =
   let rec send_messages = function
     | [] -> ()
     | [ message ] -> send (encode message)
@@ -573,8 +577,8 @@ let run ?(files @ local) ?(ready @ local) session ~(next @ local)
     | Some (Schedule.Message { body; value; defer }) -> (
         let result =
           match value with
-          | Some value -> handle ?files ~defer session value
-          | None -> receive ?files session body
+          | Some value -> handle ?files ?provider ~defer session value
+          | None -> receive ?files ?provider session body
         in
         send_messages result.messages;
         match result.exit_code with Some code -> code | None -> loop ())

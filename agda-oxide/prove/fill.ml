@@ -117,8 +117,36 @@ let unreached goal =
     length = goal.length;
   }
 
-let run ?limits ?(max_rechecks = 8) ?interrupt ?path ~check source ~offset =
-  if max_rechecks < 0 then invalid_arg "Fill.run: negative recheck limit";
+(* Check each proposal (its text, whether it is an atom, and its cost) in
+   the goal's place, at most [max_rechecks] of them, in order. *)
+let verify ~check ~max_rechecks source tokens goal proposals =
+  let alone = standalone tokens goal in
+  let step (fills, rejected, checked) (text, atom, cost) =
+    if checked = max_rechecks then (fills, rejected, checked)
+    else
+      let replacement = if alone || atom then text else "(" ^ text ^ ")" in
+      let reject reason =
+        (fills, { candidate = text; reason } :: rejected, checked + 1)
+      in
+      match
+        Source.replace source ~start:goal.start ~removed:goal.length
+          ~inserted:replacement
+      with
+      | Error _ -> reject "invalid edit"
+      | Ok edited -> (
+          match
+            check ~solve:(fun found _ -> Some (opaque_goal found)) edited
+          with
+          | Ok _ ->
+              ( { replacement; expression = text; cost } :: fills,
+                rejected,
+                checked + 1 )
+          | Error diagnostic -> reject diagnostic.Check.message)
+  in
+  let fills, rejected, checked = List.fold_left step ([], [], 0) proposals in
+  (List.rev fills, List.rev rejected, checked)
+
+let with_goal ?path source ~offset run =
   match Check.scan ?path source with
   | Error diagnostic -> Error diagnostic
   | Ok tokens -> (
@@ -131,73 +159,62 @@ let run ?limits ?(max_rechecks = 8) ?interrupt ?path ~check source ~offset =
               start = offset;
               length = 0;
             }
-      | Some goal -> (
-          let solve found (expression : Parse.expr) =
-            if expression.first = goal.token then
-              let recursive =
-                Option.to_list (enclosing_definition tokens goal)
-              in
-              raise
-                (Collected (Synth.search ?limits ?interrupt ~recursive found))
-            else Some (opaque_goal found)
-          in
-          match check ~solve source with
-          | exception Collected outcome ->
-              let alone = standalone tokens goal in
-              let verify (fills, rejected, checked)
-                  (candidate : Synth.candidate) =
-                if checked = max_rechecks then (fills, rejected, checked)
-                else
-                  let replacement =
-                    if alone || Synth_expr.atomic candidate.expr then
-                      candidate.text
-                    else "(" ^ candidate.text ^ ")"
-                  in
-                  match
-                    Source.replace source ~start:goal.start ~removed:goal.length
-                      ~inserted:replacement
-                  with
-                  | Error _ ->
-                      ( fills,
-                        { candidate = candidate.text; reason = "invalid edit" }
-                        :: rejected,
-                        checked + 1 )
-                  | Ok edited -> (
-                      match
-                        check
-                          ~solve:(fun found _ -> Some (opaque_goal found))
-                          edited
-                      with
-                      | Ok _ ->
-                          ( {
-                              replacement;
-                              expression = candidate.text;
-                              cost = candidate.cost;
-                            }
-                            :: fills,
-                            rejected,
-                            checked + 1 )
-                      | Error diagnostic ->
-                          ( fills,
-                            {
-                              candidate = candidate.text;
-                              reason = diagnostic.Check.message;
-                            }
-                            :: rejected,
-                            checked + 1 ))
-              in
-              let fills, rejected, checked =
-                List.fold_left verify ([], [], 0) outcome.candidates
-              in
-              let proposed = List.length outcome.candidates in
-              Ok
-                {
-                  goal;
-                  fills = List.rev fills;
-                  proposed;
-                  rejected = List.rev rejected;
-                  search_steps = outcome.steps;
-                  exhausted = outcome.exhausted || checked < proposed;
-                }
-          | Error diagnostic -> Error diagnostic
-          | Ok _ -> Error (unreached goal)))
+      | Some goal -> run tokens goal)
+
+let run ?limits ?(max_rechecks = 8) ?interrupt ?path ~check source ~offset =
+  if max_rechecks < 0 then invalid_arg "Fill.run: negative recheck limit";
+  with_goal ?path source ~offset @@ fun tokens goal ->
+  let solve found (expression : Parse.expr) =
+    if expression.first = goal.token then
+      let recursive = Option.to_list (enclosing_definition tokens goal) in
+      raise (Collected (Synth.search ?limits ?interrupt ~recursive found))
+    else Some (opaque_goal found)
+  in
+  match check ~solve source with
+  | exception Collected outcome ->
+      let proposals =
+        List.map
+          (fun (candidate : Synth.candidate) ->
+            (candidate.text, Synth_expr.atomic candidate.expr, candidate.cost))
+          outcome.candidates
+      in
+      let fills, rejected, checked =
+        verify ~check ~max_rechecks source tokens goal proposals
+      in
+      let proposed = List.length proposals in
+      Ok
+        {
+          goal;
+          fills;
+          proposed;
+          rejected;
+          search_steps = outcome.steps;
+          exhausted = outcome.exhausted || checked < proposed;
+        }
+  | Error diagnostic -> Error diagnostic
+  | Ok _ -> Error (unreached goal)
+
+(* A text needs no parentheses when it is one word or already enclosed. *)
+let atom text =
+  (not (String.contains text ' '))
+  || String.length text >= 2
+     && text.[0] = '('
+     && text.[String.length text - 1] = ')'
+
+let check_texts ?(max_rechecks = 8) ?path ~check source ~offset texts =
+  if max_rechecks < 0 then
+    invalid_arg "Fill.check_texts: negative recheck limit";
+  with_goal ?path source ~offset @@ fun tokens goal ->
+  let proposals = List.map (fun text -> (text, atom text, 0)) texts in
+  let fills, rejected, checked =
+    verify ~check ~max_rechecks source tokens goal proposals
+  in
+  Ok
+    {
+      goal;
+      fills;
+      proposed = List.length proposals;
+      rejected;
+      search_steps = 0;
+      exhausted = checked < List.length proposals;
+    }

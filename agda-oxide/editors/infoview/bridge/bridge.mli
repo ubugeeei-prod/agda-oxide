@@ -33,7 +33,13 @@ val create : ?open_on_start:bool -> Lsp.t -> t
 (** A bridge over a session. With [open_on_start], the bridge requests the
     loopback server once the editor is initialized and opens the page. *)
 
-val step : ?files:Lsp.files @ local -> ?defer:bool -> t -> input -> output list
+val step :
+  ?files:Lsp.files @ local ->
+  ?provider:Suggest.provider @ local ->
+  ?defer:bool ->
+  t ->
+  input ->
+  output list
 (** Handle one input. Outputs keep the session's order. [defer] is as for
     [Lsp.handle], for an editor message. *)
 

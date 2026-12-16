@@ -99,6 +99,25 @@ let remove_entry path = perform (Remove_entry path)
 let run_process process = perform (Run_process process)
 let exchange_lsp process messages = perform (Exchange_lsp (process, messages))
 
+let suggestion_provider run (invocation : Suggest.invocation) =
+  match
+    run
+      {
+        program = invocation.program;
+        arguments = invocation.arguments;
+        input = invocation.input;
+        timeout = invocation.timeout;
+        output_limit = invocation.output_limit;
+      }
+  with
+  | Error message -> Error message
+  | Ok { status = Exited 0; output } -> Ok output
+  | Ok { status = Exited code; _ } ->
+      Error (Printf.sprintf "exit status %d" code)
+  | Ok { status = Signaled signal; _ } ->
+      Error (Printf.sprintf "stopped by signal %d" signal)
+  | Ok { status = Timed_out; _ } -> Error "timed out"
+
 let handle ~reader ~console run =
   let interpret : type a. a request -> a = function
     | Read (input, limit) -> reader.read input ~limit

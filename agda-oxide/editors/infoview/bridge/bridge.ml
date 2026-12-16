@@ -221,10 +221,10 @@ let command_name params =
   | Some (Json.String name) -> Some name
   | _ -> None
 
-let from_editor ?(files @ local) ?defer t body =
+let from_editor ?(files @ local) ?(provider @ local) ?defer t body =
   match Json.parse body with
   | exception (Json.Error _ | Json.Resource_exhausted) ->
-      route t (Lsp.receive ?files t.session body)
+      route t (Lsp.receive ?files ?provider t.session body)
   | message -> (
       let moved =
         if Cursor.observe t.cursor message then
@@ -250,14 +250,16 @@ let from_editor ?(files @ local) ?defer t body =
       | Some "initialize", Some id ->
           t.initialize_id <- Some id;
           note_client_capabilities t params;
-          route t (Lsp.handle ?files t.session message)
+          route t (Lsp.handle ?files ?provider t.session message)
       | Some "initialized", None ->
-          let out = route t (Lsp.handle ?files t.session message) in
+          let out = route t (Lsp.handle ?files ?provider t.session message) in
           if t.open_on_start && not t.listen_requested then (
             t.listen_requested <- true;
             out @ [ Listen ])
           else out
-      | _ -> route t (Lsp.handle ?files ?defer t.session message) @ moved)
+      | _ ->
+          route t (Lsp.handle ?files ?provider ?defer t.session message) @ moved
+      )
 
 (* The requests a page may make: the extension's queries, navigation, and
    the session's commands. Pages never edit documents or end the session. *)
@@ -310,7 +312,7 @@ let reveal t params =
         ]
     | _ -> []
 
-let from_page ?(files @ local) t page body =
+let from_page ?(files @ local) ?(provider @ local) t page body =
   let reply message = [ To_page (page, Lsp.encode message) ] in
   match Json.parse ~max_bytes:Routes.max_body body with
   | exception (Json.Error _ | Json.Resource_exhausted) ->
@@ -331,18 +333,18 @@ let from_page ?(files @ local) t page body =
             let key = fresh_id t in
             Hashtbl.replace t.pending key (page, id);
             route t
-              (Lsp.handle ?files t.session
+              (Lsp.handle ?files ?provider t.session
                  (with_member message "id" (Json.string key)))
       | Some _, Some id ->
           reply
             (Json_rpc.error ~id ~code:(-32601) "not available to the infoview")
       | _ -> [])
 
-let step ?(files @ local) ?defer t input =
+let step ?(files @ local) ?(provider @ local) ?defer t input =
   try
     match input with
-    | Editor body -> from_editor ?files ?defer t body
-    | Page (page, body) -> from_page ?files t page body
+    | Editor body -> from_editor ?files ?provider ?defer t body
+    | Page (page, body) -> from_page ?files ?provider t page body
     | Opened page ->
         t.pages <- page :: List.filter (( <> ) page) t.pages;
         [
@@ -361,7 +363,7 @@ let step ?(files @ local) ?defer t input =
         []
   with Json.Duplicate_member _ -> (
     match input with
-    | Editor body -> route t (Lsp.receive ?files t.session body)
+    | Editor body -> route t (Lsp.receive ?files ?provider t.session body)
     | Page (page, _) ->
         [
           To_page

@@ -212,7 +212,7 @@ let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
 module JsonRpc = Json_rpc
 
 (* Agx_serve owns the session's streams and the infoview's server. *)
-let serve_lsp ({ includes; infoview } : Io.lsp) =
+let serve_lsp ~provider ({ includes; infoview } : Io.lsp) =
   let workspace = Workspace.create ~hash_seed:(Random.bits ()) () in
   let includes =
     let cwd = Sys.getcwd () in
@@ -232,7 +232,7 @@ let serve_lsp ({ includes; infoview } : Io.lsp) =
                | Io.Io_error message -> Check.Import_read message));
     }
   in
-  Agx_serve.run ~infoview ~files (Lsp.create ~workspace ())
+  Agx_serve.run ~infoview ~files ~provider (Lsp.create ~workspace ())
 
 (* {1 Linking a host executable} *)
 
@@ -563,6 +563,7 @@ let spawn ~merge (process : Io.process) =
           { Io.status; output = Option.value output ~default:"" }))
 
 let run_process process = host_result (fun () -> spawn ~merge:true process)
+let run_provider process = host_result (fun () -> spawn ~merge:false process)
 
 let exchange_lsp process messages =
   let frame message =
@@ -609,7 +610,7 @@ let console : Io.console =
       (fun () ->
         set_binary_mode_in stdin true;
         set_binary_mode_out stdout true);
-    serve_lsp;
+    serve_lsp = serve_lsp ~provider:(Io.suggestion_provider run_provider);
     link;
     write_files;
     clean;

@@ -16,6 +16,7 @@
  (private_modules cli_check cli_request)
  (modes native)
  (libraries
+  agx-suggest
   agx-text-source
   agx-text-utf8
   agx-diag
