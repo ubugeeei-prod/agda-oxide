@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[H-levels and the empty type](history/2026_12_16_hlevel_and_empty/README.md) verifies two Mini files and fourteen controls.
+
 [Contextual aliases](history/2026_12_16_contextual_aliases/README.md) checks anonymous imports and ordinary binders named `as`.
 
 [Paths and accessibility](history/2026_12_16_path_and_accessibility/README.md) adds three Cubical Mini modules and checks endpoint controls.

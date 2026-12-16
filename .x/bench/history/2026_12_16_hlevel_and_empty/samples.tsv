@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Base.agda	60	0.25	0.23	35454976	1861900304
+cached	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Base.agda	60	0.28	0.24	35471360	1857123823
+native	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Base.agda	60	0.23	0.22	35553280	1855481159
+projection	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Base.agda	60	0.24	0.22	35520512	1864827457
+reference	.x/fixtures/git/cubical_mini/src/Data/Empty/Base.agda	28	0.20	0.19	35323904	1883088579
+cached	.x/fixtures/git/cubical_mini/src/Data/Empty/Base.agda	28	0.20	0.19	35356672	1876436548
+native	.x/fixtures/git/cubical_mini/src/Data/Empty/Base.agda	28	0.21	0.19	35389440	1875866822
+projection	.x/fixtures/git/cubical_mini/src/Data/Empty/Base.agda	28	0.20	0.19	35307520	1880187511
