@@ -1,0 +1,2 @@
+Cubical/Algebra/CommRing/Instances/Unit.agda
+Cubical/Tactics/CommRingSolver/EvalHom.agda

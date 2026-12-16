@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Tactics/CommRingSolver/EvalHom.agda	83	50.54	46.34	2009726976	440060610557
+cached	Cubical/Tactics/CommRingSolver/EvalHom.agda	83	41.60	40.44	1924104192	440572495741
+native	Cubical/Tactics/CommRingSolver/EvalHom.agda	83	44.51	42.25	1928462336	440817477124
+projection	Cubical/Tactics/CommRingSolver/EvalHom.agda	83	63.42	47.16	1949679616	447530522486
+reference	Cubical/Algebra/CommRing/Instances/Unit.agda	20	50.27	46.16	1738883072	439347033291
+cached	Cubical/Algebra/CommRing/Instances/Unit.agda	20	41.54	40.44	1767833600	439416026793
+native	Cubical/Algebra/CommRing/Instances/Unit.agda	20	44.41	42.18	1773682688	439642326090
+projection	Cubical/Algebra/CommRing/Instances/Unit.agda	20	63.62	47.30	1886486528	446235669013
