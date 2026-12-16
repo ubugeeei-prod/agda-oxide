@@ -1,0 +1,52 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -218,9 +218,27 @@
+     | This (Hook h) -> h.projects id
+     | _ -> false
++  type Term.trace += No_calls
++  let verify (st:Term.t) id prefix before bound value peak (measure @ local) =
++    let fuel=st.fuel and after=st.scope.depth_bound and old=st.leaf
++    and solved=st.solved and metas=st.meta_count and pending=st.postponed
++    and lines=st.scope.line_count and demand=st.demand_depth
++    and depth=st.depth and mark=st.depth_mark in
++    st.leaf<-This No_calls;
++    st.scope.depth_bound<-bound;
++    st.fuel<-before;
++    let #(expected,maximum)=measure () in
++    st.leaf<-old;
++    if st.fuel<>fuel || st.depth<>depth || maximum<>peak
++       || st.depth_mark<>max mark peak || after<>st.scope.depth_bound
++       || solved<>st.solved || metas<>st.meta_count || pending!=st.postponed
++       || lines<>st.scope.line_count || demand<>st.demand_depth
++       || st.watch<>Term.Idle || st.prefix_watch<>prefix
++       || Stdlib.compare expected value<>0 then
++      failwith (Printf.sprintf "divergent path result %d %d %d %d %d" id fuel st.fuel peak maximum)
+   let project (st:Term.t) projection field record (next @ local) =
+     match st.leaf with
+     | This (Hook h) when eligible st ->
+       hit 6;
+-      let before=st.fuel in
++      let before=st.fuel and bound=st.scope.depth_bound and prefix=st.prefix_watch in
+       let measure () =
+         let mark=st.depth_mark and start=st.effects in
+@@ -238,5 +256,5 @@
+       | #(This value,peak) ->
+         if observe then (add 7 1;add 8 (before-st.fuel));
+-        st.depth_mark<-max st.depth_mark peak;
++        verify st projection prefix before bound value peak measure;
+         value)
+     | _ -> next ()
+@@ -245,5 +263,5 @@
+     | This (Hook h) when eligible st ->
+       hit 1;
+-      let before=st.fuel in
++      let before=st.fuel and bound=st.scope.depth_bound and prefix=st.prefix_watch in
+       let measure () =
+         let mark=st.depth_mark and start=st.effects in
+@@ -261,5 +279,5 @@
+       | #(This value,peak) ->
+         if observe then (add 2 1;add 3 (before-st.fuel));
+-        st.depth_mark<-max st.depth_mark peak;
++        verify st callee prefix before bound value peak measure;
+         value)
+     | _ -> next ()

@@ -1,0 +1,18 @@
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -245,5 +245,5 @@
+       if st.leaf==Null || not (Eval_clauses.Leaf.projects st projection) then blocked engine st record field projection
+       else Eval_clauses.Leaf.project st projection field record
+-        (fun () -> blocked engine st record field projection))
++        (stack_ fun () -> blocked engine st record field projection) [@nontail])
+   | _ -> raise (Term.Internal "projected a value that is not a record")
+
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -543,5 +543,5 @@
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
+   if st.Term.leaf == Null || arguments<>[] || not (Leaf.considers st id) then plain engine st id body env arguments
+-  else Leaf.run st id body env (fun () -> plain engine st id body env arguments)
++  else Leaf.run st id body env (stack_ fun () -> plain engine st id body env arguments) [@nontail]
+ and[@inline] plain (engine : Operands.engine) st id body env arguments =
+   if Deferred.demand_leaf st id then (

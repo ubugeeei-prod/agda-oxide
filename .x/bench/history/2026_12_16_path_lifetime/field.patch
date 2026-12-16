@@ -1,0 +1,129 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -190,5 +190,5 @@
+
+ module Leaf = struct
+-  type repeat = {id:int;field:int;first:Term.value;rest:Term.value list;demand:int;
++  type repeat = {spent:int;id:int;field:int;first:Term.value;rest:Term.value list;demand:int;
+                   solved:int;value:Term.value;rise:int;ticks:int}
+   let width=32
+@@ -198,5 +198,5 @@
+   let other=Iarray.init 24 (fun _ -> Atomic.make 0)
+   type Term.trace += Hook of {
+-      more : repeat or_null array;
++      more : repeat or_null array; mutable round:int;
+       invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
+         observe:(unit -> #(Term.value * int)) @ local ->
+@@ -223,6 +223,14 @@
+     | x::xs,y::ys -> n>0 && x==y && same (n-1) xs ys
+     | _ -> false
++  let events=Iarray.init (8192*8) (fun _->Atomic.make 0)
++  let ()=if observe then at_exit (fun () ->
++    for id=0 to 8191 do
++      if Atomic.get (Iarray.get events (id*8))>0 then (
++        Printf.eprintf "field14 %d" id;
++        for i=0 to 7 do Printf.eprintf " %d" (Atomic.get (Iarray.get events (id*8+i))) done;
++        Printf.eprintf "\n")
++    done)
+   let clear = function
+-    | Hook h -> Array.fill h.more 0 (3*width) Null
++    | Hook h -> h.round<-(h.round+1) mod 128;Array.fill h.more 0 width Null
+     | _ -> assert false
+   let allow (st:Term.t) = eligible st && st.operand_capture=None
+@@ -231,7 +239,7 @@
+   let probe (st:Term.t) k id field first rest (next @ local) =
+     let n=Iarray.get limits k in
+-    let add i n=if observe then ignore (Atomic.fetch_and_add (Iarray.get other (k*8+i)) n) in
++    let add i n=if observe then (ignore (Atomic.fetch_and_add (Iarray.get other (k*8+i)) n);ignore(Atomic.fetch_and_add (Iarray.get events (id*8+i)) n)) in
+     match st.leaf with
+-    | This (Hook h) when n>=0 && allow st ->
++    | This (Hook h) when h.round>0 && n>=0 && allow st ->
+       let idx=k*width+(id land (width-1)) in
+       let solved=st.solved and demand=st.demand_depth and depth=st.depth in
+@@ -242,5 +250,5 @@
+           same 31 rest e.rest ->
+         let peak=depth+e.rise in
+-        add 1 1;add 2 e.ticks;
++        add 1 1;add 2 e.ticks;add 6 e.spent;
+         Term.charge st e.ticks;
+         if peak>st.scope.depth_bound then st.scope.depth_bound<-peak lor 255;
+@@ -250,5 +258,7 @@
+         let mark=st.depth_mark and before=st.fuel and stamp=st.effects in
+         st.depth_mark<-depth;
++        let start=Gc.minor_words () in
+         let value=try next () with ex->st.depth_mark<-max mark st.depth_mark;raise ex in
++        let spent=int_of_float(Gc.minor_words () -. start) in
+         let peak=st.depth_mark in
+         st.depth_mark<-max mark peak;
+@@ -258,6 +268,6 @@
+            peak<=st.max_depth && st.demand_depth=demand && allow st &&
+            List.compare_length_with rest 31<=0 then (
+-          add 3 1;add 4 ticks;
+-          h.more.(idx)<-This {id;field;first;rest;demand;solved;value;rise=peak-depth;ticks});
++          add 3 1;add 4 ticks;add 7 spent;
++          h.more.(idx)<-This {spent;id;field;first;rest;demand;solved;value;rise=peak-depth;ticks});
+         value)
+     | _ -> next ()
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -243,5 +243,11 @@
+       Term.VDef (id, Term.EProj (field, projection) :: spine)
+   | Term.VFlex _ | Term.VBlocked _ -> (
+-      let next () = match engine.force st record with
++      if st.leaf==Null then blocked engine st record field projection
++      else Eval_clauses.Leaf.probe st 0 projection field record []
++        (fun () -> blocked engine st record field projection))
++  | _ -> raise (Term.Internal "projected a value that is not a record")
++
++and blocked (engine:Operands.engine) st record field projection =
++      match engine.force st record with
+       | Term.VFlex (meta, spine) ->
+           Term.VFlex (meta, Term.EProj (field, projection) :: spine)
+@@ -332,8 +338,5 @@
+                   Term.VBlocked
+                     (id, Term.EProj (field, projection) :: spine, blocker)))
+-      | reduced -> project engine st reduced field projection in
+-      if st.leaf==Null then next ()
+-      else Eval_clauses.Leaf.probe st 0 projection field record [] next)
+-  | _ -> raise (Term.Internal "projected a value that is not a record")
++      | reduced -> project engine st reduced field projection
+
+ (* A definition by copatterns applied to all of its arguments is stuck until
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -717,5 +717,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;more=Array.make (3*Eval.Clauses.Leaf.width) Null}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;round=0;more=Array.make Eval.Clauses.Leaf.width Null}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
+--- a/agda-oxide/semantics/core/eval/eval_sealed.ml
++++ b/agda-oxide/semantics/core/eval/eval_sealed.ml
+@@ -212,10 +212,4 @@
+
+ and apply_global (engine : Operands.engine) st id arguments =
+-  match arguments with
+-  | first::rest when st.Term.leaf<>Null ->
+-    Clauses.Leaf.probe st 2 id 0 first rest (fun () ->
+-      plain_global engine st id arguments)
+-  | _ -> plain_global engine st id arguments
+-and plain_global (engine : Operands.engine) st id arguments =
+   let definition = st.Term.globals.(id).Term.definition in
+   let value =
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -199,5 +199,4 @@
+           { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }
+         when direct_case_entry st.evaluation global.call_plan rest ->
+-          let next () =
+           (* The collector already holds [first] outside [rest]. A body can
+              use its bindings immediately. Other nodes can get stuck or
+@@ -240,7 +239,4 @@
+           in
+           st.depth <- st.depth - 1;
+-          value in
+-          let value=if st.leaf==Null then next ()
+-            else Clauses.Leaf.probe st 1 id 0 first rest next in
+           Sealed.retain_unique st id first rest value
+       | Term.Primitive Term.Level_suc when rest = [] ->

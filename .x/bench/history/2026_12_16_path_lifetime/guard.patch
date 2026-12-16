@@ -1,0 +1,88 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -191,4 +191,6 @@
+ module Leaf = struct
+   type Term.trace += Hook of {
++      considers : int -> bool;
++      projects : int -> bool;
+       project : Term.t -> projection:int -> field:int -> record:Term.value ->
+         observe:(unit -> #(Term.value * int)) @ local ->
+@@ -210,4 +212,10 @@
+   let[@inline] eligible (st:Term.t) =
+     st.watch=Term.Idle && st.prefix_watch<>Term.Watching
++  let[@inline] considers (st:Term.t) id = match st.leaf with
++    | This (Hook h) -> h.considers id
++    | _ -> false
++  let[@inline] projects (st:Term.t) id = match st.leaf with
++    | This (Hook h) -> h.projects id
++    | _ -> false
+   let project (st:Term.t) projection field record (next @ local) =
+     match st.leaf with
+@@ -534,5 +542,5 @@
+    runs, including in the calls it makes. *)
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
+-  if st.Term.leaf == Null || arguments<>[] then plain engine st id body env arguments
++  if st.Term.leaf == Null || arguments<>[] || not (Leaf.considers st id) then plain engine st id body env arguments
+   else Leaf.run st id body env (fun () -> plain engine st id body env arguments)
+ and[@inline] plain (engine : Operands.engine) st id body env arguments =
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -717,5 +717,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers t;projects=Calls.projects t}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -243,5 +243,5 @@
+       Term.VDef (id, Term.EProj (field, projection) :: spine)
+   | Term.VFlex _ | Term.VBlocked _ -> (
+-      if st.leaf==Null then blocked engine st record field projection
++      if st.leaf==Null || not (Eval_clauses.Leaf.projects st projection) then blocked engine st record field projection
+       else Eval_clauses.Leaf.project st projection field record
+         (fun () -> blocked engine st record field projection))
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -96,8 +96,16 @@
+   | _ -> false
+
++let considers t callee =
++  t.turn = 0 || t.selected.(callee land (capacity-1)) = callee
++
++let field_index id = (id lxor (id lsr 4)) land (projection_capacity - 1)
++let projects t projection =
++  let index = field_index projection in
++  t.turn = 1 || (t.turn <> 0 && t.projectors.(index) = projection && t.balance.(index)>0)
++
+ let dispatch t (st : Term.t) ~callee ~body ~env ~(observe @ local) =
+   let index = callee land (capacity - 1) in
+   if
+-    (t.turn <> 0 && t.selected.(index) <> callee)
++    not (considers t callee)
+     || callee < 0 || callee >= st.global_count
+     || not (eligible t st)
+@@ -144,10 +152,8 @@
+
+ let project t (st : Term.t) ~projection ~field ~record ~(observe @ local) =
+-  let index = (projection lxor (projection lsr 4)) land (projection_capacity - 1) in
++  let index = field_index projection in
+   let sampling = t.turn = 1 in
+   if
+-    t.turn = 0
+-    || (not sampling
+-       && (t.projectors.(index) <> projection || t.balance.(index) <= 0))
++    not (projects t projection)
+     || projection < 0 || projection >= st.global_count || field < 0
+     || not (eligible t st)
+--- a/agda-oxide/jit/eval/path_calls.mli
++++ b/agda-oxide/jit/eval/path_calls.mli
+@@ -46,4 +46,7 @@
+   #(Term.value or_null * int)
+
++val considers : t -> int -> bool
++val projects : t -> int -> bool
++
+ val capacity : int
+ val max_inputs : int

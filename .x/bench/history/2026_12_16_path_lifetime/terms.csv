@@ -1,0 +1,3 @@
+run,windows,calls,ticks,words,roots,root_ticks,root_words,identity,identity_ticks,identity_words,outer_identity,outer_identity_ticks,outer_identity_words,masked,masked_ticks,masked_words,outer_masked,outer_masked_ticks,outer_masked_words,structural,structural_ticks,structural_words,outer_structural,outer_structural_ticks,outer_structural_words
+ts,44,40545,709175,26563806,44,41325,1650447,1620,1435,63887,616,1269,55106,1796,1699,68903,704,1401,58010,5270,7939,305161,3805,5013,203475
+tc,413,380902,6732160,250151089,413,392890,15515762,15494,13240,623167,5765,11868,525276,17206,15808,671959,6621,13152,553524,49814,74288,2873280,35763,47161,1913779

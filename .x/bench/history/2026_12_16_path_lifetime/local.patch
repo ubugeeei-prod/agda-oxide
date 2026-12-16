@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -509,5 +509,5 @@
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
+   if st.Term.leaf == Null || arguments<>[] then plain engine st id body env arguments
+-  else Leaf.run st id body env (fun () -> plain engine st id body env arguments)
++  else Leaf.run st id body env (stack_ fun () -> plain engine st id body env arguments) [@nontail]
+ and[@inline] plain (engine : Operands.engine) st id body env arguments =
+   if Deferred.demand_leaf st id then (

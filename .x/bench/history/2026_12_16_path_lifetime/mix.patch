@@ -1,0 +1,24 @@
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -138,9 +138,11 @@
+    be covered by [dispatch], so its fuel is not a benefit estimate. *)
+ let rec spine_cells n = function
+-  | Term.EApp _ :: tail when n < max_inputs -> spine_cells (n + 1) tail
+-  | _ -> n
++  | [] -> n
++  | Term.EApp x :: tail when n < max_inputs && Eval.peek_operand x <> Null ->
++      spine_cells (n + 1) tail
++  | _ -> -1
+
+ let project t (st : Term.t) ~projection ~field ~record ~(observe @ local) =
+-  let index = projection land (projection_capacity - 1) in
++  let index = (projection lxor (projection lsr 4)) land (projection_capacity - 1) in
+   let sampling = t.turn = 1 in
+   if
+@@ -167,4 +169,6 @@
+           #(This e.value, peak)
+       | _ ->
++          let cells=spine_cells 0 spine in
++          if cells<=0 then #(Null,-1) else
+           let before = st.fuel in
+           let #(value, peak) = observe () in

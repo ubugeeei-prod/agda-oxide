@@ -1,0 +1,90 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -191,4 +191,9 @@
+ module Leaf = struct
+   type Term.trace += Hook of {
++      considers : int -> bool;
++      projects : int -> bool;
++      project : Term.t -> projection:int -> field:int -> record:Term.value ->
++        observe:(unit -> #(Term.value * int)) @ local ->
++        #(Term.value or_null * int);
+       invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
+         observe:(unit -> #(Term.value * int)) @ local ->
+@@ -196,5 +201,5 @@
+     }
+   let observe = Sys.getenv_opt "FLOW" = Some "count"
+-  let counters=Iarray.init 6 (fun _ -> Atomic.make 0)
++  let counters=Iarray.init 11 (fun _ -> Atomic.make 0)
+   let add i n=ignore(Atomic.fetch_and_add (Iarray.get counters i) n)
+   let hit i=if observe then add i 1
+@@ -207,4 +212,33 @@
+   let[@inline] eligible (st:Term.t) =
+     st.watch=Term.Idle && st.prefix_watch<>Term.Watching
++  let[@inline] considers (st:Term.t) id = match st.leaf with
++    | This (Hook h) -> h.considers id
++    | _ -> false
++  let[@inline] projects (st:Term.t) id = match st.leaf with
++    | This (Hook h) -> h.projects id
++    | _ -> false
++  let project (st:Term.t) projection field record (next @ local) =
++    match st.leaf with
++    | This (Hook h) when eligible st ->
++      hit 6;
++      let before=st.fuel in
++      let measure () =
++        let mark=st.depth_mark and start=st.effects in
++        st.depth_mark<-st.depth;
++        let result = try next () with e -> st.depth_mark<-max mark st.depth_mark;raise e in
++        let peak=st.depth_mark in
++        st.depth_mark<-max mark peak;
++        let clean=start=st.effects && start<>max_int in
++        if not clean then hit 10;
++        #(result, if clean then peak else -1)
++      in
++      (match h.project st ~projection ~field ~record ~observe:measure with
++      | #(Null,_) -> next ()
++      | #(This value,-1) -> hit 9;value
++      | #(This value,peak) ->
++        if observe then (add 7 1;add 8 (before-st.fuel));
++        st.depth_mark<-max st.depth_mark peak;
++        value)
++    | _ -> next ()
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+@@ -508,5 +542,5 @@
+    runs, including in the calls it makes. *)
+ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
+-  if st.Term.leaf == Null || arguments<>[] then plain engine st id body env arguments
++  if st.Term.leaf == Null || arguments<>[] || not (Leaf.considers st id) then plain engine st id body env arguments
+   else Leaf.run st id body env (fun () -> plain engine st id body env arguments)
+ and[@inline] plain (engine : Operands.engine) st id body env arguments =
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -243,4 +243,10 @@
+       Term.VDef (id, Term.EProj (field, projection) :: spine)
+   | Term.VFlex _ | Term.VBlocked _ -> (
++      if st.leaf==Null || not (Eval_clauses.Leaf.projects st projection) then blocked engine st record field projection
++      else Eval_clauses.Leaf.project st projection field record
++        (fun () -> blocked engine st record field projection))
++  | _ -> raise (Term.Internal "projected a value that is not a record")
++
++and blocked (engine:Operands.engine) st record field projection =
+       match engine.force st record with
+       | Term.VFlex (meta, spine) ->
+@@ -332,6 +338,5 @@
+                   Term.VBlocked
+                     (id, Term.EProj (field, projection) :: spine, blocker)))
+-      | reduced -> project engine st reduced field projection)
+-  | _ -> raise (Term.Internal "projected a value that is not a record")
++      | reduced -> project engine st reduced field projection
+
+ (* A definition by copatterns applied to all of its arguments is stuck until
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -717,5 +717,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t;considers=Calls.considers_case t;projects=Calls.considers_projection t}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;

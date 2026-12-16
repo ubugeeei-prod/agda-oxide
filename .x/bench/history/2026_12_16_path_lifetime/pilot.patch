@@ -1,0 +1,133 @@
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -243,5 +243,5 @@
+       Term.VDef (id, Term.EProj (field, projection) :: spine)
+   | Term.VFlex _ | Term.VBlocked _ -> (
+-      match engine.force st record with
++      let next () = match engine.force st record with
+       | Term.VFlex (meta, spine) ->
+           Term.VFlex (meta, Term.EProj (field, projection) :: spine)
+@@ -332,5 +332,7 @@
+                   Term.VBlocked
+                     (id, Term.EProj (field, projection) :: spine, blocker)))
+-      | reduced -> project engine st reduced field projection)
++      | reduced -> project engine st reduced field projection in
++      if st.leaf==Null then next ()
++      else Eval_clauses.Leaf.probe st 0 projection field record [] next)
+   | _ -> raise (Term.Internal "projected a value that is not a record")
+
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -190,5 +190,13 @@
+
+ module Leaf = struct
++  type repeat = {id:int;field:int;first:Term.value;rest:Term.value list;demand:int;
++                  solved:int;value:Term.value;rise:int;ticks:int}
++  let width=32
++  let limits=Iarray.init 3 (fun k -> match Sys.getenv_opt
++    (match k with 0->"FIELD"|1->"GATHER"|_->"GLOBAL") with
++    | None -> -1 | Some s -> int_of_string s)
++  let other=Iarray.init 24 (fun _ -> Atomic.make 0)
+   type Term.trace += Hook of {
++      more : repeat or_null array;
+       invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
+         observe:(unit -> #(Term.value * int)) @ local ->
+@@ -207,4 +215,51 @@
+   let[@inline] eligible (st:Term.t) =
+     st.watch=Term.Idle && st.prefix_watch<>Term.Watching
++  let ()=if observe then at_exit (fun () ->
++    Printf.eprintf "pilot";
++    Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) other;
++    Printf.eprintf "\n%!")
++  let rec same n a b = match a,b with
++    | [],[] -> true
++    | x::xs,y::ys -> n>0 && x==y && same (n-1) xs ys
++    | _ -> false
++  let clear = function
++    | Hook h -> Array.fill h.more 0 (3*width) Null
++    | _ -> assert false
++  let allow (st:Term.t) = eligible st && st.operand_capture=None
++    && st.call_inference=Term.Unique && not st.scope.reading_line
++    && not (Operands.rewriting_active st)
++  let probe (st:Term.t) k id field first rest (next @ local) =
++    let n=Iarray.get limits k in
++    let add i n=if observe then ignore (Atomic.fetch_and_add (Iarray.get other (k*8+i)) n) in
++    match st.leaf with
++    | This (Hook h) when n>=0 && allow st ->
++      let idx=k*width+(id land (width-1)) in
++      let solved=st.solved and demand=st.demand_depth and depth=st.depth in
++      add 0 1;
++      (match h.more.(idx) with
++      | This e when e.id=id && e.field=field && e.first==first && e.demand=demand &&
++          e.solved=solved && e.ticks<=st.fuel && e.rise<=st.max_depth-depth &&
++          same 31 rest e.rest ->
++        let peak=depth+e.rise in
++        add 1 1;add 2 e.ticks;
++        Term.charge st e.ticks;
++        if peak>st.scope.depth_bound then st.scope.depth_bound<-peak lor 255;
++        st.depth_mark<-max st.depth_mark peak;
++        e.value
++      | _ ->
++        let mark=st.depth_mark and before=st.fuel and stamp=st.effects in
++        st.depth_mark<-depth;
++        let value=try next () with ex->st.depth_mark<-max mark st.depth_mark;raise ex in
++        let peak=st.depth_mark in
++        st.depth_mark<-max mark peak;
++        let ticks=before-st.fuel in
++        if stamp<>st.effects || stamp=max_int then add 5 1 else
++        if ticks>=n && solved=st.solved && depth=st.depth && peak>=depth &&
++           peak<=st.max_depth && st.demand_depth=demand && allow st &&
++           List.compare_length_with rest 31<=0 then (
++          add 3 1;add 4 ticks;
++          h.more.(idx)<-This {id;field;first;rest;demand;solved;value;rise=peak-depth;ticks});
++        value)
++    | _ -> next ()
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -717,5 +717,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;more=Array.make (3*Eval.Clauses.Leaf.width) Null}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
+@@ -723,6 +723,6 @@
+       st.effects<-0;
+       (match Calls.within t st (fun () -> Eval.instantiate st right fresh) with
+-      | value -> st.leaf<-Null;value
+-      | exception e -> st.leaf<-Null;raise e)
++      | value -> Eval.Clauses.Leaf.clear hook;st.leaf<-Null;value
++      | exception e -> Eval.Clauses.Leaf.clear hook;st.leaf<-Null;raise e)
+     | _ -> Eval.instantiate st right fresh)
+   | _ -> Eval.instantiate st right fresh
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -199,4 +199,5 @@
+           { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }
+         when direct_case_entry st.evaluation global.call_plan rest ->
++          let next () =
+           (* The collector already holds [first] outside [rest]. A body can
+              use its bindings immediately. Other nodes can get stuck or
+@@ -239,4 +240,7 @@
+           in
+           st.depth <- st.depth - 1;
++          value in
++          let value=if st.leaf==Null then next ()
++            else Clauses.Leaf.probe st 1 id 0 first rest next in
+           Sealed.retain_unique st id first rest value
+       | Term.Primitive Term.Level_suc when rest = [] ->
+--- a/agda-oxide/semantics/core/eval/eval_sealed.ml
++++ b/agda-oxide/semantics/core/eval/eval_sealed.ml
+@@ -212,4 +212,10 @@
+
+ and apply_global (engine : Operands.engine) st id arguments =
++  match arguments with
++  | first::rest when st.Term.leaf<>Null ->
++    Clauses.Leaf.probe st 2 id 0 first rest (fun () ->
++      plain_global engine st id arguments)
++  | _ -> plain_global engine st id arguments
++and plain_global (engine : Operands.engine) st id arguments =
+   let definition = st.Term.globals.(id).Term.definition in
+   let value =

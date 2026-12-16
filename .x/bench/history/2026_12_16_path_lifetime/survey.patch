@@ -1,0 +1,166 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -14,4 +14,85 @@
+
+ let workload = Atomic.make (None : observer option)
++module Survey = struct
++  type key =
++    | Body of Term.term * Term.operand list * Term.value * Term.value list
++    | Global of int * Term.value list
++    | Field of Term.value * int * int
++    | Apply of Term.value * Term.value
++    | Force of Term.value
++    | Gather of int * Term.value * Term.value list
++  let same a b =
++    let args a b=List.equal (==) a b in
++    let arg a b=a.Term.operand_raw==b.Term.operand_raw in
++    match a,b with
++    | Body(b,e,x,xs),Body(c,f,y,ys) -> b==c && x==y && args xs ys && List.equal arg e f
++    | Global(i,xs),Global(j,ys)-> i=j && args xs ys
++    | Field(x,i,p),Field(y,j,q) -> x==y && i=j && p=q
++    | Apply(f,x),Apply(g,y)->f==g && x==y
++    | Force x,Force y -> x==y
++    | Gather(i,x,xs),Gather(j,y,ys)->i=j && x==y && args xs ys
++    | _ -> false
++  let ordinal = Atomic.make 0
++  let count = Atomic.make 0
++  let cost = Atomic.make 0
++  let trace = Atomic.make ([]:(key*int*int) list)
++  let level = Atomic.make 0
++  let owners = Atomic.make 0
++  let active = Atomic.make false
++  let enter () =
++    if Atomic.fetch_and_add ordinal 1 mod 127=1 then (
++      Atomic.incr owners;Atomic.set active true;Atomic.set count 0;Atomic.set cost 0)
++  let leave () = Atomic.set active false;Atomic.set trace []
++  let stats = Iarray.init (6*24) (fun _ -> Atomic.make 0)
++  let ()=at_exit (fun () -> for k=0 to 5 do
++    Printf.eprintf "survey %d %d" k (Atomic.get owners);
++    for i=0 to 23 do Printf.eprintf " %d" (Atomic.get (Iarray.get stats (k*24+i))) done;
++    Printf.eprintf "\n" done)
++  let observe (st:Term.t) key (next @ local) =
++    let start=int_of_float (Gc.minor_words ()) in
++    let serial=Atomic.fetch_and_add count 1 in
++    if serial>=8192 then failwith "trace capacity";
++    let demand=st.demand_depth in
++    let k,id=match key with
++    | Body(_,e,_,xs)->0,100*List.length xs+List.length e
++    | Global(i,_) -> 1,i
++    | Field(_,_,p)->2,p
++    | Apply _ ->3,0
++    | Force _ ->4,0
++    | Gather(i,_,_)->5,i in
++    let hit=List.find_opt (fun (candidate,d,_)->d=demand && same key candidate) (Atomic.get trace) in
++    let under=Atomic.get level in
++    if hit<>None then Atomic.set level (under lor (1 lsl k));
++    let extra=Atomic.get cost and fuel=st.fuel and stamp=st.effects in
++    let a=int_of_float (Gc.minor_words ()) in
++    let result=next () in
++    let z=int_of_float (Gc.minor_words ()) in
++    let words=z-a-(Atomic.get cost-extra) in
++    let clean=stamp=st.effects && stamp<>max_int in
++    let ticks=fuel-st.fuel in
++    let add i n=ignore(Atomic.fetch_and_add (Iarray.get stats (24*k+i)) n) in
++    let row i=add i 1;add (i+1) ticks;add (i+2) words in
++    row 0;
++    if under land (1 lsl k)=0 then row 3;
++    if clean then (
++      row 6;
++      Atomic.set trace ((key,demand,serial)::Atomic.get trace);
++      match hit with
++      | None -> ()
++      | Some (_,_,earlier) ->
++        row 9;
++        if under land (1 lsl k)=0 then (
++          row 12;
++          if ticks>=2 then row 15;
++          if ticks>=5 then row 18;
++          if words>=64 then row 21);
++        if Atomic.get owners<=2 && words>=24 then
++          Printf.eprintf "span %d %d %d %d %d %d %d %d %d\n"
++            (Atomic.get owners) serial (Atomic.get count) k id earlier ticks words under);
++    Atomic.set level under;
++    ignore (Atomic.fetch_and_add cost (int_of_float (Gc.minor_words ())-z+a-start));
++    result
++end
++
+ let taint_prefix st =
+   if st.Term.leaf<>Null && st.effects<max_int then st.effects<-st.effects+1;
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -192,4 +192,8 @@
+    extended with exactly the consumed prefix, including for partial application. *)
+ and apply_body (engine : Operands.engine) st env body argument rest =
++  if st.Term.leaf<>Null && Atomic.get Operands.Survey.active then
++    Operands.Survey.observe st (Operands.Survey.Body (body,env,argument,rest)) (fun () -> plain_apply_body engine st env body argument rest)
++  else plain_apply_body engine st env body argument rest
++and plain_apply_body (engine : Operands.engine) st env body argument rest =
+   Term.enter st;
+   let #(value, surplus) =
+@@ -257,4 +261,8 @@
+
+ and apply (engine : Operands.engine) st fn argument =
++  if st.Term.leaf<>Null && Atomic.get Operands.Survey.active then
++    Operands.Survey.observe st (Operands.Survey.Apply (fn,argument)) (fun () -> plain_apply engine st fn argument)
++  else plain_apply engine st fn argument
++and plain_apply (engine : Operands.engine) st fn argument =
+   match fn with
+   | Term.VField_transport (id, spine) ->
+@@ -414,4 +422,8 @@
+
+ and force (engine : Operands.engine) st value =
++  if st.Term.leaf<>Null && Atomic.get Operands.Survey.active then
++    Operands.Survey.observe st (Operands.Survey.Force value) (fun () -> plain_force engine st value)
++  else plain_force engine st value
++and plain_force (engine : Operands.engine) st value =
+   match value with
+   | Term.VField_transport (id, spine) ->
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -172,4 +172,10 @@
+    Read each ascending run in one pass, restarting for earlier slots. *)
+ and eval_application_from st env tail next head first rest =
++  match head with
++  | Term.Def i when st.Term.leaf<>Null && Atomic.get Survey.active ->
++    Survey.observe st (Survey.Gather (i,first,rest)) (fun () ->
++      collect_application st env tail next head first rest)
++  | _ -> collect_application st env tail next head first rest
++and collect_application st env tail next head first rest =
+   match head with
+   | Term.App (fn, Term.Var index) -> (
+--- a/agda-oxide/semantics/core/eval/eval_sealed.ml
++++ b/agda-oxide/semantics/core/eval/eval_sealed.ml
+@@ -212,4 +212,8 @@
+
+ and apply_global (engine : Operands.engine) st id arguments =
++  if st.Term.leaf<>Null && Atomic.get Operands.Survey.active then
++    Operands.Survey.observe st (Operands.Survey.Global (id,arguments)) (fun () -> plain_apply_global engine st id arguments)
++  else plain_apply_global engine st id arguments
++and plain_apply_global (engine : Operands.engine) st id arguments =
+   let definition = st.Term.globals.(id).Term.definition in
+   let value =
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -174,4 +174,8 @@
+
+ and project (engine : Operands.engine) st record field projection =
++  if st.Term.leaf<>Null && Atomic.get Operands.Survey.active then
++    Operands.Survey.observe st (Operands.Survey.Field (record,field,projection)) (fun () -> plain_project engine st record field projection)
++  else plain_project engine st record field projection
++and plain_project (engine : Operands.engine) st record field projection =
+   match record with
+   | Term.VField_transport (id, spine)
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -721,8 +721,8 @@
+       Eval.Clauses.Leaf.hit 0;
+       st.leaf<-This hook;
+-      st.effects<-0;
++      st.effects<-0;Eval.Survey.enter ();
+       (match Calls.within t st (fun () -> Eval.instantiate st right fresh) with
+-      | value -> st.leaf<-Null;value
+-      | exception e -> st.leaf<-Null;raise e)
++      | value -> Eval.Survey.leave ();st.leaf<-Null;value
++      | exception e -> Eval.Survey.leave ();st.leaf<-Null;raise e)
+     | _ -> Eval.instantiate st right fresh)
+   | _ -> Eval.instantiate st right fresh

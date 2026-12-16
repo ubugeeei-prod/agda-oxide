@@ -1,0 +1,50 @@
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -52,4 +52,34 @@
+   }
+
++(* One worker. Sample completed calls before releasing the opening.
++   The caller still needs the enclosing value and the checker state. *)
++let totals = Iarray.init (4*8) (fun _ -> Atomic.make 0)
++let measure_live = Sys.getenv_opt "LIVE" = Some "collect"
++let () = at_exit (fun () ->
++  for k=0 to 3 do
++    Printf.eprintf "window %d" k;
++    for i=0 to 7 do Printf.eprintf " %d" (Atomic.get (Iarray.get totals (8*k+i))) done;
++    Printf.eprintf "\n"
++  done)
++let[@inline never] examine t group fuel ticks words across =
++  let cell i = Iarray.get totals (8 * group + i) in
++  let add i n = ignore (Atomic.fetch_and_add (cell i) n) in
++  let ordinal = Atomic.fetch_and_add (cell 0) 1 in
++  let slots = Array.fold_left (fun n e -> if e=Null then n else n+1) 0 t.recent in
++  add 1 ticks; add 2 words; add 3 slots;add 4 across;
++  Atomic.set (cell 5) (max (Atomic.get (cell 5)) words);
++  Atomic.set (cell 6) (max (Atomic.get (cell 6)) slots);
++  Atomic.set (cell 7) (max (Atomic.get (cell 7)) ticks);
++  if measure_live && ordinal mod (match group with 0->97|1->5003|2->19|_->2003)=0 then (
++    let fields=Array.fold_left (fun n e -> if e=Null then n else n+1) 0 t.projected in
++    let with_slots=(Gc.stat ()).live_words in
++    Array.fill t.projected 0 projection_capacity Null;
++    let cases=(Gc.stat ()).live_words in
++    Array.fill t.recent 0 capacity Null;
++    let without=(Gc.stat ()).live_words in
++    let control=(Gc.stat ()).live_words in
++    Printf.eprintf "reach %d %d %d %d %d %d %d %d %d %d %d\n%!"
++      group ordinal fuel ticks words slots fields with_slots cases without control)
++
+ let within t (st : Term.t) (open_path @ local) =
+   if t.owner <> Null then invalid_arg "Path_calls.within";
+@@ -63,6 +93,12 @@
+     Array.fill t.recent 0 capacity Null
+   in
++  let group=(if st.prefix_watch=Term.Tainted then 2 else 0)+(if t.turn=0 then 0 else 1) in
++  let fuel=st.fuel and before=(Gc.quick_stat ()).minor_collections in
++  let start=Gc.minor_words () in
+   match open_path () with
+   | value ->
++      let words=int_of_float (Gc.minor_words () -. start) in
++      let across=(Gc.quick_stat ()).minor_collections-before in
++      examine t group fuel (fuel-st.fuel) words across;
+       release ();
+       t.turn <- (t.turn + 1) mod period;

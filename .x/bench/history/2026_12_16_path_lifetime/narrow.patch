@@ -1,0 +1,189 @@
+--- a/agda-oxide/semantics/core/eval/eval_clauses.ml
++++ b/agda-oxide/semantics/core/eval/eval_clauses.ml
+@@ -191,4 +191,7 @@
+ module Leaf = struct
+   type Term.trace += Hook of {
++      project : Term.t -> projection:int -> field:int -> record:Term.value ->
++        observe:(unit -> #(Term.value * int)) @ local ->
++        #(Term.value or_null * int);
+       invoke : Term.t -> callee:int -> body:Term.term -> env:Term.operand list ->
+         observe:(unit -> #(Term.value * int)) @ local ->
+@@ -196,5 +199,5 @@
+     }
+   let observe = Sys.getenv_opt "FLOW" = Some "count"
+-  let counters=Iarray.init 6 (fun _ -> Atomic.make 0)
++  let counters=Iarray.init 11 (fun _ -> Atomic.make 0)
+   let add i n=ignore(Atomic.fetch_and_add (Iarray.get counters i) n)
+   let hit i=if observe then add i 1
+@@ -207,4 +210,27 @@
+   let[@inline] eligible (st:Term.t) =
+     st.watch=Term.Idle && st.prefix_watch<>Term.Watching
++  let project (st:Term.t) projection field record (next @ local) =
++    match st.leaf with
++    | This (Hook h) when eligible st ->
++      hit 6;
++      let before=st.fuel in
++      let measure () =
++        let mark=st.depth_mark and start=st.effects in
++        st.depth_mark<-st.depth;
++        let result = try next () with e -> st.depth_mark<-max mark st.depth_mark;raise e in
++        let peak=st.depth_mark in
++        st.depth_mark<-max mark peak;
++        let clean=start=st.effects && start<>max_int in
++        if not clean then hit 10;
++        #(result, if clean then peak else -1)
++      in
++      (match h.project st ~projection ~field ~record ~observe:measure with
++      | #(Null,_) -> next ()
++      | #(This value,-1) -> hit 9;value
++      | #(This value,peak) ->
++        if observe then (add 7 1;add 8 (before-st.fuel));
++        st.depth_mark<-max st.depth_mark peak;
++        value)
++    | _ -> next ()
+   let run (st:Term.t) callee body env (next @ local) =
+     match st.leaf with
+--- a/agda-oxide/semantics/core/eval/eval_projection.ml
++++ b/agda-oxide/semantics/core/eval/eval_projection.ml
+@@ -243,4 +243,10 @@
+       Term.VDef (id, Term.EProj (field, projection) :: spine)
+   | Term.VFlex _ | Term.VBlocked _ -> (
++      if st.leaf==Null then blocked engine st record field projection
++      else Eval_clauses.Leaf.project st projection field record
++        (fun () -> blocked engine st record field projection))
++  | _ -> raise (Term.Internal "projected a value that is not a record")
++
++and blocked (engine:Operands.engine) st record field projection =
+       match engine.force st record with
+       | Term.VFlex (meta, spine) ->
+@@ -332,6 +338,5 @@
+                   Term.VBlocked
+                     (id, Term.EProj (field, projection) :: spine, blocker)))
+-      | reduced -> project engine st reduced field projection)
+-  | _ -> raise (Term.Internal "projected a value that is not a record")
++      | reduced -> project engine st reduced field projection
+
+ (* A definition by copatterns applied to all of its arguments is stuck until
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -717,5 +717,5 @@
+       let t,hook=match p.leaves with This pair->pair | Null->
+         let t=Calls.create () in
+-        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t}) in
++        let pair=(t,Eval.Clauses.Leaf.Hook {invoke=Calls.dispatch t;project=Calls.project t}) in
+         p.leaves<-This pair;pair in
+       Eval.Clauses.Leaf.hit 0;
+--- a/agda-oxide/jit/eval/path_calls.ml
++++ b/agda-oxide/jit/eval/path_calls.ml
+@@ -12,5 +12,18 @@
+ }
+
++type projection = {
++  record : Term.value;
++  projection : int;
++  field : int;
++  demand : int;
++  value : Term.value;
++  ticks : int;
++  rise : int;
++}
++
+ type t = {
++  projectors : int array;
++  balance : int array;
++  projected : projection or_null array;
+   selected : int array;
+   recent : entry or_null array;
+@@ -20,4 +33,5 @@
+ }
+
++let projection_capacity = 16
+ let capacity = 32
+ let max_inputs = 32
+@@ -27,4 +41,7 @@
+ let create () =
+   {
++    projectors = Array.make projection_capacity (-1);
++    balance = Array.make projection_capacity 0;
++    projected = Array.make projection_capacity Null;
+     selected = Array.make capacity (-1);
+     recent = Array.make capacity Null;
+@@ -37,8 +54,10 @@
+   if t.owner <> Null then invalid_arg "Path_calls.within";
+   if t.turn = 0 then Array.fill t.selected 0 capacity (-1);
++  if t.turn = 1 then Array.fill t.projectors 0 projection_capacity (-1);
+   t.owner <- This st;
+   t.solved <- st.solved;
+   let release () =
+     t.owner <- Null;
++    Array.fill t.projected 0 projection_capacity Null;
+     Array.fill t.recent 0 capacity Null
+   in
+@@ -114,2 +133,50 @@
+         #(This value, -1)
+     | _ -> #(Null, -1)
++
++(* On a rigid copattern call, reaching the field reverses the spine.
++   Count only a bounded prefix of that traversal. The body may already
++   be covered by [dispatch], so its fuel is not a benefit estimate. *)
++let rec spine_cells n = function
++  | Term.EApp _ :: tail when n < max_inputs -> spine_cells (n + 1) tail
++  | _ -> n
++
++let project t (st : Term.t) ~projection ~field ~record ~(observe @ local) =
++  let index = projection land (projection_capacity - 1) in
++  let sampling = t.turn = 1 in
++  if
++    t.turn = 0
++    || (not sampling
++       && (t.projectors.(index) <> projection || t.balance.(index) <= 0))
++    || projection < 0 || projection >= st.global_count || field < 0
++    || not (eligible t st)
++  then #(Null, -1)
++  else match record with
++  | Term.VBlocked (_, spine, blocker) when blocker = Term.rigid ->
++      let depth = st.depth and demand = st.demand_depth in
++      (match t.projected.(index) with
++      | This e
++        when e.record == record && e.projection = projection && e.field = field
++             && e.demand = demand && e.ticks <= st.fuel
++             && e.rise <= st.max_depth - depth ->
++          if sampling then
++            t.balance.(index) <-
++              min 256 (t.balance.(index) + spine_cells 0 spine);
++          let peak = depth + e.rise in
++          Term.charge st e.ticks;
++          if peak > st.scope.depth_bound then st.scope.depth_bound <- peak lor 255;
++          #(This e.value, peak)
++      | _ ->
++          let before = st.fuel in
++          let #(value, peak) = observe () in
++          let ticks = before - st.fuel in
++          if ticks > 0 && peak >= depth && peak <= st.max_depth && st.depth = depth
++             && st.demand_depth = demand && eligible t st then (
++            if sampling then (
++              if t.projectors.(index) <> projection then (
++                t.balance.(index) <- 0;
++                t.projectors.(index) <- projection);
++              t.balance.(index) <- max (-256) (t.balance.(index) - 3));
++            t.projected.(index) <-
++              This {record; projection; field; demand; value; ticks; rise = peak - depth});
++          #(This value, -1))
++  | _ -> #(Null, -1)
+--- a/agda-oxide/jit/eval/path_calls.mli
++++ b/agda-oxide/jit/eval/path_calls.mli
+@@ -36,4 +36,14 @@
+     restart a completed or failed reduction. *)
+
++
++val project :
++  t ->
++  Term.t ->
++  projection:int ->
++  field:int ->
++  record:Term.value ->
++  observe:(unit -> #(Term.value * int)) @ local ->
++  #(Term.value or_null * int)
++
+ val capacity : int
+ val max_inputs : int
