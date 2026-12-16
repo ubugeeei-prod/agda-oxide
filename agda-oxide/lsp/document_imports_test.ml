@@ -17,7 +17,7 @@ let () =
         ]
     in
     let output = ref [] in
-    let files = { Lsp.includes = [ "/include" ]; read } in
+    let files = { Lsp.includes = [ "/include" ]; read; libraries = None } in
     let status =
       Lsp.run ~files (Lsp.create ())
         ~next:(fun () ->
@@ -86,7 +86,7 @@ let () =
           ]
       in
       let output = ref [] in
-      let files = { Lsp.includes = []; read } in
+      let files = { Lsp.includes = []; read; libraries = None } in
       ignore
         (Lsp.run ~files (Lsp.create ())
            ~next:(fun () ->
@@ -275,7 +275,7 @@ let () =
           (Some bad, {|{"jsonrpc":"2.0","method":"exit"}|});
         ]
       in
-      let files = { Lsp.includes = []; read } in
+      let files = { Lsp.includes = []; read; libraries = None } in
       let session = Lsp.create () in
       let steps =
         List.map
@@ -300,7 +300,7 @@ let () =
       assert_eq
         ~expected:
           (Json.parse
-             {|{"jsonrpc":"2.0","id":"agx-watch-imports","method":"client/registerCapability","params":{"registrations":[{"id":"agx-watch-imports","method":"workspace/didChangeWatchedFiles","registerOptions":{"watchers":[{"globPattern":"**/*.agda"},{"globPattern":"**/*.lagda"},{"globPattern":"**/*.lagda.md"},{"globPattern":"**/*.lagda.tex"}]}}]}}|})
+             {|{"jsonrpc":"2.0","id":"agx-watch-imports","method":"client/registerCapability","params":{"registrations":[{"id":"agx-watch-imports","method":"workspace/didChangeWatchedFiles","registerOptions":{"watchers":[{"globPattern":"**/*.agda"},{"globPattern":"**/*.lagda"},{"globPattern":"**/*.lagda.md"},{"globPattern":"**/*.lagda.tex"},{"globPattern":"**/*.agda-lib"}]}}]}}|})
         register;
       assert_eq ~expected:[]
         (List.filter (fun value -> Json.member value "error" <> None) output);

@@ -8,9 +8,11 @@ type files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
+  libraries : Owning_library.files option @@ global;
 }
-(** Import search for local documents: the [--include] directories in order and
-    a reader for absolute candidate paths. *)
+(** Import search for local documents: the [--include] directories in order, a
+    reader for absolute candidate paths, and the reads that find each module's
+    owning [.agda-lib] file, as [Document_imports.files] describes. *)
 
 val create : ?workspace:Workspace.t -> unit -> t
 (** A session that has not been initialized. Without [workspace], it owns a new

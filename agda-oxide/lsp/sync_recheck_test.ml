@@ -49,7 +49,14 @@ let () =
       |];
     |]
   in
-  let disk = Some { Sync.includes = []; read = (fun _ ~limit:_ -> Ok None) } in
+  let disk =
+    Some
+      {
+        Sync.includes = [];
+        read = (fun _ ~limit:_ -> Ok None);
+        libraries = None;
+      }
+  in
   let opening name version text =
     Sync.parse_open
       (Wire.require_object

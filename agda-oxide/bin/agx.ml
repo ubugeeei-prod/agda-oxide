@@ -212,7 +212,7 @@ let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
 module JsonRpc = Json_rpc
 
 (* Agx_serve owns the session's streams and the infoview's server. *)
-let serve_lsp ~provider ({ includes; infoview } : Io.lsp) =
+let serve_lsp ~provider ({ includes; use_libraries; infoview } : Io.lsp) =
   let workspace = Workspace.create ~hash_seed:(Random.bits ()) () in
   let includes =
     let cwd = Sys.getcwd () in
@@ -230,6 +230,9 @@ let serve_lsp ~provider ({ includes; infoview } : Io.lsp) =
           |> Result.map_error (function
                | Io.Input_limit -> Check.Import_limit path
                | Io.Io_error message -> Check.Import_read message));
+      (* The library files are read as [ag2o check] reads them. *)
+      libraries =
+        (if use_libraries then Some (Io.library_files { read }) else None);
     }
   in
   Agx_serve.run ~infoview ~files ~provider (Lsp.create ~workspace ())

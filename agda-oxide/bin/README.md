@@ -124,8 +124,9 @@ the command uses `git` from `PATH` to check the index. Existing unmarked
 WebAssembly outputs, native executables, and object files have no markers
 for cleanup.
 
-`ag2o lsp [--include DIR]... [--infoview]` serves the language server over
-framed standard input/output. Open import files are checked against their
+`ag2o lsp [--include DIR]... [--no-libraries] [--infoview]` serves the
+language server over framed standard input/output. It applies each module's
+owning `.agda-lib` file as `ag2o check` does. Open import files are checked against their
 editor contents. It shares cached analysis across diagnostics, formatting, and
 document symbols. See [the LSP implementation](../lsp/README.md) for
 capabilities and bounds. With `--infoview`, or when the editor runs the

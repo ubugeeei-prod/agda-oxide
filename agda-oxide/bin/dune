@@ -116,6 +116,7 @@
   agx_abi_test
   agx_tooling_test
   agx_protocol_test
+  agx_library_test
   agx_editor_test)
  (libraries
   agx-exec

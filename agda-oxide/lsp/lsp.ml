@@ -25,6 +25,7 @@ type files = Sync.files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
+  libraries : Owning_library.files option @@ global;
 }
 
 type step = { messages : Json.t list; exit_code : int option }
@@ -184,7 +185,7 @@ let register_watcher session =
         List.map
           (fun suffix ->
             Wire.object_ [ ("globPattern", Json.string ("**/*" ^ suffix)) ])
-          Lex.source_suffixes
+          (Lex.source_suffixes @ [ ".agda-lib" ])
       in
       let registration =
         Wire.object_

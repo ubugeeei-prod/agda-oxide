@@ -14,6 +14,7 @@ type files = Document_imports.files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
+  libraries : Owning_library.files option @@ global;
 }
 
 val create : Workspace.t -> t
@@ -60,7 +61,9 @@ exception
 val did_change_watched_files :
   t -> files option @ local -> (string * Json.t) list -> Json.t list
 (** Re-check the open documents that read an Agda file changed on disk and not
-    open, from at most 4096 events naming at most 128 KiB of URIs. *)
+    open, from at most 4096 events naming at most 128 KiB of URIs. A changed,
+    created or deleted [.agda-lib] file re-checks every checked local document
+    when [files.libraries] resolves libraries. *)
 
 val did_close : t -> files option @ local -> Workspace.document -> Json.t list
 (** Close the document, clear its diagnostics, and re-check the open documents
@@ -86,12 +89,12 @@ val with_imports :
   t ->
   files option @ local ->
   Workspace.document ->
-  (path:string -> rewind:(unit -> Check.loader) -> 'a) ->
+  (library:Check.library -> path:string -> rewind:(unit -> Check.loader) -> 'a) ->
   'a
-(** Run repeated checks of sources in the document's place with the same imports
-    as its check. Each call of [rewind] returns the loader with its lookup and
-    byte allowances restored, for one complete check. A document that is not a
-    local file, or that does not parse, has no imports. *)
+(** Run repeated checks of sources in the document's place with the same library
+    and imports as its check. Each call of [rewind] returns the loader with its
+    lookup and byte allowances restored, for one complete check. A document that
+    is not a local file, or that does not parse, has no imports. *)
 
 (** {1 Locations} *)
 

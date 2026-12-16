@@ -221,7 +221,14 @@ let () =
               ("contentChanges", Json.array changes);
             ]))
   in
-  let disk = Some { Sync.includes = []; read = (fun _ ~limit:_ -> Ok None) } in
+  let disk =
+    Some
+      {
+        Sync.includes = [];
+        read = (fun _ ~limit:_ -> Ok None);
+        libraries = None;
+      }
+  in
   let base = "file:///p/Base.agda" in
   let main = "file:///p/Main.agda" in
   let base_text = "module Base where\nU : Set₁\nU = Set\n" in

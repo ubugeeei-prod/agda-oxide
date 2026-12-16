@@ -44,6 +44,7 @@ let () =
           (fun path ~limit:_ ->
             on_read ();
             Ok (Option.map Source.of_string (Hashtbl.find_opt disk path)));
+        libraries = None;
       }
     in
     let session = Lsp.create ~workspace () in

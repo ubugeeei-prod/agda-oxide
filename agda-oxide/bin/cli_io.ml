@@ -50,7 +50,7 @@ let resume k action =
         (Printexc.get_raw_backtrace ())
 
 type stream = Stdout | Stderr
-type lsp = { includes : string list; infoview : bool }
+type lsp = { includes : string list; use_libraries : bool; infoview : bool }
 type clean_error = Clean_limit | Clean_io of string
 
 type process = {

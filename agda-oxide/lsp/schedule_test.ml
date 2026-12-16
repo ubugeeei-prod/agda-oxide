@@ -247,4 +247,6 @@ let () =
   in
   differential "for a standalone document" None;
   differential "for a local file"
-    (Some ({ includes = []; read = (fun _ ~limit:_ -> Ok None) } : Lsp.files))
+    (Some
+       ({ includes = []; read = (fun _ ~limit:_ -> Ok None); libraries = None }
+         : Lsp.files))

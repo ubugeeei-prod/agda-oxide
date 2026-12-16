@@ -15,6 +15,7 @@
  (public_name agx-lsp.sync)
  (modules sync document_imports)
  (libraries
+  agx-semantics.owning_library
   agx-semantics.elab
   agx-json
   agx-syntax.lex
@@ -237,6 +238,7 @@
  (public_name agx-lsp)
  (modules lsp)
  (libraries
+  agx-semantics.owning_library
   agx-json
   agx-semantics.navigation
   agx-syntax.lex
@@ -314,6 +316,7 @@
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
+  lsp_library_test
   interaction_test
   synthesize_test
   references_test
@@ -332,12 +335,15 @@
   lsp_outline_test
   lsp_edits_test
   lsp_editor_imports_test
+  lsp_library_test
   interaction_test
   synthesize_test
   assist_test)
  (deps .snap/editor_session.snap .snap/failures.snap)
  (libraries
   agx-lsp
+  agx-semantics.owning_library
+  agx-syntax.agda_lib
   agx-input
   agx-snap
   agx-json

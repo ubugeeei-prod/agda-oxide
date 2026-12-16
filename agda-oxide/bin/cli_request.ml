@@ -7,7 +7,7 @@ let usage =
   \       ag2o build [OPTIONS] -o OUTPUT FILE\n\
   \       ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\
   \       ag2o clean [--dry-run]\n\
-  \       ag2o lsp [--include DIR]... [--infoview]\n\
+  \       ag2o lsp [--include DIR]... [--no-libraries] [--infoview]\n\
   \       ag2o editor <setup|update|status|doctor|uninstall|list> [EDITOR...]"
 
 let dump_usage =
@@ -464,6 +464,7 @@ let parse_request mode arguments =
 let parse_lsp arguments : Cli_io.lsp =
   let includes = ref [] in
   let infoview = ref false in
+  let use_libraries = ref true in
   let add_include directory =
     if directory = "" || List.length !includes = 64 then
       raise (Arg.Bad "lsp expects up to 64 nonempty include directories");
@@ -474,10 +475,17 @@ let parse_lsp arguments : Cli_io.lsp =
       ( "--include",
         Arg.String add_include,
         "DIR Resolve imported modules under DIR" );
+      ( "--no-libraries",
+        Arg.Clear use_libraries,
+        " Do not apply the .agda-lib file that owns each module" );
       ( "--infoview",
         Arg.Set infoview,
         " Serve the infoview on 127.0.0.1 and open it in a browser" );
     ]
     (fun _ -> raise (Arg.Bad "lsp expects options only"))
-    "Usage: ag2o lsp [--include DIR]... [--infoview]";
-  { includes = List.rev !includes; infoview = !infoview }
+    "Usage: ag2o lsp [--include DIR]... [--no-libraries] [--infoview]";
+  {
+    includes = List.rev !includes;
+    use_libraries = !use_libraries;
+    infoview = !infoview;
+  }

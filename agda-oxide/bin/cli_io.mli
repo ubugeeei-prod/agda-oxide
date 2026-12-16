@@ -53,7 +53,7 @@ type reader = {
 
 val library_files : read -> Owning_library.files @@ portable
 (** The reads that resolving a module's owning library performs, the same for
-    every command. A library file larger than the limit reads as
+    [ag2o check] and [ag2o lsp]. A library file larger than the limit reads as
     "the file is larger than 1 MiB". *)
 
 (** {1 Output and processes} *)
@@ -67,6 +67,9 @@ val use_binary_streams : unit -> unit
 
 type lsp = {
   includes : string list;  (** Import directories, in order. *)
+  use_libraries : bool;
+      (** Resolve each module's owning [.agda-lib] file, as [ag2o check] does
+          unless [--no-libraries] is given. *)
   infoview : bool;
       (** Start the infoview's loopback server once the editor is initialized,
           and open the page. *)

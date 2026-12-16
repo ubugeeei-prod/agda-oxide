@@ -319,7 +319,7 @@ let () =
   it "should wait for a valid response to watched-file registration" (fun () ->
       let session = Lsp.create () in
       let read _ ~limit:_ = fail "unexpected file read" in
-      let files = { Lsp.includes = []; read } in
+      let files = { Lsp.includes = []; read; libraries = None } in
       let receive body = Lsp.receive ~files session body in
       ignore
         (result

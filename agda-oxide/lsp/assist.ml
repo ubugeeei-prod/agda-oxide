@@ -127,9 +127,9 @@ let suggest t ~(provider @ local) sync (files @ local) document value =
   let source = Workspace.source document in
   let max_steps = Workspace.max_steps (Sync.workspace sync) in
   let result =
-    Sync.with_imports sync files document (fun ~path ~rewind ->
+    Sync.with_imports sync files document (fun ~library ~path ~rewind ->
         let check ~solve source =
-          Check.run ~max_steps ~solve ~path ~load:(rewind ()) source
+          Check.run ~library ~max_steps ~solve ~path ~load:(rewind ()) source
         in
         Fill.check_texts ~max_rechecks:config.max_suggestions
           ~path:(Workspace.uri document) ~check source ~offset:goal.start

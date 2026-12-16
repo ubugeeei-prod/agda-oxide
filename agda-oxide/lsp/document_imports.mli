@@ -12,6 +12,10 @@ type files = {
   @@ global;
       (** Read a module file from disk within [limit] bytes; [None] when it is
           absent. *)
+  libraries : Owning_library.files option @@ global;
+      (** The reads that find the [.agda-lib] file owning each module, as
+          [ag2o check] resolves it; [None] checks every module without a
+          library, as [--no-libraries] does. *)
 }
 
 module Paths : Set.S with type elt = string
@@ -27,17 +31,23 @@ val with_loader :
   path:string ->
   source_bytes:int ->
   Parse.t ->
-  (load:Check.loader ->
+  (library:Check.library ->
+  load:Check.loader ->
   speculate:(unit -> Check.loader * (unit -> Check.loader)) ->
   Parse.t ->
   'a) ->
   'a * dependencies
 (** Check [syntax] with a loader that prefers an open document's snapshot
-    ([overlay]) over the file on disk. The loader is bounded to 4096 lookups,
-    128 KiB of distinct path spellings, 16 MiB per module, and 64 MiB of module
-    text including the document's own [source_bytes]. [speculate] returns the
-    same loader and a rewind that restores these allowances and the recorded
-    paths to their state when [speculate] was called. *)
+    ([overlay]) over the file on disk. With [files.libraries], [library] is the
+    library that owns the document, each loaded module carries the library that
+    owns it, and the include directories of the document's library and of the
+    libraries it depends on are searched before [files.includes], as
+    {!Owning_library.resolve} gives them to [ag2o check]. The loader is bounded
+    to 4096 lookups, 128 KiB of distinct path spellings, 16 MiB per module, and
+    64 MiB of module text including the document's own [source_bytes].
+    [speculate] returns the same loader and a rewind that restores these
+    allowances and the recorded paths to their state when [speculate] was
+    called. *)
 
 val empty : dependencies
 val is_empty : dependencies -> bool

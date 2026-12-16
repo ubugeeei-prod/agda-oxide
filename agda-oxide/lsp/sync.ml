@@ -10,6 +10,7 @@ type files = Imports.files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
+  libraries : Owning_library.files option @@ global;
 }
 
 (* A check either reports its warnings or fails with its errors, sorted by
@@ -18,6 +19,7 @@ type report = (Check.diagnostic list, Check.diagnostic list) result
 
 type checked = {
   dependencies : Imports.dependencies;
+  owned : bool;  (** Whether a library file owns the document. *)
   report : report;
   navigation : Check.navigation;
 }
@@ -81,14 +83,17 @@ let report ?(errors = []) result : report =
 let check_file sync (files @ local) path entry =
   let max_steps = Workspace.max_steps sync.workspace in
   let outcome = ref None in
+  let owned = ref false in
   let result, dependencies =
-    with_syntax sync files path entry.document (fun ~load ~speculate syntax ->
+    with_syntax sync files path entry.document
+      (fun ~library ~load ~speculate syntax ->
+        owned := library <> Check.No_library;
         let imports = Workspace.imports sync.workspace in
         let recovered =
           Recovery.check ~max_steps ~path
             ~run:(fun ?max_steps:(limit = max_steps) ~navigate syntax ->
-              Check.from_syntax_editor imports ~max_steps:limit ~navigate ~path
-                ~load ~speculate syntax)
+              Check.from_syntax_editor ~library imports ~max_steps:limit
+                ~navigate ~path ~load ~speculate syntax)
             syntax
         in
         outcome := Some recovered;
@@ -100,7 +105,7 @@ let check_file sync (files @ local) path entry =
     | None -> ([], Check.no_navigation ())
   in
   let report = report ~errors result in
-  entry.checked <- Some { dependencies; report; navigation };
+  entry.checked <- Some { dependencies; owned = !owned; report; navigation };
   report
 
 (* What the current check of a document resolved: the check with its
@@ -122,12 +127,12 @@ let prove sync (files @ local) document =
   | Some files, Some path -> (
       match Files.find_opt path sync.open_files with
       | Some { checked = Some checked; _ }
-        when not (Imports.is_empty checked.dependencies) ->
+        when checked.owned || not (Imports.is_empty checked.dependencies) ->
           let max_steps = Workspace.max_steps sync.workspace in
           fst
             (with_syntax sync files path document
-               (fun ~load ~speculate:_ syntax ->
-                 Prove.from_syntax ~max_steps ~path ~load syntax))
+               (fun ~library ~load ~speculate:_ syntax ->
+                 Prove.from_syntax ~library ~max_steps ~path ~load syntax))
       | _ -> Workspace.prove document)
   | _ -> Workspace.prove document
 
@@ -141,10 +146,12 @@ let with_imports sync (files @ local) document run =
       let source_bytes = Source.length (Workspace.source document) in
       fst
         (Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
-           syntax (fun ~load:_ ~speculate _ ->
+           syntax (fun ~library ~load:_ ~speculate _ ->
              let _, rewind = speculate () in
-             run ~path ~rewind))
-  | _ -> run ~path:"<source>" ~rewind:(fun () _ -> Check.Missing)
+             run ~library ~path ~rewind))
+  | _ ->
+      run ~library:Check.No_library ~path:"<source>" ~rewind:(fun () _ ->
+          Check.Missing)
 
 (* An error in an imported file is reported with that file's position. *)
 let check_error document (error : Check.diagnostic) =
@@ -202,7 +209,9 @@ let standalone_diagnostics document =
   diagnostics document
     (report ~errors:(Workspace.errors document) (Workspace.check document))
 
-let refresh_dependents sync (files @ local) changed =
+(* Re-check the open documents whose checks read a changed path, or every
+   checked document when a library file changed. *)
+let refresh_dependents ?(libraries = false) sync (files @ local) changed =
   let rec collect messages bindings =
     match bindings () with
     | Seq.Nil -> List.rev messages
@@ -211,7 +220,8 @@ let refresh_dependents sync (files @ local) changed =
           match entry.checked with
           | Some checked
             when (not (Paths.mem path changed))
-                 && Imports.affected checked.dependencies changed ->
+                 && (libraries || Imports.affected checked.dependencies changed)
+            ->
               let report = check_file sync files path entry in
               diagnostics entry.document report :: messages
           | _ -> messages
@@ -220,16 +230,17 @@ let refresh_dependents sync (files @ local) changed =
   in
   collect [] (Files.to_seq sync.open_files) [@nontail]
 
-(* The Agda files that changed on disk and are not open, from at most 4096
-   events naming at most 128 KiB of URIs. *)
+(* The Agda files that changed on disk and are not open, and whether a
+   library file changed, from at most 4096 events naming at most 128 KiB of
+   URIs. *)
 let watched_paths sync value =
   let events =
     match Wire.required value "changes" with
     | Json.Array events -> events
     | _ -> Wire.invalid "expected watched file changes array"
   in
-  let rec collect paths remaining bytes = function
-    | [] -> paths
+  let rec collect paths libraries remaining bytes = function
+    | [] -> (paths, libraries)
     | event :: rest ->
         if remaining = 0 then Wire.resource ();
         let event = Wire.require_object event in
@@ -239,25 +250,36 @@ let watched_paths sync value =
         let uri = Wire.text (Wire.required event "uri") in
         let bytes = bytes - String.length uri in
         if bytes < 0 then Wire.resource ();
+        let path = Imports.file_path uri in
         let paths =
-          match Imports.file_path uri with
+          match path with
           | Some path
             when Option.is_some (Lex.source_suffix path)
                  && not (Files.mem path sync.open_files) ->
               Paths.add path paths
           | _ -> paths
         in
-        collect paths (remaining - 1) bytes rest
+        let libraries =
+          libraries
+          ||
+          match path with
+          | Some path -> Filename.check_suffix path ".agda-lib"
+          | None -> false
+        in
+        collect paths libraries (remaining - 1) bytes rest
   in
-  collect Paths.empty 4096 (128 * 1024) events
+  collect Paths.empty false 4096 (128 * 1024) events
 
 let did_change_watched_files sync (files @ local) value =
   match files with
   | None -> []
   | Some files ->
-      let changed = watched_paths sync value in
-      if Paths.is_empty changed then []
-      else refresh_dependents sync files changed [@nontail]
+      let changed, libraries = watched_paths sync value in
+      (* A library file can change the flags and include directories of any
+         module, so every document checked with libraries is checked again. *)
+      let libraries = libraries && Option.is_some files.libraries in
+      if Paths.is_empty changed && not libraries then []
+      else refresh_dependents ~libraries sync files changed [@nontail]
 
 let did_open sync (files @ local) { uri; version; source } =
   match (files, Imports.file_path uri) with
@@ -498,16 +520,18 @@ let uri_for_path sync path =
    its check. It leaves goals open and is never reported as a check. *)
 let interaction_check ?probe sync (files @ local) document syntax =
   let max_steps = Workspace.max_steps sync.workspace in
-  let collect ~path ~load syntax =
+  let collect ?library ~path ~load syntax =
     Goals.collect ?probe syntax ~check:(fun interact navigate ->
-        Check.from_syntax ~max_steps ~interact ~navigate ~path ~load syntax)
+        Check.from_syntax ?library ~max_steps ~interact ~navigate ~path ~load
+          syntax)
   in
   match (files, Imports.file_path (Workspace.uri document)) with
   | Some files, Some path ->
       let source_bytes = Source.length (Lex.source (Parse.tokens syntax)) in
       fst
         (Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
-           syntax (fun ~load ~speculate:_ syntax -> collect ~path ~load syntax))
+           syntax (fun ~library ~load ~speculate:_ syntax ->
+             collect ~library ~path ~load syntax))
   | _ -> collect ~path:"<source>" ~load:(fun _ -> Check.Missing) syntax
 
 let current_check sync document =
@@ -566,8 +590,9 @@ let search sync (files @ local) document =
           let source_bytes = Source.length (Workspace.source document) in
           fst
             (Imports.with_loader ~files ~overlay:(overlay sync) ~path
-               ~source_bytes syntax (fun ~load ~speculate:_ syntax ->
-                 Prove.from_syntax ~max_steps ~interact ~path ~load syntax))
+               ~source_bytes syntax (fun ~library ~load ~speculate:_ syntax ->
+                 Prove.from_syntax ~library ~max_steps ~interact ~path ~load
+                   syntax))
       | _ -> Prove.from_syntax ~max_steps ~interact syntax)
 
 let previous_goals sync document =

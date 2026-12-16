@@ -1,6 +1,6 @@
 # Language server
 
-Run `ag2o lsp [--include DIR]...` with a client's standard input/output
+Run `ag2o lsp [--include DIR]... [--no-libraries]` with a client's standard input/output
 transport. The serial session implements initialization, shutdown, incremental
 document synchronization, versioned check/lint diagnostics, document and range
 formatting, flat document symbols, folding and selection ranges, hover, go to
@@ -48,8 +48,17 @@ one is blanked without a diagnostic of its own. See
 [error recovery](../../.x/decisions/1349_editor_error_recovery.md). `ag2o
 check` still stops at the first error.
 
-For local file URIs, the server searches the checked module's root, each
-`--include` directory in order, and the embedded builtins. An open document
+For local file URIs, the server applies the `.agda-lib` file that owns each
+module exactly as `ag2o check` does, through the shared
+[`Owning_library`](../semantics/check/owning_library.mli): the library's
+`flags:` apply before the module's own `OPTIONS` pragmas, to the document and
+to each import by its own owning library, and the `include:` directories of
+the document's library and of the libraries its `depend:` names come first in
+the search. `--no-libraries` turns this off, as for `ag2o check`. Diagnostics,
+goals, the infoview, interaction commands, proof search and fills all use the
+same library. The server then searches the checked module's root, the library
+include directories, each `--include` directory in order, and the embedded
+builtins. An open document
 supplies its current in-memory contents when its path matches a candidate.
 Disk reads happen at the executable boundary. The server records paths tried
 during a check, including missing candidates and transitive imports. Opening
@@ -57,8 +66,11 @@ or closing a matching document, or changing its contents, refreshes affected
 diagnostics for their existing document versions. Byte-identical changes reuse
 the previous check. Clients must open an import to synchronize unsaved edits.
 
-When the client supports dynamic registration, the server requests a
-`**/*.agda` watcher after initialization. The host sends
+When the client supports dynamic registration, the server requests
+watchers for the Agda source suffixes and `**/*.agda-lib` after
+initialization. A created, changed or deleted library file re-checks every
+open local document, since it can change any module's flags and include
+directories. The host sends
 `workspace/didChangeWatchedFiles` for creates, changes, and deletes.
 The server deduplicates local paths and republishes affected open documents
 once per batch at their existing versions. It ignores disk notifications for

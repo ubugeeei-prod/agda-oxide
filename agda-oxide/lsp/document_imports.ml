@@ -4,6 +4,7 @@ type files = {
   includes : string list @@ global;
   read : string -> limit:int -> (Source.t option, Check.import_error) result
   @@ global;
+  libraries : Owning_library.files option @@ global;
 }
 
 type dependencies = Paths of Paths.t | Exhausted
@@ -105,7 +106,23 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
   let remaining = ref (max 0 ((64 * 1024 * 1024) - source_bytes)) in
   let paths = ref Paths.empty in
   let exhausted = ref false in
-  let roots = Check.import_roots ~path ~includes:files.includes syntax in
+  (* The library files of one check are read once, as [ag2o check] reads
+     them. *)
+  let library =
+    match files.libraries with
+    | None -> fun ~module_name:_ _ -> (Check.No_library, [])
+    | Some libraries ->
+        let owners = Owning_library.create libraries in
+        fun ~module_name path -> Owning_library.resolve owners ~module_name path
+  in
+  let root_library, library_includes =
+    library ~module_name:(Check.module_name ~path syntax) path
+  in
+  let roots =
+    Check.import_roots ~path
+      ~includes:(library_includes @ files.includes)
+      syntax
+  in
   let read = files.read in
   (* Charge one lookup, and the spelling of a path not seen before. *)
   let admit path =
@@ -127,7 +144,7 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
     | Some _ -> Error (Check.Import_limit path)
     | None -> read path ~limit
   in
-  let load =
+  let resolve =
     Check.resolve_import ~roots ~read:(fun candidate ->
         let path = normalize candidate in
         if not (admit path) then (
@@ -140,6 +157,14 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
               remaining := !remaining - Source.length source;
               Check.Loaded (path, source, Check.No_library)
           | Error error -> Check.Refused error)
+  in
+  let load name =
+    match resolve name with
+    | Check.Loaded (path, source, _) ->
+        Check.Loaded (path, source, fst (library ~module_name:name path))
+    | (Check.Missing | Check.Conflicting_sources _ | Check.Refused _) as reply
+      ->
+        reply
   in
   (* A restored check validates its imports through the same accounting. A
      rejected restoration rewinds it, so checking from scratch is charged as
@@ -157,5 +182,5 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
     in
     (load, rewind)
   in
-  let result = check ~load ~speculate syntax in
+  let result = check ~library:root_library ~load ~speculate syntax in
   (result, if !exhausted then Exhausted else Paths !paths)
