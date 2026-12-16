@@ -39,6 +39,12 @@
     "vite-plus": "1.10.0"
   },
   "contributes": {
+    "configurationDefaults": {
+      "[agda]": {
+        "editor.unicodeHighlight.ambiguousCharacters": false,
+        "editor.unicodeHighlight.nonBasicASCII": false
+      }
+    },
     "languages": [
       {
         "id": "agda",

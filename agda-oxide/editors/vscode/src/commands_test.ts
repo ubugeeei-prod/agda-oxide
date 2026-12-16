@@ -4,10 +4,20 @@ import { bindings, chord, goalCommands, protocolFor } from "./commands";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
   contributes: {
+    configurationDefaults: Record<string, Record<string, unknown>>;
     commands: { command: string }[];
     keybindings: { command: string; key: string; when: string }[];
   };
 };
+
+describe("Agda editor defaults", () => {
+  it("should not box Agda's Unicode symbols as ambiguous characters", () => {
+    expect(manifest.contributes.configurationDefaults["[agda]"]).toEqual({
+      "editor.unicodeHighlight.ambiguousCharacters": false,
+      "editor.unicodeHighlight.nonBasicASCII": false,
+    });
+  });
+});
 
 describe("Agda-mode commands", () => {
   it("should contribute the table's keybindings", () => {

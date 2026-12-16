@@ -21,6 +21,12 @@
   "type": "module",
   "main": "./out/extension.cjs",
   "contributes": {
+    "configurationDefaults": {
+      "[agda]": {
+        "editor.unicodeHighlight.ambiguousCharacters": false,
+        "editor.unicodeHighlight.nonBasicASCII": false
+      }
+    },
     "languages": [
       {
         "id": "agda",
