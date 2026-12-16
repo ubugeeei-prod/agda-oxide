@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Quotient/Base.agda	108	26.43	26.21	1608122368	393883553474
+cached	Cubical/Algebra/CommRing/Quotient/Base.agda	108	30.63	30.17	1683226624	393737793402
+native	Cubical/Algebra/CommRing/Quotient/Base.agda	108	27.37	27.15	1683111936	393563396415
+projection	Cubical/Algebra/CommRing/Quotient/Base.agda	108	33.21	32.72	1684914176	400478764233
+reference	Cubical/Algebra/CommRing/Quotient.agda	0	34.25	33.70	1560772608	393242205775
+cached	Cubical/Algebra/CommRing/Quotient.agda	0	27.51	27.29	1616773120	392990976756
+native	Cubical/Algebra/CommRing/Quotient.agda	0	26.17	25.96	1622016000	392967654831
+projection	Cubical/Algebra/CommRing/Quotient.agda	0	27.01	26.77	1680736256	400326110079
+reference	Cubical/Algebra/CommRing/RadicalIdeal.agda	202	27.77	27.56	1536032768	412259702649
+cached	Cubical/Algebra/CommRing/RadicalIdeal.agda	202	29.38	29.01	1576632320	412848939906
+native	Cubical/Algebra/CommRing/RadicalIdeal.agda	202	28.66	28.46	1576288256	412727451300
+projection	Cubical/Algebra/CommRing/RadicalIdeal.agda	202	36.62	36.02	1513914368	419919753744

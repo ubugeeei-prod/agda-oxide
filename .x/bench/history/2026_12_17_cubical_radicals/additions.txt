@@ -1,0 +1,3 @@
+Cubical/Algebra/CommRing/Quotient.agda
+Cubical/Algebra/CommRing/Quotient/Base.agda
+Cubical/Algebra/CommRing/RadicalIdeal.agda
