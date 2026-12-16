@@ -269,9 +269,20 @@ struct
               | Term.VPi (_, domain, codomain) ->
                   let projection = info.projections.(index) in
                   let left = Eval.project st left_value index projection in
-                  if not (Term.irrelevant_field info index) then
-                    equate_argument st ~variable_type level domain left
-                      (Eval.project st right_value index projection);
+                  (if not (Term.irrelevant_field info index) then
+                     let right = Eval.project st right_value index projection in
+                     (* A delayed path lambda in a partial pair can still
+                       be waiting for the carrier. Keep the equation
+                       after the face substitution, never before it. *)
+                     let pending v =
+                       match Eval.force st v with
+                       | Term.VFlex _ -> true
+                       | _ -> false
+                     in
+                     if defer_faces && (pending left || pending right) then
+                       Conversion.postpone st level left right
+                     else
+                       equate_argument st ~variable_type level domain left right);
                   fields (index + 1) (Eval.instantiate st codomain left)
               | _ -> raise (Term.Internal "record field telescope"))
           in
@@ -317,7 +328,10 @@ struct
               | _ -> false
             in
             let depth = st.depth in
-            match equate_argument st ~variable_type level type_ left right with
+            match
+              equate_argument ~defer_faces st ~variable_type level type_ left
+                right
+            with
             | () -> ()
             | exception Term.Mismatch
               when defer_faces && (pending left || pending right) ->
@@ -444,8 +458,16 @@ struct
         in
         match Eval.force st type_ with
         | Term.VPi (binder, domain, codomain) ->
-            if not binder.Term.irrelevant then
-              equate_argument ~defer_faces st ~variable_type level domain a b;
+            (if not binder.Term.irrelevant then
+               let defer_faces =
+                 defer_faces
+                 &&
+                 match Eval.force st domain with
+                 | Term.VPi (binder, proof, _) when binder.irrelevant ->
+                     Option.is_some (is_one_type st proof)
+                 | _ -> false
+               in
+               equate_argument ~defer_faces st ~variable_type level domain a b);
             let result = Eval.instantiate st codomain a in
             st.Term.depth <- st.depth - 1;
             result
@@ -464,7 +486,8 @@ struct
   (* After ordinary comparison fails, a Cubical family may take a partial
      element in the result of a function. Walk the common binders once so
      the final spine can compare that element on its face. *)
-  let rec equate_at_head st ~(variable_type @ local) level left right =
+  let rec equate_at_head ~under_binder st ~(variable_type @ local) level left
+      right =
     match (Eval.force st left, Eval.force st right) with
     | Term.VPi (a, domain, body), Term.VPi (b, other, result)
       when st.Term.faces.is_one >= 0
@@ -478,7 +501,7 @@ struct
         let variable_type slot =
           if slot = level then domain else variable_type slot
         in
-        equate_at_head st ~variable_type (level + 1)
+        equate_at_head ~under_binder:true st ~variable_type (level + 1)
           (Eval.instantiate st body fresh)
           (Eval.instantiate st result fresh);
         st.depth <- st.depth - 1
@@ -496,6 +519,18 @@ struct
            or [PathP] can take partial elements, which only the types
            compare where their faces hold. *)
         | Term.Axiom when st.faces.is_one >= 0 ->
+            (* The failed comparison under the binders was rolled back.
+               Recover ordinary parameters such as Sub's carrier before
+               comparing the final partial argument on its face. *)
+            (match (left, right) with
+            | Term.EApp _ :: a, Term.EApp _ :: b when under_binder -> (
+                try
+                  Unify_trials.undo_on_error st (fun () ->
+                      Conversion.equate st level
+                        (Term.VDef (id, a))
+                        (Term.VDef (id, b)))
+                with Term.Mismatch -> ())
+            | _ -> ());
             at_telescope st ~variable_type level ~defer_faces:true
               entry.type_value left right
         | _ -> raise Term.Mismatch)
@@ -506,11 +541,20 @@ struct
    A local family, a datatype, or under Cubical Agda a postulate can
    supply the argument types needed for eta comparison. *)
   let equate_types st ~(variable_type @ local) level left right =
-    match Conversion.equate st level left right with
+    match
+      match (left, right) with
+      | Term.VPi _, Term.VPi _ when st.Term.faces.is_one >= 0 ->
+          (* An eta comparison can postpone a field at a generic proof
+             before a sibling fails. The typed retry must own the queue. *)
+          Unify_trials.undo_on_error st (fun () ->
+              Conversion.equate st level left right)
+      | _ -> Conversion.equate st level left right
+    with
     | () -> ()
     | exception Term.Mismatch -> (
         let depth = st.Term.depth in
-        try equate_at_head st ~variable_type level left right
+        try
+          equate_at_head ~under_binder:false st ~variable_type level left right
         with Term.Mismatch ->
           st.depth <- depth;
           raise Term.Mismatch)

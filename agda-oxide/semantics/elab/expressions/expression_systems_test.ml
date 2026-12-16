@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retry a partial pair only at its face after checking the path"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source first second =
+        {|open import Agda.Primitive.Cubical using (I; Partial; primINeg)
+open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut; inS)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+module _ (A : Set) (b : A) where
+  R : Set
+  R = Σ A (λ x → x ≡ x)
+  test : ((i : I) (p : Partial i R) → Sub R i p) → (i : I) (p : Partial i R) → Sub R i p
+  test e = ctr where
+    pick : (i : I) (p : Partial i R) → R
+    pick i p = primSubOut (e i p)
+    module _ (i : I) (p : Partial i R) where
+      ctr : Sub (Σ _ _) _ _
+      ctr = inS (|}
+        ^ first ^ " , (λ j → " ^ second ^ "))\n"
+      in
+      let first = "fst (pick i p)" and second = "snd (pick i p) j" in
+      accepts ~bare:true ~options (source first second);
+      rejects ~bare:true ~options (source "b" second) "!=<";
+      rejects ~bare:true ~options (source first first) "!=<";
+      rejects ~bare:true ~options
+        (source first "snd (pick i p) (primINeg j)")
+        "!=<");
   it "should compare partial elements under a shared function binder" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source face endpoint =
