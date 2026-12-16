@@ -122,11 +122,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
       List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) variables;
       if Term.postponed e.core <> [] then
         Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
-      let held =
-        List.filter
-          (fun (meta, _, _) -> not (Term.meta_solved e.core meta))
-          held
-      in
+      let held = Generalized_constraints.remaining e ctx g held in
       List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) held;
       (* A written family P must remain a parameter. In [p : P a]
          compared with [f x], solving [P] to [λ _ → f.P x] would

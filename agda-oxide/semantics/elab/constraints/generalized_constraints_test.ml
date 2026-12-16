@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain an earlier level identified during signature retry"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source arguments =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Primitive.Cubical using (primTransp; i0)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+private variable
+  ℓ : Level
+  A : Set ℓ
+record Refl {u v} {X : Set u} (_~_ : X → X → Set v) : Set (u ⊔ v) where
+  no-eta-equality
+  field refl : ∀ {x} → x ~ x
+open Refl ⦃ ... ⦄ using (refl)
+instance
+  r : ∀ {u} {X : Set u} → Refl {X = X} (λ x y → x ≡ y)
+  r .refl {x} _ = x
+record Rel (X Y : Set ℓ) : Set ℓ where
+  constructor pack
+  field run : X → Y
+pick : {X Y : Set ℓ} → X ≡ Y → Rel X Y
+pick p = pack (λ x → primTransp (λ i → p i) i0 x)
+test : pick (refl {x = A}) ≡ pack (λ x → x)
+test {A = A} i = pack (λ x → primTransp (λ _ → A) %s)
+|}
+          arguments
+      in
+      accepts ~bare:true ~options (source "i x");
+      rejects ~bare:true ~options (source "i0 x") "at the endpoint i1";
+      rejects ~bare:true ~options (source "i _") "unsolved metavariable");
   it "should delay a carrier's implicit level through instance projection"
     (fun () ->
       let options =
