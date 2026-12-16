@@ -33,23 +33,28 @@ let setup ?(eval_mode = Term.Native) () =
   in
   (st, id)
 
-(* Opening the outer binder leaves the receiver and parameter in slots 1
-   and 2. The relation also reads an independent capture below both binders. *)
-let closure ?(offset = 0) ?(field = 0) ?(receiver = 2) ?(parameter = 1)
-    ?(capture = 3) id =
+(* Insert optional unused bindings before and between the receiver and
+   parameter. The relation also reads a capture below both binders. *)
+let closure ?(offset = 0) ?(gap = 0) ?(field = 0) ?(receiver = 2)
+    ?(parameter = 1) ?(capture = 3) id =
   let env =
     List.init offset (fun _ -> cell (rigid 0))
-    @ List.map (fun i -> cell (rigid i)) [ receiver; parameter; capture ]
+    @ [ cell (rigid receiver) ]
+    @ List.init gap (fun _ -> cell (rigid 0))
+    @ [ cell (rigid parameter); cell (rigid capture) ]
   in
   let var i = Term.Var (offset + i) in
   let head = Term.Proj (Term.Proj (var 2, 0, 11), 1, 12) in
-  let relation = Term.App (Term.App (head, Term.Var 0), var 4) in
+  let relation = Term.App (Term.App (head, Term.Var 0), var (4 + gap)) in
   let body =
     List.fold_left
       (fun f x -> Term.App (f, x))
       (Term.Def id)
       [
-        var 2; var 2; Term.Proj (var 1, field, 11); Term.Lam (binder, relation);
+        var (2 + gap);
+        var (2 + gap);
+        Term.Proj (var 1, field, 11);
+        Term.Lam (binder, relation);
       ]
   in
   { Term.env; body }
@@ -353,6 +358,118 @@ let () =
       match mode with
       | Unify.Inspect { replay = true; _ } -> ()
       | _ -> fail "lost solving request");
+  it "should train one version in both directions and keep argument order"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and t = Family.create () in
+      let family = closure ~offset:4 ~gap:2 id in
+      let value = Eval.instantiate st (closure id) fresh in
+      let saved = { Term.body = Term.Var 1; env = [ cell value ] } in
+      let select left right =
+        match Family.select ~left ~right with
+        | This side -> Some side
+        | Null -> None
+      in
+      assert_eq ~expected:None (select saved saved);
+      assert_eq ~expected:(Some Family.Right) (select family family);
+      let run side =
+        let left, right =
+          match side with
+          | Family.Left -> (family, saved)
+          | Family.Right -> (saved, family)
+        in
+        assert_eq ~expected:(Some side) (select left right);
+        Family.read_on side t st ~fresh ~left ~right
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      let before = st.fuel in
+      for i = 1 to Family.required do
+        assert_eq ~expected:Family.Ordinary
+          (run (if i mod 2 = 0 then Family.Left else Family.Right))
+      done;
+      assert_eq ~expected:true (Family.ready t);
+      st.depth <- st.max_depth - 1;
+      assert_eq ~expected:Family.Fused (run Family.Left);
+      assert_eq ~expected:Family.Fused (run Family.Right);
+      assert_eq ~expected:(st.max_depth - 1) st.depth;
+      assert_eq ~expected:(before - Family.required - 2) st.fuel);
+  it "should restore a changed left family and compare the original right once"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let t = train st mode input in
+      let left = closure ~gap:1 ~capture:0 id in
+      let expected = Eval.instantiate st left fresh in
+      let value = Eval.instantiate st input fresh in
+      let right = { Term.body = Term.Var 1; env = [ cell value ] } in
+      let relation_calls = ref 0 and comparisons = ref 0 in
+      let relation st l r =
+        incr relation_calls;
+        (match value with
+        | Term.VDef (_, Term.EApp { operand_raw = Term.VLam (_, live) } :: _) ->
+            assert_eq ~expected:true (r == live)
+        | _ -> fail "expected a live relation");
+        Unify.same_projected_relation st l r
+      in
+      let compare x y =
+        incr comparisons;
+        assert_eq ~expected x;
+        assert_eq ~expected:true (y == value);
+        Unify.unify st mode 5 x y
+      in
+      (match
+         Family.read_on Family.Left t st ~fresh ~left ~right ~relation ~compare
+       with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "accepted a different left capture");
+      assert_eq ~expected:1 !relation_calls;
+      assert_eq ~expected:1 !comparisons);
+  it "should check the full slot range and live inputs after selection"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let t = train st mode input in
+      let run left right =
+        Family.read_on Family.Left t st ~fresh ~left ~right
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      let miss arg = assert_eq ~expected:Family.Ordinary (run arg arg) in
+      miss { Term.body = Term.Var 0; env = [] };
+      miss (closure ~gap:3 ~receiver:0 id);
+      miss (closure ~gap:3 ~parameter:0 id);
+      miss (closure ~gap:31 id);
+      let far = closure ~gap:30 id in
+      assert_eq ~expected:Family.Resumed (run far far);
+      let missing = { far with env = [ cell (rigid 2) ] } in
+      match run missing input with
+      | exception Term.Internal "unbound variable" -> ()
+      | _ -> fail "accepted a missing parameter");
+  it "should propagate a failed right opening and exhausted left conversion"
+    (fun () ->
+      let st, id = setup () in
+      Eval.with_record_lines st @@ fun () ->
+      let mode = Unify.inspect st and input = closure id in
+      let t = train st mode input in
+      let run right =
+        Family.read_on Family.Left t st ~fresh ~left:input ~right
+          ~relation:Unify.same_projected_relation
+          ~compare:(Unify.unify st mode 5) [@nontail]
+      in
+      st.fuel <- 0;
+      (match run input with
+      | exception Term.Resource_exhausted Term.Steps -> ()
+      | _ -> fail "skipped exhausted conversion");
+      let depth = st.depth in
+      (match run { Term.body = Term.Var 1; env = [] } with
+      | exception Term.Internal "unbound variable" -> ()
+      | _ -> fail "replaced a failed right opening");
+      assert_eq ~expected:(depth + 1) st.depth;
+      assert_eq ~expected:0 st.fuel);
   it "should recheck the live slots, field, and slot bound" (fun () ->
       let st, id = setup () in
       Eval.with_record_lines st @@ fun () ->

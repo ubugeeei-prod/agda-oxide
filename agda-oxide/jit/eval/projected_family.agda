@@ -27,43 +27,54 @@ module Inspection (State Relation Other : Set)
   step s zero = stopped s zero
   step s (suc n) = done s n
 
+  data Side : Set where
+    deferLeft deferRight : Side
+
+  -- A deferred opening is inert. Both callbacks still consume the
+  -- original left operand first, even when the right was opened first.
+  ordered : {A B : Set} → Side → (A → A → B) → A → A → B
+  ordered deferLeft  f live deferred = f deferred live
+  ordered deferRight f live deferred = f live deferred
+
   -- A datatype spine has two level arguments, one rigid projection
   -- (receiver and field), and a relation. A field name represents the
   -- pair of its index and global projection identifier.
-  module Version (head parameter receiver projection : Nat) (right : Relation)
+  module Version (side : Side) (head parameter receiver projection : Nat)
+                 (deferred : Relation)
                  (compare : Value → Value → State → Nat → Outcome) where
 
     materialize : Value
-    materialize = family head parameter parameter receiver projection right
+    materialize = family head parameter parameter receiver projection deferred
 
     ordinary : Opening → Outcome
     ordinary (failed error) = error
-    ordinary (opened x s n) = compare x materialize s n
+    ordinary (opened x s n) = ordered side compare x materialize s n
 
     -- The driver calls the same projection rule as conversion, with
-    -- all rigid parameters checked on the current left opening.
+    -- all rigid parameters checked on the current live opening.
     data Exit : Opening → Set where
       resume : ∀ {o} → Exit o
-      fuse : ∀ {left s n} → related left right ≡ true →
-             Exit (opened (family head parameter parameter receiver projection left)
+      fuse : ∀ {live s n} → ordered side related live deferred ≡ true →
+             Exit (opened (family head parameter parameter receiver projection live)
                           s (suc n))
 
     run : (o : Opening) → Exit o → Outcome
     run (failed error) resume = error
-    run (opened x s n) resume = compare x materialize s n
+    run (opened x s n) resume = ordered side compare x materialize s n
     run (opened _ s n) (fuse _) = step s n
 
-    -- The guarded right opening costs no fuel. The hypothesis states
+    -- The deferred opening costs no fuel. The hypothesis states
     -- precisely which conversion rule the implementation must supply.
     Preserves : Set
     Preserves =
-      ∀ left s n → related left right ≡ true →
-        compare (family head parameter parameter receiver projection left)
-                materialize s (suc n) ≡ done s n
+      ∀ live s n → ordered side related live deferred ≡ true →
+        ordered side compare
+          (family head parameter parameter receiver projection live)
+          materialize s (suc n) ≡ done s n
 
     agrees : Preserves → (o : Opening) → (e : Exit o) →
              ordinary o ≡ run o e
     agrees rule (failed error) resume = refl
     agrees rule (opened x s n) resume = refl
-    agrees rule (opened _ s (suc n)) (fuse {left} evidence) =
-      rule left s n evidence
+    agrees rule (opened _ s (suc n)) (fuse {live} evidence) =
+      rule live s n evidence

@@ -65,49 +65,81 @@ let record t head field projection x y =
             t.matches <- 1)
     | _ -> ()
 
-let rec inputs st skip env =
-  match env with
-  | _ :: rest when skip > 0 -> inputs st (skip - 1) rest
-  | receiver :: param :: _ ->
-      #( This (Eval.force_operand st receiver),
-         This (Eval.force_operand st param) )
-  | _ -> #(Null, Null)
+type side = Left | Right
 
-(* D u u (receiver.field) (lambda body) has no redex under these
-   guards. Only u and the receiver are read. The final argument closes
-   over the extended environment. The comparison uses the kernel's
-   projected relation rule on the two live families. *)
-let resume st v parameter fresh (right : Term.closure) binder body left
+let receiver_slots = 31
+
+(* The receiver at index k reads environment slot k - 1. A hint
+   chooses a side or an indexed profile, never a result. *)
+let[@inline] receiver_slot (c : Term.closure) =
+  match c.body with
+  | Term.App (Term.App (_, Term.Proj (Term.Var k, _, _)), Term.Lam _)
+    when k > 0 && k <= receiver_slots ->
+      This (k - 1)
+  | _ -> Null
+
+let[@inline] select ~left ~right =
+  match receiver_slot right with
+  | This _ -> This Right
+  | Null -> (
+      match receiver_slot left with This _ -> This Left | Null -> Null)
+
+(* Locate both inputs in one bounded walk. A short environment
+   declines here so the original opening reports any error in order. *)
+let rec skip n env =
+  if n = 0 then env
+  else
+    match env with
+    | _ :: _ :: _ :: _ :: rest when n >= 4 -> skip (n - 4) rest
+    | _ :: rest -> skip (n - 1) rest
+    | [] -> []
+
+let inputs k i env =
+  match skip (k - 1) env with
+  | [] -> #(Null, Null)
+  | receiver :: rest -> (
+      match skip (i - k - 1) rest with
+      | param :: _ -> #(Eval.peek_operand receiver, Eval.peek_operand param)
+      | [] -> #(Null, Null))
+
+(* Only the guarded datatype opening can be deferred. It has no redex
+   and needs the same depth slot as the other opening. Never reverse
+   the kernel's relation or conversion, including on guard failure. *)
+let resume side st v parameter fresh (deferred : Term.closure) binder body other
     (relation @ local) (compare @ local) =
-  let x = Eval.instantiate st left fresh in
-  let family = { Term.body; env = { Term.operand_raw = fresh } :: right.env } in
-  match Eval.observed st x with
+  let value = Eval.instantiate st other fresh in
+  let family =
+    { Term.body; env = { Term.operand_raw = fresh } :: deferred.env }
+  in
+  match Eval.observed st value with
   | Term.VDef
       ( h,
         [
-          Term.EApp { operand_raw = Term.VLam (_, l) };
+          Term.EApp { operand_raw = Term.VLam (_, live) };
           Term.EApp { operand_raw = Term.VRigid (r, [ Term.EProj (i, p) ]) };
           Term.EApp { operand_raw = Term.VRigid (a, []) };
           Term.EApp { operand_raw = Term.VRigid (b, []) };
         ] )
-    when a = b && agrees v h i p a r && st.fuel > 0 && relation st l family ->
-      (* The right opening and conversion each use one depth slot.
-         The left opening has already reached that depth. *)
+    when a = b && agrees v h i p a r && st.fuel > 0
+         &&
+         match side with
+         | Right -> relation st live family
+         | Left -> relation st family live ->
       Term.tick st;
       Fused
   | _ ->
-      (* Preserve the original values on this exit. In particular do
-         not evaluate the left closure twice or retry a failed child. *)
       let field =
         Term.VRigid (v.receiver, [ Term.EProj (v.field, v.projection) ])
       in
-      let y =
+      let restored =
         Term.VDef
           ( v.head,
             Term.spine_of
               [ parameter; parameter; field; Term.VLam (binder, family) ] )
       in
-      compare x y;
+      (match side with
+      | Right -> compare value restored
+      | Left -> compare restored value);
       Resumed
 
 let ordinary st fresh left right (compare @ local) =
@@ -116,24 +148,28 @@ let ordinary st fresh left right (compare @ local) =
   compare x y;
   Ordinary
 
-let read t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
+let read_on side t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
     ~(relation @ local) ~(compare @ local) =
   let ordinary () = ordinary st fresh left right compare in
-  match right.body with
+  let #(deferred, other) =
+    match side with Right -> #(right, left) | Left -> #(left, right)
+  in
+  match deferred.body with
   | Term.App
       ( Term.App
           ( Term.App (Term.App (Term.Def head, Term.Var i), Term.Var j),
             Term.Proj (Term.Var k, field, projection) ),
         Term.Lam (binder, body) )
-    when k > 0 && k < 32 && i = k + 1 && j = i && eligible st head -> (
+    when k > 0 && k < i && i <= receiver_slots + 1 && j = i && eligible st head
+    -> (
       match t.candidate with
       | This v when ready t -> (
-          match inputs st (k - 1) right.env with
+          match inputs k i deferred.env with
           | #( This (Term.VRigid (r, [])),
                This (Term.VRigid (a, []) as parameter) )
             when agrees v head field projection a r ->
-              resume st v parameter fresh right binder body left relation
-                compare
+              resume side st v parameter fresh deferred binder body other
+                relation compare
           | _ -> ordinary () [@nontail])
       | _ when t.remaining > 0 ->
           (* Reserve before a recursive comparison can spend this sample.
@@ -143,10 +179,16 @@ let read t st ~fresh ~(left : Term.closure) ~(right : Term.closure)
           let x = Eval.instantiate st left fresh in
           let before = st.fuel in
           compare x y;
-          if before - st.fuel = 1 then record t head field projection x y;
+          (if before - st.fuel = 1 then
+             match side with
+             | Right -> record t head field projection x y
+             | Left -> record t head field projection y x);
           Ordinary
       | _ -> ordinary () [@nontail])
   | _ -> ordinary () [@nontail]
+
+let read t st ~fresh ~left ~right ~relation ~compare =
+  read_on Right t st ~fresh ~left ~right ~relation ~compare
 
 module Trial = struct
   module R = Admission.Residual
@@ -257,17 +299,8 @@ end
 module Indexed = struct
   module Shared = Admission.Residual.Sample.Shared
 
-  let slots = 31
-
-  (* A receiver at de Bruijn index k reads environment slot k - 1.
-     This lookup picks a profile only. The original reader checks the
-     entire spine, head, live operands and relation. *)
-  let[@inline] slot (right : Term.closure) =
-    match right.body with
-    | Term.App (Term.App (_, Term.Proj (Term.Var k, _, _)), Term.Lam _)
-      when k > 0 && k <= slots ->
-        This (k - 1)
-    | _ -> Null
+  let slots = receiver_slots
+  let[@inline] slot c = receiver_slot c
 
   type profile = t
   type history = Shared.t

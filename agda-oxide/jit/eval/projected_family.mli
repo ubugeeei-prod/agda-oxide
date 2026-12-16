@@ -28,6 +28,34 @@ val read :
     materializes the deferred right value and calls [compare] once with the
     already opened left value. Do not retry after an exception. *)
 
+type side = Left | Right
+
+val select : left:Term.closure -> right:Term.closure -> side or_null
+[@@zero_alloc]
+(** A bounded syntax hint for active inspection scopes. Prefer the right
+    candidate if both qualify. [Null] needs no profile. *)
+
+val read_on :
+  side ->
+  t ->
+  Term.t ->
+  fresh:Term.value ->
+  left:Term.closure ->
+  right:Term.closure ->
+  relation:(Term.t -> Term.closure -> Term.closure -> bool) @ local ->
+  compare:(Term.value -> Term.value -> unit) @ local ->
+  result
+(** Like [read], deferring the selected datatype opening on either side. [read]
+    is [read_on Right]. Both directions share one training budget and version.
+    Recheck the entire guard even on a stale selection. Ordinary openings still
+    run right first. Both callbacks always receive left then right, including
+    when restoring the left spine on [Resumed].
+
+    For either entry the guarded body is [D u u (r.field) (λ x → body)]. The
+    receiver and parameter are captured variables at indices [k] and [i] in the
+    body, with [0 < k < i <= 32]. Skip intervening cells without observing them.
+    A missing or suspended input takes the ordinary path. *)
+
 val ready : t -> bool
 [@@zero_alloc]
 (** After [required] matching single-step comparisons in the first [window]
