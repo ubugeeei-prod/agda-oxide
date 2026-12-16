@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/FGIdeal.agda	41	32.17	31.64	1607499776	388211898394
+cached	Cubical/Algebra/CommAlgebra/FGIdeal.agda	41	36.99	35.36	1498300416	389536084129
+native	Cubical/Algebra/CommAlgebra/FGIdeal.agda	41	31.56	31.08	1498234880	388789745477
+projection	Cubical/Algebra/CommAlgebra/FGIdeal.agda	41	31.36	30.87	1511718912	395904159966

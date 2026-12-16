@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking finitely generated ideals of commutative algebras](history/2026_12_17_cubical_algebra_generators/README.md) adds 1 Cubical root, bringing the verified count to 959 of 1,257.
+
 [Checking surjective images of Cubical ring ideals](history/2026_12_17_cubical_ideal_images/README.md) adds 2 Cubical roots, bringing the verified count to 958 of 1,257.
 
 [Checking local rings and image quotients in Cubical](history/2026_12_17_cubical_local_and_image/README.md) adds 2 Cubical roots, bringing the verified count to 956 of 1,257.
