@@ -365,11 +365,73 @@ let settle_bound_trial st before =
   | None when st.postponed = [] -> st.postponed <- before
   | _ -> raise Term.Mismatch
 
+(* Agda's instance discrimination tree gives sorts and function
+   spaces distinct rigid keys. Consult those keys before retrying
+   every argument of an incompatible class telescope. Registered
+   candidates retain the value of an irrelevant argument under the
+   erasure wrapper, even though conversion skips it. *)
+let carrier_conflict st left right =
+  let head arg =
+    let value =
+      match arg.Term.operand_raw with
+      | Term.VDef (id, [ Term.EApp inner ]) when id = Term.erased ->
+          inner.operand_raw
+      | value -> value
+    in
+    match value with
+    | Term.VFlex (id, _) when Term.meta_solved st id -> Eval.force st value
+    | _ -> value
+  in
+  let data id =
+    let entry = Term.global st id in
+    (not entry.sealed)
+    &&
+    match entry.definition with
+    | Term.Datatype { defined = true; _ } -> true
+    | _ -> false
+  in
+  let rec universe type_ rest =
+    Term.tick st;
+    match (type_, rest) with
+    | Term.Pi (_, Term.Sort _, _), [] -> true
+    | Term.Pi (_, _, body), Term.EApp _ :: rest -> universe body rest
+    | _ -> false
+  in
+  (* [splitTermKey] can recognize the head of a local in the goal
+     even under projections. On the candidate side use only bare
+     locals. An instance parameter remains flexible in the trial. *)
+  let incompatible a b =
+    match (head a, head b) with
+    | Term.VSort _, (Term.VPi _ | Term.VRigid _)
+    | (Term.VPi _ | Term.VRigid (_, [])), Term.VSort _
+    | Term.VPi _, Term.VRigid _
+    | Term.VRigid (_, []), Term.VPi _ ->
+        true
+    | (Term.VSort _ | Term.VPi _), Term.VDef (id, _)
+    | Term.VDef (id, _), (Term.VSort _ | Term.VPi _) ->
+        data id
+    | Term.VPi (a, _, _), Term.VPi (b, _, _) -> a.visibility <> b.visibility
+    | _ -> false
+  in
+  let rec conflict id left right =
+    match (left, right) with
+    | Term.EApp a :: xs, Term.EApp b :: ys ->
+        Term.tick st;
+        if incompatible a b then
+          data id && universe (Term.global st id).type_ xs
+        else conflict id xs ys
+    | _ -> false
+  in
+  match (left, right) with
+  | Term.VDef (id, xs), Term.VDef (other, ys) when id = other ->
+      conflict id xs ys
+  | _ -> false
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
-    goal =
+let check ?(lookup = true) ?(bound = false) ?(arguments = fun _ -> ()) ?blocked
+    e ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -388,6 +450,13 @@ let check ?(bound = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
         in
         let term, result, instances = instantiate e ctx ~fresh candidate in
         let before = e.core.postponed and solved = e.core.solved in
+        if
+          lookup
+          && candidate.candidate_global <> None
+          && e.core.operand_capture = None
+          && (not (Eval.rewriting_active e.core))
+          && carrier_conflict e.core result goal
+        then raise Term.Mismatch;
         (* Match the same checked types as [Session.unify] on commit.
            A pointwise definition of a relation may need the class
            telescope to compare it with a partial application by eta. *)
@@ -475,7 +544,7 @@ let common_constructor (e : Session.state) ctx goal index candidates =
   | Some id -> Unify.try_equate e.core ctx.level index (Term.VCon (id, []))
   | None -> false
 
-let fits e ctx candidate goal = fst (check e ctx candidate goal)
+let fits e ctx candidate goal = fst (check ~lookup:false e ctx candidate goal)
 
 (* [specific] is strictly more specific than [general] when, with the hidden
    variables of [specific] fixed, [general] can be instantiated to it. *)
