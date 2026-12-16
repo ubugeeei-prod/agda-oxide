@@ -1,0 +1,1283 @@
+{
+  "examples": [
+    {
+      "module": "holes_and_give",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "n",
+          "auto": true,
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "suc (suc n)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "refine",
+          "solution": "suc n",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "refine",
+          "solution": "λ x → x * x",
+          "agda": {
+            "goal": "Nat → Nat",
+            "context": [],
+            "auto": "λ z → z"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "first",
+          "agda": {
+            "goal": "Bool",
+            "context": [
+              "first : Bool",
+              "second : Bool"
+            ],
+            "auto": "first"
+          }
+        },
+        {
+          "command": "give",
+          "expression": "b + c",
+          "solution": "(b + c)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "a : Nat",
+              "b : Nat",
+              "c : Nat"
+            ],
+            "auto": "a"
+          }
+        }
+      ]
+    },
+    {
+      "module": "case_split_on_nat",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "not true = false\nnot false = true",
+          "agda": {
+            "goal": "Bool",
+            "context": [
+              "b : Bool"
+            ],
+            "auto": "b"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "true && b = b\nfalse && b = false",
+          "agda": {
+            "goal": "Bool",
+            "context": [
+              "a : Bool",
+              "b : Bool"
+            ],
+            "auto": "a"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "pred zero = zero\npred (suc n) = n",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "double zero = zero\ndouble (suc n) = suc (suc (double n))",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "plus zero n = n\nplus (suc m) n = suc (plus m n)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": "m"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "both true true = true\nboth true false = false\nboth false true = false\nboth false false = false",
+          "agda": {
+            "goal": "Bool",
+            "context": [
+              "a : Bool",
+              "b : Bool"
+            ],
+            "auto": "a"
+          }
+        }
+      ]
+    },
+    {
+      "module": "case_split_on_lists",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "  length [] = zero\n  length (x ∷ xs) = suc (length xs)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "xs : List A"
+            ],
+            "auto": "zero"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  map f [] = []\n  map f (x ∷ xs) = f x ∷ map f xs",
+          "agda": {
+            "goal": "List B",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "f : A → B",
+              "xs : List A"
+            ],
+            "auto": "[]"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  [] ++ ys = ys\n  (x ∷ xs) ++ ys = x ∷ (xs ++ ys)",
+          "agda": {
+            "goal": "List A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "xs : List A",
+              "ys : List A"
+            ],
+            "auto": "xs"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  head [] = nothing\n  head (x ∷ xs) = just x",
+          "agda": {
+            "goal": "Maybe A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "xs : List A"
+            ],
+            "auto": "nothing"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  reverseOnto [] acc = acc\n  reverseOnto (x ∷ xs) acc = reverseOnto xs (x ∷ acc)",
+          "agda": {
+            "goal": "List A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "xs : List A",
+              "acc : List A"
+            ],
+            "auto": "xs"
+          }
+        }
+      ]
+    },
+    {
+      "module": "absurd_patterns",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "elim ()",
+          "agda": {
+            "goal": "A",
+            "context": [
+              "A : Set (not in scope)",
+              "bottom : ⊥"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "noFin ()",
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "i : Fin zero"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "zeroNotSuc ()",
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "n : Nat (not in scope)",
+              "p : zero ≡ suc n"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "refine",
+          "solution": "λ x → zeroNotSuc x",
+          "agda": {
+            "goal": "0 ≡ 1 → ⊥",
+            "context": [],
+            "auto": "λ ()"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "toNat fzero = zero\ntoNat (fsuc i) = suc (toNat i)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat (not in scope)",
+              "i : Fin n"
+            ],
+            "auto": "zero"
+          }
+        }
+      ]
+    },
+    {
+      "module": "records_and_copatterns",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "point 0 0",
+          "agda": {
+            "goal": "Point",
+            "context": [],
+            "auto": "point zero zero"
+          }
+        },
+        {
+          "command": "give",
+          "expression": "y p",
+          "solution": "(y p)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "p : Point"
+            ],
+            "auto": "(p .x)"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "n",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "n",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        },
+        {
+          "command": "refine",
+          "solution": "point (y p) (x p)",
+          "agda": {
+            "goal": "Point",
+            "context": [
+              "p : Point"
+            ],
+            "auto": "p"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "suc (suc n)",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "n"
+          }
+        }
+      ]
+    },
+    {
+      "module": "dependent_pairs",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "2 , refl",
+          "auto": true,
+          "agda": {
+            "goal": "Σ Nat (λ n → n + n ≡ 4)",
+            "context": [],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "fst p",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "p : Σ Nat (λ n → n + n ≡ 4)"
+            ],
+            "auto": "p .fst"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "suc n , refl",
+          "auto": true,
+          "agda": {
+            "goal": "Σ Nat (λ m → m ≡ suc n)",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "suc n , refl"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "swap (a , b) = b , a",
+          "agda": {
+            "goal": "Σ B (λ _ → A)",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "p : Σ A (λ _ → B)"
+            ],
+            "auto": "p .snd , p .fst"
+          }
+        }
+      ]
+    },
+    {
+      "module": "vectors_and_fin",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "  head (x ∷ xs) = x",
+          "agda": {
+            "goal": "A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "n : Nat (not in scope)",
+              "xs : Vec A (suc n)"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  tail (x ∷ xs) = xs",
+          "agda": {
+            "goal": "Vec A n",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "n : Nat (not in scope)",
+              "xs : Vec A (suc n)"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  replicate zero x = []\n  replicate (suc n) x = x ∷ replicate n x",
+          "agda": {
+            "goal": "Vec A n",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "n : Nat",
+              "x : A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  zipWith f [] [] = []\n  zipWith f (x ∷ xs) (y ∷ ys) = f x y ∷ zipWith f xs ys",
+          "gap": "splitting two indexed variables at once keeps a combination that the checker rejects as not absurd; Agda writes the two matching clauses",
+          "agda": {
+            "goal": "Vec C n",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "n : Nat (not in scope)",
+              "f : A → B → C",
+              "xs : Vec A n",
+              "ys : Vec B n"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  lookup (x ∷ xs) fzero = x\n  lookup (x ∷ xs) (fsuc i) = lookup xs i",
+          "agda": {
+            "goal": "A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "n : Nat (not in scope)",
+              "xs : Vec A n",
+              "i : Fin n"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "equality_proofs",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "4 ≡ 4",
+            "context": [],
+            "auto": "refl"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "n ≡ n",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": "refl"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "sym refl = refl",
+          "agda": {
+            "goal": "y ≡ x",
+            "context": [
+              "A : Set (not in scope)",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "trans refl refl = refl",
+          "agda": {
+            "goal": "x ≡ z",
+            "context": [
+              "A : Set (not in scope)",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "z : A (not in scope)",
+              "p : x ≡ y",
+              "q : y ≡ z"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "cong f refl = refl",
+          "agda": {
+            "goal": "f x ≡ f y",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "f : A → B",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "zeroRight zero = refl\nzeroRight (suc n) = cong suc (zeroRight n)",
+          "agda": {
+            "goal": "n + 0 ≡ n",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "sucRight zero n = refl\nsucRight (suc m) n = cong suc (sucRight m n)",
+          "agda": {
+            "goal": "m + suc n ≡ suc (m + n)",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "list_induction",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "ys ≡ ys",
+            "context": [
+              "A : Set (not in scope)",
+              "ys : List A"
+            ],
+            "auto": "refl"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "++-identityʳ [] = refl\n++-identityʳ (x ∷ xs) = cong (_∷_ x) (++-identityʳ xs)",
+          "agda": {
+            "goal": "xs ++ [] ≡ xs",
+            "context": [
+              "A : Set (not in scope)",
+              "xs : List A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "++-assoc [] ys zs = refl\n++-assoc (x ∷ xs) ys zs = cong (_∷_ x) (++-assoc xs ys zs)",
+          "agda": {
+            "goal": "(xs ++ ys) ++ zs ≡ xs ++ ys ++ zs",
+            "context": [
+              "A : Set (not in scope)",
+              "xs : List A",
+              "ys : List A",
+              "zs : List A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "length-++ [] ys = refl\nlength-++ (x ∷ xs) ys = cong suc (length-++ xs ys)",
+          "agda": {
+            "goal": "length (xs ++ ys) ≡ length xs + length ys",
+            "context": [
+              "A : Set (not in scope)",
+              "xs : List A",
+              "ys : List A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "length-map f [] = refl\nlength-map f (x ∷ xs) = cong suc (length-map f xs)",
+          "agda": {
+            "goal": "length (map f xs) ≡ length xs",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "f : A → B",
+              "xs : List A"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "decidable_equality",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "true≢false ()",
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "p : true ≡ false"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "true ≟B true = yes refl\ntrue ≟B false = no true≢false\nfalse ≟B true = no (λ ())\nfalse ≟B false = yes refl",
+          "agda": {
+            "goal": "Dec (a ≡ b)",
+            "context": [
+              "a : Bool",
+              "b : Bool"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "suc-injective refl = refl",
+          "agda": {
+            "goal": "m ≡ n",
+            "context": [
+              "m : Nat (not in scope)",
+              "n : Nat (not in scope)",
+              "p : suc m ≡ suc n"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "yes refl",
+          "auto": true,
+          "agda": {
+            "goal": "Dec (suc m ≡ suc m)",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": "yes refl"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "different (suc-injective p)",
+          "auto": true,
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "m : Nat",
+              "n : Nat",
+              "different : ¬ (m ≡ n)",
+              "p : suc m ≡ suc n"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "matching_on_results",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "x ∷ filter p xs",
+          "agda": {
+            "goal": "List A",
+            "context": [
+              "A : Set",
+              "p : A → Bool",
+              "x : A",
+              "xs : List A"
+            ],
+            "auto": "xs"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "filter p xs",
+          "agda": {
+            "goal": "List A",
+            "context": [
+              "A : Set",
+              "p : A → Bool",
+              "x : A",
+              "xs : List A"
+            ],
+            "auto": "xs"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "n",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": "m"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "m",
+          "agda": {
+            "goal": "Nat",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": "m"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "m ≡ m",
+            "context": [
+              "m : Nat"
+            ],
+            "auto": "refl"
+          }
+        },
+        {
+          "command": "give",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "m ≡ m",
+            "context": [
+              "m : Nat"
+            ],
+            "auto": "refl"
+          }
+        }
+      ]
+    },
+    {
+      "module": "auto_programs",
+      "holes": [
+        {
+          "command": "auto",
+          "solution": "x",
+          "auto": true,
+          "agda": {
+            "goal": "A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "x : A"
+            ],
+            "auto": "x"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "g (f x)",
+          "auto": true,
+          "agda": {
+            "goal": "C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "g : B → C",
+              "f : A → B",
+              "x : A"
+            ],
+            "auto": "g (f x)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y z → x (y z)",
+          "auto": true,
+          "agda": {
+            "goal": "(B → C) → (A → B) → A → C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ z₂ → z (z₁ z₂)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "snd p , fst p",
+          "auto": true,
+          "agda": {
+            "goal": "B × A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "p : A × B"
+            ],
+            "auto": "p .snd , p .fst"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "f (a , b)",
+          "auto": true,
+          "agda": {
+            "goal": "C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "f : A × B → C",
+              "a : A",
+              "b : B"
+            ],
+            "auto": "f (a , b)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "f (fst p) (snd p)",
+          "auto": true,
+          "agda": {
+            "goal": "C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "f : A → B → C",
+              "p : A × B"
+            ],
+            "auto": "f (p .fst) (p .snd)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y z → x z y",
+          "auto": true,
+          "agda": {
+            "goal": "(A → B → C) → B → A → C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ z₂ → z z₂ z₁"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  mirror (inl a) = inr a\n  mirror (inr b) = inl b",
+          "agda": {
+            "goal": "B ⊎ A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "s : A ⊎ B"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  map f [] = []\n  map f (x ∷ xs) = f x ∷ map f xs",
+          "agda": {
+            "goal": "List B",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "f : A → B",
+              "xs : List A"
+            ],
+            "auto": "[]"
+          }
+        }
+      ]
+    },
+    {
+      "module": "auto_logic",
+      "holes": [
+        {
+          "command": "auto",
+          "solution": "λ x y → x",
+          "auto": true,
+          "agda": {
+            "goal": "A → B → A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ → z"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y z → x z (y z)",
+          "auto": true,
+          "agda": {
+            "goal": "(A → B → C) → (A → B) → A → C",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ z₂ → z z₂ (z₁ z₂)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x → snd x , fst x",
+          "auto": true,
+          "agda": {
+            "goal": "A × B → B × A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z → z .snd , z .fst"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ p → fst p (snd p)",
+          "auto": true,
+          "agda": {
+            "goal": "(A → B) × A → B",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z → z .fst (z .snd)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y → y x",
+          "auto": true,
+          "agda": {
+            "goal": "A → ¬ (¬ A)",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ → z₁ z"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y z → y (x z)",
+          "auto": true,
+          "agda": {
+            "goal": "(A → B) → ¬ B → ¬ A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ z₂ → z₁ (z z₂)"
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x y → x (λ z → z y)",
+          "auto": true,
+          "agda": {
+            "goal": "¬ (¬ (¬ A)) → ¬ A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "λ z z₁ → z (λ z₂ → z₂ z₁)"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "  deMorgan p (inl a) = fst p a\n  deMorgan p (inr b) = snd p b",
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set",
+              "p : ¬ A × ¬ B",
+              "s : A ⊎ B"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "λ x → inr x",
+          "auto": true,
+          "agda": {
+            "goal": "B → A ⊎ B",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "C : Set"
+            ],
+            "auto": "inr"
+          }
+        }
+      ]
+    },
+    {
+      "module": "auto_functor_laws",
+      "holes": [
+        {
+          "command": "caseSplit",
+          "clauses": "mapMaybe-id nothing = refl\nmapMaybe-id (just x) = refl",
+          "agda": {
+            "goal": "mapMaybe id m ≡ m",
+            "context": [
+              "A : Set (not in scope)",
+              "m : Maybe A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "mapMaybe-∘ g f nothing = refl\nmapMaybe-∘ g f (just x) = refl",
+          "agda": {
+            "goal": "mapMaybe (g ∘ f) m ≡ mapMaybe g (mapMaybe f m)",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "C : Set (not in scope)",
+              "g : B → C",
+              "f : A → B",
+              "m : Maybe A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "auto",
+          "solution": "refl",
+          "auto": true,
+          "agda": {
+            "goal": "mapSnd id p ≡ p",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "p : Pair A B"
+            ],
+            "auto": "refl"
+          }
+        },
+        {
+          "command": "caseSplit",
+          "clauses": "mapTree-id leaf = refl\nmapTree-id (node l x r) = cong₃ node (mapTree-id l) refl (mapTree-id r)",
+          "agda": {
+            "goal": "mapTree id t ≡ t",
+            "context": [
+              "A : Set (not in scope)",
+              "t : Tree A"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "cubical_paths",
+      "holes": [
+        {
+          "command": "give",
+          "solution": "λ i → x",
+          "agda": {
+            "goal": "x ≡ x",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "x : A"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "λ i → p (~ i)",
+          "agda": {
+            "goal": "y ≡ x",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "λ i → f (p i)",
+          "agda": {
+            "goal": "f x ≡ f y",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "f : A → B",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "λ i x → h x i",
+          "agda": {
+            "goal": "f ≡ g",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "f : A → B (not in scope)",
+              "g : A → B (not in scope)",
+              "h : (x : A) → f x ≡ g x"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "command": "give",
+          "solution": "p i",
+          "agda": {
+            "goal": "A",
+            "context": [
+              "A : Set",
+              "B : Set",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y",
+              "i : I"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    },
+    {
+      "module": "auto_limits",
+      "holes": [
+        {
+          "clauses": "+-identityʳ zero = refl\n+-identityʳ (suc n) = cong suc (+-identityʳ n)",
+          "agda": {
+            "goal": "n + 0 ≡ n",
+            "context": [
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "clauses": "⊎-swap (inl a) = inr a\n⊎-swap (inr b) = inl b",
+          "agda": {
+            "goal": "B ⊎ A",
+            "context": [
+              "A : Set (not in scope)",
+              "B : Set (not in scope)",
+              "s : A ⊎ B"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "solution": "k (inr (λ a → k (inl a)))",
+          "agda": {
+            "goal": "⊥",
+            "context": [
+              "A : Set",
+              "k : A ⊎ (A → ⊥) → ⊥"
+            ],
+            "auto": "k (inr (λ z → k (inl z)))"
+          }
+        },
+        {
+          "clauses": "sym refl = refl",
+          "agda": {
+            "goal": "y ≡ x",
+            "context": [
+              "A : Set (not in scope)",
+              "x : A (not in scope)",
+              "y : A (not in scope)",
+              "p : x ≡ y"
+            ],
+            "auto": null
+          }
+        },
+        {
+          "clauses": "+-comm zero n = sym (+-identityʳ n)\n+-comm (suc m) n = trans (cong suc (+-comm m n)) (sym (+-suc n m))",
+          "agda": {
+            "goal": "m + n ≡ n + m",
+            "context": [
+              "m : Nat",
+              "n : Nat"
+            ],
+            "auto": null
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# dependent_pairs
+
+## hole 0, line 17, give
+goal: Σ Nat (λ n → (n + n) ≡ 4)
+agda goal: Σ Nat (λ n → n + n ≡ 4)
+give:
+  2 , refl
+auto: suc (suc zero) , refl | (suc (suc zero) + zero) , refl | (suc zero + suc zero) , refl
+agda auto: nothing
+
+## hole 1, line 21, give
+goal: Nat
+  p : Σ Nat (λ n → (n + n) ≡ 4)
+agda context:
+  p : Σ Nat (λ n → n + n ≡ 4)
+give:
+  fst p
+auto: zero | fst p | suc zero
+agda auto: p .fst
+
+## hole 2, line 25, give
+goal: Σ Nat (λ m → m ≡ suc n)
+  n : Nat
+agda: same goal and context
+give:
+  suc n , refl
+auto: suc n , refl | (suc zero + n) , refl | (zero + suc n) , refl
+agda auto: suc n , refl
+
+## hole 3, line 30, caseSplit
+goal: Σ B (λ _ → A)
+  A : Set (not in scope)
+  B : Set (not in scope)
+  p : Σ A (λ _ → B)
+agda: same goal and context
+caseSplit:
+  swap (fst₁ , snd₁) = ?
+auto: snd p , fst p
+agda auto: p .snd , p .fst

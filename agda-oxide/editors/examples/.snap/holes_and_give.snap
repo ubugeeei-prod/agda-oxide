@@ -1,0 +1,57 @@
+# holes_and_give
+
+## hole 0, line 24, give
+goal: Nat
+  n : Nat
+agda: same goal and context
+give:
+  n
+auto: n | zero | suc n
+agda auto: n
+
+## hole 1, line 28, give
+goal: Nat
+  n : Nat
+agda: same goal and context
+give:
+  suc (suc n)
+auto: n | zero | suc n
+agda auto: n
+
+## hole 2, line 33, refine
+goal: Nat
+  n : Nat
+agda: same goal and context
+refine:
+  suc ?
+auto: n | zero | suc n
+agda auto: n
+
+## hole 3, line 38, refine
+goal: Nat → Nat
+agda: same goal and context
+refine:
+  λ x → ?
+auto: λ x → x | λ x → zero | suc
+agda auto: λ z → z
+
+## hole 4, line 43, give
+goal: Bool
+  first : Bool
+  second : Bool
+agda: same goal and context
+give:
+  first
+auto: false | first | second
+agda auto: first
+
+## hole 5, line 47, give
+goal: Nat
+  a : Nat
+  b : Nat
+  c : Nat
+agda: same goal and context
+give:
+  (b + c)
+auto: a | b | c
+agda auto: a

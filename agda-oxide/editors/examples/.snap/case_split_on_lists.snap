@@ -1,0 +1,64 @@
+# case_split_on_lists
+
+## hole 0, line 21, caseSplit
+goal: Nat
+  A : Set
+  B : Set
+  xs : List A
+agda: same goal and context
+caseSplit:
+  length [] = ?
+    length (x ∷ xs) = ?
+auto: zero | suc zero | suc (suc zero)
+agda auto: zero
+
+## hole 1, line 26, caseSplit
+goal: List B
+  A : Set
+  B : Set
+  f : A → B
+  xs : List A
+agda: same goal and context
+caseSplit:
+  map f [] = ?
+    map f (x ∷ xs) = ?
+auto: []
+agda auto: []
+
+## hole 2, line 30, caseSplit
+goal: List A
+  A : Set
+  B : Set
+  xs : List A
+  ys : List A
+agda: same goal and context
+caseSplit:
+  [] ++ ys = ?
+    (x ∷ xs) ++ ys = ?
+auto: [] | xs | ys
+agda auto: xs
+
+## hole 3, line 34, caseSplit
+goal: Maybe A
+  A : Set
+  B : Set
+  xs : List A
+agda: same goal and context
+caseSplit:
+  head [] = ?
+    head (x ∷ xs) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 39, caseSplit
+goal: List A
+  A : Set
+  B : Set
+  xs : List A
+  acc : List A
+agda: same goal and context
+caseSplit:
+  reverseOnto [] acc = ?
+    reverseOnto (x ∷ xs) acc = ?
+auto: [] | acc | xs
+agda auto: xs

@@ -1,0 +1,108 @@
+# auto_logic
+
+## hole 0, line 35, auto
+goal: A → B → A
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x y → x
+auto: λ x y → x
+agda auto: λ z z₁ → z
+
+## hole 1, line 39, auto
+goal: (A → B → C) → (A → B) → A → C
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x y z → x z (y z)
+auto: λ x y z → x z (y z)
+agda auto: λ z z₁ z₂ → z z₂ (z₁ z₂)
+
+## hole 2, line 43, auto
+goal: A × B → B × A
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x → snd x , fst x
+auto: λ x → snd x , fst x | λ x → snd x , K (fst x) (snd x)
+agda auto: λ z → z .snd , z .fst
+
+## hole 3, line 47, auto
+goal: (A → B) × A → B
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x → fst x (snd x)
+auto: λ x → fst x (snd x) | λ x → fst x (K (snd x) (fst x (snd x)))
+agda auto: λ z → z .fst (z .snd)
+
+## hole 4, line 51, auto
+goal: A → (A → ⊥) → ⊥
+  A : Set
+  B : Set
+  C : Set
+agda goal: A → ¬ (¬ A)
+auto:
+  λ x y → y x
+auto: λ x y → y x
+agda auto: λ z z₁ → z₁ z
+
+## hole 5, line 55, auto
+goal: (A → B) → (B → ⊥) → A → ⊥
+  A : Set
+  B : Set
+  C : Set
+agda goal: (A → B) → ¬ B → ¬ A
+auto:
+  λ x y z → y (x z)
+auto: λ x y z → y (x z) | λ x y z → ¬¬-intro z (λ w → y (x w)) | λ x y z → ¬¬-intro z (λ w → y (x z))
+agda auto: λ z z₁ z₂ → z₁ (z z₂)
+
+## hole 6, line 59, auto
+goal: (((A → ⊥) → ⊥) → ⊥) → A → ⊥
+  A : Set
+  B : Set
+  C : Set
+agda goal: ¬ (¬ (¬ A)) → ¬ A
+auto:
+  λ x y → x (λ z → z y)
+auto: λ x y → x (λ z → z y) | λ x y → x (λ z → x (λ w → w y)) | λ x y → x (λ z → x (λ w → z y))
+agda auto: λ z z₁ → z (λ z₂ → z₂ z₁)
+
+## hole 7, line 64, caseSplit
+goal: ⊥
+  A : Set
+  B : Set
+  C : Set
+  p : (A → ⊥) × (B → ⊥)
+  s : A ⊎ B
+agda context:
+  A : Set
+  B : Set
+  C : Set
+  p : ¬ A × ¬ B
+  s : A ⊎ B
+caseSplit:
+  deMorgan p (inl x) = ?
+    deMorgan p (inr x) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 8, line 68, auto
+goal: B → A ⊎ B
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  inr
+auto: inr
+agda auto: inr

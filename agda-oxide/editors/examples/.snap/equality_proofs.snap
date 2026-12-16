@@ -1,0 +1,79 @@
+# equality_proofs
+
+## hole 0, line 15, give
+goal: 4 ≡ 4
+agda: same goal and context
+give:
+  refl
+auto: refl
+agda auto: refl
+
+## hole 1, line 19, give
+goal: n ≡ n
+  n : Nat
+agda: same goal and context
+give:
+  refl
+auto: refl
+agda auto: refl
+
+## hole 2, line 24, caseSplit
+goal: y ≡ x
+  A : Set (not in scope)
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+agda: same goal and context
+caseSplit:
+  sym refl = ?
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 28, caseSplit
+goal: x ≡ z
+  A : Set (not in scope)
+  x : A (not in scope)
+  y : A (not in scope)
+  z : A (not in scope)
+  p : x ≡ y
+  q : y ≡ z
+agda: same goal and context
+caseSplit:
+  trans refl refl = ?
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 32, caseSplit
+goal: f x ≡ f y
+  A : Set (not in scope)
+  B : Set (not in scope)
+  f : A → B
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+agda: same goal and context
+caseSplit:
+  cong f refl = ?
+auto: nothing
+agda auto: nothing
+
+## hole 5, line 38, caseSplit
+goal: (n + 0) ≡ n
+  n : Nat
+agda goal: n + 0 ≡ n
+caseSplit:
+  zeroRight zero = ?
+  zeroRight (suc n) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 6, line 42, caseSplit
+goal: (m + suc n) ≡ suc (m + n)
+  m : Nat
+  n : Nat
+agda goal: m + suc n ≡ suc (m + n)
+caseSplit:
+  sucRight zero n = ?
+  sucRight (suc m) n = ?
+auto: nothing
+agda auto: nothing

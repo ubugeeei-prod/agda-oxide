@@ -1,0 +1,66 @@
+# cubical_paths
+
+## hole 0, line 20, give
+goal: x ≡ x
+  A : Set
+  B : Set
+  x : A
+agda: same goal and context
+give:
+  λ i → x
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 24, give
+goal: y ≡ x
+  A : Set
+  B : Set
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+agda: same goal and context
+give:
+  λ i → p (~ i)
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 28, give
+goal: f x ≡ f y
+  A : Set
+  B : Set
+  f : A → B
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+agda: same goal and context
+give:
+  λ i → f (p i)
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 33, give
+goal: f ≡ g
+  A : Set
+  B : Set
+  f : A → B (not in scope)
+  g : A → B (not in scope)
+  h : (x : A) → f x ≡ g x
+agda: same goal and context
+give:
+  λ i x → h x i
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 38, give
+goal: A
+  A : Set
+  B : Set
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+  i : I
+agda: same goal and context
+give:
+  p i
+auto: nothing
+agda auto: nothing

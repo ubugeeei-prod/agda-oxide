@@ -1,0 +1,115 @@
+# auto_programs
+
+## hole 0, line 31, auto
+goal: A
+  A : Set
+  B : Set
+  C : Set
+  x : A
+agda: same goal and context
+auto:
+  x
+auto: x
+agda auto: x
+
+## hole 1, line 35, auto
+goal: C
+  A : Set
+  B : Set
+  C : Set
+  g : B → C
+  f : A → B
+  x : A
+agda: same goal and context
+auto:
+  g (f x)
+auto: g (f x) | g (f (identity x)) | g (f (identity (identity x)))
+agda auto: g (f x)
+
+## hole 2, line 39, auto
+goal: (B → C) → (A → B) → A → C
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x y z → x (y z)
+auto: λ x y z → x (y z) | compose | λ x y z → x (y (identity z))
+agda auto: λ z z₁ z₂ → z (z₁ z₂)
+
+## hole 3, line 43, auto
+goal: B × A
+  A : Set
+  B : Set
+  C : Set
+  p : A × B
+agda: same goal and context
+auto:
+  snd p , fst p
+auto: snd p , fst p | snd p , identity (fst p) | snd p , identity (identity (fst p))
+agda auto: p .snd , p .fst
+
+## hole 4, line 47, auto
+goal: C
+  A : Set
+  B : Set
+  C : Set
+  f : A × B → C
+  a : A
+  b : B
+agda: same goal and context
+auto:
+  f (a , b)
+auto: f (a , b) | f (identity a , b) | compose (λ x → f (a , b)) (λ x → b) a
+agda auto: f (a , b)
+
+## hole 5, line 50, auto
+goal: C
+  A : Set
+  B : Set
+  C : Set
+  f : A → B → C
+  p : A × B
+agda: same goal and context
+auto:
+  f (fst p) (snd p)
+auto: f (fst p) (snd p) | f (identity (fst p)) (snd p) | f (identity (identity (fst p))) (snd p)
+agda auto: f (p .fst) (p .snd)
+
+## hole 6, line 54, auto
+goal: (A → B → C) → B → A → C
+  A : Set
+  B : Set
+  C : Set
+agda: same goal and context
+auto:
+  λ x y z → x z y
+auto: λ x y z → x z y | λ x y z → x (identity z) y | λ x y z → uncurry x (z , y)
+agda auto: λ z z₁ z₂ → z z₂ z₁
+
+## hole 7, line 59, caseSplit
+goal: B ⊎ A
+  A : Set
+  B : Set
+  C : Set
+  s : A ⊎ B
+agda: same goal and context
+caseSplit:
+  mirror (inl x) = ?
+    mirror (inr x) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 8, line 65, caseSplit
+goal: List B
+  A : Set
+  B : Set
+  C : Set
+  f : A → B
+  xs : List A
+agda: same goal and context
+caseSplit:
+  map f [] = ?
+    map f (x ∷ xs) = ?
+auto: []
+agda auto: []

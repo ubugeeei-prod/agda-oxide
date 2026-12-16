@@ -1,0 +1,71 @@
+# vectors_and_fin
+
+## hole 0, line 24, caseSplit
+goal: A
+  A : Set
+  B : Set
+  C : Set
+  n : Nat (not in scope)
+  xs : Vec A (suc n)
+agda: same goal and context
+caseSplit:
+  head (x ∷ xs) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 28, caseSplit
+goal: Vec A n
+  A : Set
+  B : Set
+  C : Set
+  n : Nat (not in scope)
+  xs : Vec A (suc n)
+agda: same goal and context
+caseSplit:
+  tail (x ∷ xs) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 32, caseSplit
+goal: Vec A n
+  A : Set
+  B : Set
+  C : Set
+  n : Nat
+  x : A
+agda: same goal and context
+caseSplit:
+  replicate zero x = ?
+    replicate (suc n) x = ?
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 36, caseSplit
+goal: Vec C n
+  A : Set
+  B : Set
+  C : Set
+  n : Nat (not in scope)
+  f : A → B → C
+  xs : Vec A n
+  ys : Vec B n
+agda: same goal and context
+caseSplit fails, a known gap: splitting two indexed variables at once keeps a combination that the checker rejects as not absurd; Agda writes the two matching clauses
+  this pattern is not absurd: the constructor [] applies
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 41, caseSplit
+goal: A
+  A : Set
+  B : Set
+  C : Set
+  n : Nat (not in scope)
+  xs : Vec A n
+  i : Fin n
+agda: same goal and context
+caseSplit:
+  lookup xs fzero = ?
+    lookup xs (fsuc i) = ?
+auto: nothing
+agda auto: nothing

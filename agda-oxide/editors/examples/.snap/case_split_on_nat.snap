@@ -1,0 +1,66 @@
+# case_split_on_nat
+
+## hole 0, line 16, caseSplit
+goal: Bool
+  b : Bool
+agda: same goal and context
+caseSplit:
+  not false = ?
+  not true = ?
+auto: b | false | true
+agda auto: b
+
+## hole 1, line 21, caseSplit
+goal: Bool
+  a : Bool
+  b : Bool
+agda: same goal and context
+caseSplit:
+  false && b = ?
+  true && b = ?
+auto: a | b | false
+agda auto: a
+
+## hole 2, line 25, caseSplit
+goal: Nat
+  n : Nat
+agda: same goal and context
+caseSplit:
+  pred zero = ?
+  pred (suc n) = ?
+auto: n | zero | suc n
+agda auto: n
+
+## hole 3, line 30, caseSplit
+goal: Nat
+  n : Nat
+agda: same goal and context
+caseSplit:
+  double zero = ?
+  double (suc n) = ?
+auto: n | zero | suc n
+agda auto: n
+
+## hole 4, line 34, caseSplit
+goal: Nat
+  m : Nat
+  n : Nat
+agda: same goal and context
+caseSplit:
+  plus zero n = ?
+  plus (suc m) n = ?
+auto: m | n | zero
+agda auto: m
+
+## hole 5, line 38, caseSplit
+goal: Bool
+  a : Bool
+  b : Bool
+agda: same goal and context
+caseSplit:
+  both false false = ?
+  both false true = ?
+  both true false = ?
+  both true true = ?
+auto: a | b | false
+agda auto: a

@@ -1,0 +1,15 @@
+(dirs :standard .snap)
+
+(data_only_dirs .snap)
+
+; Drives every hole of the example modules through the language server. The
+; examples are editor fixtures with holes, so no rule checks them alone.
+
+(test
+ (name examples_test)
+ (modules examples_test examples_data_test)
+ (deps
+  examples.json
+  (glob_files *.agda)
+  (glob_files .snap/*.snap))
+ (libraries agx-lsp agx-json agx-snap agx-test))

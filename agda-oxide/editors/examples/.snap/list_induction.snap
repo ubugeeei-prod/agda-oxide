@@ -1,0 +1,60 @@
+# list_induction
+
+## hole 0, line 32, give
+goal: ys ≡ ys
+  A : Set (not in scope)
+  ys : List A
+agda: same goal and context
+give:
+  refl
+auto: refl | cong (λ x → x) refl | cong (_++_ []) refl
+agda auto: refl
+
+## hole 1, line 37, caseSplit
+goal: (xs ++ []) ≡ xs
+  A : Set (not in scope)
+  xs : List A
+agda goal: xs ++ [] ≡ xs
+caseSplit:
+  ++-identityʳ [] = ?
+  ++-identityʳ (x ∷ xs) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 41, caseSplit
+goal: ((xs ++ ys) ++ zs) ≡ (xs ++ (ys ++ zs))
+  A : Set (not in scope)
+  xs : List A
+  ys : List A
+  zs : List A
+agda goal: (xs ++ ys) ++ zs ≡ xs ++ ys ++ zs
+caseSplit:
+  ++-assoc [] ys zs = ?
+  ++-assoc (x ∷ xs) ys zs = ?
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 45, caseSplit
+goal: length (xs ++ ys) ≡ (length xs + length ys)
+  A : Set (not in scope)
+  xs : List A
+  ys : List A
+agda goal: length (xs ++ ys) ≡ length xs + length ys
+caseSplit:
+  length-++ [] ys = ?
+  length-++ (x ∷ xs) ys = ?
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 49, caseSplit
+goal: length (map f xs) ≡ length xs
+  A : Set (not in scope)
+  B : Set (not in scope)
+  f : A → B
+  xs : List A
+agda: same goal and context
+caseSplit:
+  length-map f [] = ?
+  length-map f (x ∷ xs) = ?
+auto: nothing
+agda auto: nothing

@@ -1,0 +1,49 @@
+# auto_functor_laws
+
+## hole 0, line 48, caseSplit
+goal: mapMaybe id m ≡ m
+  A : Set (not in scope)
+  m : Maybe A
+agda: same goal and context
+caseSplit:
+  mapMaybe-id nothing = ?
+  mapMaybe-id (just x) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 53, caseSplit
+goal: mapMaybe (g ∘ f) m ≡ mapMaybe g (mapMaybe f m)
+  A : Set (not in scope)
+  B : Set (not in scope)
+  C : Set (not in scope)
+  g : B → C
+  f : A → B
+  m : Maybe A
+agda: same goal and context
+caseSplit:
+  mapMaybe-∘ g f nothing = ?
+  mapMaybe-∘ g f (just x) = ?
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 59, auto
+goal: (fst p , snd p) ≡ p
+  A : Set (not in scope)
+  B : Set (not in scope)
+  p : Pair A B
+agda goal: mapSnd id p ≡ p
+auto:
+  refl
+auto: refl | id refl | _∘_ (λ x → x) (λ x → x) refl
+agda auto: refl
+
+## hole 3, line 65, caseSplit
+goal: mapTree id t ≡ t
+  A : Set (not in scope)
+  t : Tree A
+agda: same goal and context
+caseSplit:
+  mapTree-id leaf = ?
+  mapTree-id (node t x t₁) = ?
+auto: nothing
+agda auto: nothing

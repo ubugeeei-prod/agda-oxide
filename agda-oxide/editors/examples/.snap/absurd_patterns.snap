@@ -1,0 +1,52 @@
+# absurd_patterns
+
+## hole 0, line 22, caseSplit
+goal: A
+  A : Set (not in scope)
+  bottom : ⊥
+agda: same goal and context
+caseSplit:
+  elim ()
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 26, caseSplit
+goal: ⊥
+  i : Fin 0
+agda context:
+  i : Fin zero
+caseSplit:
+  noFin ()
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 30, caseSplit
+goal: ⊥
+  n : Nat (not in scope)
+  p : 0 ≡ suc n
+agda context:
+  n : Nat (not in scope)
+  p : zero ≡ suc n
+caseSplit:
+  zeroNotSuc ()
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 35, refine
+goal: 0 ≡ 1 → ⊥
+agda: same goal and context
+refine:
+  λ x → ?
+auto: zeroNotSuc | λ x → elim (zeroNotSuc x) | λ x → noFin (elim (zeroNotSuc x))
+agda auto: λ ()
+
+## hole 4, line 40, caseSplit
+goal: Nat
+  n : Nat (not in scope)
+  i : Fin n
+agda: same goal and context
+caseSplit:
+  toNat fzero = ?
+  toNat (fsuc i) = ?
+auto: zero | suc zero | suc (suc zero)
+agda auto: zero

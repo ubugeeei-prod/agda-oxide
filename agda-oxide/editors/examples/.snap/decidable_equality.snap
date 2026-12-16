@@ -1,0 +1,60 @@
+# decidable_equality
+
+## hole 0, line 24, caseSplit
+goal: ⊥
+  p : true ≡ false
+agda: same goal and context
+caseSplit:
+  true≢false ()
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 28, caseSplit
+goal: Dec (a ≡ b)
+  a : Bool
+  b : Bool
+agda: same goal and context
+caseSplit:
+  false ≟B false = ?
+  false ≟B true = ?
+  true ≟B false = ?
+  true ≟B true = ?
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 32, caseSplit
+goal: m ≡ n
+  m : Nat (not in scope)
+  n : Nat (not in scope)
+  p : suc m ≡ suc n
+agda: same goal and context
+caseSplit:
+  suc-injective refl = ?
+auto: nothing
+agda auto: nothing
+
+## hole 3, line 41, give
+goal: Dec (suc n ≡ suc n)
+  m : Nat
+  n : Nat
+agda goal: Dec (suc m ≡ suc m)
+give:
+  yes refl
+auto: yes refl | yes (suc-injective refl) | yes (suc-injective (suc-injective refl))
+agda auto: yes refl
+
+## hole 4, line 42, give
+goal: ⊥
+  m : Nat
+  n : Nat
+  different : m ≡ n → ⊥
+  p : suc m ≡ suc n
+agda context:
+  m : Nat
+  n : Nat
+  different : ¬ (m ≡ n)
+  p : suc m ≡ suc n
+give:
+  different (suc-injective p)
+auto: different (suc-injective p)
+agda auto: nothing

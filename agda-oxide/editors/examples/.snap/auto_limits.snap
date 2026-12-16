@@ -1,0 +1,43 @@
+# auto_limits
+
+## hole 0, line 33
+goal: (n + 0) ≡ n
+  n : Nat
+agda goal: n + 0 ≡ n
+auto: nothing
+agda auto: nothing
+
+## hole 1, line 38
+goal: B ⊎ A
+  A : Set (not in scope)
+  B : Set (not in scope)
+  s : A ⊎ B
+agda: same goal and context
+auto: nothing
+agda auto: nothing
+
+## hole 2, line 45
+goal: ⊥
+  A : Set
+  k : A ⊎ (A → ⊥) → ⊥
+agda: same goal and context
+auto: k (inr (λ x → k (inl x))) | k (inr (λ x → k (⊎-swap (inr x)))) | k (⊎-swap (inl (λ x → k (inl x))))
+agda auto: k (inr (λ z → k (inl z)))
+
+## hole 3, line 50
+goal: y ≡ x
+  A : Set (not in scope)
+  x : A (not in scope)
+  y : A (not in scope)
+  p : x ≡ y
+agda: same goal and context
+auto: nothing
+agda auto: nothing
+
+## hole 4, line 56
+goal: (m + n) ≡ (n + m)
+  m : Nat
+  n : Nat
+agda goal: m + n ≡ n + m
+auto: nothing
+agda auto: nothing

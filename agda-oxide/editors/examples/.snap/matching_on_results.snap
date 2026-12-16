@@ -1,0 +1,63 @@
+# matching_on_results
+
+## hole 0, line 22, give
+goal: List A
+  A : Set
+  p : A → Bool
+  x : A
+  xs : List A
+agda: same goal and context
+give:
+  x ∷ filter p xs
+auto: [] | xs | x ∷ []
+agda auto: xs
+
+## hole 1, line 23, give
+goal: List A
+  A : Set
+  p : A → Bool
+  x : A
+  xs : List A
+agda: same goal and context
+give:
+  filter p xs
+auto: [] | xs | x ∷ []
+agda auto: xs
+
+## hole 2, line 28, give
+goal: Nat
+  m : Nat
+  n : Nat
+agda: same goal and context
+give:
+  n
+auto: m | n | zero
+agda auto: m
+
+## hole 3, line 29, give
+goal: Nat
+  m : Nat
+  n : Nat
+agda: same goal and context
+give:
+  m
+auto: m | n | zero
+agda auto: m
+
+## hole 4, line 41, give
+goal: m ≡ m
+  m : Nat
+agda: same goal and context
+give:
+  refl
+auto: refl
+agda auto: refl
+
+## hole 5, line 42, give
+goal: m ≡ m
+  m : Nat
+agda: same goal and context
+give:
+  refl
+auto: refl
+agda auto: refl

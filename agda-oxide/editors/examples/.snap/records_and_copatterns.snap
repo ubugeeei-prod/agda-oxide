@@ -1,0 +1,54 @@
+# records_and_copatterns
+
+## hole 0, line 23, give
+goal: Point
+agda: same goal and context
+give:
+  point 0 0
+auto: point zero zero | point (suc zero) zero | point zero (suc zero)
+agda auto: point zero zero
+
+## hole 1, line 27, give
+goal: Nat
+  p : Point
+agda: same goal and context
+give:
+  (y p)
+auto: zero | x p | y p
+agda auto: (p .x)
+
+## hole 2, line 31, give
+goal: Nat
+  n : Nat
+agda: same goal and context
+give:
+  n
+auto: n | zero | suc n
+agda auto: n
+
+## hole 3, line 32, give
+goal: Nat
+  n : Nat
+agda: same goal and context
+give:
+  n
+auto: n | zero | suc n
+agda auto: n
+
+## hole 4, line 37, refine
+goal: Point
+  p : Point
+agda: same goal and context
+refine:
+  point ? ?
+auto: p | origin | diagonal zero
+agda auto: p
+
+## hole 5, line 49, give
+goal: Nat
+  n : Nat
+agda: same goal and context
+give:
+  suc (suc n)
+auto: n | zero | suc n
+agda auto: n
