@@ -3,6 +3,46 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination components" @@ fun it ->
+  let grove =
+    {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Grove where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+data Tree : Set where
+  leaf : Tree
+  node : Tree → Tree → Tree
+grow : Nat → Tree → Tree
+grow zero x = x
+grow (suc n) x = node (grow n x) (grow n x)
+data Box : Tree → Set where
+  box : (t : Tree) → Box t
+unbox : {t : Tree} → Box t → Tree
+unbox {t} _ = t
+|}
+  in
+  it "should avoid expanding a solved tree again to find a self-call" (fun () ->
+      let source =
+        Source.of_string
+          (grove ^ "example : Tree → Tree\nexample x = unbox (box (grow 8 x))\n")
+      in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:8000 ~path:"Grove.agda" source
+        with
+        | Ok checked -> Test.assert_eq ~expected:8 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should keep recursive calls inside Cubical constructor arguments"
+    (fun () ->
+      let program call =
+        grove ^ "g : Nat → Tree\ng zero = leaf\ng (suc n) = unbox (box (" ^ call
+        ^ "))\n"
+      in
+      accepts ~bare:true (program "g n");
+      rejects ~bare:true (program "g (suc n)")
+        "termination checking failed for g");
   it "should count only fields in the recursive positivity component" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --guardedness #-}\n" in
       let program head value =

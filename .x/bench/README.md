@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check clause reachability](history/2026_12_16_clause_reachability/README.md) restores the 114-definition GroupPath prefix and reduces instructions by 4.03% on Sigma.
+
 [Inspect retained Cubical calls](history/2026_12_16_retained_arguments/README.md) records a rejected shortcut that raised instruction counts by 17.16% on Sigma and 10.99% on OrderedPair.
 
 [Defer either projected family until conversion](history/2026_12_16_projection_consumers/README.md) saves 0.98% of instructions and 2.22% of allocated bytes on the updated 600M Simulation prefix.

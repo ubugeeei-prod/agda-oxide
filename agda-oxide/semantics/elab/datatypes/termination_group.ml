@@ -141,13 +141,25 @@ let create e group =
      and a clause is recursive when it mentions a function of its own
      component ([Agda.Termination.RecCheck]). The edges are the functions
      of the group that a function's type and clauses mention. *)
+  let first_member = Terms.first_member functions in
   (* The definitions a clause mentions, as RecCheck reads them: an instance
      that search found is the term it found, not the solution's value,
      which has already unfolded it. *)
+  (* A clause starts under plain variables. Its solved arguments can
+     unfold a large proof of a path even when it can only reach
+     earlier definitions. Still inspect the original instance terms below. *)
   let rec clause_mentions fuel count found term =
     let found =
-      Terms.mentioned_members core functions found
-        (Unify.instantiate_solved core count term)
+      if
+        core.call_inference = Term.Lossy
+        && core.faces.path >= 0
+        && core.operand_capture = None
+        && (not (Eval.rewriting_active core))
+        && not (Terms.may_reach_member core first_member [] term)
+      then found
+      else
+        Terms.mentioned_members core functions found
+          (Unify.instantiate_solved core count term)
     in
     let rec metas found = function
       | Term.Meta meta when fuel > 0 -> (

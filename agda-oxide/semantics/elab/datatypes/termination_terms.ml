@@ -3,6 +3,111 @@ let[@zero_alloc strict] rec group_member (id : int) (functions @ local) =
   | [] -> false
   | (other, _, _, _) :: rest -> other = id || group_member id rest
 
+let first_member functions =
+  List.fold_left (fun first (id, _, _, _) -> min first id) max_int functions
+
+(* Whether the value can reach a definition at or after the first member,
+   or an unsolved metavariable, without expanding the clause. A definition
+   completed before the group's first id only mentions earlier ids, so it
+   cannot unfold to a possible call; evaluation rules only add those
+   definitions and the arguments they are given. Every later definition
+   and every unsolved metavariable counts as a possible call. The walk
+   reads each solved metavariable once and stops after [scan_limit]
+   nodes, answering that a call is possible. *)
+let may_reach_member (core : Term.t) first_member env term =
+  let scan_limit = 1 lsl 16 in
+  let remaining = ref scan_limit and read = ref [] in
+  let exception Possible in
+  let step () =
+    decr remaining;
+    if !remaining < 0 then raise Possible
+  in
+  let rec value = function
+    | Term.VRigid (_, spine) -> elims spine
+    | Term.VFlex _ -> raise Possible
+    | Term.VDef (id, spine)
+    | Term.VField_transport (id, spine)
+    | Term.VBlocked (id, spine, _)
+    | Term.VCall (id, spine, _) ->
+        if id >= first_member then raise Possible;
+        step ();
+        elims spine
+    | Term.VCon (_, fields) ->
+        step ();
+        Eval.iter_values core value fields
+    | Term.VLam (binder, closure) ->
+        step ();
+        binder_terms binder;
+        closure_terms closure
+    | Term.VPi (binder, domain, closure) ->
+        step ();
+        binder_terms binder;
+        value domain;
+        closure_terms closure
+    | Term.VSort (Term.VUniverse v | Term.VProposition v | Term.VStrict v) ->
+        value v
+    | Term.VLevel (_, atoms) -> List.iter (fun (atom, _) -> value atom) atoms
+    | Term.VSort
+        ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
+        | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
+          )
+    | Term.VLit _ ->
+        ()
+  and elims spine =
+    List.iter
+      (function
+        | Term.EApp v ->
+            let v = Eval.force_operand core v in
+            value v
+        | Term.EProj _ -> ())
+      spine
+  and closure_terms { Term.env; body } =
+    List.iter (fun cell -> value (Eval.force_operand core cell)) env;
+    syntax body
+  and binder_terms (binder : Term.binder) =
+    Option.iter syntax binder.tactic;
+    match binder.transport_levels with
+    | Term.Open_levels (a, b) ->
+        syntax a;
+        syntax b
+    | Term.Unknown_levels | Term.Closed_levels _ -> ()
+  and syntax term =
+    step ();
+    match term with
+    | Term.Def id -> if id >= first_member then raise Possible
+    | Term.Meta meta -> (
+        match core.Term.metas.(meta).Term.solution with
+        | None -> raise Possible
+        | Some solution ->
+            if not (List.mem meta !read) then (
+              read := meta :: !read;
+              value solution))
+    | Term.Var _ | Term.Con _ | Term.Lit _
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+        ()
+    | Term.Lam (binder, body) ->
+        binder_terms binder;
+        syntax body
+    | Term.Pi (binder, domain, body) ->
+        binder_terms binder;
+        syntax domain;
+        syntax body
+    | Term.App (fn, argument) ->
+        syntax fn;
+        syntax argument
+    | Term.Proj (record, _, _) -> syntax record
+    | Term.Sort (Term.Universe l | Term.Proposition l | Term.Strict l) ->
+        syntax l
+  in
+  match
+    List.iter (fun cell -> value (Eval.force_operand core cell)) env;
+    syntax term
+  with
+  | () -> false
+  | exception Possible -> true
+
 (* Readback can share an application between several branches. Keep only
    completed visits within one walk. A bounded hash prefix picks a bucket,
    and only physical identity permits skipping a second visit. *)
