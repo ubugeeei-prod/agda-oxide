@@ -50,7 +50,12 @@ and check e ctx (expr : Parse.expr) expected =
       | Some interaction when interaction.probe_token = expr.first ->
           let term = check e ctx inner expected in
           interaction.probe
-            { Session.goal_core = e.core; goal_ctx = ctx; goal_type = expected }
+            {
+              Session.goal_core = e.core;
+              goal_ctx = ctx;
+              goal_type = expected;
+              goal_scope = e.scope;
+            }
             term;
           term
       | Some _ | None -> check e ctx inner expected)
@@ -200,7 +205,12 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       | Some interaction when interaction.probe_token = expr.first ->
           let term, type_ = infer ~defer_constructor e ctx inner in
           interaction.probe
-            { Session.goal_core = e.core; goal_ctx = ctx; goal_type = type_ }
+            {
+              Session.goal_core = e.core;
+              goal_ctx = ctx;
+              goal_type = type_;
+              goal_scope = e.scope;
+            }
             term;
           (term, type_)
       | Some _ | None -> infer ~defer_constructor e ctx inner)
