@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Global call bucket distribution](history/2026_12_16_global_call_buckets/README.md) compares ring and group imports at fixed cache capacity.
+
 [Checking maps into the unit ring and Horner evaluation laws](history/2026_12_16_cubical_unit_maps/README.md) adds 2 Cubical roots, bringing the verified count to 896 of 1,257.
 
 [Checking Horner forms and commutative algebra notation](history/2026_12_16_cubical_horner_forms/README.md) adds 5 Cubical roots, bringing the verified count to 894 of 1,257.

@@ -408,9 +408,11 @@ module Calls = struct
     if id < 0 then
       #((buckets * ways) + (lnot id land (solution_buckets - 1) * 2), 2)
     else
-      (* Mix the next six bits into the bucket. Otherwise every group
-         of 64 consecutive declarations repeats the same collisions. *)
-      let key = id lxor (id lsr 6) in
+      (* Fold four six-bit groups into the bucket. Looking only at the
+         low twelve bits puts every 4096th declaration in the same set
+         across large imports. The full id still decides a hit. *)
+      let folded = id lxor (id lsr 12) in
+      let key = folded lxor (folded lsr 6) in
       #(key land (buckets - 1) * ways, ways)
 
   let find st id arguments =

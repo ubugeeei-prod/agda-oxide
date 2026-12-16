@@ -204,6 +204,24 @@ let register it =
           Calls.save st id (repeated ()) (arg 1);
           assert_eq ~expected:None (hit id (repeated ()))));
 
+  it "should distribute global calls across distant declaration blocks"
+    (fun () ->
+      let st = Term.create () in
+      let args = [ Term.VRigid (0, []) ] in
+      let check stride =
+        Calls.within st (fun () ->
+            for i = 0 to Calls.buckets - 1 do
+              Calls.save st (i * stride) args (Term.VRigid (i, []))
+            done;
+            for i = 0 to Calls.buckets - 1 do
+              match Calls.find st (i * stride) args with
+              | This (Term.VRigid (index, [])) -> equal_int ~expected:i index
+              | _ -> fail "distant calls evicted each other"
+            done)
+      in
+      check 4096;
+      check 262144);
+
   it "should bound both call tables and evict each kind independently"
     (fun () ->
       let st = Term.create () in
