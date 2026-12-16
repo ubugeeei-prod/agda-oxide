@@ -406,9 +406,11 @@ path with a live projection consumer. Each opening starts without
 results, even if the previous opening selected the same callees.
 
 1. During the first opening in each group of 128, try every eligible
-   case-tree body without surplus arguments. A completed call costing
-   at least three ticks can occupy its callee's slot. Only an actual
-   second use promotes that callee for the remaining openings.
+   case-tree body without surplus arguments. Record a completed call
+   at two ticks or more, or at one tick for an application. Applying a
+   neutral function can build a full spine within the body tick. A plain
+   variable read at that price stays with the evaluator. Only an actual
+   second use promotes the callee for the remaining openings.
 2. On a later opening, check the selected number before reading any
    operands. The first matching call still has to run. To reuse its
    result, require the same owner, solution count, callee, physical
@@ -418,17 +420,22 @@ results, even if the previous opening selected the same callees.
 3. The driver supplies an exact peak and vetoes observations that
    consulted mutable state. A veto also reaches enclosing calls. Keep
    this signal independent of the Glue observer so that training does
-   not disable an earlier specialization.
+   not disable an earlier specialization. While a transport prefix is
+   recording, let it observe the ordinary call. After a veto, the
+   prefix still blocks nested prefix samples. A path may then reuse
+   its own completed children. Preserve the veto and the enclosing
+   depth mark on both exits.
 4. On reuse, debit the original fuel and translate the peak to the
    current depth. Update the block bound and propagate the peak.
    Insufficient headroom or fuel leaves the failure to ordinary
-   evaluation. Release all 64 direct-mapped slots on either exit.
+   evaluation. Release all 32 direct-mapped slots on either exit.
    The profile keeps only integer hints between openings.
 
 A later hit takes one slot lookup and O(environment width) identity
 checks. The [Agda model](path_calls.agda) assumes a fixed evaluator,
 a completed pure result and equal inputs. It proves the value, remaining
-fuel and translated peak under the two budget witnesses. [Native cases](path_calls_test.ml)
+fuel and translated peak under the two budget witnesses. It also
+models the maximum mark on return to a vetoed prefix. [Native cases](path_calls_test.ml)
 exercise the guards and resource failures separately. This version
 requires explicit activation in a checker driver.
 

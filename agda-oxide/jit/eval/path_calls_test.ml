@@ -95,6 +95,83 @@ let () =
           assert_eq ~expected:1 (read ());
           assert_eq ~expected:6 (before - st.fuel);
           assert_eq ~expected:1 !count));
+  it "should reuse a neutral application even when only the body ticks"
+    (fun () ->
+      let t, st, id, variable = setup () in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let callee =
+        Term.add_global st ~name:"apply" ~type_:(Term.Def Term.level_type)
+          ~type_value:Term.set_zero
+          (Term.Function
+             {
+               tree = Some (Term.Bind (Term.Bind (Term.Body body)));
+               builtin = None;
+               constant = None;
+             })
+      in
+      let x = rigid 4 and fn = rigid 9 in
+      let env = [ cell x; cell fn ] and evaluations = ref 0 in
+      let observe () =
+        incr evaluations;
+        Term.tick st;
+        #(Eval.eval st env body, st.depth)
+      in
+      let read () =
+        match Calls.dispatch t st ~callee ~body ~env ~observe with
+        | #(This value, peak) ->
+            assert_eq ~expected:(Term.VRigid (9, [ Term.EApp (cell x) ])) value;
+            peak
+        | _ -> fail "declined a ready application"
+      in
+      run t st (fun () ->
+          for _ = 1 to 2 do
+            assert_eq
+              ~expected:(Some (x, -1))
+              (call ~cost:1 t st id variable [ cell x ])
+          done;
+          ignore (call ~cost:0 t st callee body env);
+          let before = st.fuel in
+          assert_eq ~expected:(-1) (read ());
+          assert_eq ~expected:0 (read ());
+          assert_eq ~expected:1 !evaluations;
+          assert_eq ~expected:2 (before - st.fuel)));
+  it "should leave a vetoed parent uncached while reusing a completed child"
+    (fun () ->
+      let t, st, child, body = setup () in
+      let outer = Term.App (Term.Def child, Term.Var 0) in
+      let callee =
+        Term.add_global st ~name:"parent" ~type_:(Term.Def Term.level_type)
+          ~type_value:Term.set_zero
+          (Term.Function
+             {
+               tree = Some (Term.Bind (Term.Body outer));
+               builtin = None;
+               constant = None;
+             })
+      in
+      let x = rigid 11 in
+      let env = [ cell x ] and visits = ref 0 in
+      let observe () =
+        incr visits;
+        Term.tick st;
+        Term.enter st;
+        let expected = if !visits = 1 then -1 else st.depth + 2 in
+        assert_eq
+          ~expected:(Some (x, expected))
+          (call ~rise:2 t st child body env);
+        st.depth <- st.depth - 1;
+        #(x, -1)
+      in
+      run t st (fun () ->
+          let before = st.fuel in
+          for _ = 1 to 2 do
+            match Calls.dispatch t st ~callee ~body:outer ~env ~observe with
+            | #(This v, -1) -> assert_eq ~expected:true (v == x)
+            | _ -> fail "lost the parent veto"
+          done;
+          assert_eq ~expected:2 !visits;
+          assert_eq ~expected:0 st.depth;
+          assert_eq ~expected:(2 * (1 + Calls.minimum_ticks)) (before - st.fuel)));
   it "should guard the exact body, demand context and every input" (fun () ->
       let t, st, id, body = setup () in
       let x = rigid 6 and y = rigid 7 in

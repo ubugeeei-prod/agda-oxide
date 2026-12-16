@@ -19,9 +19,9 @@ type t = {
   mutable solved : int;
 }
 
-let capacity = 64
+let capacity = 32
 let max_inputs = 32
-let minimum_ticks = 3
+let minimum_ticks = 2
 let period = 128
 
 let create () =
@@ -100,9 +100,13 @@ let dispatch t (st : Term.t) ~callee ~body ~env ~(observe @ local) =
         let before = st.fuel in
         let #(value, peak) = observe () in
         let ticks = before - st.fuel in
+        (* Applying a neutral head can build its spine entirely within
+           the case-body tick. A variable read pays the same tick. *)
         if
-          ticks >= minimum_ticks && peak >= depth && peak <= st.max_depth
-          && st.depth = depth && st.demand_depth = demand && eligible t st
+          (ticks >= minimum_ticks
+          || (ticks = 1 && match body with Term.App _ -> true | _ -> false))
+          && peak >= depth && peak <= st.max_depth && st.depth = depth
+          && st.demand_depth = demand && eligible t st
         then
           t.recent.(index) <-
             This

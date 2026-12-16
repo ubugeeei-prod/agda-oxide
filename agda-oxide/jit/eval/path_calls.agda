@@ -34,6 +34,28 @@ module Opening (Input Value : Set) where
   ... | just left | just _ = done v left (depth + rise)
   ... | _ | _ = stop
 
+  -- A child can start with a fresh mark even though the outer prefix
+  -- has lost permission to save. A successful return joins the marks.
+  -- A veto is absorbing, independent of the child's completion status.
+  data Observation : Set where
+    watching vetoed : Nat → Observation
+
+  maximum : Nat → Nat → Nat
+  maximum zero y = y
+  maximum (suc x) zero = suc x
+  maximum (suc x) (suc y) = suc (maximum x y)
+
+  data Return : Set where
+    failed : Return
+    resume : Value → Nat → Observation → Return
+
+  finish : Observation → Outcome → Return
+  finish _ stop = failed
+  finish (watching old) (done v left peak) =
+    resume v left (watching (maximum old peak))
+  finish (vetoed old) (done v left peak) =
+    resume v left (vetoed (maximum old peak))
+
   -- A single opening fixes definitions, solutions and evaluation mode.
   -- Input equality includes the exact leaf, demand context and environment.
   -- Only completed, effect-free reductions provide an entry.
@@ -56,3 +78,15 @@ module Opening (Input Value : Set) where
     replay {left = left} {spare = spare}
            (save key (returned v ticks rise) proof) refl
       rewrite proof | fits ticks left | fits rise spare = refl
+
+    -- Only the vetoed case enables nested path replay in the driver.
+    -- The child's translated peak cannot reactivate the parent.
+    under-veto : ∀ {x depth left spare} (old : Nat)
+      (e : Entry) → Entry.source e ≡ x →
+      let r = Entry.result e
+          ticks = Completed.ticks r
+          rise = Completed.rise r
+      in finish (vetoed old) (run (reduce x) (ticks + left) depth (rise + spare))
+         ≡ resume (Completed.value r) left (vetoed (maximum old (depth + rise)))
+    under-veto {depth = d} {left = l} {spare = s} old e same
+      rewrite replay {depth = d} {left = l} {spare = s} e same = refl
