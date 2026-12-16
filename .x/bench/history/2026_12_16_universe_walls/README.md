@@ -1,6 +1,6 @@
 # Comparing universe compositions on a path boundary
 
-[Decision 2308](../../../decisions/2308_universe_walls.md) changes
+[Decision 2309](../../../decisions/2309_universe_walls.md) changes
 conversion of two partial systems. The [raw measurements](runs.tsv)
 compare pinned OxCaml release builds on an Apple M5 Pro. Both builds
 use 64053d2db with the same two tests added. cm0 uses the original

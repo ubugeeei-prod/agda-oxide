@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking paths of commutative rings](history/2026_12_16_commutative_paths/README.md) adds 2 Cubical roots, bringing the verified count to 877 of 1,257.
+
 [The universe composition check](history/2026_12_16_universe_walls/README.md) compares two systems on the endpoints of a common coordinate.
 
 [Usage warning scans](../decisions/2306_usage_warning_scan.md) charge one source scan per import instead of one per warned name. GroupPath's own count falls by 19,839 steps; most of the saving lies in its imports.
