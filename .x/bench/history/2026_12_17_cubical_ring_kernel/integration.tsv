@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Kernel.agda	29	66.76	57.08	1775960064	435491629086
+cached	Cubical/Algebra/CommRing/Kernel.agda	29	64.11	56.41	1819656192	435823583485
+native	Cubical/Algebra/CommRing/Kernel.agda	29	64.05	56.30	1819312128	435770623334
+projection	Cubical/Algebra/CommRing/Kernel.agda	29	64.72	56.97	2039365632	441541452487
+reference	Cubical/Algebra/CommRing/Polynomials/Typevariate.agda	0	69.19	58.13	1841823744	440592951708
+cached	Cubical/Algebra/CommRing/Polynomials/Typevariate.agda	0	69.34	58.16	1943830528	440595644239
+native	Cubical/Algebra/CommRing/Polynomials/Typevariate.agda	0	68.98	57.99	1943764992	440586112028
+projection	Cubical/Algebra/CommRing/Polynomials/Typevariate.agda	0	70.19	59.00	1736802304	447700891545

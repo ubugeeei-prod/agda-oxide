@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking ring kernels and the polynomial re-export](history/2026_12_17_cubical_ring_kernel/README.md) brings Cubical to 917 of 1,257.
+
 [Checking cohomology groups and sphere bouquets](history/2026_12_17_cubical_cohomology/README.md) brings Cubical to 915 of 1,257.
 
 [Path clause indices](history/2026_12_16_path_index/README.md) compares two orders on three Cubical roots.

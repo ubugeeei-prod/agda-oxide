@@ -1,0 +1,2 @@
+Cubical/Algebra/CommRing/Kernel.agda
+Cubical/Algebra/CommRing/Polynomials/Typevariate.agda
