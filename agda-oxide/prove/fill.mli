@@ -71,10 +71,16 @@ val run :
   Source.t ->
   offset:int ->
   (t, Check.diagnostic) result
-(** Fill the goal at [offset]. At most [max_rechecks] candidates (8 by default)
-    are checked; the rest count as neither checked nor rejected and set
-    [exhausted]. A source that does not scan, an offset outside every goal, and
-    a check that stops before reaching the goal are errors. *)
+(** Fill the goal at [offset]. Names written in the goal, as in [{! ∨-e ⊥-e !}],
+    are hints for the search, as for Agda's auto; its options such as [-c] are
+    not. At most [max_rechecks] candidates (8 by default) are checked; the rest
+    count as neither checked nor rejected and set [exhausted]. A source that
+    does not scan, an offset outside every goal, and a check that stops before
+    reaching the goal are errors. *)
+
+val hints : Lex.t -> goal -> string list
+(** The names written in a goal's [{! … !}], without Agda's auto options [-c],
+    [-l], [-m], [-u], [-t TIME] and [-s N]. A goal [?] has none. *)
 
 val check_texts :
   ?max_rechecks:int ->

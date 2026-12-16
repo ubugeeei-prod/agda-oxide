@@ -23,6 +23,7 @@ let env (goal : Elab.goal) =
     taken;
     recursive = [];
     smaller = [];
+    hints = [];
     max_heads = 256;
     spend = ignore;
     globals = None;

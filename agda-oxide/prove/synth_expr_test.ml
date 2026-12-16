@@ -49,3 +49,47 @@ let () =
       raises ~expected:"Too_long"
         ~matches:(function Synth_expr.Too_long -> true | _ -> false)
         (fun () -> ignore (Synth_expr.render ~limit:2 expr)))
+
+let () =
+  describe "synth_expr forms" @@ fun it ->
+  let name text = Synth_expr.Name text in
+  let apply head arguments = Synth_expr.Apply (name head, arguments) in
+  it "should write an operator applied to all its holes in mixfix form"
+    (fun () ->
+      equal_string ~expected:"f x ∷ map f xs"
+        (Synth_expr.render
+           (apply "_∷_"
+              [ apply "f" [ name "x" ]; apply "map" [ name "f"; name "xs" ] ]));
+      equal_string ~expected:"¬ (a ∨ b)"
+        (Synth_expr.render (apply "¬_" [ apply "_∨_" [ name "a"; name "b" ] ]));
+      equal_string ~expected:"_∷_ x"
+        (Synth_expr.render (apply "_∷_" [ name "x" ]));
+      equal_string ~expected:"M._∷_ x xs"
+        (Synth_expr.render (apply "M._∷_" [ name "x"; name "xs" ])));
+  it "should write function types, named only when dependent" (fun () ->
+      let arrow =
+        Synth_expr.Pi (Synth_expr.Explicit, None, name "A", name "B")
+      in
+      equal_string ~expected:"(A → B) → B"
+        (Synth_expr.render
+           (Synth_expr.Pi (Synth_expr.Explicit, None, arrow, name "B")));
+      equal_string ~expected:"{x : A} → P x"
+        (Synth_expr.render
+           (Synth_expr.Pi
+              (Synth_expr.Implicit, Some "x", name "A", apply "P" [ name "x" ])));
+      require (not (Synth_expr.atomic arrow)) "a function type is no atom");
+  it "should contract a lambda that only applies a function" (fun () ->
+      let lambda body = Synth_expr.Lambda (Synth_expr.Explicit, "y", body) in
+      equal_string ~expected:"f a"
+        (Synth_expr.render
+           (Synth_expr.eta
+              (lambda
+                 (Synth_expr.Apply (apply "f" [ name "a" ], [ apply "y" [] ])))));
+      equal_string ~expected:"λ y → f y y"
+        (Synth_expr.render
+           (Synth_expr.eta (lambda (apply "f" [ name "y"; name "y" ]))));
+      equal_string ~expected:"λ {y} → f y"
+        (Synth_expr.render
+           (Synth_expr.eta
+              (Synth_expr.Lambda
+                 (Synth_expr.Implicit, "y", apply "f" [ name "y" ])))))

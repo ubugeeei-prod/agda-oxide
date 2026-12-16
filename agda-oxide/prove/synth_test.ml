@@ -74,6 +74,22 @@ let () =
         (not
            (List.exists (String.equal "half n") (texts (search ~limits source))))
         "a call without smaller variables");
+  it "should solve type arguments after the arguments that determine them"
+    (fun () ->
+      let source =
+        "data _∨_ (A B : Set) : Set where\n\
+        \  inl : A → A ∨ B\n\
+        \  inr : B → A ∨ B\n\
+         elim : (A B C : Set) → A ∨ B → (A → C) → (B → C) → C\n\
+         elim A B C (inl a) f g = f a\n\
+         elim A B C (inr b) f g = g b\n\
+         swap : (A B : Set) → A ∨ B → B ∨ A\n\
+         swap A B x = ?\n"
+      in
+      let found = texts (search source) in
+      require
+        (List.mem "elim A B (B ∨ A) x inr inl" found)
+        (String.concat ", " found));
   it "should report a step budget or an interrupt as exhausted" (fun () ->
       let source = nat ^ "f : Nat → Nat\nf n = ?\n" in
       let limits = { Synth.default_limits with max_steps = 2 } in

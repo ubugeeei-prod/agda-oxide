@@ -46,6 +46,9 @@ type env = {
   (* Levels of the variables the clause's patterns bind under a
      constructor: a recursive call must pass one of them. *)
   mutable smaller : int list;
+  (* Names the user listed in the goal, as Agda's auto hints: each costs
+     as much as a definition whose result has the goal's head. *)
+  hints : string list;
   max_heads : int;
   spend : unit -> unit;
   mutable globals : (key, global list) Hashtbl.t option;
@@ -66,7 +69,9 @@ let key_of st type_ =
             (count + 1)
       | Term.VDef (id, _) -> Some (Head id)
       | Term.VRigid (level, _) when level < bound -> Some (Var level)
-      | Term.VSort _ | Term.VFlex _ -> None
+      | Term.VSort _ -> None
+      (* A variable the search bound at a domain still unknown. *)
+      | Term.VFlex _ -> Some Any
       | _ -> Some Any
   in
   walk bound type_ 0
@@ -123,6 +128,18 @@ let rec of_term st names term =
         (fun body -> Expr.Lambda (visibility binder.visibility, name, body))
         (of_term st (name :: names) body)
   | Term.Lit (Term.Nat value) -> Some (Expr.Natural value)
+  | Term.Pi (binder, domain, body) ->
+      let vis = visibility binder.Term.visibility in
+      Option.bind (of_term st names domain) (fun domain ->
+          if Term.free_in 0 body then
+            let name = Scope.fresh st.taken names binder in
+            Option.map
+              (fun body -> Expr.Pi (vis, Some name, domain, body))
+              (of_term st (name :: names) body)
+          else
+            Option.map
+              (fun body -> Expr.Pi (vis, None, domain, body))
+              (of_term st ("" :: names) body))
   | _ -> (
       let head, args = Term.spine_view [] term in
       let named head binders args =
@@ -274,7 +291,7 @@ let constructor_heads st ctx goal =
 
 let goal_key goal =
   match goal with
-  | Term.VDef (id, _) -> Some (Head id)
+  | Term.VDef (id, _) | Term.VBlocked (id, _, _) -> Some (Head id)
   | Term.VRigid (level, _) -> Some (Var level)
   | _ -> None
 
@@ -392,6 +409,34 @@ let local_heads st (ctx : Context.t) key =
       (fun (left : head) right -> Int.compare left.cost right.cost)
       projected
 
+(* Locals whose type has the given shape, as components without
+   arguments. *)
+let locals_where st (ctx : Context.t) shape =
+  ctx.types
+  |> List.mapi (fun index type_ -> (index, type_))
+  |> List.filter_map (fun (index, type_) ->
+         match List.nth_opt ctx.names index with
+         | Some name
+           when resolves ctx.names index name && shape (force st type_) ->
+             Some
+               {
+                 term = Term.Var index;
+                 type_;
+                 render = applied name;
+                 cost = cost_local;
+                 recursive = false;
+                 path = [];
+               }
+         | _ -> None)
+
+(* Locals whose type is a sort, for a type argument nothing determined. *)
+let type_locals st ctx =
+  locals_where st ctx (function Term.VSort _ -> true | _ -> false)
+
+(* Locals of a function type, for a goal of a function type. *)
+let function_locals st ctx =
+  locals_where st ctx (function Term.VPi _ -> true | _ -> false)
+
 let heads st ctx goal =
   let key = goal_key goal in
   let locals = local_heads st ctx key in
@@ -410,7 +455,12 @@ let heads st ctx goal =
             | Term.Projection_at _ -> true
             | Term.No_projection | Term.Projection_candidate -> false
           in
-          let cost = if recursive then cost_recursive_call else cost in
+          let cost =
+            if recursive then cost_recursive_call
+            else if List.exists (String.equal global.name) st.hints then
+              min cost cost_global
+            else cost
+          in
           (* Projections apply to locals only, as in Mimer. Without a
              smaller variable no recursive call can decrease. *)
           if projection || (recursive && st.smaller = []) then None
@@ -443,6 +493,17 @@ let heads st ctx goal =
       (keyed @ polymorphic)
   in
   locals @ constructors @ take st.max_heads definitions
+
+(* A type that is a function's application its clauses do not reduce yet,
+   such as [∥ a ∥] at an unsolved [a]. *)
+let stuck st type_ =
+  match force st type_ with
+  | Term.VBlocked _ -> true
+  | Term.VDef (id, _) -> (
+      match (Term.global st.core id).Term.definition with
+      | Term.Function _ -> true
+      | _ -> false)
+  | _ -> false
 
 let empty_datatype st domain =
   match force st domain with

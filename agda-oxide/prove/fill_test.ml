@@ -120,6 +120,51 @@ let () =
             result.fills;
           require (result.fills <> []) "n is a fill"
       | Error diagnostic -> fail diagnostic.message);
+  it "should read hints from the goal, and Agda's options are no hints"
+    (fun () ->
+      let tokens =
+        Result.get_ok
+          (Check.scan (Source.of_string "a = {! ∨-e -c -s 2 ⊥-e !}\n"))
+      in
+      let goal = List.hd (Fill.goals tokens) in
+      assert_eq ~expected:[ "∨-e"; "⊥-e" ] (Fill.hints tokens goal));
+  it "should prefer a hinted lemma that fits every goal" (fun () ->
+      let source =
+        nat
+        ^ "data ⊥ : Set where\n\
+           ⊥-e : (A : Set) → ⊥ → A\n\
+           ⊥-e A ()\n\
+           f : ⊥ → Nat\n\
+           f b = {! ⊥-e !}\n"
+      in
+      let offset = String.length source - 6 in
+      match
+        Fill.run ~check:(Fill.checker ()) (Source.of_string source) ~offset
+      with
+      | Ok result ->
+          require
+            (List.exists
+               (fun (fill : Fill.fill) -> fill.expression = "⊥-e Nat b")
+               result.fills)
+            "the hinted lemma is a fill"
+      | Error diagnostic -> fail diagnostic.message);
+  it "should apply a recursive call to what its computed type takes" (fun () ->
+      let source =
+        nat
+        ^ "data Ty : Set where\n\
+          \  nat : Ty\n\
+          \  arr : Ty → Ty → Ty\n\
+           El : Ty → Set\n\
+           El nat = Nat\n\
+           El (arr a b) = El a → El b\n\
+           data Tm : Ty → Set where\n\
+          \  lit : Nat → Tm nat\n\
+          \  app : ∀ {a b} → Tm (arr a b) → Tm a → Tm b\n\
+           ev : ∀ {a} → Tm a → El a\n\
+           ev (lit n) = n\n\
+           ev (app f x) = ?\n"
+      in
+      equal_string ~expected:"ev f (ev x)" (first source));
   it "should report an exhausted search budget" (fun () ->
       let limits = { Synth.default_limits with max_steps = 1 } in
       match run ~limits (nat ^ "f : Nat → Nat\nf n = ?\n") with

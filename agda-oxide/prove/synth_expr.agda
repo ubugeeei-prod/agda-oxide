@@ -4,7 +4,9 @@ module synth_expr where
 -- A model of `render` in synth_expr.ml over tokens instead of bytes. An
 -- argument is wrapped in parentheses exactly when it is not an atom, and
 -- the rendering of every expression has as many closing as opening
--- parentheses. The model omits binders, records, and the byte budget.
+-- parentheses, and eta contraction never makes a candidate larger. Names
+-- are numbers, so the model has no operators in mixfix form; it omits
+-- binders, records, function types, and the byte budget.
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Bool using (Bool; true; false)
@@ -137,3 +139,85 @@ balanced-arguments [] = refl
 balanced-arguments (a ∷ as) =
   balanced-++ (argument a) (arguments as)
     (balanced-argument a) (balanced-arguments as)
+
+------------------------------------------------------------------------
+-- Eta contraction never makes a candidate larger
+
+-- `eta` in synth_expr.ml contracts `λ x → h a x` to `h a` when x occurs
+-- nowhere else. The ranking breaks cost ties by size, so a contracted
+-- candidate must not rank behind its expansion.
+
+size : Expr → Nat
+sizes : List Expr → Nat
+
+size (name n) = suc zero
+size (apply head as) = size head + sizes as
+size (lambda x body) = suc (size body)
+
+sizes [] = zero
+sizes (a ∷ as) = size a + sizes as
+
+data Split : List Expr → Set where
+  empty : Split []
+  snoc  : ∀ init last → Split (init ++ last ∷ [])
+
+split : ∀ as → Split as
+split [] = empty
+split (a ∷ as) with split as
+... | empty = snoc [] a
+... | snoc init last = snoc (a ∷ init) last
+
+-- Whether the variable is free to drop: decided outside the model.
+contract : (free : Bool) → Nat → Expr → Expr
+contract-split : Bool → Nat → Expr → (as : List Expr) → Split as → Expr
+
+contract free x (apply head as) = contract-split free x head as (split as)
+contract free x body = lambda x body
+
+contract-split true x head .(init ++ name y ∷ []) (snoc init (name y)) =
+  apply head init
+contract-split free x head as _ = lambda x (apply head as)
+
+data _≤_ : Nat → Nat → Set where
+  z≤n : ∀ {n} → zero ≤ n
+  s≤s : ∀ {m n} → m ≤ n → suc m ≤ suc n
+
+≤-refl : ∀ n → n ≤ n
+≤-refl zero = z≤n
+≤-refl (suc n) = s≤s (≤-refl n)
+
+≤-step : ∀ {m n} → m ≤ n → m ≤ suc n
+≤-step z≤n = z≤n
+≤-step (s≤s below) = s≤s (≤-step below)
+
+≤-+ : ∀ m n → m ≤ (m + n)
+≤-+ zero n = z≤n
+≤-+ (suc m) n = s≤s (≤-+ m n)
+
+sizes-++ : ∀ left right → sizes (left ++ right) ≡ sizes left + sizes right
+sizes-++ [] right = refl
+sizes-++ (a ∷ left) right rewrite sizes-++ left right = +-assoc (size a) (sizes left) (sizes right)
+  where
+    +-assoc : ∀ a b c → a + (b + c) ≡ (a + b) + c
+    +-assoc zero b c = refl
+    +-assoc (suc a) b c rewrite +-assoc a b c = refl
+
++-mono-right : ∀ a {b c} → b ≤ c → (a + b) ≤ (a + c)
++-mono-right zero below = below
++-mono-right (suc a) below = s≤s (+-mono-right a below)
+
+shrinks : ∀ free x body → size (contract free x body) ≤ suc (size body)
+shrinks-split : ∀ free x head as (view : Split as) →
+                size (contract-split free x head as view) ≤ suc (size head + sizes as)
+
+shrinks free x (name n) = ≤-refl _
+shrinks free x (apply head as) = shrinks-split free x head as (split as)
+shrinks free x (lambda y body) = ≤-refl _
+
+shrinks-split true x head .(init ++ name y ∷ []) (snoc init (name y))
+  rewrite sizes-++ init (name y ∷ []) =
+    ≤-step (+-mono-right (size head) (≤-+ (sizes init) (suc zero)))
+shrinks-split true x head .[] empty = ≤-refl _
+shrinks-split true x head .(init ++ apply h bs ∷ []) (snoc init (apply h bs)) = ≤-refl _
+shrinks-split true x head .(init ++ lambda y b ∷ []) (snoc init (lambda y b)) = ≤-refl _
+shrinks-split false x head as view = ≤-refl _

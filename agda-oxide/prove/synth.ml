@@ -43,7 +43,24 @@ let cost_lambda, cost_absurd, cost_hidden_meta, cost_new_meta =
 let rec solve st (ctx : Context.t) goal budget k =
   spend st;
   match force st goal with
-  | Term.VPi (binder, domain, closure) when budget >= cost_lambda ->
+  | Term.VPi (binder, domain, closure) as goal when budget >= cost_lambda ->
+      (* A local of the very function type, which the lambda below would
+         only expand. *)
+      List.iter
+        (fun (head : Components.head) ->
+          if head.cost <= budget then
+            try
+              trial st (fun () ->
+                  spend st;
+                  Unify.equate_types st.env.core
+                    ~variable_type:(stack_ fun slot ->
+                      Context.slot_type ctx slot)
+                    ctx.Context.level head.type_ goal;
+                  match head.render [] with
+                  | Some expr -> k expr head.term (budget - head.cost)
+                  | None -> ())
+            with Term.Internal _ | Term.Invalid_function_sort -> ())
+        (Components.function_locals st.env ctx);
       let vis = Synth_scope.visibility binder.visibility in
       if Components.empty_datatype st.env domain && budget >= cost_absurd then
         k (Expr.Absurd_lambda vis)
@@ -57,12 +74,29 @@ let rec solve st (ctx : Context.t) goal budget k =
         (budget - cost_lambda)
         (fun body term remaining ->
           k (Expr.Lambda (vis, name, body)) (Term.Lam (binder, term)) remaining)
-  | Term.VPi _ | Term.VFlex _ | Term.VSort _ -> ()
+  | Term.VPi _ | Term.VFlex _ -> ()
+  | Term.VSort _ as goal ->
+      (* A type argument no other argument determined: a type variable. *)
+      List.iter
+        (fun (head : Components.head) ->
+          if head.cost <= budget then attempt st ctx goal budget k head)
+        (Components.type_locals st.env ctx)
   | goal ->
       List.iter
         (fun (head : Components.head) ->
           if head.cost <= budget then attempt st ctx goal budget k head)
         (Components.heads st.env ctx goal)
+
+(* Visible arguments in source order, except that type arguments come
+   last: the other arguments usually determine them by unification. *)
+and order st subgoals =
+  let types, others =
+    List.partition
+      (fun (_, _, domain) ->
+        match force st domain with Term.VSort _ -> true | _ -> false)
+      (List.rev subgoals)
+  in
+  others @ types
 
 (* Whether a call passes a smaller variable as one of its arguments, hidden
    ones included, after unification solved them. *)
@@ -95,7 +129,9 @@ and attempt st ctx goal budget k (head : Components.head) =
                 (Term.App (term, meta))
                 (instantiate st closure value)
                 (if explicit then cost else cost + cost_hidden_meta)
-                (if explicit then (value, domain) :: subgoals else subgoals)
+                (if explicit then
+                   (List.length subgoals, value, domain) :: subgoals
+                 else subgoals)
                 (if explicit then visible + 1 else visible)
                 (count + 1)
           | result -> (term, result, cost, subgoals, visible)
@@ -124,23 +160,59 @@ and attempt st ctx goal budget k (head : Components.head) =
         let render =
           Components.render_path head.render visible (List.rev groups)
         in
-        (* A visible argument's cost is charged when it is solved. *)
-        if cost <= budget then (
+        let count = List.length subgoals in
+        (* Render the arguments in source order: the component's own, then
+           those its solved result type took. *)
+        let complete term done_ budget =
+          let in_order =
+            List.map snd
+              (List.stable_sort
+                 (fun (left, _) (right, _) -> Int.compare left right)
+                 done_)
+          in
+          let own = List.filteri (fun index _ -> index < count) in_order
+          and later = List.filteri (fun index _ -> index >= count) in_order in
+          match render own with
+          | Some expr when (not head.recursive) || decreasing st ctx term ->
+              k
+                (if later = [] then expr else Expr.Apply (expr, later))
+                term budget
+          | Some _ | None -> ()
+        in
+        let unify result =
           Unify.equate_types core
             ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-            ctx.Context.level result goal;
-          arguments_of st ctx head render term (List.rev subgoals) []
-            (budget - cost) k))
+            ctx.Context.level result goal [@nontail]
+        in
+        (* A visible argument's cost is charged when it is solved. *)
+        if cost <= budget then
+          if Components.stuck st.env result then
+            (* A result such as [∥ a ∥] that computes only once the
+               arguments are known, perhaps to a function type: solve them
+               first, then apply the term to what the type now takes. *)
+            arguments_of st ctx (order st subgoals) [] (budget - cost)
+              (fun done_ budget ->
+                let term, result, _, more, _ = spine term result 0 [] 0 0 in
+                unify result;
+                arguments_of st ctx
+                  (order st
+                     (List.map
+                        (fun (index, value, domain) ->
+                          (index + count, value, domain))
+                        more))
+                  done_ budget (complete term))
+          else (
+            unify result;
+            arguments_of st ctx (order st subgoals) [] (budget - cost)
+              (complete term)))
   with Term.Internal _ | Term.Invalid_function_sort -> ()
 
-and arguments_of st ctx head render term subgoals done_ budget k =
+(* Solve the visible arguments in turn, then [finish] with each solution
+   (by source position) and the remaining budget. *)
+and arguments_of st ctx subgoals done_ budget finish =
   match subgoals with
-  | [] -> (
-      match render (List.rev done_) with
-      | Some expr when (not head.recursive) || decreasing st ctx term ->
-          k expr term budget
-      | Some _ | None -> ())
-  | (value, domain) :: rest -> (
+  | [] -> finish done_ budget
+  | (index, value, domain) :: rest -> (
       let solved =
         match force st value with
         | Term.VFlex _ -> None
@@ -150,7 +222,7 @@ and arguments_of st ctx head render term subgoals done_ budget k =
       in
       match solved with
       | Some argument ->
-          arguments_of st ctx head render term rest (argument :: done_) budget k
+          arguments_of st ctx rest ((index, argument) :: done_) budget finish
       | None ->
           if budget >= cost_new_meta then
             solve st ctx domain (budget - cost_new_meta)
@@ -159,11 +231,13 @@ and arguments_of st ctx head render term subgoals done_ budget k =
                   trial st (fun () ->
                       Unify.equate st.env.core ctx.level value
                         (Context.eval st.env.core ctx argument_term);
-                      arguments_of st ctx head render term rest
-                        (argument :: done_) remaining k)
+                      arguments_of st ctx rest
+                        ((index, argument) :: done_)
+                        remaining finish)
                 with Term.Internal _ | Term.Invalid_function_sort -> ()))
 
 let record st limit expr remaining ~settled =
+  let expr = Expr.eta expr in
   match Expr.render expr with
   | exception Expr.Too_long -> ()
   | text ->
@@ -187,7 +261,7 @@ let compare_candidates (left : candidate) (right : candidate) =
       | order -> order)
 
 let search ?(limits = default_limits) ?(interrupt = fun () -> false)
-    ?(recursive = []) ?(smaller = []) (goal : Elab.goal) =
+    ?(recursive = []) ?(smaller = []) ?(hints = []) (goal : Elab.goal) =
   if
     limits.max_cost < 0 || limits.max_candidates < 0 || limits.max_steps < 0
     || limits.max_heads < 0
@@ -203,6 +277,7 @@ let search ?(limits = default_limits) ?(interrupt = fun () -> false)
           taken;
           recursive;
           smaller = [];
+          hints;
           max_heads = limits.max_heads;
           spend = (fun () -> spend st);
           globals = None;

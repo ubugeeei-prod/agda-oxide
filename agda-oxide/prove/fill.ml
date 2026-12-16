@@ -93,6 +93,27 @@ let standalone tokens goal =
       | _ -> false)
   | None -> false
 
+(* The names written in a goal [{! … !}], as Agda's auto reads them: words
+   other than its options [-c], [-l], [-m], [-u], [-t TIME] and [-s N]. *)
+let hints tokens goal =
+  let text = Lex.text tokens goal.token in
+  let length = String.length text in
+  if length >= 4 && String.starts_with ~prefix:"{!" text then
+    let inner =
+      String.map
+        (function '\n' | '\t' | '\r' -> ' ' | c -> c)
+        (String.sub text 2 (length - 4))
+    in
+    let rec names = function
+      | ("-t" | "-s") :: _ :: rest -> names rest
+      | word :: rest when word.[0] = '-' -> names rest
+      | word :: rest -> word :: names rest
+      | [] -> []
+    in
+    names
+      (List.filter (fun word -> word <> "") (String.split_on_char ' ' inner))
+  else []
+
 exception Collected of Synth.outcome
 
 let unreached goal =
@@ -157,7 +178,7 @@ let run ?limits ?(max_rechecks = 8) ?interrupt ?path ~check source ~offset =
         (Collected
            (Synth.search ?limits ?interrupt
               ~recursive:(Option.to_list clause.defined)
-              ~smaller:clause.smaller found))
+              ~smaller:clause.smaller ~hints:(hints tokens goal) found))
     else Some (opaque_goal found)
   in
   match check ~solve source with

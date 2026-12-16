@@ -45,6 +45,7 @@ val search :
   ?interrupt:(unit -> bool) ->
   ?recursive:string list ->
   ?smaller:string list ->
+  ?hints:string list ->
   Elab.goal ->
   outcome
 (** Search at a goal the elaborator reached. The goal's checker state is changed
@@ -57,5 +58,6 @@ val search :
     Mimer, it is proposed only when one of its arguments, after unification, is
     a variable named in [smaller]: one the clause's patterns bind under a
     constructor, resolved at the goal. Such a call costs 8 instead of 10. The
-    termination checker still decides it. Negative limits raise
-    [Invalid_argument]. *)
+    termination checker still decides it. A definition named in [hints], as
+    Agda's auto hints, costs no more than one whose result has the goal's head.
+    Negative limits raise [Invalid_argument]. *)
