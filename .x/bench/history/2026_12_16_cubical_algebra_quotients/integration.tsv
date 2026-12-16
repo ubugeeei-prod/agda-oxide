@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Instances/IntMod.agda	21	35.63	34.47	2065022976	445223654501
+cached	Cubical/Algebra/CommRing/Instances/IntMod.agda	21	56.13	44.88	1948647424	447634019327
+native	Cubical/Algebra/CommRing/Instances/IntMod.agda	21	39.16	37.81	1901395968	446640509314
+projection	Cubical/Algebra/CommRing/Instances/IntMod.agda	21	60.94	48.35	2232188928	452596473060
+reference	Cubical/Algebra/Algebra.agda	0	27.95	27.17	1764786176	294641603366
+cached	Cubical/Algebra/Algebra.agda	0	24.43	23.78	1666318336	295078314130
+native	Cubical/Algebra/Algebra.agda	0	36.94	28.40	1652326400	295464498011
+projection	Cubical/Algebra/Algebra.agda	0	24.37	23.70	1664073728	299099667374
+reference	Cubical/Algebra/CommRing/Instances/QuoInt.agda	13	39.85	38.42	2013708288	445667004120
+cached	Cubical/Algebra/CommRing/Instances/QuoInt.agda	13	36.74	34.24	2061058048	446083850862
+native	Cubical/Algebra/CommRing/Instances/QuoInt.agda	13	36.73	35.77	2047623168	445897319207
+projection	Cubical/Algebra/CommRing/Instances/QuoInt.agda	13	33.90	33.34	2022014976	451224335423

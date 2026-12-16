@@ -1,0 +1,3 @@
+Cubical/Algebra/Algebra.agda
+Cubical/Algebra/CommRing/Instances/IntMod.agda
+Cubical/Algebra/CommRing/Instances/QuoInt.agda

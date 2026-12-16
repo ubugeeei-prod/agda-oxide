@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking algebras and integer quotients](history/2026_12_16_cubical_algebra_quotients/README.md) adds 3 Cubical roots, bringing the verified count to 884 of 1,257.
+
 [Checking ring products and algebra exports](history/2026_12_16_cubical_algebra_exports/README.md) adds 4 Cubical roots, bringing the verified count to 881 of 1,257.
 
 [Checking record field exports](history/2026_12_16_cubical_field_overloads/README.md) covers public openings with colliding field names.

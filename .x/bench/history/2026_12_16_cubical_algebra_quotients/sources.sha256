@@ -1,0 +1,3 @@
+c5010622cf7dce1168c18d4979896d79a9add3d1c0f1b544dbe1c958b0c65b1d  Cubical/Algebra/Algebra.agda
+99cb3edba14a862312829a3075d1e2e340241b6d4156518df79a0a3e33d70b68  Cubical/Algebra/CommRing/Instances/IntMod.agda
+2d0baa42fdc42766e2814da6d6d167fc7fbd841889c88af503a50436a31e7e01  Cubical/Algebra/CommRing/Instances/QuoInt.agda
