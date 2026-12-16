@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Group/Instances/IntMod.agda	40	30.36	22.02	1467711488	194281402569
+cached	Cubical/Algebra/Group/Instances/IntMod.agda	40	31.63	22.69	1483259904	194499249981
+native	Cubical/Algebra/Group/Instances/IntMod.agda	40	38.91	22.49	1486798848	194615612823
+projection	Cubical/Algebra/Group/Instances/IntMod.agda	40	40.81	23.67	1488896000	196830209840

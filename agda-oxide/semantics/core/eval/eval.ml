@@ -72,6 +72,8 @@ and eval st env term =
   | Term.Lam (binder, body) -> Term.VLam (binder, { Term.env; Term.body })
   | Term.Pi (binder, domain, body) ->
       Term.VPi (binder, eval st env domain, { Term.env; Term.body })
+  | (Term.App _ | Term.Proj _) when Calls.needs_expression_scope st ->
+      Calls.within st (fun () -> eval st env term)
   (* A dependent path family [fun i -> B (p i)] can become constant
      after solving B. Only skip the checked argument if a bounded walk
      proves that the lambda never reads its binding. *)

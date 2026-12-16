@@ -395,7 +395,11 @@ module Calls = struct
   let bucket id =
     if id < 0 then
       #((buckets * ways) + (lnot id land (solution_buckets - 1) * 2), 2)
-    else #(id land (buckets - 1) * ways, ways)
+    else
+      (* Mix the next six bits into the bucket. Otherwise every group
+         of 64 consecutive declarations repeats the same collisions. *)
+      let key = id lxor (id lsr 6) in
+      #(key land (buckets - 1) * ways, ways)
 
   let find st id arguments =
     let scope = st.Term.scope in
@@ -440,6 +444,16 @@ module Calls = struct
           call_depth = st.depth;
           call_bound = max 255 (scope.depth_bound - st.depth);
         }
+
+  (* Sibling operands share a single fixed assignment state. An existing
+     reduction or conversion already owns the table in its own scope. *)
+  let[@inline] needs_expression_scope st =
+    st.Term.call_inference = Term.Lossy
+    && (not st.scope.reducing)
+    && st.scope.opening_at <> st.solved
+    && (not st.scope.reading_line)
+    && st.operand_capture = None
+    && not (Operands.rewriting_active st)
 
   let within st (reduce @ local) =
     let scope = st.Term.scope in

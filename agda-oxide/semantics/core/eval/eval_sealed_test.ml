@@ -31,11 +31,14 @@ let register it =
         let body = Term.App (Term.App (Term.Def pair, call 1), call 0) in
         let outer = add st "outer" (pi (pi set)) (function_ ()) in
         install st outer (Term.Bind (Term.Bind (Term.Body body)));
-        let run st last =
+        let run ~direct st last =
           let variable i = Term.VRigid (i, []) in
           let start = Term.remaining_steps st in
           let result =
-            Eval.apply_global st outer [ variable 0; variable last ]
+            if direct then
+              let cell i = { Term.operand_raw = variable i } in
+              Eval.eval st [ cell last; cell 0 ] body
+            else Eval.apply_global st outer [ variable 0; variable last ]
           in
           let spent = start - Term.remaining_steps st in
           assert_eq ~expected:false st.scope.reducing;
@@ -49,13 +52,20 @@ let register it =
           | _ -> fail "expected the two applications");
           spent
         in
-        let shared = run st 0 in
-        equal_int ~expected:shared (run st 0);
-        require (run st 1 > shared + 500) "unexpected sharing across arguments";
-        let limited = Term.fork st ~fuel:(shared - 1) in
-        Eval_fixture_test.exhausts_steps (fun () -> ignore (run limited 0));
-        assert_eq ~expected:false limited.scope.reducing;
-        equal_int ~expected:0 (Array.length limited.scope.call_reads)
+        let check_scope direct =
+          let run = run ~direct in
+          let shared = run st 0 in
+          equal_int ~expected:shared (run st 0);
+          require
+            (run st 1 > shared + 500)
+            "unexpected sharing across arguments";
+          let limited = Term.fork st ~fuel:(shared - 1) in
+          Eval_fixture_test.exhausts_steps (fun () -> ignore (run limited 0));
+          assert_eq ~expected:false limited.scope.reducing;
+          equal_int ~expected:0 (Array.length limited.scope.call_reads)
+        in
+        check_scope false;
+        check_scope true
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
@@ -68,14 +78,14 @@ let register it =
       let args i = [ call i ] in
       Calls.within st (fun () ->
           for i = 0 to Calls.ways do
-            Calls.save st (i * Calls.buckets) (args i) (arg i)
+            Calls.save st (i * (Calls.buckets + 1)) (args i) (arg i)
           done;
           let hit id xs =
             match Calls.find st id xs with
             | This value -> Some value
             | Null -> None
           in
-          let id = Calls.buckets in
+          let id = Calls.buckets + 1 in
           assert_eq ~expected:None (hit 0 (args 0));
           assert_eq ~expected:(Some (arg 1)) (hit id (args 1));
           assert_eq ~expected:None (hit id (args 2));
@@ -94,7 +104,7 @@ let register it =
         match Calls.find st id args with This _ -> true | Null -> false
       in
       let solution i = Calls.solution_key (i * Calls.solution_buckets) in
-      let global i = Calls.buckets - 1 + (i * Calls.buckets) in
+      let global i = (Calls.buckets - 1) * (i + 1) in
       Calls.within st (fun () ->
           save (solution 0);
           equal_int ~expected:256 (Array.length st.scope.call_reads);
