@@ -372,5 +372,21 @@
           (should (plist-get (plist-get capabilities :workspace) :applyEdit)))
       (delete-process process))))
 
+(ert-deftest ag2o-lens/should-show-lenses-above-their-lines ()
+  (ag2o-test-with-server (append (list :codeLensProvider (list :resolveProvider :json-false))
+                                 (ag2o-test--capabilities))
+      (list (cons "textDocument/codeLens"
+                  (lambda (_) (vector (list :range (ag2o-test--range 1 0 1) :command (list :title "✓ checks" :command ""))
+                                      (list :range (ag2o-test--range 3 0 1) :command (list :title "◯ 1 goals" :command ""))))))
+    (ag2o-test-with-buffer
+      (ag2o-lens-refresh)
+      (let ((shown (mapcar (lambda (overlay)
+                             (cons (line-number-at-pos (overlay-start overlay))
+                                   (substring-no-properties (overlay-get overlay 'before-string))))
+                           (seq-filter (lambda (overlay) (overlay-get overlay 'ag2o-lens))
+                                       (overlays-in (point-min) (point-max))))))
+        (should (equal '((2 . "✓ checks\n") (4 . "◯ 1 goals\n"))
+                       (sort shown (lambda (a b) (< (car a) (car b))))))))))
+
 (provide 'ag2o_test)
 ;;; ag2o_test.el ends here

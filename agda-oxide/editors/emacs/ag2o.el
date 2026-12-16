@@ -29,6 +29,7 @@
 (require 'ag2o_infoview)
 (require 'ag2o_commands)
 (require 'ag2o_input)
+(require 'ag2o_lens)
 
 (defgroup ag2o nil
   "Agda with the ag2o language server."
@@ -169,6 +170,7 @@
          (buffer (and path (find-buffer-visiting path))))
     (when buffer
       (with-current-buffer buffer
+        (ag2o-lens-refresh)
         (ag2o-goals-refresh (lambda (_goals)
                               (when (eq buffer (window-buffer (selected-window)))
                                 (ag2o-infoview-schedule))))))))
@@ -188,6 +190,7 @@
   "Set up the buffer once eglot manages it."
   (when (and (derived-mode-p 'ag2o-mode) (bound-and-true-p eglot--managed-mode))
     (ag2o-input-fetch)
+    (ag2o-lens-refresh)
     (ag2o-goals-refresh (lambda (_goals) (ag2o-infoview-schedule)))))
 
 (add-hook 'eglot-managed-mode-hook #'ag2o--managed)

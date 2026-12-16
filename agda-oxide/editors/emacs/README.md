@@ -18,6 +18,7 @@ emacs` does this.
   ag2o_infoview.el   the *ag2o-info* buffer
   ag2o_commands.el   interaction commands, completion, eldoc, menu
   ag2o_input.el      the `ag2o` quail input method and symbol picker
+  ag2o_lens.el       the server's code lenses above declarations
   abbreviations.json bundled Unicode input table
 ```
 
@@ -44,6 +45,7 @@ The `test/` directory, `dune` and this README are not needed at runtime.
 | --- | --- |
 | Diagnostics, hover, definition, highlights, symbols, formatting, code actions | eglot (Flymake, eldoc, xref) |
 | Inlay hints | `eglot-inlay-hints-mode`, which eglot enables when the server advertises them |
+| Code lenses | Eglot has none. `ag2o_lens.el` shows the server's lenses, such as `✓ checks` or `◯ 2 goals`, on a line above each declaration after every check. A lens with a command is a button. `ag2o-code-lenses` turns them off. |
 | Highlighting | `font-lock` keywords and a syntax table for nested `{- -}` and `--` comments |
 | Infoview | `*ag2o-info*` follows point. It shows the goal, its context above `⊢ type` and the term type. It also shows diagnostics, messages and the last query result. Names are buttons that visit their definitions, including builtin modules through `agx/virtualDocument`. Entries that changed since the goal's previous state are highlighted with a `+`, `~` or `-` prefix. Hidden entries and long sections fold with `TAB`. |
 | Goals | Each hole has an overlay with `?id : type` after it. The mode line shows `Agda ?3`, or `Agda ✓` when no goal is left. Away from a goal, the infoview lists every goal as a button to its hole. |

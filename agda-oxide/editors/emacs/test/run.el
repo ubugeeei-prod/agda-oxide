@@ -26,7 +26,7 @@
 (add-to-list 'load-path ag2o-test-directory)
 
 (dolist (name '("ag2o_protocol" "ag2o_display" "ag2o_goals" "ag2o_infoview"
-                "ag2o_input" "ag2o_commands" "ag2o"))
+                "ag2o_input" "ag2o_commands" "ag2o_lens" "ag2o"))
   (let ((source (expand-file-name (concat name ".el") ag2o-test-root)))
     (unless (byte-compile-file source)
       (message "byte-compilation failed: %s" source)
