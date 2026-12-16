@@ -36,6 +36,8 @@ let rec run (r : Values.run) ctx computation continuations =
           | None -> proceed r ctx value continuations)
       | Some "AGDATCMBIND", [ _; _; _; _; first; next ] ->
           run r ctx first (Declarations.Then (next, continuations))
+      | Some "AGDATCMRUNSPECULATIVE", [ _; _; computation ] ->
+          proceed r ctx (speculative r ctx computation) continuations
       | Some "AGDATCMNOCONSTRAINTS", [ _; _; computation ] ->
           proceed_result r ctx (unconstrained r ctx computation) continuations
       | Some "AGDATCMUNIFY", [ left; right ] ->
@@ -309,14 +311,50 @@ let rec run (r : Values.run) ctx computation continuations =
       | None, _ -> Values.non_canonical r "type checking computation")
   | value -> Values.non_canonical r ~value "type checking computation"
 
+(* The second component selects the state for the continuation.
+   Unwinding the nested trail also undoes committed inner actions. *)
+and speculative (r : Values.run) ctx computation =
+  let core = r.e.core in
+  let within, restore = Values.checkpoint r in
+  let exception Discard of Term.value in
+  match
+    Unify.undo_on_error core (fun () ->
+        within @@ fun () ->
+        let result =
+          Declarations.returned_value
+            (settled "runSpeculative" r ctx computation)
+        in
+        match Values.view r result with
+        | Term.VCon (id, [ item; flag ]) when id = Declarations.sigma_pair r ->
+            if Queries.boolean r (Eval.force_operand core flag) then
+              Eval.force_operand core item
+            else (
+              Values.require_data r item.Term.operand_raw;
+              raise (Discard item.operand_raw))
+        | value -> Values.non_canonical r ~value "runSpeculative result")
+  with
+  | value -> value
+  | exception Discard value ->
+      restore ();
+      value
+  | exception Term.Mismatch ->
+      restore ();
+      raise (Values.Failed "runSpeculative: incompatible equations")
+  | exception error ->
+      restore ();
+      raise error
+
 (* As in Agda's [reallyNoConstraints], solve the new problem before
    resuming the surrounding action. Keep its equations separate, and
    check that even non-blocking obligations have been discharged. *)
 and unconstrained (r : Values.run) ctx computation =
+  settled "noConstraints" { r with strict = true } ctx computation
+
+and settled operation (r : Values.run) ctx computation =
   let e = r.e in
   let core = e.Session.core in
   let unsupported () =
-    Session.unsupported e r.token "noConstraints with pending obligations"
+    Session.unsupported e r.token (operation ^ " with pending obligations")
   in
   let outer = core.postponed and first = Term.meta_count core in
   let obligations = e.obligations
@@ -328,9 +366,7 @@ and unconstrained (r : Values.run) ctx computation =
   Fun.protect
     ~finally:(fun () -> core.postponed <- outer)
     (fun () ->
-      let result =
-        run { r with strict = true } ctx computation Declarations.Done
-      in
+      let result = run r ctx computation Declarations.Done in
       settle_new r obligations constructors;
       if Option.is_some (Unify.retry core) || core.postponed <> [] then
         unsupported ();
@@ -481,30 +517,13 @@ and catch (r : Values.run) ctx first handler =
      equations from the enclosing declaration outside the outermost trial. *)
   let outer = e.Session.core.postponed in
   let saved = if !(r.catching) = 0 then [] else outer in
-  let holes = !(r.holes) and withheld = !(r.withheld) in
-  let stand_ins = Hashtbl.length r.stand_ins in
   let obligations = e.obligations
-  and unquoted = e.unquoted
-  and constructor_obligations = e.constructor_obligations
-  and instance_obligations = e.instance_obligations
-  and warnings = e.warnings in
-  let restore () =
-    r.holes := holes;
-    r.withheld := withheld;
-    for key = Hashtbl.length r.stand_ins - 1 downto stand_ins do
-      Hashtbl.remove r.stand_ins key
-    done;
-    e.obligations <- obligations;
-    e.unquoted <- unquoted;
-    e.constructor_obligations <- constructor_obligations;
-    e.instance_obligations <- instance_obligations;
-    e.warnings <- warnings
-  in
+  and constructor_obligations = e.constructor_obligations in
+  let within, restore = Values.checkpoint r in
   match
     Unify.trial ~commit:true r.e.core (fun () ->
         e.core.postponed <- saved;
-        incr r.catching;
-        Fun.protect ~finally:(fun () -> decr r.catching) @@ fun () ->
+        within @@ fun () ->
         try
           result := Some (run r ctx first Declarations.Done);
           settle_new r obligations constructor_obligations;
@@ -552,5 +571,9 @@ and catch (r : Values.run) ctx first handler =
       restore ();
       run r ctx handler Declarations.Done
   | Unify.Waits ->
+      restore ();
       Session.unsupported r.e r.token
         "catchTC of a computation that leaves constraints"
+  | exception error ->
+      restore ();
+      raise error

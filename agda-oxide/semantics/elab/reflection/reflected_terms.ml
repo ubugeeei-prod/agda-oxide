@@ -332,7 +332,8 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
          The compiler owns coverage, index refinement and dot checks.
          It must consume the generated callbacks before we leave scope. *)
       if !(r.catching) > 0 then
-        Session.unsupported e r.token "a pattern lambda inside catchTC";
+        Session.unsupported e r.token
+          "a pattern lambda inside catchTC or runSpeculative";
       let saved = e.Session.generated in
       Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
       let generation = Lazy.force r.generation in
@@ -383,7 +384,8 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
       in
       let clauses = List.map fields clauses in
       if !(r.catching) > 0 then
-        Session.unsupported e r.token "a copattern lambda inside catchTC";
+        Session.unsupported e r.token
+          "a copattern lambda inside catchTC or runSpeculative";
       (* There are no telescope entries. Keep the exact ambient context,
          including any enclosing clause's de Bruijn numbering. Scope the
          callbacks to this auxiliary, even when checking a field fails. *)

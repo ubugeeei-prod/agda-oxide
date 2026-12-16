@@ -12,10 +12,10 @@ let new_generation ~tactic : Values.generation =
     tactic;
   }
 
-(* A failed catchTC branch cannot undo a new global. *)
+(* A reversible TC action cannot undo a new global. *)
 let generating (r : Values.run) what =
   if !(r.catching) > 0 then
-    Session.unsupported r.e r.token (what ^ " inside catchTC");
+    Session.unsupported r.e r.token (what ^ " inside catchTC or runSpeculative");
   Lazy.force r.generation
 
 (* A name for a definition that is not declared yet. Agda's [freshName] and

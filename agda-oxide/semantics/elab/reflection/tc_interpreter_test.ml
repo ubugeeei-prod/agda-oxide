@@ -51,6 +51,110 @@ u8 = unquote (λ h → bindTC (returnTC 4) (λ n → unify h (lit (nat n))))
 u8-ok : u8 ≡ 4
 u8-ok = refl
 |});
+  let speculation =
+    {|module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; bindTC; returnTC; strErr; runSpeculative; catchTC; typeError;
+   unify; inferType; freshName; unknown; checkType)
+
+solve : Term → Nat → TC ⊤
+solve h n = unify h (lit (nat n))
+
+attempt : Term → Nat → Bool → TC (Σ Nat (λ _ → Bool))
+attempt h n keep = bindTC (solve h n) λ _ → returnTC (n , keep)
+|}
+  in
+  let probe body = speculation ^ "a : Nat\na = unquote λ h → " ^ body ^ "\n" in
+  let proves body n =
+    accepts ~bare:true
+      (probe body ^ Printf.sprintf "value : a ≡ %d\nvalue = refl\n" n)
+  in
+  let refuses body reason = rejects ~bare:true (probe body) reason in
+  it "should commit or discard a speculative action according to its flag"
+    (fun () ->
+      proves "bindTC (runSpeculative (attempt h 2 false)) λ _ → solve h 3" 3;
+      proves "bindTC (runSpeculative (attempt h 4 true)) λ _ → returnTC tt" 4;
+      proves "bindTC (runSpeculative (attempt h 5 false)) (solve h)" 5;
+      refuses "bindTC (runSpeculative (attempt h 2 true)) λ _ → solve h 3"
+        "2 != 3";
+      refuses "bindTC (runSpeculative (attempt h 2 false)) λ _ → returnTC tt"
+        "unsolved metavariable";
+      refuses "bindTC (runSpeculative (returnTC (2 , 3))) (solve h)"
+        "Nat !=< Bool";
+      refuses
+        {|bindTC (runSpeculative (bindTC (unify h (quoteTerm tt)) λ _ →
+     returnTC (4 , false))) (solve h)|}
+        "⊤ !=< Nat";
+      refuses
+        {|bindTC (runSpeculative (bindTC (attempt h 2 true) λ _ →
+     typeError (strErr "rejected" ∷ []))) (solve h)|}
+        "rejected");
+  it "should undo nested commits with the enclosing trial" (fun () ->
+      proves
+        {|bindTC (runSpeculative (bindTC (runSpeculative (attempt h 5 true)) λ n →
+     returnTC (n , false))) λ _ → solve h 7|}
+        7;
+      proves
+        {|bindTC (runSpeculative (bindTC (runSpeculative (attempt h 1 false)) λ _ →
+     attempt h 4 true)) λ _ → returnTC tt|}
+        4;
+      proves
+        {|catchTC (bindTC (runSpeculative (attempt h 1 true)) λ _ → typeError [])
+    (solve h 8)|}
+        8;
+      proves
+        {|catchTC (bindTC (runSpeculative (bindTC (attempt h 1 true) λ _ →
+     typeError [])) (solve h)) (solve h 8)|}
+        8;
+      proves
+        {|bindTC (runSpeculative (catchTC (bindTC (attempt h 2 true) λ _ →
+     typeError []) (attempt h 3 false))) λ _ → solve h 4|}
+        4;
+      proves
+        {|bindTC (runSpeculative (bindTC (inferType h) λ _ →
+     returnTC (6 , false))) (solve h)|}
+        6);
+  it "should refuse escaping state and unchecked speculative obligations"
+    (fun () ->
+      refuses
+        "bindTC (runSpeculative (returnTC (h , false))) λ t → unify t (lit \
+         (nat 8))"
+        "a metavariable escaping runSpeculative";
+      refuses
+        "bindTC (runSpeculative (returnTC ((λ (x : Nat) → x) , false))) λ f → \
+         solve h (f 9)"
+        "a non-data result escaping runSpeculative";
+      refuses
+        {|bindTC (runSpeculative (bindTC (freshName "x") λ _ →
+     returnTC (2 , false))) (solve h)|}
+        "freshName inside catchTC or runSpeculative";
+      refuses
+        {|bindTC (runSpeculative (bindTC (checkType unknown unknown) λ _ →
+     returnTC (2 , false))) (solve h)|}
+        "runSpeculative with pending obligations");
+  it "should charge nested speculation to the checking budget" (fun () ->
+      let source count =
+        speculation
+        ^ Printf.sprintf
+            {|nest : Nat → TC Nat
+nest zero = returnTC zero
+nest (suc n) = runSpeculative (bindTC (nest n) λ v → returnTC (v , false))
+
+a : Nat
+a = unquote λ h → bindTC (nest %d) (solve h)
+ap : a ≡ zero
+ap = refl
+|}
+            count
+      in
+      accepts ~bare:true (source 200);
+      rejects ~bare:true (source 21000) "checking resource budget exhausted");
   it "should check the terms that a tactic unifies" (fun () ->
       rejects (run "unify h (lit (string \"three\"))") "!=<";
       rejects (run "unify h unknown") "unsolved";

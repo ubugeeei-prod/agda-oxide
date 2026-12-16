@@ -67,12 +67,102 @@ type run = {
   inserted : int list;
   (* Most tactics never declare a name. *)
   generation : generation Lazy.t;
-  (* How many [catchTC] computations are running, whose effects a failure
+  (* How many reversible TC computations are running, whose effects a failure
      undoes. *)
   catching : int ref;
   (* Within a generated clause: where its variables are. *)
   clause : clause_scope option;
 }
+
+(* [catchTC] and [runSpeculative] nest inside the core's solution
+   trail. The trail handles assignments, fresh metas and equations.
+   Keep the elaborator queues and the interpreter's reflection keys at
+   the same rollback point. Fuel spent in a discarded branch stays spent. *)
+let checkpoint r =
+  let e = r.e in
+  let core = e.Session.core in
+  let first = Term.meta_count core in
+  let limit = ref first in
+  let holes = !(r.holes)
+  and withheld = !(r.withheld)
+  and stand_ins = Hashtbl.length r.stand_ins
+  and obligations = e.obligations
+  and constructors = e.constructor_obligations
+  and instances = e.instance_obligations
+  and sizes = !(e.size_constraints)
+  and domains = !(e.size_domain_checks)
+  and unquoted = e.unquoted
+  and warnings = e.warnings
+  and usages = e.deferred_usages
+  and sites = e.user_warning_sites
+  and trace = e.session.debug_trace
+  and captured = core.operand_capture in
+  let restore () =
+    r.holes := holes;
+    r.withheld := withheld;
+    for key = Hashtbl.length r.stand_ins - 1 downto stand_ins do
+      Hashtbl.remove r.stand_ins key
+    done;
+    (* A later fresh meta may reuse a discarded sort's index. *)
+    for i = first to !limit - 1 do
+      Session.Ids.remove e.session.open_sorts i
+    done;
+    e.obligations <- obligations;
+    e.constructor_obligations <- constructors;
+    e.instance_obligations <- instances;
+    e.size_constraints := sizes;
+    e.size_domain_checks := domains;
+    e.unquoted <- unquoted;
+    e.warnings <- warnings;
+    e.deferred_usages <- usages;
+    e.user_warning_sites <- sites;
+    e.session.debug_trace <- trace;
+    core.operand_capture <- captured
+  in
+  let within action =
+    let depth = Term.depth core in
+    Term.enter core;
+    incr r.catching;
+    Fun.protect ~finally:(fun () ->
+        limit := Term.meta_count core;
+        decr r.catching;
+        Term.restore_depth core depth)
+    @@ fun () ->
+    (* Input positions carry prior operands across a nested action. *)
+    core.operand_capture <-
+      Option.map
+        (fun (capture : Term.operand_capture) ->
+          { capture with operands = Array.copy capture.operands })
+        captured;
+    e.user_warning_sites <-
+      Option.map
+        (fun table ->
+          Term.charge core (Session.Ids.length table);
+          Session.Ids.copy table)
+        sites;
+    action ()
+  in
+  (within, restore)
+
+(* A discarded action may return ordinary data, but no captured
+   environment, new metavariable or private reflection key can escape.
+   Inspect raw operands conservatively, without forcing a meta through a
+   solution about to be rolled back. *)
+let rec require_data r value =
+  let core = r.e.core in
+  let depth = Term.depth core in
+  Term.tick core;
+  Term.enter core;
+  (match value with
+  | Term.VCon (_, fields) ->
+      List.iter (fun field -> require_data r field.Term.operand_raw) fields
+  | Term.VLit (Term.Metavariable _) ->
+      Session.unsupported r.e r.token "a metavariable escaping runSpeculative"
+  | Term.VLit _ -> ()
+  | _ ->
+      Session.unsupported r.e r.token
+        "a non-data result escaping runSpeculative");
+  Term.restore_depth core depth
 
 (* A withheld term: the reflection of [value], of type [type_], which Agda
    would build from the unreduced term it holds and agx cannot. It is an

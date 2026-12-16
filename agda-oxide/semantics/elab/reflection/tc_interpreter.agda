@@ -4,19 +4,21 @@ module tc_interpreter where
 
 open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_)
 
 -- tc_interpreter.ml runs a TC computation by reducing it to an operation and
 -- performing it, with a step budget. This file models the interpreter for
--- returnTC, bindTC, a failure, catchTC, and an operation that changes the
--- state, and proves what it promises: catchTC undoes a failed computation's
--- effects, returnTC and bindTC satisfy the monad laws, and running out of
--- steps is no failure that catchTC recovers from.
+-- returnTC, bindTC, failure, catchTC, runSpeculative and a state change.
+-- A speculative result controls which state reaches the continuation.
+-- An exhausted budget propagates through both forms of rollback.
 
 data TC (A : Set) : Set₁ where
   return : A → TC A
   bind : {B : Set} → TC B → (B → TC A) → TC A
   failure : TC A
   catch : TC A → TC A → TC A
+  speculate : TC (Σ A (λ _ → Bool)) → TC A
   -- Solve the hole: the state is the hole's value.
   solve : ℕ → (ℕ → TC A) → TC A
 
@@ -39,7 +41,27 @@ run (suc fuel) (catch m h) state with run fuel m state
 ... | done x state′ = done x state′
 ... | failed = run fuel h state
 ... | exhausted = exhausted
+run (suc fuel) (speculate m) state with run fuel m state
+... | done (x , true) state′ = done x state′
+... | done (x , false) _ = done x state
+... | failed = failed
+... | exhausted = exhausted
 run (suc fuel) (solve v k) state = run fuel (k v) v
+
+module Speculation where
+  commit : (old v : ℕ) →
+    run 3 (speculate (solve v (λ x → return (x , true)))) old ≡ done v v
+  commit old v = refl
+
+  -- Discarding the outer action restores even a committed inner change.
+  nested : (old v : ℕ) →
+    run 4 (speculate (speculate (solve v (λ x → return ((x , false) , true))))) old
+      ≡ done v old
+  nested old v = refl
+
+  bounded : {A : Set} (old : ℕ) (m : TC (Σ A (λ _ → Bool))) →
+    run 1 (speculate m) old ≡ exhausted
+  bounded old m = refl
 
 -- A failed computation leaves no trace: the handler starts from the state
 -- before it, whatever the computation solved.
@@ -94,3 +116,19 @@ module Commit where
   cannot-catch : (current old outer : ℕ) →
     rollback (checkpoint dirty current old) outer ≡ after-definition
   cannot-catch current old outer = refl
+
+-- Exercise the reflection primitive independently of the model above.
+module NestedAction where
+  import Agda.Builtin.Reflection as R
+
+  install : R.Term → R.TC (Σ (Σ ℕ (λ _ → Bool)) (λ _ → Bool))
+  install h = R.bindTC (R.unify h (quoteTerm 2)) λ _ →
+    R.returnTC ((2 , false) , true)
+
+  result : ℕ
+  result = unquote λ h →
+    R.bindTC (R.runSpeculative (R.runSpeculative (install h))) λ n →
+      R.unify h (R.lit (R.nat (suc n)))
+
+  rolled-back : result ≡ 3
+  rolled-back = refl
