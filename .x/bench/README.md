@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Universe primitives](history/2026_12_16_universe_primitives/README.md) checks homogeneous composition and transport signatures.
+
 [Transport displays](history/2026_12_16_transport_displays/README.md) covers nested interval families and display validation.
 
 [Generalized path sorts](history/2026_12_16_generalized_path_sorts/README.md) checks rigid points and path endpoints.
