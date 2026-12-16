@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/FGIdeal.agda	498	32.51	30.89	1680130048	386692033357
+cached	Cubical/Algebra/CommRing/FGIdeal.agda	498	28.66	28.38	1682817024	386961411512
+native	Cubical/Algebra/CommRing/FGIdeal.agda	498	28.92	28.48	1682620416	387118484281
+projection	Cubical/Algebra/CommRing/FGIdeal.agda	498	26.44	26.19	1624621056	391563579076
+reference	Cubical/Data/Fast/Int/Divisibility.agda	146	28.13	27.04	1556168704	331964011084
+cached	Cubical/Data/Fast/Int/Divisibility.agda	146	25.77	25.44	1556742144	331996258304
+native	Cubical/Data/Fast/Int/Divisibility.agda	146	25.18	24.80	1555021824	332053159275
+projection	Cubical/Data/Fast/Int/Divisibility.agda	146	22.93	22.73	1496481792	337541045534

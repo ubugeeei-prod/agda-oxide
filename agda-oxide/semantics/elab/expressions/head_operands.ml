@@ -361,6 +361,20 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
         false )
     when wrapped_function e domain ->
       true
+  (* [solve R ∙ q] exposes the application directly. Check q before
+     the macro inspects the shared endpoint, as for [(solve R) ∙ q]. *)
+  | Waiting
+      ( {
+          Operators.arg_tree = Mixfix.Apply (Mixfix.Leaf head, _);
+          arg_binders = [];
+          arg_checker = None;
+          _;
+        },
+        domain,
+        _,
+        _ )
+    when macro_head e ctx head && Option.is_some (Session.path_type e domain) ->
+      true
   | Constrained _ | Erased_instance _ -> true
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },

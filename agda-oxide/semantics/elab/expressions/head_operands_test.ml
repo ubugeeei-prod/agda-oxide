@@ -3,10 +3,8 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
-  it "should settle the endpoints before a path macro inspects its goal"
-    (fun () ->
-      let source target =
-        {|{-# OPTIONS --safe --cubical #-}
+  let path_macro =
+    {|{-# OPTIONS --safe --cubical #-}
 module test where
 open import Agda.Builtin.Cubical.Path using (_≡_)
 open import Agda.Primitive.Cubical using (primTransp; i0)
@@ -29,7 +27,13 @@ inspect _ h = unify h (lit (nat 0))
 macro
   solve : ⊤ → Term → TC ⊤
   solve _ h = bindTC (inferType h) λ t → bindTC (normalise t) λ v → inspect v h
-
+|}
+  in
+  it "should settle the endpoints before a path macro inspects its goal"
+    (fun () ->
+      let source target =
+        path_macro
+        ^ {|
 direct : (P : Nat → Set) → P 0 → P 0
 direct P z = move P (solve tt) z
 
@@ -47,6 +51,21 @@ boxed P z = lift P (solve tt) z
       in
       accepts ~bare:true (source "0");
       rejects ~bare:true (source "1") "0 0 !=< PathP");
+  it "should infer the middle endpoint before an unparenthesized path macro"
+    (fun () ->
+      let source start operand =
+        path_macro
+        ^ Printf.sprintf
+            {|
+module _ (_∙_ : ∀ {x y z : Nat} → x ≡ y → y ≡ z → x ≡ z) where
+  proof : %s ≡ 0
+  proof = %s ∙ zeroPath
+|}
+            start operand
+      in
+      accepts ~bare:true (source "0" "(solve tt)");
+      accepts ~bare:true (source "0" "solve tt");
+      rejects ~bare:true (source "1" "solve tt") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf
