@@ -41,3 +41,16 @@ module NaturalBoundaries where
   cover (suc k) P cases zero = Pair.here cases
   cover (suc k) P cases (suc n) =
     cover k (λ m → P (suc m)) (Pair.later cases) n
+
+-- A boundary compares a field whose clauses split its input one
+-- constructor at a time. Agreement on every constructor gives
+-- agreement on every input by the same split. Upstream establishes
+-- this by checking each clause; it is not an equality of functions.
+module ConstructorBoundaries where
+  data Two : Set where
+    yes no : Two
+
+  by-constructors : {A : Set} (f g : Two → A)
+    → f yes ≡ g yes → f no ≡ g no → ∀ x → f x ≡ g x
+  by-constructors f g at-yes at-no yes = at-yes
+  by-constructors f g at-yes at-no no = at-no

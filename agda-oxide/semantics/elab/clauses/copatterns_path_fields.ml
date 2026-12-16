@@ -63,12 +63,20 @@ let clause_boundaries e ~outer (face : Session.Record_boundary.t) (part : part)
     ]
   else []
 
-(* For Bool both cases are points. Higher inductive types can also
-   require open cells. In both cases check the entire remaining face
-   at each constructor, leaving its other intervals generic. *)
+(* Upstream checks the boundary of every clause after its split, so
+   compare a field split on any defined datatype one constructor at a
+   time. A catch-all clause goes through the expanded case tree, as it
+   does upstream. Point constructors give points and higher inductive
+   types can also require open cells. Check the entire remaining face
+   at each constructor, leaving its other intervals generic. Records
+   stay whole, since eta already exposes their fields. Naturals keep
+   their own complete successor replay. *)
 let replay_cells (e : Session.state) data =
-  Session.Ids.mem e.session.higher_inductive data
-  || Session.builtin e "BOOL" = Some data
+  Session.builtin e "NATURAL" <> Some data
+  &&
+  match Session.datatype_of e data with
+  | Some { Term.record = false; Term.defined = true; _ } -> true
+  | _ -> false
 
 (* A field of a path may have clauses matching its first argument. A
    neutral argument can leave both applications stuck. Replay the

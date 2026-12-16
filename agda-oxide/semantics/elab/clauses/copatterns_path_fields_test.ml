@@ -74,6 +74,60 @@ square p i j .run false = |}
       (* These two loops have the right corners but a wrong open edge. *)
       reject "false" "p (primIMax i j)" "i0";
       reject "false" "p (primIMin i j)" "i1");
+  it "should replay the split of a field on any unindexed datatype" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source clauses =
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data Two : Set where
+  yes no : Two
+record R : Set where
+  field fn : Two → Two
+open R
+always : R
+fn always _ = yes
+flip : Two → Two
+flip yes = no
+flip no = yes
+stay : always ≡ always
+stay _ = always
+square : R → stay ≡ stay
+square r i j .fn yes = yes
+|}
+        ^ clauses ^ "\n"
+      in
+      accepts ~bare:true ~options (source "square r i j .fn no = yes");
+      (* Upstream checks a catch-all clause after the split expands it. *)
+      accepts ~bare:true ~options (source "square r i j .fn x = flip x");
+      rejects ~bare:true ~options
+        (source "square r i j .fn no = no")
+        "at the endpoint i0");
+  it "should replay a datatype split in the branch of an outer natural"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source successor =
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data One : Set where
+  tt : One
+Shape : Nat → Set
+Shape zero = Bool
+Shape (suc n) = One
+record R (n : Nat) : Set where
+  field fn : Shape n → Bool
+open R
+always : {n : Nat} → R n
+fn always _ = true
+loop : {n : Nat} → always {n} ≡ always
+fn (loop {zero} i) true = true
+fn (loop {zero} i) false = true
+fn (loop {suc n} i) tt = |}
+        ^ successor ^ "\n"
+      in
+      accepts ~bare:true ~options (source "true");
+      rejects ~bare:true ~options (source "false") "at the endpoint i0");
   it "should refine an outer natural before comparing a function field"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
