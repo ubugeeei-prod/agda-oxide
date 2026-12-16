@@ -12,3 +12,11 @@ another directory subject to the ordinary proof and test requirements.
 
 The release lint alias, verification formatting, all four inventory
 cases and the line limit audit passed.
+
+## Follow-up on 810d00cbe
+
+The bridge now installs a specification and tests the generated module
+directly. Remove the path exception and require the same pairing as for
+every other implementation in the Dune sandbox. The four inventory cases,
+20 bridge cases, lint, formatting and line audit passed. Agda 2.8.0
+double-checked the new model and all four modes checked 11 definitions.

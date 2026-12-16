@@ -31,12 +31,7 @@ let suffix extension path = Filename.check_suffix path extension
 let implementation_roots =
   [ "lib"; "agda-oxide"; ".x" ] |> List.filter Sys.file_exists
 
-(* Dune exposes this generated string table in the check-rule sandbox.
-   The bridge tests compare its bytes with the built page. *)
-let implementation path =
-  suffix ".ml" path
-  && (not (suffix "_test.ml" path))
-  && path <> "agda-oxide/editors/infoview/bridge/infoview_assets.ml"
+let implementation path = suffix ".ml" path && not (suffix "_test.ml" path)
 
 let tested implementation =
   Sys.file_exists (with_extension "_test.ml" implementation)

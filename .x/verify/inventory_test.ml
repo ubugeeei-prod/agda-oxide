@@ -24,10 +24,9 @@ let () =
             ~expected:[ "lib/a/a.ml"; "lib/b/b.ml" ]
             (Inventory.files "lib");
           assert_eq ~expected:[ "lib/a/a.ml" ] (Inventory.files "lib/a/a.ml")));
-  it "should distinguish generated infoview data from authored modules"
-    (fun () ->
+  it "should audit the embedded page and its bridge" (fun () ->
       let bridge = "agda-oxide/editors/infoview/bridge/" in
-      assert_eq ~expected:false
+      assert_eq ~expected:true
         (Inventory.implementation (bridge ^ "infoview_assets.ml"));
       assert_eq ~expected:true (Inventory.implementation (bridge ^ "bridge.ml"));
       assert_eq ~expected:true
