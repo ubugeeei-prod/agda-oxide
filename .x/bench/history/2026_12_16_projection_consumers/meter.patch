@@ -1,0 +1,148 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -280,5 +280,8 @@
+         | Some h -> (
+             match h.run_body st closure argument with
+-            | This value -> value
++            | This value ->
++                Atomic.incr projections;
++                Atomic.set last_projection (Some (closure,argument,value));
++                value
+             | Null -> Application.instantiate engine st closure argument))
+     | _ -> Application.instantiate engine st closure argument
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,6 @@
++(* This single-worker probe observes each operand independently. *)
++let last_projection = Atomic.make (None : (Term.closure * Term.value * Term.value) option)
++let projections = Atomic.make 0
++
+ type field_observer = {
+   run_body : Term.t -> Term.closure -> Term.value ->
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -657,5 +657,112 @@
+       equal
+   | _ -> false
++
++let kinds = Iarray.init (9*48) (fun _ -> Atomic.make 0)
++let () = at_exit (fun () ->
++    Printf.eprintf "kinds";
++    Iarray.iter (fun a -> Printf.eprintf " %d" (Atomic.get a)) kinds;
++    Printf.eprintf "\n%!")
++let flows = Iarray.init (9*56) (fun _ -> Atomic.make 0)
++let traced = Atomic.make 0
++let () = at_exit (fun () ->
++    Printf.eprintf "flows";
++    Iarray.iter (fun a -> Printf.eprintf " %d" (Atomic.get a)) flows;
++    Printf.eprintf "\n%!")
++let rec source (st:Term.t) depth t =
++  let pp = source st (depth-1) in
++  if depth <= 0 then "_" else
++  match t with
++  | Term.App (a,b) -> pp a ^ "(" ^ pp b ^ ")"
++  | Term.Var i -> "v" ^ string_of_int i
++  | Term.Lam (_,t) -> "L" ^ pp t
++  | Term.Meta i -> "m" ^ string_of_int i
++  | Term.Proj (a,i,_) -> pp a ^ "." ^ string_of_int i
++  | Term.Def id -> st.globals.(id).name
++  | _ -> "?"
++let tag = function
++  | Term.VRigid (_,[]) -> 0 | Term.VRigid _ -> 1
++  | Term.VDef _ -> 2 | Term.VFlex _ -> 3 | Term.VCon _ -> 4
++  | Term.VLam _ -> 5 | Term.VPi _ -> 6 | Term.VBlocked _ -> 7
++  | Term.VLevel _ -> 8 | Term.VSort _ -> 9 | Term.VCall _ -> 10 | _ -> 11
++let shape (st:Term.t) = function
++  | Term.VDef (id,s) -> st.globals.(id).name ^ "/" ^ string_of_int (List.length s)
++  | Term.VRigid (i,s) -> "v" ^ string_of_int i ^ "/" ^ string_of_int (List.length s)
++  | Term.VLam (_,c) -> "L" ^ source st 8 c.body
++  | v -> "#"^string_of_int(tag v)
+
++let compare_open engine (st:Term.t) (mode @ local) level left right fresh trial =
++  let one c =
++    let initial=st.fuel in
++    let seen=Atomic.get Eval.projections in
++    let result=Eval.instantiate st c fresh in
++    let count=Atomic.get Eval.projections-seen in
++    let where,same,again =
++      if count=0 then 0,false,false else
++      match Atomic.get Eval.last_projection with
++      | Some (last,point,value) -> (if last==c then 1 else 2),value==result,point==fresh
++      | None -> assert false
++    in
++    result,where,same,again,initial-st.fuel,count
++  in
++  let y,b,sy,py,by,ny=one right in
++  let x,a,sx,px,bx,nx=one left in
++  let o=(3*a+b)*56 in
++  let add i v=Atomic.fetch_and_add (Iarray.get flows (o+i)) v in
++  let inc i=ignore(add i 1) in
++  let n=add 0 1 in
++  if trial then inc 1;
++  inc (match mode with Inspect _ -> 2 | Solve -> 3 | Read -> 4);
++  if x==y then inc 5;
++  if sx then inc 6;
++  if sy then inc 7;
++  if px then inc 8;
++  if py then inc 9;
++  ignore(add 10 bx);ignore(add 11 by);
++  ignore(add 12 nx);ignore(add 13 ny);
++  inc (28 + tag x);inc (40 + tag y);
++  if left.Term.body == right.Term.body then inc 52;
++  if left.env == right.env then inc 53;
++  if o<>0 then (
++    let plain,proj,c = if a=0 then x,y,left else y,x,right in
++    let up i=Atomic.incr (Iarray.get kinds ((3*a+b)*48+i)) in
++    (match c.body with
++     | Term.App (Term.App (Term.App (Term.App (Term.Def h,Term.Var i),Term.Var j),
++                      Term.Proj(Term.Var k,_,_)), Term.Lam _)
++       when k>0 && k<32 && i=k+1 && j=i ->
++        up k;
++        (match st.globals.(h).definition with Term.Datatype _ -> up 32 | _ -> ());
++        if st.globals.(h).sealed then up 33
++     | _ -> up 0);
++    if Eval.can_reuse_opening st then up 34;
++    if st.call_inference=Term.Unique && st.demand_depth=0 && st.depth<st.max_depth then up 35;
++    match plain,proj with
++    | Term.VDef(i,ss),Term.VDef(j,tt) ->
++        if i=j then up 36;
++        if projected_family st mode ss tt then up 37;
++        let body k = function
++          | [Term.EApp {operand_raw=Term.VLam(_,l)};Term.EApp {operand_raw=Term.VRigid(r,[Term.EProj _])};
++             Term.EApp {operand_raw=Term.VRigid(u,[])};Term.EApp {operand_raw=Term.VRigid(v,[])}] when u=v ->
++             up k;
++             if u=0 && r=1 then up (k+2);
++             if n<1 || n mod 100000 = 0 then
++               Printf.eprintf "shape %d%d %d %d %d %s\n%!" a b k r u (source st 14 l.body)
++          | _ -> ()
++        in body 38 ss;body 39 tt
++    | _ -> ());
++  let start=st.fuel in
++  let finish ok =
++    let cost=start-st.fuel in
++    ignore(add 14 cost);
++    inc (15+min 10 cost);
++    if ok then inc 26 else inc 27;
++    if o<>0 && (n<3 || n mod 100000=0 || (cost>0 && Atomic.fetch_and_add traced 1 < 4)) then
++      Printf.eprintf "pair %d%d %d %d %d %d %b %s %s %s | %s\n%!"
++        a b n bx by cost (x==y) (shape st x) (shape st y)
++        (source st 10 left.body) (source st 10 right.body)
++  in
++  match engine.unify st mode (level+1) x y with
++  | () -> finish true
++  | exception e -> finish false; raise e
++
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
+   let fresh =
+@@ -664,4 +771,5 @@
+   in
+   let ordinary () =
++    if st.fields <> Null then compare_open engine st mode level left right fresh true else
+     engine.unify st mode (level + 1)
+       (Eval.instantiate st left fresh)
+@@ -759,4 +867,5 @@
+     else Term.VRigid (level, [])
+   in
++  if st.Term.fields <> Null then compare_open engine st mode level left right fresh false else
+   engine.unify st mode (level + 1)
+     (Eval.instantiate st left fresh)

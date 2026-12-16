@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Defer either projected family until conversion](history/2026_12_16_projection_consumers/README.md) saves 0.98% of instructions and 2.22% of allocated bytes on the updated 600M Simulation prefix.
+
 [Nested pair fields](history/2026_12_16_nested_pair_fields/README.md) checks TypeTopology's Field/Axioms and measures unchanged allocation in all seven inversion probes.
 
 [Route path projections by evaluation scope](history/2026_12_16_projection_scope/README.md) removes 91.76% of missed body probes on the 600M Simulation prefix while preserving 7,153,498 hits.

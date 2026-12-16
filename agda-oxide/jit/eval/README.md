@@ -328,40 +328,49 @@ exercise the guards. This remains a private TrustedEval experiment.
 
 ## Fuse a projected family opening with conversion
 
-In a long read-only inspection the same datatype application can recur
-over many different environments. The private Woset driver passes
-[`Projected_family.read`](projected_family.mli) the two closures just
-after choosing the fresh variable in `Unify.unify_lambdas`. Pass the
-kernel's `same_projected_relation` and the current inspection's conversion
-at the next binder level. Keep the replay request in that inspection.
+Use [`Projected_family.read`](projected_family.mli) in a stable, read-only
+inspection to defer a datatype application on the right. The
+[original Woset trial](../../../.x/bench/history/2026_12_15_projected_family/README.md)
+calls it after choosing the fresh value in `Unify.unify_lambdas`.
 
-The right body must be `D u u (r.field) (λ x → body)`. The two distinct
-slots for `r` and `u` must be adjacent captures in the first 32 slots.
-The first 32 eligible visits pay for ordinary evaluation until eight
-single-step successes identify one version. Reserve a sample before
-recursing and record it only on normal return. One version contains
-the datatype, field index, projection identifier and the two observed
-rigid levels. Discard it with the inspection. It owns no operands.
+For either direction, call `select ~left ~right` only when the enclosing
+[projection scope](#project-a-path-before-building-the-lambda-environment) has a body
+candidate. This constant-time hint prefers the right side. On `Null`
+take the ordinary path without allocating a profile. Otherwise pass
+the selected side, both original closures and the same fresh value
+to `read_on`. Supply `Unify.same_projected_relation` and the current
+inspection's conversion at the next binder level. Keep its replay flag
+live. The [Simulation trial](../../../.x/bench/history/2026_12_16_projection_consumers/README.md)
+runs this dispatch after the earlier Glue rules.
 
-On a hot visit check the current syntax, datatype, scope and rigid
-inputs again. Only an unsealed datatype in native, unique inference
-without rewriting, demand or operand capture can enter. Opening the
-right side needs one depth slot, costs no fuel and cannot reduce.
-The left opening needs that same depth headroom and executes normally.
-Then use the live inner closures in the kernel's projection rule.
+Both directions share one window of 32 eligible visits. Reserve each
+visit before recursing. Eight matching single-step successes identify
+the datatype, field index, projection and two rigid levels. Retain
+only those five integers and the counters until the inspection ends.
+Never retain a closure, environment or equality result.
 
-- `Ordinary` runs the original right opening, left opening and comparison.
-- `Fused` checks both repeated parameters and the rigid projection,
-  discharges the relation and charges the one conversion step. The right
-  spine and its projected argument are never allocated.
-- `Resumed` reconstructs the right value from this invocation and
-  compares it with the already opened left. This includes the ordinary
-  exhaustion path when no step remains. Propagate failures at all exits.
+The selected body must be `D u u (r.field) (λ x → body)`. Check the
+live datatype, scope and inputs on every call. Require an unsealed
+datatype in native, unique inference without rewriting, demand or
+operand capture. The captured receiver and parameter have indices
+`0 < r < u ≤ 32` in the body. Walk the environment once and peek at
+only those two cells. A short environment or unavailable input
+declines before opening anything.
 
-The [model](projected_family.agda) assumes the conversion rule on
-live inputs. [Tests](projected_family_test.ml) exercise the evaluator
-and the inspection. The [private trial](../../../.x/bench/history/2026_12_15_projected_family/README.md)
-uses TrustedEval and keeps the normal checker independent of EvalJIT.
+- `Ordinary` opens the right then the left and compares in the original
+  order. A failed child always propagates.
+- `Fused` opens the other side once. Its depth slot also covers the
+  inert opening and comparison. Check the repeated parameters, rigid
+  projection and live relation in the original order. Charge one
+  conversion step and omit the selected spine and projected argument.
+- `Resumed` materializes the deferred value from the current call and
+  compares once, left against right. This includes the exhausted-fuel
+  case. Never retry the other opening.
+
+The [Agda model](projected_family.agda) assumes the kernel rule on
+live inputs and an inert opening. [Native tests](projected_family_test.ml)
+check the actual evaluator and both directions. The private drivers
+use TrustedEval. The normal checker stays independent of EvalJIT.
 
 ## Open the left path of a Glue comparison
 

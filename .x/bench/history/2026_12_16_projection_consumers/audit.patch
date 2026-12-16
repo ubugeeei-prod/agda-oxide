@@ -1,0 +1,73 @@
+--- a/agda-oxide/semantics/core/eval/eval.ml
++++ b/agda-oxide/semantics/core/eval/eval.ml
+@@ -280,5 +280,5 @@
+         | Some h -> (
+             match h.run_body st closure argument with
+-            | This value -> value
++            | This value -> Atomic.incr projections; value
+             | Null -> Application.instantiate engine st closure argument))
+     | _ -> Application.instantiate engine st closure argument
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,4 @@
++let projections = Atomic.make 0
++
+ type field_observer = {
+   run_body : Term.t -> Term.closure -> Term.value ->
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -137,6 +137,8 @@
+    when the read later succeeds through another branch. *)
+ module Family = Eval_jit.Projected_family
+-let measure_families = Sys.getenv_opt "FLOW" = Some "count"
+-let counts = Iarray.init 10 (fun _ -> Atomic.make 0)
++let measure_families = true
++let audit_family = Sys.getenv_opt "FLOW" = Some "audit"
++let sample_index = Atomic.make 0
++let counts = Iarray.init 25 (fun _ -> Atomic.make 0)
+ let bump i = Atomic.incr (Iarray.get counts i)
+ let () = if measure_families then at_exit (fun () ->
+@@ -679,7 +681,43 @@
+             if measure_families then bump 0;
+             t in
++      let start = Atomic.get Eval.projections in
++      let replay=p.replay in
++      let copy =
++        if audit_family && Atomic.fetch_and_add sample_index 1 mod 997 = 0 then
++          Some { (shadow st) with fields=Null; program=Null; watch=st.watch }
++        else None in
++      let n = ref 0 and cost = ref 0 in
++      let compare x y =
++        n := Atomic.get Eval.projections - start;
++        let before=st.fuel in
++        compare x y;
++        cost:=before-st.fuel in
+       let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation ~compare in
+       if measure_families then (
+         let off=if side=Family.Right then 0 else 4 in
++        let projections=if r=Family.Fused then Atomic.get Eval.projections-start else !n in
++        let key=if side=Family.Right then 9 else 14 in
++        if projections=1 then (
++          bump (key+match r with Ordinary -> 0 | Fused -> 1 | Resumed -> 2);
++          if !cost>1 then bump (key+3))
++        else if projections>1 then bump (key+4);
++        (match copy with
++         | Some check ->
++            let expected=inspect check in
++            (match expected with Inspect q -> q.replay <- replay | _ -> failwith "no inspection");
++            let y=Eval.instantiate check right fresh in
++            let x=Eval.instantiate check left fresh in
++            engine.unify check expected (level+1) x y;
++            if check.fuel <> st.fuel || check.depth <> st.depth ||
++               check.depth_mark <> st.depth_mark || check.watch <> st.watch ||
++               check.prefix_watch <> st.prefix_watch ||
++               check.scope.line_count <> st.scope.line_count ||
++               check.solved <> st.solved || check.meta_count <> st.meta_count ||
++               check.postponed != st.postponed ||
++               (match expected with Inspect q -> q.replay<>p.replay | _ -> true)
++            then failwith "divergent family inspection";
++            bump ((if side=Family.Right then 19 else 22)+
++                  match r with Ordinary -> 0 | Fused -> 1 | Resumed -> 2)
++         | _ -> ());
+         bump (off+1);
+         bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))

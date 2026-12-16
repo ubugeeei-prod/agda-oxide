@@ -1,0 +1,64 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -136,4 +136,13 @@
+    Any decision depending on the mode invalidates that certificate, even
+    when the read later succeeds through another branch. *)
++module Family = Eval_jit.Projected_family
++let measure_families = Sys.getenv_opt "FLOW" = Some "count"
++let counts = Iarray.init 10 (fun _ -> Atomic.make 0)
++let bump i = Atomic.incr (Iarray.get counts i)
++let () = if measure_families then at_exit (fun () ->
++    Printf.eprintf "links";
++    Iarray.iter (fun a -> Printf.eprintf " %d" (Atomic.get a)) counts;
++    Printf.eprintf "\n%!")
++
+ type comparison =
+   | Read
+@@ -141,4 +150,5 @@
+   | Inspect of {
+       mutable replay : bool;
++      mutable family : Family.t or_null;
+       mutable spine_delay : int;
+       mutable spine_shift : int;
+@@ -161,5 +171,5 @@
+ let[@inline] inspect st @ local =
+   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
+-    exclave_ Inspect { replay = false; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
++    exclave_ Inspect { replay = false; family=Null; spine_delay = 0; spine_shift = 0; after = st.fuel - 4096; lambdas = [||];
+                        prefix = Null; warmup = Prefix.Warmup.cold;
+                        paths=Null; reads=Null; path_depth=0; opening=Null; clock=Null; vote=Residual.Observe; started=false }
+@@ -657,4 +667,22 @@
+       equal
+   | _ -> false
++
++let compare_open engine (st:Term.t) (mode @ local) level left right fresh =
++  let compare x y = engine.unify st mode (level+1) x y in
++  match mode,Family.select ~left ~right with
++  | Inspect p,This side ->
++      let t=match p.family with
++        | This t -> t
++        | Null ->
++            let t=Family.create () in
++            p.family <- This t;
++            if measure_families then bump 0;
++            t in
++      let r=Family.read_on side t st ~fresh ~left ~right ~relation:same_projected_relation ~compare in
++      if measure_families then (
++        let off=if side=Family.Right then 0 else 4 in
++        bump (off+1);
++        bump (off+match r with Ordinary -> 2 | Fused -> 3 | Resumed -> 4))
++  | _ -> compare (Eval.instantiate st left fresh) (Eval.instantiate st right fresh) [@nontail]
+
+ let trial_lambdas engine (st:Term.t) (mode @ local) level (a:Term.binder) left (b:Term.binder) right =
+@@ -664,4 +692,5 @@
+   in
+   let ordinary () =
++    if st.fields <> Null then compare_open engine st mode level left right fresh else
+     engine.unify st mode (level + 1)
+       (Eval.instantiate st left fresh)
+@@ -759,4 +788,5 @@
+     else Term.VRigid (level, [])
+   in
++  if st.Term.fields <> Null then compare_open engine st mode level left right fresh else
+   engine.unify st mode (level + 1)
+     (Eval.instantiate st left fresh)
