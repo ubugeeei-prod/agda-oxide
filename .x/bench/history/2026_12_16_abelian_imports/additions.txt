@@ -1,0 +1,6 @@
+Cubical/Algebra/AbGroup/Instances/NProd.agda
+Cubical/Algebra/CommMonoid/GrothendieckGroup.agda
+Cubical/Algebra/CommRing/Base.agda
+Cubical/Algebra/DirectSum/DirectSumFun/Base.agda
+Cubical/Algebra/DirectSum/DirectSumHIT/Base.agda
+Cubical/Algebra/DirectSum/DirectSumHIT/Properties.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Abelian group imports](history/2026_12_16_abelian_imports/README.md) bring Cubical to 841 of 1,257 with four fresh processes per new input.
+
 [Shared application spines](history/2026_12_16_stuck_spines/README.md) bring Cubical to 835 of 1,257. ZAction used 6.98% fewer instructions and 10.26% less peak memory.
 
 [Record arguments](history/2026_12_16_record_arguments/README.md) compare inference under retained calls on a kernel lemma, IntMod and GroupPath.
