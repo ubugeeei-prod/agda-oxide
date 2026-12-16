@@ -1,0 +1,227 @@
+# The `ag2o/` protocol extension
+
+`ag2o lsp` speaks standard LSP 3.17 over standard input and output. This
+document specifies the requests, notifications, and commands it adds for
+interactive proof development: goals and their contexts, an infoview at the
+cursor, Agda's interactive commands, and the Unicode input table. Every
+editor client (VS Code, Neovim, Emacs, Helix, Zed) uses the same messages.
+
+The extension never changes what counts as checked. `ag2o check` still fails
+on every unresolved goal. Goals are an editor view of an incomplete document.
+
+Status markers: **implemented** features are advertised and tested;
+**specified** features have a fixed shape but are not served yet; **planned**
+features have no fixed shape yet. Clients must feature-detect through the
+capabilities below rather than the status in this file.
+
+## Conventions
+
+- Positions and ranges are standard LSP: zero-based lines and UTF-16 code
+  unit columns.
+- Goal ids are strings. They are stable for one document version and carry
+  no meaning across versions. Clients must not parse them.
+- A request naming a document that is not open fails with `-32602`.
+  A request whose work exceeds a server budget fails with `-32001`.
+- Every field not marked optional (`?`) is always present.
+- Requests answer for the latest version the server has received. Each reply
+  states that `version`; a client discards replies for older versions.
+
+## Capabilities
+
+The `initialize` result carries the extension under
+`capabilities.experimental.ag2o`:
+
+```json
+{
+  "version": 1,
+  "infoview": true,
+  "abbreviations": true,
+  "commands": ["ag2o.give", "ag2o.refine", "ag2o.inferType", "…"]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
+| `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
+| `abbreviations` | `ag2o/abbreviations` is served. |
+| `commands` | The `workspace/executeCommand` names below that the server executes. The same list appears in `executeCommandProvider.commands`. |
+
+Further boolean members announce the extensions listed at the end of this
+document. Absent means unsupported.
+
+## Values
+
+### `Display`
+
+Text the checker printed, with optional semantic spans.
+
+```ts
+type Display = {
+  text: string;
+  spans?: Span[];
+};
+
+type Span = {
+  start: number; // UTF-16 offset into `text`, inclusive
+  end: number;   // UTF-16 offset into `text`, exclusive
+  kind: "name" | "constructor" | "function" | "postulate" | "datatype"
+      | "record" | "field" | "bound" | "meta" | "keyword" | "literal";
+  definition?: Location; // standard LSP Location of the declaration
+};
+```
+
+Spans are sorted by `start` and do not overlap. A client that ignores spans
+still shows correct text.
+
+### `Goal`
+
+```ts
+type Goal = {
+  id: string;
+  range: Range;            // the whole `?` or `{! … !}` in the document
+  type: Display;           // the goal's expected type
+  context: ContextEntry[]; // outermost first, as Agda's goal buffer lists them reversed
+  constraints?: Display[];
+  boundary?: Display[];    // Cubical faces the goal must agree with, if any
+  contents?: string;       // the text between `{!` and `!}`, trimmed
+};
+
+type ContextEntry = {
+  name: string;
+  type: Display;
+  value?: Display;         // the definition of a let-bound entry
+  kind: "local" | "letBound" | "module";
+  hidden?: boolean;        // true for inaccessible or generated names
+};
+```
+
+`context` lists entries in binding order: the first entry is the outermost
+variable. Agda's Emacs mode prints the same entries innermost first; clients
+choose their own order.
+
+## Requests
+
+### `ag2o/goals` — specified
+
+Params `{ textDocument: { uri } }`. Result:
+
+```ts
+{ version: number; goals: Goal[] }
+```
+
+Every interaction point (`?` and `{! … !}`) of the latest checked version, in
+source order. A goal whose declaration the checker could not reach (because
+an earlier error stopped it) is still listed, with the type text
+`?` and an empty context; its `constraints` explain why.
+
+### `ag2o/infoview` — specified
+
+Params `{ textDocument: { uri }, position }`. Result:
+
+```ts
+{
+  version: number;
+  goal?: Goal;                              // the goal containing the position
+  term?: { range: Range; type: Display };   // expression at the cursor, if typed
+  diagnostics: Diagnostic[];                // published diagnostics at the position
+  messages: { severity: number; text: string }[];
+}
+```
+
+A cursor at either end of a goal's range is inside it. `term` is the
+innermost resolved name at the cursor that has a printed type. `diagnostics`
+are those of the last `publishDiagnostics` whose range contains the
+position. `messages` carries checker output that is not tied to a range,
+such as an error in an imported file; `severity` uses LSP's
+`DiagnosticSeverity` numbers.
+
+### `ag2o/abbreviations` — specified
+
+No params. Result:
+
+```ts
+{ leader: "\\"; abbreviations: { [key: string]: string } }
+```
+
+Each key is typed after the leader and replaced by its value. This is the
+first translation of Agda 2.8.0's `agda-input-translations`
+(`src/data/emacs-mode/agda-input.el`). The result also carries the full
+candidate lists as `candidates: { [key: string]: string[] }` for clients
+that cycle through alternatives (an extension of the original sketch).
+The same table is the library `agda-oxide/input/`, which also renders it as
+JSON for editors that cannot send custom requests.
+
+## Notifications
+
+### `ag2o/didCheck` — specified
+
+Server to client, after each `textDocument/publishDiagnostics` for a checked
+document version:
+
+```ts
+{ uri: string; version: number; goalCount: number }
+```
+
+Clients refresh their goal list and infoview on receipt.
+
+## Commands
+
+`workspace/executeCommand` with `arguments` holding exactly one object:
+
+```ts
+{
+  uri: string;
+  version: number;   // the document version the client saw
+  goal: string;      // a goal id of that version
+  expression?: string;
+  mode?: "simplified" | "normalised" | "instantiated" | "headNormal";
+}
+```
+
+A `version` that is not the server's latest fails with `-32602`
+(`stale document version`). An unknown goal id fails with `-32602`.
+
+Edit-producing commands send `workspace/applyEdit` with a versioned
+`documentChanges` edit for that version and answer `{ applied: boolean }`
+once the client replies. Query commands answer `{ result: Display }`.
+Behaviour follows Agda's interaction commands.
+
+| Command | Agda | Kind | Status |
+| --- | --- | --- | --- |
+| `ag2o.goalTypeAndContext` | `agda2-goal-and-context` | query | specified |
+| `ag2o.inferType` | `agda2-infer-type` | query (needs `expression`, or the goal contents) | specified |
+| `ag2o.normalize` | `agda2-compute-normalised` | query (needs `expression`, or the goal contents) | specified |
+| `ag2o.give` | `agda2-give` | edit | specified |
+| `ag2o.elaborateAndGive` | `agda2-elaborate-give` | edit | specified |
+| `ag2o.refine` | `agda2-refine` | edit | specified |
+| `ag2o.caseSplit` | `agda2-make-case` | edit | planned |
+| `ag2o.solveOne` / `ag2o.auto` | `agda2-solve-maybe-all` / `agda2-auto-maybe-all` | edit | planned |
+
+`expression` defaults to the goal's `contents`. A failed give or refine
+answers an error `-32803` with the checker's message and changes nothing.
+`mode` defaults to `simplified`; the server prints `simplified` and
+`instantiated` as its ordinary printer does, and `normalised` and
+`headNormal` after full and head normalisation.
+
+## Planned extensions
+
+Each extension is announced by its own member of
+`capabilities.experimental.ag2o` once implemented. Where standard LSP has the
+feature, the server implements the standard method so clients without
+`ag2o/` support (Helix, Zed) get it too.
+
+| Capability member | Feature | Messages |
+| --- | --- | --- |
+| `goalDiffs` | Changed goals carry the previous version's type | `Goal.previous?: Display` in `ag2o/goals` |
+| `explore` | Expand implicit arguments or normalise a sub-term of a printed `Display` | `ag2o/explore` |
+| `profile` | Steps spent per declaration, termination and coverage explanations | `ag2o/profile` |
+| (standard) | Inlay hints: implicit arguments, binder types, instance arguments | `textDocument/inlayHint` |
+| (standard) | Code lenses per definition: status, goal count, step cost | `textDocument/codeLens` |
+| (standard) | Completion with types; type-directed candidates in goals | `textDocument/completion` |
+| (standard) | Signature help | `textDocument/signatureHelp` |
+| (standard) | References, rename, workspace symbols, call hierarchy | `textDocument/references`, `textDocument/rename`, `workspace/symbol`, `textDocument/prepareCallHierarchy` |
+| (standard) | Case split on a pattern variable | `textDocument/codeAction` (`refactor.rewrite`) |
+
+The shape of each planned message is fixed when it is implemented and
+recorded here.

@@ -7,7 +7,9 @@ formatting, flat document symbols, folding and selection ranges, hover, go to
 definition, import links, document highlights, semantic tokens, and checked
 proof actions for clients supporting versioned document edits. Every feature
 reads the shared document queries. UTF-16 ranges come from the owned text index.
-Protocol output contains framed JSON only.
+Protocol output contains framed JSON only. Interactive proof development uses
+the [`ag2o/` extension](PROTOCOL.md): goals, the infoview, Agda's interaction
+commands, and the Unicode input table.
 
 | Module | Responsibility |
 | --- | --- |
