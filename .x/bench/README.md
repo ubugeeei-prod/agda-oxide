@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound repeated lambda inspections](history/2026_12_16_inspection_depth/README.md) checks the 63-definition GroupPath reduction at 140 million steps.
+
 [Skip rigid solutions when indexing holes](history/2026_12_16_rigid_solutions/README.md) saves 13.18% of instructions on the GroupPath prefix through line 158.
 
 [Compare projected captures before binding](history/2026_12_16_family_captures/README.md) separates the shared match from EvalJIT and saves 48 allocated bytes on each of 9,825,586 hits in a 600M Simulation prefix.

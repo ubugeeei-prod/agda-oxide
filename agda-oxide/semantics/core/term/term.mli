@@ -170,6 +170,7 @@ type evaluation_scope = {
   mutable line_count : int;
   mutable bounds : (value array * int array) option;
   mutable nonvariant : (int * tree * int) option array;
+  mutable depth_bound : int;
 }
 
 type projection_source = Argument of int | Constructor_field of int

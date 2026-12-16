@@ -300,3 +300,36 @@ module RetainedCalls (Value : Set) (apply : Value → Value → Value) where
   congruent : ∀ f {xs ys} → Agree xs ys → image f xs ≡ image f ys
   congruent f empty = refl
   congruent f (argument prefix refl) rewrite congruent f prefix = refl
+
+-- A successful lambda inspection has a relative stack height. A later
+-- caller translates that height to its own depth and reserves a margin
+-- for capture probes. Reuse must also bound the translated height for
+-- an enclosing read that will itself be reused.
+module InspectionDepth where
+  open import Agda.Builtin.Nat using (_+_)
+
+  infix 4 _≤_
+  data _≤_ : ℕ → ℕ → Set where
+    base : ∀ {n} → zero ≤ n
+    step : ∀ {m n} → m ≤ n → suc m ≤ suc n
+
+  trans : ∀ {a b c} → a ≤ b → b ≤ c → a ≤ c
+  trans base q = base
+  trans (step p) (step q) = step (trans p q)
+
+  translate : ∀ d {x y} → x ≤ y → d + x ≤ d + y
+  translate zero p = p
+  translate (suc d) p = step (translate d p)
+
+  reserve : ∀ peak pad → peak ≤ peak + pad
+  reserve zero pad = base
+  reserve (suc n) pad = step (reserve n pad)
+
+  fits : ∀ depth margin {used bound limit} → used ≤ bound
+       → (depth + bound) + margin ≤ limit → depth + used ≤ limit
+  fits d m {bound = b} p room =
+    trans (translate d p) (trans (reserve (d + b) m) room)
+
+  enclosing : ∀ d {used bound outer} → used ≤ bound
+            → d + bound ≤ outer → d + used ≤ outer
+  enclosing d p joined = trans (translate d p) joined

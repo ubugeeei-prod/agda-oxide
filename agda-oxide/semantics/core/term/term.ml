@@ -450,7 +450,11 @@ let charge st steps =
 
 let enter st =
   if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
-  st.depth <- st.depth + 1
+  st.depth <- st.depth + 1;
+  (* Entering a new block bounds the next 255 frames. Ordinary calls
+     need no extra load. The hard limit above applies to every frame. *)
+  if st.depth land 255 = 0 then
+    st.scope.depth_bound <- max st.scope.depth_bound (st.depth lor 255)
 
 let fresh_meta_born ?(default_level_arity = -1) st birth =
   if st.meta_count = st.max_metas then raise (Resource_exhausted Metas);

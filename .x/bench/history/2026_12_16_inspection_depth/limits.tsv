@@ -1,0 +1,9 @@
+input	build	result	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+gpHom100	mvcheck	resource	10.68	9.27	0.48	644825088	80769213229
+gpHom100	depthfinal	resource	10.43	9.48	0.44	860241920	97330582908
+gpHom140	mvcheck	resource	21.10	13.26	0.59	706412544	104874816961
+gpHom140	depthfinal	accepted	23.25	14.62	1.06	933150720	120572187603
+gpHom180	mvcheck	resource	13.75	12.29	0.61	694517760	132008820401
+gpHom180	depthfinal	accepted	12.56	11.25	0.55	932757504	120206863934
+full100	mvcheck	resource	10.62	9.74	0.38	625803264	116444396072
+full100	depthfinal	resource	10.41	9.55	0.40	625115136	116853229904

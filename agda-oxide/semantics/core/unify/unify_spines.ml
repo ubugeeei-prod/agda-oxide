@@ -9,6 +9,7 @@ type lambda_read = {
   right_closure : Term.closure;
   level_at : int;
   depth_at : int;
+  stack_bound : int;
 }
 
 (* A read can certify that solving would follow exactly the same branches.
@@ -247,7 +248,7 @@ let same_captures st left right =
 
 (* A completed lambda inspection is evidence for this ordered pair only.
    Require the same code and exact captured graphs at this binder level.
-   A shallower caller has at least the depth available on the first visit.
+   Keep the relative depth needed by each completed visit.
    The enclosing inspection keeps any replay request, including one from a
    child of a failed comparison. No entry crosses into a solving walk. *)
 let lambda_buckets = 32
@@ -259,6 +260,14 @@ let lambda_slot (left : Term.closure) =
   let bucket = Hashtbl.hash_param 16 48 left land (lambda_buckets - 1) in
   bucket * lambda_ways
 
+(* A deeper caller must have room for the whole earlier traversal,
+   including reused children, plus the bounded capture probes. Pass
+   its translated peak on to any enclosing inspection. *)
+let room_for_read st p =
+  st.Term.depth <= p.depth_at
+  || st.call_inference = Term.Lossy
+     && p.stack_bound <= st.max_depth - st.depth - 256
+
 let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
   let slot = lambda_slot l in
   let rec find i =
@@ -266,15 +275,20 @@ let seen_lambda st table level a (l : Term.closure) b (r : Term.closure) =
     else
       match table.(slot + i) with
       | Null -> false
-      | This p ->
-          p.level_at = level
-          && st.Term.depth <= p.depth_at
-          && a == p.left_binder && b == p.right_binder
-          && l.Term.body == p.left_closure.body
-          && r.Term.body == p.right_closure.body
-          && (l == p.left_closure || matching_captures st 512 l p.left_closure)
-          && (r == p.right_closure || matching_captures st 512 r p.right_closure)
-          || find (i + 1)
+      | This p
+        when p.level_at = level && room_for_read st p && a == p.left_binder
+             && b == p.right_binder
+             && l.Term.body == p.left_closure.body
+             && r.Term.body == p.right_closure.body
+             && (l == p.left_closure
+                || matching_captures st 512 l p.left_closure)
+             && (r == p.right_closure
+                || matching_captures st 512 r p.right_closure) ->
+          if st.depth > p.depth_at then
+            st.scope.depth_bound <-
+              max st.scope.depth_bound (st.depth + p.stack_bound);
+          true
+      | This _ -> find (i + 1)
   in
   find 0
 
@@ -304,6 +318,7 @@ let save_lambda st table level a l b r cost =
         right_closure = r;
         level_at = level;
         depth_at = st.Term.depth;
+        stack_bound = max 255 (st.scope.depth_bound - st.depth);
       }
 
 let applied_type st entry spine =

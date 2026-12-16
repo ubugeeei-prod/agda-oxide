@@ -110,6 +110,29 @@ let register ~axiom it =
       (* An earlier birth is kept. *)
       Term.adopt_metas st ~first:narrowed inner;
       equal_int ~expected:outer (Term.meta_birth st narrowed));
+  it "should retain a conservative stack bound across depth restoration"
+    (fun () ->
+      let st = Term.create ~max_depth:512 () in
+      let bound expected = equal_int ~expected st.scope.depth_bound in
+      bound 255;
+      for _ = 1 to 255 do
+        Term.enter st
+      done;
+      bound 255;
+      Term.enter st;
+      bound 511;
+      for _ = 257 to 512 do
+        Term.enter st
+      done;
+      bound 767;
+      raises ~expected:"hard depth limit"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> Term.enter st);
+      Term.restore_depth st 0;
+      bound 767;
+      Term.enter st;
+      equal_int ~expected:1 (Term.depth st));
   it "should ensure that stores and work are bounded" (fun () ->
       let st =
         Term.create ~max_globals:6 ~max_metas:1 ~max_steps:2 ~max_depth:1 ()

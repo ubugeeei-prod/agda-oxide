@@ -401,6 +401,48 @@ let register it =
           | Term.Resource_exhausted Term.Depth -> true | _ -> false)
         (fun () -> ignore (inspect_lambdas st ~wrap copies));
       assert_eq ~expected:(-1) st.Term.scope.opening_at);
+  it "should account for a deeper read in its enclosing comparison" (fun () ->
+      let st = Term.create ~max_depth:768 () in
+      st.call_inference <- Term.Lossy;
+      let binder = Term.explicit "x" in
+      let c = { Term.body = Term.Var 0; env = [] } in
+      let table = Array.make (Unify.lambda_buckets * Unify.lambda_ways) Null in
+      let save i = Unify.save_lambda st table i binder c binder c 1000 in
+      let seen i = Unify.seen_lambda st table i binder c binder c in
+      for _ = 1 to 256 do
+        Term.enter st
+      done;
+      Term.restore_depth st 0;
+      save 1;
+      Term.enter st;
+      assert_eq ~expected:false (seen 2);
+      assert_eq ~expected:true (seen 1);
+      Term.restore_depth st 0;
+      save 2;
+      Term.enter st;
+      (* The first hit translated the inner peak from 511 to 512.
+         A further frame would leave only 255 frames for capture probes. *)
+      assert_eq ~expected:false (seen 2);
+      assert_eq ~expected:true (seen 1);
+      Term.enter st;
+      assert_eq ~expected:false (seen 1));
+  it "should reuse a lossy lambda under another elimination with enough room"
+    (fun () ->
+      let wrap arg =
+        Term.VRigid (0, [ Term.EApp { Term.operand_raw = arg } ])
+      in
+      let run st build =
+        st.Term.call_inference <- Term.Lossy;
+        inspect_lambdas st ~wrap build
+      in
+      let st = Term.create ~max_steps:170_000 () in
+      assert_eq ~expected:true (run st copies);
+      equal_int ~expected:0 (Term.depth st);
+      assert_eq ~expected:false (run (Term.create ()) changed);
+      raises ~expected:"deeper lossy call"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> ignore (run (Term.create ~max_depth:15 ()) copies)));
   it "should charge a fresh read under another binder at the same depth"
     (fun () ->
       let st = Term.create ~max_steps:170_000 () in
