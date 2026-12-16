@@ -259,16 +259,19 @@ and path_constructor (engine : Operands.engine) st value =
   | value -> Paths.direct_path_constructor st value
 
 and apply (engine : Operands.engine) st fn argument =
+  engine.apply st fn argument
+
+and apply_resuming resume (engine : Operands.engine) (st : Term.t) fn argument =
   match fn with
   | Term.VField_transport (id, spine) ->
       Term.VField_transport
         (id, Term.EApp { Term.operand_raw = argument } :: spine)
   | Term.VCall (_, _, result) when st.scope.reading_line ->
-      apply engine st result argument
+      apply_resuming resume engine st result argument
   | Term.VCall (id, spine, result) ->
       Operands.remember_call st id
         (Term.EApp { Term.operand_raw = argument } :: spine)
-        (apply engine st result argument)
+        (apply_resuming resume engine st result argument)
   | Term.VLam (_, closure) -> instantiate engine st closure argument
   | Term.VRigid (level, spine) ->
       Term.VRigid (level, Term.EApp { Term.operand_raw = argument } :: spine)
@@ -293,6 +296,9 @@ and apply (engine : Operands.engine) st fn argument =
           (* The argument belongs to a field of the neutral result. Replaying
              it as an argument to the primitive would lose the projection. *)
           Term.VDef (id, Term.EApp { Term.operand_raw = argument } :: spine)
+      | Term.Function _ when st.call_inference = Term.Lossy ->
+          resume engine st id
+            (Term.EApp { Term.operand_raw = argument } :: spine)
       | Term.Function _ | Term.Primitive _ ->
           engine.apply_global st id
             (Operands.arguments_of st
@@ -313,7 +319,7 @@ and apply (engine : Operands.engine) st fn argument =
       | Term.VBlocked (id, spine, blocker) ->
           Term.VBlocked
             (id, Term.EApp { Term.operand_raw = argument } :: spine, blocker)
-      | reduced -> apply engine st reduced argument)
+      | reduced -> apply_resuming resume engine st reduced argument)
   | Term.VPi _ | Term.VSort _ | Term.VLit _ | Term.VLevel _ ->
       raise (Term.Internal "applied a value that is not a function")
 

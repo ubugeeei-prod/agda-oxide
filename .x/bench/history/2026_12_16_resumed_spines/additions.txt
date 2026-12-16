@@ -1,0 +1,2 @@
+Cubical/Algebra/Ring.agda
+Cubical/Algebra/Ring/Properties.agda

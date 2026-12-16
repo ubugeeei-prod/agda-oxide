@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+RingProperties	1	resume0	0	51.28	35.50	1.97	1625899008	306008712765
+RingProperties	2	resume3	0	31.65	29.07	1.23	1798193152	296328732650
+RingProperties	3	resume3	0	29.52	27.18	1.08	1817427968	296184564349
+RingProperties	4	resume0	0	24.48	23.43	0.68	1681178624	304230012155
+GroupPath	1	resume0	0	5.57	5.37	0.11	620511232	74543683872
+GroupPath	2	resume3	0	7.44	6.72	0.29	592265216	75786418247
+GroupPath	3	resume3	0	8.87	7.52	0.30	597491712	75755390787
+GroupPath	4	resume0	0	6.48	5.99	0.26	621789184	74871759718

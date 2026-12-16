@@ -228,3 +228,19 @@ module RetainedSpine (Value : Set) where
   reuse : ∀ {fuel args spine} →
           Matches fuel args spine [] → spine ≡ build args []
   reuse = suffix
+
+  -- Resuming a neutral function reads every cell in reverse order.
+  -- A projection cannot contribute an argument.
+  arguments : List Step → List Value → Maybe (List Value)
+  arguments [] acc = just acc
+  arguments (apply x ∷ rest) acc = arguments rest (x ∷ acc)
+  arguments (project i ∷ rest) acc = nothing
+
+  rebuild : ∀ spine acc xs → arguments spine acc ≡ just xs →
+            build xs [] ≡ build acc spine
+  rebuild [] acc .acc refl = refl
+  rebuild (apply x ∷ rest) acc xs ok = rebuild rest (x ∷ acc) xs ok
+  rebuild (project i ∷ rest) acc xs ()
+
+  resume : ∀ spine xs → arguments spine [] ≡ just xs → build xs [] ≡ spine
+  resume spine xs = rebuild spine [] xs

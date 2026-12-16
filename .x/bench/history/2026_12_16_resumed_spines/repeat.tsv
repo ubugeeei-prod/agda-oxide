@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+GroupPath	1	resume0	0	8.98	7.35	0.40	610615296	75115116777
+GroupPath	2	resume3	0	7.99	7.15	0.35	587694080	75929949469
+GroupPath	3	resume3	0	7.09	6.51	0.30	591790080	75778782084
+GroupPath	4	resume0	0	5.74	5.55	0.13	621707264	74597590658
+GroupPath	5	resume3	0	6.26	5.92	0.21	600932352	75635068537
+GroupPath	6	resume0	0	6.41	6.00	0.24	611516416	74797350198
+GroupPath	7	resume0	0	6.26	5.88	0.22	612204544	74771266799
+GroupPath	8	resume3	0	6.23	5.91	0.20	600326144	75585038700

@@ -280,7 +280,8 @@ and apply_all st fn arguments = Application.apply_all engine st fn arguments
 and apply_body st env body argument rest =
   Application.apply_body engine st env body argument rest
 
-and apply st fn argument = Application.apply engine st fn argument
+and apply st fn argument =
+  Application.apply_resuming Sealed.resume engine st fn argument
 
 and project st record field projection =
   Projection.project engine st record field projection

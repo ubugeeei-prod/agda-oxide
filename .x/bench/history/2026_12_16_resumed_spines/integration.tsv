@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Ring/Properties.agda	194	24.60	22.42	1807286272	295549969988
+cached	Cubical/Algebra/Ring/Properties.agda	194	35.76	31.78	1641840640	295808613102
+native	Cubical/Algebra/Ring/Properties.agda	194	34.47	31.31	1636663296	295966698167
+projection	Cubical/Algebra/Ring/Properties.agda	194	39.59	32.17	1693990912	300342714026
+reference	Cubical/Algebra/Ring.agda	0	46.89	33.04	1451016192	289612401038
+cached	Cubical/Algebra/Ring.agda	0	31.25	28.93	1536131072	289083928912
+native	Cubical/Algebra/Ring.agda	0	22.97	22.02	1545273344	288153776030
+projection	Cubical/Algebra/Ring.agda	0	28.26	26.09	1766391808	293043467735

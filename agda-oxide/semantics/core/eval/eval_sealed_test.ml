@@ -9,6 +9,62 @@ let function_ = Eval_fixture_test.function_
 module Calls = Eval.Sealed.Calls
 
 let register it =
+  it "should retain a resumed call with its original argument cells" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let id = add st "first" set (function_ ()) in
+        let rec bind n leaf =
+          if n = 0 then leaf else Term.Bind (bind (n - 1) leaf)
+        in
+        let run arity =
+          install st id (bind arity (Term.Body (Term.Var (arity - 1))));
+          let first = Term.VRigid (0, []) in
+          let prefix =
+            Term.spine_of
+              (first :: List.init (arity - 2) (fun i -> Term.VRigid (i + 1, [])))
+          in
+          let last = Term.VRigid (arity - 1, []) in
+          let apply st = Eval.apply st (Term.VDef (id, prefix)) last in
+          let before = Term.remaining_steps st in
+          (match apply st with
+          | Term.VCall (head, Term.EApp arg :: rest, result) ->
+              equal_int ~expected:id head;
+              require (result == first) "lost the first argument";
+              require
+                (Eval.force_operand st arg == last)
+                "lost the last argument";
+              assert_eq ~expected:prefix rest;
+              assert_eq ~expected:(arity <= 32) (prefix == rest)
+          | _ -> fail "missing resumed call");
+          let cost = before - Term.remaining_steps st in
+          let limited = Term.fork st ~fuel:(cost - 1) in
+          Eval_fixture_test.exhausts_steps (fun () -> ignore (apply limited))
+        in
+        List.iter run [ 2; 32; 33 ]
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should retain the caller's spine when an equal application is cached"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let id = add st "first" set (function_ ()) in
+      install st id (Term.Bind (Term.Bind (Term.Body (Term.Var 1))));
+      let variable n = Term.VRigid (Sys.opaque_identity n, []) in
+      let saved = variable 0 and first = variable 0 and last = variable 1 in
+      let prefix = Term.spine_of [ first ] in
+      require (first != saved) "expected separately allocated arguments";
+      Calls.within st (fun () ->
+          Calls.save st id [ saved; variable 1 ] saved;
+          match Eval.apply st (Term.VDef (id, prefix)) last with
+          | Term.VCall (_, Term.EApp arg :: tail, image) ->
+              require (tail == prefix) "retained the cached input";
+              require
+                (Eval.force_operand st arg == last)
+                "lost the new argument";
+              require (image == saved) "expected to reuse the completed call"
+          | _ -> fail "missing retained call"));
   it "should reuse exactly the original application spine of a stuck call"
     (fun () ->
       let check eval_mode =

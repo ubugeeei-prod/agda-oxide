@@ -211,27 +211,7 @@ and retain_unique st id first rest value =
 
 and apply_global (engine : Operands.engine) st id arguments =
   let definition = st.Term.globals.(id).Term.definition in
-  let value =
-    match definition with
-    | Term.Function _
-      when st.call_inference = Term.Lossy
-           && arguments <> [] && st.operand_capture = None
-           && (not st.scope.reading_line)
-           && not (Operands.rewriting_active st) -> (
-        if (not st.scope.reducing) && st.scope.opening_at <> st.solved then
-          Calls.within st (fun () ->
-              apply_definition engine st id definition arguments)
-        else
-          match Calls.find st id arguments with
-          | This value -> value
-          | Null ->
-              let before = st.fuel in
-              let value = apply_definition engine st id definition arguments in
-              if before - st.fuel >= Calls.minimum_cost then
-                Calls.save st id arguments value;
-              value)
-    | _ -> apply_definition engine st id definition arguments
-  in
+  let value = reduce_call engine st id definition arguments in
   match definition with
   | Term.Function _
     when st.call_inference <> Term.Unique
@@ -270,6 +250,46 @@ and apply_global (engine : Operands.engine) st id arguments =
       | first :: rest -> retain_unique st id first rest value
       | [] -> value)
   | _ -> value
+
+(* Resuming a function already has the exact application spine that
+   [arguments_of] reverses. Retain that spine even on a cache hit: the
+   cached image may have come from different, equal argument cells.
+   Keep the charged rebuild for unbounded inputs. *)
+and resume (engine : Operands.engine) st id spine =
+  let arguments = Operands.arguments_of st spine in
+  let definition = st.Term.globals.(id).Term.definition in
+  match definition with
+  | Term.Function _
+    when st.call_inference = Term.Lossy
+         && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && (not (Operands.rewriting_active st))
+         && spine <> []
+         && List.compare_length_with spine 32 <= 0 ->
+      let value = reduce_call engine st id definition arguments in
+      Operands.remember_call st id spine value
+  | _ -> apply_global engine st id arguments
+
+and reduce_call (engine : Operands.engine) st id definition arguments =
+  match definition with
+  | Term.Function _
+    when st.call_inference = Term.Lossy
+         && arguments <> [] && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && not (Operands.rewriting_active st) -> (
+      if (not st.scope.reducing) && st.scope.opening_at <> st.solved then
+        Calls.within st (fun () ->
+            apply_definition engine st id definition arguments)
+      else
+        match Calls.find st id arguments with
+        | This value -> value
+        | Null ->
+            let before = st.fuel in
+            let value = apply_definition engine st id definition arguments in
+            if before - st.fuel >= Calls.minimum_cost then
+              Calls.save st id arguments value;
+            value)
+  | _ -> apply_definition engine st id definition arguments
 
 and apply_definition (engine : Operands.engine) st id definition arguments =
   match definition with

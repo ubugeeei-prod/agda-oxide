@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resumed functions](history/2026_12_16_resumed_spines/README.md) check Ring.Properties and Ring in all four modes.
+
 [Homotopy group base](history/2026_12_16_homotopy_group/README.md) raises the Cubical lower bound to 866 of 1,257.
 
 [Hole synthesis](history/2026_12_16_hole_synthesis/README.md) fills 27 of the 38 goals of Agda's own auto tests with checked text, against 32 for Agda's auto; 25 goals are filled by both.
