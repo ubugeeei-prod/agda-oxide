@@ -95,7 +95,7 @@
  (name cli_io_test)
  (modules cli_io_test)
  (modes native)
- (libraries agx_cli agx-test))
+ (libraries agx_cli agx-suggest agx-test))
 
 (test
  (name ag2o_test)
