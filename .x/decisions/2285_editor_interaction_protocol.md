@@ -7,7 +7,7 @@ the infoview, Agda's interaction commands, and the input table.
 
 ## Decision
 
-- The protocol is [`agda-oxide/lsp/PROTOCOL.md`](../../agda-oxide/lsp/PROTOCOL.md).
+- The protocol is [`agda-oxide/lsp/interaction_protocol.md`](../../agda-oxide/lsp/interaction_protocol.md).
   It is advertised under `capabilities.experimental.ag2o` with a version
   number, a command list, and one member per optional feature, so clients
   detect features instead of comparing versions.
