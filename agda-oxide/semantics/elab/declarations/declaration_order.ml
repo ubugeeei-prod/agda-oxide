@@ -549,10 +549,17 @@ let check
   (match (before_retry, e.postponed_definitions) with
   | Some use, Some (_ :: _) ->
       use !ctx;
-      (* A neutral argument may have pruned a result metavariable.
-         Retry the equation on its reduced spine before the final split
-         asks for the inferred motive's sort. *)
-      if Options.two_level e.options then Metas.retry_equations e
+      (* The enclosing use can determine the instance for a literal index.
+         Settle it and its equations before splitting the projected domain.
+         Leave unresolved constraints for the ordinary final checks. *)
+      if
+        Options.cubical e.options <> `None
+        && e.instance_obligations <> []
+        && Term.postponed e.core <> []
+      then Metas.settle_pending ~defer:true e
+        (* In two-level code a neutral argument can prune the result meta.
+         Retry on the reduced spine before asking for the motive sort. *)
+      else if Options.two_level e.options then Metas.retry_equations e
   | _ -> ());
   (match !waiting_projections with
   | [] -> ()

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local indices](history/2026_12_16_local_indices/README.md) compare two controls for retrying a local split after instance resolution.
+
 [Solution instances](history/2026_12_16_solution_instances/README.md) cut the steps of GroupPath and its first 206 lines by 6.8% on the Testbox, with identical reports on 823 Cubical modules.
 
 [Composition carriers](history/2026_12_16_composition_carrier/README.md) compare projection work on record boxes and the Group.Base prefix.

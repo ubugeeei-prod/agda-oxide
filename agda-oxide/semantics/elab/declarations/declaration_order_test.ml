@@ -55,6 +55,66 @@ let register_interleaved it =
       rejects (d ^ "  data D B where\n    c : B → D B\n") "not in scope: B")
 
 let register_mutual it =
+  it "should resolve a literal index before retrying a local split" (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --cubical #-}
+module Source where
+open import Agda.Builtin.FromNat public using (Number; fromNat)
+open import Agda.Builtin.Unit public using (⊤; tt)
+open import Agda.Builtin.Nat public using (Nat; zero; suc)
+open import Agda.Builtin.Bool public using (Bool; false; true)
+open import Agda.Builtin.Cubical.Path public using (_≡_)
+open import Agda.Builtin.Sigma public using (Σ; _,_; fst; snd)
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+
+P = Σ Set (λ X → X)
+D : Nat → P
+D zero = Bool , false
+D (suc n) = Nat , zero
+
+Map : P → Set
+Map A = Σ (fst A → Nat) (λ f → f (snd A) ≡ zero)
+F : (n : Nat) → Map (D n)
+F n = (λ _ → zero) , (λ _ → zero)
+
+ext : {A : Set} {f g : A → Nat} → ((x : A) → f x ≡ g x) → f ≡ g
+ext p i x = p x i
+prove : {A : P} {f : Map A} → fst f ≡ fst f → f ≡ f
+prove {f = f} p i = f
+|}
+      in
+      let modules = [ ("Source", source) ] in
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let example ?(extra = "") index last =
+        Printf.sprintf
+          {|module Driver where
+open import Source using (F; zero; fst; _≡_; prove; ext; false; true; suc; Nat; Number; fromNat; numbers; ⊤; tt)
+%s
+example : F zero ≡ F zero
+example = prove (ext lemma)
+  where
+  lemma : ∀ x → fst (F %s) x ≡ fst (F %s) x
+  lemma false i = zero
+%s
+|}
+          extra index index last
+      in
+      let reject = rejects ~bare:true ~modules ~options in
+      let last = "  lemma true i = zero" in
+      accepts ~bare:true ~modules ~options (example "0" last);
+      reject (example "0" "") "incomplete pattern matching";
+      reject (example "0" "  lemma true i = suc zero") "at the endpoint i0";
+      reject (example "1" last) "Bool !=< Nat";
+      let extra =
+        {|instance
+  other : Number Nat
+  other = record { Constraint = λ _ → ⊤ ; fromNat = λ _ → suc zero }
+|}
+      in
+      reject (example ~extra "0" last) "Resolve instance argument");
   it "should declare mutual postulates before checking earlier bodies"
     (fun () ->
       let source ty =
