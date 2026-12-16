@@ -1,0 +1,30 @@
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -109,6 +109,7 @@
+   match head with
+   | Term.App (prefix, path) when st.Term.faces.path >= 0 -> (
+-      match Term.spine4 prefix with
+-      | Term.Applied4 (Term.Def id, level, family, left, right)
++      match prefix with
++      | Term.App
++          (Term.App (Term.App (Term.App (Term.Def id, level), family), left), right)
+         when st.operand_capture = None
+              && (not (Operands.rewriting_active st))
+@@ -117,12 +118,10 @@
+         ->
+           eval_path engine st env id level family left right path first rest
+-      | Term.Short_spine -> (
++      | Term.App (Term.App (Term.App (Term.Def id, _), _), _)
++        when rest = [] && st.scope.opening_at >= 0 -> (
+           match path with
+-          | Term.App (_, Term.Var 0) when rest = [] -> (
+-              match prefix with
+-              | Term.App (Term.App (Term.App (Term.Def id, _), _), _)
+-                when st.scope.opening_at >= 0
+-                     && (match st.globals.(id).call_plan with
+-                         | Term.Field_call _ -> true | _ -> false) -> (
++          | Term.App (_, Term.Var 0) -> (
++              match st.globals.(id).call_plan with
++              | Term.Field_call { remaining_binders = 4; _ } -> (
+                   match Atomic.get Operands.field_handler with
+                   | None -> ordinary ()

@@ -136,6 +136,40 @@ let () =
         miss t st head Field.Invalidated;
         st.metas.(meta).solution <- saved
       done);
+  it "should allow new unused captures but reject a withdrawn meta" (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.App (Term.Var 1, Term.Var 0)) in
+      let head = call id [ arg; arg; arg; arg ] in
+      let t = warm st head in
+      let meta = st.metas.(0) in
+      (match meta.solution with
+      | Some (Term.VLam (b, c)) ->
+          meta.solution <-
+            Some (Term.VLam (b, { c with env = [ cell (rigid 12) ] }))
+      | _ -> fail "expected a lambda");
+      compare t st head env record;
+      st.meta_count <- 0;
+      miss t st head Field.Invalidated);
+  it "should decline a stale projection tree and use a refreshed field"
+    (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.Var 0) in
+      let head = call id [ arg; arg; arg; arg ] in
+      let t = warm st head in
+      let pair = Term.VCon (id, [ cell (rigid 1); cell (rigid 2) ]) in
+      compare t st head env pair;
+      let tree =
+        repeat 5
+          (fun t -> Term.Bind t)
+          (Term.Body (Term.Proj (Term.Var 0, 1, id)))
+      in
+      let global = st.globals.(id) in
+      (match global.definition with
+      | Term.Function f -> f.tree <- Some tree
+      | _ -> fail "expected a projection");
+      miss t st head Field.Bypass;
+      global.call_plan <- Term.compile_call tree;
+      compare t st head env pair);
   it "should bound slices and check the longest one before replay" (fun () ->
       let st, id = fixture () in
       let arg = argument st 2 (Term.Var 0) in

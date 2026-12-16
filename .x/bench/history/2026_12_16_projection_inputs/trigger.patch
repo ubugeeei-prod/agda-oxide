@@ -1,0 +1,28 @@
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -262,6 +262,24 @@
+ let field_stats = Iarray.init 7 (fun _ -> Atomic.make 0)
+ let add_field i = Atomic.incr (Iarray.get field_stats i)
++type trigger = All | Large | Path
++let trigger = match Sys.getenv_opt "TRIGGER" with
++  | Some "large" -> Large
++  | Some "path" -> Path
++  | _ -> All
++
++(* Consult earlier observations before allocating any field history. *)
++let eligible_fields (st:Term.t) =
++  match trigger with
++  | All -> true
++  | Large -> st.fuel <= st.scope.capture_after
++  | Path ->
++      (match st.program with
++       | This (Segment { resume=This _; _ }) -> true
++       | _ -> false)
++
+ let run_field (st:Term.t) env head record =
+-  if (match st.fields with This Plain -> true | _ -> false) then Null else
++  if not (eligible_fields st)
++     || (match st.fields with This Plain -> true | _ -> false)
++  then Null else
+   let before =
+     if audit_fields && Atomic.fetch_and_add visits_fields 1 mod 997 = 0 then

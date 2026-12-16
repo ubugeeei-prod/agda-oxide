@@ -43,6 +43,7 @@ boundary. They do not implement CertificateEval.
 | Observe how an argument is used | [`Edge`](#observe-the-producer-of-one-argument) | One bounded window per site, then at most one specialized alternative |
 | Skip repeated construction of a Glue line | [`Glue`](#skip-a-repeated-glue-opening) | Three openings per active evaluation or conversion |
 | Open a path against a rigid Glue face | [`Glue_opening`](#open-the-left-path-of-a-glue-comparison) | One opening and up to two path functions per inspection |
+| Elide unused projection inputs | [`Projection_inputs`](#specialize-the-inputs-of-a-projection) | 32 syntax entries per read-only scope |
 | Reuse the quoted body of a projected face | [`Glue_readback`](#read-back-a-projected-face) | Four slots per inspection with weak references to the inputs |
 | Reuse a private fresh-level search | [`Transport_bound`](#reuse-a-private-transport-bound) | Up to 96 versions in one record-line scope after solving |
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
@@ -488,6 +489,49 @@ exercise the guards, collection and resource exits. In the
 [Woset experiment](../../../.x/bench/history/2026_12_15_glue_path/README.md)
 these two options are independent. Only the existing left opening
 earns residual credit.
+
+## Specialize the inputs of a projection
+
+A path consumer can select the first field and still depend on the
+effects of evaluating the second. Look inside both evaluations for
+calls whose checked projection uses only its record. The useful
+runtime information is the current code of each solved metavariable
+supplying the projection parameters.
+
+Call [`Projection_inputs.dispatch`](projection_inputs.mli) at the
+ordinary application entry with the four-argument head, its environment
+and the already evaluated record. Require an empty surplus. On `Null`,
+continue with the same record. Count `Hit` only after a projection
+returns. Discard the worker's table at the end of the inspection.
+
+In the Cubical driver, wait until the existing projected Glue dispatch
+has prepared a path in this inspection before creating any projection
+history. A prepared path predicts repeated work elsewhere in the same
+scope. It never certifies a field call. The driver can bypass the hook
+entirely while waiting. No new per-call history is required to decide.
+
+The index uses the last parameter's meta number. A collision replaces
+one entry. The first visit observes the source and a second visit can
+prepare it. Each parameter must apply a solved meta to slots `n−1 … 0`
+with `2 ≤ n ≤ 32`. Recheck the source, current field tree, evaluation
+mode, all four solution bodies and readiness of the longest prefix
+before executing anything. No plan keeps a record, closure environment
+or result. Captures can change because all reads are within the slice.
+
+* Drop unused pure constructions, including lambdas and products with a
+  variable domain. They spend no steps. The next live body or the field
+  itself must perform the same depth check.
+* Evaluate supported applications and projections right to left on
+  current slots. Preserve their frames, observer effects and failures.
+  No accepted live body can capture the caller's binding cells.
+* Enter the field frame, pay its tick and project the current record.
+  A resource exit propagates immediately.
+
+The [schedule model](projection_inputs.agda) assumes this classification
+and proves the order, slot reads and depth checks agree. The
+[tests](projection_inputs_test.ml) exercise the native guards and
+resource exits. The [Cubical experiment](../../../.x/bench/history/2026_12_16_projection_inputs/README.md)
+installs the hook only in a disposable TrustedEval driver.
 
 ## Reuse a private transport bound
 

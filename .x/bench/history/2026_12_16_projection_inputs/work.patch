@@ -1,0 +1,129 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,24 @@
++let field_work = Iarray.init 16 (fun _ -> Atomic.make 0)
++let field_add i n = ignore (Atomic.fetch_and_add (Iarray.get field_work i) n)
++let field_by_head = Atomic.make false
++let field_slice n = field_add 2 1; field_add 3 n
++
++let rec inspect_input n = function
++  | Term.App (fn, Term.Var i) when i = n && n < 32 -> inspect_input (n+1) fn
++  | Term.Meta _ when n >= 2 -> field_slice n
++  | _ -> ()
++
++let inspect_head (st : Term.t) head =
++  field_add 0 1;
++  match Term.spine4 head with
++  | Term.Applied4 (Term.Def id,a,b,c,d) ->
++      (match st.globals.(id).call_plan with
++       | Term.Field_call {remaining_binders=4;_} ->
++           field_add 1 1;
++           inspect_input 0 a; inspect_input 0 b;
++           inspect_input 0 c; inspect_input 0 d
++       | _ -> ())
++  | _ -> ()
++
+ type field_observer = {
+   run_field : Term.t -> Term.operand list -> Term.term -> Term.value ->
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -106,4 +106,6 @@
+    retained spine directly, without boxing that argument in a temporary list. *)
+ and eval_application (engine : Operands.engine) st env head first rest =
++  if st.operand_capture=None && st.call_inference=Term.Unique && rest=[] then
++    Operands.inspect_head st head;
+   let ordinary () = engine.eval_application_from st env env 0 head first rest in
+   match head with
+--- a/agda-oxide/jit/eval/projection_inputs.ml
++++ b/agda-oxide/jit/eval/projection_inputs.ml
+@@ -2,5 +2,5 @@
+    slice and which cannot capture the surrounding binding cells. *)
+ type action = Drop | Replay of Term.term
+-type input = { meta : int; code : Term.term; action : action }
++type input = { meta : int; code : Term.term; action : action; size : int }
+
+ type plan = {
+@@ -63,5 +63,5 @@
+   | Some (Term.VLam (_, c)) ->
+       let code = c.body in
+-      { meta; code; action = action n code }
++      { meta; code; action = action n code; size = n }
+   | _ -> raise Unsupported
+
+@@ -93,7 +93,13 @@
+
+ let[@inline] execute (st : Term.t) env input =
++  (match Eval.applied_leaf input.code (input.size - 1) with
++   | This (Term.App (Term.Def _,Term.Var _) | Term.Proj _ | Term.Sort _
++          | Term.Var _ | Term.Lit _ | Term.Con _) -> ()
++   | This _ -> Eval.field_add 15 input.size
++   | Null -> assert false);
+   match input.action with
+-  | Drop -> ()
++  | Drop -> Eval.field_add 13 1
+   | Replay leaf ->
++      Eval.field_add 14 1;
+       Term.enter st;
+       ignore (Eval.eval st env leaf);
+@@ -130,5 +136,5 @@
+           if last < 0 then #(Null, Bypass)
+           else
+-            let key = last land (slots - 1) in
++            let key = (if Atomic.get Eval.field_by_head then id else last) land (slots - 1) in
+             match t.(key) with
+             | Hot plan when plan.source == head ->
+--- a/agda-oxide/jit/eval/glue_opening.ml
++++ b/agda-oxide/jit/eval/glue_opening.ml
+@@ -319,4 +319,17 @@
+       && st.globals.(id).demand_sites = Term.Sites_absent
+   | _ -> false
++
++(* Inspect each child separately even if an ancestor already tainted
++   its observer. Only propagate a veto to an active observer. *)
++let begin_child (st:Term.t) =
++  let watch = st.watch in
++  st.watch <- Term.Watching;
++  #(watch,st.fuel)
++
++let end_child (st:Term.t) index watch fuel =
++  let veto = st.watch = Term.Tainted in
++  if not veto || watch <> Term.Watching then st.watch <- watch;
++  Eval.field_add index (fuel-st.fuel);
++  if veto then Eval.field_add (index+1) 1
+
+ let apply_path (plan : path) st value fresh fn =
+@@ -340,6 +353,11 @@
+                    case_body. Keep both live reads in collector order. *)
+                 Term.tick st;
++                Eval.field_add (5+field) 1;
++                let #(watch,fuel) = begin_child st in
+                 let y = Eval.eval st env second in
++                end_child st 9 watch fuel;
++                let #(watch,fuel) = begin_child st in
+                 let x = Eval.eval st env first in
++                end_child st 11 watch fuel;
+                 if field = 0 then x else y
+             | _ -> assert false
+@@ -477,5 +495,9 @@
+           Term.tick st;
+           let nested=Eval.apply_from st (Eval.project st receiver 1 t.project) first [second] in
+-          let original=Eval.apply st (Eval.project st nested 0 t.select) witness in
++          Eval.field_add 4 1;
++          let fn0 = Eval.project st nested 0 t.select in
++          let #(watch,fuel) = begin_child st in
++          let original=Eval.apply st fn0 witness in
++          end_child st 7 watch fuel;
+           let path=Eval.force st original in
+           let direct=match t.target with
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -294,4 +294,9 @@
+
+ let setup () =
++  Atomic.set Eval.field_by_head (Sys.getenv_opt "BY_HEAD"=Some "1");
++  at_exit (fun () ->
++    Printf.eprintf "field_work";
++    Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) Eval.field_work;
++    Printf.eprintf "\n%!");
+   (match Sys.getenv_opt "DROP" with
+    | Some ("on" | "count" | "audit") ->

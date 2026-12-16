@@ -1,0 +1,165 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -194,5 +194,5 @@
+       evaluation = evaluation_cache eval_mode;
+       trace = Null;
+-      history = Null; program = Null;
++      history = Null; program = Null; fields = Null;
+       watch = Idle;
+       prefix_watch = Idle;
+@@ -302,5 +302,5 @@
+     evaluation = fresh_evaluation_cache st.evaluation;
+     trace = Null;
+-    history = Null; program = Null;
++    history = Null; program = Null; fields = Null;
+     watch = Idle;
+     prefix_watch = Idle;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -301,4 +301,5 @@
+   mutable history : trace or_null;
+   mutable program : trace or_null;
++  mutable fields : trace or_null;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -212,4 +212,5 @@
+   mutable history : trace or_null;
+   mutable program : trace or_null;
++  mutable fields : trace or_null;
+   mutable watch : watch;
+   mutable prefix_watch : watch;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -64,4 +64,5 @@
+       st.history <- Null;
+       st.program <- Null;
++      st.fields <- Null;
+       st.trace <- Null;
+       st.watch <- Term.Idle;
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -1,2 +1,9 @@
++type field_observer = {
++  run_field : Term.t -> Term.operand list -> Term.term -> Term.value ->
++              Term.value or_null @@ portable;
++}
++
++let field_handler = Atomic.make (None : field_observer option)
++
+ type observer = {
+   open_zero : Term.t -> int -> Term.kan_names -> int -> Term.value ->
+--- a/agda-oxide/semantics/core/eval/eval_application.ml
++++ b/agda-oxide/semantics/core/eval/eval_application.ml
+@@ -117,4 +117,20 @@
+         ->
+           eval_path engine st env id level family left right path first rest
++      | Term.Short_spine -> (
++          match path with
++          | Term.App (_, Term.Var 0) when rest = [] -> (
++              match prefix with
++              | Term.App (Term.App (Term.App (Term.Def id, _), _), _)
++                when st.scope.opening_at >= 0
++                     && (match st.globals.(id).call_plan with
++                         | Term.Field_call _ -> true | _ -> false) -> (
++                  match Atomic.get Operands.field_handler with
++                  | None -> ordinary ()
++                  | Some h -> (
++                      match h.run_field st env head first with
++                      | This result -> result
++                      | Null -> ordinary ()))
++              | _ -> ordinary ())
++          | _ -> ordinary ())
+       | _ -> ordinary ())
+   | _ -> ordinary ()
+--- a/agda-oxide/jit/eval/dune
++++ b/agda-oxide/jit/eval/dune
+@@ -7,4 +7,5 @@
+   admission
+   demand
++  projection_inputs
+   glue
+   glue_opening
+--- a/agda-oxide/jit/eval/eval_jit.ml
++++ b/agda-oxide/jit/eval/eval_jit.ml
+@@ -2,4 +2,5 @@
+ module Admission = Admission
+ module Demand = Demand
++module Projection_inputs = Projection_inputs
+ module Glue = Glue
+ module Glue_opening = Glue_opening
+--- a/agda-oxide/jit/eval/eval_jit.mli
++++ b/agda-oxide/jit/eval/eval_jit.mli
+@@ -4,4 +4,5 @@
+ module Admission = Admission
+ module Demand = Demand
++module Projection_inputs = Projection_inputs
+ module Glue = Glue
+ module Glue_opening = Glue_opening
+--- a/agda-oxide/bin/eval_trial.ml
++++ b/agda-oxide/bin/eval_trial.ml
+@@ -23,5 +23,5 @@
+   {
+     st with
+-    trace = Null;program=Null;history=Null;
++    trace = Null;program=Null;history=Null;fields=Null;
+     evaluation = Term.fresh_evaluation_cache st.evaluation;
+     scope = { scope with bounds; lines = Array.copy scope.lines };
+@@ -252,5 +252,56 @@
+       #(false, line)
+
++module Field = Eval_jit.Projection_inputs
++type Term.trace += Fields of Field.t | Plain
++
++let audit_fields = Sys.getenv_opt "DROP" = Some "audit"
++let observe_fields = audit_fields || Sys.getenv_opt "DROP" = Some "count"
++let visits_fields = Atomic.make 0
++let checked_fields = Atomic.make 0
++let declined_fields = Atomic.make 0
++let field_stats = Iarray.init 7 (fun _ -> Atomic.make 0)
++let add_field i = Atomic.incr (Iarray.get field_stats i)
++let run_field (st:Term.t) env head record =
++  if (match st.fields with This Plain -> true | _ -> false) then Null else
++  let before =
++    if audit_fields && Atomic.fetch_and_add visits_fields 1 mod 997 = 0 then
++      Some { (snapshot st) with fields=This Plain }
++    else None in
++  let t = match st.fields with
++    | This (Fields t) -> t
++    | _ -> let t=Field.create () in st.fields<-This(Fields t);t
++  in
++  let #(result,event) = Field.dispatch t st ~env ~head ~record in
++  if observe_fields then add_field
++    (match event with
++     | Field.Bypass -> 0 | Field.Cold -> 1 | Field.Prepared -> 2
++     | Field.Rejected -> 3 | Field.Skipped -> 4 | Field.Invalidated -> 5
++     | Field.Hit -> 6);
++  (match before with
++   | None -> ()
++   | Some copy ->
++       (match result with
++        | Null -> Atomic.incr declined_fields
++        | This actual ->
++            let expected = Eval.eval_application_from copy env env 0 head record [] in
++            if actual <> expected then failwith "field result mismatch";
++            Atomic.incr checked_fields);
++       if copy.fuel <> st.fuel || copy.depth <> st.depth
++          || copy.depth_mark <> st.depth_mark || copy.watch <> st.watch
++          || copy.prefix_watch <> st.prefix_watch then
++         failwith "field observation mismatch");
++  result
++
+ let setup () =
++  (match Sys.getenv_opt "DROP" with
++   | Some ("on" | "count" | "audit") ->
++       Atomic.set Eval.field_handler (Some {Eval.run_field})
++   | _ -> ());
++  if observe_fields then at_exit (fun () ->
++      if audit_fields then Printf.eprintf "samples %d %d\n%!"
++        (Atomic.get checked_fields) (Atomic.get declined_fields);
++      Printf.eprintf "fields";
++      Iarray.iter (fun n -> Printf.eprintf " %d" (Atomic.get n)) field_stats;
++      Printf.eprintf "\n%!");
+   (match bound_mode with
+    | Some ("on"|"count"|"audit") -> Atomic.set Eval.bound_handler (Some {Eval.specialize_bound})
