@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Transport.agda	16	0.22	0.21	37666816	2129368869
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Transport.agda	16	0.22	0.21	37650432	2123041066
+native	.x/fixtures/git/cubical_mini/src/Foundations/Transport.agda	16	0.22	0.21	37683200	2123137921
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Transport.agda	16	0.23	0.21	37732352	2128916878
