@@ -354,7 +354,7 @@ f n rewrite +-zero n with even n
         "rewrite needs a proof of an equation";
       rejects "f : ∀ n → n + 0 ≡ n\nf n rewrite suc = refl\n"
         "rewrite needs a proof of an equation");
-  it "should ensure that with-clauses follow their parent" (fun () ->
+  it "should require with-clauses even for empty types" (fun () ->
       accepts
         {|
 classify : ℕ → ℕ
@@ -373,8 +373,6 @@ f n b with b
 f n b | true = n
 f n b | false = 0
 |};
-      (* Agda requires the clauses even when the abstracted type is
-         empty, where coverage alone would accept. *)
       rejects "f : ℕ → ℕ\nf n with n\n"
         "[Syntax.MissingWithClauses] Missing with-clauses for function f";
       rejects "elim : {A : Set} → ⊥ → A\nelim x with x\n"
