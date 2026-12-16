@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected operations in a shared outer scope](history/2026_12_16_shared_projection_scope/README.md) checks 358 equality definitions with 0.07% fewer retired instructions and 48 KiB higher peak RSS.
+
 [Cubical Mini equivalences](history/2026_12_16_mini_equivalences/README.md) checks the inverse operator section and three dependent files.
 
 [Partial maps with a hidden input](history/2026_12_16_partial_map_inputs/README.md) compares 328 definitions of equality with a 0.08% increase in retired instructions.
