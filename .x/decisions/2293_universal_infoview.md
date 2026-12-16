@@ -66,11 +66,24 @@ each field with a plain input in Chromium and WebKit.
 
 ## Evidence
 
-- The page is 33 kB of script and 9 kB of CSS before compression.
-- Unit tests cover diffs, the filter, boundary faces and the timeline.
-  Browser tests in Chromium and WebKit cover following the cursor, give and
-  refine with diffs, the timeline, the boundary square, names, the filter
-  over a 20 000-entry context, keyboard navigation, and editing keys.
+- The page is 36 kB of script and 10 kB of CSS before compression.
+- Unit tests cover diffs, the filter, boundary faces, the timeline and hover
+  text. Browser tests in Chromium and WebKit cover following the cursor,
+  give and refine with diffs, proof-search fills, the timeline, the
+  boundary square, names with signatures, the filter over a 20 000-entry
+  context, keyboard navigation, and every platform editing key in the text
+  fields, compared with a plain input.
+- OCaml tests cover HTTP heads and events (`lib/http`), routing and its
+  refusals, cursor inference, and the bridge over a real session. Agda
+  models state that only authorized requests reach the session's stream,
+  that a stated cursor dominates inferred ones, that answers return to the
+  page and id that asked, and that a full channel refuses without change.
+  `agx_serve_test` runs `ag2o lsp --infoview` with an editor on pipes and a
+  page over HTTP.
+- The bridge parses each editor message once, as the session did before.
+  Reading the editor on a separate thread cost about 30 to 50 µs per
+  256 KiB message, so the session thread reads it until the loopback
+  server starts ([benchmark](../bench/history/2026_12_16_infoview_bridge_lsp_io/README.md)).
 
 ## Open questions
 

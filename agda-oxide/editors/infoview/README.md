@@ -43,7 +43,9 @@ for the browser tests and as a showcase.
 
 Build and test from `web/`: `pnpm --filter @ag2o/infoview build`, `pnpm
 --filter @ag2o/infoview unit` and `pnpm exec playwright test --project
-infoview --project infoview-webkit`.
+infoview --project infoview-webkit`. The VS Code extension packages a copy
+of `dist/`: after a rebuild, also run `pnpm --filter agda-oxide build` and
+commit both, since CI checks that each build is checked in.
 
 ## Host protocol
 
