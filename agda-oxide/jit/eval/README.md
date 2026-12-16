@@ -397,6 +397,41 @@ argument order and failures. The [paired experiment](../../../.x/bench/history/2
 reopens every deferred pair and checks the ordinary judgment. The
 private drivers use TrustedEval. The normal checker stays independent of EvalJIT.
 
+## Reuse a completed call inside a path opening
+
+The private TrustedEval driver can use [`Path_calls`](path_calls.mli)
+when a projected family still needs an ordinary right opening.
+Keep one profile for an inspection. Enter `within` only for a computed
+path with a live projection consumer. Each opening starts without
+results, even if the previous opening selected the same callees.
+
+1. During the first opening in each group of 128, try every eligible
+   case-tree body without surplus arguments. A completed call costing
+   at least three ticks can occupy its callee's slot. Only an actual
+   second use promotes that callee for the remaining openings.
+2. On a later opening, check the selected number before reading any
+   operands. The first matching call still has to run. To reuse its
+   result, require the same owner, solution count, callee, physical
+   body, demand depth and identical values in all environment cells.
+   Peek at most 32 cells. Decline suspension, capture, rewriting, line
+   reading and inference modes other than `Unique`.
+3. The driver supplies an exact peak and vetoes observations that
+   consulted mutable state. A veto also reaches enclosing calls. Keep
+   this signal independent of the Glue observer so that training does
+   not disable an earlier specialization.
+4. On reuse, debit the original fuel and translate the peak to the
+   current depth. Update the block bound and propagate the peak.
+   Insufficient headroom or fuel leaves the failure to ordinary
+   evaluation. Release all 64 direct-mapped slots on either exit.
+   The profile keeps only integer hints between openings.
+
+A later hit takes one slot lookup and O(environment width) identity
+checks. The [Agda model](path_calls.agda) assumes a fixed evaluator,
+a completed pure result and equal inputs. It proves the value, remaining
+fuel and translated peak under the two budget witnesses. [Native cases](path_calls_test.ml)
+exercise the guards and resource failures separately. This version
+requires explicit activation in a checker driver.
+
 ## Open the left path of a Glue comparison
 
 Use [`Glue_opening`](glue_opening.mli) inside a read-only lambda

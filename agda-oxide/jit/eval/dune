@@ -14,6 +14,7 @@
   transport_bound
   transport_prefix
   projected_family
+  path_calls
   score
   schedule
   rigid_maximum
@@ -91,6 +92,11 @@
  (modules glue_readback_test))
 
 (test
+ (name path_calls_test)
+ (modules path_calls_test)
+ (libraries agx-jit.eval agx-semantics.eval agx-semantics.term agx-test))
+
+(test
  (name projected_family_test)
  (modules
   projected_family_test
@@ -158,6 +164,7 @@
   transport_bound.agda
   transport_prefix.agda
   projected_family.agda
+  path_calls.agda
   score.agda
   schedule.agda
   rigid_maximum.agda
