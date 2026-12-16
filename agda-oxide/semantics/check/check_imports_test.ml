@@ -248,6 +248,53 @@ syntax stale x = alternate x
           "open import ops\npostulate T : Set\nf = T ∘ T";
           "open import alt\npostulate T : Set\nf = alternate T";
         ]);
+  it "should reserve the alias check for the final pair of import arguments"
+    (fun () ->
+      let load = function
+        | "M" ->
+            Check.Loaded
+              ( "M.agda",
+                Source.of_string "module M (A : Set) where\nout = A\n",
+                Check.No_library )
+        | _ -> Check.Missing
+      in
+      let check body =
+        let source =
+          "{-# OPTIONS -Werror #-}\nmodule Root where\n" ^ body ^ "\n"
+        in
+        Check.run ~path:"Root.agda" ~load (Source.of_string source)
+      in
+      List.iter
+        (fun body ->
+          match check body with
+          | Ok _ -> ()
+          | Error diagnostic -> fail diagnostic.message)
+        [
+          "postulate A : Set\nf : A → A\nf as = as";
+          "postulate as : Set\nopen import M as\noutcome = out";
+          "open import Agda.Builtin.Bool as _\npostulate x : Bool";
+          "import Agda.Builtin.Bool as B\npostulate x : B.Bool";
+        ];
+      List.iter
+        (fun target ->
+          match check ("open import Agda.Builtin.Bool as " ^ target) with
+          | Error diagnostic ->
+              equal_string ~expected:"expected a module alias"
+                diagnostic.message
+          | Ok _ -> fail "a malformed alias reached warning checking")
+        [ "B.C"; "(B)"; "\"B\"" ];
+      List.iter
+        (fun prefix ->
+          match
+            check
+              (prefix
+             ^ "import Agda.Builtin.Bool as _\nx = Agda.Builtin.Bool.true")
+          with
+          | Error diagnostic ->
+              equal_string ~expected:"not in scope: Agda.Builtin.Bool.true"
+                diagnostic.message
+          | Ok _ -> fail "an anonymous alias introduced a qualified module")
+        [ ""; "open " ]);
   it "should reject a malformed warning-on-import pragma" (fun () ->
       match check "{-# WARNING_ON_IMPORT Deprecated #-}\n" with
       | Error diagnostic ->

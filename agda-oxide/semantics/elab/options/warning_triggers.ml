@@ -154,7 +154,10 @@ let trigger options (warning : Warnings.name) =
   | AbsurdPatternRequiresAbsentRHS -> Around [ absurd ]
   | ClashesViaRenaming -> Around [ "renaming" ]
   | UselessPublic -> Around [ "public" ]
-  | IllformedAsClause -> Around [ "as" ]
+  (* Only a malformed final import alias raises this warning. Parse.import
+     already rejects every target except a simple name and an underscore.
+     Arguments and pattern variables named [as] are ordinary names. *)
+  | IllformedAsClause -> Decided
   (* Constructor inlining that can change exactness is refused on the
      returning clause, or at the pragma when its target is unresolved. *)
   | InlineNoExactSplit -> Decided
@@ -366,18 +369,12 @@ let checked_positions tokens declarations relevance_attributes =
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body
-    | Import { opened = false; alias = Some alias; _ } ->
-        if Lex.kind tokens alias = Name then mark alias
     | Import { opened = true; directive; _ }
     | Open { directive; _ }
     | Module_alias { directive; _ } ->
         (match declaration.decl with
-        | Import { alias; _ } ->
-            Option.iter
-              (fun token -> if Lex.kind tokens token = Name then mark token)
-              alias;
-            if exports then List.iter mark directive.public_keywords
-        | Open _ when exports -> List.iter mark directive.public_keywords
+        | (Import _ | Open _) when exports ->
+            List.iter mark directive.public_keywords
         | _ -> ());
         mark_renamings directive
     | _ -> ()
@@ -412,7 +409,6 @@ let marks tokens declarations relevance_attributes =
           | "public" | "constructor" | "eta-equality" | "no-eta-equality"
           | "inductive" | "pattern" ->
               checked index
-          | "as" -> checked (next (index + 1))
           | "renaming" ->
               let left = next (index + 1) in
               Lex.kind tokens left = Left_paren && checked (next (left + 1))

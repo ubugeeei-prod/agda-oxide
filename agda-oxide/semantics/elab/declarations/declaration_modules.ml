@@ -104,14 +104,18 @@ let import (e : Session.state) (ctx : Session.ctx) token ~import_start ~opened
       Session.note_module_name e ~first:alias ~last:alias module_name
   | None -> ());
   if arguments = [] then (
-    let path =
-      match alias with
-      | Some alias -> [ Session.text e alias ]
-      | None -> Session.components e name
-    in
     let selected = Imports.apply_directive e token loaded directive in
-    Imports.bind_file e module_name path ~opened
-      ~renamed:(directive.renaming <> []) ~exported:loaded selected;
+    let bind path =
+      Imports.bind_file e module_name path ~opened
+        ~renamed:(directive.renaming <> []) ~exported:loaded selected
+    in
+    (match alias with
+    | Some alias -> bind [ Session.text e alias ]
+    (* For an unapplied import Parse.import starts the range at the
+       module name exactly when an alias clause is present. The only
+       such clause without a binding is [as _]. *)
+    | None when import_start = name.first -> ()
+    | None -> bind (Session.components e name));
     if opened then
       if public && ctx.level > 0 then
         Imports.reexport e token ~from:loaded selected
