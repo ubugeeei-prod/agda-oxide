@@ -111,7 +111,8 @@ See `/Users/nishimura/.codex/RTK.md` for the local shell convention.
 
 ## Own external effects at the root
 
-- Keep production process I/O in `agda-oxide/bin/agx.ml`. The entrypoint owns
+- Keep production process I/O in `agda-oxide/bin/agx.ml` and the language
+  server's streams and loopback server it delegates to `agx_serve.ml`. The entrypoint owns
   channels, files, environment, process and network operations, clocks, and
   ambient randomness. Close resources at the boundary that acquired them.
 - Declare and handle production OCaml effects in `agda-oxide/bin/cli_io.ml`.

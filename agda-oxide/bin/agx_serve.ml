@@ -1,0 +1,321 @@
+(* The language server's process I/O, a part of the executable root beside
+   agx.ml: framed messages on the standard streams and, on request, the
+   infoview's loopback server. One thread reads the editor, one accepts
+   connections, one serves each connection, and the calling thread alone
+   runs the session and writes to the editor. *)
+
+module JsonRpc = Json_rpc
+module Bridge = Infoview_bridge.Bridge
+module Routes = Infoview_bridge.Routes
+
+(* {1 Bounded queues between threads} *)
+
+type 'a channel = {
+  items : 'a Queue.t;
+  limit : int;
+  lock : Mutex.t;
+  filled : Condition.t;
+  drained : Condition.t;
+}
+
+let channel limit =
+  {
+    items = Queue.create ();
+    limit;
+    lock = Mutex.create ();
+    filled = Condition.create ();
+    drained = Condition.create ();
+  }
+
+(* Wait for room: the editor's reader slows down rather than drop input. *)
+let send channel item =
+  Mutex.protect channel.lock (fun () ->
+      while Queue.length channel.items >= channel.limit do
+        Condition.wait channel.drained channel.lock
+      done;
+      Queue.push item channel.items;
+      Condition.signal channel.filled)
+
+(* Refuse when full: pages are told to retry instead. *)
+let offer channel item =
+  Mutex.protect channel.lock (fun () ->
+      Queue.length channel.items < channel.limit
+      &&
+      (Queue.push item channel.items;
+       Condition.signal channel.filled;
+       true))
+
+let receive channel =
+  Mutex.protect channel.lock (fun () ->
+      while Queue.is_empty channel.items do
+        Condition.wait channel.filled channel.lock
+      done;
+      let item = Queue.pop channel.items in
+      Condition.signal channel.drained;
+      item)
+
+(* {1 The editor's stream} *)
+
+type event =
+  | Input of Bridge.input
+  | Editor_closed
+  | Editor_failed of exn * Printexc.raw_backtrace
+
+let read_frame () =
+  match JsonRpc.read_length (fun () -> input_char stdin) with
+  | None -> None
+  | Some length -> (
+      try Some (really_input_string stdin length)
+      with End_of_file ->
+        raise (JsonRpc.Framing_error "truncated message body"))
+
+let write_frame body =
+  output_string stdout (JsonRpc.frame_header (String.length body));
+  output_string stdout body;
+  Stdlib.flush stdout
+
+let rec read_editor events =
+  match read_frame () with
+  | None -> send events Editor_closed
+  | Some body ->
+      send events (Input (Bridge.Editor body));
+      read_editor events
+  | exception error ->
+      send events (Editor_failed (error, Printexc.get_raw_backtrace ()))
+
+(* {1 The loopback server} *)
+
+let max_connections = 32
+let max_queued = 1024
+let idle_seconds = 15.
+
+type page = { outbox : string option channel; fd : Unix.file_descr }
+
+type server = {
+  config : Routes.config;
+  pages : (int, page) Hashtbl.t;
+  lock : Mutex.t;
+  mutable next_page : int;
+  mutable connections : int;
+}
+
+let rec write_all fd bytes offset =
+  if offset < Bytes.length bytes then
+    let written = Unix.write fd bytes offset (Bytes.length bytes - offset) in
+    write_all fd bytes (offset + written)
+
+let write fd text = write_all fd (Bytes.of_string text) 0
+
+(* Read until the head is complete; the rest is the start of the body. *)
+let read_head fd =
+  let buffer = Bytes.create 4096 in
+  let rec more received =
+    match Http.head_end received with
+    | Some length ->
+        Result.map
+          (fun request ->
+            ( request,
+              String.sub received length (String.length received - length) ))
+          (Result.map_error
+             (function Http.Too_large -> 431 | Http.Malformed _ -> 400)
+             (Http.parse_head (String.sub received 0 length)))
+    | None when String.length received >= Http.max_head_bytes -> Error 431
+    | None ->
+        let count = Unix.read fd buffer 0 (Bytes.length buffer) in
+        if count = 0 then Error 400
+        else more (received ^ Bytes.sub_string buffer 0 count)
+  in
+  more ""
+
+let read_body fd start length =
+  let body = Buffer.create length in
+  Buffer.add_string body (String.sub start 0 (min length (String.length start)));
+  let buffer = Bytes.create 65536 in
+  while Buffer.length body < length do
+    let count =
+      Unix.read fd buffer 0
+        (min (Bytes.length buffer) (length - Buffer.length body))
+    in
+    if count = 0 then raise End_of_file;
+    Buffer.add_subbytes body buffer 0 count
+  done;
+  Buffer.contents body
+
+(* Write a page's events until its stream fails or the session drops it. *)
+let stream server events fd =
+  let page = { outbox = channel max_queued; fd } in
+  let id =
+    Mutex.protect server.lock (fun () ->
+        server.next_page <- server.next_page + 1;
+        Hashtbl.replace server.pages server.next_page page;
+        server.next_page)
+  in
+  let rec loop () =
+    match receive page.outbox with
+    | Some event ->
+        write fd event;
+        loop ()
+    | None -> ()
+  in
+  Fun.protect
+    ~finally:(fun () ->
+      Mutex.protect server.lock (fun () -> Hashtbl.remove server.pages id);
+      send events (Input (Bridge.Closed id)))
+    (fun () ->
+      write fd Routes.stream_head;
+      send events (Input (Bridge.Opened id));
+      try loop () with Unix.Unix_error _ | Sys_error _ -> ())
+
+let serve_connection server events fd =
+  Unix.setsockopt_float fd Unix.SO_RCVTIMEO 10.;
+  Unix.setsockopt_float fd Unix.SO_SNDTIMEO 10.;
+  match read_head fd with
+  | Error status -> write fd (Routes.refuse status)
+  | Ok (request, start) -> (
+      match Routes.route server.config request with
+      | Routes.Respond response -> write fd response
+      | Routes.Events -> stream server events fd
+      | Routes.Message { client; length } ->
+          let body = read_body fd start length in
+          if offer events (Input (Bridge.Page (client, body))) then
+            write fd Routes.accepted
+          else write fd (Routes.refuse 503))
+
+let connection server events fd =
+  Fun.protect
+    ~finally:(fun () ->
+      Mutex.protect server.lock (fun () ->
+          server.connections <- server.connections - 1);
+      try Unix.close fd with Unix.Unix_error _ -> ())
+    (fun () ->
+      try serve_connection server events fd
+      with Unix.Unix_error _ | Sys_error _ | End_of_file -> ())
+
+let rec accept server events socket =
+  match Unix.accept ~cloexec:true socket with
+  | fd, _ ->
+      let admitted =
+        Mutex.protect server.lock (fun () ->
+            server.connections < max_connections
+            &&
+            (server.connections <- server.connections + 1;
+             true))
+      in
+      (if admitted then
+         ignore (Thread.create (connection server events) fd : Thread.t)
+       else
+         try
+           write fd (Routes.refuse 503);
+           Unix.close fd
+         with Unix.Unix_error _ -> ());
+      accept server events socket
+  | exception
+      Unix.Unix_error
+        ((Unix.EINTR | Unix.ECONNABORTED | Unix.EMFILE | Unix.ENFILE), _, _) ->
+      Thread.delay 0.05;
+      accept server events socket
+
+(* Streams with nothing to say still write a comment now and then, which
+   finds the pages that went away. *)
+let rec keep_alive server =
+  Thread.delay idle_seconds;
+  let pages =
+    Mutex.protect server.lock (fun () ->
+        Hashtbl.fold (fun _ page acc -> page :: acc) server.pages [])
+  in
+  List.iter
+    (fun page -> ignore (offer page.outbox (Some (Http.comment "ping"))))
+    pages;
+  keep_alive server
+
+(* 256 random bits from the system, as hexadecimal. *)
+let random_token () =
+  let bytes =
+    try
+      In_channel.with_open_bin "/dev/urandom" (fun channel ->
+          really_input_string channel 32)
+    with Sys_error _ | End_of_file ->
+      let state = Random.State.make_self_init () in
+      String.init 32 (fun _ -> Char.chr (Random.State.int state 256))
+  in
+  String.concat ""
+    (List.init 32 (fun k -> Printf.sprintf "%02x" (Char.code bytes.[k])))
+
+let listen events =
+  (* A page that closes its tab must not end the session. *)
+  (try Sys.Safe.set_signal Sys.sigpipe Sys.Signal_ignore
+   with Invalid_argument _ -> ());
+  let socket = Unix.socket ~cloexec:true Unix.PF_INET Unix.SOCK_STREAM 0 in
+  Unix.bind socket (Unix.ADDR_INET (Unix.inet_addr_loopback, 0));
+  Unix.listen socket 16;
+  let port =
+    match Unix.getsockname socket with
+    | Unix.ADDR_INET (_, port) -> port
+    | _ -> 0
+  in
+  let server =
+    {
+      config = { port; token = random_token () };
+      pages = Hashtbl.create 8;
+      lock = Mutex.create ();
+      next_page = 0;
+      connections = 0;
+    }
+  in
+  ignore (Thread.create (fun () -> accept server events socket) () : Thread.t);
+  ignore (Thread.create keep_alive server : Thread.t);
+  server
+
+let deliver server page body =
+  match
+    Mutex.protect server.lock (fun () -> Hashtbl.find_opt server.pages page)
+  with
+  | None -> ()
+  | Some page ->
+      (* A page that cannot keep up is closed; its tab reconnects. *)
+      if not (offer page.outbox (Some (Http.event body))) then (
+        ignore (offer page.outbox None);
+        try Unix.shutdown page.fd Unix.SHUTDOWN_ALL
+        with Unix.Unix_error _ -> ())
+
+(* {1 The session} *)
+
+let run ~infoview ~files session =
+  let bridge = Bridge.create ~open_on_start:infoview session in
+  let events = channel 256 in
+  ignore (Thread.create read_editor events : Thread.t);
+  let server = ref None in
+  (* Carry out the bridge's outputs in order; [Some status] once the
+     session exited. *)
+  let rec perform = function
+    | [] -> None
+    | Bridge.To_editor body :: rest ->
+        write_frame body;
+        perform rest
+    | Bridge.To_page (page, body) :: rest ->
+        Option.iter (fun server -> deliver server page body) !server;
+        perform rest
+    | Bridge.Listen :: rest -> (
+        match listen events with
+        | started ->
+            server := Some started;
+            perform
+              (Bridge.listening bridge ~url:(Routes.url started.config) @ rest)
+        | exception Unix.Unix_error (error, _, _) ->
+            prerr_endline
+              ("ag2o: the infoview server did not start: "
+             ^ Unix.error_message error);
+            perform rest)
+    | Bridge.Exit status :: _ -> Some status
+  in
+  let rec loop () =
+    match receive events with
+    | Editor_closed -> 1
+    | Editor_failed (error, backtrace) ->
+        Printexc.raise_with_backtrace error backtrace
+    | Input input -> (
+        match perform (Bridge.step ~files bridge input) with
+        | Some status -> status
+        | None -> loop ())
+  in
+  loop ()

@@ -211,20 +211,8 @@ let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
 
 module JsonRpc = Json_rpc
 
-let read_lsp_frame () =
-  match JsonRpc.read_length (fun () -> input_char stdin) with
-  | None -> None
-  | Some length -> (
-      try Some (really_input_string stdin length)
-      with End_of_file ->
-        raise (JsonRpc.Framing_error "truncated message body"))
-
-let write_lsp_frame body =
-  output_string stdout (JsonRpc.frame_header (String.length body));
-  output_string stdout body;
-  Stdlib.flush stdout
-
-let serve_lsp includes =
+(* Agx_serve owns the session's streams and the infoview's server. *)
+let serve_lsp ({ includes; infoview } : Io.lsp) =
   let workspace = Workspace.create ~hash_seed:(Random.bits ()) () in
   let includes =
     let cwd = Sys.getcwd () in
@@ -244,8 +232,7 @@ let serve_lsp includes =
                | Io.Io_error message -> Check.Import_read message));
     }
   in
-  Lsp.run (Lsp.create ~workspace ()) ~files ~next:read_lsp_frame
-    ~send:write_lsp_frame
+  Agx_serve.run ~infoview ~files (Lsp.create ~workspace ())
 
 (* {1 Linking a host executable} *)
 

@@ -56,9 +56,15 @@ val flush : stream -> unit
 val stderr_is_terminal : unit -> bool
 val use_binary_streams : unit -> unit
 
-val serve_lsp : string list -> int
-(** Serve the language server over standard streams with the given include
-    directories, returning its exit status. *)
+type lsp = {
+  includes : string list;  (** Import directories, in order. *)
+  infoview : bool;
+      (** Start the infoview's loopback server once the editor is initialized,
+          and open the page. *)
+}
+
+val serve_lsp : lsp -> int
+(** Serve the language server over standard streams, returning its exit status. *)
 
 val link : output:string -> Lower.object_file -> (unit, string) result
 (** Link a checked object into a host executable at [output]. *)
@@ -107,7 +113,7 @@ type console = {
   flush : stream -> unit;
   stderr_is_terminal : unit -> bool;
   use_binary_streams : unit -> unit;
-  serve_lsp : string list -> int;
+  serve_lsp : lsp -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
   clean : dry_run:bool -> (string list, clean_error) result;

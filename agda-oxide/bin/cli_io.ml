@@ -36,6 +36,7 @@ let resume k action =
         (Printexc.get_raw_backtrace ())
 
 type stream = Stdout | Stderr
+type lsp = { includes : string list; infoview : bool }
 type clean_error = Clean_limit | Clean_io of string
 
 type process = {
@@ -54,7 +55,7 @@ type console = {
   flush : stream -> unit;
   stderr_is_terminal : unit -> bool;
   use_binary_streams : unit -> unit;
-  serve_lsp : string list -> int;
+  serve_lsp : lsp -> int;
   link : output:string -> Lower.object_file -> (unit, string) result;
   write_files : (string * string) list -> (unit, string) result;
   clean : dry_run:bool -> (string list, clean_error) result;
@@ -70,7 +71,7 @@ type _ request =
   | Flush : stream -> unit request
   | Stderr_is_terminal : bool request
   | Use_binary_streams : unit request
-  | Serve_lsp : string list -> int request
+  | Serve_lsp : lsp -> int request
   | Link : string * Lower.object_file -> (unit, string) result request
   | Write_files : (string * string) list -> (unit, string) result request
   | Clean : bool -> (string list, clean_error) result request
@@ -89,7 +90,7 @@ let write stream text = perform (Write (stream, text))
 let flush stream = perform (Flush stream)
 let stderr_is_terminal () = perform Stderr_is_terminal
 let use_binary_streams () = perform Use_binary_streams
-let serve_lsp includes = perform (Serve_lsp includes)
+let serve_lsp options = perform (Serve_lsp options)
 let link ~output object_file = perform (Link (output, object_file))
 let write_files files = perform (Write_files files)
 let clean ~dry_run = perform (Clean dry_run)
@@ -105,7 +106,7 @@ let handle ~reader ~console run =
     | Flush stream -> console.flush stream
     | Stderr_is_terminal -> console.stderr_is_terminal ()
     | Use_binary_streams -> console.use_binary_streams ()
-    | Serve_lsp includes -> console.serve_lsp includes
+    | Serve_lsp options -> console.serve_lsp options
     | Link (output, object_file) -> console.link ~output object_file
     | Write_files files -> console.write_files files
     | Clean dry_run -> console.clean ~dry_run

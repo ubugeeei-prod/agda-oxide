@@ -124,10 +124,15 @@ the command uses `git` from `PATH` to check the index. Existing unmarked
 WebAssembly outputs, native executables, and object files have no markers
 for cleanup.
 
-`ag2o lsp [--include DIR]...` serves the language server over framed standard
-input/output. Open import files are checked against their editor contents.
-It shares cached analysis across diagnostics, formatting, and document symbols.
-See [the LSP implementation](../lsp/README.md) for capabilities and bounds.
+`ag2o lsp [--include DIR]... [--infoview]` serves the language server over
+framed standard input/output. Open import files are checked against their
+editor contents. It shares cached analysis across diagnostics, formatting, and
+document symbols. See [the LSP implementation](../lsp/README.md) for
+capabilities and bounds. With `--infoview`, or when the editor runs the
+command `ag2o.openInfoview`, the session also serves the
+[infoview](../editors/infoview/README.md) on `127.0.0.1` and asks the editor
+to open it in a browser. [`agx_serve.ml`](agx_serve.ml) owns these streams
+and the loopback server's sockets and threads.
 
 `ag2o editor setup` wires the bundled editor clients to this executable.
 `ag2o editor doctor` checks the server handshake and the editors.

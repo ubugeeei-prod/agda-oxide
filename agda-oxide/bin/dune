@@ -50,10 +50,13 @@
  (name ag2o)
  (public_name ag2o)
  (package agx)
- (modules ag2o agx)
+ (modules ag2o agx agx_serve)
  (modes native)
  (libraries
   agx_cli
+  agx-http
+  agx-infoview-bridge
+  threads.posix
   agx-text-build
   agx-syntax.agda_lib
   agx-text-source
@@ -170,3 +173,10 @@
  (modules cli_editor_host_test)
  (modes native)
  (libraries agx_cli agx-editors.setup agx-test))
+
+(test
+ (name agx_serve_test)
+ (modules agx_serve_test)
+ (libraries agx-json agx-json-rpc agx-test unix)
+ (action
+  (run %{test} ./%{exe:ag2o.exe})))

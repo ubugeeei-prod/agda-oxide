@@ -182,7 +182,10 @@ let proof_targets () =
 let io_sources () =
   List.concat_map files [ "agda-oxide"; "lib" ]
   |> List.filter (fun path ->
-         path <> "agda-oxide/bin/agx.ml"
+         (* The executable root: agx.ml and the session I/O it delegates. *)
+         (not
+            (List.mem path
+               [ "agda-oxide/bin/agx.ml"; "agda-oxide/bin/agx_serve.ml" ]))
          && (not (Dependency_policy.development_path path))
          && (suffix ".ml" path || suffix ".mli" path)
          && not (suffix "_test.ml" path || suffix "_test.mli" path))

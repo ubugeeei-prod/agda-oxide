@@ -7,7 +7,7 @@ let usage =
   \       ag2o build [OPTIONS] -o OUTPUT FILE\n\
   \       ag2o dump <lossless|hir|clif> [OPTIONS] FILE\n\
   \       ag2o clean [--dry-run]\n\
-  \       ag2o lsp [--include DIR]...\n\
+  \       ag2o lsp [--include DIR]... [--infoview]\n\
   \       ag2o editor <setup|update|status|doctor|uninstall|list> [EDITOR...]"
 
 let dump_usage =
@@ -461,8 +461,9 @@ let parse_request mode arguments =
   }
 
 (* The language server accepts only bounded include directories. *)
-let parse_lsp_includes arguments =
+let parse_lsp arguments : Cli_io.lsp =
   let includes = ref [] in
+  let infoview = ref false in
   let add_include directory =
     if directory = "" || List.length !includes = 64 then
       raise (Arg.Bad "lsp expects up to 64 nonempty include directories");
@@ -473,7 +474,10 @@ let parse_lsp_includes arguments =
       ( "--include",
         Arg.String add_include,
         "DIR Resolve imported modules under DIR" );
+      ( "--infoview",
+        Arg.Set infoview,
+        " Serve the infoview on 127.0.0.1 and open it in a browser" );
     ]
     (fun _ -> raise (Arg.Bad "lsp expects options only"))
-    "Usage: ag2o lsp [--include DIR]...";
-  List.rev !includes
+    "Usage: ag2o lsp [--include DIR]... [--infoview]";
+  { includes = List.rev !includes; infoview = !infoview }

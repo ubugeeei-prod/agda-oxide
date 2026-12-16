@@ -478,9 +478,9 @@ let main ~reader arguments =
       print_line CliEditor.usage
   | _ :: "editor" :: _ -> CliEditor.run (after 2)
   | _ :: "lsp" :: _ ->
-      let includes = Request.parse_lsp_includes (after 1) in
+      let options = Request.parse_lsp (after 1) in
       Io.use_binary_streams ();
-      Io.serve_lsp includes
+      Io.serve_lsp options
   | _ :: "check" :: _ -> execute_mode ~binary:false Checking ~words:1
   | _ :: "fmt" :: _ -> execute_mode ~binary:false Formatting ~words:1
   | _ :: "lint" :: _ -> execute_mode ~binary:false Linting ~words:1
