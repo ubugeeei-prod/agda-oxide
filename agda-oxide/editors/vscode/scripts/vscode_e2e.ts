@@ -1,7 +1,7 @@
 // Runs src/e2e/suite.ts inside a downloaded VS Code with the packaged
 // extension (dist/extension/) against a real `ag2o lsp`:
 //
-//   AG2O=/path/to/ag2o node scripts/vscode_test.ts
+//   AG2O=/path/to/ag2o node scripts/vscode_e2e.ts
 //
 // VSCODE_VERSION picks the VS Code build, by default the oldest the
 // manifest's `engines.vscode` admits. On Linux without a display, run it

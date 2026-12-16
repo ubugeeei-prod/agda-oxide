@@ -26,7 +26,7 @@
     "check": "vp check",
     "unit": "vp test run",
     "integration": "vp test run src/server_integration_test.ts",
-    "e2e": "vp build && vp build --mode e2e && node scripts/package.ts && node scripts/vscode_test.ts"
+    "e2e": "vp build && vp build --mode e2e && node scripts/package.ts && node scripts/vscode_e2e.ts"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"

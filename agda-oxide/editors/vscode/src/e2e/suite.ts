@@ -1,4 +1,4 @@
-// The end-to-end suite, run inside VS Code by scripts/vscode_test.ts with
+// The end-to-end suite, run inside VS Code by scripts/vscode_e2e.ts with
 // the packaged extension and a real `ag2o lsp`. It opens the workspace's
 // Demo.agda and exercises what unit tests cannot: activation, the server
 // connection, goal decorations and navigation, the input method on typed
