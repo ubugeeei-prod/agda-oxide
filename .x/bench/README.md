@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking integer notation and typevariate polynomial imports](history/2026_12_17_cubical_polynomial_entries/README.md) adds 3 Cubical roots, bringing the verified count to 967 of 1,257.
+
 [Checking multivariate polynomial rings and quotients in Cubical](history/2026_12_17_cubical_multivariate_quotient/README.md) adds 2 Cubical roots, bringing the verified count to 964 of 1,257.
 
 [Checking Cubical graded rings and their polynomial instance](history/2026_12_17_cubical_graded_fields/README.md) adds 2 Cubical roots, bringing the verified count to 962 of 1,257.

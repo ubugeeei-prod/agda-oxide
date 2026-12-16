@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ.agda	21	42.36	42.00	3935092736	621577558461
+cached	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ.agda	21	42.43	42.07	3902734336	620685314603
+native	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ.agda	21	46.41	45.97	3929473024	620940521647
+projection	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ.agda	21	49.54	49.04	3948855296	628206609207
+reference	Cubical/Algebra/Polynomials/TypevariateHIT/Base.agda	0	20.11	19.98	1372487680	293664993648
+cached	Cubical/Algebra/Polynomials/TypevariateHIT/Base.agda	0	20.05	19.92	1366982656	293949554027
+native	Cubical/Algebra/Polynomials/TypevariateHIT/Base.agda	0	24.89	24.65	1366802432	293999251198
+projection	Cubical/Algebra/Polynomials/TypevariateHIT/Base.agda	0	26.46	26.22	1294876672	298189533699
+reference	Cubical/Algebra/Polynomials/TypevariateHIT.agda	0	20.23	20.08	1322401792	293500988544
+cached	Cubical/Algebra/Polynomials/TypevariateHIT.agda	0	19.99	19.85	1366900736	293967048883
+native	Cubical/Algebra/Polynomials/TypevariateHIT.agda	0	22.48	22.29	1368571904	294032608049
+projection	Cubical/Algebra/Polynomials/TypevariateHIT.agda	0	22.68	22.51	1293762560	298125594500
