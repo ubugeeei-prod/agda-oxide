@@ -383,6 +383,11 @@ let translate_inline_constructors e id tree =
         (* Inferred type fields of eta wrappers often retain a solved meta.
            A datatype head or a sort cannot reduce to a constructor. *)
         match core.Term.metas.(id).Term.solution with
+        (* Agda instantiates the clause before translating constructor
+           heads. An open goal has no constructor at this point. A later
+           use of a local definition can solve it, and ordinary goal
+           checking still rejects an unresolved hole. *)
+        | None -> false
         | Some (Term.VSort _ | Term.VPi _ | Term.VLit _) -> false
         | Some (Term.VDef (data, _))
           when Option.is_some (Session.datatype_of e data) ->

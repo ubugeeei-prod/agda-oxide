@@ -106,6 +106,34 @@ let register it =
         \  field val : Set\n\
          {-# INLINE mk #-}\n"
         "[UselessPragma]");
+  it "should let a use solve an open local body under constructor inlining"
+    (fun () ->
+      let options = "{-# OPTIONS --exact-split -Werror #-}\n" in
+      let source law =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field contents : Nat
+{-# INLINE Box.constructor #-}
+
+same : ∀ {A : Set} (x : A) → x ≡ x
+same _ = refl
+|}
+        ^ law ^ "\n  where y = _\n"
+      in
+      accepts ~bare:true ~options
+        (source "law : (x : Nat) → x ≡ x\nlaw x = same y");
+      accepts ~bare:true ~options
+        (source "law : box zero ≡ box zero\nlaw = same y");
+      rejects ~bare:true ~options
+        (source "law : (x : Nat) → x ≡ x\nlaw x = same x")
+        "unsolved metavariable";
+      rejects ~bare:true ~options
+        (source "law : (x : Nat) → x ≡ zero\nlaw x = same y")
+        "!=<");
   it "should inline checked fields behind non-eta copatterns" (fun () ->
       let source =
         {|
