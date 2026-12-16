@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect retained Cubical calls](history/2026_12_16_retained_arguments/README.md) records a rejected shortcut that raised instruction counts by 17.16% on Sigma and 10.99% on OrderedPair.
+
 [Defer either projected family until conversion](history/2026_12_16_projection_consumers/README.md) saves 0.98% of instructions and 2.22% of allocated bytes on the updated 600M Simulation prefix.
 
 [Nested pair fields](history/2026_12_16_nested_pair_fields/README.md) checks TypeTopology's Field/Axioms and measures unchanged allocation in all seven inversion probes.
