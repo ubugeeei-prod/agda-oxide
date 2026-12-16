@@ -5,6 +5,7 @@
 import * as vscode from "vscode";
 import type { Session } from "./client";
 import { scannedGoals } from "./holes";
+import type { WorkspaceGoals } from "./workspace_goals";
 import { goalAt, neighbourGoal, type Goal, type Range } from "./protocol";
 
 export type DocumentGoals = {
@@ -47,8 +48,12 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
   readonly onDidChange = this.changed.event;
   readonly onDidChangeTreeData = this.treeChanged.event;
 
-  constructor(private readonly session: Session) {
+  constructor(
+    private readonly session: Session,
+    private readonly workspaceGoals: WorkspaceGoals,
+  ) {
     this.disposables.push(
+      workspaceGoals.onDidChange(() => this.treeChanged.fire(undefined)),
       this.goalDecoration,
       vscode.window.registerTreeDataProvider("ag2o.goals", this),
       vscode.workspace.onDidChangeTextDocument((event) => this.schedule(event.document)),
@@ -178,7 +183,9 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
       return item;
     }
     const item = new vscode.TreeItem(`?${node.goal.id}`, vscode.TreeItemCollapsibleState.None);
-    item.description = node.goal.type.text;
+    // Goals found by the scan have no type; show what the goal holds.
+    const typed = node.goal.type.text !== "?";
+    item.description = typed ? node.goal.type.text : (node.goal.contents ?? "");
     item.tooltip = new vscode.MarkdownString().appendCodeblock(node.goal.type.text, "agda");
     item.iconPath = new vscode.ThemeIcon("circle-large-outline");
     item.accessibilityInformation = { label: `Goal ${node.goal.id}: ${node.goal.type.text}` };
@@ -192,7 +199,11 @@ export class GoalStore implements vscode.Disposable, vscode.TreeDataProvider<Goa
 
   getChildren(node?: GoalNode): GoalNode[] {
     if (node === undefined) {
-      return [...this.byUri.values()]
+      const files = [
+        ...this.byUri.values(),
+        ...this.workspaceGoals.entries((uri) => this.get(uri) !== undefined),
+      ];
+      return files
         .filter((entry) => entry.goals.length > 0)
         .sort((a, b) => a.uri.fsPath.localeCompare(b.uri.fsPath))
         .map((entry) => ({ kind: "file", uri: entry.uri, goals: entry.goals }));

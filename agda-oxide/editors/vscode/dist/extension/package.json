@@ -129,6 +129,11 @@
           "type": "boolean",
           "default": true,
           "description": "Highlight goals and show their numbers in the editor."
+        },
+        "ag2o.goals.workspaceScan": {
+          "type": "boolean",
+          "default": true,
+          "description": "List the goals of Agda files that are not open in the goal tree, from a scan of the workspace (at most 2,000 files of 1 MiB)."
         }
       }
     },
@@ -217,6 +222,16 @@
       {
         "command": "ag2o.input.cancel",
         "title": "Forget the pending abbreviation",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.walkthrough",
+        "title": "Get started",
+        "category": "Agda"
+      },
+      {
+        "command": "ag2o.newFile",
+        "title": "New Agda file",
         "category": "Agda"
       }
     ],
@@ -379,6 +394,69 @@
       {
         "view": "ag2o.goals",
         "contents": "No open Agda document has goals. Write ? or {! !} where a term is missing.\n[Open the infoview](command:ag2o.infoview.toggle)"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "gettingStarted",
+        "title": "Get started with Agda Oxide",
+        "description": "Check Agda files with ag2o, fill goals with Agda's commands, and type Unicode.",
+        "steps": [
+          {
+            "id": "server",
+            "title": "Connect to ag2o",
+            "description": "The extension starts `ag2o lsp` from your PATH or the configured path.\n[Open the server settings](command:workbench.action.openSettings?%5B%22ag2o.server%22%5D)\n[Show the server output](command:ag2o.showOutput)",
+            "media": {
+              "markdown": "media/walkthrough/server.md"
+            }
+          },
+          {
+            "id": "open",
+            "title": "Open an Agda file",
+            "description": "Open a .agda file, or start from an example with goals.\n[New Agda file](command:ag2o.newFile)",
+            "media": {
+              "markdown": "media/walkthrough/goals.md"
+            },
+            "completionEvents": [
+              "onLanguage:agda"
+            ]
+          },
+          {
+            "id": "goals",
+            "title": "Fill goals",
+            "description": "Move between goals and run Agda's commands on them.\n[Next goal](command:ag2o.goal.next)",
+            "media": {
+              "markdown": "media/walkthrough/goals.md"
+            },
+            "completionEvents": [
+              "onCommand:ag2o.goal.give",
+              "onCommand:ag2o.goal.refine",
+              "onCommand:ag2o.goal.caseSplit"
+            ]
+          },
+          {
+            "id": "infoview",
+            "title": "Read the infoview",
+            "description": "The infoview follows the cursor and shows the goal, its context and what changed.\n[Toggle the infoview](command:ag2o.infoview.toggle)",
+            "media": {
+              "markdown": "media/walkthrough/infoview.md"
+            },
+            "completionEvents": [
+              "onCommand:ag2o.infoview.toggle"
+            ]
+          },
+          {
+            "id": "input",
+            "title": "Type Unicode",
+            "description": "Type \\to for →, \\bN for ℕ, or search every symbol.\n[Insert a Unicode symbol](command:ag2o.input.pick)",
+            "media": {
+              "markdown": "media/walkthrough/input.md"
+            },
+            "completionEvents": [
+              "onCommand:ag2o.input.pick"
+            ]
+          }
+        ]
       }
     ]
   },

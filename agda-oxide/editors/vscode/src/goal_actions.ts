@@ -88,6 +88,9 @@ export class GoalActions {
         ignoreFocusOut: true,
       });
       if (expression === undefined) return;
+      // An empty answer sends no expression: case split then binds the
+      // goal type's arguments, as Agda does.
+      if (expression.trim() === "") expression = undefined;
     }
     const args: CommandArguments = {
       uri: document.uri.toString(),

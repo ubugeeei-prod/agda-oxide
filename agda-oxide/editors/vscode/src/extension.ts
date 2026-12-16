@@ -9,6 +9,7 @@ import { Infoview } from "./infoview_panel";
 import { InputMethod } from "./input_method";
 import { Results } from "./results";
 import { Status } from "./status";
+import { WorkspaceGoals } from "./workspace_goals";
 
 /** What `activate` returns, for the integration tests. */
 export type Api = {
@@ -20,9 +21,24 @@ export type Api = {
 
 let lastAgdaEditor: vscode.TextEditor | undefined;
 
+/** The file **Agda: New Agda file** opens: two goals to try the commands on. */
+const sample = `module Example where
+
+data ℕ : Set where
+  zero : ℕ
+  suc  : ℕ → ℕ
+
+_+_ : ℕ → ℕ → ℕ
+m + n = {! m !}
+
+double : ℕ → ℕ
+double n = ?
+`;
+
 export async function activate(context: vscode.ExtensionContext): Promise<Api> {
   const session = new Session();
-  const goals = new GoalStore(session);
+  const workspaceGoals = new WorkspaceGoals();
+  const goals = new GoalStore(session, workspaceGoals);
   const input = new InputMethod();
   const results = new Results(session.output);
   const actions = new GoalActions(session, goals, (editor, range, title, display, error) =>
@@ -38,6 +54,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
 
   context.subscriptions.push(
     session,
+    workspaceGoals,
     goals,
     input,
     shown,
@@ -60,6 +77,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
       void vscode.window.setStatusBarMessage("Agda language server restarted", 3000);
     }),
     vscode.commands.registerCommand("ag2o.showOutput", () => session.output.show()),
+    vscode.commands.registerCommand("ag2o.walkthrough", () =>
+      vscode.commands.executeCommand(
+        "workbench.action.openWalkthrough",
+        "ag2o.agda-oxide#gettingStarted",
+        false,
+      ),
+    ),
+    vscode.commands.registerCommand("ag2o.newFile", async () => {
+      const document = await vscode.workspace.openTextDocument({
+        language: "agda",
+        content: sample,
+      });
+      await vscode.window.showTextDocument(document);
+    }),
     vscode.commands.registerCommand("ag2o.infoview.toggle", () => shown.toggle()),
     vscode.commands.registerCommand("ag2o.input.cancel", () => input.cancel()),
     vscode.commands.registerCommand("ag2o.goal.next", () => goals.move(1)),

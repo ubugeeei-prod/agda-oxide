@@ -71,7 +71,7 @@ export const goalCommands: readonly GoalCommand[] = [
     protocol: ["ag2o.caseSplit"],
     kind: "edit",
     expression: "required",
-    prompt: "Pattern variables to case split on",
+    prompt: "Pattern variables to case split on (leave empty to bind the arguments)",
   },
   {
     id: "ag2o.goal.auto",

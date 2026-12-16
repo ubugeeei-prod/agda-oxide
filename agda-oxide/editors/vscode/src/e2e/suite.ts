@@ -56,7 +56,7 @@ export async function run(): Promise<void> {
   assert.ok(folder, "the test opens a workspace folder");
   const uri = vscode.Uri.joinPath(folder.uri, "Demo.agda");
   const document = await vscode.workspace.openTextDocument(uri);
-  const editor = await vscode.window.showTextDocument(document);
+  await vscode.window.showTextDocument(document);
   const extension = vscode.extensions.getExtension<Api>("ag2o.agda-oxide");
   assert.ok(extension, "the extension is installed");
   const api = await extension.activate();
@@ -84,8 +84,33 @@ export async function run(): Promise<void> {
       },
     },
     {
+      name: "lists goals of files that are not open",
+      run: async () => {
+        await until("the scanned file in the goal tree", () =>
+          api.goals
+            .getChildren()
+            .some((node) => node.kind === "file" && node.uri.path.endsWith("/Other.agda"))
+            ? true
+            : undefined,
+        );
+      },
+    },
+    {
+      name: "opens a new file with goals and the walkthrough",
+      run: async () => {
+        await vscode.commands.executeCommand("ag2o.newFile");
+        const opened = vscode.window.activeTextEditor?.document;
+        assert.equal(opened?.languageId, "agda");
+        assert.match(opened?.getText() ?? "", /double n = \?/);
+        await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+        await vscode.commands.executeCommand("ag2o.walkthrough");
+        await vscode.window.showTextDocument(document);
+      },
+    },
+    {
       name: "moves between goals",
       run: async () => {
+        const editor = await vscode.window.showTextDocument(document);
         editor.selection = new vscode.Selection(0, 0, 0, 0);
         await vscode.commands.executeCommand("ag2o.goal.next");
         assert.equal(editor.selection.active.line, 7);

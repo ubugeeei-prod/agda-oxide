@@ -45,6 +45,12 @@ double n = ?
 `,
 );
 
+// A file the suite never opens: its goal reaches the tree from the disk scan.
+writeFileSync(
+  join(workspace, "Other.agda"),
+  "module Other where\n\npostulate A : Set\n\na : A\na = {! !}\n",
+);
+
 await runTests({
   version,
   extensionDevelopmentPath: join(root, "dist", "extension"),
