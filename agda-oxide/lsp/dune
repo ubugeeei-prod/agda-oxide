@@ -55,6 +55,7 @@
  (modules navigate highlight)
  (libraries
   agx-json
+  agx-input
   agx-syntax.lex
   agx-text-source
   agx-text-index

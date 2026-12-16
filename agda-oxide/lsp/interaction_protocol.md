@@ -45,6 +45,7 @@ The `initialize` result carries the extension under
 | `version` | The protocol version, `1`. A client that does not know a version should disable the extension. Compatible additions do not change it. |
 | `infoview` | `ag2o/goals`, `ag2o/infoview`, and the `ag2o/didCheck` notification are served. |
 | `spans` | Displays of goals, their contexts and query commands carry `spans`. |
+| `hoverInfo` | `ag2o/hoverInfo` is served. |
 | `goalDiffs` | A goal of `ag2o/goals` carries `previous`, the type the goal with the same number had in the previous goal list of the document, when that type differs. |
 | `suggest` | `ag2o/suggest` and `ag2o/explain` are served. They answer only when the client configured a provider, as `agda-oxide/suggest/README.md` describes. |
 | `synthesis` | `ag2o/fills`, the `ag2o.auto` and `ag2o.solveOne` commands, fill quick fixes, and completion inside goals are served. |
@@ -249,6 +250,32 @@ An explanation is never checked: clients must show it as unverified text and
 never apply it. A position with neither a goal nor a diagnostic fails with
 `-32602`, as does a suggestion outside every goal.
 
+### `ag2o/hoverInfo` — implemented
+
+Params `{ textDocument: { uri }, position }`. What `textDocument/hover`
+shows, as values a hover card renders, or `null` when the position names
+nothing:
+
+```ts
+{
+  version: number;
+  range: Range;                 // the name at the position
+  name: string;
+  kind: string;                 // "data type", "record", "constructor", "field",
+                                // "function", "postulate", "bound variable", …
+  signature: Display;           // `name : type`, wrapped as the hover wraps it
+  qualified?: string;
+  module?: string;
+  parent?: string;              // the datatype or record of a constructor or field
+  constructors?: { name: string; type?: Display }[];  // at most 16
+  fields?: { name: string; type?: Display }[];        // at most 16
+  builtins?: string[];
+  documentation?: string;       // the comment above the declaration, Markdown
+  definition?: Location;
+  input?: { character: string; key: string }[];       // how to type the name
+}
+```
+
 ## Notifications
 
 ### `ag2o/didCheck` — implemented
@@ -379,6 +406,19 @@ server capabilities.
   (`-32803`) for operators, qualified uses, builtin names, and a declaration
   outside the open documents; a new name with spaces, brackets, `.`, `;`,
   `@`, `"` or `_` is invalid (`-32602`).
+- `textDocument/hover`: Markdown when the client accepts it, plain text
+  otherwise. An `agda` code block holds the signature in Agda's telescope
+  notation (`_++_ : {A : Set} {m n : Nat} → Vec A m → …`), one argument per
+  line past 72 characters, with `data` or `record` before a type. A caption
+  follows: the kind in bold (`**constructor** of `Nat``), the qualified
+  name, the module, `BUILTIN` bindings. A datatype lists its constructors
+  and a record its fields with their types (8 shown). After a rule come the
+  comment written above the declaration, the input keys of the name's
+  characters (`` `ℕ` `\bN` ``), and `Defined at [file:line](uri#Lline)`. A
+  client that sets `initializationOptions.ag2o.hover.commandLinks` to `true`
+  also gets `[Go to definition](command:ag2o.revealDefinition?[Location])`
+  and `[Show in infoview](command:ag2o.showInfoview?[{uri, position}])`,
+  with percent-encoded JSON arguments; it must register those commands.
 - `workspace/symbol`: the declared names of the open documents containing the
   query, ignoring ASCII case.
 - `textDocument/inlayHint`: the type of a binder a reader cannot see,

@@ -50,13 +50,156 @@ let plain_hover (symbol : Navigation.symbol) =
   optional "\n\n" (Option.bind symbol.site Navigation.documentation);
   Buffer.contents buffer
 
-let hover ?(format = Markdown) index document value =
+(* How to type each character of a name that is not ASCII, from Agda's
+   input table: the shortest key whose default is the character, else the
+   shortest that offers it. At most 8 characters. *)
+let input_keys name =
+  let characters =
+    let rec scalars offset acc =
+      if offset >= String.length name || List.length acc >= 8 then List.rev acc
+      else
+        let byte = Char.code name.[offset] in
+        let width =
+          if byte < 0x80 then 1
+          else if byte < 0xe0 then 2
+          else if byte < 0xf0 then 3
+          else 4
+        in
+        let width = min width (String.length name - offset) in
+        let scalar = String.sub name offset width in
+        scalars (offset + width)
+          (if width = 1 || List.mem scalar acc then acc else scalar :: acc)
+    in
+    scalars 0 []
+  in
+  if characters = [] then []
+  else
+    let entries = Input.entries () in
+    let shortest (pick @ local) =
+      let rec search best = function
+        | [] -> best
+        | (key, candidates) :: rest ->
+            let best =
+              if pick candidates then
+                match best with
+                | Some known when String.length known <= String.length key ->
+                    best
+                | _ -> Some key
+              else best
+            in
+            search best rest
+      in
+      search None entries [@nontail]
+    in
+    List.filter_map
+      (fun character ->
+        let key =
+          match
+            shortest (function first :: _ -> first = character | [] -> false)
+          with
+          | Some key -> Some key
+          | None -> shortest (fun candidates -> List.mem character candidates)
+        in
+        Option.map (fun key -> (character, key)) key)
+      characters
+
+(* Where a declaration is, as a Markdown link a client opens. *)
+let definition_link (location : Json.t) =
+  match (Json.member location "uri", Json.member location "range") with
+  | Some (Json.String uri), Some range -> (
+      match
+        Option.bind (Json.member range "start") (fun start ->
+            Option.bind (Json.member start "line") Json.integer)
+      with
+      | Some line ->
+          let file =
+            match String.rindex_opt uri '/' with
+            | Some slash ->
+                String.sub uri (slash + 1) (String.length uri - slash - 1)
+            | None -> uri
+          in
+          Some (Printf.sprintf "[%s:%d](%s#L%d)" file (line + 1) uri (line + 1))
+      | None -> None)
+  | _ -> None
+
+(* A command link's argument, percent-encoded JSON as VS Code reads it. *)
+let command_link title command arguments =
+  let json = Json.render (Json.array arguments) in
+  let buffer = Buffer.create (String.length json * 3) in
+  String.iter
+    (fun char ->
+      match char with
+      | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '-' | '_' | '.' | '~' ->
+          Buffer.add_char buffer char
+      | _ -> Buffer.add_string buffer (Printf.sprintf "%%%02X" (Char.code char)))
+    json;
+  Printf.sprintf "[%s](command:%s?%s)" title command (Buffer.contents buffer)
+
+let hover ?(format = Markdown) ?(location @ local = fun _ -> None)
+    ?(commands = false) index document value =
   match occurrence index document value with
   | None -> Json.null
   | Some occurrence ->
+      let written =
+        Option.value ~default:""
+          (Source.slice
+             (Workspace.source document)
+             ~start:occurrence.start ~length:occurrence.length)
+      in
+      let definition =
+        match occurrence.symbol.site with
+        | Some site -> location site
+        | None -> None
+      in
+      let footer =
+        (match input_keys written with
+        | [] -> []
+        | keys ->
+            [
+              "Input: "
+              ^ String.concat " \xc2\xb7 "
+                  (List.map
+                     (fun (character, key) ->
+                       Printf.sprintf "`%s` `\\%s`" character key)
+                     keys);
+            ])
+        @ (match Option.bind definition definition_link with
+          | Some link -> [ "Defined at " ^ link ]
+          | None -> [])
+        @
+        if commands then
+          let position = Json.object_member value "position" in
+          let target =
+            Wire.object_
+              [
+                ("uri", Json.string (Workspace.uri document));
+                ("position", Option.value position ~default:Json.null);
+              ]
+          in
+          [
+            String.concat " \xc2\xb7 "
+              ((match definition with
+               | Some definition ->
+                   [
+                     command_link "Go to definition" "ag2o.revealDefinition"
+                       [ definition ];
+                   ]
+               | None -> [])
+              @ [
+                  command_link "Show in infoview" "ag2o.showInfoview" [ target ];
+                ]);
+          ]
+        else []
+      in
       let kind, text =
         match format with
-        | Markdown -> ("markdown", Navigation.hover occurrence)
+        | Markdown ->
+            ( "markdown",
+              match footer with
+              | [] -> Navigation.hover occurrence
+              | lines ->
+                  Navigation.hover occurrence
+                  ^ "\n\n---\n\n" ^ String.concat "  \n" lines )
         | Plaintext -> ("plaintext", plain_hover occurrence.symbol)
       in
       Wire.object_
@@ -135,6 +278,79 @@ let definition ?(file_uri @ local = Sync.file_uri) workspace index document
           match location ~file_uri workspace document site with
           | Some location -> location
           | None -> Json.null))
+
+(* [ag2o/hoverInfo]: what a hover shows, as values a hover card renders. *)
+let hover_info ?(location @ local = fun _ -> None) index document value =
+  match occurrence index document value with
+  | None -> Json.null
+  | Some occurrence ->
+      let symbol = occurrence.symbol in
+      let display text = Wire.object_ [ ("text", Json.string text) ] in
+      let optional name = function
+        | Some value -> [ (name, value) ]
+        | None -> []
+      in
+      let written =
+        Option.value ~default:""
+          (Source.slice
+             (Workspace.source document)
+             ~start:occurrence.start ~length:occurrence.length)
+      in
+      let members list =
+        Json.array
+          (List.map
+             (fun (member : Navigation.member) ->
+               Wire.object_
+                 ([ ("name", Json.string member.member_name) ]
+                 @ optional "type" (Option.map display member.member_type)))
+             list)
+      in
+      Wire.object_
+        ([
+           ("version", Json.int (Workspace.version document));
+           ("range", Wire.range document occurrence.start occurrence.length);
+           ("name", Json.string symbol.name);
+           ("kind", Json.string (Navigation.caption_kind symbol.kind));
+           ( "signature",
+             display
+               (match symbol.type_ with
+               | Some type_ -> Navigation.signature symbol.name type_
+               | None -> symbol.name) );
+         ]
+        @ (match symbol.kind with
+          | Navigation.Variable | Navigation.Literal -> []
+          | _ -> [ ("qualified", Json.string symbol.qualified) ])
+        @ optional "module" (Option.map Json.string symbol.module_name)
+        @ (match symbol.relation with
+          | Navigation.Constructor_of parent | Navigation.Field_of parent ->
+              [ ("parent", Json.string parent) ]
+          | Navigation.Constructors list -> [ ("constructors", members list) ]
+          | Navigation.Fields list -> [ ("fields", members list) ]
+          | Navigation.Unrelated -> [])
+        @ (match symbol.builtins with
+          | [] -> []
+          | names -> [ ("builtins", Json.array (List.map Json.string names)) ])
+        @ optional "documentation"
+            (Option.map Json.string
+               (Option.bind symbol.site Navigation.documentation))
+        @ optional "definition"
+            (match symbol.site with Some site -> location site | None -> None)
+        @
+        match input_keys written with
+        | [] -> []
+        | keys ->
+            [
+              ( "input",
+                Json.array
+                  (List.map
+                     (fun (character, key) ->
+                       Wire.object_
+                         [
+                           ("character", Json.string character);
+                           ("key", Json.string ("\\" ^ key));
+                         ])
+                     keys) );
+            ])
 
 let same_site (first : Navigation.site) (second : Navigation.site) =
   first.site_start = second.site_start

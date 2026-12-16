@@ -92,6 +92,64 @@ let () =
           (Json.render (field contents "kind"));
         Some (Json.render (field contents "value"), field reply "range")
   in
+  it "should hover a datatype with its constructors, input and definition"
+    (fun () ->
+      let session = Lsp.create () in
+      ignore
+        (call session "initialize"
+           (object_
+              [
+                ("capabilities", object_ []);
+                ( "initializationOptions",
+                  object_
+                    [
+                      ( "ag2o",
+                        object_
+                          [
+                            ( "hover",
+                              object_ [ ("commandLinks", Json.bool true) ] );
+                          ] );
+                    ] );
+              ]));
+      ignore
+        (open_document session "data ℕ : Set where\n  zero : ℕ\n  suc : ℕ → ℕ\n");
+      let at = position 0 5 in
+      let hover = result (call session "textDocument/hover" at) in
+      let reveal =
+        "%5B%7B%22uri%22%3A%22file%3A%2F%2F%2Fidentity.agda%22%2C%22range%22%3A%7B%22start%22%3A%7B%22line%22%3A0%2C%22character%22%3A5%7D%2C%22end%22%3A%7B%22line%22%3A0%2C%22character%22%3A6%7D%7D%7D%5D"
+      in
+      let expected =
+        "```agda\n\
+         data ℕ : Set\n\
+         ```\n\n\
+         **data type** · `ℕ`\n\n\
+         Constructors:\n\
+         ```agda\n\
+         zero : ℕ\n\
+         suc  : ℕ → ℕ\n\
+         ```\n\n\
+         ---\n\n\
+         Input: `ℕ` `\\bN`  \n\
+         Defined at [identity.agda:1](file:///identity.agda#L1)  \n\
+         [Go to definition](command:ag2o.revealDefinition?" ^ reveal
+        ^ ") · [Show in infoview](command:ag2o.showInfoview?"
+      in
+      let text =
+        match field (field hover "contents") "value" with
+        | Json.String text -> text
+        | other -> Json.render other
+      in
+      (* The infoview link's argument follows. *)
+      equal_string ~expected
+        (String.sub text 0 (min (String.length expected) (String.length text)));
+      equal_string
+        ~expected:
+          "{\"version\":1,\"range\":{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":6}},\"name\":\"ℕ\",\"kind\":\"data \
+           type\",\"signature\":{\"text\":\"ℕ : \
+           Set\"},\"qualified\":\"ℕ\",\"constructors\":[{\"name\":\"zero\",\"type\":{\"text\":\"ℕ\"}},{\"name\":\"suc\",\"type\":{\"text\":\"ℕ \
+           → \
+           ℕ\"}}],\"definition\":{\"uri\":\"file:///identity.agda\",\"range\":{\"start\":{\"line\":0,\"character\":5},\"end\":{\"line\":0,\"character\":6}}},\"input\":[{\"character\":\"ℕ\",\"key\":\"\\\\bN\"}]}"
+        (Json.render (result (call session "ag2o/hoverInfo" at))));
   it "should hover with the checker's types, kinds, bindings, and comments"
     (fun () ->
       let session = Lsp.create () in

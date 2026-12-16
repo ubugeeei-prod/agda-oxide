@@ -36,6 +36,7 @@ let synthesis session = session.synthesis
 let abbreviations_method = "ag2o/abbreviations"
 let goals_method = "ag2o/goals"
 let infoview_method = "ag2o/infoview"
+let hover_info_method = "ag2o/hoverInfo"
 let execute_method = "workspace/executeCommand"
 
 (* Standard requests answered from the same checks, with their server
@@ -64,6 +65,7 @@ let methods =
     abbreviations_method;
     goals_method;
     infoview_method;
+    hover_info_method;
     execute_method;
     Synthesize.fills_method;
     Assist.suggest_method;
@@ -84,6 +86,7 @@ let capabilities () =
       ("abbreviations", Json.bool true);
       ("goalDiffs", Json.bool true);
       ("spans", Json.bool true);
+      ("hoverInfo", Json.bool true);
       ("synthesis", Json.bool true);
       ("suggest", Json.bool true);
       ("commands", commands ());
@@ -240,6 +243,13 @@ let serve ?(provider @ local) session sync (files @ local) workspace ~method_
            ~published:
              (Option.value ~default:[]
                 (Hashtbl.find_opt session.published (Workspace.uri document)))
+           document params)
+    else if method_ = hover_info_method then
+      let document = open_document workspace params in
+      reply
+        (Navigate.hover_info
+           ~location:(locator sync workspace document)
+           (Sync.navigation sync files document)
            document params)
     else if method_ = Synthesize.fills_method then
       reply

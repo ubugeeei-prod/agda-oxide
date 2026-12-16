@@ -7,13 +7,29 @@ type hover_format = Markdown | Plaintext
 
 val hover :
   ?format:hover_format ->
+  ?location:(Navigation.site -> Json.t option) @ local ->
+  ?commands:bool ->
   Navigation.t ->
   Workspace.document ->
   (string * Json.t) list ->
   Json.t
 (** The name at the cursor in the negotiated format (default Markdown), or
     [null] when the cursor is on no resolved name. An editor cursor right after
-    a name still names it. *)
+    a name still names it. Markdown ends, after a rule, with the input keys of
+    the name's characters, a link to its declaration through [location], and
+    with [commands] the links [command:ag2o.revealDefinition] and
+    [command:ag2o.showInfoview]. *)
+
+val hover_info :
+  ?location:(Navigation.site -> Json.t option) @ local ->
+  Navigation.t ->
+  Workspace.document ->
+  (string * Json.t) list ->
+  Json.t
+(** The [ag2o/hoverInfo] result: what a hover shows, as values: [range], [name],
+    [kind], [signature] (a [Display]), [qualified], [module], [parent],
+    [constructors] or [fields], [builtins], [documentation], [definition] and
+    the [input] keys of the name's characters; [null] on no name. *)
 
 val definition :
   ?file_uri:(string -> string option) @ local ->

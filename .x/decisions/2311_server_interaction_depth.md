@@ -116,6 +116,26 @@ path, the goal types, contexts and boundaries that pinned Agda 2.8.0's
 `Cmd_goal_type_context Simplified` gave on the same source (`A`, `i = i0
 ⊢ y`/`i = i1 ⊢ x`, `f x ≡ f y`, `PathP (λ i → B (p i)) (f x) (f y)`).
 
+## Rich hovers
+
+Owner feedback, 2026-12-16: hovers were plain text. The navigation index now
+keeps, per global, its relation: a datatype's constructors and a record's
+fields with printed types (16 at most), and the datatype or record of a
+constructor or field (`Session.fields`). The hover is Markdown: the
+signature in Agda's telescope notation, merged from the printer's
+`{A : Set} → {m : Nat} →` form at the text level and wrapped past 72
+characters, a bold kind caption, members, the doc comment, the input keys
+from `agda-oxide/input/` (a reverse search of Agda's table, shortest key),
+the definition as a `file:line` link, and opt-in `command:` links.
+`ag2o/hoverInfo` returns the same content as values. Printed navigation
+types omit declared hidden arguments, as goal types do. Unicode character
+names are not shown: the repository owns no Unicode name table.
+
+Evidence: `navigation_test.ml` (exact Markdown for a constructor, a variable
+and a datatype; signature wrapping and telescopes) and `navigate_test.ml`
+(the exact hover of `ℕ` with constructors, input keys, definition and
+command links, and the exact `ag2o/hoverInfo` JSON).
+
 ## Open questions
 
 - The infoview's `term` type comes from the navigation index, which keeps

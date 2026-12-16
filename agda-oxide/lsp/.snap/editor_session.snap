@@ -67,6 +67,7 @@
           "abbreviations": true,
           "goalDiffs": true,
           "spans": true,
+          "hoverInfo": true,
           "synthesis": true,
           "suggest": true,
           "commands": [

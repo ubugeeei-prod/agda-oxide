@@ -10,6 +10,8 @@ type t = {
   mutable proof_actions : bool;
   mutable folding_limit : int;
   mutable hover_format : Navigate.hover_format;
+  (* Whether the client runs [command:] links in hovers. *)
+  mutable hover_commands : bool;
   mutable watch_registration : watch_registration;
   (* By open document, the classes of its last semantic tokens, carried into
      the next revision where its check stops early. Closing forgets them. *)
@@ -41,6 +43,7 @@ let create ?workspace () =
     proof_actions = false;
     folding_limit = Outline.max_folding_ranges;
     hover_format = Navigate.Markdown;
+    hover_commands = false;
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
     interaction = Interaction_session.create ();
@@ -158,6 +161,14 @@ let initialize session ~watch_files request =
   Interaction_session.configure session.interaction capabilities;
   Interaction_session.configure_options session.interaction
     (Json.object_member value "initializationOptions");
+  session.hover_commands <-
+    (match Json.object_member value "initializationOptions" with
+    | Some (Json.Object options) -> (
+        match Wire.object_path options [ "ag2o"; "hover" ] with
+        | hover ->
+            Json.object_member hover "commandLinks" = Some (Json.bool true)
+        | exception Wire.Request_error _ -> false)
+    | Some _ | None -> false);
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
   in
@@ -403,7 +414,12 @@ let serve ?(provider @ local) session (files @ local)
       let index = Sync.navigation session.sync files document in
       reply
         (if method_ = Hover then
-           Navigate.hover ~format:session.hover_format index document value
+           Navigate.hover ~format:session.hover_format
+             ~location:(fun site ->
+               Navigate.location
+                 ~file_uri:(Sync.uri_for_path session.sync)
+                 session.workspace document site)
+             ~commands:session.hover_commands index document value
          else if method_ = Definition then
            Navigate.definition
              ~file_uri:(Sync.uri_for_path session.sync)

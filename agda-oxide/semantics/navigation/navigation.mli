@@ -87,6 +87,10 @@ val hover : occurrence -> string
     fields with their types (8 at most), and, after a rule, the comment written
     right before its declaration. *)
 
+val caption_kind : kind -> string
+(** The kind as a hover names it: [data type], [record], [constructor], [field],
+    [function], [bound variable], … *)
+
 val signature : string -> string -> string
 (** [signature name type_]: [name : type_] on one line, or the type below the
     name split at its top-level arrows when the line is longer than 72
