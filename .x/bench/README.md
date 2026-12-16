@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Function carrier levels](history/2026_12_16_function_carrier_levels/README.md) checks individual levels in instance trials.
+
 [Usage warning names](history/2026_12_16_usage_spellings/README.md) checks re-exports, aliases and unused warnings.
 
 [Instance-selected paths](history/2026_12_16_path_result_instances/README.md) checks path results before function refinement.
