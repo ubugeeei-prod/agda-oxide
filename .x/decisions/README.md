@@ -50,3 +50,4 @@ numbers, name the file.
 | 0493 | [`0493_builtins_once_per_session`](0493_builtins_once_per_session.md), [`0493_overloaded_projections`](0493_overloaded_projections.md) |
 | 0506 | [`0506_generalize_record_telescopes`](0506_generalize_record_telescopes.md), [`0506_large_heap_space_overhead`](0506_large_heap_space_overhead.md) |
 | 0526 | [`0526_quantity_soundness`](0526_quantity_soundness.md), [`0526_warning_on_usage`](0526_warning_on_usage.md) |
+| 2322 | [`2322_agda_examples_sweep`](2322_agda_examples_sweep.md), [`2322_declaration_checkpoints`](2322_declaration_checkpoints.md) |
