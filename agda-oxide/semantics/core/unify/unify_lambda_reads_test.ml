@@ -109,6 +109,40 @@ let register it =
       in
       check copies true;
       check changed false);
+  it "should preserve a solved alias when a retained call disagrees" (fun () ->
+      let check eval_mode reverse =
+        let st = Term.create ~eval_mode () in
+        st.Term.call_inference <- Term.Lossy;
+        let id =
+          function_of st "copy"
+            (Term.Pi (Term.explicit "x", set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let copy n =
+          Eval.eval st [] (Term.App (Term.Def id, Term.Lit (Term.Nat n)))
+        in
+        let fresh () = Term.VFlex (Term.fresh_meta st, []) in
+        let alias = fresh () in
+        let target = fresh () in
+        Unify.equate st 0 alias target;
+        let zero = Term.VLit (Term.Nat 0) in
+        Unify.equate st 0 target zero;
+        let compare call =
+          if reverse then Unify.equate st 0 call alias
+          else Unify.equate st 0 alias call
+        in
+        Unify_fixture_test.mismatch (fun () -> compare (copy 1));
+        compare (copy 0);
+        assert_eq ~expected:zero (Eval.force st target);
+        equal_int ~expected:2 (Term.solved_count st);
+        equal_int ~expected:0 (Term.depth st);
+        assert_eq ~expected:[] (Term.postponed st)
+      in
+      List.iter
+        (fun mode ->
+          check mode false;
+          check mode true)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should recognize only the original four arguments of a constant path"
     (fun () ->
       let st = Term.create () in

@@ -3,6 +3,21 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should reject a later index that contradicts a solved alias" (fun () ->
+      let source last =
+        {|
+{-# OPTIONS --safe --lossy-unification #-}
+module test where
+data Bit : Set where lo hi : Bit
+copy : Bit → Bit
+copy x = x
+data Triple : Bit → Bit → Bit → Set where
+  pack : {x : Bit} → Triple x lo x
+use : {k : Bit} → Triple k k (copy |}
+        ^ last ^ ") → Bit\nuse _ = lo\ntest : Bit\ntest = use pack\n"
+      in
+      accepts ~bare:true (source "lo");
+      rejects ~bare:true (source "hi") "!=<");
   it
     "should infer both fields before comparing a composed function's large \
      image" (fun () ->

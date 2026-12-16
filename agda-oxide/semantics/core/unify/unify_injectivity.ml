@@ -631,7 +631,9 @@ let lossy_compare (engine : Spines.engine) st level left right =
         = Trials.Fits
     | Term.VFlex (m, sp), (Term.VCall _ as v)
     | (Term.VCall _ as v), Term.VFlex (m, sp) ->
-        Metavariables.assign st level m sp v
+        (* A solution can expose a second flex that has since been solved.
+           Leave that alias to conversion instead of replacing its target. *)
+        (not (Term.meta_solved st m)) && Metavariables.assign st level m sp v
     | _ -> false
   in
   st.depth <- st.depth - 1;
