@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve instance premise values during matching](history/2026_12_16_instance_premise_values/README.md) compares 375 definitions with 0.147% fewer instructions and 128 KiB lower peak RSS.
+
 [Equality closure](history/2026_12_16_equality_closure/README.md) adds five modules and 1,867 definitions per mode.
 
 [Blocked family indices](history/2026_12_16_blocked_family_indices/README.md) compares 344 definitions with 0.004% more instructions and 0.063% higher peak RSS.
