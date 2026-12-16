@@ -20,3 +20,11 @@ directly. Remove the path exception and require the same pairing as for
 every other implementation in the Dune sandbox. The four inventory cases,
 20 bridge cases, lint, formatting and line audit passed. Agda 2.8.0
 double-checked the new model and all four modes checked 11 definitions.
+
+## Keep the editor package synchronized
+
+The Website check at bf2937d63 found stale copies of the shared script
+and stylesheet under the VS Code extension. Rebuilt the extension from
+32be31def with Node 24.22.2 and pnpm 12.25.1. These were the only two
+differences in the shipped tree. Both copied files now match the shared
+infoview distribution byte for byte.
