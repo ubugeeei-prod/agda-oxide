@@ -134,6 +134,45 @@ same _ = refl
       rejects ~bare:true ~options
         (source "law : (x : Nat) → x ≡ zero\nlaw x = same y")
         "!=<");
+  it "should keep unmarked constructor solutions under inline checking"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --exact-split -Werror #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field contents : Nat
+{-# INLINE Box.constructor #-}
+record Pair : Set where
+  constructor pair
+  field left right : Nat
+|}
+      in
+      let witness predicate first =
+        source ^ "\nwitness : (n : Nat) → Σ Pair (λ x → " ^ predicate
+        ^ ")\nwitness n .fst = " ^ first ^ "\nwitness n .snd = refl\n"
+      in
+      let prop = "x ≡ pair n n" in
+      accepts ~bare:true ~options (witness prop "_");
+      accepts ~bare:true ~options
+        (source
+       ^ {|
+witness : Σ Pair (λ x → x ≡ pair zero zero)
+witness .fst = _
+witness .snd = refl
+|}
+        );
+      rejects ~bare:true ~options
+        (witness "Pair.left x ≡ n" "_")
+        "unsolved metavariable";
+      rejects ~bare:true ~options (witness prop "pair n (suc n)") "!=<";
+      rejects ~bare:true ~options
+        (witness prop "_" ^ "make : Nat → Box\nmake n = box n\n")
+        "[InlineNoExactSplit]");
   it "should inline checked fields behind non-eta copatterns" (fun () ->
       let source =
         {|

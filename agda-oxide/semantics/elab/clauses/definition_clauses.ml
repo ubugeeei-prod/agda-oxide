@@ -370,6 +370,20 @@ let translate_inline_constructors e id tree =
   let core = e.Session.core in
   let view = e.session.view in
   let exception Translate in
+  (* Eta expansion may solve a goal with a constructor abstracted over
+     its context. A fixed unmarked head stays unmarked under substitution.
+     Stop at variables and projections, and leave marked wrappers to the
+     conservative refusal since their fields could need translation. *)
+  let unmarked con =
+    Interface.constructor_mode view con = Interface.Not_inline
+  in
+  let rec unmarked_head term =
+    Term.tick core;
+    match term with
+    | Term.App (fn, _) | Term.Lam (_, fn) -> unmarked_head fn
+    | Term.Con con -> unmarked con
+    | _ -> false
+  in
   let rec head term =
     Term.tick core;
     match term with
@@ -388,6 +402,8 @@ let translate_inline_constructors e id tree =
            use of a local definition can solve it, and ordinary goal
            checking still rejects an unresolved hole. *)
         | None -> false
+        | Some (Term.VCon (con, _)) when unmarked con -> false
+        | Some (Term.VLam (_, closure)) when unmarked_head closure.body -> false
         | Some (Term.VSort _ | Term.VPi _ | Term.VLit _) -> false
         | Some (Term.VDef (data, _))
           when Option.is_some (Session.datatype_of e data) ->
