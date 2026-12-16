@@ -178,7 +178,13 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
         let body =
           Eval.instantiate core closure (Term.VRigid (ctx.level, []))
         in
-        check (Session.bind e ctx binder.name binder domain) ~position None body
+        (* The codomain may depend on its own erased input. It remains
+           part of the inferred type, so erased names captured from the
+           surrounding context must still pass the ordinary checks. *)
+        let local =
+          if binder.erased then { binder with erased = false } else binder
+        in
+        check (Session.bind e ctx binder.name local domain) ~position None body
     | Term.VFlex (meta, spine) ->
         (* A run-time hole already has a pending quantity check. Check
            its actual arguments here and leave the solution to that

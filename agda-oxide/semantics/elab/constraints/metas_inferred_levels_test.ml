@@ -101,6 +101,28 @@ erasedField : Shape (node n)
 erasedField = shape _
 |}
         ));
+  it "should distinguish bound from captured erased variables in inferred types"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source result =
+        {|postulate
+  P : Set → Set
+  p : {X : Set} → P X
+  @0 T : Set
+testFn : {A : Set} (B : A → Set) (@0 a : A) → P (|}
+        ^ result ^ ")\ntestFn B a = p\n"
+      in
+      let explicit = "(@0 x : A) → " in
+      accepts ~bare:true ~options (source (explicit ^ "B x"));
+      accepts ~bare:true ~options (source "{@0 x : A} → B x");
+      accepts ~bare:true ~options (source (explicit ^ "(@0 y : A) → B x"));
+      rejects ~bare:true ~options
+        (source (explicit ^ "B a"))
+        "unsolved metavariable";
+      rejects ~bare:true ~options
+        (source (explicit ^ "(@0 y : A) → B a"))
+        "unsolved metavariable";
+      rejects ~bare:true ~options (source (explicit ^ "T")) "MetaErasedSolution");
   it "should infer erased locals only inside erased arguments" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let declarations =
