@@ -16,9 +16,9 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
-(test
- (name goals_test)
- (modules goals_test)
+(tests
+ (names goals_test forms_test)
+ (modules goals_test forms_test)
  (libraries agx-semantics.goals agx-semantics.check agx-text-source agx-test))
 
 (install

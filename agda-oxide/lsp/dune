@@ -215,6 +215,9 @@
   interaction_test)
  (modules
   lsp_fixture_test
+  commands_test
+  case_split_test
+  interaction_session_test
   lsp_test
   lsp_outline_test
   lsp_edits_test

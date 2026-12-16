@@ -66,9 +66,9 @@
  (modules synth_expr_test)
  (libraries agx-prove.synth_expr agx-test))
 
-(test
- (name fill_test)
- (modules fill_test)
+(tests
+ (names fill_test synth_test)
+ (modules fill_test synth_test)
  (libraries
   agx-prove.synth
   agx-prove.fill
