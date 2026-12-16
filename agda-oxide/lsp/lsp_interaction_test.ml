@@ -40,3 +40,89 @@ let () =
         (match abbreviations with
         | Json.Object fields -> List.length fields
         | _ -> -1))
+
+let messages, only, open_document = Fixture.(messages, only, open_document)
+let goal, document_params, uri = Fixture.(goal, document_params, uri)
+
+let initialize_client session =
+  call session "initialize"
+    (object_
+       [
+         ( "capabilities",
+           object_ [ ("experimental", object_ [ ("ag2o", object_ []) ]) ] );
+       ])
+
+let position line character =
+  object_ [ ("line", Json.int line); ("character", Json.int character) ]
+
+let text value name = Json.render (field value name)
+
+let () =
+  describe "lsp goals" @@ fun it ->
+  it "should list goals with their types and contexts" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore (open_document session ~version:3 goal);
+      let reply = result (call session "ag2o/goals" document_params) in
+      equal_string ~expected:"3" (text reply "version");
+      match field reply "goals" with
+      | Json.Array [ found ] ->
+          equal_string ~expected:"\"0\"" (text found "id");
+          equal_string
+            ~expected:
+              "{\"start\":{\"line\":1,\"character\":9},\"end\":{\"line\":1,\"character\":10}}"
+            (text found "range");
+          equal_string ~expected:"{\"text\":\"A\"}" (text found "type");
+          equal_string
+            ~expected:
+              "[{\"name\":\"A\",\"type\":{\"text\":\"Set\"},\"kind\":\"local\"},{\"name\":\"x\",\"type\":{\"text\":\"A\"},\"kind\":\"local\"}]"
+            (text found "context")
+      | _ -> Test.fail "expected one goal");
+  it "should show the goal and diagnostics at a position" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore (open_document session goal);
+      let reply =
+        result
+          (call session "ag2o/infoview"
+             (object_
+                [
+                  ("textDocument", Fixture.identifier);
+                  ("position", position 1 9);
+                ]))
+      in
+      equal_string ~expected:"\"0\"" (text (field reply "goal") "id");
+      (match field reply "diagnostics" with
+      | Json.Array [ error; lint ] ->
+          equal_string ~expected:"\"unsolved goal\"" (text error "message");
+          equal_string ~expected:"\"visible unsolved goal\""
+            (text lint "message")
+      | other ->
+          Test.fail ("expected the goal's diagnostic: " ^ Json.render other));
+      let elsewhere =
+        result
+          (call session "ag2o/infoview"
+             (object_
+                [
+                  ("textDocument", Fixture.identifier);
+                  ("position", position 0 17);
+                ]))
+      in
+      assert_eq ~expected:None (Json.member elsewhere "goal");
+      equal_string ~expected:"{\"text\":\"Set\"}"
+        (text (field elsewhere "term") "type"));
+  it "should notify an extension client after each check" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize_client session);
+      match messages (open_document session ~version:2 goal) with
+      | [ _; notification ] ->
+          equal_string ~expected:"\"ag2o/didCheck\""
+            (text notification "method");
+          equal_string
+            ~expected:("{\"uri\":\"" ^ uri ^ "\",\"version\":2,\"goalCount\":1}")
+            (text notification "params")
+      | _ -> Test.fail "expected diagnostics and didCheck");
+  it "should not notify a client without the extension" (fun () ->
+      let session = Lsp.create () in
+      ignore (initialize session);
+      ignore (only (open_document session goal)))

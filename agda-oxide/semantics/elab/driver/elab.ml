@@ -95,8 +95,8 @@ let matches_file_name ~path name =
         (Filename.chop_suffix path suffix)
         (List.rev (String.split_on_char '.' name))
 
-let check session ~load ?solve ?observe ?navigation ?(library = No_library)
-    ~path (file : Parse.t) =
+let check session ~load ?solve ?interact ?observe ?navigation
+    ?(library = No_library) ~path (file : Parse.t) =
   let tokens = Parse.tokens file in
   let name = root_name ~path file in
   session.Session.debug_trace <- ([], 0);
@@ -111,8 +111,8 @@ let check session ~load ?solve ?observe ?navigation ?(library = No_library)
   | Some _ | None -> ());
   Hashtbl.replace session.Session.modules name Session.Checking;
   let interface =
-    check_module session ~load ~solve ~observe ~navigation ~root:true ~library
-      ~path ~name tokens file
+    check_module session ~load ~solve ~interact ~observe ~navigation ~root:true
+      ~library ~path ~name tokens file
   in
   Hashtbl.replace session.modules name (Session.Checked interface);
   session.core.level_universe <- Options.level_universe interface.options;

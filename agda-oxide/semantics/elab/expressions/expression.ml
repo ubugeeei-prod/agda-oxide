@@ -12,6 +12,21 @@ let waits_for_instance, html_hint, waits_for_domain =
 
 let leading_variable = Expression_systems.leading_variable
 
+(* An editor check leaves an unsolved goal of the root module open: a frozen
+   metavariable of the expected type, which no equation solves and which is
+   not reported as unsolved. Any other check fails at the goal. *)
+let interaction_point e ctx (expr : Parse.expr) (goal : Session.goal) =
+  match e.Session.hooks.interact with
+  | None -> Session.fail e expr.first "unsolved goal"
+  | Some record ->
+      let term = Metas.typed_meta e ctx expr.first goal.goal_type in
+      (match Session.eval e ctx term with
+      | Term.VFlex (meta, _) ->
+          Term.freeze_meta e.core meta;
+          record goal expr meta
+      | _ -> ());
+      term
+
 let rec rules : Expression_context.checker =
   {
     check;
@@ -91,20 +106,15 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Question -> (
       (* A goal is never success by itself. A solver may propose a term; it
          is accepted only after the kernel checker confirms its type. *)
+      let goal =
+        { Session.goal_core = e.core; goal_ctx = ctx; goal_type = expected }
+      in
       match e.hooks.solve with
-      | None -> Session.fail e expr.first "unsolved goal"
+      | None -> interaction_point e ctx expr goal
       | Some solve -> (
-          match
-            solve
-              {
-                Session.goal_core = e.core;
-                goal_ctx = ctx;
-                goal_type = expected;
-              }
-              expr
-          with
+          match solve goal expr with
           | Some term when Kernel.verify e ctx term expected -> term
-          | _ -> Session.fail e expr.first "unsolved goal"))
+          | _ -> interaction_point e ctx expr goal))
   | Parse.Let (declarations, body) -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
@@ -246,7 +256,14 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
         body
   | Parse.Let (declarations, body) ->
       e.hooks.local_block_term e ctx declarations (fun ctx -> infer e ctx body)
-  | Parse.Question -> Session.fail e expr.first "unsolved goal"
+  | Parse.Question when Option.is_none e.hooks.interact ->
+      Session.fail e expr.first "unsolved goal"
+  | Parse.Question ->
+      let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+      let goal =
+        { Session.goal_core = e.core; goal_ctx = ctx; goal_type = type_ }
+      in
+      (interaction_point e ctx expr goal, type_)
   | Parse.Absurd_lambda _ ->
       Session.fail e expr.first
         "a pattern-matching lambda needs an expected type"

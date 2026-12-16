@@ -102,7 +102,7 @@ choose their own order.
 
 ## Requests
 
-### `ag2o/goals` — specified
+### `ag2o/goals` — implemented
 
 Params `{ textDocument: { uri } }`. Result:
 
@@ -115,7 +115,15 @@ source order. A goal whose declaration the checker could not reach (because
 an earlier error stopped it) is still listed, with the type text
 `?` and an empty context; its `constraints` explain why.
 
-### `ag2o/infoview` — specified
+The types and contexts come from an editor-only check of the same version,
+with the same imports as the published diagnostics, in which each goal stays
+open as a frozen metavariable so the checker continues past it. Types are
+printed after the whole check, with every metavariable it solved; another
+goal is printed as `?n`. The published diagnostics still report each goal as
+the error `unsolved goal`. `goalCount` in `ag2o/didCheck` counts the
+interaction points of the version.
+
+### `ag2o/infoview` — implemented
 
 Params `{ textDocument: { uri }, position }`. Result:
 
@@ -155,10 +163,13 @@ JSON for editors that cannot send custom requests.
 
 ## Notifications
 
-### `ag2o/didCheck` — specified
+### `ag2o/didCheck` — implemented
 
 Server to client, after each `textDocument/publishDiagnostics` for a checked
-document version:
+document version. The server sends it only to a client that declares the
+extension in its `initialize` request with `capabilities.experimental.ag2o`
+(any value, for example `{}`), so clients that do not know the extension
+receive no unknown notifications:
 
 ```ts
 { uri: string; version: number; goalCount: number }

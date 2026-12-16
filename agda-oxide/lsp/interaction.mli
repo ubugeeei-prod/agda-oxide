@@ -1,0 +1,28 @@
+(** The [ag2o/] extension of [interaction_protocol.md]: the goals of a document,
+    the infoview at a position, and the notification that a document version was
+    checked. Malformed requests raise [Wire.Request_error]. *)
+
+val goals : Goals.t -> Workspace.document -> Json.t
+(** The [ag2o/goals] result: every interaction point of the document's current
+    version in source order, with the editor check's types and contexts. *)
+
+val infoview :
+  result:Goals.t ->
+  navigation:(unit -> Navigation.t) @ local ->
+  published:Json.t list ->
+  Workspace.document ->
+  (string * Json.t) list ->
+  Json.t
+(** The [ag2o/infoview] result at the request's position: the goal containing
+    it, the type of the resolved name at the cursor, the [published] diagnostics
+    whose range contains it, and messages placed in other files. *)
+
+val published : Json.t -> (string * Json.t option * Json.t list) option
+(** The URI, version, and diagnostics of a [publishDiagnostics] notification. *)
+
+val did_check : Workspace.t -> Json.t list -> Json.t list
+(** The messages, each versioned [publishDiagnostics] followed by its
+    [ag2o/didCheck] notification with the document's goal count. *)
+
+val goal_id : Goals.goal -> string
+val display : string -> Json.t

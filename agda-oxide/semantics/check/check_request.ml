@@ -471,8 +471,8 @@ let navigated navigate session recorder outcome =
   | Some navigate, _, _ -> navigate (no_navigation ())
   | None, _, _ -> ()
 
-let check_syntax ?library ~session ~load ?solve ?observe ?navigate ?recorder
-    ~path syntax =
+let check_syntax ?library ~session ~load ?solve ?interact ?observe ?navigate
+    ?recorder ~path syntax =
   let tokens = Parse.tokens syntax in
   let navigate_empty () =
     Option.iter (fun navigate -> navigate (no_navigation ())) navigate
@@ -501,8 +501,8 @@ let check_syntax ?library ~session ~load ?solve ?observe ?navigate ?recorder
             let outcome =
               try
                 Ok
-                  (Elab.check session ~load ?solve ?observe ?navigation ?library
-                     ~path syntax)
+                  (Elab.check session ~load ?solve ?interact ?observe
+                     ?navigation ?library ~path syntax)
               with error -> Error error
             in
             navigated navigate session navigation outcome;
@@ -571,11 +571,11 @@ let check_syntax ?library ~session ~load ?solve ?observe ?navigate ?recorder
                 }))
 
 let from_syntax ?eval_mode ?library ?(max_steps = 100_000_000) ?(safe = false)
-    ?rewriting ?solve ?navigate ?(path = "<source>") ?(load = fun _ -> Missing)
-    syntax =
+    ?rewriting ?solve ?interact ?navigate ?(path = "<source>")
+    ?(load = fun _ -> Missing) syntax =
   check_syntax ?library
     ~session:(fun () -> Elab.session ?eval_mode ~max_steps ~safe ?rewriting ())
-    ~load:(with_embedded load) ?solve ?navigate ~path syntax
+    ~load:(with_embedded load) ?solve ?interact ?navigate ~path syntax
 
 let run ?eval_mode ?library ?max_bytes ?max_steps ?safe ?rewriting ?solve
     ?navigate ?path ?load source =

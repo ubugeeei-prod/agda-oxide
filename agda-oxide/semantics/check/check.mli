@@ -116,13 +116,18 @@ val from_syntax :
   ?safe:bool ->
   ?rewriting:bool ->
   ?solve:(Elab.goal -> Parse.expr -> Term.term option) ->
+  ?interact:(Elab.goal -> Parse.expr -> int -> unit) ->
   ?navigate:(navigation -> unit) ->
   ?path:string ->
   ?load:loader ->
   Parse.t ->
   (t, diagnostic) result
 (** Check an existing source-owned syntax tree without lexing or parsing again.
-    [navigate] is as for [run]. *)
+    [navigate] is as for [run]. With [interact], an editor check: each goal of
+    the checked source that [solve] does not fill becomes a frozen metavariable,
+    reported with its number, and checking continues past it. Such a check can
+    succeed with open goals, so its result must never be reported as a
+    successful check of the source. *)
 
 type import_cache : value mod contended portable
 

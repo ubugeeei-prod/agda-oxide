@@ -20,6 +20,7 @@ commands, and the Unicode input table.
 | `navigate` | Hover, go to definition, import targets, document highlights, and read-only builtin documents |
 | `highlight` | Semantic tokens from lexing and the checker's resolutions |
 | `edits` | Formatting edits and checked proof actions |
+| `interaction` | The `ag2o/` goals, infoview, and check notifications |
 | `lsp` | The session's phases, dispatch, and the serving loop |
 
 The client can send a full snapshot or UTF-16 range changes. Each change in
@@ -160,6 +161,14 @@ version only after all proposed goal replacements pass ordinary type checking.
 The server never applies the edit itself. Clients must support code-action
 literals and versioned `documentChanges`; otherwise this capability is omitted.
 Search and output limits apply even when no candidate is found.
+
+Goals come from an editor-only check of the same version and imports, in
+which every `?` and `{! … !}` of the document stays open as a frozen
+metavariable, so the checker reaches the goals after it. The goal list is
+computed on request, once per source and check. It never replaces the
+published diagnostics, which keep reporting each goal as `unsolved goal`.
+The [`Goals`](../semantics/goals/goals.mli) library prints them, and
+`ag2o/abbreviations` serves the [input table](../input/README.md).
 
 Only implemented capabilities are advertised. The server checks the same Agda
 subset as `ag2o check`; the [roadmap](../roadmap.md) tracks what is supported.

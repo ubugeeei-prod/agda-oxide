@@ -523,6 +523,10 @@ and hooks = {
   rewriting : state -> problem -> ctx -> Parse.expr -> rhs -> Term.tree;
   load : state -> int -> warning_token:int -> string -> entity Scope.t;
   solve : (goal -> Parse.expr -> Term.term option) option;
+  (* Editor checks only: an unsolved goal of the root module becomes a
+     frozen metavariable, whose number is reported with the goal, and
+     checking continues. *)
+  interact : (goal -> Parse.expr -> int -> unit) option;
   (* The metavariable for a generalizable variable, and its type. *)
   generalize : state -> int -> Term.value * Term.value;
   (* Close a lifted body and its types over the current signature's

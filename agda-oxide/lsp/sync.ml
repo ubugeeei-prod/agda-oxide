@@ -23,9 +23,24 @@ type checked = {
 }
 
 type entry = { document : Workspace.document; mutable checked : checked option }
-type t = { workspace : Workspace.t; mutable open_files : entry Files.t }
 
-let create workspace = { workspace; open_files = Files.empty }
+(* The goals of a document, valid while its source and its check stay the
+   ones they were computed for. *)
+type goal_entry = {
+  goal_source : Source.t;
+  goal_check : checked option;
+  goals : Goals.t;
+}
+
+type t = {
+  workspace : Workspace.t;
+  mutable open_files : entry Files.t;
+  goal_entries : (string, goal_entry) Hashtbl.t;
+}
+
+let create workspace =
+  { workspace; open_files = Files.empty; goal_entries = Hashtbl.create 8 }
+
 let workspace sync = sync.workspace
 
 let overlay sync path =
@@ -358,6 +373,7 @@ exception
   Rejected_update of { uri : string; error : exn; diagnostics : Json.t list }
 
 let closed_diagnostics sync (files @ local) uri =
+  Hashtbl.remove sync.goal_entries uri;
   let dependents =
     match (files, Imports.file_path uri) with
     | Some files, Some path when Files.mem path sync.open_files ->
@@ -408,3 +424,50 @@ let uri_for_path sync path =
   match Files.find_opt path sync.open_files with
   | Some entry -> Some (Workspace.uri entry.document)
   | None -> file_uri path
+
+(* An editor check of a syntax of the document, with the same imports as
+   its check. It leaves goals open and is never reported as a check. *)
+let interaction_check sync (files @ local) document syntax =
+  let max_steps = Workspace.max_steps sync.workspace in
+  let collect ~path ~load syntax =
+    Goals.collect syntax ~check:(fun interact ->
+        Check.from_syntax ~max_steps ~interact ~path ~load syntax)
+  in
+  match (files, Imports.file_path (Workspace.uri document)) with
+  | Some files, Some path ->
+      let source_bytes = Source.length (Lex.source (Parse.tokens syntax)) in
+      fst
+        (Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
+           syntax (fun ~load ~speculate:_ syntax -> collect ~path ~load syntax))
+  | _ -> collect ~path:"<source>" ~load:(fun _ -> Check.Missing) syntax
+
+let current_check sync document =
+  match Imports.file_path (Workspace.uri document) with
+  | Some path -> (
+      match Files.find_opt path sync.open_files with
+      | Some entry -> entry.checked
+      | None -> None)
+  | None -> None
+
+let goals sync (files @ local) document =
+  let uri = Workspace.uri document in
+  let source = Workspace.source document in
+  let check = current_check sync document in
+  match Hashtbl.find_opt sync.goal_entries uri with
+  | Some entry when entry.goal_source == source && entry.goal_check == check ->
+      entry.goals
+  | _ ->
+      let goals =
+        match Workspace.syntax document with
+        | Error failure -> { Goals.goals = []; failure = Some failure }
+        | Ok syntax -> interaction_check sync files document syntax
+      in
+      Hashtbl.replace sync.goal_entries uri
+        { goal_source = source; goal_check = check; goals };
+      goals
+
+let goals_of_source sync (files @ local) document source =
+  let path = Workspace.uri document in
+  match Result.bind (Check.scan ~path source) Check.parse with
+  | Error failure -> Error failure
+  | Ok syntax -> Ok (interaction_check sync files document syntax)

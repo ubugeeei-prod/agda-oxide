@@ -81,8 +81,8 @@ let imports_only file =
 (* Check one module in a fresh state. The state carries the stages that
    earlier stages reach indirectly: local blocks, pattern-matching lambdas,
    with and rewrite, and loading of imported modules. *)
-let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
-    ~path ~name tokens (file : Parse.t) =
+let rec check_source session ~load ~solve ~interact ~observe ~navigation ~root
+    ~library ~path ~name tokens (file : Parse.t) =
   let hooks =
     {
       Session.local_block_term =
@@ -104,6 +104,7 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
         load_module ~load ~solve ~observe ~navigation
           ~imports_only:(imports_only file);
       Session.solve;
+      Session.interact;
       Session.generalize = Generalization.instance;
       Session.capture_signature = Generalization.capture_signature;
       Session.resolve_constructor = Expression.resolve_constructor;
@@ -324,8 +325,8 @@ let rec check_source session ~load ~solve ~observe ~navigation ~root ~library
    receives what its imports bring. It also gets a step budget of its own:
    what its imports spend is not charged to it, and what it spends is not
    charged to its importer. *)
-and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
-    ~name tokens file =
+and check_module session ~load ~solve ~interact ~observe ~navigation ~root
+    ~library ~path ~name tokens file =
   let outer = session.Session.view in
   let first = Term.global_count session.core in
   let view = Interface.view () in
@@ -350,8 +351,8 @@ and check_module session ~load ~solve ~observe ~navigation ~root ~library ~path
       (fun () ->
         let checked =
           try
-            check_source session ~load ~solve ~observe ~navigation ~root
-              ~library ~path ~name tokens file
+            check_source session ~load ~solve ~interact ~observe ~navigation
+              ~root ~library ~path ~name tokens file
           with Term.Resource_exhausted resource when not root ->
             (* Name the import that ran out, at the last position its check
                recorded, rather than the importer. *)
@@ -467,8 +468,8 @@ and load_module ~load ~solve ~observe ~navigation ~imports_only e token
             | None -> ());
             let interface =
               try
-                check_module session ~load ~solve ~observe:None ~navigation
-                  ~root:false ~library ~path ~name tokens file
+                check_module session ~load ~solve ~interact:None ~observe:None
+                  ~navigation ~root:false ~library ~path ~name tokens file
               with
               | Session.Duplicate_builtin builtin
               when e.root || not (Session.library_module e)

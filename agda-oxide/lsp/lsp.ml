@@ -14,6 +14,11 @@ type t = {
   (* By open document, the classes of its last semantic tokens, carried into
      the next revision where its check stops early. Closing forgets them. *)
   highlighted : (string, Source.t * Navigation.highlight list) Hashtbl.t;
+  (* Whether the client declared the [ag2o/] extension, which asks for its
+     notifications. *)
+  mutable interaction_client : bool;
+  (* By open document, the diagnostics last published for it. *)
+  published : (string, Json.t list) Hashtbl.t;
 }
 
 type files = Sync.files = {
@@ -37,6 +42,8 @@ let create ?workspace () =
     hover_format = Navigate.Markdown;
     watch_registration = Inactive;
     highlighted = Hashtbl.create 8;
+    interaction_client = false;
+    published = Hashtbl.create 8;
   }
 
 let supports_proof_actions capabilities =
@@ -63,13 +70,15 @@ let supports_proof_actions capabilities =
 
 let virtual_document_method = "agx/virtualDocument"
 let abbreviations_method = "ag2o/abbreviations"
+let goals_method = "ag2o/goals"
+let infoview_method = "ag2o/infoview"
 
 (* The [ag2o/] extension of interaction_protocol.md: its version and the features served. *)
 let interaction_capabilities () =
   Wire.object_
     [
       ("version", Json.int 1);
-      ("infoview", Json.bool false);
+      ("infoview", Json.bool true);
       ("abbreviations", Json.bool true);
       ("commands", Json.array []);
     ]
@@ -153,6 +162,11 @@ let initialize session ~watch_files request =
   session.folding_limit <- folding_limit capabilities;
   session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
+  session.interaction_client <-
+    Option.is_some
+      (Json.object_member
+         (Wire.object_path capabilities [ "experimental" ])
+         "ag2o");
   let watched_files =
     Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
   in
@@ -234,6 +248,8 @@ type method_kind =
   | Document_highlight
   | Virtual_document
   | Abbreviations
+  | Goals
+  | Infoview
   | Semantic_tokens
   | Semantic_tokens_range
   | Unknown
@@ -262,6 +278,8 @@ let method_kind = function
   | "textDocument/semanticTokens/range" -> Semantic_tokens_range
   | name when String.equal name virtual_document_method -> Virtual_document
   | name when String.equal name abbreviations_method -> Abbreviations
+  | name when String.equal name goals_method -> Goals
+  | name when String.equal name infoview_method -> Infoview
   | _ -> Unknown
 
 let is_notification = function
@@ -269,7 +287,7 @@ let is_notification = function
   | Initialize | Shutdown_request | Format | Range_format | Symbols
   | Folding_ranges | Selection_ranges | Actions | Hover | Definition
   | Document_links | Document_highlight | Virtual_document | Abbreviations
-  | Semantic_tokens | Semantic_tokens_range | Unknown ->
+  | Goals | Infoview | Semantic_tokens | Semantic_tokens_range | Unknown ->
       false
 
 (* The response, or for a notification the log message, that reports a
@@ -394,9 +412,40 @@ let serve session (files @ local) (request : Json_rpc.request) method_ ~reply
   | Virtual_document when not notification ->
       reply (Navigate.virtual_document (Wire.params request))
   | Abbreviations when not notification -> reply (Input.json ())
+  | Goals when not notification ->
+      let document = open_document session (Wire.params request) in
+      reply
+        (Interaction.goals (Sync.goals session.sync files document) document)
+  | Infoview when not notification ->
+      let value = Wire.params request in
+      let document = open_document session value in
+      let uri = Workspace.uri document in
+      reply
+        (Interaction.infoview
+           ~result:(Sync.goals session.sync files document)
+           ~navigation:(fun () -> Sync.navigation session.sync files document)
+           ~published:
+             (Option.value ~default:[] (Hashtbl.find_opt session.published uri))
+           document value)
   | Initialize -> reject (-32600) "server is already initialized"
   | _ ->
       if notification then [] else reject (-32601) "method is not implemented"
+
+(* Remember what each document's diagnostics are, for the infoview, and
+   follow each versioned publication with [ag2o/didCheck] for a client of the
+   extension. *)
+let after_publish session messages =
+  List.iter
+    (fun message ->
+      match Interaction.published message with
+      | Some (uri, Some _, diagnostics) ->
+          Hashtbl.replace session.published uri diagnostics
+      | Some (uri, None, _) -> Hashtbl.remove session.published uri
+      | None -> ())
+    messages;
+  if session.interaction_client then
+    Interaction.did_check session.workspace messages
+  else messages
 
 let dispatch session (files @ local) (request : Json_rpc.request) =
   let notification = request.id = None in
@@ -433,6 +482,9 @@ let dispatch session (files @ local) (request : Json_rpc.request) =
           if notification then [] else reject (-32600) "server is shut down"
       | Running -> serve session files request method_ ~reply ~reject
   with error -> report session ~reject error
+
+let dispatch session (files @ local) request =
+  after_publish session (dispatch session files request)
 
 let step session messages =
   {

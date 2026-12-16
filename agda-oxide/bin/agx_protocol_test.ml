@@ -41,6 +41,33 @@ let register it =
       equal_string ~expected:"ag2o: protocol: truncated message body\n"
         incomplete.stderr;
       ignore (run_with_exit ~input:"" 1 [ "lsp" ]));
+  it "should serve goals, the infoview and the input table over stdio"
+    (fun () ->
+      let frame body = JsonRpc.frame_header (String.length body) ^ body in
+      let document = {|"textDocument":{"uri":"untitled:/goals.agda"}|} in
+      let input =
+        String.concat ""
+          (List.map frame
+             [
+               {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"experimental":{"ag2o":{}}}}}|};
+               {|{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:/goals.agda","languageId":"agda","version":4,"text":"open import Agda.Builtin.Nat\nf : Nat → Nat\nf n = suc {! n !}\n"}}}|};
+               {|{"jsonrpc":"2.0","id":2,"method":"ag2o/goals","params":{|}
+               ^ document ^ "}}";
+               {|{"jsonrpc":"2.0","id":3,"method":"ag2o/infoview","params":{|}
+               ^ document ^ {|,"position":{"line":2,"character":12}}}|};
+               {|{"jsonrpc":"2.0","id":4,"method":"ag2o/abbreviations"}|};
+               {|{"jsonrpc":"2.0","id":5,"method":"shutdown"}|};
+               {|{"jsonrpc":"2.0","method":"exit"}|};
+             ])
+      in
+      let result = run_with_exit ~input 0 [ "lsp" ] in
+      equal_string ~expected:"" result.stderr;
+      containing result.stdout
+        {|"method":"ag2o/didCheck","params":{"uri":"untitled:/goals.agda","version":4,"goalCount":1}|};
+      containing result.stdout
+        {|"type":{"text":"Nat"},"context":[{"name":"n","type":{"text":"Nat"},"kind":"local"}],"contents":"n"|};
+      containing result.stdout {|"id":3,"result":{"version":4,"goal":{"id":"0"|};
+      containing result.stdout {|"to":"→"|});
   it "should republish diagnostics when a range edits an open transitive import"
     (fun () ->
       Exec.with_directory (fun directory ->

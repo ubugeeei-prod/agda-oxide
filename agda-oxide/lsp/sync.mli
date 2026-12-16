@@ -79,3 +79,22 @@ val file_path : string -> string option
 
 val file_uri : string -> string option
 (** As [Document_imports.file_uri]. *)
+
+(** {1 Goals}
+
+    An editor check leaves the document's goals open to print their types and
+    contexts. It is never published as a check: the diagnostics above still
+    report every goal as an error. *)
+
+val goals : t -> files option @ local -> Workspace.document -> Goals.t
+(** The goals of the document's current version, with the same imports as its
+    check, computed once per source and check. *)
+
+val goals_of_source :
+  t ->
+  files option @ local ->
+  Workspace.document ->
+  Source.t ->
+  (Goals.t, Check.diagnostic) result
+(** The goals of another source in the document's place, such as the document
+    with a goal filled, or the error that stops it from parsing. *)

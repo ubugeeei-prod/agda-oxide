@@ -1,0 +1,26 @@
+(library
+ (name goals)
+ (public_name agx-semantics.goals)
+ (modules goals)
+ (libraries
+  agx-text-source
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.print
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.elab
+  agx-semantics.check)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name goals_test)
+ (modules goals_test)
+ (libraries agx-semantics.goals agx-semantics.check agx-text-source agx-test))
+
+(install
+ (section lib)
+ (files goals.agda))

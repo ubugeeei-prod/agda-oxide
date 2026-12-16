@@ -17,6 +17,8 @@
  (libraries
   agx-json
   agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.goals
   agx-text-source
   agx-text-utf8
   agx-text-index
@@ -80,6 +82,23 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name interaction)
+ (public_name agx-lsp.interaction)
+ (modules interaction)
+ (libraries
+  agx-json
+  agx-json-rpc
+  agx-syntax.lex
+  agx-text-index
+  agx-semantics.check
+  agx-semantics.goals
+  agx-semantics.navigation
+  agx-workspace
+  agx-lsp.wire)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name lsp)
  (public_name agx-lsp)
  (modules lsp)
@@ -97,7 +116,9 @@
   agx-lsp.sync
   agx-lsp.outline
   agx-lsp.navigate
-  agx-lsp.edits)
+  agx-lsp.edits
+  agx-lsp.interaction
+  agx-semantics.goals)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -201,6 +222,7 @@
   lsp.agda
   navigate.agda
   highlight.agda
+  interaction.agda
   outline.agda
   sync.agda
   sync_utf16.agda
