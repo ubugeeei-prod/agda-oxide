@@ -11,6 +11,12 @@ const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.
 };
 
 describe("Agda editor defaults", () => {
+  it("should keep spell checkers off Agda identifiers", () => {
+    expect(manifest.contributes.configurationDefaults["cSpell.enabledFileTypes"]).toEqual({
+      agda: false,
+    });
+  });
+
   it("should not box Agda's Unicode symbols as ambiguous characters", () => {
     expect(manifest.contributes.configurationDefaults["[agda]"]).toEqual({
       "editor.unicodeHighlight.ambiguousCharacters": false,
