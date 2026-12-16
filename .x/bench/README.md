@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constant path families](history/2026_12_16_constant_path_families/README.md) checks inferred endpoints before a clausal operand.
+
 [Transport and notation](history/2026_12_16_transport_and_notation/README.md) verifies 15 new paths in four projects.
 
 [Universe primitives](history/2026_12_16_universe_primitives/README.md) checks homogeneous composition and transport signatures.
