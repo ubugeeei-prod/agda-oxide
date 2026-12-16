@@ -19,7 +19,15 @@ let goal_at tokens ~offset =
     (fun goal -> goal.start <= offset && offset <= goal.start + goal.length)
     (goals tokens)
 
-type fill = { replacement : string; expression : string; cost : int }
+type scope = Document | Declaration of Check.diagnostic
+
+type fill = {
+  replacement : string;
+  expression : string;
+  cost : int;
+  scope : scope;
+}
+
 type rejection = { candidate : string; reason : string }
 
 type t = {
@@ -124,10 +132,43 @@ let unreached goal =
     length = goal.length;
   }
 
+let opaque_goals ~check source =
+  check ~solve:(fun found _ -> Some (opaque_goal found)) source
+
+(* Whether an edited document that fails can still hold a fill checked in
+   its own declaration: the edit moves later bytes by [delta]; the first
+   error is a semantic one after the cut, the same as the document without
+   the fill reports, and the prefix that ends at the cut checks whole. *)
+let declaration_scoped ~check ~original ~cut ~delta edited
+    (diagnostic : Check.diagnostic) =
+  match (cut, diagnostic.kind, diagnostic.file) with
+  | Some cut, (Check.Typing | Check.Syntax | Check.Lexical), None
+    when diagnostic.start >= cut + delta -> (
+      match Lazy.force original with
+      | Ok _ -> false
+      | Error (before : Check.diagnostic) -> (
+          before.file = None
+          && before.start + delta = diagnostic.start
+          && String.equal before.message diagnostic.message
+          &&
+          match Source.slice edited ~start:0 ~length:(cut + delta) with
+          | Some prefix ->
+              Result.is_ok (opaque_goals ~check (Source.of_string prefix))
+          | None -> false))
+  | _ -> false
+
 (* Check each proposal (its text, whether it is an atom, and its cost) in
-   the goal's place, at most [max_rechecks] of them, in order. *)
+   the goal's place, at most [max_rechecks] of them, in order. A proposal is
+   a fill when the edited document checks, or when only declarations after
+   the goal's fail as they did before (see [declaration_scoped]). *)
 let verify ~check ~max_rechecks source tokens goal proposals =
   let alone = standalone tokens goal in
+  let cut =
+    match Declaration_cut.cut tokens ~token:goal.token with
+    | Some cut when cut > goal.start -> Some cut
+    | _ -> None
+  in
+  let original = lazy (opaque_goals ~check source) in
   let step (fills, rejected, checked) (text, atom, cost) =
     if checked = max_rechecks then (fills, rejected, checked)
     else
@@ -135,20 +176,26 @@ let verify ~check ~max_rechecks source tokens goal proposals =
       let reject reason =
         (fills, { candidate = text; reason } :: rejected, checked + 1)
       in
+      let fill scope =
+        ( { replacement; expression = text; cost; scope } :: fills,
+          rejected,
+          checked + 1 )
+      in
       match
         Source.replace source ~start:goal.start ~removed:goal.length
           ~inserted:replacement
       with
       | Error _ -> reject "invalid edit"
       | Ok edited -> (
-          match
-            check ~solve:(fun found _ -> Some (opaque_goal found)) edited
-          with
-          | Ok _ ->
-              ( { replacement; expression = text; cost } :: fills,
-                rejected,
-                checked + 1 )
-          | Error diagnostic -> reject diagnostic.Check.message)
+          match opaque_goals ~check edited with
+          | Ok _ -> fill Document
+          | Error diagnostic ->
+              let delta = String.length replacement - goal.length in
+              if
+                declaration_scoped ~check ~original ~cut ~delta edited
+                  diagnostic
+              then fill (Declaration diagnostic)
+              else reject diagnostic.Check.message)
   in
   let fills, rejected, checked = List.fold_left step ([], [], 0) proposals in
   (List.rev fills, List.rev rejected, checked)

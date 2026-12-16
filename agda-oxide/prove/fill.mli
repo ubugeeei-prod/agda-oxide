@@ -21,12 +21,22 @@ val goals : Lex.t -> goal list
 val goal_at : Lex.t -> offset:int -> goal option
 (** The interaction point containing [offset] or ending at it. *)
 
+(** What a fill's check covered. *)
+type scope =
+  | Document  (** The whole edited document checks. *)
+  | Declaration of Check.diagnostic
+      (** The document has an error after the goal's declaration, which it had
+          before the fill: the same message at the same place. The document up
+          to the end of the declaration, with the fill, checks whole; nothing
+          after it was checked. The diagnostic is the error. *)
+
 type fill = {
   replacement : string;
       (** Text replacing the goal's byte range, parenthesized where the goal is
           an argument. *)
   expression : string;  (** The candidate without added parentheses. *)
   cost : int;  (** The search's cost; fills come cheapest first. *)
+  scope : scope;
 }
 
 type rejection = {

@@ -54,16 +54,34 @@ let search t sync (files @ local) document (goal : Fill.goal) =
       Hashtbl.replace t.cache uri ({ source; goal; result } :: kept);
       result
 
+(* What a fill's check covered: the whole document, or its declaration
+   when a later one has an error the document had before. *)
+let scope_json (fill : Fill.fill) =
+  match fill.scope with
+  | Fill.Document -> [ ("scope", Json.string "document") ]
+  | Fill.Declaration diagnostic ->
+      [
+        ("scope", Json.string "declaration");
+        ("laterError", Json.string (Wire.bounded_text diagnostic.message));
+        ("laterErrorLine", Json.int diagnostic.line);
+      ]
+
+let checked_detail (fill : Fill.fill) =
+  match fill.scope with
+  | Fill.Document -> "checked fill"
+  | Fill.Declaration _ -> "fill checked in its declaration"
+
 let fill_json document (goal : Fill.goal) (fill : Fill.fill) =
   Wire.object_
-    [
-      ("text", Json.string fill.expression);
-      ("replacement", Json.string fill.replacement);
-      ("cost", Json.int fill.cost);
-      ( "edit",
-        Interaction.document_edit document ~start:goal.start ~length:goal.length
-          fill.replacement );
-    ]
+    ([
+       ("text", Json.string fill.expression);
+       ("replacement", Json.string fill.replacement);
+       ("cost", Json.int fill.cost);
+       ( "edit",
+         Interaction.document_edit document ~start:goal.start
+           ~length:goal.length fill.replacement );
+     ]
+    @ scope_json fill)
 
 let fills t sync (files @ local) document value =
   let offset = Wire.position_offset document (Wire.required value "position") in
@@ -237,7 +255,8 @@ let completion t sync (files @ local) document value =
                     ("kind", Json.int 12);
                     ( "detail",
                       Json.string
-                        ("checked fill, cost " ^ string_of_int fill.cost) );
+                        (checked_detail fill ^ ", cost "
+                       ^ string_of_int fill.cost) );
                     ("sortText", Json.string (Printf.sprintf "%04d" index));
                     ("filterText", Json.string hole);
                     ( "textEdit",

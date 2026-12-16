@@ -165,6 +165,35 @@ let () =
            ev (app f x) = ?\n"
       in
       equal_string ~expected:"ev f (ev x)" (first source));
+  it "should check a fill in its declaration when a later one fails" (fun () ->
+      let text = nat ^ "f : Nat → Nat\nf n = ?\nbad : Nat\nbad = undefined\n" in
+      let offset = String.index text '?' in
+      match
+        Fill.run ~check:(Fill.checker ()) (Source.of_string text) ~offset
+      with
+      | Ok { fills = fill :: _; _ } -> (
+          equal_string ~expected:"n" fill.expression;
+          match fill.scope with
+          | Fill.Declaration diagnostic ->
+              require (diagnostic.start > offset) "the error is after the goal"
+          | Fill.Document -> fail "the document does not check")
+      | Ok _ -> fail "no fill"
+      | Error diagnostic -> fail diagnostic.message);
+  it "should refuse a fill when its own declaration fails" (fun () ->
+      let text =
+        nat
+        ^ "f : Nat → Nat\n\
+           f zero = ?\n\
+           f (suc n) = undefined\n\
+           g : Nat\n\
+           g = zero\n"
+      in
+      let offset = String.index text '?' in
+      match
+        Fill.run ~check:(Fill.checker ()) (Source.of_string text) ~offset
+      with
+      | Ok result -> equal_int ~expected:0 (List.length result.fills)
+      | Error diagnostic -> fail diagnostic.message);
   it "should report an exhausted search budget" (fun () ->
       let limits = { Synth.default_limits with max_steps = 1 } in
       match run ~limits (nat ^ "f : Nat → Nat\nf n = ?\n") with

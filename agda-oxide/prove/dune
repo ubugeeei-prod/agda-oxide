@@ -73,6 +73,14 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name declaration_cut)
+ (public_name agx-prove.declaration_cut)
+ (modules declaration_cut)
+ (libraries agx-text-source agx-syntax.lex agx-syntax.parse)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name fill)
  (public_name agx-prove.fill)
  (modules fill)
@@ -88,7 +96,8 @@
   agx-semantics.check
   agx-prove.synth_expr
   agx-prove.synth
-  agx-prove.recursion)
+  agx-prove.recursion
+  agx-prove.declaration_cut)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -107,12 +116,14 @@
   fill_test
   synth_test
   recursion_test
+  declaration_cut_test
   synth_scope_test
   synth_components_test)
  (modules
   fill_test
   synth_test
   recursion_test
+  declaration_cut_test
   synth_scope_test
   synth_components_test)
  (libraries

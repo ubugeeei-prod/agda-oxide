@@ -1,8 +1,10 @@
 (** Checked hole fills over the [ag2o/] protocol: the [ag2o/fills] request, the
     [ag2o.auto] and [ag2o.solveOne] commands, quick fixes, and completion items
     inside a goal. Every fill offered is text whose whole edited document
-    [Fill.run] checked, with the document's imports. Results are cached by
-    document snapshot and goal, so repeated requests at a goal cost nothing. *)
+    [Fill.run] checked, with the document's imports, or, when a later
+    declaration fails as it did before the fill, whose document up to the end of
+    the goal's declaration checked ([scope] ["declaration"]). Results are cached
+    by document snapshot and goal, so repeated requests at a goal cost nothing. *)
 
 type t
 
@@ -26,9 +28,10 @@ val fills :
   (string * Json.t) list ->
   Json.t
 (** The [ag2o/fills] result at the request's [position]: the goal's range, its
-    checked fills cheapest first with their edits, the rejected proposals with
-    the checker's reasons, and whether a budget stopped the search. Outside
-    every goal, no goal and no fills. *)
+    checked fills cheapest first with their edits and [scope] (["document"], or
+    ["declaration"] with [laterError] and [laterErrorLine]), the rejected
+    proposals with the checker's reasons, and whether a budget stopped the
+    search. Outside every goal, no goal and no fills. *)
 
 val execute :
   t ->
