@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Unit/Base.agda
+.x/fixtures/git/cubical_mini/src/Meta/Literals/FromString.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Indexed path records](history/2026_12_16_indexed_path_records/README.md) covers Cubical Mini unit paths and string literals.
+
 [Generalized relations](history/2026_12_16_generalized_relation_arguments/README.md) measures typed comparison in instance search.
 
 [Solved aliases](history/2026_12_16_solved_aliases/README.md) checks lossy conversion against conflicting assignments.
