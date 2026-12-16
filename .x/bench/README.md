@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Global carrier keys](history/2026_12_16_global_carrier_keys/README.md) checks rigid instance lookup and the cost of relation trials.
+
 [Cubical domains](history/2026_12_16_cubical_domains/README.md) checks module quantities and interval inference.
 
 [Rewrite macros and isomorphisms](history/2026_12_16_rewrites_and_isomorphisms/README.md) adds one path each from standard library meta and Cubical Mini.
