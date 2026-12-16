@@ -37,15 +37,18 @@ nested (edge (loop j) i) = |}
   it "should transport through the three edges of a universe composition"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let check ?(proof = true) middle =
-        (if proof then "open import Agda.Builtin.Cubical.HCompU\n" else "")
+      let check ?(proof = true) ?(face = "~ i ∨ i") middle =
+        (if proof then "import Agda.Builtin.Cubical.HCompU\n" else "")
         ^ {|
-open import Agda.Primitive.Cubical renaming (primINeg to ~_; primIMax to _∨_)
-open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical using (primHComp; primTransp; i0; i1)
+  renaming (primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
 
 module _ (A B C D : Set) (p : B ≡ A) (q q′ : B ≡ C) (r : C ≡ D) (x : A) where
   line : A ≡ D
-  line i = primHComp {φ = ~ i ∨ i}
+  line i = primHComp {φ = |}
+        ^ face
+        ^ {|}
              (λ j → λ { (i = i0) → p j ; (i = i1) → r j }) (q i)
   result : D
   result = primTransp (λ i → r i) i0
@@ -57,9 +60,38 @@ module _ (A B C D : Set) (p : B ≡ A) (q q′ : B ≡ C) (r : C ≡ D) (x : A) 
 |}
       in
       Source_cases.accepts ~bare:true ~options (check "q");
+      let face = "i ∨ (~ i ∨ (i ∨ ~ i))" in
+      Source_cases.accepts ~bare:true ~options (check ~face "q");
+      Source_cases.rejects ~bare:true ~options (check ~face "q′")
+        "at the endpoint i0";
       Source_cases.rejects ~bare:true ~options (check "q′") "at the endpoint i0";
       Source_cases.rejects ~bare:true ~options (check ~proof:false "q")
         "at the endpoint i0");
+  it "should expose a path composition when transport demands its type line"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let check middle =
+        {|import Agda.Builtin.Cubical.HCompU
+
+open import Agda.Primitive.Cubical using (primHComp; primTransp; i0; i1)
+  renaming (primINeg to ~_; primIMax to _∨_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+module _ (A B : Set) (q q′ : A ≡ B) (x : A) where
+  line : A ≡ B
+  line i = primHComp {A = A ≡ B} {φ = ~ i ∨ i}
+             (λ _ _ k → q k) (λ k → q k) i
+  result : B
+  result = primTransp (λ _ → B) i0
+             (primTransp (λ i → |}
+        ^ middle
+        ^ {| i) i0 (primTransp (λ _ → A) i0 x))
+  test : primTransp (λ i → line i) i0 x ≡ result
+  test _ = result
+|}
+      in
+      Source_cases.accepts ~bare:true ~options (check "q");
+      Source_cases.rejects ~bare:true ~options (check "q′") "at the endpoint i0");
   it "should check the base on each face of a fully applied glueU" (fun () ->
       Source_cases.rejects ~options:cubical ~bare:true
         (universe

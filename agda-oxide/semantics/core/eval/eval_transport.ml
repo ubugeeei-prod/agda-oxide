@@ -73,7 +73,7 @@ and transport_open_line (engine : Operands.engine) st id names ~level ~source
   (* No live rigid variable of [family] is at [size] or above. Quotation at
      [size + 1] abstracts the fresh interval variable introduced here. *)
   let #(size, line) = engine.open_record_line st family in
-  let line = project_transported_path engine st face line in
+  let line = project_transported_path engine st size face line in
   match (Function.transport_line engine st names size line, rest) with
   | `Base, _ -> engine.apply_all st base rest
   | `Glue (kit, la, lt, a, side, equiv), _
@@ -116,7 +116,7 @@ and transport_open_line (engine : Operands.engine) st id names ~level ~source
 (* A path projection can expose a composition of universes. Demand the
    transported point only when it supplies the type line. Ordinary
    projections keep the path's endpoints for conversion. *)
-and project_transported_path (engine : Operands.engine) st face line =
+and project_transported_path (engine : Operands.engine) st size face line =
   match line with
   | Term.VDef
       ( elim,
@@ -143,6 +143,31 @@ and project_transported_path (engine : Operands.engine) st face line =
       in
       st.depth <- st.depth - 1;
       projected
+  | Term.VDef
+      ( elim,
+        [
+          Term.EApp point;
+          Term.EApp path;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+        ] )
+    when elim >= 0
+         && elim = st.Term.faces.path_elim
+         && st.transp_proof && st.operand_capture = None
+         && (not (Operands.rewriting_active st))
+         && Interval.interval_endpoint st face = Some Term.Interval_zero -> (
+      let point = Operands.force_operand st point in
+      let path = Operands.force_operand st path in
+      match (point, path) with
+      | Term.VRigid (i, []), Term.VDef (head, spine)
+        when i = size && head >= 0 && Paths.path_composition st head spine ->
+          Term.enter st;
+          let composed = engine.apply st path point in
+          st.depth <- st.depth - 1;
+          composed
+      | _ -> line)
   | _ -> line
 
 and is_transported_path engine st path =

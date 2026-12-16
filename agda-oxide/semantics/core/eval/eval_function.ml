@@ -94,19 +94,29 @@ and close_transport_line (engine : Operands.engine) st size ordinary value =
       Term.VLam (binder, { Term.env = Build.environment captures; body })
     with Unsupported -> ordinary value
 
+(* A join may contain repeated copies of either endpoint of the transport
+   coordinate. Its uniform extent is still empty, provided both polarities
+   occur and there are no other leaves. Bound visits even for shared joins. *)
 and endpoint_faces (engine : Operands.engine) st size face =
-  let positive v =
-    match engine.force st v with Term.VRigid (i, []) -> i = size | _ -> false
+  let rec collect fuel mask value =
+    if fuel = 0 then #(0, 0)
+    else
+      match engine.force st value with
+      | Term.VRigid (i, []) when i = size -> #(fuel, mask lor 1)
+      | value -> (
+          match Interval.interval_view st value with
+          | Interval.Interval_complement x -> (
+              match engine.force st x with
+              | Term.VRigid (i, []) when i = size -> #(fuel, mask lor 2)
+              | _ -> #(0, 0))
+          | Interval.Interval_join (x, y) ->
+              Term.tick st;
+              let #(fuel, mask) = collect (fuel - 1) mask x in
+              collect fuel mask y
+          | _ -> #(0, 0))
   in
-  let negative v =
-    match Interval.interval_view st (engine.force st v) with
-    | Interval.Interval_complement i -> positive i
-    | _ -> false
-  in
-  match Interval.interval_view st (engine.force st face) with
-  | Interval.Interval_join (x, y) ->
-      (positive x && negative y) || (negative x && positive y)
-  | _ -> false
+  let #(_, mask) = collect 32 0 face in
+  mask = 3
 
 (* What [transp] does on a line whose value at the fresh variable [size] is
    [line]. *)

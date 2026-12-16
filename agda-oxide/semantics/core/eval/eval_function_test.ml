@@ -7,6 +7,38 @@ let cells, set, add, datatype, complete =
 let naturals, transport_fixture = Eval_fixture_test.(naturals, transport_fixture)
 
 let register it =
+  it "should recognize only joins of both endpoints of the fresh coordinate"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, _ = transport_fixture st in
+        let point = Term.VRigid (1, []) and other = Term.VRigid (0, []) in
+        let join x y = Eval.apply_global st names.endpoints.max [ x; y ] in
+        let neg x = Eval.apply_global st names.negation [ x ] in
+        let opposite = neg point in
+        let both = join point opposite in
+        let check expected face =
+          assert_eq ~expected (Eval.endpoint_faces st 1 face)
+        in
+        check true both;
+        check true (join opposite point);
+        check true (join point (join opposite both));
+        check true (join both both);
+        check false (join point point);
+        check false (join opposite opposite);
+        check false (join both other);
+        check false (join (neg other) both);
+        check false
+          (join both
+             (Eval.apply_global st names.endpoints.min [ point; other ]));
+        let rec share n face =
+          if n = 0 then face else share (n - 1) (join face face)
+        in
+        check true (share 4 both);
+        check false (share 5 both)
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should capture only independent parts of an open universe line" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
