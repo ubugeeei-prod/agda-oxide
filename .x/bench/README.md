@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini foundations](history/2026_12_16_mini_foundations/README.md) verifies 13 more original files in four modes.
+
 [Reversed path types](history/2026_12_16_reversed_path_types/README.md) checks Cubical Mini foundations and endpoint mutations.
 
 [Projected local functions](history/2026_12_16_projected_local_functions/README.md) checks scoped record expansion and two lifting algebras.

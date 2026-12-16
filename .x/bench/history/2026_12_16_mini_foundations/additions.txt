@@ -1,0 +1,13 @@
+.x/fixtures/git/cubical_mini/src/Data/Container/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Flip/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Plus/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Quotient/Type/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Star/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/String/Instances/Append.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Base.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Cubes.agda
+.x/fixtures/git/cubical_mini/src/Homotopy/Space/Circle.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Base.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Choice.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Base.agda
+.x/fixtures/git/cubical_mini/src/Meta/Literals/FromNeg.agda
