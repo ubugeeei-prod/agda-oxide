@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the Sigma representation of rationals](history/2026_12_17_sigma_rationals/README.md) brings Cubical to 939 of 1,257.
+
 [Checking mixed projections with unused arguments](history/2026_12_17_mixed_projection_arguments/README.md) brings Cubical to 938 of 1,257.
 
 [Checking variable patterns in a local lambda](history/2026_12_17_pattern_lambda_types/README.md) brings Cubical to 937 of 1,257.

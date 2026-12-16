@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Data/Rationals/MoreRationals/SigmaQ/Base.agda	213	358.99	347.94	4056285184	3455620280789
+cached	Cubical/Data/Rationals/MoreRationals/SigmaQ/Base.agda	213	362.07	342.92	3990159360	3457405490931
+native	Cubical/Data/Rationals/MoreRationals/SigmaQ/Base.agda	213	362.29	342.83	4151033856	3457309461539
+projection	Cubical/Data/Rationals/MoreRationals/SigmaQ/Base.agda	213	364.56	352.41	4049420288	3528543604397
