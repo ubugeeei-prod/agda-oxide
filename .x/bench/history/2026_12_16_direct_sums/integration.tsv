@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Ring/DirectProd.agda	66	22.61	21.39	1455865856	230391672733
+cached	Cubical/Algebra/Ring/DirectProd.agda	66	25.19	22.66	1442856960	230541389855
+native	Cubical/Algebra/Ring/DirectProd.agda	66	23.65	21.52	1444921344	230342019417
+projection	Cubical/Algebra/Ring/DirectProd.agda	66	29.92	25.25	1437351936	232768841115
+reference	Cubical/Algebra/DirectSum/DirectSumFun/Properties.agda	16	20.70	18.29	1309999104	183307934104
+cached	Cubical/Algebra/DirectSum/DirectSumFun/Properties.agda	16	15.74	15.10	1285128192	183384274952
+native	Cubical/Algebra/DirectSum/DirectSumFun/Properties.agda	16	22.42	20.48	1278296064	183719284884
+projection	Cubical/Algebra/DirectSum/DirectSumFun/Properties.agda	16	14.28	13.96	1299152896	186619781179
+reference	Cubical/Algebra/AbGroup/Instances/DirectSumHIT.agda	9	17.66	16.81	1251213312	177550555063
+cached	Cubical/Algebra/AbGroup/Instances/DirectSumHIT.agda	9	25.90	21.49	1241989120	177756472112
+native	Cubical/Algebra/AbGroup/Instances/DirectSumHIT.agda	9	18.37	17.44	1245298688	177061832828
+projection	Cubical/Algebra/AbGroup/Instances/DirectSumHIT.agda	9	25.46	20.88	1314652160	180534716161
+reference	Cubical/Categories/Additive/Instances/Terminal.agda	29	18.65	17.66	1294811136	182158674874
+cached	Cubical/Categories/Additive/Instances/Terminal.agda	29	19.20	18.25	1335689216	182642694152
+native	Cubical/Categories/Additive/Instances/Terminal.agda	29	25.14	21.43	1338687488	182869672201
+projection	Cubical/Categories/Additive/Instances/Terminal.agda	29	19.98	18.86	1341128704	184769573275

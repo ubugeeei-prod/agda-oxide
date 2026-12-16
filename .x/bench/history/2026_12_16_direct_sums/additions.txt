@@ -1,0 +1,4 @@
+Cubical/Algebra/AbGroup/Instances/DirectSumHIT.agda
+Cubical/Algebra/DirectSum/DirectSumFun/Properties.agda
+Cubical/Algebra/Ring/DirectProd.agda
+Cubical/Categories/Additive/Instances/Terminal.agda
