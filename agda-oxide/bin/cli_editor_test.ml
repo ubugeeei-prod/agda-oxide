@@ -104,7 +104,31 @@ let () =
           [ "update"; "neovim" ];
           [ "setup"; "--prefix" ];
           [ "status"; "--color"; "sometimes" ];
+          [ "examples" ];
+          [ "examples"; "/w"; "neovim" ];
         ]);
+  it "should copy the interactive proving examples into a directory" (fun () ->
+      let status, session = editor [ "examples"; "/w" ] in
+      equal_int ~expected:0 status;
+      let modules =
+        List.filter
+          (fun (path, _) -> Filename.check_suffix path ".agda")
+          Example_assets.files
+      in
+      Test.assert_eq
+        ~expected:
+          (List.map
+             (fun (path, contents) ->
+               ("/w/" ^ Filename.basename path, contents))
+             modules)
+        !(session.written);
+      has session "+ create /w/holes_and_give.agda";
+      has session "start with holes_and_give.agda";
+      let status, session =
+        editor ~writable:false [ "examples"; "/w"; "--dry-run" ]
+      in
+      equal_int ~expected:0 status;
+      has session "dry run: nothing is written");
   it "should show a dry run without writing anything" (fun () ->
       let status, session =
         editor ~writable:false

@@ -101,4 +101,22 @@ let register it =
           require (not (Sys.file_exists script)) "kept the installed script";
           require
             (not (Sys.file_exists (file stage ".local/share/nvim")))
-            "kept the emptied package directories"))
+            "kept the emptied package directories"));
+  it "should copy the examples once and keep an edited copy" (fun () ->
+      Exec.with_directory (fun home ->
+          let environment = isolated home in
+          let examples code arguments =
+            run_with_exit ~environment code ("editor" :: "examples" :: arguments)
+          in
+          let workspace = file home "examples" in
+          containing (examples 0 [ workspace ]).stdout "holes_and_give.agda";
+          let first = file workspace "holes_and_give.agda" in
+          containing (Exec.read_file first) "module holes_and_give where";
+          containing (examples 0 [ workspace ]).stdout "up to date";
+          Exec.write_file first "-- my answers\n";
+          containing (examples 1 [ workspace ]).stdout "--force";
+          equal_string ~expected:"-- my answers\n" (Exec.read_file first);
+          ignore (examples 0 [ workspace; "--force" ]);
+          equal_string ~expected:"-- my answers\n"
+            (Exec.read_file (first ^ ".ag2o-backup"));
+          containing (Exec.read_file first) "module holes_and_give where"))

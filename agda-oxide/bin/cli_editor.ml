@@ -2,6 +2,7 @@ module Io = Cli_io
 module Paths = Editor_setup.Host_paths
 module Plan = Editor_setup.Setup_plan
 module Assets = Editor_assets
+module Copy = Editor_setup.Example_copy
 module Host = Cli_editor_host
 
 let ( let* ) = Result.bind
@@ -16,16 +17,18 @@ let usage =
   \       ag2o editor status [EDITOR...]\n\
   \       ag2o editor doctor [EDITOR...]\n\
   \       ag2o editor uninstall EDITOR...|all [--dry-run]\n\
-  \       ag2o editor list\n\n\
+  \       ag2o editor list\n\
+  \       ag2o editor examples DIR [--dry-run] [--force]\n\n\
    Editors: vscode, neovim, emacs, helix, zed. Without an editor, setup\n\
-   configures every editor found on this machine. Common options:\n\
+   configures every editor found on this machine. examples copies the\n\
+   interactive proving examples into DIR. Common options:\n\
   \  --prefix DIR     Treat DIR as the home directory and run no editor command\n\
   \  --server PATH    Configure editors to run PATH instead of this executable\n\
   \  --color WHEN     Color the report: auto, always or never"
 
 (* {1 Requests} *)
 
-type command = Setup | Update | Status | Doctor | Uninstall | List
+type command = Setup | Update | Status | Doctor | Uninstall | List | Examples
 
 type request = {
   command : command;
@@ -36,6 +39,7 @@ type request = {
   prefix : string option;
   server : string option;
   color : string;
+  directory : string option;  (** Where [examples] copies the examples. *)
 }
 
 let parse arguments =
@@ -50,6 +54,7 @@ let parse arguments =
     | "doctor" :: _ -> Doctor
     | "uninstall" :: _ -> Uninstall
     | "list" :: _ -> List
+    | "examples" :: _ -> Examples
     | _ -> bad ()
   in
   let rec options request = function
@@ -63,6 +68,10 @@ let parse arguments =
         options { request with server = Some path } rest
     | "--color" :: (("auto" | "always" | "never") as color) :: rest ->
         options { request with color } rest
+    | directory :: rest
+      when command = Examples && request.directory = None && directory <> ""
+           && directory.[0] <> '-' ->
+        options { request with directory = Some directory } rest
     | "all" :: rest ->
         options { request with editors = List.rev Paths.editors } rest
     | name :: rest -> (
@@ -83,12 +92,14 @@ let parse arguments =
         prefix = None;
         server = None;
         color = "auto";
+        directory = None;
       }
       (List.tl arguments)
   in
   (match request with
   | { command = Uninstall; editors = []; _ } -> bad ()
-  | { command = Update | List; editors = _ :: _; _ } -> bad ()
+  | { command = Update | List | Examples; editors = _ :: _; _ } -> bad ()
+  | { command = Examples; directory = None; _ } -> bad ()
   | _ -> ());
   request
 
@@ -228,8 +239,11 @@ let finish context outcomes =
       ]
   in
   if parts <> [] then line ("\n" ^ bold style (String.concat ", " parts));
-  if count Changed > 0 && context.request.command <> Uninstall then
+  if count Changed > 0 && context.request.command <> Uninstall then (
     line "Run `ag2o editor doctor` to check the server and editor versions.";
+    line
+      "Try the interactive proving examples: `ag2o editor examples DIR` copies \
+       them into DIR.");
   if count Failed > 0 then 4 else if count Refused > 0 then 1 else 0
 
 let header context verb =
@@ -539,39 +553,88 @@ let doctor context =
   then 1
   else 0
 
+(* {1 Examples} *)
+
+(* Copying needs neither a home directory nor a server, so it runs before
+   either is resolved. *)
+let examples style request destination =
+  line
+    (bold style "ag2o editor examples"
+    ^ dim style
+        (" → " ^ shown style destination
+        ^ if request.dry_run then ", dry run: nothing is written" else ""));
+  line "";
+  let plan =
+    Copy.plan ~destination ~force:request.force files Example_assets.files
+  in
+  List.iter
+    (fun problem -> line ("  " ^ red style "x " ^ problem))
+    plan.problems;
+  if plan.problems <> [] then 1
+  else (
+    List.iter
+      (fun change ->
+        line ("  " ^ symbol style change ^ " " ^ describe style change))
+      plan.changes;
+    if plan.unchanged <> [] then
+      line
+        (Printf.sprintf "  %s %d up to date" (green style "=")
+           (List.length plan.unchanged));
+    if request.dry_run then 0
+    else
+      match Host.apply plan.changes with
+      | Ok () ->
+          line
+            ("\nOpen " ^ shown style destination
+           ^ " in an editor set up with `ag2o editor setup` and start with \
+              holes_and_give.agda.");
+          0
+      | Error message ->
+          line ("  " ^ red style "x " ^ message);
+          4)
+
 (* {1 Entry} *)
 
 let run arguments =
   let request = parse (Array.to_list arguments) in
   let platform = Paths.platform_of_system Assets.system in
-  match Paths.resolve ~platform ~prefix:request.prefix variable with
-  | _ when request.command = List ->
-      List.iter (fun editor -> line (Paths.editor_name editor)) Paths.editors;
-      0
-  | Error Missing_home ->
-      Io.write Io.Stderr
-        "ag2o editor: HOME is not set; pass --prefix DIR to choose a home\n";
-      4
-  | Ok paths -> (
-      let command = request.command in
-      match server_path paths ~server:request.server with
-      | Error message ->
-          Io.write Io.Stderr ("ag2o editor: " ^ message ^ "\n");
+  let color () =
+    match request.color with
+    | "always" -> true
+    | "never" -> false
+    | _ -> variable "NO_COLOR" = None && Io.stderr_is_terminal ()
+  in
+  match (request.command, request.directory) with
+  | Examples, Some destination ->
+      examples { color = color (); home = "" } request destination
+  | _ -> (
+      match Paths.resolve ~platform ~prefix:request.prefix variable with
+      | _ when request.command = List ->
+          List.iter
+            (fun editor -> line (Paths.editor_name editor))
+            Paths.editors;
+          0
+      | Error Missing_home ->
+          Io.write Io.Stderr
+            "ag2o editor: HOME is not set; pass --prefix DIR to choose a home\n";
           4
-      | Ok server -> (
-          let color =
-            match request.color with
-            | "always" -> true
-            | "never" -> false
-            | _ -> variable "NO_COLOR" = None && Io.stderr_is_terminal ()
-          in
-          let home = if request.prefix = None then paths.home else "" in
-          let context = { request; paths; server; style = { color; home } } in
-          match (command, request.editors) with
-          | Setup, [] -> automatic_setup context
-          | Setup, editors -> setup context editors
-          | Update, _ -> update context
-          | Uninstall, editors -> uninstall context editors
-          | Status, _ -> status context
-          | Doctor, _ -> doctor context
-          | List, _ -> 0))
+      | Ok paths -> (
+          let command = request.command in
+          match server_path paths ~server:request.server with
+          | Error message ->
+              Io.write Io.Stderr ("ag2o editor: " ^ message ^ "\n");
+              4
+          | Ok server -> (
+              let color = color () in
+              let home = if request.prefix = None then paths.home else "" in
+              let context =
+                { request; paths; server; style = { color; home } }
+              in
+              match (command, request.editors) with
+              | Setup, [] -> automatic_setup context
+              | Setup, editors -> setup context editors
+              | Update, _ -> update context
+              | Uninstall, editors -> uninstall context editors
+              | Status, _ -> status context
+              | Doctor, _ -> doctor context
+              | (List | Examples), _ -> 0)))

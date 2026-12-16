@@ -24,6 +24,7 @@
   agx-json-rpc
   agx-editors.setup
   agx-editors.assets
+  agx-editors.example_assets
   agx-parallel
   agx-syntax.agda_lib
   agx-syntax.dump
@@ -170,7 +171,12 @@
  (name cli_editor_test)
  (modules cli_editor_test)
  (modes native)
- (libraries agx_cli agx-editors.assets agx-json agx-test))
+ (libraries
+  agx_cli
+  agx-editors.assets
+  agx-editors.example_assets
+  agx-json
+  agx-test))
 
 (test
  (name cli_editor_host_test)
