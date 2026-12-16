@@ -44,3 +44,19 @@ val dispatch :
     last slice. Recheck the current field, mode, solutions and ready prefix even
     on this path. Preparation walks at most 32 applications and 31 lambdas per
     input. Neither preparation nor a decline evaluates an operand. *)
+
+val resume_body :
+  t ->
+  Term.t ->
+  env:Term.operand list ->
+  body:Term.term ->
+  point:Term.value ->
+  Term.value or_null
+(** Try a projection of a path application after entering the lambda, before
+    extending [env] with [point]. The caller owns that frame and any surplus
+    arguments. On [Null], evaluate the original body once in the extended
+    environment. Propagate exceptions without retrying.
+
+    Requires an existing recent plan with adjacent variable calls. Check the
+    current closures and captures, singleton levels, path selector and field. No
+    operand is forced on a miss. Retain no tail or result. *)

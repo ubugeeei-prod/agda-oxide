@@ -195,6 +195,13 @@ let together (st : Term.t) env = function
           | _ -> false)
       | _ -> false)
 
+let[@inline] project (st : Term.t) record field projection =
+  Term.enter st;
+  Term.tick st;
+  let result = Eval.project st record field projection in
+  st.depth <- st.depth - 1;
+  result
+
 (* [record] is already evaluated. Hidden inputs are next, right to left.
    Every skipped body is a pure, zero-step construction. A replay or the
    final field entry reaches the same depth check before any later work. *)
@@ -204,11 +211,7 @@ let run plan (st : Term.t) env record field projection =
     execute st env plan.c;
     execute st env plan.b;
     execute st env plan.a);
-  Term.enter st;
-  Term.tick st;
-  let result = Eval.project st record field projection in
-  st.depth <- st.depth - 1;
-  result
+  project st record field projection
 
 (* The source fixes the global index, but the entry and mode can
    change independently. Always select the current field and projection. *)
@@ -227,14 +230,18 @@ let[@inline] eligible (st : Term.t) id =
         current
     | _ -> Term.Ordinary_call
 
+let[@inline] current st plan =
+  matches st plan.a && matches st plan.b && matches st plan.c
+  && matches st plan.d
+
+let[@inline] promote t key =
+  if key <> t.recent then (
+    t.previous <- t.recent;
+    t.recent <- key)
+
 let hit t (st : Term.t) env record key plan field projection =
-  if
-    matches st plan.a && matches st plan.b && matches st plan.c
-    && matches st plan.d && ready plan.width env
-  then (
-    if key <> t.recent then (
-      t.previous <- t.recent;
-      t.recent <- key);
+  if current st plan && ready plan.width env then (
+    promote t key;
     #(This (run plan st env record field projection), Hit))
   else (
     t.entries.(key) <- Seen plan.source;
@@ -275,11 +282,122 @@ let[@inline] resume t (st : Term.t) env record key plan =
 
 (* Physical identity of immutable syntax implies the same four inputs
    and the same last-meta index. Only these two walks may be skipped. *)
-let dispatch t (st : Term.t) ~env ~head ~record =
+let[@inline] recent t head =
   match t.entries.(t.recent) with
-  | Hot plan when plan.source == head -> resume t st env record t.recent plan
+  | Hot plan when plan.source == head -> #(t.recent, This plan)
   | _ -> (
       let key = t.previous in
       match t.entries.(key) with
-      | Hot plan when plan.source == head -> resume t st env record key plan
-      | _ -> lookup t st env head record)
+      | Hot plan when plan.source == head -> #(key, This plan)
+      | _ -> #(-1, Null))
+
+let dispatch t (st : Term.t) ~env ~head ~record =
+  match recent t head with
+  | #(key, This plan) -> resume t st env record key plan
+  | #(_, Null) -> lookup t st env head record
+
+(* The path body is entered with a fresh point and an existing environment.
+   Its variable arguments go through the strict spine collector. Check the
+   tail without allocating the point's binding or forcing a capture. *)
+let rec ready_at index = function
+  | [] -> false
+  | cell :: tail ->
+      if index = 0 then Eval.peek_operand cell <> Null
+      else ready_at (index - 1) tail
+
+let variable_call operand =
+  match Eval.peek_operand operand with
+  | This (Term.VLam (_, { body = Term.Var i; env }))
+    when i >= 0 && i <= max_width ->
+      i = 0 || ready_at (i - 1) env
+  | _ -> false
+
+let checked_tail plan env slot =
+  slot > 0
+  && ready (plan.width - 1) env
+  &&
+  match Eval.drop_variables env (slot - 1) with
+  | right :: left :: _ -> variable_call right && variable_call left
+  | _ -> false
+
+(* Distinct level wrappers and offsets can share an atom. For two
+   singleton levels with the same bare rigid, forcing is inert and
+   both membership and insertion take the physical-identity branch. *)
+let same_atom env i j =
+  let peek k = Eval.peek_operand (Term.lookup env (k - 1)) in
+  match (peek i, peek j) with
+  | ( This (Term.VLevel (_, [ (left, _) ])),
+      This (Term.VLevel (_, [ (right, _) ])) ) ->
+      Rigid_level.holds left right
+  | _ -> false
+
+(* The spine is newest first. Applying the interior point supplies the
+   last binder, so variable one selects the first saved argument. Check
+   all three cells because ordinary application reads the entire spine. *)
+let path_record (st : Term.t) fn =
+  match Eval.peek_operand fn with
+  | This (Term.VDef (id, [ Term.EApp record; Term.EApp ty; Term.EApp level ]))
+    when id >= 0 && id < st.global_count
+         && Eval.peek_operand ty <> Null
+         && Eval.peek_operand level <> Null -> (
+      match st.globals.(id).definition with
+      | Term.Function
+          {
+            tree =
+              Some
+                (Term.Bind
+                  (Term.Bind (Term.Bind (Term.Bind (Term.Body (Term.Var 1))))));
+            builtin = None;
+            _;
+          } ->
+          Eval.peek_operand record
+      | _ -> Null)
+  | _ -> Null
+
+(* The enclosing lambda already owns its frame. Pay for path application,
+   then enter and charge the selector, check the two nested input frames,
+   and finally project. A resource exit is final at every boundary. *)
+let project_path (st : Term.t) record field projection =
+  Term.tick st;
+  Term.enter st;
+  Term.tick st;
+  st.depth <- st.depth - 1;
+  Term.enter st;
+  Term.enter st;
+  st.depth <- st.depth - 2;
+  project st record field projection
+
+let try_body t (st : Term.t) env prefix key plan =
+  match (plan.group, Term.spine4 prefix, env) with
+  | ( Adjacent slot,
+      Term.Applied4
+        ( Term.Def path,
+          Term.App (Term.App (Term.Def m, Term.Var i), Term.Var j),
+          Term.Lam _,
+          Term.Var 3,
+          Term.Var 2 ),
+      fn :: _ )
+    when plan.width >= 4 && i > 0 && j > 0 && i < plan.width && j < plan.width
+         && primitive st path Term.Path_apply
+         && primitive st m Term.Level_max -> (
+      match eligible st plan.id with
+      | Term.Field_call p
+        when current st plan && checked_tail plan env slot && same_atom env i j
+        -> (
+          match path_record st fn with
+          | This record ->
+              promote t key;
+              This (project_path st record p.field p.projection)
+          | Null -> Null)
+      | _ -> Null)
+  | _ -> Null
+
+let resume_body t (st : Term.t) ~env ~body ~point =
+  match (body, point) with
+  | ( Term.App (head, Term.App (Term.App (prefix, Term.Var 1), Term.Var 0)),
+      Term.VRigid (_, []) )
+    when st.faces.path >= 0 -> (
+      match recent t head with
+      | #(key, This plan) -> try_body t st env prefix key plan
+      | #(_, Null) -> Null)
+  | _ -> Null

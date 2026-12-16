@@ -574,6 +574,35 @@ If a group fails its guard, execute the individual operations once
 each in their original order. No new table or cross-call result
 cache is needed.
 
+### Project a path before building the lambda environment
+
+The experimental driver can also call [`resume_body`](projection_inputs.mli)
+after entering a lambda, while its argument and captured environment are
+still separate. The caller owns the frame and any surplus applications.
+On a miss, bind the argument and evaluate the body once. A resource exit
+from a committed specialization propagates directly.
+
+Use the two recent indices from field dispatch. Only a matching plan
+for adjacent calls can qualify. Check the current solutions, both
+variable closures and their selected captures in the unextended tail.
+The fresh point must be a bare rigid. The same tail can recur with
+many different points. Keep no reference to it between entries.
+
+The record argument must be a saturated path application. Check the
+current primitives, the level maximum, lambda family and endpoint
+variables. Distinct singleton levels can share one bare rigid atom.
+In that case forcing and both comparisons are free even when the
+offsets differ. The path must have three ready arguments and a current
+four-bind tree returning variable one. Applying the point therefore
+selects the most recent saved argument.
+
+Pay the path tick, enter and charge the selector, check both input
+frames and project the selected record with the current field. This
+avoids the point binding, level result, family closure, argument lists
+and selector bindings. The [schedule model](projection_inputs.agda)
+covers this order given the guard assumptions. The [native tests](projection_inputs_test.ml)
+also exercise failed guards, capture changes and resource exits.
+
 ## Reuse a private transport bound
 
 A transport chooses a fresh point above every live rigid level in its

@@ -77,6 +77,60 @@ let compare t (st : Term.t) head env record =
   st.depth <- 0;
   st.fuel <- 100
 
+let path_fixture () =
+  let st, field = fixture () in
+  let selector = define st "select" 4 (fun _ -> Term.Var 1) in
+  let add name definition =
+    Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+      ~type_value:Term.set_zero definition
+  in
+  let path = add "path" Term.Axiom in
+  let path_elim = add "apply" (Term.Primitive Term.Path_apply) in
+  st.faces <- { st.faces with path; path_elim };
+  let invoke i = Term.App (Term.Var i, Term.Var 0) in
+  let head =
+    call field
+      (List.map (argument st 8) [ Term.Var 1; Term.Var 0; invoke 5; invoke 4 ])
+  in
+  let maximum = call Term.level_max [ Term.Var 7; Term.Var 6 ] in
+  let body =
+    Term.App
+      ( head,
+        call path_elim
+          [
+            maximum;
+            lam (Term.Var 0);
+            Term.Var 3;
+            Term.Var 2;
+            Term.Var 1;
+            Term.Var 0;
+          ] )
+  in
+  (st, selector, head, body)
+
+let path_env st selector value =
+  let path = Term.VDef (selector, Term.spine_of [ rigid 5; rigid 4; value ]) in
+  let capture i = Eval.eval st env (lam (Term.Var i)) in
+  let atom = rigid (Sys.opaque_identity 6) in
+  let level offset = Term.VLevel (0, [ (atom, offset) ]) in
+  List.map cell
+    [ path; rigid 2; rigid 3; capture 1; capture 0; level 0; level 2 ]
+
+let warm_path st selector head =
+  let t = warm st head in
+  let env = cell (rigid 8) :: path_env st selector record in
+  (match Field.dispatch t st ~env ~head ~record with
+  | #(This _, Field.Hit) -> ()
+  | _ -> fail "expected a recent projection");
+  t
+
+let decline_path t (st : Term.t) env body point =
+  let before = (st.fuel, st.depth) in
+  (match Field.resume_body t st ~env ~body ~point with
+  | Null -> ()
+  | This _ -> fail "unexpected path projection");
+  assert_eq ~expected:before (st.fuel, st.depth)
+
 let () =
   describe "EvalJIT field calls" @@ fun it ->
   it
@@ -262,6 +316,113 @@ let () =
       compare t st b env record;
       miss t st a Field.Cold;
       miss t st b Field.Cold);
+  it "should resume a path body at each depth and fuel boundary" (fun () ->
+      let st, selector, head, body = path_fixture () in
+      let t = warm_path st selector head in
+      let measure depth fuel action =
+        st.depth <- depth;
+        st.fuel <- fuel;
+        let result =
+          try Ok (action ()) with Term.Resource_exhausted r -> Error r
+        in
+        (result, st.fuel, st.depth)
+      in
+      let run env point =
+        for depth = st.max_depth - 4 to st.max_depth do
+          for fuel = 0 to 5 do
+            let expected =
+              measure depth fuel (fun () ->
+                  Eval.instantiate_body st env body point)
+            in
+            let actual =
+              measure depth fuel (fun () ->
+                  Term.enter st;
+                  match Field.resume_body t st ~env ~body ~point with
+                  | Null -> fail "expected a path projection"
+                  | This value ->
+                      st.depth <- st.depth - 1;
+                      value)
+            in
+            assert_eq ~expected actual
+          done
+        done;
+        st.depth <- 0;
+        st.fuel <- 100
+      in
+      let tail = path_env st selector (Term.VCon (selector, [ cell record ])) in
+      run tail (rigid 8);
+      run tail (rigid 9);
+      run (path_env st selector (rigid 11)) (rigid 10));
+  it "should reject a changed point, capture or level without forcing"
+    (fun () ->
+      let st, selector, head, body = path_fixture () in
+      let t = warm_path st selector head in
+      let env = path_env st selector record in
+      let point = rigid 9 in
+      let decline ?(point = point) env = decline_path t st env body point in
+      let replace i v =
+        List.mapi (fun j x -> if i = j then cell v else x) env
+      in
+      decline [];
+      decline (List.take 6 env);
+      decline ~point:(Term.VDef (st.faces.path, [])) env;
+      decline ~point:(Term.VFlex (Term.fresh_meta st, [])) env;
+      decline (replace 0 (Term.VDef (selector, [ Term.EApp (cell record) ])));
+      decline (replace 3 (Eval.eval st [] (lam (Term.Var 1))));
+      decline (replace 4 (Eval.eval st [] (lam (Term.Def selector))));
+      decline
+        (replace 5 (Term.VLevel (0, [ (rigid (Sys.opaque_identity 6), 0) ])));
+      decline (replace 6 (Term.VLevel (0, [ (rigid 7, 0) ])));
+      decline (replace 6 (Term.VFlex (Term.fresh_meta st, [])));
+      match Field.resume_body t st ~env ~body ~point with
+      | This _ -> ()
+      | Null -> fail "a declined body displaced its plan");
+  it "should check the path syntax even with the same prepared head" (fun () ->
+      let st, selector, head, _ = path_fixture () in
+      let t = warm_path st selector head in
+      let env = path_env st selector record in
+      let decline level family path =
+        let args =
+          [ level; family; Term.Var 3; Term.Var 2; path; Term.Var 0 ]
+        in
+        let body = Term.App (head, call st.faces.path_elim args) in
+        decline_path t st env body (rigid 9)
+      in
+      let maximum i = call Term.level_max [ Term.Var i; Term.Var 6 ] in
+      let family = lam (Term.Var 0) in
+      decline (maximum 0) family (Term.Var 1);
+      decline (maximum 8) family (Term.Var 1);
+      decline (maximum 7) (call selector [ Term.Var 0 ]) (Term.Var 1);
+      decline (maximum 7) family (Term.Var 2));
+  it "should check the current selector, primitives, solutions and field"
+    (fun () ->
+      let st, selector, head, body = path_fixture () in
+      let env = path_env st selector record in
+      let point = rigid 8 in
+      let decline t = decline_path t st env body point in
+      decline (Field.create ());
+      let t = warm_path st selector head in
+      let changed = define st "other" 4 (fun _ -> Term.Var 2) in
+      let replace id =
+        let g = st.globals.(id) in
+        let saved = g.definition in
+        g.definition <- st.globals.(changed).definition;
+        decline t;
+        g.definition <- saved
+      in
+      replace selector;
+      replace st.faces.path_elim;
+      replace Term.level_max;
+      st.call_inference <- Term.Lossy;
+      decline t;
+      st.call_inference <- Term.Unique;
+      let saved = st.metas.(0).solution in
+      st.metas.(0).solution <- None;
+      decline t;
+      st.metas.(0).solution <- saved;
+      match Term.spine4 head with
+      | Term.Applied4 (Term.Def id, _, _, _, _) -> replace id
+      | _ -> fail "expected a field head");
   it "should recheck a recent global even after its index leaves scope"
     (fun () ->
       let st, id = fixture () in

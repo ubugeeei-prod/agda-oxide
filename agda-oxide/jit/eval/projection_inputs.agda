@@ -6,7 +6,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import glue_opening using (Slot; read; bind; selected)
+open import glue_opening using (Slot; first; next; read; bind; selected)
 
 -- The only reusable facts are the global index and last-meta slot.
 -- A hot entry can only be installed at its decoded slot. A hint names
@@ -110,3 +110,46 @@ module Schedule (State Outcome : Set) (depth-error : State → Outcome)
   preserves-maxima : ∀ d →
     ordinary (pure ∷ pure ∷ pure ∷ pure ∷ []) d ≡ direct [] d
   preserves-maxima d = preserves (pure ∷ pure ∷ pure ∷ pure ∷ []) d
+
+-- The enclosing lambda is already entered. Assume an interior point,
+-- a four-bind selector, a free level maximum and ready variable captures.
+-- The tick continuation may fail and observes the remaining depth.
+-- The field consumes the selected record and pays its own tick.
+module Body (State Outcome : Set) (depth-error lambda-error : State → Outcome)
+            (tick : Nat → (State → Outcome) → State → Outcome)
+            (project : Nat → Nat → State → Outcome) where
+
+  module Inputs (receiver : Nat) where
+    module S = Schedule State Outcome depth-error (project receiver)
+    module C = S.Calls lambda-error
+
+    ready : C.Capture
+    ready _ k = k
+
+    ordinary : Nat → S.Step
+    ordinary d =
+      C.enter ready d (C.enter ready d (S.ordinary (S.pure ∷ S.pure ∷ []) d))
+
+    direct : Nat → S.Step
+    direct d = C.enter ready d (S.direct [] d)
+
+    preserves : ∀ d → ordinary d ≡ direct d
+    preserves zero = refl
+    preserves (suc zero) = refl
+    preserves (suc (suc d)) = refl
+
+  -- Binding the new point puts the latest saved operand in slot one.
+  ordinary : (Slot 4 → Nat) → Nat → State → Outcome
+  ordinary env zero = tick zero depth-error
+  ordinary env (suc d) =
+    tick (suc d) (tick d (Inputs.ordinary (read (bind 4 env) (next first)) (suc d)))
+
+  direct : (Slot 4 → Nat) → Nat → State → Outcome
+  direct env zero = tick zero depth-error
+  direct env (suc d) =
+    tick (suc d) (tick d (Inputs.direct (env (next first)) (suc d)))
+
+  preserves : ∀ env d → ordinary env d ≡ direct env d
+  preserves env zero = refl
+  preserves env (suc d)
+    rewrite Inputs.preserves (env (next first)) (suc d) = refl
