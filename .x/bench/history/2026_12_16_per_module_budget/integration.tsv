@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_kib
+reference	Cubical/Algebra/Module.agda	0	46.45	45.80	1535700
+cached	Cubical/Algebra/Module.agda	0	46.65	45.99	1388960
+projection	Cubical/Algebra/Module.agda	0	47.15	46.52	1514168
+native	Cubical/Algebra/Module.agda	0	47.26	46.45	1594668
+reference	Cubical/Algebra/Module/Base.agda	260	47.31	46.75	1535992
+cached	Cubical/Algebra/Module/Base.agda	260	47.27	46.74	1393148
+projection	Cubical/Algebra/Module/Base.agda	260	46.71	46.04	1513960
+native	Cubical/Algebra/Module/Base.agda	260	46.28	45.62	1594292
+reference	Cubical/Algebra/Module/Properties.agda	87	46.69	46.15	1419172
+cached	Cubical/Algebra/Module/Properties.agda	87	45.94	45.44	1353364
+projection	Cubical/Algebra/Module/Properties.agda	87	47.63	46.91	1513468
+native	Cubical/Algebra/Module/Properties.agda	87	47.36	46.78	1353660
+reference	Cubical/Algebra/Module/Submodule.agda	68	47.43	46.81	1405876
+cached	Cubical/Algebra/Module/Submodule.agda	68	46.56	45.97	1369784
+projection	Cubical/Algebra/Module/Submodule.agda	68	47.73	47.06	1500944
+native	Cubical/Algebra/Module/Submodule.agda	68	47.43	46.80	1370048

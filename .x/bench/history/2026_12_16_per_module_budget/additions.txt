@@ -1,0 +1,4 @@
+Cubical/Algebra/Module.agda
+Cubical/Algebra/Module/Base.agda
+Cubical/Algebra/Module/Properties.agda
+Cubical/Algebra/Module/Submodule.agda
