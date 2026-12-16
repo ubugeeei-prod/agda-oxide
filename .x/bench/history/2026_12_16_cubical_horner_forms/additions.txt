@@ -1,0 +1,5 @@
+Cubical/Algebra/CommAlgebra/AsModule/Base.agda
+Cubical/Algebra/CommAlgebra/Notation.agda
+Cubical/Tactics/CommRingSolver/AlgebraExpression.agda
+Cubical/Tactics/CommRingSolver/HornerEval.agda
+Cubical/Tactics/CommRingSolver/HornerForms.agda
