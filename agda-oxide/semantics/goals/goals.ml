@@ -132,13 +132,49 @@ let shown_names (ctx : Context.t) =
       :: shown)
     [] (List.rev ctx.names) (List.rev ctx.binders)
 
+(* A with-clause names copies of the with-function's unnamed parameters: the
+   unnamed slot each named copy stands for, by slot. Agda lists the copy
+   once, as a variable with its written name. *)
+let copies core (ctx : Context.t) =
+  let level = ctx.Context.level in
+  let written = Array.of_list (List.rev ctx.names) in
+  let operands = Array.of_list (List.rev ctx.env) in
+  Array.init level (fun slot ->
+      if written.(slot) = "" then None
+      else
+        match Eval.force_operand core operands.(slot) with
+        | Term.VRigid (target, [])
+          when target <> slot && target >= 0 && target < level
+               && written.(target) = "" ->
+            Some target
+        | _ -> None
+        | exception error when printing_failure error -> None)
+
 let print_goal ~print (recorded : Elab.goal) =
   let core = recorded.Session.goal_core in
   let ctx = recorded.goal_ctx in
   let level = ctx.Context.level in
+  let copies =
+    match copies core ctx with
+    | copies -> copies
+    | exception Invalid_argument _ -> Array.make level None
+  in
+  let copied = Array.make level None in
+  Array.iteri
+    (fun slot target ->
+      Option.iter
+        (fun target ->
+          copied.(target) <- Some (List.nth ctx.names (level - 1 - slot)))
+        target)
+    copies;
   let names =
     match shown_names ctx with
-    | names -> names
+    | names ->
+        (* A copied slot shows by its copy's written name. *)
+        List.mapi
+          (fun index name ->
+            Option.value ~default:name copied.(level - 1 - index))
+          names
     | exception Invalid_argument _ ->
         List.map (fun name -> if name = "" then "_" else name) ctx.names
   in
@@ -156,30 +192,42 @@ let print_goal ~print (recorded : Elab.goal) =
         operand :: env,
         accessible :: bound ) ->
         let slot = level - 1 - index in
+        let copy = slot < Array.length copies && Option.is_some copies.(slot) in
         let value =
           match Eval.force_operand core operand with
+          | _ when copy -> None
           | Term.VRigid (rigid, []) when rigid = slot -> None
           | value -> Some (show value)
           | exception error when printing_failure error -> None
         in
-        let entry =
-          {
-            name = display;
-            type_ = show type_;
-            value;
-            hidden =
-              name = "" || name.[0] = '.' || ((not accessible) && value = None);
-            constructors =
-              (match Forms.constructors ~in_scope core ~level type_ with
-              | found -> found
-              | exception error when printing_failure error -> None);
-            may_be_empty =
-              (match Forms.may_be_empty core type_ with
-              | empty -> empty
-              | exception error when printing_failure error -> false);
-          }
-        in
-        entries (index + 1) names shown types env bound (entry :: acc)
+        (* A copied slot is listed as its copy, and an unnamed slot with a
+           definition, such as one a pattern refined, is not a variable of
+           Agda's goal context. *)
+        if
+          (slot < Array.length copied && Option.is_some copied.(slot))
+          || (name = "" && Option.is_some value)
+        then entries (index + 1) names shown types env bound acc
+        else
+          let entry =
+            {
+              name = display;
+              type_ = show type_;
+              value;
+              hidden =
+                name = ""
+                || name.[0] = '.'
+                || ((not accessible) && value = None && not copy);
+              constructors =
+                (match Forms.constructors ~in_scope core ~level type_ with
+                | found -> found
+                | exception error when printing_failure error -> None);
+              may_be_empty =
+                (match Forms.may_be_empty core type_ with
+                | empty -> empty
+                | exception error when printing_failure error -> false);
+            }
+          in
+          entries (index + 1) names shown types env bound (entry :: acc)
     | _ -> acc
   in
   let intro =

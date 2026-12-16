@@ -111,7 +111,9 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
    constructor applied to metavariables for its fields, since every value of
    the record is. For a record without fields that settles it, which is how
    [_ : ⊤] is known. A generalizable record instead stands for the whole
-   implicit argument. Expanding it would leave unrelated field metas. *)
+   implicit argument. Expanding it would leave unrelated field metas. The
+   goal of an editor check is frozen: no equation solves it, so expanding
+   it too would only leave its field metas unsolved. *)
 let expand_eta ?(applied = false) e meta obligation =
   let ctx = obligation.Session.obligation_ctx in
   let token = obligation.obligation_token in
@@ -208,7 +210,10 @@ let expand_eta ?(applied = false) e meta obligation =
                  body binders)
         | None -> None)
   in
-  if not (Session.Ids.mem e.session.kept_types meta) then
+  if
+    not
+      (Session.Ids.mem e.session.kept_types meta || Term.meta_frozen e.core meta)
+  then
     match Eval.force e.core obligation.obligation_type with
     | Term.VDef _ as type_ -> (
         match eta_record type_ with

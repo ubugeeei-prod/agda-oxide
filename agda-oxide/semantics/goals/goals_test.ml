@@ -46,6 +46,38 @@ let () =
             ~expected:[ ("A", "Set", None); ("x", "A", None) ]
             (context goal)
       | _ -> Test.fail "expected one goal");
+  it "should show a with-clause's variables once, by their written names"
+    (fun () ->
+      let result =
+        collect
+          "data Bool : Set where\n\
+          \  true false : Bool\n\
+           data List (A : Set) : Set where\n\
+          \  [] : List A\n\
+          \  _∷_ : A → List A → List A\n\
+           filter : {A : Set} → (A → Bool) → List A → List A\n\
+           filter p [] = []\n\
+           filter p (x ∷ xs) with p x\n\
+           ... | true = ?\n\
+           ... | false = filter p xs\n"
+      in
+      assert_eq ~expected:None result.failure;
+      match result.goals with
+      | [ goal ] ->
+          equal_string ~expected:"List A" (text goal.type_);
+          assert_eq
+            ~expected:
+              [
+                ("A", "Set", true);
+                ("p", "A → Bool", false);
+                ("x", "A", false);
+                ("xs", "List A", false);
+              ]
+            (List.map
+               (fun (entry : Goals.entry) ->
+                 (entry.name, text entry.type_, entry.hidden))
+               goal.context)
+      | _ -> Test.fail "expected one goal");
   it "should keep checking past a goal to reach later ones" (fun () ->
       let result =
         collect
@@ -179,6 +211,30 @@ let () =
         (List.map
            (fun (span : Goals.span) -> (span.first, span.last))
            joined.spans));
+  it "should keep a goal of an eta record open and reach later goals" (fun () ->
+      let result =
+        collect
+          "record Pair (A B : Set) : Set where\n\
+          \  constructor _,_\n\
+          \  field\n\
+          \    fst : A\n\
+          \    snd : B\n\
+           data T : Set where\n\
+          \  t : T\n\
+           record Unit : Set where\n\
+           p : Pair T T\n\
+           p = ?\n\
+           u : Unit\n\
+           u = ?\n\
+           q : T\n\
+           q = ?\n"
+      in
+      assert_eq ~expected:None result.failure;
+      assert_eq
+        ~expected:[ (true, "Pair T T"); (true, "Unit"); (true, "T") ]
+        (List.map
+           (fun (goal : Goals.goal) -> (goal.reached, text goal.type_))
+           result.goals));
   it "should still fail an ordinary check at the first goal" (fun () ->
       match Check.from_syntax (syntax "x : Set₁\nx = ?\n") with
       | Error diagnostic ->
