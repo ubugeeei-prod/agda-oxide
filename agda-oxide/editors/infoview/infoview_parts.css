@@ -1,0 +1,308 @@
+/* The infoview's secondary parts: the context, messages, results, the
+   proof search, the goal list and cubical boundaries. */
+
+/* The context: a quiet table under the goal card. */
+.context-head h3 {
+  margin-bottom: 4px;
+}
+
+.context.virtual {
+  position: relative;
+}
+
+.entry {
+  display: flex;
+  align-items: baseline;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+}
+
+.entry:hover {
+  background: var(--hover);
+}
+
+.context.virtual .entry {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  box-sizing: border-box;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.context.virtual .entry .display {
+  white-space: pre;
+}
+
+.entry:focus {
+  background: var(--selected);
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.entry .name {
+  font-weight: 600;
+  flex: none;
+}
+
+.entry.hidden-name .name {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.entry.added .name {
+  color: var(--new);
+}
+
+.entry.changed {
+  background: none;
+  box-shadow: none;
+}
+
+.colon {
+  color: var(--faint);
+  white-space: pre;
+}
+
+.entry-actions {
+  margin-left: auto;
+  padding-left: 8px;
+  visibility: hidden;
+  display: flex;
+  gap: 2px;
+  align-self: center;
+}
+
+.ag2o-infoview .entry-actions button {
+  height: 20px;
+  width: 20px;
+}
+
+.entry:hover .entry-actions,
+.entry:focus-within .entry-actions,
+.entry:focus .entry-actions {
+  visibility: visible;
+}
+
+.badge {
+  font: 600 10px / 16px var(--ui);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 6px;
+  margin-left: 8px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--hover);
+  align-self: center;
+  flex: none;
+}
+
+.badge.added {
+  color: var(--new);
+  background: color-mix(in srgb, var(--new) 14%, transparent);
+}
+
+.ag2o-infoview .badge.changed {
+  color: var(--changed);
+  background: color-mix(in srgb, var(--changed) 14%, transparent);
+  box-shadow: none;
+}
+
+.gone {
+  color: var(--muted);
+  font-style: italic;
+  padding: 4px 6px;
+}
+
+/* Messages, results and the proof search. */
+.note,
+.empty {
+  color: var(--muted);
+}
+
+.note {
+  margin: 4px 0;
+}
+
+.searching {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.message,
+.results .result {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 4px;
+}
+
+.message {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--info);
+}
+
+.message.error {
+  border-left-color: var(--error);
+}
+
+.message.warning {
+  border-left-color: var(--warn);
+}
+
+.message .severity,
+.result .severity {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.message.error .severity,
+.result.error .severity {
+  color: var(--error);
+}
+
+.message.warning .severity {
+  color: var(--warn);
+}
+
+.message.information .severity,
+.message.hint .severity {
+  color: var(--info);
+}
+
+.result .severity {
+  color: var(--new);
+}
+
+.message pre {
+  margin: 0;
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message .where,
+.result .label {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.result.error {
+  color: var(--error);
+}
+
+.goal-list,
+.fill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.goal-list li {
+  display: grid;
+  grid-template-columns: auto 4.5em minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 6px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.goal-list li .where {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-list li:hover {
+  background: var(--hover);
+}
+
+.goal-list li:focus {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.goal-list li.current {
+  background: var(--selected);
+}
+
+.fill-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 4px 3px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.fill-list li:hover {
+  background: var(--hover);
+}
+
+.fill-list .fill {
+  color: var(--k-constructor);
+}
+
+.fill-list .cost {
+  color: var(--faint);
+  font-size: 0.85em;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Boundaries of cubical goals. */
+.boundary-section .faces .face-text {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.face-text.selected {
+  background: var(--selected);
+}
+
+.boundary-figure {
+  max-width: 260px;
+  display: block;
+  margin: 4px 0 8px;
+}
+
+.boundary-figure .cell {
+  fill: var(--brand-soft);
+  stroke: var(--line);
+}
+
+.boundary-figure .axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.boundary-figure .face {
+  cursor: pointer;
+}
+
+.boundary-figure .face line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.boundary-figure .face circle {
+  fill: var(--accent);
+}
+
+.boundary-figure .face text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+.boundary-figure .face:hover line,
+.boundary-figure .face:focus line {
+  stroke-width: 4;
+}

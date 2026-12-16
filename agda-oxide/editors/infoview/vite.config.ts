@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 
 // `import paths from "codicon:NAME"` bundles one icon of VS Code's Codicons
 // (@vscode/codicons, CC BY 4.0) as its path data, with coordinates rounded
-// to hundredths of the 16-unit grid: the view draws the few icons it uses
+// to tenths of the 16-unit grid: the view draws the few icons it uses
 // as inline SVG, so no font or remote resource is needed.
 const codicons: Plugin = {
   name: "ag2o-codicons",
@@ -26,10 +26,7 @@ const codicons: Plugin = {
     const paths = [...source.matchAll(/<path([^>]*)>/g)].map(([, attributes]) => {
       const d = /\sd="([^"]+)"/.exec(attributes)?.[1] ?? "";
       const rounded = d
-        .replace(
-          /-?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi,
-          (n) => ` ${Math.round(Number(n) * 100) / 100}`,
-        )
+        .replace(/-?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi, (n) => ` ${Math.round(Number(n) * 10) / 10}`)
         .replace(/\s+/g, " ")
         .replace(/ ?([A-Za-z]) ?/g, "$1")
         .replace(/ -/g, "-")

@@ -20,3 +20,12 @@ body.demo {
 #demo-editor .line.current {
   background: rgb(24 89 173 / 10%);
 }
+
+/* `?vscode=…`: the infoview alone, as a VS Code panel shows it. */
+body.demo.solo {
+  display: block;
+}
+
+body.demo.solo #demo-editor {
+  display: none;
+}

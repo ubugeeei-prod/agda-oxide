@@ -10,7 +10,7 @@ import arrowUp from "codicon:arrow-up";
 import check from "codicon:check";
 import chevronLeft from "codicon:chevron-left";
 import chevronRight from "codicon:chevron-right";
-import circleFilled from "codicon:circle-filled";
+import circleFilled from "codicon:circle-small-filled";
 import close from "codicon:close";
 import ellipsis from "codicon:ellipsis";
 import error from "codicon:error";

@@ -1,0 +1,410 @@
+/* The infoview's controls and states: the command bar and its menu, the
+   timeline, hover cards, dialogs, and the empty, loading and error states. */
+
+/* The command bar: the expression, the frequent commands, a menu. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.actions[hidden] {
+  display: none;
+}
+
+.expression-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.expression-row .prompt {
+  position: absolute;
+  left: 7px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ag2o-infoview .expression-row .expression {
+  flex: 1;
+  height: 28px;
+  padding-left: 28px;
+  padding-right: 60px;
+}
+
+.expression-row .hint {
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+}
+
+.command-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.command-row .buttons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.command-row .spacer {
+  flex: 1;
+}
+
+.actions .note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.ag2o-infoview .command-row select {
+  width: auto;
+  color: var(--muted);
+}
+
+.more {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 20;
+  min-width: 200px;
+  padding: 4px;
+  background: var(--menu-bg);
+  color: var(--menu-fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.ag2o-infoview .menu .menu-item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 16px;
+  height: 26px;
+}
+
+.ag2o-infoview .menu .menu-item:hover:not(:disabled),
+.ag2o-infoview .menu .menu-item:focus {
+  background: var(--menu-hover-bg);
+  color: var(--menu-hover-fg);
+  outline: none;
+}
+
+.menu-item kbd {
+  color: inherit;
+  opacity: 0.7;
+  border: 0;
+}
+
+/* The timeline: a scrubber over the open-goal count of every state. */
+.timeline {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+  min-height: 28px;
+}
+
+.timeline:empty {
+  display: none;
+}
+
+.scrubber {
+  flex: 1;
+  position: relative;
+  height: 24px;
+  min-width: 60px;
+}
+
+/* The chart sits on the track: its baseline is the track's line. */
+.spark {
+  position: absolute;
+  left: 7px;
+  top: 1px;
+  width: calc(100% - 14px);
+  height: 12px;
+  pointer-events: none;
+}
+
+.spark .area {
+  fill: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.spark polyline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 55%, transparent);
+  stroke-width: 1.25;
+}
+
+.spark .pin {
+  stroke: var(--brand);
+  stroke-width: 1.5;
+}
+
+.ag2o-infoview .scrubber input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.scrubber input[type="range"]::-webkit-slider-runnable-track {
+  height: 2px;
+  margin-top: 1px;
+  background: var(--line);
+  border-radius: 1px;
+}
+
+.scrubber input[type="range"]::-moz-range-track {
+  height: 2px;
+  background: var(--line);
+}
+
+.scrubber input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.scrubber input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+}
+
+.position {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  text-align: center;
+}
+
+.ag2o-infoview button.live .icon {
+  width: 14px;
+  height: 14px;
+  margin: 0 -2px 0 -4px;
+  color: var(--faint);
+}
+
+.ag2o-infoview button.live.on .icon {
+  color: var(--new);
+}
+
+/* Hover cards, as VS Code draws its own. */
+.tooltip {
+  position: absolute;
+  z-index: 10;
+  max-width: min(420px, calc(100% - 16px));
+  background: var(--card-bg);
+  color: var(--card-fg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tooltip > * {
+  padding: 0 10px;
+}
+
+.tip-type {
+  margin: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-family: var(--mono);
+  white-space: pre-wrap;
+  color: var(--card-fg);
+}
+
+.tip-kind {
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tip-kind strong {
+  font-weight: 600;
+}
+
+.tip-members,
+.tip-doc {
+  margin: 0;
+  padding-top: 6px;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--card-border);
+}
+
+.tip-members {
+  font-family: var(--mono);
+  font-size: calc(var(--size) * 0.92);
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.tip-doc {
+  white-space: pre-wrap;
+}
+
+.tip-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-top: 5px;
+  padding-bottom: 6px;
+  border-top: 1px solid var(--card-border);
+  background: color-mix(in srgb, var(--card-fg) 3%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tip-hint kbd {
+  font-size: 10px;
+  padding: 0 3px;
+}
+
+/* Dialogs. */
+dialog.help {
+  background: var(--card-bg);
+  color: var(--card-fg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  max-width: 34em;
+  padding: 16px 20px;
+}
+
+dialog.help::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
+dialog.help h2 {
+  margin-bottom: 10px;
+}
+
+dialog.help dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+}
+
+dialog.help dd {
+  margin: 0;
+}
+
+/* Empty, loading and error states. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--muted);
+}
+
+.empty-state > .icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 10px;
+  color: var(--faint);
+}
+
+.empty-state.compact {
+  padding: 20px 16px;
+}
+
+.empty-state p {
+  margin: 0 0 4px;
+}
+
+.empty-title,
+.empty-state .empty {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.empty-hint {
+  max-width: 36ch;
+}
+
+.empty-state code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--hover);
+}
+
+.empty-state button {
+  margin-top: 10px;
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.bone {
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--hover), var(--surface-hover), var(--hover)) 0 0 / 200%
+    100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.bone.short {
+  width: 30%;
+}
+
+.bone.mid {
+  width: 65%;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Spinners and progress stop for readers who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

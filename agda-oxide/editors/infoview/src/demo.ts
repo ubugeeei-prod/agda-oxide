@@ -5,7 +5,17 @@
 // infoview script runs.
 
 import type { EmbeddedHost } from "./host";
-import type { Capabilities, ContextEntry, Cursor, Display, Goal, Message, Span } from "./protocol";
+import type {
+  Capabilities,
+  ContextEntry,
+  Cursor,
+  Display,
+  Goal,
+  Message,
+  Span,
+  Theme,
+} from "./protocol";
+import { applyVscodeTheme } from "./vscode_themes";
 
 const uri = "file:///demo/Demo.agda";
 
@@ -81,7 +91,10 @@ const square: DemoGoal = {
   boundary: ["i = i0 ⊢ p j", "i = i1 ⊢ y", "j = i0 ⊢ p i", "j = i1 ⊢ y"].map(display),
 };
 
-const huge = Number(new URLSearchParams(location.search).get("context") ?? 0);
+const query = new URLSearchParams(location.search);
+const huge = Number(query.get("context") ?? 0);
+/** `?vscode=light|dark|hc` dresses the page as a VS Code webview. */
+let vscodeTheme: Theme | undefined;
 const many = Array.from({ length: Math.min(huge, 100_000) }, (_, k) =>
   entry(`h${k}`, k % 2 ? "Nat" : `h${k - 1} ≡ h${k - 1}`),
 );
@@ -162,7 +175,7 @@ export const sent: Message[] = [];
 const answer = (method: string, params: Record<string, unknown>): unknown => {
   switch (method) {
     case "infoview/connect":
-      return { capabilities, cursor, theme: undefined, host: { name: "demo", reveal: true } };
+      return { capabilities, cursor, theme: vscodeTheme, host: { name: "demo", reveal: true } };
     case "ag2o/goals":
       return { version, goals: goals() };
     case "ag2o/infoview": {
@@ -311,5 +324,10 @@ const showEditor = () => {
   render();
 };
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showEditor);
-else showEditor();
+const start = () => {
+  vscodeTheme = applyVscodeTheme(query.get("vscode") ?? "");
+  showEditor();
+};
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+else start();

@@ -1,19 +1,62 @@
-/* The infoview's look. Colours follow the host: VS Code's theme variables
-   when present, the data-theme a host announces, or the system scheme.
-   The light palette is the site's code palette (web/brand/src/code_palette.ts). */
+/* The infoview's design tokens. Every colour is a role, never a hue: inside
+   VS Code each role reads the editor theme's own variable (--vscode-*), so
+   the view blends into any theme; elsewhere the roles take the site's
+   palette (web/brand/src/code_palette.ts) in light, dark or high contrast,
+   from the data-theme a host announces or the system scheme. Term colours
+   (--k-*) follow the editor's token colours when the host sends them. */
 
 :root {
+  /* Surfaces and text. */
   --bg: #f4f3ee;
-  --panel: #fbfaf6;
+  --surface: #fbfaf6;
+  --surface-hover: #ecebe4;
   --ink: #282622;
-  --muted: #5f5a51;
-  --line: #d9d4c7;
+  --muted: #6b665c;
+  --faint: #8a8478;
+  --line: #dcd7ca;
+  --line-strong: #c4bdac;
+  /* Interaction. */
   --accent: #1859ad;
-  --ins: #d7f0d9;
-  --del: #f7d8d3;
+  --focus: #1859ad;
+  --brand: #8e2b32;
+  --brand-soft: rgb(142 43 50 / 9%);
+  --hover: rgb(40 38 34 / 6%);
+  --selected: rgb(24 89 173 / 12%);
+  --button-bg: #1859ad;
+  --button-fg: #fff;
+  --button-hover: #134a91;
+  --button2-bg: #e7e4da;
+  --button2-fg: #282622;
+  --button2-hover: #dcd8cc;
+  --button-border: transparent;
+  --toolbar-hover: rgb(40 38 34 / 8%);
+  --toggle-bg: rgb(24 89 173 / 14%);
+  --toggle-fg: #134a91;
+  --toggle-border: transparent;
+  --input-bg: #fff;
+  --input-fg: #282622;
+  --input-border: #d3cdbd;
+  --placeholder: #8a8478;
+  --menu-bg: #fff;
+  --menu-fg: #282622;
+  --menu-hover-bg: #1859ad;
+  --menu-hover-fg: #fff;
+  --shadow: 0 6px 24px rgb(40 38 34 / 14%), 0 1px 3px rgb(40 38 34 / 10%);
+  --progress: #1859ad;
+  /* Meaning. */
+  --ins: rgb(26 107 49 / 16%);
+  --ins-line: rgb(26 107 49 / 55%);
+  --del: rgb(163 48 31 / 14%);
   --new: #1a6b31;
+  --changed: #9a4700;
   --warn: #9a4700;
   --error: #a3301f;
+  --info: #1859ad;
+  /* Hover cards. */
+  --card-bg: #fff;
+  --card-fg: #282622;
+  --card-border: #dcd7ca;
+  /* Terms. */
   --k-keyword: #9a4700;
   --k-literal: #7b2f97;
   --k-datatype: #1b3f86;
@@ -24,33 +67,62 @@
   --k-postulate: #0b6a72;
   --k-meta: #2f6b3a;
   --k-bound: #282622;
-  --mono: var(
-    --vscode-editor-font-family,
-    ui-monospace,
-    "SF Mono",
-    "JuliaMono",
-    "DejaVu Sans Mono",
-    Menlo,
-    Consolas,
-    monospace
-  );
-  --size: var(--vscode-editor-font-size, 13px);
+  /* Type and shape. */
+  --ui: system-ui, -apple-system, "Segoe UI", Ubuntu, "Helvetica Neue", sans-serif;
+  --ui-size: 13px;
+  --mono: ui-monospace, "SF Mono", "JuliaMono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --size: 13px;
+  --radius: 6px;
+  --radius-sm: 4px;
   color-scheme: light dark;
 }
 
+/* The dark palette, for the system scheme and for hosts that announce it. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"], [data-theme="highContrast"]) {
     --bg: #1c1b19;
-    --panel: #24231f;
+    --surface: #23221f;
+    --surface-hover: #2c2b27;
     --ink: #e8e4da;
     --muted: #a9a294;
-    --line: #3a3832;
+    --faint: #7d776b;
+    --line: #36342f;
+    --line-strong: #4a4740;
     --accent: #7fb0ff;
-    --ins: #1f4a2a;
-    --del: #5a2621;
+    --focus: #7fb0ff;
+    --brand: #f08a8f;
+    --brand-soft: rgb(240 138 143 / 12%);
+    --hover: rgb(232 228 218 / 6%);
+    --selected: rgb(127 176 255 / 16%);
+    --button-bg: #2f6fd0;
+    --button-fg: #fff;
+    --button-hover: #3a7ce0;
+    --button2-bg: #34322d;
+    --button2-fg: #e8e4da;
+    --button2-hover: #403d37;
+    --toolbar-hover: rgb(232 228 218 / 9%);
+    --toggle-bg: rgb(127 176 255 / 18%);
+    --toggle-fg: #a9caff;
+    --input-bg: #161513;
+    --input-fg: #e8e4da;
+    --input-border: #3e3c36;
+    --placeholder: #7d776b;
+    --menu-bg: #262521;
+    --menu-fg: #e8e4da;
+    --menu-hover-bg: #2f6fd0;
+    --shadow: 0 8px 28px rgb(0 0 0 / 45%), 0 1px 3px rgb(0 0 0 / 35%);
+    --progress: #7fb0ff;
+    --ins: rgb(127 211 142 / 16%);
+    --ins-line: rgb(127 211 142 / 55%);
+    --del: rgb(255 143 127 / 16%);
     --new: #7fd38e;
+    --changed: #f0a868;
     --warn: #f0a868;
     --error: #ff8f7f;
+    --info: #7fb0ff;
+    --card-bg: #262521;
+    --card-fg: #e8e4da;
+    --card-border: #3e3c36;
     --k-keyword: #f0a868;
     --k-literal: #d7a6ff;
     --k-datatype: #8fb5ff;
@@ -66,16 +138,48 @@
 
 :root[data-theme="dark"] {
   --bg: #1c1b19;
-  --panel: #24231f;
+  --surface: #23221f;
+  --surface-hover: #2c2b27;
   --ink: #e8e4da;
   --muted: #a9a294;
-  --line: #3a3832;
+  --faint: #7d776b;
+  --line: #36342f;
+  --line-strong: #4a4740;
   --accent: #7fb0ff;
-  --ins: #1f4a2a;
-  --del: #5a2621;
+  --focus: #7fb0ff;
+  --brand: #f08a8f;
+  --brand-soft: rgb(240 138 143 / 12%);
+  --hover: rgb(232 228 218 / 6%);
+  --selected: rgb(127 176 255 / 16%);
+  --button-bg: #2f6fd0;
+  --button-fg: #fff;
+  --button-hover: #3a7ce0;
+  --button2-bg: #34322d;
+  --button2-fg: #e8e4da;
+  --button2-hover: #403d37;
+  --toolbar-hover: rgb(232 228 218 / 9%);
+  --toggle-bg: rgb(127 176 255 / 18%);
+  --toggle-fg: #a9caff;
+  --input-bg: #161513;
+  --input-fg: #e8e4da;
+  --input-border: #3e3c36;
+  --placeholder: #7d776b;
+  --menu-bg: #262521;
+  --menu-fg: #e8e4da;
+  --menu-hover-bg: #2f6fd0;
+  --shadow: 0 8px 28px rgb(0 0 0 / 45%), 0 1px 3px rgb(0 0 0 / 35%);
+  --progress: #7fb0ff;
+  --ins: rgb(127 211 142 / 16%);
+  --ins-line: rgb(127 211 142 / 55%);
+  --del: rgb(255 143 127 / 16%);
   --new: #7fd38e;
+  --changed: #f0a868;
   --warn: #f0a868;
   --error: #ff8f7f;
+  --info: #7fb0ff;
+  --card-bg: #262521;
+  --card-fg: #e8e4da;
+  --card-border: #3e3c36;
   --k-keyword: #f0a868;
   --k-literal: #d7a6ff;
   --k-datatype: #8fb5ff;
@@ -88,30 +192,138 @@
   --k-bound: #e8e4da;
 }
 
+/* High contrast: black and white with outlines instead of fills. */
 :root[data-theme="highContrast"] {
   --bg: #000;
-  --panel: #000;
+  --surface: #000;
+  --surface-hover: #000;
   --ink: #fff;
   --muted: #fff;
-  --line: #fff;
+  --faint: #d0d0d0;
+  --line: #6fc3df;
+  --line-strong: #6fc3df;
   --accent: #ffd700;
-  --ins: #004400;
-  --del: #550000;
+  --focus: #f38518;
+  --brand: #ffd700;
+  --brand-soft: transparent;
+  --hover: transparent;
+  --selected: transparent;
+  --button-bg: #000;
+  --button-fg: #fff;
+  --button-hover: #000;
+  --button2-bg: #000;
+  --button2-fg: #fff;
+  --button2-hover: #000;
+  --toolbar-hover: transparent;
+  --toggle-bg: transparent;
+  --toggle-fg: #fff;
+  --toggle-border: #6fc3df;
+  --input-bg: #000;
+  --input-fg: #fff;
+  --input-border: #6fc3df;
+  --placeholder: #d0d0d0;
+  --menu-bg: #000;
+  --menu-fg: #fff;
+  --menu-hover-bg: #000;
+  --shadow: none;
+  --progress: #ffd700;
+  --ins: transparent;
+  --ins-line: #3fb950;
+  --del: transparent;
+  --new: #3fb950;
+  --changed: #ffd700;
+  --warn: #ffd700;
+  --error: #f48771;
+  --info: #75beff;
+  --card-bg: #000;
+  --card-fg: #fff;
+  --card-border: #6fc3df;
+  --button-border: #6fc3df;
+  --k-keyword: #f0a868;
+  --k-literal: #d7a6ff;
+  --k-datatype: #8fb5ff;
+  --k-record: #8fb5ff;
+  --k-constructor: #7fd38e;
+  --k-function: #7fb0ff;
+  --k-field: #f29ad0;
+  --k-postulate: #6fd6de;
+  --k-meta: #9fe0a8;
+  --k-bound: #fff;
 }
 
-/* Inside VS Code, the editor's own colours win. */
+/* Inside VS Code the editor's theme wins. Fallbacks keep a role defined
+   when a theme leaves its variable out. */
 body.vscode-light,
 body.vscode-dark,
-body.vscode-high-contrast {
-  --bg: var(--vscode-sideBar-background, var(--vscode-editor-background));
-  --panel: var(--vscode-editor-background);
-  --ink: var(--vscode-editor-foreground);
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --bg: var(--vscode-editor-background);
+  --surface: color-mix(in srgb, var(--vscode-foreground) 4%, var(--vscode-editor-background));
+  --surface-hover: var(--vscode-list-hoverBackground, var(--surface));
+  --ink: var(--vscode-editor-foreground, var(--vscode-foreground));
   --muted: var(--vscode-descriptionForeground);
-  --line: var(--vscode-panel-border, var(--vscode-editorGroup-border));
+  --faint: color-mix(in srgb, var(--vscode-descriptionForeground) 75%, transparent);
+  --line: var(
+    --vscode-widget-border,
+    color-mix(in srgb, var(--vscode-foreground) 12%, transparent)
+  );
+  --line-strong: var(
+    --vscode-contrastBorder,
+    color-mix(in srgb, var(--vscode-foreground) 22%, transparent)
+  );
   --accent: var(--vscode-textLink-foreground);
+  --focus: var(--vscode-focusBorder);
+  --brand: var(--vscode-textLink-foreground);
+  --brand-soft: color-mix(in srgb, var(--vscode-textLink-foreground) 12%, transparent);
+  --hover: var(--vscode-list-hoverBackground);
+  --selected: var(--vscode-list-inactiveSelectionBackground);
+  --button-bg: var(--vscode-button-background);
+  --button-fg: var(--vscode-button-foreground);
+  --button-hover: var(--vscode-button-hoverBackground);
+  --button2-bg: var(--vscode-button-secondaryBackground);
+  --button2-fg: var(--vscode-button-secondaryForeground);
+  --button2-hover: var(--vscode-button-secondaryHoverBackground);
+  --button-border: var(--vscode-button-border, var(--vscode-contrastBorder, transparent));
+  --toolbar-hover: var(--vscode-toolbar-hoverBackground);
+  --toggle-bg: var(--vscode-inputOption-activeBackground);
+  --toggle-fg: var(--vscode-inputOption-activeForeground);
+  --toggle-border: var(--vscode-inputOption-activeBorder, transparent);
+  --input-bg: var(--vscode-input-background);
+  --input-fg: var(--vscode-input-foreground);
+  --input-border: var(--vscode-input-border, var(--line));
+  --placeholder: var(--vscode-input-placeholderForeground);
+  --menu-bg: var(--vscode-menu-background, var(--vscode-editorWidget-background));
+  --menu-fg: var(--vscode-menu-foreground, var(--vscode-foreground));
+  --menu-hover-bg: var(
+    --vscode-menu-selectionBackground,
+    var(--vscode-list-activeSelectionBackground)
+  );
+  --menu-hover-fg: var(
+    --vscode-menu-selectionForeground,
+    var(--vscode-list-activeSelectionForeground)
+  );
+  --shadow: 0 0 8px 2px var(--vscode-widget-shadow, transparent);
+  --progress: var(--vscode-progressBar-background);
   --ins: var(--vscode-diffEditor-insertedTextBackground);
+  --ins-line: var(--vscode-diffEditor-insertedTextBorder, transparent);
   --del: var(--vscode-diffEditor-removedTextBackground);
-  --error: var(--vscode-errorForeground);
+  --new: var(--vscode-gitDecoration-addedResourceForeground);
+  --changed: var(--vscode-gitDecoration-modifiedResourceForeground);
   --warn: var(--vscode-editorWarning-foreground);
-  --k-keyword: var(--vscode-debugTokenExpression-name, var(--k-keyword));
+  --error: var(--vscode-errorForeground);
+  --info: var(--vscode-editorInfo-foreground);
+  --card-bg: var(--vscode-editorHoverWidget-background);
+  --card-fg: var(--vscode-editorHoverWidget-foreground);
+  --card-border: var(--vscode-editorHoverWidget-border);
+  --ui: var(--vscode-font-family);
+  --ui-size: var(--vscode-font-size);
+  --mono: var(--vscode-editor-font-family);
+  --size: var(--vscode-editor-font-size);
+}
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --surface: var(--vscode-editor-background);
+  --hover: transparent;
+  --selected: transparent;
 }

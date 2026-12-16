@@ -12,8 +12,8 @@ export type NameActions = {
   reveal: (location: Location) => void;
   /** Expand a sub-term, or `undefined` when exploring is unavailable. */
   explore?: (term: string, action: ExploreAction) => Promise<Display>;
-  /** The signature the server's hover gives at a definition. */
-  signature?: (location: Location) => Promise<string | undefined>;
+  /** What the server's hover says at a definition. */
+  signature?: (location: Location) => Promise<HoverParts | undefined>;
 };
 
 const kindLabel: Record<Span["kind"], string> = {
@@ -62,33 +62,45 @@ export const installNames = (root: HTMLElement, layer: HTMLElement, actions: () 
     ) ?? [])
       part.classList.add("hover");
     const explore = actions().explore && span.term;
-    tooltip.replaceChildren(
-      h("div", { class: "tip-kind" }, kindLabel[span.kind] ?? span.kind),
-      span.definition
-        ? h(
-            "div",
-            { class: "tip-where" },
-            `${fileName(span.definition.uri)}:${span.definition.range.start.line + 1}`,
-          )
-        : "",
-      h(
-        "div",
-        { class: "tip-hint" },
-        [
-          span.definition ? "click: definition" : "",
-          explore ? "⌥ normalise · ⇧ implicit · ⌘ unfold" : "",
-        ]
-          .filter(Boolean)
-          .join(" · "),
-      ),
+    // A hover card as the editor draws one: the signature first, then a
+    // muted caption, the members and the documentation, and the actions.
+    const slot = h("pre", { class: "tip-type" }, element.textContent ?? "");
+    const caption = h(
+      "div",
+      { class: "tip-kind" },
+      h("strong", {}, kindLabel[span.kind] ?? span.kind),
+      span.definition &&
+        h(
+          "span",
+          { class: "tip-where" },
+          ` · ${fileName(span.definition.uri)}:${span.definition.range.start.line + 1}`,
+        ),
     );
+    const hints = [
+      span.definition && ["click", "definition"],
+      explore && ["⌥", "normalise"],
+      explore && ["⇧", "implicit"],
+      explore && ["⌘", "unfold"],
+    ].filter((hint): hint is string[] => Array.isArray(hint));
+    tooltip.replaceChildren(slot, caption);
+    if (hints.length > 0)
+      tooltip.append(
+        h(
+          "div",
+          { class: "tip-hint" },
+          ...hints.map(([key, what]) => h("span", {}, h("kbd", {}, key), ` ${what}`)),
+        ),
+      );
     const { signature } = actions();
     if (span.definition && signature) {
-      const slot = h("pre", { class: "tip-type" });
-      tooltip.insertBefore(slot, tooltip.children[1] ?? null);
-      void signature(span.definition).then((text) => {
-        if (shownFor === element && text) slot.textContent = text;
-        else slot.remove();
+      void signature(span.definition).then((parts) => {
+        if (shownFor !== element || !parts) return;
+        slot.textContent = parts.signature;
+        if (parts.caption) caption.replaceChildren(parts.caption);
+        const extra: HTMLElement[] = [];
+        if (parts.members) extra.push(h("pre", { class: "tip-members" }, parts.members));
+        if (parts.doc) extra.push(h("div", { class: "tip-doc" }, parts.doc));
+        caption.after(...extra);
       });
     }
     tooltip.hidden = false;
@@ -151,23 +163,57 @@ export const firstDefinition = (element: Element): Location | undefined => {
   return undefined;
 };
 
-/** The plain text of an LSP hover's contents, without Markdown code fences,
-    bounded to a few lines for a tooltip. */
-export const hoverText = (contents: unknown): string | undefined => {
-  const piece = (value: unknown): string =>
-    typeof value === "string"
-      ? value
-      : typeof value === "object" && value !== null && "value" in value
-        ? String((value as { value: unknown }).value)
-        : "";
-  const text = (Array.isArray(contents) ? contents.map(piece) : [piece(contents)])
-    .join("\n")
-    .split("\n")
-    .filter((line) => !line.startsWith("```"))
-    .join("\n")
+/** A hover's parts: the first code block is the signature, the first
+    line of prose its caption, a later code block the members, and the
+    rest of the prose the documentation. Markdown emphasis and code marks
+    are dropped; each part is bounded for a card. */
+export type HoverParts = { signature: string; caption?: string; members?: string; doc?: string };
+
+const piece = (value: unknown): string =>
+  typeof value === "string"
+    ? value
+    : typeof value === "object" && value !== null && "value" in value
+      ? "language" in value
+        ? `\`\`\`\n${String((value as { value: unknown }).value)}\n\`\`\``
+        : String((value as { value: unknown }).value)
+      : "";
+
+const plain = (text: string) =>
+  text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .trim();
-  if (!text) return undefined;
-  const lines = text.split("\n");
-  const shown = lines.slice(0, 6).join("\n");
-  return shown.length > 400 || lines.length > 6 ? `${shown.slice(0, 400)}…` : shown;
+
+const bound = (text: string, lines: number, chars: number) => {
+  const all = text.split("\n");
+  const shown = all.slice(0, lines).join("\n");
+  return shown.length > chars || all.length > lines ? `${shown.slice(0, chars)}…` : shown;
+};
+
+export const hoverParts = (contents: unknown): HoverParts | undefined => {
+  const markdown = (Array.isArray(contents) ? contents.map(piece) : [piece(contents)]).join("\n\n");
+  const blocks: string[] = [];
+  const prose: string[] = [];
+  let label: string | undefined;
+  let members: string | undefined;
+  for (const [index, part] of markdown.split(/^```[^\n]*$/m).entries()) {
+    const text = part.replace(/^\n|\n$/g, "");
+    if (index % 2 === 1) {
+      if (text.trim()) blocks.push(text);
+      continue;
+    }
+    for (const paragraph of text.split(/\n\s*\n|^---+$/m)) {
+      const line = plain(paragraph.replace(/^-{3,}$/gm, ""));
+      if (line) prose.push(line);
+    }
+    // A prose part ending in a colon labels the code block after it.
+    if (blocks.length > 0 && /:\s*$/.test(text)) label = prose.pop();
+  }
+  if (blocks.length === 0 && prose.length === 0) return undefined;
+  const signature = bound(blocks[0] ?? prose.shift()!, 8, 600);
+  if (blocks.length > 1) members = `${label ? `${label}\n` : ""}${bound(blocks[1], 6, 400)}`;
+  const caption = prose.shift();
+  const doc = prose.length > 0 ? bound(prose.join("\n"), 4, 320) : undefined;
+  return { signature, caption, members, doc };
 };

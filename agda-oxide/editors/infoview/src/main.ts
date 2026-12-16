@@ -2,6 +2,8 @@
 
 import "../theme.css";
 import "../infoview.css";
+import "../infoview_parts.css";
+import "../infoview_controls.css";
 import { Infoview } from "./app";
 import { h } from "./dom";
 import { detect } from "./host";

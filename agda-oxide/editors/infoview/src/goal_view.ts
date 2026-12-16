@@ -7,6 +7,8 @@ import { diff, entryChanges, removedNames, type EntryChange } from "./diff";
 import { renderDisplay, renderRemoved } from "./display";
 import { button, h, lineColumn } from "./dom";
 import { filterEntries, parseQuery } from "./filter";
+import { icon } from "./icons";
+import { heading } from "./sections";
 import type { ContextEntry, Display, Goal } from "./protocol";
 import { renderRows } from "./virtual_list";
 
@@ -64,7 +66,12 @@ export const renderGoal = (
         { class: "badge changed", title: "The type changed since the previous state" },
         "changed",
       ),
-    button("Go to goal", () => callbacks.reveal(goal), { className: "quiet", key: "Enter" }),
+    button("Go to goal", () => callbacks.reveal(goal), {
+      className: "quiet",
+      key: "Enter",
+      icon: icon("go-to-file"),
+      iconOnly: true,
+    }),
   );
   const type = h(
     "div",
@@ -132,16 +139,18 @@ export const renderGoal = (
       const actions = h("span", { class: "entry-actions" });
       if (canSplit && entry.kind === "local")
         actions.append(
-          button("split", () => callbacks.run("ag2o.caseSplit", entry.name), {
-            title: `Case split on ${entry.name}`,
+          button(`Case split on ${entry.name}`, () => callbacks.run("ag2o.caseSplit", entry.name), {
             className: "quiet",
+            icon: icon("type-hierarchy"),
+            iconOnly: true,
           }),
         );
       if (canGive)
         actions.append(
-          button("give", () => callbacks.run("ag2o.give", entry.name), {
-            title: `Give ${entry.name}`,
+          button(`Give ${entry.name}`, () => callbacks.run("ag2o.give", entry.name), {
             className: "quiet",
+            icon: icon("arrow-right"),
+            iconOnly: true,
           }),
         );
       element.append(actions);
@@ -156,12 +165,9 @@ export const renderGoal = (
   const summary = h(
     "div",
     { class: "context-head" },
-    h("h3", {}, "Context"),
-    h(
-      "span",
-      { class: "count" },
-      query.length ? `${matches.length} of ${all.length}` : String(all.length),
-      hiddenCount ? ` · ${hiddenCount} hidden` : "",
+    heading(
+      "Context",
+      `${query.length ? `${matches.length} of ${all.length}` : String(all.length)}${hiddenCount ? ` · ${hiddenCount} hidden` : ""}`,
     ),
   );
   const gone =
@@ -174,7 +180,7 @@ export const renderGoal = (
       ? h(
           "section",
           { class: "constraints" },
-          h("h3", {}, "Constraints"),
+          heading("Constraints", String(goal.constraints.length)),
           ...goal.constraints.map((constraint) =>
             h("div", { class: "constraint" }, renderDisplay(constraint)),
           ),
@@ -185,7 +191,7 @@ export const renderGoal = (
     const faces = goal.boundary.map((face) =>
       h("div", { class: "face-text" }, renderDisplay(face)),
     );
-    boundary = h("section", { class: "boundary-section" }, h("h3", {}, "Boundary"));
+    boundary = h("section", { class: "boundary-section" }, heading("Boundary"));
     const figure = renderBoundary(goal.boundary, (index) => {
       faces.forEach((face, k) => face.classList.toggle("selected", k === index));
       faces[index]?.scrollIntoView({ block: "nearest" });
@@ -197,9 +203,7 @@ export const renderGoal = (
   const element = h(
     "section",
     { class: "goal", "aria-label": `Goal ?${goal.id}` },
-    head,
-    type,
-    was,
+    h("div", { class: "goal-card" }, head, type, was),
     boundary,
     summary,
     list,

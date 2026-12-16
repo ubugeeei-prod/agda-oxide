@@ -35,22 +35,36 @@ export const svg = <K extends keyof SVGElementTagNameMap>(
 };
 
 /** A button with an accessible label and an optional keyboard shortcut,
-    shown in its tooltip and announced to assistive technology. */
+    shown in its tooltip and announced to assistive technology. With an
+    `icon`, the icon leads the label; `iconOnly` keeps the label for
+    assistive technology and the tooltip alone. */
 export const button = (
   label: string,
   action: () => void,
-  options: { key?: string; title?: string; className?: string; pressed?: boolean } = {},
+  options: {
+    key?: string;
+    title?: string;
+    className?: string;
+    pressed?: boolean;
+    icon?: SVGElement;
+    iconOnly?: boolean;
+  } = {},
 ): HTMLButtonElement => {
+  const title = options.title ?? label;
   const element = h(
     "button",
     {
       type: "button",
-      class: options.className,
-      title: options.key ? `${options.title ?? label} (${options.key})` : options.title,
+      class:
+        [options.className, options.iconOnly && "icon-button"].filter(Boolean).join(" ") ||
+        undefined,
+      title: options.key ? `${title} (${options.key})` : options.iconOnly ? title : options.title,
+      "aria-label": options.iconOnly ? label : undefined,
       "aria-keyshortcuts": options.key,
       "aria-pressed": options.pressed === undefined ? undefined : String(options.pressed),
     },
-    label,
+    options.icon,
+    options.iconOnly ? undefined : h("span", { class: "label" }, label),
   );
   element.addEventListener("click", action);
   return element;

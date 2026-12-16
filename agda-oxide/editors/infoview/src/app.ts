@@ -4,12 +4,13 @@
 
 import { renderDisplay } from "./display";
 import { button, h, lineColumn } from "./dom";
+import { icon } from "./icons";
 import { CommandBar } from "./command_bar";
 import { renderFills, type FillsResult, type Search } from "./fills_view";
 import { renderGoal, type RenderedGoal } from "./goal_view";
 import { Rpc, RpcError, type Transport } from "./host";
 import { installKeys } from "./keys";
-import { hoverText, installNames, type ExploreAction } from "./names";
+import { hoverParts, installNames, type ExploreAction, type HoverParts } from "./names";
 import {
   fileName,
   sameCursor,
@@ -24,7 +25,7 @@ import {
   type Location,
   type Theme,
 } from "./protocol";
-import { renderGoalList, renderMessages, renderTerm, sparkline } from "./sections";
+import { heading, renderGoalList, renderMessages, renderTerm, sparkline } from "./sections";
 import { Timeline } from "./timeline";
 
 /** One state of the timeline. */
@@ -80,13 +81,14 @@ export class Infoview {
   #goalsCache: GoalsResult & { uri: string } = { uri: "", version: Number.NaN, goals: [] };
   #published = new Map<string, Diagnostic[]>();
   #fills = new Map<string, Search>();
-  #signatures = new Map<string, Promise<string | undefined>>();
+  #signatures = new Map<string, Promise<HoverParts | undefined>>();
   #scheduled = false;
   #status = "connecting";
   readonly #main: HTMLElement;
   readonly #header: HTMLElement;
-  readonly #statusSlot = h("span", { class: "status" });
+  readonly #statusSlot = h("span", { class: "status", role: "img" });
   readonly #where = h("span", { class: "where" });
+  #busy = 0;
   readonly #toggles = h("div", { class: "toggles", role: "toolbar", "aria-label": "View" });
   readonly commandBar: CommandBar;
   readonly #footer: HTMLElement;
@@ -99,7 +101,7 @@ export class Infoview {
     this.filter = h("input", {
       type: "search",
       class: "filter",
-      placeholder: "Filter context  ( / )",
+      placeholder: "Filter context",
       "aria-label":
         "Filter the context: words match names or types, :word types only, =name exactly",
       spellcheck: "false",
@@ -113,7 +115,13 @@ export class Infoview {
       { class: "bar" },
       this.#statusSlot,
       this.#where,
-      this.filter,
+      h(
+        "label",
+        { class: "search" },
+        icon("search"),
+        this.filter,
+        h("kbd", { class: "hint", "aria-hidden": "true" }, "/"),
+      ),
       this.#toggles,
     );
     this.commandBar = new CommandBar((command, expression) => void this.run(command, expression));
@@ -211,6 +219,7 @@ export class Infoview {
     if (!cursor) return this.render();
     const ticket = ++this.#ticket;
     const snapshot: Snapshot = { cursor };
+    this.#setBusy(1);
     try {
       if (this.capabilities?.infoview) {
         const textDocument = { uri: cursor.uri };
@@ -223,7 +232,7 @@ export class Infoview {
           }),
           cached ? this.#goalsCache : this.rpc.request<GoalsResult>("ag2o/goals", { textDocument }),
         ]);
-        if (ticket !== this.#ticket) return;
+        if (ticket !== this.#ticket) return this.#setBusy(-1);
         this.#goalsCache = { uri: cursor.uri, ...goals };
         // A reply for an older version than the goal list is stale.
         snapshot.info = info;
@@ -236,9 +245,10 @@ export class Infoview {
         );
       }
     } catch (error) {
-      if (ticket !== this.#ticket) return;
+      if (ticket !== this.#ticket) return this.#setBusy(-1);
       this.#status = error instanceof RpcError ? `${error.message} (${error.code})` : String(error);
     }
+    this.#setBusy(-1);
     if (ticket !== this.#ticket) return;
     const added = this.timeline.push(snapshot, snapshotKey(snapshot), Date.now());
     if (added) this.results = [];
@@ -248,6 +258,13 @@ export class Infoview {
     if (added && goal && this.viewing === undefined)
       this.#announce.textContent = `Goal ?${goal.id}: ${goal.type.text}`;
     this.render();
+  }
+
+  /** Count requests in flight; the header shows a progress line while any
+      is pending. */
+  #setBusy(delta: number) {
+    this.#busy = Math.max(0, this.#busy + delta);
+    this.root.classList.toggle("busy", this.#busy > 0);
   }
 
   /** Ask the proof search for fills of the snapshot's goal, once per
@@ -332,7 +349,7 @@ export class Infoview {
   }
 
   /** The hover at a definition, once per location and document version. */
-  signature(location: Location): Promise<string | undefined> {
+  signature(location: Location): Promise<HoverParts | undefined> {
     const { uri, range } = location;
     const key = `${uri}:${range.start.line}:${range.start.character}:${this.timeline.latest?.state.info?.version}`;
     let found = this.#signatures.get(key);
@@ -345,7 +362,7 @@ export class Infoview {
           5000,
         )
         .then(
-          (hover) => hoverText(hover?.contents),
+          (hover) => hoverParts(hover?.contents),
           () => undefined,
         );
       this.#signatures.set(key, found);
@@ -382,8 +399,13 @@ export class Infoview {
         h(
           "div",
           { class: "banner", role: "status" },
-          `Viewing state ${shown + 1} of ${this.timeline.length}`,
-          snapshot?.info ? ` · version ${snapshot.info.version}` : "",
+          icon("history"),
+          h(
+            "span",
+            { class: "banner-text" },
+            `Viewing state ${shown + 1} of ${this.timeline.length}`,
+            snapshot?.info ? ` · version ${snapshot.info.version}` : "",
+          ),
           button("Back to live", () => this.view(undefined), { key: "l", className: "primary" }),
         ),
       );
@@ -415,7 +437,24 @@ export class Infoview {
         ),
       );
       if (!readOnly && this.results.length) sections.push(renderResults(this.results));
-    } else if (snapshot?.info) sections.push(h("p", { class: "empty" }, "No goal at the cursor."));
+    } else if (snapshot?.info)
+      sections.push(
+        h(
+          "div",
+          { class: "empty-state compact" },
+          icon("target"),
+          h("p", { class: "empty" }, "No goal at the cursor."),
+          h(
+            "p",
+            { class: "empty-hint" },
+            "Place the cursor in a ",
+            h("code", {}, "?"),
+            " or ",
+            h("code", {}, "{! !}"),
+            " to see its type and context.",
+          ),
+        ),
+      );
     if (snapshot?.info?.term) sections.push(renderTerm(snapshot.info.term));
     sections.push(
       renderMessages(
@@ -447,49 +486,91 @@ export class Infoview {
   }
 
   #placeholder() {
-    if (!this.capabilities && this.#status !== "connecting")
+    if (this.#status === "connecting")
       return h(
         "div",
-        { class: "empty" },
-        h("p", {}, "The language server has not announced the ag2o interaction protocol yet."),
-        h("p", {}, "Open an Agda file; goals appear when the server checks it."),
+        { class: "skeleton", "aria-busy": "true", "aria-label": "Connecting" },
+        h("span", { class: "bone short" }),
+        h("span", { class: "bone" }),
+        h("span", { class: "bone mid" }),
       );
-    return h("p", { class: "empty" }, "Move the cursor in an Agda file to see its goal.");
+    const failed =
+      this.#status !== "connected" &&
+      this.#status !== "waiting for the server" &&
+      !this.capabilities;
+    if (failed)
+      return h(
+        "div",
+        { class: "empty-state", role: "alert" },
+        icon("warning"),
+        h("p", { class: "empty-title" }, "The infoview cannot reach the editor"),
+        h("p", { class: "empty-hint" }, this.#status),
+        button("Retry", () => void this.connect(), { className: "primary" }),
+      );
+    if (!this.capabilities)
+      return h(
+        "div",
+        { class: "empty-state" },
+        icon("loading", "spin"),
+        h("p", { class: "empty-title" }, "Waiting for the language server"),
+        h("p", { class: "empty-hint" }, "Goals appear here once ag2o has checked an Agda file."),
+      );
+    return h(
+      "div",
+      { class: "empty-state" },
+      icon("target"),
+      h("p", { class: "empty-title" }, "Move the cursor in an Agda file"),
+      h("p", { class: "empty-hint" }, "The goal there, its context and what changed appear here."),
+    );
   }
 
   #renderHeader(snapshot: Snapshot | undefined) {
     const cursor = snapshot?.cursor ?? this.cursor;
     const where = cursor
-      ? `${fileName(cursor.uri)}:${lineColumn(cursor.position)}${snapshot?.info ? ` · v${snapshot.info.version}` : ""}`
+      ? `${fileName(cursor.uri)}:${lineColumn(cursor.position)}`
       : "No cursor yet";
     this.#toggles.replaceChildren(
       button("Tree", () => ((this.tree = !this.tree), this.render()), {
         key: "t",
         pressed: this.tree,
         title: "Lay out terms as trees",
+        icon: icon("list-tree"),
+        iconOnly: true,
       }),
       button("Hidden", () => ((this.showHidden = !this.showHidden), this.render()), {
         key: "h",
         pressed: this.showHidden,
-        title: "Show inaccessible names",
+        title: this.showHidden ? "Hide inaccessible names" : "Show inaccessible names",
+        icon: icon(this.showHidden ? "eye" : "eye-closed"),
+        iconOnly: true,
       }),
       button(
-        this.innermostFirst ? "Inner ↑" : "Outer ↑",
+        this.innermostFirst ? "Innermost first" : "Outermost first",
         () => ((this.innermostFirst = !this.innermostFirst), this.render()),
-        { key: "o", title: "Context order" },
+        {
+          key: "o",
+          title: this.innermostFirst
+            ? "Context: innermost first; show outermost first"
+            : "Context: outermost first; show innermost first",
+          icon: icon(this.innermostFirst ? "arrow-up" : "arrow-down"),
+          iconOnly: true,
+        },
       ),
-      button("?", () => this.root.querySelector<HTMLDialogElement>("dialog.help")?.showModal(), {
-        key: "?",
-        title: "Keyboard shortcuts",
-      }),
+      button(
+        "Keyboard shortcuts",
+        () => this.root.querySelector<HTMLDialogElement>("dialog.help")?.showModal(),
+        { key: "?", icon: icon("question"), iconOnly: true },
+      ),
     );
     // The filter stays in place: moving a focused field would lose its
     // selection, undo history and composition.
     const connected = this.#status === "connected";
     this.#statusSlot.className = `status ${connected ? "ok" : "warn"}`;
-    this.#statusSlot.title = this.#status;
-    this.#statusSlot.textContent = connected ? "●" : "○";
-    this.#where.textContent = where;
+    this.#statusSlot.title = connected ? "Connected to the language server" : this.#status;
+    this.#statusSlot.setAttribute("aria-label", this.#statusSlot.title);
+    this.#statusSlot.replaceChildren(icon("circle-filled"));
+    const version = snapshot?.info ? h("span", { class: "chip" }, `v${snapshot.info.version}`) : "";
+    this.#where.replaceChildren(h("span", { class: "where-text" }, where), version);
   }
 
   #renderFooter(shown: number) {
@@ -505,16 +586,39 @@ export class Infoview {
     });
     slider.addEventListener("input", () => this.view(Number(slider.value)));
     const pinned = this.timeline.at(shown)?.pinned ?? false;
+    const live = this.viewing === undefined;
     this.#footer.replaceChildren(
-      button("◀", () => this.view(shown - 1), { key: "[", title: "Previous state" }),
-      slider,
-      button("▶", () => this.view(shown + 1), { key: "]", title: "Next state" }),
+      button("Previous state", () => this.view(shown - 1), {
+        key: "[",
+        icon: icon("chevron-left"),
+        iconOnly: true,
+      }),
+      h(
+        "div",
+        { class: "scrubber" },
+        sparkline(this.timeline, shown, (index) => this.view(index)),
+        slider,
+      ),
+      button("Next state", () => this.view(shown + 1), {
+        key: "]",
+        icon: icon("chevron-right"),
+        iconOnly: true,
+      }),
+      h("span", { class: "position", "aria-hidden": "true" }, `${shown + 1}/${count}`),
       button(pinned ? "Unpin" : "Pin", () => (this.timeline.toggle(shown), this.render()), {
         key: "p",
         pressed: pinned,
+        title: pinned ? "Unpin this state" : "Pin this state",
+        icon: icon(pinned ? "pinned" : "pin"),
+        iconOnly: true,
       }),
-      button("Live", () => this.view(undefined), { key: "l", pressed: this.viewing === undefined }),
-      sparkline(this.timeline, shown, (index) => this.view(index)),
+      button("Live", () => this.view(undefined), {
+        key: "l",
+        pressed: live,
+        className: live ? "live on" : "live",
+        title: live ? "Following the editor" : "Back to the live state",
+        icon: icon("circle-filled"),
+      }),
     );
   }
 }
@@ -523,11 +627,12 @@ const renderResults = (results: Infoview["results"]) =>
   h(
     "section",
     { class: "results", "aria-label": "Command results" },
-    h("h3", {}, "Results"),
+    heading("Results", String(results.length)),
     ...results.map((result) =>
       h(
         "div",
         { class: result.error ? "result error" : "result" },
+        icon(result.error ? "error" : "check", "severity"),
         h("span", { class: "label" }, result.label),
         result.display ? renderDisplay(result.display) : h("span", {}, result.error ?? ""),
       ),

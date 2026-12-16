@@ -5,8 +5,8 @@ the changes since the previous state, the goal's context with a filter,
 Agda's interaction commands, the proof search's checked fills (one click
 gives one), every goal of the file, a cubical goal's boundary as a segment
 or square, and a timeline of every state the proof passed through. It is a
-small web page (about 35 kB of script, no
-dependencies, no remote resources) that runs in three kinds of host:
+small web page (about 50 kB of script, no runtime dependencies, no remote
+resources) that runs in three kinds of host:
 
 | Host                       | How it reaches the language server                                                        |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
@@ -19,6 +19,22 @@ xwidgets) get the same view in a browser window beside the editor.
 [Decision record](../../../.x/decisions/2293_universal_infoview.md)
 
 ## Files
+
+## Design
+
+The view takes VS Code's look and every colour of the editor's theme: each
+colour is a role in `theme.css` (surface, muted text, focus, inserted and
+removed text, …) that reads the theme's `--vscode-*` variable inside VS
+Code and the site's palette elsewhere, in light, dark and high contrast.
+Chrome uses the UI font, terms the code font; the goal's type, in a card at
+the top, is the largest text on the page. Icons are VS Code's
+[Codicons](https://github.com/microsoft/vscode-codicons) (CC BY 4.0, ©
+Microsoft Corporation), bundled as path data by `vite.config.ts` and drawn
+in the text colour. The toolbar holds icon toggles with tooltips; rare
+commands sit in the command bar's menu; changes are highlighted in place;
+the timeline is a scrubber over the open-goal count; empty, loading and
+error states say what to do next; motion stops for readers who ask for less.
+[Decision record](../../../.x/decisions/2321_editor_design.md)
 
 `dist/` holds the built page that hosts load: `index.html`, `infoview.js`
 and `infoview.css`. The build writes it with fixed names and it is checked
@@ -38,12 +54,18 @@ for the browser tests and as a showcase.
 | `display`                                | `Display` values as DOM: spans, foldable brackets, diff marks               |
 | `names`                                  | Hover, jump to definition, and in-place exploring of names                  |
 | `keys`                                   | Keyboard shortcuts and the help dialog                                      |
+| `icons`                                  | The Codicons the view draws                                                 |
+| `vscode_themes`                          | VS Code's theme variables for the demo and the visual tests                 |
 | `diff`, `filter`, `boundary`, `timeline` | Pure logic, unit-tested                                                     |
 | `virtual_list`                           | Windowed rendering of contexts above 300 entries                            |
 
 Build and test from `web/`: `pnpm --filter @ag2o/infoview build`, `pnpm
 --filter @ag2o/infoview unit` and `pnpm exec playwright test --project
-infoview --project infoview-webkit`. The VS Code extension packages a copy
+infoview --project infoview-webkit`. `visual_test.js` compares the view in
+VS Code's Light Modern, Dark Modern and High Contrast themes
+(`demo.html?vscode=light|dark|hc`) with the baselines in `.snap/`, rendered
+by Chromium on Linux as CI runs it; after an intended change, regenerate
+them there with `--update-snapshots` and review each image. The VS Code extension packages a copy
 of `dist/`: after a rebuild, also run `pnpm --filter agda-oxide build` and
 commit both, since CI checks that each build is checked in.
 

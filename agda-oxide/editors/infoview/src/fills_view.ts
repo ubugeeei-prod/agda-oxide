@@ -3,6 +3,8 @@
 // goal's place; one click gives it.
 
 import { button, h } from "./dom";
+import { icon } from "./icons";
+import { heading } from "./sections";
 import type { Range } from "./protocol";
 
 export type Fill = { text: string; replacement: string; cost: number };
@@ -39,10 +41,10 @@ export const renderFills = (
       "aria-label": "Proof search",
       "aria-busy": String(search.state === "searching"),
     },
-    h("h3", {}, "Proof search"),
+    heading("Proof search", undefined, "lightbulb"),
   );
   if (search.state === "searching") {
-    section.append(h("p", { class: "note" }, "Searching…"));
+    section.append(h("p", { class: "note searching" }, icon("loading", "spin"), "Searching…"));
     return section;
   }
   if (search.state === "failed") {
@@ -54,7 +56,7 @@ export const renderFills = (
   const list = h("ol", { class: "fill-list" });
   for (const [index, fill] of fills.slice(0, shownFills).entries()) {
     const use = button("Give", () => give(fill), {
-      className: index === 0 ? "primary" : "quiet",
+      className: index === 0 ? "secondary" : "quiet",
       title: `Give ${fill.text}`,
     });
     use.setAttribute("aria-label", `Give ${fill.text}`);

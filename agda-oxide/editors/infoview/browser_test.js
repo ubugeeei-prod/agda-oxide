@@ -83,6 +83,37 @@ test("scrubs the timeline and returns to the live state", async ({ page }) => {
   await expect(page.locator(".goal-head .goal-id")).toHaveText("?2");
 });
 
+test("keeps rare commands in a menu that the keyboard can reach", async ({ page }) => {
+  await open(page);
+  const more = page.getByRole("button", { name: "More commands" });
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  const items = page.getByRole("menuitem");
+  await expect(items).toHaveText([/Infer type/, /Normalise/, /Goal and context/]);
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await items.nth(1).click();
+  const commands = await sent(page, "workspace/executeCommand");
+  expect(commands.map((c) => c.command)).toEqual(["ag2o.normalize"]);
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+});
+
+test("names every icon button for assistive technology", async ({ page }) => {
+  await open(page);
+  for (const button of await page.locator("button.icon-button").all())
+    expect(await button.getAttribute("aria-label")).toBeTruthy();
+  await expect(page.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "false");
+  await page.locator(".panels").focus();
+  await page.keyboard.press("t");
+  await expect(page.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
+});
+
 test("draws a cubical goal's boundary as a square", async ({ page }) => {
   await open(page);
   await moveCursor(page, 10, 16);
