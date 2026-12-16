@@ -221,6 +221,59 @@ let () =
       run (Term.VLevel (0, [ (x, 1) ]));
       st.globals.(Term.level_suc).definition <- st.globals.(tick).definition;
       run x);
+  it "should invalidate either recent slot without changing the other"
+    (fun () ->
+      let st, id = fixture () in
+      let source () =
+        let arg = argument st 2 (Term.Var 1) in
+        call id [ arg; arg; arg; arg ]
+      in
+      let a = source () in
+      let b = source () in
+      let t = warm st a in
+      compare t st a env record;
+      miss t st b Field.Cold;
+      miss t st b Field.Prepared;
+      compare t st b env record;
+      let saved = st.metas.(0).solution in
+      st.metas.(0).solution <- None;
+      miss t st a Field.Invalidated;
+      st.metas.(0).solution <- saved;
+      compare t st b env record;
+      miss t st a Field.Prepared;
+      compare t st a env record;
+      miss ~env:[] t st b Field.Invalidated;
+      compare t st a env record;
+      miss t st b Field.Prepared;
+      compare t st b env record);
+  it "should follow replacement of a recent slot on a last-meta collision"
+    (fun () ->
+      let st, id = fixture () in
+      let source arg = call id [ arg; arg; arg; arg ] in
+      let a = source (argument st 2 (Term.Var 1)) in
+      let t = warm st a in
+      compare t st a env record;
+      for _ = 1 to 31 do
+        ignore (Term.fresh_meta st)
+      done;
+      let b = source (argument st 2 (Term.Var 0)) in
+      miss t st b Field.Cold;
+      miss t st b Field.Prepared;
+      compare t st b env record;
+      miss t st a Field.Cold;
+      miss t st b Field.Cold);
+  it "should recheck a recent global even after its index leaves scope"
+    (fun () ->
+      let st, id = fixture () in
+      let arg = argument st 2 (Term.Var 1) in
+      let head = call id [ arg; arg; arg; arg ] in
+      let t = warm st head in
+      compare t st head env record;
+      let count = st.global_count in
+      st.global_count <- id;
+      miss t st head Field.Bypass;
+      st.global_count <- count;
+      compare t st head env record);
   it "should guard all four solutions before entering any live body" (fun () ->
       let st, id = fixture () in
       let unary = define st "tick" 1 (fun _ -> Term.Var 0) in

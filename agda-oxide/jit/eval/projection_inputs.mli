@@ -2,8 +2,9 @@
 
 type t
 (** One worker's history for four-parameter field calls. Keep for one read-only
-    evaluation scope. The 32 entries retain syntax only. Discard the table on
-    scope exit, rollback or a change of earlier rules. *)
+    evaluation scope. Two indices point into the same 32 entries. Keep no
+    operand, closure environment or projected result. Discard the table on scope
+    exit, rollback or a change of earlier rules. *)
 
 val create : unit -> t
 
@@ -39,5 +40,7 @@ val dispatch :
     construction. Failed local guards continue at the original leaf without
     retrying an earlier one.
 
-    Preparation walks at most 32 applications and 31 lambdas per input. Neither
-    preparation nor a decline evaluates an operand. *)
+    A recent slot with physically identical syntax skips decoding the head and
+    last slice. Recheck the current field, mode, solutions and ready prefix even
+    on this path. Preparation walks at most 32 applications and 31 lambdas per
+    input. Neither preparation nor a decline evaluates an operand. *)

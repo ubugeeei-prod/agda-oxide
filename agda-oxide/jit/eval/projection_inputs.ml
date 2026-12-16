@@ -24,6 +24,7 @@ let group a b c d =
   | _ -> Separate
 
 type plan = {
+  id : int;
   group : group;
   source : Term.term;
   a : input;
@@ -41,11 +42,14 @@ type entry =
   | Declined of Term.term * int
   | Hot of plan
 
-type t = entry array
+(* An index suggests where to look in the current table. Do not retain
+   the entry separately. A replacement or invalidation must take effect
+   even when a projection calls the evaluator recursively. *)
+type t = { entries : entry array; mutable recent : int; mutable previous : int }
 
 let max_width = 32
 let slots = 32
-let create () = Array.make slots Empty
+let create () = { entries = Array.make slots Empty; recent = 0; previous = 0 }
 
 (* Other arguments of the same projection can have very different
    solutions. Index by the last meta, then check the entire source. *)
@@ -86,7 +90,7 @@ let prepare_input (st : Term.t) meta n =
       { meta; code; action = action n code }
   | _ -> raise Unsupported
 
-let prepare st source a b c last nd =
+let prepare st id source a b c last nd =
   let #(ma, na) = slice 0 a in
   let #(mb, nb) = slice 0 b in
   let #(mc, nc) = slice 0 c in
@@ -95,7 +99,7 @@ let prepare st source a b c last nd =
   let c = prepare_input st mc nc in
   let d = prepare_input st last nd in
   let width = max (max na nb) (max nc nd) in
-  { source; a; b; c; d; width; group = group a b c d }
+  { id; source; a; b; c; d; width; group = group a b c d }
 
 (* Captures may differ. All reads are inside the checked prefix. *)
 let[@inline] matches (st : Term.t) input =
@@ -206,44 +210,76 @@ let run plan (st : Term.t) env record field projection =
   st.depth <- st.depth - 1;
   result
 
-let dispatch t (st : Term.t) ~env ~head ~record =
+(* The source fixes the global index, but the entry and mode can
+   change independently. Always select the current field and projection. *)
+let[@inline] eligible (st : Term.t) id =
+  if id < 0 || id >= st.global_count then Term.Ordinary_call
+  else
+    let g = st.globals.(id) in
+    match (g.call_plan, g.definition, st.evaluation) with
+    | ( (Term.Field_call p as current),
+        Term.Function { tree = Some (Term.Bind tree); builtin = None; _ },
+        Term.Families { mode = Term.Native; _ } )
+      when p.remaining_binders = 4 && p.after_first == tree
+           && st.operand_capture = None && st.demand_depth = 0
+           && st.call_inference = Term.Unique
+           && not (Eval.rewriting_active st) ->
+        current
+    | _ -> Term.Ordinary_call
+
+let hit t (st : Term.t) env record key plan field projection =
+  if
+    matches st plan.a && matches st plan.b && matches st plan.c
+    && matches st plan.d && ready plan.width env
+  then (
+    if key <> t.recent then (
+      t.previous <- t.recent;
+      t.recent <- key);
+    #(This (run plan st env record field projection), Hit))
+  else (
+    t.entries.(key) <- Seen plan.source;
+    #(Null, Invalidated))
+
+let lookup t (st : Term.t) env head record =
   match Term.spine4 head with
-  | Term.Applied4 (Term.Def id, a, b, c, d) when id >= 0 && id < st.global_count
-    -> (
-      let g = st.globals.(id) in
-      match (g.call_plan, g.definition, st.evaluation) with
-      | ( Term.Field_call p,
-          Term.Function { tree = Some (Term.Bind tree); builtin = None; _ },
-          Term.Families { mode = Term.Native; _ } )
-        when p.remaining_binders = 4 && p.after_first == tree
-             && st.operand_capture = None && st.demand_depth = 0
-             && st.call_inference = Term.Unique
-             && not (Eval.rewriting_active st) -> (
+  | Term.Applied4 (Term.Def id, a, b, c, d) -> (
+      match eligible st id with
+      | Term.Field_call p -> (
           let #(last, nd) = slice 0 d in
           if last < 0 then #(Null, Bypass)
           else
             let key = last land (slots - 1) in
-            match t.(key) with
+            match t.entries.(key) with
             | Hot plan when plan.source == head ->
-                if
-                  matches st plan.a && matches st plan.b && matches st plan.c
-                  && matches st plan.d && ready plan.width env
-                then #(This (run plan st env record p.field p.projection), Hit)
-                else (
-                  t.(key) <- Seen head;
-                  #(Null, Invalidated))
+                hit t st env record key plan p.field p.projection
             | Declined (old, stamp) when old == head && stamp = st.solved ->
                 #(Null, Skipped)
             | Seen old when old == head -> (
-                match prepare st head a b c last nd with
+                match prepare st id head a b c last nd with
                 | plan ->
-                    t.(key) <- Hot plan;
+                    t.entries.(key) <- Hot plan;
                     #(Null, Prepared)
                 | exception Unsupported ->
-                    t.(key) <- Declined (head, st.solved);
+                    t.entries.(key) <- Declined (head, st.solved);
                     #(Null, Rejected))
             | _ ->
-                t.(key) <- Seen head;
+                t.entries.(key) <- Seen head;
                 #(Null, Cold))
       | _ -> #(Null, Bypass))
   | _ -> #(Null, Bypass)
+
+let[@inline] resume t (st : Term.t) env record key plan =
+  match eligible st plan.id with
+  | Term.Field_call p -> hit t st env record key plan p.field p.projection
+  | _ -> #(Null, Bypass)
+
+(* Physical identity of immutable syntax implies the same four inputs
+   and the same last-meta index. Only these two walks may be skipped. *)
+let dispatch t (st : Term.t) ~env ~head ~record =
+  match t.entries.(t.recent) with
+  | Hot plan when plan.source == head -> resume t st env record t.recent plan
+  | _ -> (
+      let key = t.previous in
+      match t.entries.(key) with
+      | Hot plan when plan.source == head -> resume t st env record key plan
+      | _ -> lookup t st env head record)

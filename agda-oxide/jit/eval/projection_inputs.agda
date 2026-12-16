@@ -4,8 +4,41 @@ module projection_inputs where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import glue_opening using (Slot; read; bind; selected)
+
+-- The only reusable facts are the global index and last-meta slot.
+-- A hot entry can only be installed at its decoded slot. A hint names
+-- a slot in the current table, so it survives arbitrary replacement.
+module Routing (Head : Set) (same : (s h : Head) → Maybe (s ≡ h)) where
+  data Target : Set where
+    target : Nat → Slot 32 → Target
+
+  module Table (decode : Head → Maybe Target) where
+    data Entry (k : Slot 32) : Set where
+      other : Entry k
+      hot : (s : Head) (id : Nat) → decode s ≡ just (target id k) → Entry k
+
+    module Lookup (current : (k : Slot 32) → Entry k) where
+      route : List (Slot 32) → Head → Maybe Target
+      route [] h = decode h
+      route (k ∷ ks) h with current k
+      ... | other = route ks h
+      ... | hot s id _ with same s h
+      ...   | nothing = route ks h
+      ...   | just _ = just (target id k)
+
+      preserves : ∀ hints h → route hints h ≡ decode h
+      preserves [] h = refl
+      preserves (k ∷ ks) h with current k
+      ... | other = preserves ks h
+      ... | hot s id eq with same s h
+      ...   | nothing = preserves ks h
+      ...   | just refl = reverse eq
+        where
+        reverse : ∀ {x y : Maybe Target} → x ≡ y → y ≡ x
+        reverse refl = refl
 
 -- The field consumes only the record. Read-only guards have established
 -- that each other operand either constructs an unused value without
