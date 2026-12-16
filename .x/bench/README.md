@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Blocked projections](history/2026_12_16_stuck_projections/README.md) compare lossy inference on a reduced integer lemma, IntMod and GroupPath.
+
 [Shared expression calls](history/2026_12_16_expression_calls/README.md) bring upstream Cubical to 829 of 1,257. IntMod used 6.82% fewer instructions and 8.03% less peak RSS at equal output.
 
 [Applied constructor patterns](history/2026_12_16_applied_copatterns/README.md) compare mixed projection clauses with and without parentheses.

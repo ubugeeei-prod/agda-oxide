@@ -594,8 +594,9 @@ let compare_calls (engine : Spines.engine) st level left right =
   let result =
     match (x, y) with
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
+    | (Term.VBlocked (id, xs, _) as a), (Term.VBlocked (other, ys, _) as b)
       when id = other
-           && Term.infer_arguments st.call_inference id
+           && ClauseHeads.infer_call st id x y
            && not (ClauseHeads.may_be_projection_like st id) ->
         Trials.trial ~commit:true st (fun () ->
             let before = st.postponed and solved = st.solved in

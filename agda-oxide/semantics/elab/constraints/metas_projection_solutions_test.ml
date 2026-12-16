@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer arguments of stuck calls through the same projected field"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --lossy-unification #-}\n"
+      in
+      let source lhs rhs proof =
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+split : ℕ → ℕ → Σ ℕ (λ a → a ≡ a)
+split zero y = y , refl
+split (suc x) zero = x , refl
+split (suc x) (suc y) = split x y
+example : (n m : ℕ) → split |}
+        ^ lhs ^ " .fst ≡ split " ^ rhs ^ " .fst\nexample n m = " ^ proof ^ "\n"
+      in
+      let direct = source "_ _" "n m" "refl" in
+      accepts ~options direct;
+      accepts ~options (source "n m" "_ _" "refl");
+      accepts ~options (source "n m" "n m" "split _ _ .snd");
+      rejects direct "unsolved metavariable";
+      rejects ~options (source "_ zero" "n m" "refl") "unsolved metavariable";
+      rejects ~options (source "_ _" "n m" "zero") "!=");
   it "should index exposed holes without expanding a rigid partial call twice"
     (fun () ->
       let example argument =

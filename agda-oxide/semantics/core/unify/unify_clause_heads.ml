@@ -469,3 +469,21 @@ let projection_position st id =
   | _ -> None
 
 let may_be_projection_like st id = Option.is_some (projection_position st id)
+
+(* Projection forgets the retained call but preserves a stuck function
+   and its eliminations. Only try lossy inference on the same field when
+   at least one call waits on a metavariable. *)
+let infer_call st id left right =
+  match (left, right) with
+  | Term.VCall _, Term.VCall _ -> Term.infer_arguments st.Term.call_inference id
+  | ( Term.VBlocked (_, Term.EProj (i, _) :: _, x),
+      Term.VBlocked (_, Term.EProj (j, _) :: _, y) )
+    when i = j && id >= 0
+         && st.call_inference = Term.Lossy
+         && (x >= 0 || y >= 0)
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      match (Term.global st id).Term.definition with
+      | Term.Function { tree = Some _; _ } -> true
+      | _ -> false)
+  | _ -> false
