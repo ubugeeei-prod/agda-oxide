@@ -52,7 +52,7 @@ let rec before_field e (list : Parse.declaration list) =
   in
   let defines (clause : Parse.clause) =
     match clause.lhs.form with
-    | Parse.Ident -> clause.lhs.first = clause.lhs.last
+    | Parse.Ident | Parse.Underscore -> clause.lhs.first = clause.lhs.last
     | _ -> false
   in
   (* Both [(f x) y] and [(x ⊕ y) z] group part of the clause head.

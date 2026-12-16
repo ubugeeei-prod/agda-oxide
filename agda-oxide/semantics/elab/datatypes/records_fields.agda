@@ -50,3 +50,20 @@ pack x = record { first = x ; law = refl }
 
 pack-law : ∀ {A : Set} (x : A) → CheckedPrefix.law (pack x) ≡ refl
 pack-law x = refl
+
+-- A later field computes with the anonymous instance in its prefix.
+record Action (A : Set) : Set where
+  field act : A → A
+
+module _ {A : Set} (action : Action A) where
+  record Fixed : Set where
+    open Action {{...}} using (act)
+    instance
+      _ : Action A
+      _ = action
+    field
+      point : A
+      fixed : act point ≡ point
+
+  witness : (a : A) → Action.act action a ≡ a → Fixed
+  witness a p = record { point = a ; fixed = p }

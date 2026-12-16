@@ -489,6 +489,32 @@ sample = record { first = suc zero ; law = refl }
         "unexpected hidden argument pattern";
       rejects (source "select {y = z} n = y") "not in scope: y";
       rejects (source "select {y = z} n = n") "!=<");
+  it "should check an anonymous definition before the field that uses it"
+    (fun () ->
+      let source binding =
+        {|record Class (A : Set) : Set where
+  field op : A → A
+
+module _ {A : Set} (c : Class A) where
+  record Package : Set₁ where
+    open Class {{...}}
+    instance
+|}
+        ^ binding
+        ^ {|    field
+      a : A
+      P : A → Set
+      p : P (op a)
+|}
+      in
+      let signature = "      _ : Class A\n" in
+      let body = "      _ = c\n" in
+      accepts ~bare:true (source (signature ^ body));
+      accepts ~bare:true (source body);
+      rejects ~bare:true
+        (source (signature ^ "      _ = Set\n"))
+        "Set₁ !=< Class A";
+      rejects ~bare:true (source signature) "before the last field");
   it "should select a later instance binder between fields" (fun () ->
       accepts
         {|
