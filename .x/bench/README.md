@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized path sorts](history/2026_12_16_generalized_path_sorts/README.md) checks rigid points and path endpoints.
+
 [Named record binders](history/2026_12_16_named_field_binders/README.md) covers hidden arguments and constructor goals in OneTwist.
 
 [Inline constructor scope](history/2026_12_16_inline_constructor_views/README.md) compares module-local overrides and inherited definitions.
