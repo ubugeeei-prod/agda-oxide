@@ -248,3 +248,34 @@ H.describe("ag2o client session", function(it)
     close_all()
   end)
 end)
+
+H.describe("ag2o keymaps", function(it)
+  it("should keep standard motions and the user's own mappings", function()
+    vim.g.maplocalleader = ","
+    vim.keymap.set("n", ",l", "<Cmd>let g:user_mapping = 1<CR>")
+    local stub = Stub.new(Stub.ag2o_capabilities(), {
+      ["ag2o/goals"] = function()
+        return { version = 0, goals = goals }
+      end,
+      ["ag2o/infoview"] = function()
+        return { version = 0, diagnostics = {}, messages = {} }
+      end,
+    })
+    local buffer = open_buffer(stub)
+    H.assert_eq("<Cmd>let g:user_mapping = 1<CR>", vim.fn.maparg(",l", "n"))
+    H.assert_true(vim.fn.maparg(",r", "n", false, true).buffer == 1, "free keys are mapped in the buffer")
+    for _, key in ipairs({ "w", "b", "e", "<C-Right>", "<C-Left>", "<S-Right>", "<M-b>", "<M-f>", "0", "$", "j", "k" }) do
+      H.assert_eq({}, vim.fn.maparg(key, "n", false, true), key .. " stays unmapped")
+    end
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    vim.cmd("normal! w")
+    H.assert_eq({ 3, 2 }, vim.api.nvim_win_get_cursor(0), "w moves by Vim words")
+    vim.cmd("normal! ww")
+    H.assert_eq({ 3, 8 }, vim.api.nvim_win_get_cursor(0), "a Unicode arrow is its own word")
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("A x<C-Left><C-Left>y<Esc>", true, false, true), "xt", false)
+    H.assert_eq("f : Nat → yNat x", vim.api.nvim_buf_get_lines(buffer, 2, 3, false)[1])
+    vim.keymap.del("n", ",l")
+    vim.g.maplocalleader = nil
+    close_all()
+  end)
+end)

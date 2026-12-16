@@ -54,7 +54,10 @@ commands report that the server does not offer them.
 
 ## Keymaps
 
-Buffer-local, under `<LocalLeader>` (Agda mode's `C-c C-…` letters).
+Buffer-local, under `<LocalLeader>` (Agda mode's `C-c C-…` letters). ag2o
+maps only keys that are still free, so mappings the user already made win,
+and it leaves standard motions, `iskeyword` and insert-mode keys alone.
+`]g` and `[g` are added when free; `goal_motions = false` drops them.
 With a count, the goal commands pass a mode: no count uses the command's
 default. `1` is instantiated, `2` normalised and `3` head normal.
 

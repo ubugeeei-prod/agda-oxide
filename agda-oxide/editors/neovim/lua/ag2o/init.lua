@@ -20,8 +20,11 @@ M.defaults = {
   include = {},
   -- Files whose directory is the project root.
   root_markers = { ".agda-lib", ".git" },
-  -- Buffer-local keymaps under `<LocalLeader>`; false disables them.
+  -- Buffer-local keymaps under `<LocalLeader>`; false disables them. A
+  -- key the user already mapped is left alone.
   keymaps = true,
+  -- `]g` and `[g` move between goals when they are free.
+  goal_motions = true,
   -- Unicode input with the `\` leader.
   input = true,
   -- Standard LSP features enabled when the server advertises them.
@@ -93,14 +96,30 @@ for _, name in ipairs({ "give", "refine", "case_split", "infer_type", "normalize
   end
 end
 
+-- Maps [lhs] in [buffer] unless the user already mapped it, globally or in
+-- the buffer: ag2o never shadows an existing mapping.
+local function map_free(buffer, lhs, rhs, description)
+  local existing = vim.fn.maparg(lhs, "n", false, true)
+  if type(existing) == "table" and existing.lhs ~= nil and existing.buffer ~= 1 then
+    return false
+  end
+  if type(existing) == "table" and existing.buffer == 1 and not (existing.desc or ""):match("^ag2o: ") then
+    return false
+  end
+  vim.keymap.set("n", lhs, rhs, { buffer = buffer, silent = true, desc = "ag2o: " .. description })
+  return true
+end
+
 local function map_keys(buffer)
   for _, entry in ipairs(M.keymaps) do
-    vim.keymap.set("n", "<LocalLeader>" .. entry[1], function()
+    map_free(buffer, "<LocalLeader>" .. entry[1], function()
       M.actions[entry[2]]()
-    end, { buffer = buffer, silent = true, desc = "ag2o: " .. entry[3] })
+    end, entry[3])
   end
-  vim.keymap.set("n", "]g", M.actions.next_goal, { buffer = buffer, desc = "ag2o: next goal" })
-  vim.keymap.set("n", "[g", M.actions.previous_goal, { buffer = buffer, desc = "ag2o: previous goal" })
+  if M.config.goal_motions then
+    map_free(buffer, "]g", M.actions.next_goal, "next goal")
+    map_free(buffer, "[g", M.actions.previous_goal, "previous goal")
+  end
 end
 
 local function root_dir(buffer)
