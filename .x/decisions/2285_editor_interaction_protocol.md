@@ -38,7 +38,39 @@ unchanged, and it never lets an incomplete declaration become usable by
 another check. The proof quick fix already runs such a second check
 ([1515](1515_lsp_proof_selections.md)).
 
+## Commands as changed checks
+
+Agda's commands elaborate an expression in the goal's context. The
+elaborator reads names through the token stream of the checked file, so an
+expression typed in the editor cannot be elaborated in a context recorded
+from another check. Every command therefore checks the document with the
+goal replaced: `give` the expression itself, `inferType` and `normalize`
+`(let ag2o-term = (e) in ?)`, where a probe reports the type and normal
+form the checker gives the parenthesized `(e)`, `refine` `e ? …`, and the
+case split the rewritten clause. A change is accepted when neither the
+inserted text nor the rest of its declaration has a new error. Each
+command costs one editor check (refine up to eleven, case split one per
+rejected clause); the result is always the checker's, never a guess.
+
+## Evidence
+
+- Pinned Agda 2.8.0 (`--interaction-json`) on the same sources:
+  `Cmd_make_case` gave `f zero = ?` / `f (suc n) = ?`, `g []` /
+  `g (x ∷ xs)`, `h x x₁ = ?` with nothing to split, and `k ()` for
+  `Fin zero`; `Cmd_refine_or_intro` on `Nat → Nat → Nat` gave
+  `λ x x₁ → ?`; `Cmd_infer` and `Cmd_goal_type_context` matched the
+  server's replies. The command tests assert these outputs.
+- `goals_test.ml`, `forms_test.ml`, `interaction_test.ml`,
+  `commands_test.ml`, `case_split_test.ml`, `references_test.ml` and
+  `hints_test.ml`, and the stdio replay in `agx_protocol_test.ml`.
+- `ag2o check` and the published diagnostics still report each `?` as
+  `unsolved goal` (`goals_test.ml` checks the ordinary check).
+
 ## Open questions
+
+- Agda omits a case whose new field has an empty type (`m (fs x)` for
+  `Fin (suc zero)`); the server keeps it because the checker accepts it.
+- `mode` is accepted but every value prints the checker's normal form.
 
 - Agda can solve an interaction metavariable by unification; a frozen one
   makes such an equation wait and the declaration report an unsolved
