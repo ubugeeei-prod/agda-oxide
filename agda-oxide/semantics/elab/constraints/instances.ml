@@ -600,7 +600,7 @@ let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
          with
         | `Resolved -> true
         | `Other -> false
-        | `Waiting -> shared id)
+        | `Waiting -> shared id || level_projection e id)
         && Term.meta_solved e.core blocker
     | _ -> false
   in

@@ -2,6 +2,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should resolve a binder index at a rigid written level" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source choices =
+        {|open import Agda.Primitive using (Level; lsuc; lzero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+Apply : ∀ {u} → Bool → Set u → Set u
+Apply true A = A → A
+Apply false A = A
+record Act (u : Level) (m : Bool) : Set (lsuc u) where
+  no-eta-equality
+  field act : (A : Set u) → Apply m A
+open Act ⦃ ... ⦄ using (act)
+private variable u : Level
+instance
+|}
+        ^ choices ^ {|law : {A : Set u} (x : A) → act A x ≡ x
+law x i = x
+|}
+      in
+      let same = "  same : ∀ {ℓ} → Act ℓ true\n  same .act A x = x\n" in
+      accepts ~bare:true ~options (source same);
+      rejects ~bare:true ~options
+        (source "  same : Act lzero true\n  same .act A x = x\n")
+        "No instance of type Act";
+      rejects ~bare:true ~options
+        (source (same ^ "  other : ∀ {ℓ} → Act ℓ true\n  other .act A x = x\n"))
+        "not a function type");
   it "should check projected function types at a rigid written level" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source instances =
