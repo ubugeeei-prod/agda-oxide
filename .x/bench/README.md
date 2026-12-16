@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Speculative actions](history/2026_12_16_speculative_actions/README.md) checks nested rollback and pending obligations with a 3,000-definition control.
+
 [Equality projections](history/2026_12_16_equality_projections/README.md) verifies eleven new roots with 2,570 definitions in each mode.
 
 [Projected operations in a shared outer scope](history/2026_12_16_shared_projection_scope/README.md) checks 358 equality definitions with 0.07% fewer retired instructions and 48 KiB higher peak RSS.
