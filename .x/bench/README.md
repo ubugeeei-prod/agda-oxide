@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected level search](history/2026_12_16_projected_level_search/README.md) checks generalized level rigidity against ambiguity.
+
 [Equivalence operations](history/2026_12_16_equivalence_operations/README.md) checks Sigma projections and closed definitions.
 
 [Constant path families](history/2026_12_16_constant_path_families/README.md) checks inferred endpoints before a clausal operand.
