@@ -50,6 +50,35 @@ let () =
             _ ) ->
           same both other
       | _ -> fail "erased domain-free binders were lost or reclassified");
+  it "should distinguish explicit unrestricted quantities from inferred ones"
+    (fun () ->
+      (match (expression "λ {@ω p q : A} (@plenty _ : A) x → p").form with
+      | Concrete.Lambda
+          ( [
+              {
+                visibility = Implicit;
+                names = [ _; _ ];
+                erasure = Some { quantity = Omega; _ };
+                _;
+              };
+              {
+                visibility = Explicit;
+                erasure = Some { quantity = Omega; _ };
+                _;
+              };
+              { erasure = None; _ };
+            ],
+            _ ) ->
+          ()
+      | _ -> fail "unrestricted binder quantities were lost");
+      List.iter
+        (fun source -> rejects source "conflicting erasure annotations")
+        [
+          "λ (@ω @0 x : A) → x";
+          "λ (@0 @plenty x : A) → x";
+          "λ (@ω @ω x : A) → x";
+        ];
+      rejects "λ (@ωx : A) → x" "unsupported syntax: expected @0 or @erased");
   it "should read idiom brackets standing alone" (fun () ->
       let atom text = (Grammar.atom (cursor text)).form in
       (match atom "⦇ f a b ⦈" with

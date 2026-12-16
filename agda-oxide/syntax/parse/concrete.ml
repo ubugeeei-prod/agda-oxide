@@ -1,5 +1,8 @@
 type visibility = Explicit | Implicit | Instance
-type erasure = { at : int; annotation : int }
+type quantity = Zero | Omega
+type erasure = { at : int; annotation : int; quantity : quantity }
+
+let is_erased = function Some { quantity = Zero; _ } -> true | _ -> false
 
 type expr = { first : int; last : int; form : form }
 

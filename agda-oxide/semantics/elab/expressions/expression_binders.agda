@@ -38,3 +38,13 @@ at-two f = f {2}
 
 hidden-pattern : at-two (λ { {zero} → 0 ; {suc n} → n }) ≡ 1
 hidden-pattern = refl
+
+module ExplicitQuantity where
+  apply : ({@ω p q : ℕ} → ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ
+  apply f p q n = f {p} {q} n
+
+  choose : ℕ → ℕ → ℕ → ℕ
+  choose = apply (λ {@ω p q : ℕ} (@plenty _ : ℕ) → q)
+
+  computes : (p q n : ℕ) → choose p q n ≡ q
+  computes p q n = refl

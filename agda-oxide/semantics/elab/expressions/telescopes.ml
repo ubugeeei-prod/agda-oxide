@@ -192,7 +192,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 | _ -> spelling);
               visibility = Operators.visibility_of binding.visibility;
               irrelevant = binding.irrelevant;
-              erased = Option.is_some binding.erasure;
+              erased = Parse.is_erased binding.erasure;
               tactic = None;
               transport_levels = Term.Unknown_levels;
             }

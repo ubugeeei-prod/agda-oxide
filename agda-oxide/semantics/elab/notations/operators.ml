@@ -225,7 +225,7 @@ let lambda_names e (bindings : Parse.binding list) =
               binding.visibility,
               binding.type_,
               binding.irrelevant,
-              Option.is_some binding.erasure,
+              binding.erasure,
               Some pattern,
               binding.tactic );
           ]
@@ -237,14 +237,14 @@ let lambda_names e (bindings : Parse.binding list) =
                 binding.visibility,
                 binding.type_,
                 binding.irrelevant,
-                Option.is_some binding.erasure,
+                binding.erasure,
                 None,
                 binding.tactic ))
             binding.names)
     bindings
   |> List.map
        (fun
-         (name, named, visibility, type_, irrelevant, erased, pattern, tactic)
+         (name, named, visibility, type_, irrelevant, quantity, pattern, tactic)
        ->
          let visibility =
            match visibility with
@@ -259,7 +259,14 @@ let lambda_names e (bindings : Parse.binding list) =
            then "_"
            else Session.text e name
          in
-         (name, spelling, visibility, type_, irrelevant, erased, pattern, tactic))
+         ( name,
+           spelling,
+           visibility,
+           type_,
+           irrelevant,
+           quantity,
+           pattern,
+           tactic ))
 
 let visibility_of = function
   | Parse.Explicit -> Term.Explicit

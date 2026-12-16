@@ -428,7 +428,7 @@ and do_step e ctx (origin : Parse.expr) statements result =
         let binder : Parse.expr = { first = name; last = name; form = Ident } in
         let continuation ctx expected =
           let names =
-            [ (name, spelling, Term.Explicit, None, false, false, None, None) ]
+            [ (name, spelling, Term.Explicit, None, false, None, None, None) ]
           in
           let check_rest ctx expected =
             check_do e ctx origin rest result expected

@@ -248,7 +248,7 @@ and attributes ~binder ~irrelevant cursor =
       irrelevant := true)
     else if binder && Option.is_some !erasure then
       Cursor.fail cursor "conflicting erasure annotations"
-    else erasure := Some (erased cursor)
+    else erasure := Some (erased ~binder cursor)
   done;
   (!irrelevant, !erasure, !tactic)
 

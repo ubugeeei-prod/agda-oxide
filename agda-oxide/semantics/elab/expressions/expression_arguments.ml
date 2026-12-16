@@ -257,7 +257,7 @@ and check_written_argument (rules : Expression_context.checker) e ctx
               Term.Explicit,
               None,
               false,
-              false,
+              None,
               pattern,
               None ))
           binders

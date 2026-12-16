@@ -48,13 +48,22 @@ let binder_name cursor =
   | Lex.Name | Lex.Underscore -> Cursor.take cursor
   | _ -> Cursor.fail cursor "expected a binder name"
 
-let erased cursor : Concrete.erasure =
+let erased ?(binder = false) cursor : Concrete.erasure =
   let at = Cursor.take cursor in
-  if not (Cursor.word cursor "0" || Cursor.word cursor "erased") then
-    Cursor.fail_at at "unsupported syntax: expected @0 or @erased";
+  let quantity =
+    if Cursor.word cursor "0" || Cursor.word cursor "erased" then Concrete.Zero
+    else if binder && (Cursor.word cursor "ω" || Cursor.word cursor "plenty")
+    then Concrete.Omega
+    else if binder then
+      Cursor.fail_at at
+        "unsupported syntax: expected @0 or @erased for an erased binder, @ω \
+         or @plenty for an unrestricted binder"
+    else Cursor.fail_at at "unsupported syntax: expected @0 or @erased"
+  in
   let annotation = Cursor.take cursor in
-  if cursor.first_erasure = None then cursor.first_erasure <- Some at;
-  { at; annotation }
+  if quantity = Zero && cursor.first_erasure = None then
+    cursor.first_erasure <- Some at;
+  { at; annotation; quantity }
 
 let optional_erasure cursor =
   if Cursor.kind cursor = Lex.At then Some (erased cursor) else None

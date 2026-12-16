@@ -294,7 +294,10 @@ let checked_positions tokens declarations relevance_attributes =
     match expr.form with
     | Absurd_lambda Explicit | Pi _ | Erased_arrow _ | Arrow _ -> signature expr
     | Raw_app args -> List.iter rhs args
-    | Paren body | Lambda (_, body) | Do (_, Do_result body) -> rhs body
+    | Lambda (bindings, body) ->
+        List.iter parameter bindings;
+        rhs body
+    | Paren body | Do (_, Do_result body) -> rhs body
     | _ -> ()
   in
   let rec visit ~exports (declaration : Parse.declaration) =

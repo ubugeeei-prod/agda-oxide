@@ -21,7 +21,14 @@ and check_lambda (rules : Expression_context.checker) ?continuation
       match continuation with
       | None -> rules.check e ctx body expected
       | Some rest -> rest ctx expected)
-  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+  | ( name,
+      spelling,
+      visibility,
+      annotation,
+      irrelevant,
+      quantity,
+      pattern,
+      tactic )
     :: rest -> (
       refuse_tactic e visibility tactic;
       (* [λ {A = X} → …] binds the hidden argument named [A]. *)
@@ -40,9 +47,17 @@ and check_lambda (rules : Expression_context.checker) ?continuation
       in
       match Eval.force e.Session.core expected with
       | Term.VPi (binder, domain, closure) ->
-          if matches binder && erased && not binder.Term.erased then
-            Session.unsupported e name
-              "an erased lambda binder for an argument that is not erased"
+          if
+            matches binder && Option.is_some quantity
+            && Parse.is_erased quantity <> binder.erased
+          then
+            Session.fail e name
+              (if binder.erased then
+                 "[WrongQuantityInLambda] an unrestricted lambda binder cannot \
+                  bind an erased argument"
+               else
+                 "[WrongQuantityInLambda] an erased lambda binder for an \
+                  argument that is not erased")
           else if matches binder && irrelevant && not binder.Term.irrelevant
           then
             Session.fail e name
@@ -159,7 +174,7 @@ and check_lambda (rules : Expression_context.checker) ?continuation
 and check_lambda_tail (rules : Expression_context.checker) ?continuation ~shared
     e inner token rest body target =
   match rest with
-  | (name, _, Term.Explicit, None, false, false, None, None) :: more
+  | (name, _, Term.Explicit, None, false, None, None, None) :: more
     when Options.cubical e.Session.options <> `None
          && Option.is_none continuation
          && (match Eval.force e.core target with
@@ -180,7 +195,7 @@ and check_lambda_tail (rules : Expression_context.checker) ?continuation ~shared
               (fun binder ->
                 Term.tick e.core;
                 match binder with
-                | _, _, Term.Explicit, None, false, false, None, None -> true
+                | _, _, Term.Explicit, None, false, None, None, None -> true
                 | _ -> false)
               more ->
       (* Check [λ i j k → t] like [λ i → λ j k → t]. A later
@@ -394,9 +409,17 @@ and instance_domain ?(parameter = false) e ctx (annotation : Parse.expr) domain
 and pi_type rules ?(shared = None) e ctx names body =
   match names with
   | [] -> check_type rules e ctx body
-  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+  | ( name,
+      spelling,
+      visibility,
+      annotation,
+      irrelevant,
+      quantity,
+      pattern,
+      tactic )
     :: rest ->
       Term.set_origin e.Session.core name;
+      let erased = Parse.is_erased quantity in
       (* Agda's [checkTacticAttribute]: a tactic is checked against
          [Term → TC ⊤] before the domain, in the context of the binder. *)
       let tactic =
@@ -507,7 +530,14 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
       match body.form with
       | Parse.Ident | Parse.Raw_app _ -> Heads.insert_implicit e ctx term type_
       | _ -> (term, type_))
-  | (name, spelling, visibility, annotation, irrelevant, erased, pattern, tactic)
+  | ( name,
+      spelling,
+      visibility,
+      annotation,
+      irrelevant,
+      quantity,
+      pattern,
+      tactic )
     :: rest ->
       refuse_tactic e visibility tactic;
       Term.set_origin e.Session.core name;
@@ -524,7 +554,12 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
       in
       Sizes.require_inhabited_domain e ctx token domain;
       let binder =
-        { (Term.explicit spelling) with visibility; irrelevant; erased }
+        {
+          (Term.explicit spelling) with
+          visibility;
+          irrelevant;
+          erased = Parse.is_erased quantity;
+        }
       in
       let inner =
         Session.bind e ctx

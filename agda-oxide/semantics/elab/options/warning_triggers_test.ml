@@ -124,6 +124,8 @@ let () =
         check "MisplacedAttributes" ("opaque\n  " ^ body ^ "\n")
       in
       assert_eq ~expected:None (quantity "f : {@0 A : Set} → @0 A → Set");
+      assert_eq ~expected:None
+        (quantity "f = λ {@ω p q : A} (@plenty _ : A) → p");
       assert_eq
         ~expected:(Some ("MisplacedAttributes", "@"))
         (quantity "f (x@_) = x");

@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check explicit unrestricted lambda binders against their domains"
+    (fun () ->
+      let source body =
+        "open import Agda.Builtin.Nat using (Nat; zero)\n" ^ body
+      in
+      let options = "{-# OPTIONS --no-erasure --warning=error #-}\n" in
+      accepts ~bare:true ~options
+        (source
+           "f : (@ω n : Nat) → {@ω p q : Nat} → Nat → Nat\n\
+            f = λ n {@ω p q : Nat} (@plenty _ : Nat) → p");
+      accepts ~bare:true ~options
+        (source "f = λ {@ω p q : Nat} (@ω _ : Nat) → q");
+      let options = "{-# OPTIONS --erasure --warning=error #-}\n" in
+      accepts ~bare:true ~options
+        (source "f : (@0 n : Nat) → Nat\nf = λ n → zero");
+      List.iter
+        (fun body ->
+          rejects ~bare:true ~options (source body) "WrongQuantityInLambda")
+        [
+          "f : (@0 n : Nat) → Nat\nf = λ (@ω n : Nat) → zero";
+          "f : Nat → {@0 n : Nat} → Nat\nf = λ x {@plenty n} → zero";
+        ];
+      rejects ~bare:true ~options
+        (source "f : Nat → Nat\nf = λ (@0 n : Nat) → zero")
+        "an erased lambda binder");
   it "should infer an interval sort for a written domain hole" (fun () ->
       let source body =
         {|
