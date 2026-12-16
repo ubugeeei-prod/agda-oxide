@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+GroupPath	1	idbase	0	5.12	4.97	0.08	621117440	72765238889
+GroupPath	2	idnew	0	5.09	4.98	0.06	633241600	72927730726
+GroupPath	3	idnew	0	5.04	4.96	0.06	633077760	72872885548
+GroupPath	4	idbase	0	940.72	5.03	0.06	620838912	72696880174
+GroupPath	5	idnew	0	5.04	4.97	0.05	632979456	72882971173
+GroupPath	6	idbase	0	5.08	5.01	0.05	620789760	72708962828
+GroupPath	7	idbase	0	5.08	4.99	0.05	620822528	72707749243
+GroupPath	8	idnew	0	5.04	4.97	0.05	633044992	72887880174
