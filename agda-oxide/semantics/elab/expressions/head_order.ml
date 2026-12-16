@@ -167,6 +167,28 @@ let index_before_family (e : Session.state) function_result
       | _ -> false)
   | _ -> false
 
+(* A dependent index can select a proof type before a trailing hidden
+   binder. Let the target record supply the path carrier before checking
+   the independent proof, including any nested reflexivity witnesses. *)
+let indexed_path_record (e : Session.state) expected (closure : Term.closure)
+    (rest : Operators.argument list) =
+  match (rest, closure.body) with
+  | ( [ { arg_visibility = Term.Explicit; _ } ],
+      Term.Pi
+        ( { visibility = Term.Explicit; _ },
+          _,
+          Term.Pi ({ visibility = Term.Implicit; _ }, _, _) ) )
+    when Options.cubical e.options <> `None -> (
+      match Eval.force e.core expected with
+      | Term.VDef (data, Term.EApp carrier :: _) -> (
+          match Session.datatype_of e data with
+          | Some { Term.record = true; defined = true; _ } ->
+              Option.is_some
+                (Session.path_type e (Eval.force_operand e.core carrier))
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 let absurd_later arguments =
   let module Operands = Head_operands in
   List.exists
