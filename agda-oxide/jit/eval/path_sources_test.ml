@@ -28,6 +28,39 @@ let read ?(price = Sources.minimum_ticks) ?(rise = 1) ?(safe = true) t st site
   let #(_, peak) = Sources.fetch t st site env observe in
   peak
 
+let rec repeat n f x = if n = 0 then x else repeat (n - 1) f (f x)
+
+let define st name width body =
+  let tree = repeat width (fun child -> Term.Bind child) (Term.Body body) in
+  Term.add_global st ~name ~type_:(Term.Def Term.level_type)
+    ~type_value:Term.set_zero
+    (Term.Function { tree = Some tree; builtin = None; constant = None })
+
+let rec variables low i fn =
+  if i < low then fn else variables low (i - 1) (Term.App (fn, Term.Var i))
+
+let select ?(extra = 0) st width i =
+  let id = Term.fresh_meta st in
+  let code =
+    repeat (width + extra)
+      (fun x -> Term.Lam (Term.explicit "x", x))
+      (Term.Var i)
+  in
+  st.metas.(id).solution <- Some (Eval.eval st [] code);
+  variables 0 (width - 1) (Term.Meta id)
+
+let forwarding ?(width = 7) ?(last = 3) id left right =
+  let prefix = variables 1 (width - 1) (Term.Def id) in
+  Term.App (Term.App (Term.App (prefix, left), right), Term.Var last)
+
+let forwarder st =
+  let sink = define st "sink" 2 (Term.App (Term.Var 1, Term.Var 0)) in
+  let first = select st 6 0 in
+  define st "forward" 6 (Term.App (Term.App (Term.Def sink, first), Term.Var 5))
+
+let check_source st check =
+  Eval.with_record_lines st (fun () -> check (Sources.create st))
+
 let () =
   describe "EvalJIT path sources" @@ fun it ->
   it "should share a completed path and still apply each current point"
@@ -108,6 +141,154 @@ let () =
           in
           assert_eq ~expected:(-1) (read t st app (other ()));
           assert_eq ~expected:(-1) (read t st app (other ()))));
+  it
+    "should drop the fresh variable and an unused binder across different \
+     solved spines" (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let id = forwarder st in
+      let site () = forwarding id (select st 7 2) (select st 7 4) in
+      let original = site () and other = site () in
+      let xs = inputs [ 0; 1; 2; 3; 4; 5; 6 ]
+      and ys = inputs [ 9; 1; 2; 3; 4; 8; 6 ] in
+      check_source st (fun t ->
+          let calls = ref 0 in
+          let use term env =
+            Sources.fetch t st term env (fun () ->
+                incr calls;
+                Term.charge st Sources.minimum_ticks;
+                #(Eval.eval st env term, st.depth + 10))
+          in
+          let #(before, p) = use original xs in
+          let #(after, q) = use other ys in
+          assert_eq ~expected:(-1) p;
+          assert_eq ~expected:(st.depth + 10) q;
+          assert_eq ~expected:1 !calls;
+          assert_eq ~expected:before after;
+          assert_eq ~expected:(Eval.eval st ys other) after));
+  it
+    "should retain direct and solved body reads and all three surplus arguments"
+    (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let id = forwarder st in
+      let site = forwarding id (select st 7 2) (select st 7 4) in
+      List.iter
+        (fun changed ->
+          check_source st (fun t ->
+              let env = List.init 7 Fun.id in
+              let other =
+                List.map (fun x -> if x = changed then 9 else x) env
+              in
+              assert_eq ~expected:(-1) (read t st site (inputs env));
+              assert_eq ~expected:(-1) (read t st site (inputs other))))
+        [ 1; 2; 3; 4; 6 ]);
+  it "should distinguish the callee, selector order and final index" (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let a = forwarder st and b = forwarder st in
+      let x = select st 7 2 and y = select st 7 4 in
+      let env = inputs [ 0; 1; 2; 3; 4; 5; 6 ] in
+      check_source st (fun t ->
+          List.iter
+            (fun site -> assert_eq ~expected:(-1) (read t st site env))
+            [
+              forwarding a x y;
+              forwarding b x y;
+              forwarding a y x;
+              forwarding ~last:1 a x y;
+            ]));
+  it
+    "should decline an unsolved, partial, reordered or point-dependent argument"
+    (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let id = forwarder st in
+      let x = select st 7 2 and y = select st 7 4 in
+      let unresolved = variables 0 6 (Term.Meta (Term.fresh_meta st)) in
+      let reordered =
+        match x with
+        | Term.App (fn, _) -> Term.App (fn, Term.Var 1)
+        | _ -> fail "expected an application"
+      in
+      let partial = select ~extra:1 st 7 2 in
+      let sites =
+        [
+          forwarding id unresolved y;
+          forwarding id partial y;
+          forwarding id reordered y;
+          forwarding id x (select st 7 0);
+          forwarding ~last:0 id x y;
+        ]
+      in
+      List.iter
+        (fun site ->
+          check_source st (fun t ->
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 0; 1; 2; 3; 4; 5; 6 ]));
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 9; 1; 2; 3; 4; 5; 6 ]))))
+        sites);
+  it
+    "should keep outer bindings when the evaluator retains the call or can \
+     defer work" (fun () ->
+      List.iter
+        (fun retain ->
+          let st = Term.create ~eval_mode:Term.Native () in
+          st.retain_calls <- retain;
+          let id = forwarder st in
+          if not retain then st.globals.(id).demand_sites <- Term.Sites_present;
+          let site = forwarding id (select st 7 2) (select st 7 4) in
+          check_source st (fun t ->
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 0; 1; 2; 3; 4; 5; 6 ]));
+              assert_eq ~expected:(st.depth + 1)
+                (read t st site (inputs [ 9; 1; 2; 3; 4; 5; 6 ]));
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 9; 1; 2; 3; 4; 8; 6 ]))))
+        [ true; false ]);
+  it
+    "should refuse to narrow a body with an open meta, a lambda or too many \
+     arguments" (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let f = Term.Def (define st "use" 1 (Term.Var 0)) in
+      let open_meta = variables 0 5 (Term.Meta (Term.fresh_meta st)) in
+      let wide = repeat 9 (fun fn -> Term.App (fn, Term.Var 0)) f in
+      let bodies =
+        [
+          Term.App (f, open_meta);
+          Term.Lam (Term.explicit "x", Term.Var 0);
+          wide;
+        ]
+      in
+      List.iter
+        (fun body ->
+          let id = define st "wrapper" 6 body in
+          (* Force the shape guard to make the decision even for an unused binder. *)
+          st.globals.(id).call_plan <- Term.Ordinary_call;
+          let site = forwarding id (select st 7 2) (select st 7 4) in
+          check_source st (fun t ->
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 0; 1; 2; 3; 4; 5; 6 ]));
+              assert_eq ~expected:(-1)
+                (read t st site (inputs [ 0; 1; 2; 3; 4; 9; 6 ]))))
+        bodies);
+  it
+    "should check the highest admitted slot and reject an oversized environment"
+    (fun () ->
+      let st = Term.create ~eval_mode:Term.Native () in
+      let width = Sources.max_inputs in
+      let id = define st "outer" (width - 1) (Term.Var 0) in
+      let site =
+        forwarding ~width id (select st width (width - 1)) (select st width 1)
+      in
+      let xs = List.init width Fun.id in
+      let changed = List.map (fun i -> if i = width - 1 then i + 1 else i) xs in
+      check_source st (fun t ->
+          assert_eq ~expected:(-1) (read t st site (inputs xs));
+          assert_eq ~expected:(st.depth + 1)
+            (read t st site (inputs (40 :: List.tl xs)));
+          assert_eq ~expected:(-1) (read t st site (inputs changed));
+          let wider = inputs (xs @ [ 50 ]) in
+          for _ = 1 to 2 do
+            assert_eq ~expected:(-1) (read t st site wider)
+          done));
   it "should bound slot walks and environment width" (fun () ->
       inspect (fun st t ->
           let env =

@@ -2,6 +2,15 @@
    the expression that supplies its path. *)
 type key =
   | Applied of Term.term * Term.operand list
+  | Forwarded of {
+      mutable live : int;
+      width : int;
+      callee : int;
+      left : int;
+      right : int;
+      last : int;
+      inputs : Term.operand list;
+    }
   | Projected of {
       field : int;
       projection : int;
@@ -88,19 +97,23 @@ let same a b =
   | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j
   | _ -> false
 
-let rec ready remaining = function
-  | [] -> true
-  | x :: xs ->
-      remaining > 0 && Eval.peek_operand x <> Null && ready (remaining - 1) xs
+let rec ready_width i = function
+  | [] -> i
+  | x :: xs when i < max_inputs && Eval.peek_operand x <> Null ->
+      ready_width (i + 1) xs
+  | _ -> -1
 
-let rec matches remaining xs ys =
-  xs == ys
+let rec matches remaining mask xs ys =
+  xs == ys || mask = 0
   ||
   match (xs, ys) with
-  | a :: xs, b :: ys when remaining > 0 -> (
+  | a :: xs, b :: ys when remaining > 0 ->
+      (mask land 1 = 0
+      ||
       match (Eval.peek_operand a, Eval.peek_operand b) with
-      | This a, This b -> same a b && matches (remaining - 1) xs ys
+      | This a, This b -> same a b
       | _ -> false)
+      && matches (remaining - 1) (mask asr 1) xs ys
   | _ -> false
 
 let rec slot index = function
@@ -108,10 +121,102 @@ let rec slot index = function
   | _ :: xs when index > 0 && index < max_inputs -> slot (index - 1) xs
   | _ -> Null
 
+(* A full application of a solved meta to v(n-1) ... v0 can return
+   a single supplied slot. Reject partial solutions and reads through
+   the solution's own captured environment. *)
+let rec selected_slot (st : Term.t) width i = function
+  | Term.App (fn, Term.Var j) when i < width && j = i ->
+      selected_slot st width (i + 1) fn
+  | Term.Meta id when i = width && id >= 0 && id < st.meta_count -> (
+      match st.metas.(id).solution with
+      | Some (Term.VLam (_, c)) -> (
+          match Eval.applied_leaf c.body (width - 1) with
+          | This (Term.Var j) when j >= 0 && j < width -> j
+          | _ -> -1)
+      | _ -> -1)
+  | _ -> -1
+
+(* Recognize f v(n-1) ... v1 (m vs) (k vs) vj. When the two
+   solutions and j all select outer inputs, the fresh v0 drops out.
+   Different metas can then induce the same call. *)
+let rec callee_at width i = function
+  | Term.App (fn, Term.Var j) when i < width && j = i ->
+      callee_at width (i + 1) fn
+  | Term.Def id when i = width -> id
+  | _ -> -1
+
+let application (st : Term.t) width site env =
+  match (site, env) with
+  | ( Term.App
+        ( Term.App (Term.App (fn, (Term.App _ as x)), (Term.App _ as y)),
+          Term.Var last ),
+      _ :: inputs )
+    when width >= 2 && last > 0 && last < width -> (
+      let callee = callee_at width 1 fn in
+      if callee < 0 || callee >= st.global_count then Applied (site, env)
+      else
+        match st.globals.(callee).definition with
+        | Term.Function _ ->
+            let left = selected_slot st width 0 x in
+            let right = selected_slot st width 0 y in
+            if left > 0 && right > 0 then
+              Forwarded { callee; width; left; right; last; inputs; live = -1 }
+            else Applied (site, env)
+        | _ -> Applied (site, env))
+  | _ -> Applied (site, env)
+
+(* Only inspect a costly completed call. The first n arguments bind
+   the outer cells in order. For a flat call through those bindings,
+   collect each direct or solved read. Never follow the next global. *)
+let max_arguments = 8
+
+let rec body_reads st n remaining mask = function
+  | Term.App (fn, arg) when remaining > 0 ->
+      let i =
+        match arg with
+        | Term.Var i -> i
+        | Term.App _ -> selected_slot st n 0 arg
+        | _ -> -1
+      in
+      if i >= 0 && i < n then
+        body_reads st n (remaining - 1) (mask lor (1 lsl i)) fn
+      else -1
+  | Term.Def id
+    when remaining < max_arguments && id >= 0 && id < st.Term.global_count -> (
+      match st.globals.(id).definition with Term.Function _ -> mask | _ -> -1)
+  | _ -> -1
+
+let rec bound_reads st n remaining = function
+  | Term.Bind next when remaining > 0 -> bound_reads st n (remaining - 1) next
+  | Term.Body body when remaining = 0 -> body_reads st n max_arguments 0 body
+  | _ -> -1
+
+let live_inputs st id n =
+  if n < 2 || n >= Sys.int_size || Eval.retains_calls st then -1
+  else
+    let g = st.Term.globals.(id) in
+    match (g.call_plan, g.definition, g.demand_sites) with
+    | ( Term.Ordinary_call,
+        Term.Function { tree = Some tree; builtin = None; constant = None },
+        Term.Sites_absent )
+      when not g.sealed ->
+        bound_reads st n n tree
+    | _ -> -1
+
+(* Record the read mask once on the private key, before publication.
+   The three surplus arguments are always live. Their indices precede
+   removal of v0. The sentinel -1 keeps all outer inputs. *)
+let prepare st = function
+  | Forwarded a ->
+      let used = live_inputs st a.callee (a.width - 1) in
+      if used >= 0 then
+        let extra i = 1 lsl (i - 1) in
+        a.live <- used lor extra a.left lor extra a.right lor extra a.last
+  | _ -> ()
+
 (* ((r.f x y).g z) has exactly four reads. Keep those values and the
    two field operations. A rebuilt expression can have a different
-   environment layout. All other applications need the identical syntax
-   and the complete ready environment. *)
+   environment layout. Unsupported calls keep their full original key. *)
 let classify t site env =
   match site with
   | Term.App
@@ -138,14 +243,24 @@ let classify t site env =
                     argument;
                   }) )
       | _ -> #(t.projected, Null))
-  | Term.App _ when ready max_inputs env ->
-      #(t.applied, This (Applied (site, env)))
+  | Term.App _ ->
+      let width = ready_width 0 env in
+      if width < 0 then #(t.applied, Null)
+      else #(t.applied, This (application t.owner width site env))
   | _ -> #(t.applied, Null)
 
-let agrees key saved =
+let agrees st key saved =
   match (key, saved) with
   | Applied (site, env), Applied (other, inputs) ->
-      site == other && matches max_inputs env inputs
+      site == other && matches max_inputs (-1) env inputs
+  | Forwarded a, Forwarded b ->
+      a.callee = b.callee && a.left = b.left && a.right = b.right
+      && a.last = b.last && a.width = b.width
+      &&
+      if b.live < 0 then matches max_inputs (-1) a.inputs b.inputs
+      else
+        (not (Eval.retains_calls st))
+        && matches max_inputs b.live a.inputs b.inputs
   | Projected a, Projected b ->
       a.field = b.field
       && a.projection = b.projection
@@ -161,7 +276,7 @@ let rec find (st : Term.t) table key index =
     | This e
       when e.ticks <= st.fuel
            && e.rise <= st.max_depth - st.depth
-           && agrees key e.key ->
+           && agrees st key e.key ->
         This e
     | _ -> find st table key (index + 1)
 
@@ -196,6 +311,7 @@ let fetch t (st : Term.t) site env (observe @ local) =
              && st.depth = depth
              && lines = st.scope.line_count
              && eligible t st ->
+          prepare st key;
           table.slots.(table.cursor) <-
             This { key; value; ticks; rise = peak - depth };
           table.cursor <- (table.cursor + 1) mod capacity

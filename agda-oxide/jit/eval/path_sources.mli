@@ -19,6 +19,13 @@ val fetch :
     including on a hit. The expression and environment are those the evaluator
     would pass to [Eval.eval].
 
+    Applications may share across distinct saturated metavariables when their
+    current solutions select the same outer slots. On installation, a simple
+    forwarding body can narrow the read set further. The key retains the outer
+    environment tail. Only matching uses the read mask. Keep the fixed
+    inspection in [create] intact throughout lookup and observation, including
+    the solution bodies of the callee's inputs.
+
     Only call at the selected outer source with no enclosing observer requiring
     its individual operations. The callback computes it once and supplies an
     absolute peak depth. Return [-1] for an uncertain peak, a suspended read, an
