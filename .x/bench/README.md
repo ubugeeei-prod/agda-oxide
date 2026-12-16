@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Contextual aliases](history/2026_12_16_contextual_aliases/README.md) checks anonymous imports and ordinary binders named `as`.
+
 [Paths and accessibility](history/2026_12_16_path_and_accessibility/README.md) adds three Cubical Mini modules and checks endpoint controls.
 
 [Function carrier levels](history/2026_12_16_function_carrier_levels/README.md) checks individual levels in instance trials.
