@@ -82,6 +82,7 @@
  (libraries
   agx-source-cases
   agx-semantics.check
+  agx-semantics.metas
   agx-semantics.term
   agx-text-source
   agx-test))

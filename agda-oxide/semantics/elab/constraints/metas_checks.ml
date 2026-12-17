@@ -267,6 +267,43 @@ let rec has_open_meta (e : Session.state) first limit =
      has_open_meta e (first + 1) limit
    else true)
 
+(* A solved value may still contain unsolved metas. Generalizable
+   variables kept by the session do not delay the obligation. *)
+let solution_has_meta e level solution =
+  if e.Session.core.operand_capture = None && not (Eval.rewriting_active e.core)
+  then
+    Eval.readback_has_meta e.core level
+      (fun id -> not (Session.Ids.mem e.session.kept_types id))
+      solution
+  else Session.term_has_meta e (Eval.quote e.core level solution)
+
+(* A large solution can cost more to read back than the whole store.
+   Once settlement has spent that much work, check the store instead.
+   A positive answer certifies absence only within this settlement.
+   Appending a meta or rolling back a solution ends the certificate. *)
+let[@inline always] closed_store (core : Term.t) kept =
+  let since = ref (Term.remaining_steps core) in
+  let count = ref (-1) and epoch = ref (-1) in
+  fun () ->
+    let n = Term.meta_count core in
+    if !count = n && !epoch = core.retractions then true
+    else if
+      core.faces.path < 0 || !since - Term.remaining_steps core < max 65536 n
+    then false
+    else
+      let rec scan i =
+        if i < 0 then true
+        else (
+          if i land 63 = 0 then Term.tick core;
+          (Term.meta_solved core i || kept i) && scan (i - 1))
+      in
+      let closed = scan (n - 1) in
+      since := Term.remaining_steps core;
+      if closed then (
+        count := n;
+        epoch := core.retractions);
+      closed
+
 (* The coverage index needs only exposed metavariables. A constructor,
    a lambda or a function still waiting for an argument cannot expose
    one. Follow only straight-line binders. The obligation pass in settlement

@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+Algebra.AbGroup.Base	1	pin17m	0	6.22	4.02	0.41	288915456	36193090743
+Algebra.AbGroup.Base	2	ten17w	0	5.17	3.79	0.08	282558464	35810985636
+Algebra.AbGroup.Base	3	ten17w	0	3.64	3.47	0.07	282591232	35781205439
+Algebra.AbGroup.Base	4	pin17m	0	3.71	3.52	0.07	290078720	35759337790
+Algebra.Group.GroupPath	1	pin17m	0	7.23	5.53	0.21	633864192	48299781009
+Algebra.Group.GroupPath	2	ten17w	0	6.24	5.68	0.22	634290176	48243182276
+Algebra.Group.GroupPath	3	ten17w	0	5.92	5.37	0.16	634241024	48186458808
+Algebra.Group.GroupPath	4	pin17m	0	5.98	5.57	0.16	633143296	48245707522

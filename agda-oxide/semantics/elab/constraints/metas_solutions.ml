@@ -369,15 +369,7 @@ let pruned_unit e original found type_ =
       | _ -> false)
   | _ -> false
 
-(* A solved value may still contain unsolved metas. Generalizable
-   variables kept by the session do not delay the obligation. *)
-let solution_has_meta e level solution =
-  if e.Session.core.operand_capture = None && not (Eval.rewriting_active e.core)
-  then
-    Eval.readback_has_meta e.core level
-      (fun id -> not (Session.Ids.mem e.session.kept_types id))
-      solution
-  else Session.term_has_meta e (Eval.quote e.core level solution)
+let solution_has_meta = Metas_checks.solution_has_meta
 
 (* A local sealed signature may reuse an inferred carrier from an
    enclosing declaration. If that carrier is still open, its ordinary
@@ -429,7 +421,10 @@ let inherit_local_levels (e : Session.state) mark =
     && Metas_checks.has_open_meta e mark (Term.meta_count st)
   then inspect 64 e.obligations
 
-let settle_obligations e =
+let settle_obligations (e : Session.state) =
+  let closed =
+    Metas_checks.closed_store e.core (Session.Ids.mem e.session.kept_types)
+  in
   let progress = ref true in
   while !progress do
     let adopted = ref false in
@@ -511,7 +506,9 @@ let settle_obligations e =
                    [∀ {A} (f : B → A) → ! ≡ f] does until [!] fixes [A] in
                    [Set]. Try again after more is known: Agda compares the
                    sort of such a solution when it solves the type. *)
-                && (solution_has_meta e obligation.obligation_ctx.level solution
+                && ((not (closed ()))
+                    && solution_has_meta e obligation.obligation_ctx.level
+                         solution
                    ||
                    match Eval.force e.core solution with
                    | Term.VPi _ -> true

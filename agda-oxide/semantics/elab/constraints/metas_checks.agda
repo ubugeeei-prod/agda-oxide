@@ -78,3 +78,44 @@ module Coverage where
   no-hole waiting = refl
   no-hole (pushed p) = no-hole p
   no-hole (consumed p) = no-hole p
+
+-- The store check is sufficient, but a different open entry need not
+-- occur in the solution. In that case read the solution as before.
+module PendingSolutions where
+  open import Agda.Builtin.List using (List; []; _∷_)
+  open import Agda.Builtin.Bool using (Bool; true; false)
+
+  data Entry : Set where
+    solved kept pending : Entry
+
+  closed : List Entry → Bool
+  closed [] = true
+  closed (pending ∷ xs) = false
+  closed (solved ∷ xs) = closed xs
+  closed (kept ∷ xs) = closed xs
+
+  data ContainsPending : List Entry → Set where
+    here : ∀ {xs} → ContainsPending (pending ∷ xs)
+    there : ∀ {x xs} → ContainsPending xs → ContainsPending (x ∷ xs)
+
+  -- Every pending variable found by readback must have an entry.
+  survey : ∀ {xs} → ContainsPending xs → closed xs ≡ false
+  survey here = refl
+  survey (there {pending} _) = refl
+  survey (there {kept} p) = survey p
+  survey (there {solved} p) = survey p
+
+  -- Extra assignments cannot invalidate a successful survey.
+  data Assigned : List Entry → List Entry → Set where
+    done : Assigned [] []
+    solve : ∀ {x xs ys} → Assigned xs ys → Assigned (x ∷ xs) (solved ∷ ys)
+    keep : ∀ {x xs ys} → Assigned xs ys → Assigned (x ∷ xs) (x ∷ ys)
+
+  stable : ∀ {xs ys} → Assigned xs ys → closed xs ≡ true → closed ys ≡ true
+  stable done eq = eq
+  stable (solve {pending} _) ()
+  stable (solve {solved} more) eq = stable more eq
+  stable (solve {kept} more) eq = stable more eq
+  stable (keep {pending} _) ()
+  stable (keep {solved} more) eq = stable more eq
+  stable (keep {kept} more) eq = stable more eq

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Closed meta stores](history/2026_12_17_closed_meta_store/README.md) measures settlement and the remaining TensorProduct limit.
+
 [Splitting on a computed carrier](history/2026_12_17_computed_carrier/README.md) advances the circle case of PinSn and measures two unchanged Cubical controls.
 
 [Reclosing projected quotient handlers](history/2026_12_17_projected_handlers/README.md) follows 117 more assignments under the Woset Simulation budget and measures the cost of closing an unused tree across four evaluation modes.
