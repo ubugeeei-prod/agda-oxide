@@ -406,6 +406,7 @@
   clauses_refinement
   clauses_proof_elimination
   clauses_branches
+  point_endpoints
   clauses_reachable_rows)
  (libraries
   agx-bitset

@@ -195,6 +195,7 @@
   clauses_test
   clauses_refinement_test
   clauses_branches_test
+  point_endpoints_test
   clauses_reachable_rows_test
   clauses_proof_elimination_test
   clauses_coverage_differential_test)
