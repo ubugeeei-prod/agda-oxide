@@ -441,8 +441,10 @@ and type_of (r : Values.run) ctx value =
           let codomain, codomain_sort = type_of r inner codomain in
           let sort =
             try
-              Unify.pi_sort e.Session.core ctx.Context.level domain_sort
-                codomain_sort
+              (* As for a written Pi, let a level metavariable escape the
+                 binder only by solving it to a level in the outer context.
+                 A rigid dependency still forces an infinite sort. *)
+              Metas.used_function_sort e ctx domain_sort codomain_sort
             with Term.Invalid_function_sort ->
               raise
                 (Values.Failed

@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should infer the level of a reflected function with an unknown codomain"
+    (fun () ->
+      let source domain =
+        header
+        ^ {|
+n : ℕ
+n = unquote (λ h → bindTC (quoteTC (ℕ → ℕ)) λ t →
+  bindTC (unify t (pi (vArg (def (quote |}
+        ^ domain
+        ^ {|) [])) (abs "x" unknown))) λ _ →
+  unify h (lit (nat 3)))
+test : n ≡ 3
+test = refl
+|}
+      in
+      accepts (source "ℕ");
+      rejects (source "Bool") "!=");
+  it "should keep a dependent reflected level in the infinite universe"
+    (fun () ->
+      let source sort =
+        header ^ {|
+open import Agda.Primitive using (Level; Setω)
+family : |}
+        ^ sort
+        ^ {|
+family = unquote (λ h → unify h (pi (vArg (def (quote Level) []))
+  (abs "i" (agda-sort (set (var 0 []))))))
+|}
+      in
+      accepts (source "Setω");
+      rejects (source "Set₁") "Setω");
   it "should unquote the primitive sort with a checked level" (fun () ->
       accepts
         (header

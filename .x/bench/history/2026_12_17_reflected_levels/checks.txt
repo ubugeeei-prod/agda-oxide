@@ -1,0 +1,6 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Cong.agda (14 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Deriving/TreeEncoding.agda (17 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Monoid/Exp.agda (7 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Reflect.agda (38 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Reflection.agda (18 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Reflection/Quote.agda (64 definitions)
