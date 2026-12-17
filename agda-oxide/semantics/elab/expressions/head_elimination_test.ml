@@ -60,6 +60,41 @@ test = derive
       rejects ~bare:true (source 1 "lo") "!=<";
       rejects ~bare:true (source 1 "hi") "unsolved metavariable";
       rejects ~bare:true (source ~eta:false 1 both) "unsolved metavariable");
+  it "should infer an index when a family unfolds to an explicit function"
+    (fun () ->
+      let source goal index =
+        Printf.sprintf
+          {|
+module test where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+P : {ℓ : Level} → Set ℓ → Set ℓ
+P A = (x y : A) → x ≡ y
+
+F : {ℓ : Level} → Nat → Set ℓ → Set ℓ
+F 0 A = A
+F 1 A = P A
+F (suc (suc n)) A = (x y : A) → F (suc n) (x ≡ y)
+
+test : {A : Set} (a : A) (f : A → Nat) (b : Nat)
+  → (g : {B : A → Set} → ((x : A) → %s (B x)) → B a → (x : A) → B x)
+  → (h : {C : Set} → ∀ n → F (2 + n) C)
+  → f a ≡ b → (x : A) → f x ≡ b
+test a f b g h p = g (λ _ → h %s _ _) p
+|}
+          goal index
+      in
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let implicit = source "F 1" "_" in
+      accepts ~bare:true ~options implicit;
+      accepts ~bare:true ~options (source "F 1" "zero");
+      rejects ~bare:true ~options (source "F 1" "1") "!=<";
+      rejects ~bare:true ~options (source "P" "_") "unsolved metavariable";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n" implicit
+        "unsolved metavariable");
   it "should infer the partial family and check both sides on the overlap"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

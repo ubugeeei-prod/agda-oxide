@@ -265,12 +265,12 @@ let settle_law e ctx token inferred expected =
       | _ -> ())
   | _ -> ()
 
-(* A type family can compute to a projection or stop on an unknown
-   index. In lossy mode keep the call on both sides of the comparison
-   so that the ordinary trial can check its arguments and its image.
-   Always expose function types for implicit insertion. *)
+(* In lossy mode keep the family call for the argument and image trial,
+   even when its index reduces it to an explicit function. Expose hidden
+   binders for implicit insertion. *)
 let comparison_family e original reduced =
   match (original, reduced) with
+  | Term.VCall _, Term.VPi ({ visibility = Term.Explicit; _ }, _, _)
   | Term.VCall _, (Term.VDef _ | Term.VBlocked _ | Term.VRigid _)
     when e.Session.core.call_inference = Term.Lossy ->
       original

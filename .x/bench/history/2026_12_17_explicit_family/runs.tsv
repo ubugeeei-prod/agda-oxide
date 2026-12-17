@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Truncation.Properties	1	group23n	0	5.19	4.02	0.26	312508416	33987556076
+HITs.Truncation.Properties	2	family23b	0	5.08	4.09	0.27	313556992	34019663998
+HITs.Truncation.Properties	3	family23b	0	3.65	3.25	0.16	314130432	33906969987
+HITs.Truncation.Properties	4	group23n	0	3.61	3.28	0.14	313311232	33858857167
+Data.Nat.Properties	1	group23n	0	0.17	0.14	0.01	46415872	1381955142
+Data.Nat.Properties	2	family23b	0	0.17	0.14	0.01	46301184	1379563009
+Data.Nat.Properties	3	family23b	0	0.17	0.15	0.01	46333952	1378907888
+Data.Nat.Properties	4	group23n	0	0.17	0.14	0.01	46383104	1379006876
