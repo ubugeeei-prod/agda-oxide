@@ -1,0 +1,5 @@
+.x/fixtures/git/club/lectures/reduction/Nat.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Term.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Term/Eval.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Term/Show.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/Type.agda

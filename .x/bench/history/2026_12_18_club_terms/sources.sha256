@@ -1,0 +1,5 @@
+3c2b3d26e2ec356eb558862c9c73e4ce69b62bffb858f47b13acc7a145d9d513  .x/fixtures/git/club/lectures/reduction/Nat.agda
+54cc7e204a0a45088eb1c46573c64581d4d252fee8e50ed6e4098345edfd2031  .x/fixtures/git/club/lectures/stlc-typechecker/Term.agda
+53688babe77434e72493aa1da5fe26bf2df780c8fd1a64544a900569ae581f33  .x/fixtures/git/club/lectures/stlc-typechecker/Term/Eval.agda
+f1ae7f0a95ed9571d9a9d4213373e3dce1cdfa2ab26194a389a1cdfa23f31c37  .x/fixtures/git/club/lectures/stlc-typechecker/Term/Show.agda
+f8e55b911361240f86e320cd3c9d5c2ad7a44c95dad1589200485e41d70f86e5  .x/fixtures/git/club/lectures/stlc-typechecker/Type.agda

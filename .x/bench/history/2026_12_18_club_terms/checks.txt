@@ -1,0 +1,5 @@
+checked .x/fixtures/git/club/lectures/reduction/Nat.agda (62 definitions)
+checked .x/fixtures/git/club/lectures/stlc-typechecker/Term.agda (21 definitions)
+checked .x/fixtures/git/club/lectures/stlc-typechecker/Term/Eval.agda (7 definitions)
+checked .x/fixtures/git/club/lectures/stlc-typechecker/Term/Show.agda (5 definitions)
+checked .x/fixtures/git/club/lectures/stlc-typechecker/Type.agda (9 definitions)
