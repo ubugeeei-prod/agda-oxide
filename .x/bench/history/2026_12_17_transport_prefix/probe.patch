@@ -1,0 +1,124 @@
+--- a/agda-oxide/semantics/core/unify/unify_metavariables.ml
++++ b/agda-oxide/semantics/core/unify/unify_metavariables.ml
+@@ -2,4 +2,11 @@
+ module Variance = Unify_variance
+
++let stop21 = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SOLVE21")
++let digest21=Atomic.make 0
++let samples21=Atomic.make []
++let ()=at_exit (fun()->
++  List.iter(fun(n,o,i,h,m,d,p,r,f,b)->Printf.eprintf "point21 %d %d %d %d %d %d %d %d %d %.0f\n" n o i h m d p r f b) (List.rev (Atomic.get samples21));
++  Printf.eprintf "alloc21 %.0f\n" (Gc.allocated_bytes ()))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+@@ -8,5 +15,14 @@
+   | Some trail -> st.solution_trail <- Some ((meta, cell.Term.solution) :: trail));
+   cell.solution <- Some value;
+-  st.solved <- st.solved + 1
++  st.solved <- st.solved + 1;
++  if st.solved >= 64621 && st.solved <= 66000 then (
++    let h=Atomic.get digest21 * 65599 lxor Hashtbl.hash
++       (st.solved,st.origin,meta,st.meta_count,st.depth,st.retractions,Hashtbl.hash value) in
++    Atomic.set digest21 h;
++    if st.solved=64621 || st.solved=64635 || st.solved mod 50=0 || st.solved>=65240 || st.solved=stop21 then (
++      let seen=Atomic.get samples21 in
++      if List.compare_length_with seen 180<0 || st.solved=stop21 then
++        Atomic.set samples21 ((st.solved,st.origin,meta,h,st.meta_count,st.depth,List.length st.postponed,st.retractions,st.fuel,Gc.allocated_bytes ())::seen);
++      if st.solved=stop21 then raise (Term.Resource_exhausted Term.Steps)))
+
+ let rec contains st variable (heads @ local) =
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -453,5 +453,7 @@
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end21 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+@@ -459,4 +461,5 @@
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end21 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -27,4 +27,5 @@
+   type t = {
+     overflow : overflow;
++    mutable reads21 : int;
+     (* -1 marks an empty slot. *)
+     mutable levels : int array;
+@@ -56,5 +57,5 @@
+     in
+     {
+-      overflow;
++      overflow; reads21=0;
+       levels = Array.make initial_capacity (-1);
+       values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+@@ -231,4 +232,6 @@
+     binder
+
++let reached21=Atomic.make []
++let ()=at_exit (fun()->List.iter(fun (n,o,s,d,l,h,f)-> Printf.eprintf "limit21 %d %d %d %d %d %d %d\n" n o s d l h f) (List.rev (Atomic.get reached21)))
+ exception Escaping_argument
+
+@@ -251,4 +254,15 @@
+   | Term.VLit literal -> Term.Lit literal
+   | _ ->
++      (if st.solved>=65000 then
++        match quotation.table with
++        | Sharing t ->
++            t.reads21<-t.reads21+1;
++            let n=t.reads21 in
++            if n>=131072 && (n land (n-1))=0 then (
++              Atomic.set reached21 ((n,st.origin,st.solved,st.depth,level,Hashtbl.hash value,st.fuel)::Atomic.get reached21);
++              if n>=1048576 then (
++                Printf.eprintf "cap21 %d %d %.0f\n%!" st.depth st.fuel (Gc.allocated_bytes ());
++                raise (Term.Resource_exhausted Term.Steps)))
++        | _ -> ());
+       share_read quotation level value
+         (fun () -> read_back engine st quotation level value)
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -7,3 +7,17 @@
+
++let edge21=Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "EDGE21")
++let returns21=Atomic.make 0
++let focus21 st size arg =
++  st.Term.solved = 65243 && st.origin = 14578 && st.depth = 8
++  && size = 12 &&
++  match arg with
++  | Term.VDef (id,[Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _]) -> id=st.faces.path
++  | _ -> false
++
++let report21 st size tag value =
++  Printf.eprintf "field21 %s %d %d %d %d %d %d %d %d %d %.0f\n%!"
++    tag st.Term.solved st.origin st.meta_count st.depth size st.retractions
++    (List.length st.postponed) (Hashtbl.hash value) st.fuel (Gc.allocated_bytes ())
++
+ let rec transport_field (engine : Operands.engine) st id size face level arg
+     field =
+@@ -27,2 +41,4 @@
++  let target21 = focus21 st size arg in
++  if target21 then report21 st size "entry" arg;
+   let argument =
+     match arg with
+@@ -46,6 +62,11 @@
+     | _ -> line arg
+   in
+-  engine.apply_global st id
+-    [ line level; argument; face; Operands.force_operand st field ]
++  if target21 then report21 st size "closed" argument;
++  let result = engine.apply_global st id
++    [ line level; argument; face; Operands.force_operand st field ] in
++  if target21 then (
++    report21 st size "returned" result;
++    if Atomic.fetch_and_add returns21 1 + 1 = edge21 then raise (Term.Resource_exhausted Term.Steps));
++  result
+
+ (* Abstract the fresh point of a line once for all its components. *)

@@ -1,0 +1,122 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields_test.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields_test.ml
+@@ -9,4 +9,84 @@
+
+ let register it =
++  it
++    "should keep a shared family in a transported path, record or record domain"
++    (fun () ->
++      let check eval_mode =
++        let st = Term.create ~eval_mode ~max_steps:100_000_000 () in
++        let names, transp = Eval_fixture_test.transport_fixture st in
++        let path = add st "PathP" set Term.Axiom in
++        st.faces <- { st.faces with path };
++        let pair = add st "Pair" set (datatype ~record:true ~parameters:4 ()) in
++        complete st pair [||] [||];
++        let _, join, _ = Eval_fixture_test.glue_fixture st in
++        let tree = Eval_fixture_test.shared_tree st join in
++        let base = Term.VRigid (0, []) and extent = Term.VRigid (1, []) in
++        let point = Term.VRigid (2, []) in
++        let binder = Term.explicit "x" in
++        let field id height =
++          let family =
++            Term.VLam (binder, { Term.env = cells [ base ]; body = tree height })
++          in
++          Eval.apply_global st id [ Term.zero_level; family; base; point ]
++        in
++        let arrow height =
++          let env = cells (List.init 63 (fun _ -> point)) in
++          let family = Term.VLam (binder, { Term.env; body = Term.Var 1 }) in
++          let domain =
++            Eval.apply_global st pair
++              [ Term.zero_level; family; field pair height; point ]
++          in
++          Term.VPi (binder, domain, { Term.env; body = Term.Var 1 })
++        in
++        let move arg =
++          let start = Term.remaining_steps st in
++          let value =
++            Eval.transport_field st transp 2 extent Term.zero_level arg
++              { Term.operand_raw = base }
++          in
++          let cost = start - Term.remaining_steps st in
++          equal_int ~expected:0 (Term.depth st);
++          match value with
++          | Term.VDef
++              (id, [ Term.EApp _; Term.EApp _; Term.EApp line; Term.EApp _ ]) ->
++              equal_int ~expected:transp id;
++              (cost, Eval.force_operand st line)
++          | _ -> fail "expected a neutral field transport"
++        in
++        let mode = match eval_mode with
++          | Term.Reference -> "reference" | Term.Projection -> "projection"
++          | Term.Cached -> "cached" | Term.Native -> "native" in
++        let compare kind make height =
++          let steps = Term.remaining_steps st and start = Gc.allocated_bytes () in
++          let arg = make height in
++          let setup = steps - Term.remaining_steps st in
++          let before = Gc.allocated_bytes () in
++          let cost, line = move arg in
++          let after = Gc.allocated_bytes () in
++          let expected = Eval.abstract_line st 2 arg in
++          let open_line at =
++            let read line = Eval.quote st 3 (Eval.apply st line at) in
++            let term = read line in
++            assert_eq ~expected:(read expected) term;
++            Hashtbl.hash term
++          in
++          let zero = open_line (Term.VDef (names.endpoints.zero, [])) in
++          let one = open_line (Term.VDef (names.endpoints.one, [])) in
++          let interior = open_line point in
++          Printf.eprintf "scale21 %s %s %d %d %.0f %d %.0f %d %d %d\n%!"
++            mode kind height setup (before -. start) cost (after -. before)
++            zero one interior
++        in
++        List.iter (fun height ->
++          compare "path" (field path) height;
++          compare "record" (field pair) height;
++          compare "domain" arrow height)
++          [ 0; 1; 2; 4; 6; 8; 10; 12; 14 ];
++        let partial = Eval.apply_global st pair [ point ] in
++        let _, ordinary = move partial in
++        assert_eq ~expected:(Eval.abstract_line st 2 partial) ordinary
++      in
++      List.iter check
++        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+   it
+     "should project a solved meta from consecutive variables without allocating"
+--- a/agda-oxide/semantics/core/eval/eval_fixture_test.ml
++++ b/agda-oxide/semantics/core/eval/eval_fixture_test.ml
+@@ -142,4 +142,23 @@
+     action
+
++(* The two references to each child occur in different argument
++   positions, so reading the whole family expands the tree. *)
++let shared_tree st pair =
++  let combine = add st "combine" set (function_ ()) in
++  install st combine
++    (Term.Bind
++       (Term.Bind
++          (Term.Body
++             (Term.App (Term.App (Term.Con pair, Term.Var 1), Term.Var 0)))));
++  let rec tree = function
++    | 0 -> Term.Var 1
++    | n ->
++        let child = tree (n - 1) in
++        Term.App
++          ( Term.App (Term.Def combine, child),
++            Term.App (Term.App (Term.Con pair, Term.Var 1), child) )
++  in
++  tree
++
+ let transport_fixture st =
+   let interval = add st "I" set (Term.Primitive Term.Interval_type) in
+--- a/agda-oxide/semantics/core/eval/eval_function_test.ml
++++ b/agda-oxide/semantics/core/eval/eval_function_test.ml
+@@ -122,5 +122,5 @@
+               {
+                 Term.env = cells (List.init 41 (fun _ -> point));
+-                body = Term.Var 1;
++                body = Term.Var 41;
+               } )
+         in

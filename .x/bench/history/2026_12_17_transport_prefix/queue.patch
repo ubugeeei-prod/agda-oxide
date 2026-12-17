@@ -1,0 +1,62 @@
+--- a/agda-oxide/semantics/core/unify/unify.ml
++++ b/agda-oxide/semantics/core/unify/unify.ml
+@@ -27,4 +27,45 @@
+
+ (* The shared conversion operations retain no term state. *)
++(* Single-worker diagnostic. Count candidates without suppressing an equation. *)
++let observed21 = Atomic.make 0
++let same21 = Atomic.make 0
++let spines21 = Atomic.make 0
++let nearby21 = Atomic.make 0
++let rigid21 = Atomic.make 0
++let marks21 : (int * int * int * int * int * int * int * int) list Atomic.t = Atomic.make []
++let rec spine21 n xs ys =
++  xs == ys || match xs,ys with
++  | [], [] -> true
++  | Term.EApp x :: xs, Term.EApp y :: ys when n > 0 ->
++      x.Term.operand_raw == y.Term.operand_raw && spine21 (n-1) xs ys
++  | Term.EProj (i,p) :: xs, Term.EProj (j,q) :: ys when n > 0 ->
++      i=j && p=q && spine21 (n-1) xs ys
++  | _ -> false
++let equal21 x y = x == y || match x,y with
++  | Term.VRigid (i,a), Term.VRigid (j,b)
++  | Term.VFlex (i,a), Term.VFlex (j,b) -> i=j && spine21 16 a b
++  | _ -> false
++let log21 st level left right =
++  if st.Term.solved=65243 && st.origin=14578 then (
++    let n=Atomic.fetch_and_add observed21 1+1 in
++    let rec seen k test = function
++      | (e:Term.postponed)::tail when k>0 ->
++        (not e.guarded && e.level=level && e.origin=st.origin &&
++         e.inversion=st.inversion_depth && e.arguments=st.argument_depth &&
++         test left e.left && test right e.right) || seen (k-1) test tail
++      | _ -> false
++    in
++    if seen 32 (==) st.postponed then Atomic.incr same21;
++    if seen 32 equal21 st.postponed then Atomic.incr spines21;
++    if seen 1 equal21 st.postponed then Atomic.incr nearby21;
++    (match left,right with
++     | Term.VFlex _,Term.VRigid _ | Term.VRigid _,Term.VFlex _ -> Atomic.incr rigid21
++     | _ -> ());
++    if n=9702 || (n land (n-1))=0 then
++      Atomic.set marks21 ((n,st.fuel,level,st.depth,Atomic.get same21,Atomic.get spines21,Atomic.get nearby21,Atomic.get rigid21)::Atomic.get marks21))
++let ()=at_exit (fun () ->
++  List.iter(fun (n,f,l,d,i,s,a,r)->Printf.eprintf "queue21 %d %d %d %d %d %d %d %d\n" n f l d i s a r) (List.rev (Atomic.get marks21));
++  Printf.eprintf "totals21 %d %d %d %d %d\n" (Atomic.get observed21) (Atomic.get same21) (Atomic.get spines21) (Atomic.get nearby21) (Atomic.get rigid21))
++
+ let rec engine : Spines.engine @ portable =
+   {
+@@ -50,5 +91,6 @@
+
+ and postpone st (mode @ local) level left right =
+-  if can_solve mode then
++  if can_solve mode then (
++    log21 st level left right;
+     st.Term.postponed <-
+       {
+@@ -61,4 +103,4 @@
+         Term.guarded = false;
+       }
+-      :: st.postponed
++      :: st.postponed)
+   else raise Term.Mismatch

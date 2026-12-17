@@ -1,0 +1,45 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -130,9 +130,9 @@
+           Build.capture captures value 1
+       | Term.VDef (head, spine) -> apply depth head 0 spine
+-      | Term.VLam (p, { Term.env; body }) ->
+-          let env = environment p body env in
++      | Term.VLam (p, { Term.env; body })
++        when List.compare_length_with env max_environment <= 0 ->
+           close depth env (Term.Lam (p, body)) None
+-      | Term.VPi (p, domain, { Term.env; body }) ->
+-          let env = environment p body env in
++      | Term.VPi (p, domain, { Term.env; body })
++        when List.compare_length_with env max_environment <= 0 ->
+           close depth env
+             (Term.Pi (p, Term.Var (List.length env), body))
+@@ -145,28 +145,4 @@
+             fields (Term.Con c)
+       | _ -> raise Unsupported
+-    and environment p body env =
+-      if List.compare_length_with env max_environment <= 0 then env
+-      else
+-        (* Retain the prefix through the highest read. The Pi domain
+-           is already a value. Both open levels are scoped outside
+-           the binder, whereas the body has one additional variable. *)
+-        let mask =
+-          if Option.is_some p.Term.tactic then raise Unsupported;
+-          let slots = Limits.closure_slots body in
+-          match p.transport_levels with
+-          | Term.Open_levels (d, k) ->
+-              slots lor Limits.term_slots 0 d lor Limits.term_slots 0 k
+-          | Term.Unknown_levels | Term.Closed_levels _ -> slots
+-        in
+-        let rec prefix fuel mask cells =
+-          if mask = 0 then []
+-          else
+-            match cells with
+-            | x :: rest when fuel > 0 ->
+-                x :: prefix (fuel - 1) (mask lsr 1) rest
+-            | _ -> raise Unsupported
+-        in
+-        if mask < 0 then raise Unsupported;
+-        prefix max_environment mask env
+     and close depth env body domain =
+       (* Each wrapper binds one captured value. The oldest capture

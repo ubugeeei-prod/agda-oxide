@@ -1,0 +1,11 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -65,8 +65,4 @@
+   let argument =
+     match arg with
+-    | Term.VDef (p, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
+-      when p = st.faces.path && p >= 0 && p < st.global_count
+-           && not st.globals.(p).sealed ->
+-        close_transport_line engine st size line arg
+     | (Term.VDef (head, spine) | Term.VPi (_, Term.VDef (head, spine), _))
+       when record_spine st head line_arguments spine ->

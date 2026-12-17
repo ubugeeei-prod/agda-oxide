@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transporting paths and dependent records](history/2026_12_17_transport_prefix/README.md) measures field construction, closure bounds and the remaining postponed equations in Woset Simulation.
+
 [Closing a Glue field](history/2026_12_17_glue_fields/README.md) compares the cost of keeping independent captures with selecting endpoints after expansion in Woset Simulation.
 
 [Class levels before instance search](history/2026_12_17_class_levels/README.md) measures nested numerals and three Cubical controls.
