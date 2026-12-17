@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking arithmetic subtraction through record indices](history/2026_12_17_prelude_subtract/README.md) brings the additional projects to 4,622 of 9,424.
+
 [Termination through eta record indices](history/2026_12_17_eta_indices/README.md) compares ByEq across the change.
 
 [Checking arithmetic simplification and refutation](history/2026_12_17_prelude_simpl/README.md) brings the additional projects to 4,615 of 9,424.

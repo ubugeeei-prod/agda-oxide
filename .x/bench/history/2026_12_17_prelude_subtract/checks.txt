@@ -1,0 +1,7 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Less/Lemmas.agda (9 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Auto.agda (7 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Exp.agda (56 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Lemmas.agda (48 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Reflect.agda (20 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Refute.agda (12 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Simplify.agda (10 definitions)

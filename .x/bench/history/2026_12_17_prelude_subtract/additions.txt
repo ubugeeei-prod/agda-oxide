@@ -1,0 +1,7 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Less/Lemmas.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Auto.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Exp.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Lemmas.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Reflect.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Refute.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/Simplify.agda
