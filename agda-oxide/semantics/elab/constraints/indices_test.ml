@@ -446,6 +446,34 @@ nested q (nev t) = ne t , refl
           bad q rflv = refl\n\
           bad q (nev t) = refl\n")
         "!=<");
+  it "should infer implicits after a split fixes two fields of a nested pair"
+    (fun () ->
+      (* The split refines [p] to [(rfl , (rflₙ , p.snd.snd))]. Agda
+         2.8.0 accepts this module. *)
+      accepts
+        {|open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+data Tm : Set where
+  rfl : Tm
+  ne : Tm → Tm
+data Id : Tm → Set where
+  rflₙ : Id rfl
+  neₙ : (t : Tm) → Id (ne t)
+data View : (t : Tm) → Id t → Set where
+  rfl₌ : View rfl rflₙ
+  ne₌ : (t : Tm) → View (ne t) (neₙ t)
+id : {A : Set} → A → A
+id x = x
+P : Set
+P = Σ Tm (λ t → Σ (Id t) (λ _ → Tm))
+g : (p : P) → View (fst p) (fst (snd p)) → Tm
+g p = λ where
+  rfl₌ → id (snd (snd p))
+  (ne₌ u) → id u
+h : (p : P) → View (fst p) (fst (snd p)) → snd (snd p) ≡ snd (snd p)
+h p = λ where
+  rfl₌ → id refl
+  (ne₌ u) → refl
+|});
   it "should report a resource limit when the next record needs a deeper split"
     (fun () ->
       let boxes =

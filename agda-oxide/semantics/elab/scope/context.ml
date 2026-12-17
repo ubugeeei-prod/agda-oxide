@@ -161,6 +161,23 @@ let slot_type ctx slot = List.nth ctx.types (ctx.level - 1 - slot)
 let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
+(* Whether [id] constructs a pair with eta and relevant fields whose
+   second projection is [second]. *)
+let eta_pair core id second =
+  let data = (Term.constructor_info core id).Term.datatype in
+  match (Term.global core data).Term.definition with
+  | Term.Datatype
+      {
+        record = true;
+        eta = true;
+        defined = true;
+        projections = [| _; last |];
+        irrelevant = [| false; false |];
+        _;
+      } ->
+      last = second
+  | _ -> false
+
 (* A refinement may leave [p.fst] and [p.snd.snd] independent while
    fixing [p.snd.fst] to a function. Supply both surviving projections to
    fresh metas. Existing metas retain their original argument list. *)
@@ -270,6 +287,38 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     ] )
                 when owner = ctx.level - 1 - index ->
                   Term.App (fn, Term.Proj (variable, 1, projection))
+              (* A split can fix both first fields of a nested pair, as
+                 in [(rflₙ , (rflₙ , p.snd.snd))]. Only the innermost
+                 second projection remains free. *)
+              | Term.VCon
+                  ( constructor,
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VCon
+                            ( nested,
+                              [
+                                {
+                                  Term.operand_raw =
+                                    Term.VRigid
+                                      ( owner,
+                                        [
+                                          Term.EProj (1, tail);
+                                          Term.EProj (1, second);
+                                        ] );
+                                };
+                                { Term.operand_raw = Term.VCon _ | Term.VLit _ };
+                              ] );
+                      };
+                      { Term.operand_raw = Term.VCon _ | Term.VLit _ };
+                    ] )
+                when owner = ctx.level - 1 - index
+                     && core.Term.operand_capture = None
+                     && (not (Eval.rewriting_active core))
+                     && eta_pair core constructor second
+                     && eta_pair core nested tail ->
+                  Term.App
+                    (fn, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
               | _ -> Term.App (fn, variable)))
     | _ -> raise (Term.Internal "metavariable context")
   in
