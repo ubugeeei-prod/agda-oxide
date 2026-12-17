@@ -1,6 +1,8 @@
 let inline_body, inlinable = Termination_inline.(inline_body, inlinable)
 let shift, substitute, occurs = Termination_inline.(shift, substitute, occurs)
-let mentioned_members = Termination_terms.mentioned_members
+
+let mentioned_members, clause_members =
+  Termination_terms.(mentioned_members, clause_members)
 
 (* Check each strongly connected component with its shared size-change
    budget, restoring the original definitions even on a failed check. *)

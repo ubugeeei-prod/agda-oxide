@@ -156,10 +156,7 @@ let create e group =
         core.faces.path >= 0
         && core.operand_capture = None
         && not (Eval.rewriting_active core)
-      then
-        if Terms.may_reach_member ~clause:true core first_member [] term then
-          Terms.clause_members core first_member functions count found term
-        else found
+      then Terms.clause_members core first_member functions count found term
       else
         Terms.mentioned_members core functions found
           (Unify.instantiate_solved core count term)

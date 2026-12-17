@@ -58,6 +58,26 @@ unbox {t} _ = t
       rejects ~bare:true
         (prefix ^ "(node " ^ shared ^ " (example x)))\n")
         "termination checking failed for example");
+  it "should keep completed solutions when a later helper needs inspection"
+    (fun () ->
+      let prefix = grove_with "{-# OPTIONS --safe --cubical #-}" in
+      let example body =
+        prefix ^ "example : Tree → Tree\nexample x = node (unbox (box " ^ body
+        ^ ")) (helper x)\n  where\n    helper : Tree → Tree\n    helper t = t\n"
+      in
+      let source = Source.of_string (example (tree 17)) in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:3000 ~path:"Grove.agda" source
+        with
+        | Ok checked -> Test.assert_eq ~expected:9 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      rejects ~bare:true
+        (example "(node x (example x))")
+        "termination checking failed for example");
   it "should bound a large solved argument without losing a later call"
     (fun () ->
       let source =

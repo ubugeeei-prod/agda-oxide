@@ -57,6 +57,12 @@ module Visited = struct
         result)
 end
 
+(* [Inspect] carries the solutions proved independent of the group
+   before the first possible reference or the scan limit. *)
+type reachability = Earlier | Inspect of int list
+
+let needs_inspection = function Earlier -> false | Inspect _ -> true
+
 (* Whether the value can reach a definition at or after the first member,
    or an unsolved metavariable, without expanding the clause. A definition
    completed before the group's first id only mentions earlier ids, so it
@@ -68,7 +74,7 @@ end
    to the checker rather than immediately reading back every solution. *)
 let raw_references ~clause (core : Term.t) first_member (scan @ local) =
   let scan_limit = 1 lsl 16 in
-  let remaining = ref scan_limit and read = ref [] in
+  let remaining = ref scan_limit and read = ref [] and left = ref 256 in
   let seen = ref Null in
   let applications () =
     match !seen with
@@ -148,9 +154,12 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
         | None -> raise Possible
         | Some solution ->
             if not (List.mem meta !read) then (
-              if List.length !read >= 256 then raise Possible;
-              read := meta :: !read;
-              value solution))
+              if !left = 0 then raise Possible;
+              (* Reserve capacity on entry, including for nested solutions.
+                 Only publish the id after checking its entire image. *)
+              decr left;
+              value solution;
+              read := meta :: !read))
     | Term.Var _ | Term.Con _ | Term.Lit _
     | Term.Sort
         ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
@@ -178,12 +187,15 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
     | Term.Sort (Term.Universe l | Term.Proposition l | Term.Strict l) ->
         syntax l
   in
-  match scan value syntax with () -> false | exception Possible -> true
+  match scan value syntax with
+  | () -> Earlier
+  | exception Possible -> Inspect !read
 
 let may_reach_member ?(clause = false) core first_member env term =
-  raw_references ~clause core first_member (fun value syntax ->
-      List.iter (fun cell -> value (Eval.force_operand core cell)) env;
-      syntax term)
+  needs_inspection
+    (raw_references ~clause core first_member (fun value syntax ->
+         List.iter (fun cell -> value (Eval.force_operand core cell)) env;
+         syntax term))
 
 (* An inferred argument can contain an entire proof under a lambda, next
    to a single call of interest. Check each subvalue before opening it.
@@ -192,7 +204,8 @@ let may_reach_member ?(clause = false) core first_member env term =
 let readback_calls core first_member possible size value =
   let query = Eval.Readback.Calls possible in
   let rec visit level value =
-    raw_references ~clause:true core first_member (fun scan _ -> scan value)
+    needs_inspection
+      (raw_references ~clause:true core first_member (fun scan _ -> scan value))
     && Eval.readback_occurs core query visit level value
   in
   visit size value
@@ -228,14 +241,24 @@ let mentioned_members core (functions @ local) found term =
    Like [Unify.instantiate_solved], evaluate a solved application as a
    whole: a solution may discard an argument. Never inspect intermediate
    prefixes as independent calls. *)
-let clause_members core first_member functions count found term =
+let inspect_clause core first_member functions count found earlier term =
   let seen = ref found in
   let collect id =
     if group_member id functions && not (List.mem id !seen) then
       seen := id :: !seen
   in
-  let solution size term =
-    if may_reach_member ~clause:true core first_member [] term then
+  (* The first scan can stop on a later declaration in a sibling.
+     An already inspected solution still cannot reach a group member
+     on bare variables. Any other argument can introduce a call or
+     disappear during evaluation. Inspect that application as usual. *)
+  let rec variables = function
+    | Term.App (fn, Term.Var _) -> variables fn
+    | Term.Meta _ -> true
+    | _ -> false
+  in
+  let solution size id term =
+    if earlier <> [] && variables term && List.mem id earlier then ()
+    else if may_reach_member ~clause:true core first_member [] term then
       let env =
         List.init size (fun i ->
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
@@ -253,7 +276,7 @@ let clause_members core first_member functions count found term =
   in
   let rec visit size term =
     match Unify.application_head term with
-    | Term.Meta id when Term.meta_solved core id -> solution size term
+    | Term.Meta id when Term.meta_solved core id -> solution size id term
     | _ -> arguments size term
   and arguments size = function
     | Term.App (fn, arg) ->
@@ -272,6 +295,14 @@ let clause_members core first_member functions count found term =
   in
   visit count term;
   !seen
+
+let clause_members core first_member functions count found term =
+  match
+    raw_references ~clause:true core first_member (fun _ syntax -> syntax term)
+  with
+  | Earlier -> found
+  | Inspect earlier ->
+      inspect_clause core first_member functions count found earlier term
 
 (* Only a group reference or a metavariable can expose a recursive call.
    Scan applications from the last argument to the head, so a long chain of

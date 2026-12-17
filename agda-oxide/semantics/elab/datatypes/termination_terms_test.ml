@@ -19,6 +19,37 @@ let run () =
         (Termination.mentioned_members core functions [] clause);
       Test.assert_eq ~expected:[ 7 ]
         (Termination.mentioned_members core functions [] shared));
+  it "should read a completed solution again on a nonvariable argument"
+    (fun () ->
+      let core = Term.create () in
+      core.faces <- { core.faces with path = Term.erased };
+      let member =
+        Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let solve body =
+        let m = Term.fresh_meta core in
+        core.metas.(m).solution <-
+          Some (Term.VLam (Term.explicit "x", { env = []; body }));
+        m
+      in
+      let call m x = Term.App (Term.Meta m, x) in
+      let members m other =
+        let earlier = call m (Term.Var 0) in
+        Termination.clause_members core member
+          [ (member, (), (), ()) ]
+          1 []
+          (Term.App (earlier, other))
+      in
+      let constant = solve (Term.Def Term.erased) in
+      let identity = solve (Term.Var 0) in
+      let later = solve (Term.Def member) in
+      Test.assert_eq ~expected:[]
+        (members constant (call constant (Term.Def member)));
+      Test.assert_eq ~expected:[ member ]
+        (members identity (call identity (Term.Def member)));
+      Test.assert_eq ~expected:[ member ]
+        (members constant (call later (Term.Var 0))));
   it "should bound table work on a tree of distinct applications" (fun () ->
       let rec tree depth start =
         if depth = 0 then Term.Def start

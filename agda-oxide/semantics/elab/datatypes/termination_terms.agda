@@ -69,3 +69,19 @@ module MemberVisits where
     inspect h args s ≡ scan (app (head h) args) s
   inspect-agrees completed args s = refl
   inspect-agrees active args s rewrite preserved args = refl
+
+  -- Each argument is a variable. A completed scan must establish
+  -- absence for the solution applied to these variables. The lemma
+  -- only licenses keeping the call for this member query.
+  variables : ℕ → Tree
+  variables zero = other
+  variables (suc n) = app (variables n) other
+
+  unchanged : ∀ n s → scan (variables n) s ≡ s
+  unchanged zero s = refl
+  unchanged (suc n) s = unchanged n s
+
+  keep-call : ∀ n image s → scan image absent ≡ absent →
+    scan (variables n) s ≡ scan image s
+  keep-call n image s complete
+    rewrite unchanged n s | stable image {c = s} complete empty = refl
