@@ -1,0 +1,147 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -300,4 +300,9 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
++  mutable zone37 : int;
++  mutable rows37 : int array array;
++  mutable probe37 : int array;
++  mutable recent37 : (term * term) option array;
++  mutable wide37 : (term * term) option array;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+@@ -364,4 +369,6 @@
+     flexible_scrutinee = Null;
+     captures = [||];
++    zone37 = -1; rows37 = [||]; probe37 = [||];
++    recent37 = [||]; wide37 = [||];
+     lines = Array.make 4 None;
+     line_count = 0;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -228,4 +228,9 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
++  mutable zone37 : int;
++  mutable rows37 : int array array;
++  mutable probe37 : int array;
++  mutable recent37 : (term * term) option array;
++  mutable wide37 : (term * term) option array;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -76,4 +76,5 @@
+       cache.flexible_scrutinee <- Null;
+       cache.captures <- [||];
++      cache.recent37 <- [||]; cache.wide37 <- [||];
+       cache.bounds <- None;
+       cache.solved_bounds <- Null;
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -144,8 +144,47 @@
+ (* Share the graph walk's remaining depth and step budget. A single
+    code comparison stops before the large syntax table would be needed. *)
++let measure37 st left right cap cost result =
++  let c=st.Term.scope in
++  if c.zone37>=0 then (
++    let row=c.probe37 in
++    let add k n=row.(k)<-row.(k)+n in
++    add 2 1;add 3 cost;
++    if not result then (add 4 1;add 5 cost;if cost>=cap then add 6 1)
++    else (
++      if Array.length c.recent37=0 then (
++        c.recent37<-Array.make 64 None;
++        c.wide37<-Array.make 32768 None);
++      let rec find rows index n len =
++        if n=len then len
++        else match rows.(index+n) with
++        | None -> len
++        | Some (x,y) ->
++            if x==left && y==right then n else find rows index (n+1) len
++      in
++      let save rows index len =
++        Array.blit rows index rows (index+1) (len-1);
++        rows.(index)<-Some(left,right)
++      in
++      let slot=8*(Hashtbl.hash_param 16 40 left land 4095) in
++      let n=find c.wide37 slot 0 8 in
++      let saving=max 0 (cost-1) in
++      if n<8 then (add 7 1;add 8 saving) else save c.wide37 slot 8;
++      let tier=if cost<4 then 0 else if cost<16 then 1 else if cost<64 then 2 else if cost<256 then 3 else 4 in
++      add (14+tier*3) 1;add (15+tier*3) cost;
++      if n<8 then add (16+tier*3) saving;
++      if cost>=8 then (
++        let d=find c.recent37 0 0 64 in
++        if d<1 then add 9 saving;
++        if d<4 then add 10 saving;
++        if d<16 then add 11 saving;
++        if d<64 then add 12 saving;
++        save c.recent37 0 64)))
++
+ let same_body st ~project ~depth ~remaining left right =
+   left == right
+   || project && depth > 0 && remaining > 0 && can_compare_copies st
+-     && (with_comparison st ~depth ~budget:(min 4096 remaining) (fun same ->
+-             same left right)
+-        [@nontail])
++     && (let budget=min 4096 remaining in
++         let start=st.fuel in
++         let result = with_comparison st ~depth ~budget (fun same ->
++              same left right) in
++         measure37 st left right budget (start-st.fuel) result;result)
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -198,5 +198,8 @@
+   let depth = min 256 (st.max_depth - st.depth) in
+   match pair with
+-  | Captures (left, right) -> closure depth left right
++  | Captures (left, right) ->
++      let result=closure depth left right in
++      if project && scope.zone37>=0 then scope.probe37.(13)<- !projections;
++      result
+   | Spines (left, right) -> spine depth left right
+
+@@ -239,4 +242,6 @@
+
+ let same_captures st left right =
++  let c=st.Term.scope in
++  (if c.zone37>=0 then Array.fill c.probe37 0 29 0);
+   let start = st.Term.fuel in
+   let project = Unify_bodies.can_project st in
+@@ -244,4 +249,12 @@
+     matching_graph st ~project 65_536 (stack_ Captures (left, right)) [@nontail]
+   in
++  (if c.zone37>=0 then (
++     let p=c.probe37 in
++     p.(0)<-1;p.(1)<-start-st.fuel;
++     let tag=if equal then (if p.(13)=0 then 0 else 1)
++       else if p.(1)>=65536 then 2 else if p.(6)>0 then 3
++       else if p.(4)>0 then 4 else 5 in
++     let row=c.rows37.(c.zone37*8+tag) in
++     Array.iteri (fun i n -> row.(i)<-row.(i)+n) p));
+   if not equal then Unify_bodies.delay st ~start;
+   equal
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -16,4 +16,9 @@
+   if not (watch28 st) then run ()
+   else
++    let c=st.scope in
++    let () = if Array.length c.rows37=0 then (
++      c.rows37 <- Array.init 32 (fun _ -> Array.make 29 0);
++      c.probe37 <- Array.make 29 0) in
++    let ()= c.zone37 <- 0 in
+     let f = st.fuel and b = Gc.allocated_bytes () in
+     let result = run () in
+@@ -31,4 +36,10 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    c.zone37 <- (if n<1108 then 1 else if n mod 8=0 then 2 else 3);
++    (if n=cut28 then Array.iteri (fun i row ->
++       if row.(0)>0 then (
++         Printf.eprintf "probe37 %d" i;
++         Array.iter (Printf.eprintf " %d") row;
++         Printf.eprintf "\n%!")) c.rows37);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result

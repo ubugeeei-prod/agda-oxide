@@ -1,0 +1,101 @@
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -144,40 +144,37 @@
+ (* Share the graph walk's remaining depth and step budget. A single
+    code comparison stops before the large syntax table would be needed. *)
+-let measure37 st left right cap cost result =
++let policies37 = [:
++  (1,4,8,0); (1,4,64,0); (1,4,256,0); (1,8,8,0); (1,8,64,0);
++  (1,8,256,0); (1,16,8,0); (1,16,64,0); (1,16,256,0); (1,32,8,0);
++  (1,32,64,0); (1,32,256,0); (1,64,8,0); (1,64,64,0); (1,64,256,0);
++  (8,4,8,6); (8,4,8,16); (8,4,64,6); (8,4,64,16); (8,8,8,6);
++  (8,8,8,16); (8,8,64,6); (8,8,64,16); (16,8,8,6); (16,8,8,16);
++  (16,8,64,6); (16,8,64,16); (64,8,8,6); (64,8,8,16); (64,8,64,6);
++  (64,8,64,16); (256,8,8,6); (256,8,8,16); (256,8,64,6); (256,8,64,16);
++:]
++let measure37 st left right _cap cost result =
+   let c=st.Term.scope in
+-  if c.zone37>=0 then (
++  if c.zone37>=0 && result && cost>=8 then (
+     let row=c.probe37 in
+-    let add k n=row.(k)<-row.(k)+n in
+-    add 2 1;add 3 cost;
+-    if not result then (add 4 1;add 5 cost;if cost>=cap then add 6 1)
+-    else (
+-      if Array.length c.recent37=0 then (
+-        c.recent37<-Array.make 64 None;
+-        c.wide37<-Array.make 32768 None);
+-      let rec find rows index n len =
+-        if n=len then len
+-        else match rows.(index+n) with
+-        | None -> len
+-        | Some (x,y) ->
+-            if x==left && y==right then n else find rows index (n+1) len
+-      in
+-      let save rows index len =
+-        Array.blit rows index rows (index+1) (len-1);
+-        rows.(index)<-Some(left,right)
+-      in
+-      let slot=8*(Hashtbl.hash_param 16 40 left land 4095) in
+-      let n=find c.wide37 slot 0 8 in
+-      let saving=max 0 (cost-1) in
+-      if n<8 then (add 7 1;add 8 saving) else save c.wide37 slot 8;
+-      let tier=if cost<4 then 0 else if cost<16 then 1 else if cost<64 then 2 else if cost<256 then 3 else 4 in
+-      add (14+tier*3) 1;add (15+tier*3) cost;
+-      if n<8 then add (16+tier*3) saving;
+-      if cost>=8 then (
+-        let d=find c.recent37 0 0 64 in
+-        if d<1 then add 9 saving;
+-        if d<4 then add 10 saving;
+-        if d<16 then add 11 saving;
+-        if d<64 then add 12 saving;
+-        save c.recent37 0 64)))
++    if Array.length c.recent37=0 then
++      c.recent37 <- Array.make (Iarray.length policies37*2048) None;
++    let rows=c.recent37 in
++    let k6=Hashtbl.hash_param 6 24 left in
++    let k16=Hashtbl.hash_param 16 40 left in
++    Iarray.iteri (fun i (buckets,width,min_cost,n) ->
++      if cost>=min_cost then (
++        let key=if n=6 then k6 else k16 in
++        let slot=2048*i+width*(key land (buckets-1)) in
++        let rec hit j =
++          if j=width then false else
++          match rows.(slot+j) with
++          | None -> false
++          | Some (a,b) -> (a==left && b==right) || hit (j+1)
++        in
++        if hit 0 then row.(14+i)<-row.(14+i)+cost-1
++        else (
++          Array.blit rows slot rows (slot+1) (width-1);
++          rows.(slot)<-Some(left,right);
++          row.(14+i+Iarray.length policies37)<-row.(14+i+Iarray.length policies37)+1))) policies37)
+
+ let same_body st ~project ~depth ~remaining left right =
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -243,5 +243,5 @@
+ let same_captures st left right =
+   let c=st.Term.scope in
+-  (if c.zone37>=0 then Array.fill c.probe37 0 29 0);
++  (if c.zone37>=0 then Array.fill c.probe37 0 84 0);
+   let start = st.Term.fuel in
+   let project = Unify_bodies.can_project st in
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -18,6 +18,6 @@
+     let c=st.scope in
+     let () = if Array.length c.rows37=0 then (
+-      c.rows37 <- Array.init 32 (fun _ -> Array.make 29 0);
+-      c.probe37 <- Array.make 29 0) in
++      c.rows37 <- Array.init 32 (fun _ -> Array.make 84 0);
++      c.probe37 <- Array.make 84 0) in
+     let ()= c.zone37 <- 0 in
+     let f = st.fuel and b = Gc.allocated_bytes () in
+@@ -39,5 +39,5 @@
+     (if n=cut28 then Array.iteri (fun i row ->
+        if row.(0)>0 then (
+-         Printf.eprintf "probe37 %d" i;
++         Printf.eprintf "policy37 %d" i;
+          Array.iter (Printf.eprintf " %d") row;
+          Printf.eprintf "\n%!")) c.rows37);

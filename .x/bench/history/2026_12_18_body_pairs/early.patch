@@ -1,0 +1,12 @@
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -138,5 +138,8 @@
+ let delay st ~start =
+   let steps =
+-    if can_compare_copies st then max 256 (start - st.fuel) else 256
++    if can_compare_copies st then
++      let floor = if Array.length st.scope.body_pairs = 0 then 256 else 32 in
++      max floor (start - st.fuel)
++    else 256
+   in
+   st.scope.capture_after <- st.fuel - steps

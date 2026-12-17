@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reusing checked syntax in Cubical Woset](history/2026_12_18_body_pairs/README.md) compares bounded retention policies and the cost of retrying capture checks.
+
 [Comparing copied closures](history/2026_12_18_copied_bodies/README.md) separates function transport from spine comparison and measures the cost of matching nested lambda bodies.
 
 [Reusing the fixed part of a dependent pair filler](history/2026_12_18_line_captures/README.md) separates opening a function from applying it in Cubical Woset.

@@ -1,0 +1,67 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -300,4 +300,5 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
++  mutable bodies : term array;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+@@ -364,4 +365,5 @@
+     flexible_scrutinee = Null;
+     captures = [||];
++    bodies = [||];
+     lines = Array.make 4 None;
+     line_count = 0;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -228,4 +228,5 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
++  mutable bodies : term array;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -76,4 +76,5 @@
+       cache.flexible_scrutinee <- Null;
+       cache.captures <- [||];
++      cache.bodies <- [||];
+       cache.bounds <- None;
+       cache.solved_bounds <- Null;
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -144,8 +144,31 @@
+ (* Share the graph walk's remaining depth and step budget. A single
+    code comparison stops before the large syntax table would be needed. *)
++let copied_body st depth budget left right =
++  let scope = st.Term.scope in
++  let width = 32 in
++  let index = 0 in
++  let rec known keys i =
++    i < index + width
++    && ((keys.(i) == left && keys.(i + 1) == right) || known keys (i + 2))
++  in
++  if Array.length scope.bodies <> 0 && known scope.bodies index then (
++    Term.tick st;
++    true)
++  else
++    let before = st.fuel in
++    let result =
++      with_comparison st ~depth ~budget (fun same -> same left right) [@nontail]
++    in
++    (if result && before - st.fuel >= 64 then (
++       if Array.length scope.bodies = 0 then
++         scope.bodies <- Array.make (1 * width) (Term.Var 0);
++       let keys = scope.bodies in
++       Array.blit keys index keys (index + 2) (width - 2);
++       keys.(index) <- left;
++       keys.(index + 1) <- right));
++    result
++
+ let same_body st ~project ~depth ~remaining left right =
+   left == right
+   || project && depth > 0 && remaining > 0 && can_compare_copies st
+-     && (with_comparison st ~depth ~budget:(min 4096 remaining) (fun same ->
+-             same left right)
+-        [@nontail])
++     && copied_body st depth (min 4096 remaining) left right

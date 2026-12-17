@@ -1,0 +1,51 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -665,5 +665,5 @@
+     if get 12<>h || get 13<>j || get 14<>m then add 11 cost)
+
+-let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
++let unify_lambdas ?(reason=4) engine st (mode @ local) level (a : Term.binder) left
+     (b : Term.binder) right =
+   let fresh =
+@@ -676,4 +676,7 @@
+   let l = Term.span36 st 56 16 (fun () -> Eval.instantiate st left fresh) in
+   census36 st mode a left b right l r (before-mid) (mid-st.fuel);
++  (if st.scope.fuel36>0 && st.scope.rows36.(255)=1 then
++     Printf.eprintf "reason37 %d %d %d %d\n" reason (before-st.fuel)
++       (Bool.to_int (left.body==right.body)) (Eval.closure_slots left.body));
+   engine.unify st mode (level + 1) l r
+
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -65,4 +65,5 @@
+     Term.enter st;
+     let force v = Term.span36 st 56 24 (fun () -> Paths.force_record st v) in
++    let attempted = ref false in
+     (match (force x, force y) with
+     (* Structural equality of the raw captures survives a solution change.
+@@ -71,7 +72,10 @@
+       when a == b
+            && Unify_bodies.candidate st l r
+-           && Term.span36 st 56 32 (fun () -> Spines.same_captures st l r) ->
++           && (attempted := true;
++               Term.span36 st 56 32 (fun () -> Spines.same_captures st l r)) ->
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
++        let reason = if a != b then 0 else if !attempted then 1
++          else if st.fuel > st.scope.capture_after then 2 else 3 in
+         match mode with
+         | Spines.Inspect _ when Spines.same_projected_relation st l r -> ()
+@@ -87,5 +91,5 @@
+               let before = st.fuel in
+               p.after <- before - (start - before);
+-              Spines.unify_lambdas engine st mode level a l b r;
++              Spines.unify_lambdas ~reason engine st mode level a l b r;
+               let cost = before - st.fuel in
+               if cost >= 192 then (
+@@ -94,5 +98,5 @@
+                     Array.make (Spines.lambda_buckets * Spines.lambda_ways) Null;
+                 Spines.save_lambda st p.lambdas level a l b r cost))
+-        | _ -> Spines.unify_lambdas engine st mode level a l b r)
++        | _ -> Spines.unify_lambdas ~reason engine st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine)
+       when ProjectedSystems.partial_element st id spine ->

@@ -1,0 +1,11 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -75,6 +75,6 @@
+       cache.capture_after <- -1;
+       cache.flexible_scrutinee <- Null;
+-      if Array.length cache.captures <> 0 then cache.captures <- [||];
+-      if Array.length cache.body_pairs <> 0 then cache.body_pairs <- [||];
++      cache.captures <- [||];
++      cache.body_pairs <- [||];
+       cache.bounds <- None;
+       cache.solved_bounds <- Null;
