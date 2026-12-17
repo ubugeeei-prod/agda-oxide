@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Comparable.agda (74 definitions)
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/Comparable.agda (20 definitions)
