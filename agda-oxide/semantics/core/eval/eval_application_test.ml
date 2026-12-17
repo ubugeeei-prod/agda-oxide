@@ -258,6 +258,13 @@ let register it =
       | Term.VPi (_, domain, _) -> assert_eq ~expected:argument domain
       | _ -> Test.fail "expected the reduct");
       require (Atomic.get cell.reduct <> None) "the reduct was not kept";
+      (* A fork, as a resumed checkpoint, computes its own reduct. *)
+      let fork = Term.fork st ~fuel:1_000 in
+      ignore (Eval.force fork value);
+      (match Atomic.get cell.reduct with
+      | Some (generation, _) ->
+          equal_int ~expected:fork.Term.scope.generation generation
+      | None -> Test.fail "the fork kept nothing");
       (* A trial can roll its solutions back, so it keeps nothing. *)
       let cell, value = pending () in
       st.solution_trail <- Some [];

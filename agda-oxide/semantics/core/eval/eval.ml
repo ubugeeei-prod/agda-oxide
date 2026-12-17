@@ -193,7 +193,8 @@ and eval_application_from st env tail next head first rest =
   | Term.Def id -> (
       let global = st.Term.globals.(id) in
       match global.Term.definition with
-      | Term.Function _ when st.call_inference <> Term.Unique ->
+      | Term.Function _
+        when st.call_inference <> Term.Unique || Operands.defers_call st id ->
           Sealed.apply_global engine st id (first :: rest)
       | Term.Function
           { Term.tree = Some (Term.Bind tree); Term.builtin = None; _ }

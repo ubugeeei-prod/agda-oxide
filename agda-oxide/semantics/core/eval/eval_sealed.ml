@@ -211,46 +211,52 @@ and retain_unique st id first rest value =
   else value
 
 and apply_global (engine : Operands.engine) st id arguments =
-  let definition = st.Term.globals.(id).Term.definition in
-  let value = reduce_call engine st id definition arguments in
-  match definition with
-  | Term.Function _
-    when st.call_inference <> Term.Unique
-         && arguments <> [] && st.operand_capture = None
-         && not st.scope.reading_line ->
-      (* A stuck function has already built its application spine. Only
+  (* A pending reduct asks for its own call once, without deferring it. *)
+  let forced = st.Term.scope.undeferred = id in
+  st.scope.undeferred <- -1;
+  if (not forced) && Operands.defers_call st id && arguments <> [] then
+    Operands.deferred_call id arguments
+  else
+    let definition = st.Term.globals.(id).Term.definition in
+    let value = reduce_call engine st id definition arguments in
+    match definition with
+    | Term.Function _
+      when st.call_inference <> Term.Unique
+           && arguments <> [] && st.operand_capture = None
+           && not st.scope.reading_line ->
+        (* A stuck function has already built its application spine. Only
          borrow it when every argument is the original unobserved value,
          in reverse order. A recursive call can have the same head but
          different inputs. Bound the walk before descending the list. *)
-      let rec matches remaining spine = function
-        | [] -> This spine
-        | _ when remaining = 0 -> Null
-        | argument :: rest -> (
-            match matches (remaining - 1) spine rest with
-            | This (Term.EApp cell :: tail)
-              when cell.Term.operand_raw == argument ->
-                This tail
-            | _ -> Null)
-      in
-      let fresh () =
-        Term.charge st (List.length arguments);
-        Term.spine_of arguments
-      in
-      let spine =
-        match value with
-        | (Term.VBlocked (head, spine, _) | Term.VDef (head, spine))
-          when head = id -> (
-            match matches 16 spine arguments with
-            | This [] -> spine
-            | _ -> fresh ())
-        | _ -> fresh ()
-      in
-      Operands.remember_call st id spine value
-  | Term.Function _ -> (
-      match arguments with
-      | first :: rest -> retain_unique st id first rest value
-      | [] -> value)
-  | _ -> value
+        let rec matches remaining spine = function
+          | [] -> This spine
+          | _ when remaining = 0 -> Null
+          | argument :: rest -> (
+              match matches (remaining - 1) spine rest with
+              | This (Term.EApp cell :: tail)
+                when cell.Term.operand_raw == argument ->
+                  This tail
+              | _ -> Null)
+        in
+        let fresh () =
+          Term.charge st (List.length arguments);
+          Term.spine_of arguments
+        in
+        let spine =
+          match value with
+          | (Term.VBlocked (head, spine, _) | Term.VDef (head, spine))
+            when head = id -> (
+              match matches 16 spine arguments with
+              | This [] -> spine
+              | _ -> fresh ())
+          | _ -> fresh ()
+        in
+        Operands.remember_call st id spine value
+    | Term.Function _ -> (
+        match arguments with
+        | first :: rest -> retain_unique st id first rest value
+        | [] -> value)
+    | _ -> value
 
 (* Resuming a function already has the exact application spine that
    [arguments_of] reverses. Retain that spine even on a cache hit: the

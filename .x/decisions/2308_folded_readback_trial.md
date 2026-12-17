@@ -75,3 +75,24 @@ values nonportable. Nothing creates a pending call yet, so behaviour is
 unchanged. A local trial that deferred every retained call kept
 `Category/Instance/One` at 0.49 s with folding, against 4.5–30 s for
 eager folding.
+
+## Second step: deferred calls
+
+An elaboration session that retains calls now defers a call to a
+definition without pattern matching. The call evaluates to
+`VCall (id, spine, VPending …)` without unfolding. Calls of projections
+stay as before for instance keys and record checks, and so do calls whose
+type ends in `Level`, whose arithmetic reads levels directly. A pending
+reduct asks for its own call once through the scope's `undeferred` slot.
+Each store and each fork has its own scope generation, and a kept reduct
+is reused only by the generation that computed it. Without this, a
+checkpoint resumed after an edit reused a reduct that another run had
+computed (`check checkpoints / should show after every random edit`).
+`Eval.observed` already sees through these calls, and three compact record
+checks now observe their operands.
+
+All native tests pass. On a 32-vCPU Testbox the 485 agda-categories
+modules that checked before all still check, and `Diagram/Limit/Ran`
+checks its 422 definitions in 84 s with 1.7 GB, where it exhausted the
+step budget before. `Bicategory/Instance/EnrichedCats` now reports a
+mismatch at 63:41 instead of exhausting the budget, so it still fails.

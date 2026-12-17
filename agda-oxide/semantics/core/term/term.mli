@@ -186,6 +186,8 @@ type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
+  mutable undeferred : int;
+  generation : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;

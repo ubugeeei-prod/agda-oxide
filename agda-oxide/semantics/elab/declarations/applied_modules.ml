@@ -354,7 +354,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
              a closed receiver, instead of reifying its entire value. *)
           let rec record_receiver = function
             | [] -> false
-            | [ receiver ] -> record receiver
+            | [ receiver ] -> record (Eval.observed e.core receiver)
             | _ :: rest ->
                 Term.tick e.core;
                 record_receiver rest
@@ -371,7 +371,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
             (not e.defer_local_types)
             &&
             if ctx.Context.level = 0 || Option.is_some compact then
-              List.exists record values
+              List.exists (fun v -> record (Eval.observed e.core v)) values
             else local_receiver ()
           then Some (Array.of_list given)
           else None
@@ -455,7 +455,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                                  ->
                                    true
                                | _ -> false)
-                             spine ->
+                             (Eval.observed_spine e.core spine) ->
                         written_arguments
                     | _ -> None)
                 | _ -> written_arguments

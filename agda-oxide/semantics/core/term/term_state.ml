@@ -256,6 +256,8 @@ type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
+  mutable undeferred : int;
+  generation : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;
@@ -298,6 +300,11 @@ let evaluation_cache = function
   | (Native | Cached) as mode ->
       Families { mode; slots = Array.make 16 None; hits = 0; native_hits = 0 }
 
+(* Each store and each fork of one gets its own scope and generation. A
+   reduct kept for a pending call is reused only by the generation that
+   computed it. *)
+let generations = Atomic.make 0
+
 let evaluation_scope () =
   {
     completed_globals = 0;
@@ -309,6 +316,8 @@ let evaluation_scope () =
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;
+    undeferred = -1;
+    generation = Atomic.fetch_and_add generations 1 + 1;
     capture_after = -1;
     flexible_scrutinee = Null;
     captures = [||];

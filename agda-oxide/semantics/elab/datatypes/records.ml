@@ -10,7 +10,10 @@ let compact_record (e : Session.state) term value =
   | Term.VDef (id, spine)
     when List.exists
            (function
-             | Term.EApp { Term.operand_raw = Term.VCon (_, _ :: _) } -> true
+             | Term.EApp { Term.operand_raw } -> (
+                 match Eval.observed e.core operand_raw with
+                 | Term.VCon (_, _ :: _) -> true
+                 | _ -> false)
              | _ -> false)
            spine -> (
       match Term.spine_view [] term with

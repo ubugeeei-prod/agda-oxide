@@ -508,6 +508,37 @@ let unique_retains st id result =
      | _ -> false)
   && unfolds_without_matching st id
 
+(* Whether [id]'s type ends in [Level]: level arithmetic reads levels
+   directly, so a call computing one is not deferred. *)
+let returns_level st id =
+  let rec codomain = function
+    | Term.Pi (_, _, body) -> codomain body
+    | Term.Def head -> head = Term.level_type
+    | _ -> false
+  in
+  codomain st.Term.globals.(id).Term.type_
+
+(* Defer the unfolding of a call that a session retains, as Agda leaves a
+   definition unreduced until something needs its value. Comparison can
+   then decide equal calls by their arguments. *)
+let defers_call st id =
+  st.Term.call_inference = Term.Unique
+  && retains_calls st && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && (not (rewriting_active st))
+  && (let global = st.Term.globals.(id) in
+      match
+        (global.Term.definition, global.call_plan, global.projection_status)
+      with
+      (* A projection stays visible to instance keys and record checks. *)
+      | ( Term.Function { Term.builtin = None; _ },
+          (Term.Ordinary_call | Term.Demand_call _),
+          (Term.No_projection | Term.Projection_candidate) ) ->
+          true
+      | _ -> false)
+  && unfolds_without_matching st id
+  && not (returns_level st id)
+
 (* A call to [id] whose reduct is computed when first needed. *)
 let deferred_call id arguments =
   let spine = Term.spine_of arguments in

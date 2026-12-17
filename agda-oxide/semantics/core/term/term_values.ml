@@ -215,7 +215,7 @@ module Values = struct
   and pending = {
     callee : int;
     arguments : spine;
-    reduct : value option Atomic.t;
+    reduct : (int * value) option Atomic.t;
   }
 
   and spine = elim list

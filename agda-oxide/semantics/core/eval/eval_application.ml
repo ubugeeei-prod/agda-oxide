@@ -462,9 +462,10 @@ and force_field_transport (engine : Operands.engine) st id spine =
    calls are retained: termination hides the trees it checks. *)
 and reduct (engine : Operands.engine) st (pending : Term.pending) =
   match Atomic.get pending.reduct with
-  | Some value -> value
-  | None ->
+  | Some (generation, value) when generation = st.Term.scope.generation -> value
+  | Some _ | None ->
       let value =
+        st.Term.scope.undeferred <- pending.callee;
         match
           engine.apply_global st pending.callee
             (Operands.arguments_of st pending.arguments)
@@ -476,7 +477,7 @@ and reduct (engine : Operands.engine) st (pending : Term.pending) =
         st.Term.solution_trail = None
         && st.operand_capture = None && st.retain_calls
         && not (Operands.rewriting_active st)
-      then Atomic.set pending.reduct (Some value);
+      then Atomic.set pending.reduct (Some (st.scope.generation, value));
       value
 
 and force (engine : Operands.engine) st value =
