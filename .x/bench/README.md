@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflecting the written target of a clause](history/2026_12_18_clause_goal_reflection/README.md) checks four agda-prelude controls.
+
 [Preserving macros across module application](history/2026_12_18_applied_macros/README.md) checks four agda-prelude controls.
 
 [Checking agda-prelude subtraction tactics](history/2026_12_18_prelude_subtraction/README.md) brings the additional projects to 4,703 of 9,424.

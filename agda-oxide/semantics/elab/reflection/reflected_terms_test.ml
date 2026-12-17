@@ -2,6 +2,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it
+    "should distinguish a split zero from a literal in a reflected clause \
+     target" (fun () ->
+      let source zero proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Reflection
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) (_ ∷ _ ∷ v (def (quote _+_) (v (%s) ∷ v (var 0 []) ∷ [])) ∷ _ ∷ [])) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "unexpected target" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+%s
+|}
+          zero proof
+      in
+      let constructor = "con (quote zero) []" and literal = "lit (nat 0)" in
+      let split =
+        "proof : (a n : Nat) → a + n ≡ a + n\n\
+         proof zero n = probe\n\
+         proof (suc a) n = refl"
+      in
+      let direct rhs =
+        "proof : (n : Nat) → 0 + n ≡ " ^ rhs ^ "\nproof n = probe"
+      in
+      accepts ~bare:true (source constructor split);
+      accepts ~bare:true (source literal (direct "n"));
+      rejects ~bare:true (source literal split) "unexpected target";
+      rejects ~bare:true (source constructor (direct "n")) "unexpected target";
+      rejects ~bare:true (source literal (direct "suc n")) "!=");
   it "should run a re-exported macro with its module argument" (fun () ->
       let source action expected =
         Printf.sprintf

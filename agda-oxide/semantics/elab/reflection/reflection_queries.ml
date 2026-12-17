@@ -229,10 +229,9 @@ let definition (r : Values.run) ctx id =
   | Term.Function _ ->
       constructor "AGDADEFINITIONFUNDEF" [ Values.withheld_value r ]
 
-(* For a variable introduced by a constructor split, the checked
-   constructor telescope preserves applications that evaluation would
-   reduce. Substitute the written parameters of the split argument. *)
-let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
+(* Recover a field domain or the result of the clause telescope using
+   the original checked syntax and the clause's rigid substitution. *)
+let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
   let e = r.e in
   let core = e.core in
   let exception Unavailable in
@@ -247,7 +246,8 @@ let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
   let argument slot =
     if slot < 0 || slot >= ctx.level then raise Unavailable;
     match Context.slot_value core ctx slot with
-    | Term.VCon (id, (_ :: _ as xs)) ->
+    | Term.VLit (Term.Nat 0) when core.nat_zero >= 0 -> Term.Con core.nat_zero
+    | Term.VCon (id, xs) ->
         List.fold_left
           (fun t x ->
             Term.tick core;
@@ -255,15 +255,17 @@ let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           (Term.Con id) (List.rev xs)
     | v -> variable v
   in
-  let rec domain args signature = function
-    | [] -> raise Unavailable
+  let rec domain ~result args signature = function
+    | [] ->
+        if result then Quotation.substitute core args signature
+        else raise Unavailable
     | (slot : Session.exposed) :: rest -> (
         Term.tick core;
         match signature with
         | Term.Pi (binder, ty, body)
           when binder.visibility = slot.exposed_visibility ->
-            if rest = [] then Quotation.substitute core args ty
-            else domain (argument slot.exposed_slot :: args) body rest
+            if (not result) && rest = [] then Quotation.substitute core args ty
+            else domain ~result (argument slot.exposed_slot :: args) body rest
         | _ -> raise Unavailable)
   in
   let rec parameter_prefix n args term =
@@ -293,8 +295,39 @@ let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     | arg :: args, Term.Pi (_, _, body) -> field args (arg :: consumed) body
     | _ -> raise Unavailable
   in
+  let reflect written =
+    let written =
+      Quotation.map_variables ~expand core
+        (fun bound index -> Term.var (bound + index))
+        written
+    in
+    let written = Unify.instantiate_solved core ctx.level written in
+    if Unify.convertible core ctx.level (Session.eval e ctx written) type_ then
+      Quotation.reflect_tc_term e ctx r.kit written sort
+    else None
+  in
   try
     match (e.clause_source, checked) with
+    | This ({ rows = row :: _; _ } as p), _
+      when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
+           && p.ctx.level = ctx.level && r.origin.env == ctx.env
+           && (match row.rhs.node.body with
+              | Some expr -> expr.first = r.token
+              | None -> false)
+           &&
+           match Term.spine_view [] checked with
+           | Term.Meta m, _ -> (
+               match Session.Generated.find_opt m !(r.holes) with
+               | Some (_, target, env) -> env == ctx.env && target == p.target
+               | _ -> false)
+           | _ -> false -> (
+        let written =
+          domain ~result:true [] (Term.global core p.owner).type_
+            (List.rev p.exposed)
+        in
+        match Term.spine_view [] written with
+        | Term.Def _, _ -> reflect written
+        | _ -> None)
     | This ({ exposed = last :: _; _ } as p), Term.Var index
       when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
            && p.ctx.level <= ctx.level && last.exposed_slot >= 0
@@ -326,7 +359,8 @@ let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             let previous = earlier p.ctx.level None fields in
             let info = Term.constructor_info core id in
             let source =
-              domain [] (Term.global core p.owner).type_ (List.rev p.exposed)
+              domain ~result:false [] (Term.global core p.owner).type_
+                (List.rev p.exposed)
             in
             let prefix, params = parameter_prefix info.parameters [] source in
             (match Eval.force core (Session.eval e ctx prefix) with
@@ -339,19 +373,7 @@ let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               | Some signature -> signature
               | None -> raise Unavailable
             in
-            let written = field (params @ previous) [] signature in
-            let written =
-              Quotation.map_variables ~expand core
-                (fun bound index -> Term.var (bound + index))
-                written
-            in
-            let written = Unify.instantiate_solved core ctx.level written in
-            if
-              Unify.convertible core ctx.level
-                (Session.eval e ctx written)
-                type_
-            then Quotation.reflect_tc_term e ctx r.kit written sort
-            else None
+            reflect (field (params @ previous) [] signature)
         | _ -> None)
     | _ -> None
   with Unavailable -> None

@@ -61,9 +61,11 @@ let rec run (r : Values.run) ctx computation continuations =
                 match Queries.inferred_signature r ctx checked sort with
                 | Some source -> Session.eval e ctx source
                 | None -> Values.withhold r ctx type_ sort)
-            | Term.VCon (id, _) when id = r.kit.meta && not normalising ->
+            | Term.VCon (id, _) when id = r.kit.meta && not normalising -> (
                 (* [inferred] has checked that this is a hole from this run. *)
-                Values.withhold ~inferred_hole:true r ctx type_ sort
+                match Queries.clause_type r ctx checked type_ sort with
+                | Some source -> Session.eval e ctx source
+                | None -> Values.withhold ~inferred_hole:true r ctx type_ sort)
             | Term.VCon (id, [ index; spine ])
               when id = r.kit.var && (not normalising) && r.clause = None
                    && r.inserted = []
@@ -88,7 +90,7 @@ let rec run (r : Values.run) ctx computation continuations =
                 let reflected =
                   match domain with
                   | Some operand -> reflect operand
-                  | None -> Queries.field_domain r ctx checked type_ sort
+                  | None -> Queries.clause_type r ctx checked type_ sort
                 in
                 match reflected with
                 | Some term -> Session.eval e ctx term

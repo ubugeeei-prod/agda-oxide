@@ -493,15 +493,17 @@ applied = refl
           y = idm 3\n\
           ok : y ≡ 3\n\
           ok = refl\n");
-      rejects
+      accepts
         (operations
-       ^ "isDef : Term → ℕ\n\
+       ^ "open import Agda.Builtin.Equality\n\
+          isDef : Term → ℕ\n\
           isDef (def _ _) = 1\n\
           isDef _ = 0\n\
           y : ℕ\n\
           y = unquote λ h → bindTC (inferType h) λ t → unify h (lit (nat \
-          (isDef t)))\n")
-        "unsupported: a metaprogram that inspects a withheld reflection";
+          (isDef t)))\n\
+          ok : y ≡ 1\n\
+          ok = refl\n");
       rejects
         (operations
        ^ "y : Term\n\
