@@ -25,6 +25,26 @@ let record_spine st id limit spine =
   in
   arguments 0 spine
 
+let glue_domain st = function
+  | Term.VDef
+      ( head,
+        [
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+          Term.EApp _;
+        ] ) -> (
+      head >= 0
+      && head < st.Term.global_count
+      && (not st.globals.(head).sealed)
+      &&
+      match st.globals.(head).definition with
+      | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
+      | _ -> false)
+  | _ -> false
+
 let line_arguments = 20
 
 let rec transport_field (engine : Operands.engine) st id size face level arg
@@ -52,23 +72,7 @@ let rec transport_field (engine : Operands.engine) st id size face level arg
     | (Term.VDef (head, spine) | Term.VPi (_, Term.VDef (head, spine), _))
       when record_spine st head line_arguments spine ->
         close_transport_line engine st size line arg
-    | Term.VDef
-        ( head,
-          [
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp _;
-          ] )
-      when head >= 0 && head < st.global_count
-           && (not st.globals.(head).sealed)
-           &&
-           match st.globals.(head).definition with
-           | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
-           | _ -> false ->
-        close_transport_line engine st size line arg
+    | _ when glue_domain st arg -> close_transport_line engine st size line arg
     | _ -> line arg
   in
   engine.apply_global st id
@@ -384,6 +388,29 @@ and type_in_universe (engine : Operands.engine) st level value =
       | domain -> type_in_universe engine st (level + 1) domain)
   | _ -> false
 
+(* Replace live references to the very same Glue value by a fresh
+   level. Rebuild only the prefix through the last match. The slot
+   mask bounds the walk, and a speculative match never forces a cell. *)
+and bind_domain st size slots domain env =
+  if slots <= 1 || slots land 1 = 0 || not (glue_domain st domain) then env
+  else
+    let rec bind mask env =
+      match env with
+      | cell :: rest when mask <> 0 ->
+          let tail = bind (mask lsr 1) rest in
+          if
+            mask land 1 <> 0
+            &&
+            match Operands.peek_operand cell with
+            | This v -> v == domain
+            | Null -> false
+          then { Term.operand_raw = Term.VRigid (size + 1, []) } :: tail
+          else if tail == rest then env
+          else cell :: tail
+      | _ -> env
+    in
+    bind (slots lsr 1) env
+
 (* Upstream's [doPiKanOp] for [transp], with [i] the fresh variable [size]
    and [A] and [B] the domain and codomain of the line there:
      transp (λ i → (x : A i) → B i x) φ f u
@@ -428,17 +455,28 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
   (* Only [line] reads the outer variables. The filler itself names
      four captures, starting immediately after its own binders. *)
   let extra depth k = Term.var (depth + k) in
-  let filler =
+  let slots =
+    if
+      st.call_inference = Term.Unique
+      && st.operand_capture = None
+      && not (Operands.rewriting_active st)
+    then Limits.term_slots 0 codomain.Term.body
+    else -1
+  in
+  let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
+  let #(filler, shared) =
     match domain with
-    | `Interval -> None
+    | `Interval -> #(None, Null)
     | `Fibrant domain ->
-        let line =
-          Term.VLam
-            ( binder "i",
-              {
-                Term.env = outer;
-                Term.body = Readback.quote_line engine st (size + 1) domain;
-              } )
+        let ordinary value =
+          close (Readback.quote_line engine st (size + 1) value)
+        in
+        let env = bind_domain st size slots domain codomain.env in
+        let #(line, shared) =
+          if env == codomain.env then #(ordinary domain, Null)
+          else
+            let line = close_component engine st size ordinary domain in
+            #(line, This (line, { codomain with Term.env }))
         in
         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
         let point =
@@ -447,63 +485,71 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
               Term.App (Term.Def names.negation, Term.Var 0) )
         in
         let along k = Term.Lam (binder "j", Term.App (extra 2 k, point)) in
-        Some
-          (Term.VLam
-             ( binder "i",
-               {
-                 Term.env =
-                   [
-                     { Term.operand_raw = line };
-                     { Term.operand_raw = face };
-                     { Term.operand_raw = argument };
-                     { Term.operand_raw = domain_level };
-                   ];
-                 Term.body =
-                   applied (Term.Def id)
-                     [
-                       along 3;
-                       along 0;
-                       Term.App (Term.App (Term.Def max, extra 1 1), Term.Var 0);
-                       extra 1 2;
-                     ];
-               } ))
+        #( Some
+             (Term.VLam
+                ( binder "i",
+                  {
+                    Term.env =
+                      [
+                        { Term.operand_raw = line };
+                        { Term.operand_raw = face };
+                        { Term.operand_raw = argument };
+                        { Term.operand_raw = domain_level };
+                      ];
+                    Term.body =
+                      applied (Term.Def id)
+                        [
+                          along 3;
+                          along 0;
+                          Term.App
+                            (Term.App (Term.Def max, extra 1 1), Term.Var 0);
+                          extra 1 2;
+                        ];
+                  } )),
+           shared )
   in
-  let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
   let line =
     (* If B ignores x, the result line is just [λ i → B i]. Quote it
        under i alone. An unknown slot mask keeps the full application.
        The base still needs the filler at the initial endpoint. *)
-    if
-      st.call_inference = Term.Unique
-      && st.operand_capture = None
-      && (not (Operands.rewriting_active st))
-      && Limits.term_slots 0 codomain.Term.body land 1 = 0
-    then
+    if slots land 1 = 0 then
       close
         (Readback.quote_line engine st (size + 1)
            (engine.instantiate st codomain (Term.VDef (Term.erased, []))))
     else
-      let ordinary () =
+      let abstract level closure =
         Term.Lam
           ( binder "x",
-            Readback.quote_line engine st (size + 2)
-              (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
+            Readback.quote_line engine st (level + 1)
+              (engine.instantiate st closure (Term.VRigid (level, []))) )
       in
-      (* Close B over the unchanged outer environment. Under [λ i]
-         the argument is slot 1 and a separate family occupies slot 2.
-         With no outer variables we can inline the ordinary lambda. *)
+      let ordinary () = abstract (size + 1) codomain in
+      let at index = Term.App (Term.var index, Term.Var 0) in
       let #(fn, captures) =
-        let retain = retained_lines st in
-        if size = 0 && not retain then #(ordinary (), [])
-        else
-          let family =
-            if retain then
-              close_component engine st size
-                (fun _ -> close (ordinary ()))
-                (Term.VLam (binder "x", codomain))
-            else close (ordinary ())
-          in
-          #(Term.App (Term.Var 2, Term.Var 0), [ { Term.operand_raw = family } ])
+        match shared with
+        | This (domain_line, closure) ->
+            (* Quote under i, A and x. Supply the same A i as the
+               filler uses, leaving all other dependencies under i. *)
+            let family =
+              close (Term.Lam (binder "A", abstract (size + 2) closure))
+            in
+            #( Term.App (at 2, at 3),
+               [
+                 { Term.operand_raw = family };
+                 { Term.operand_raw = domain_line };
+               ] )
+        | Null ->
+            let retain = retained_lines st in
+            if size = 0 && not retain then #(ordinary (), [])
+            else
+              let family =
+                if retain then
+                  close_component engine st size
+                    (fun _ -> close (ordinary ()))
+                    (Term.VLam (binder "x", codomain))
+                else close (ordinary ())
+              in
+              #(at 2, [ { Term.operand_raw = family } ])
       in
       let #(arg, body) =
         match filler with

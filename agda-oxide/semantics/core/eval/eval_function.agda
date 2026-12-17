@@ -48,6 +48,42 @@ module FieldLine (V : Set) (size : ℕ) where
       ∀ i → app (before i) (fill i) ≡ app (after i) (moved i)
     along app family same i rewrite reopen family i | same i = refl
 
+-- A selected capture names the same domain line as the filler. Model
+-- reopening all the captures at an arbitrary point, then supplying
+-- the argument. This assumes correct abstraction of the fresh levels.
+module SharedDomain (V : Set) where
+  open FaceSystems using (Position)
+  open import Agda.Builtin.List using ([]; _∷_)
+
+  Line = Position → V
+  data Slot : Set where
+    keep : Line → Slot
+    domain : Slot
+
+  data Select (A : Line) : List Line → List Slot → Set where
+    empty : Select A [] []
+    skip : ∀ {f xs ys} → Select A xs ys → Select A (f ∷ xs) (keep f ∷ ys)
+    share : ∀ {xs ys} → Select A xs ys → Select A (A ∷ xs) (domain ∷ ys)
+
+  at : Position → List Line → List V
+  at i [] = []
+  at i (f ∷ xs) = f i ∷ at i xs
+
+  supply : Position → V → List Slot → List V
+  supply i a [] = []
+  supply i a (keep f ∷ ys) = f i ∷ supply i a ys
+  supply i a (domain ∷ ys) = a ∷ supply i a ys
+
+  reopen : ∀ {A xs ys} → Select A xs ys → ∀ i → at i xs ≡ supply i (A i) ys
+  reopen empty i = refl
+  reopen (skip rest) i rewrite reopen rest i = refl
+  reopen (share rest) i rewrite reopen rest i = refl
+
+  result : ∀ {A xs ys} → Select A xs ys →
+    (body : List V → V) (fill : Line) (i : Position) →
+    body (fill i ∷ at i xs) ≡ body (fill i ∷ supply i (A i) ys)
+  result chosen body fill i rewrite reopen chosen i = refl
+
 -- Captures are consed newest first. The environment reverses them
 -- and adds the point at index zero. Newer captures can be added
 -- before or after a hit without changing the index of the match.

@@ -8,6 +8,175 @@ let install, function_, transport_fixture, glue_fixture =
   Eval_fixture_test.(install, function_, transport_fixture, glue_fixture)
 
 let register it =
+  it "should bind only live aliases of a visible saturated Glue" (fun () ->
+      let st = Term.create () in
+      let names, _ = transport_fixture st in
+      let _, _, kit = glue_fixture st in
+      let glue =
+        add st "Glue" set
+          (Term.Primitive (Term.Kan (Term.Glue_type kit, names)))
+      in
+      let point = Term.VRigid (3, []) in
+      let args = List.init 6 (fun _ -> point) in
+      let make args = Term.VDef (glue, Term.spine_of args) in
+      let domain = make args and copy = make args in
+      let suffix = cells [ point; domain ] in
+      let env = cells [ domain; copy; domain; domain ] @ suffix in
+      let bind mask = Eval.Function.bind_domain st 3 mask domain env in
+      (* Bit zero is x. Slots 0 and 3 are live aliases. Slot 1 is
+         a distinct copy and slot 2 is a dead alias. *)
+      let mask = 1 lor 2 lor 4 lor 16 in
+      (match bind mask with
+      | { Term.operand_raw = Term.VRigid (4, []) }
+        :: second :: third
+        :: { Term.operand_raw = Term.VRigid (4, []) }
+        :: rest ->
+          require (second.Term.operand_raw == copy) "replaced a distinct copy";
+          require (third.Term.operand_raw == domain) "replaced a dead slot";
+          require (rest == suffix) "copied an untouched suffix"
+      | _ -> fail "missed a live Glue alias");
+      List.iter
+        (fun n -> require (bind n == env) "unexpected specialization")
+        [ -1; 0; 1; 2; 5 ];
+      let partial = make (List.tl args) in
+      let cells = cells [ partial ] in
+      require
+        (Eval.Function.bind_domain st 3 3 partial cells == cells)
+        "bound an unsaturated Glue";
+      (Term.global st glue).sealed <- true;
+      require (bind mask == env) "bound a sealed Glue");
+  it "should reopen the repeated Glue domain at the current point" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, _ = transport_fixture st in
+        let a, pair, kit = glue_fixture st in
+        let glue =
+          add st "Glue" set
+            (Term.Primitive (Term.Kan (Term.Glue_type kit, names)))
+        in
+        let observe = add st "observe" set Term.Axiom in
+        let tree = Eval_fixture_test.shared_tree st pair in
+        let b = Term.explicit "z" in
+        let level = Term.VRigid (0, []) and point = Term.VRigid (1, []) in
+        let zero = Term.VDef (names.endpoints.zero, []) in
+        let one = Term.VDef (names.endpoints.one, []) in
+        let identity = Eval.eval st [] (Term.Lam (b, Term.Var 0)) in
+        let constant value =
+          Term.VLam (b, { Term.env = cells [ value ]; body = Term.Var 1 })
+        in
+        let domain height =
+          let proof =
+            Term.VLam (b, { Term.env = cells [ level ]; body = tree height })
+          in
+          Eval.apply_global st glue
+            [
+              Term.zero_level;
+              Term.zero_level;
+              Term.VDef (a, []);
+              point;
+              constant (Term.VDef (a, []));
+              proof;
+            ]
+        in
+        (* Under y, the slots are y, x, A, i and the outer level.
+           The Pi's own levels are read before binding y. *)
+        let binder =
+          {
+            b with
+            Term.transport_levels = Term.Open_levels (Term.Var 1, Term.Var 3);
+          }
+        in
+        let body =
+          Term.Pi
+            ( binder,
+              Term.Var 1,
+              List.fold_left
+                (fun f x -> Term.App (f, x))
+                (Term.Def observe)
+                [
+                  Term.Var 1;
+                  Term.Var 0;
+                  Term.Lam (b, Term.Var 3);
+                  Term.Var 3;
+                  Term.Var 4;
+                ] )
+        in
+        let run st arg other body =
+          let codomain = { Term.env = cells [ other; point; level ]; body } in
+          let before = Term.remaining_steps st in
+          match
+            Eval.transport_function st observe names 1 Term.zero_level
+              (Term.Closed_levels (0, 0))
+              zero identity (`Fibrant arg) codomain one
+          with
+          | Term.VDef (_, [ _; _; Term.EApp line; _ ]) ->
+              (before - Term.remaining_steps st, Eval.force_operand st line)
+          | _ -> fail "lost the function transport"
+        in
+        let compare arg other body =
+          st.call_inference <- Term.Marked Term.Inference_ids.empty;
+          let slow, original = run st arg other body in
+          st.call_inference <- Term.Unique;
+          let fast, shared = run st arg other body in
+          List.iter
+            (fun at ->
+              let read line = Eval.quote st 2 (Eval.apply st line at) in
+              assert_eq ~expected:(read original) (read shared))
+            [ zero; one; point ];
+          equal_int ~expected:0 (Term.depth st);
+          (slow, fast, shared)
+        in
+        let arg = domain 3 in
+        let _, _, shared = compare arg arg body in
+        let reused = function
+          | Term.VLam
+              ( _,
+                {
+                  Term.env =
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VLam (_, { Term.env = domain :: _; _ });
+                      };
+                      _;
+                      again;
+                    ];
+                  _;
+                } ) ->
+              domain.Term.operand_raw == again.Term.operand_raw
+          | _ -> false
+        in
+        require (reused shared) "missed the domain shared by two binders";
+        let family =
+          Term.App
+            ( Term.App (Term.Def observe, Term.Lam (b, Term.Var 2)),
+              Term.App (Term.App (Term.Def observe, Term.Var 2), Term.Var 0) )
+        in
+        let _, _, nested = compare arg arg family in
+        require (reused nested) "lost a nested alias in an application";
+        let _, _, other = compare arg (domain 4) body in
+        require (not (reused other)) "shared a different domain";
+        let _, _, copy = compare arg (domain 3) body in
+        require (not (reused copy)) "matched a structural copy";
+        let observed =
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            (fun () -> snd (run st arg arg body))
+        in
+        require (not (reused observed)) "changed operand capture";
+        let large = domain 10 in
+        st.call_inference <- Term.Marked Term.Inference_ids.empty;
+        let slow, _ = run st large large body in
+        st.call_inference <- Term.Unique;
+        let fast, _ = run st large large body in
+        require (fast < slow) "expanded the independent proof again";
+        let limited = Term.fork st ~fuel:(fast - 1) in
+        raises ~expected:"transport step limit"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (run limited large large body))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should share reopened applications only within one Glue component"
     (fun () ->
       let binder = Term.explicit "x" in
