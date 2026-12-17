@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Cedille variable renaming](history/2026_12_17_cedille_rename/README.md) brings the additional projects to 4,603 of 9,424.
+
 [With-functions under NON_TERMINATING](history/2026_12_17_sealed_with/README.md) compares the eight Cedille controls.
 
 [Cedille syntax and utilities with mutual aliases](history/2026_12_17_cedille_aliases/README.md) bring the additional projects to 4,602 of 9,424.
