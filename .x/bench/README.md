@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking every agda-core module](history/2026_12_18_core_complete/README.md) brings the additional projects to 4,680 of 9,424.
+
 [Keep closed recursive constructor tails finite during readback](history/2026_12_18_finite_recursive_readback/README.md) checks four agda-core controls.
 
 [Checking the agda-core unit record test](history/2026_12_18_core_eta/README.md) brings the additional projects to 4,677 of 9,424.

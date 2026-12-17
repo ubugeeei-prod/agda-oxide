@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda
+.x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Tests.agda

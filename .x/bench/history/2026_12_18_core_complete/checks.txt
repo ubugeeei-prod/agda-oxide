@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda (93 definitions)
+checked .x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda (45 definitions)
+checked .x/fixtures/git/agda_core/src/Agda/Core/Tests.agda (73 definitions)

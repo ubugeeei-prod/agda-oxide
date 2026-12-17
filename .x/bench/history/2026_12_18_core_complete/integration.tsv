@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda	93	0.99	0.97	102875136	8756343130
+cached	.x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda	93	1.00	0.97	102989824	8765576742
+native	.x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda	93	1.01	0.98	103088128	8765571662
+projection	.x/fixtures/git/agda_core/src/Agda/Core/TestProjection.agda	93	0.99	0.97	98500608	8746847680
+reference	.x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda	45	0.76	0.73	70483968	6074902272
+cached	.x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda	45	0.76	0.73	70565888	6076362136
+native	.x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda	45	0.76	0.73	70549504	6073601043
+projection	.x/fixtures/git/agda_core/src/Agda/Core/TestProjectionNeutral.agda	45	0.76	0.73	70877184	6087284082
+reference	.x/fixtures/git/agda_core/src/Agda/Core/Tests.agda	73	0.80	0.78	76627968	6657777609
+cached	.x/fixtures/git/agda_core/src/Agda/Core/Tests.agda	73	0.81	0.79	76546048	6659102076
+native	.x/fixtures/git/agda_core/src/Agda/Core/Tests.agda	73	0.80	0.78	76611584	6657439432
+projection	.x/fixtures/git/agda_core/src/Agda/Core/Tests.agda	73	0.80	0.78	76873728	6675260709
