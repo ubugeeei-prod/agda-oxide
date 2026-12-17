@@ -31,6 +31,7 @@
   eval_literals
   eval_naturals
   eval_natural_demand
+  eval_observation
   eval_operands
   eval_paths
   eval_primitives

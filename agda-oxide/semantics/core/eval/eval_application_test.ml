@@ -263,4 +263,25 @@ let register it =
       st.solution_trail <- Some [];
       ignore (Eval.force st value);
       st.solution_trail <- None;
-      require (Atomic.get cell.reduct = None) "a trial kept the reduct")
+      require (Atomic.get cell.reduct = None) "a trial kept the reduct");
+  it "should observe a retained call as its reduct in unique mode" (fun () ->
+      let st = Term.create () in
+      st.Term.retain_calls <- true;
+      let alias = add st "alias" set (function_ ()) in
+      install st alias (Term.Bind (Term.Body (Term.Var 0)));
+      let argument = Term.VRigid (0, []) in
+      let retained = Term.VCall (alias, Term.spine_of [ argument ], argument) in
+      let pending = Eval.deferred_call alias [ argument ] in
+      assert_eq ~expected:argument (Eval.observed st retained);
+      assert_eq ~expected:argument (Eval.observed st pending);
+      (match
+         Eval.observed_spine st [ Term.EApp { Term.operand_raw = pending } ]
+       with
+      | [ Term.EApp { Term.operand_raw } ] ->
+          assert_eq ~expected:argument operand_raw
+      | _ -> Test.fail "expected one argument");
+      (* Lossy inference reads the call itself. *)
+      st.call_inference <- Term.Lossy;
+      require
+        (Eval.observed st retained == retained)
+        "a lossy call was observed")

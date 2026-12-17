@@ -289,6 +289,10 @@ and project st record field projection =
 and open_record_line st family = Fields.open_record_line engine st family
 and force st value = Application.force engine st value
 
+let observed st value = Eval_observation.observed force st value
+let observed_spine st spine = Eval_observation.observed_spine force st spine
+let observed_fields st fields = Eval_observation.observed_fields force st fields
+
 let eval_variable_call st env supplied tail index head =
   Application.eval_variable_call engine st env supplied tail index head
 
