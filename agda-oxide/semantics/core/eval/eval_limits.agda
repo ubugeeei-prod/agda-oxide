@@ -141,6 +141,24 @@ module TransportScope where
   merge-fresh previous {xs = xs} live refl =
     ≤-trans (fresh live) (second previous (bound xs))
 
+-- For one fixed value in a comparison with fixed globals, assume the
+-- live contributions are determined by the solve and retraction counts.
+-- A retry after rollback can reach the same solve count in a new epoch.
+module SolvedBounds (slots : ℕ → ℕ → List (Maybe ℕ)) where
+  open TransportScope using (Live; bound; larger; merge-fresh; fits; fits-saved;
+                             append; both; within)
+
+  fresh-again : ∀ {s r s′ r′ saved i} → s ≡ s′ → r ≡ r′ →
+    saved ≡ bound (slots s r) → Live i (slots s′ r′) →
+    ∀ previous → suc i ≤ larger previous saved
+  fresh-again refl refl done live previous = merge-fresh previous live done
+
+  fits-again : ∀ {s r s′ r′ saved} → s ≡ s′ → r ≡ r′ →
+    saved ≡ bound (slots s r) → ∀ size rest →
+    fits size (append (slots s′ r′) rest) ≡ both (within saved size) (fits size rest)
+  fits-again {s} {r} {saved = n} refl refl done size rest =
+    fits-saved size (slots s r) rest n done
+
 -- An independent record-line scope measures its own peak. The caller
 -- may still need to account for earlier frames when the scope exits,
 -- including on failure. Each bound must cover its own visited depths.

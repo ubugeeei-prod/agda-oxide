@@ -215,6 +215,8 @@ type evaluation_scope = {
   lines : (value * int * value) option array;
   mutable line_count : int;
   mutable bounds : (value array * int array) option;
+  (* At most one full table for the current post-solve state. *)
+  mutable solved_bounds : (int * int * (value array * int array)) or_null;
   mutable nonvariant : (int * tree * int) option array;
   mutable depth_bound : int;
 }

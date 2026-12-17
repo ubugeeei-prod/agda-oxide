@@ -76,6 +76,7 @@ let with_record_lines st (check @ local) =
       cache.flexible_scrutinee <- Null;
       cache.captures <- [||];
       cache.bounds <- None;
+      cache.solved_bounds <- Null;
       cache.nonvariant <- [||];
       if cache.line_count > 0 then
         Array.fill cache.lines 0
@@ -99,8 +100,9 @@ let[@inline] [@zero_alloc] can_reuse_opening st =
   && st.operand_capture = None
   && not (Operands.rewriting_active st)
 
-(* Isolate the bounds of a read-only operation. Never enable line
-   openings or other observations here. *)
+(* Save the enclosing table for rollback. Start with private scratch
+   and let a long walk borrow the full table for this solution state.
+   Never enable line openings or other observations here. *)
 let with_fresh_bounds st (read @ local) =
   let scope = st.Term.scope in
   let at = scope.bounds_at in
@@ -125,9 +127,8 @@ let with_transport_bounds st (read @ local) =
   if at < 0 || at = st.solved then read () else with_fresh_bounds st read
 
 (* Opening a family and closing its components can revisit the same
-   subtree. A solve disables the enclosing table. Keep it for rollback
-   and borrow a fresh one for this line only. In unique inference wait
-   for the same warmup as component checks inside a comparison. *)
+   subtree. A solve disables the enclosing table. In unique inference
+   wait for the same warmup as component checks inside a comparison. *)
 let[@inline] with_line_bounds st (read @ local) =
   let at = st.Term.scope.bounds_at in
   if
@@ -170,6 +171,33 @@ let[@inline] push_bound keys bounds slot value level work =
     move start);
   keys.(start) <- value;
   bounds.(start) <- (if costly then lnot level else level)
+
+(* A solve disables the comparison's entry table. Preserve the delay and
+   the private four-slot bucket on each line. Only a full table can pass
+   to a later line in the very same solution state. A trial can restore
+   an earlier solve count and then assign the meta differently. *)
+let line_table st count =
+  let cache = st.Term.scope in
+  let fresh () =
+    (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0)
+  in
+  if
+    count = 256 && cache.opening_at >= 0
+    && cache.opening_at < st.solved
+    && st.fuel <= cache.capture_after
+    && st.call_inference = Term.Unique
+    && st.operand_capture = None
+    && not (Operands.rewriting_active st)
+  then (
+    match cache.solved_bounds with
+    | This (solved, epoch, pair)
+      when solved = st.solved && epoch = st.retractions ->
+        pair
+    | _ ->
+        let pair = fresh () in
+        cache.solved_bounds <- This (st.solved, st.retractions, pair);
+        pair)
+  else fresh ()
 
 (* A single query describes both liveness and the answer needed.
    Keep the two common maximum queries allocation-free. *)
@@ -275,9 +303,7 @@ and walk_bound (engine : Operands.engine) st query value =
         match cache.bounds with
         | Some ((keys, _) as pair) when Array.length keys >= count -> pair
         | _ ->
-            let pair =
-              (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0)
-            in
+            let pair = line_table st count in
             cache.bounds <- Some pair;
             pair
       in

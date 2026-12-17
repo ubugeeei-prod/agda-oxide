@@ -83,6 +83,59 @@ let register it =
             capacity 0)
       in
       List.iter check modes);
+  it "should share full tables only after the local line grows" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let shared = wide (Term.VFlex (meta, [])) in
+        let delay = wide (variable 0) in
+        let cost expected level =
+          let before = st.fuel in
+          equal_int ~expected:level (Eval.transport_bound st shared);
+          equal_int ~expected (before - st.fuel)
+        in
+        let compare level =
+          Unify.set_solution st meta (variable level);
+          let read expected =
+            Eval.with_line_bounds st (fun () ->
+                require (Option.is_none st.scope.bounds) "eager table";
+                equal_int ~expected:1 (Eval.transport_bound st delay);
+                cost expected (level + 1))
+          in
+          read 258;
+          read 1;
+          (* A new line still walks its short inputs without the table. *)
+          Eval.with_line_bounds st (fun () -> cost 258 (level + 1));
+          assert_eq ~expected:false (Eval.can_reuse_opening st)
+        in
+        Eval.with_record_lines st (fun () ->
+            Term.charge st 4096;
+            assert_eq ~expected:Unify.Fits
+              (Unify.trial ~commit:false st (fun () -> compare 4));
+            (* Same solve count and value identity, different solution. *)
+            compare 11;
+            let next = Term.fresh_meta st in
+            Unify.set_solution st next set_value;
+            Eval.with_line_bounds st (fun () ->
+                ignore (Eval.transport_bound st delay);
+                cost 258 12));
+        require (st.scope.solved_bounds = Null) "retained a comparison"
+      in
+      List.iter check modes);
+  it "should clear full tables when an enclosing comparison fails" (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let read () =
+        Eval.with_record_lines st (fun () ->
+            Unify.set_solution st meta set_value;
+            Term.charge st 4096;
+            Eval.with_line_bounds st (fun () ->
+                ignore (Eval.transport_bound st (wide (variable 1))));
+            require (st.scope.solved_bounds <> Null) "missing full table";
+            raise Term.Mismatch)
+      in
+      Unify_fixture_test.mismatch read;
+      require (st.scope.solved_bounds = Null) "leaked a failed comparison");
   it "should use an opened family's bound to stop at a nested component"
     (fun () ->
       let check eval_mode =
