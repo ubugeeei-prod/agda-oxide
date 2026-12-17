@@ -300,6 +300,20 @@ let patterns e token ctx ~bound head_type arguments =
             applied (Term.global core id).Term.type_value
               (Eval.arguments_of core spine) )
     | Term.VPi _, _ -> refuse "that matches a function"
+    | _, Term.VRigid (level, [ Term.EProj (field, projection) ])
+      when List.mem level !bound -> (
+        (* A preceding pattern must already have bound the record. *)
+        match Eval.force core (Context.slot_type ctx level) with
+        | Term.VDef (data, _) when data >= 0 -> (
+            match Session.datatype_of e data with
+            | Some info
+              when info.Term.record && field >= 0
+                   && field < Array.length info.projections
+                   && info.projections.(field) = projection
+                   && not (Term.irrelevant_field info field) ->
+                Term.Rewrite_projection (level, field, projection)
+            | _ -> refuse "that compares an unavailable record field")
+        | _ -> refuse "that compares a field of an unknown record")
     | _, Term.VLit literal -> Term.Rewrite_literal literal
     | _, Term.VCon (constructor, fields) ->
         let info = Term.constructor_info core constructor in

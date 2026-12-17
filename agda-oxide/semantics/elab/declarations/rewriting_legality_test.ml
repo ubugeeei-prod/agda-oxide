@@ -369,6 +369,41 @@ test = refl
 |}
         )
         "!=<");
+  it "should compare a field of a record bound earlier in the pattern"
+    (fun () ->
+      let source n =
+        relation
+        ^ Printf.sprintf
+            {|
+record R : Set where
+  constructor box
+  field cost : ℕ
+open R
+postulate
+  f : R → ℕ → ℕ
+  rule : (r : R) → f r (cost r) ≡ 0
+{-# REWRITE rule #-}
+test : (r : R) → f r (cost r) ≡ 0
+test r = refl
+exact : f (box 1) %d ≡ 0
+exact = refl
+|}
+            n
+      in
+      accepts ~options:rewriting (source 1);
+      rejects ~options:rewriting (source 2) "!=<";
+      rejects ~options:rewriting
+        (relation
+       ^ {|
+record R : Set where
+  field cost : ℕ
+postulate
+  f : ℕ → R → ℕ
+  rule : (r : R) → f (R.cost r) r ≡ 0
+{-# REWRITE rule #-}
+|}
+        )
+        "unsupported: a rewrite rule with this left-hand side pattern");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

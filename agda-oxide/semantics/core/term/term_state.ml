@@ -144,6 +144,7 @@ type rewrite_pattern =
   | Rewrite_repeat of int * bool
   | Rewrite_application of int * rewrite_pattern list
   | Rewrite_function of int * rewrite_pattern list
+  | Rewrite_projection of int * int * int
   | Rewrite_literal of literal
 
 (* [proof] is the rule's name, [head] the symbol it rewrites, and [rhs] the

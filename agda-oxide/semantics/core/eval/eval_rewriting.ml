@@ -175,6 +175,10 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
       Matched
   | Term.Rewrite_repeat (level, first_order) ->
       same_value engine st first_order bound.(level) value
+  | Term.Rewrite_projection (level, field, projection) ->
+      Term.tick st;
+      let expected = engine.project st bound.(level) field projection in
+      same_value engine st false expected value
   | Term.Rewrite_literal literal -> match_literal engine st literal value
   | Term.Rewrite_function (head, patterns) -> (
       (* An opaque function agrees with itself on a fresh argument.
