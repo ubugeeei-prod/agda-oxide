@@ -1,6 +1,6 @@
 # Endpoints of paths defined by interval clauses
 
-[Decision 2366](../../../decisions/2366_interval_clause_endpoints.md)
+[Decision 2369](../../../decisions/2369_interval_clause_endpoints.md)
 selects the endpoint of a stuck call whose argument is `i0` or `i1` at
 a path coordinate of the definition's type.
 
