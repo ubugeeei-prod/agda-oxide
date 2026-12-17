@@ -1,0 +1,2 @@
+Cubical/CW/Instances/Lift.agda
+Cubical/CW/Properties.agda

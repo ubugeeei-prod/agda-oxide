@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical CW properties and lifting](history/2026_12_17_cubical_cw_properties/README.md) adds 2 Cubical roots, bringing the verified count to 1026 of 1,257.
+
 [Cubical finite presentation](history/2026_12_17_cubical_finite_presentation/README.md) adds 1 Cubical root, bringing the verified count to 1024 of 1,257.
 
 [Checking Cubical rational instances and Serre homotopy groups](.x/bench/history/2026_12_17_cubical_rational_instances/README.md) adds 9 Cubical roots, bringing the verified count to 1,023 of 1,257.

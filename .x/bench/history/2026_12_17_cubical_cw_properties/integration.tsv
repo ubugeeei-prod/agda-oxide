@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/CW/Properties.agda	49	286.29	228.83	4318199808	2149979095786
+cached	Cubical/CW/Properties.agda	49	326.72	242.93	4221452288	2153224396800
+native	Cubical/CW/Properties.agda	49	355.47	255.04	4218306560	2155057278446
+projection	Cubical/CW/Properties.agda	49	302.45	235.80	4241489920	2161080562775
+reference	Cubical/CW/Instances/Lift.agda	28	288.54	230.99	4296130560	2180562796863
+cached	Cubical/CW/Instances/Lift.agda	28	334.86	248.68	4137910272	2183252212954
+native	Cubical/CW/Instances/Lift.agda	28	357.24	258.00	4224237568	2183787741012
+projection	Cubical/CW/Instances/Lift.agda	28	307.14	238.31	4287692800	2191464642630
