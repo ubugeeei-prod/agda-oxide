@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the Iowa library Huffman tree](history/2026_12_17_ial_huffman/README.md) brings the additional projects to 4,606 of 9,424.
+
 [Checking Cedille substitution and contexts](history/2026_12_17_cedille_fold/README.md) brings the additional projects to 4,605 of 9,424.
 
 [Applying a fold result](history/2026_12_17_applied_fold/README.md) compares eight Cedille controls.
