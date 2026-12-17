@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resolving tactic instances before an absurd split](history/2026_12_18_tactic_absurd/README.md) checks four agda-prelude controls.
+
 [Function transport with and without a dependent result](history/2026_12_18_line_arguments/README.md) separates environment copies from unnecessary filler applications.
 
 [Checking the agda-prelude monoid tactic](history/2026_12_18_prelude_monoid/README.md) brings the additional projects to 4,699 of 9,424.

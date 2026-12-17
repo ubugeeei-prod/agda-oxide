@@ -2,6 +2,31 @@ module Values = Reflection_values
 
 let telescope_names = Reflected_clauses.telescope_names
 
+(* A tactic can leave instance projections in a type that must compute
+   before a trial or a reflected absurd split. Resolve them outside the
+   trial so termination checking retains the instance evidence. *)
+let settle_tactic_instances (r : Values.run) =
+  let e = r.e in
+  match e.instance_obligations with
+  | _ :: _ as pending when Option.is_none e.core.solution_trail ->
+      (* Older goals may still need arguments of the surrounding expression.
+         Only detach the contiguous prefix created at this tactic site. *)
+      let rec prefix acc = function
+        | (goal : Session.instance_obligation) :: rest
+          when goal.instance_token = r.token && goal.instance_path == e.path ->
+            Term.tick e.core;
+            prefix (goal :: acc) rest
+        | _ when acc = [] -> ()
+        | earlier ->
+            e.instance_obligations <- List.rev acc;
+            Fun.protect
+              ~finally:(fun () ->
+                e.instance_obligations <- e.instance_obligations @ earlier)
+              (fun () -> ignore (Metas.settle_instances e))
+      in
+      prefix [] pending
+  | _ -> ()
+
 (* A reflected term as a term of type [expected] in [ctx], checked by the
    elaborator as Agda checks the abstract syntax it unquotes to. *)
 let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
@@ -292,6 +317,7 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
                 | Term.Instance ->
                     { absurd with form = Parse.Double_braces absurd }
               in
+              settle_tactic_instances r;
               (* A written [λ { () }]: it waits for its domain as Agda's
                  postponed lambda does. *)
               Expression.check e ctx

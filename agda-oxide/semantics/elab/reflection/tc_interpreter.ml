@@ -518,28 +518,7 @@ and settle_new (r : Values.run) earlier constructors =
    computation. Other unresolved constraints still prevent a commit. *)
 and catch (r : Values.run) ctx first handler =
   let e = r.e in
-  (* Earlier commands can leave instance projections in the type of a
-     tactic hole. Resolve them before the trial so conversion can use
-     their fields and termination checking retains their evidence. *)
-  (match e.instance_obligations with
-  | _ :: _ as pending when Option.is_none e.core.solution_trail ->
-      (* Older goals may still need arguments of the surrounding expression.
-         Only detach the contiguous prefix created at this tactic site. *)
-      let rec prefix acc = function
-        | (goal : Session.instance_obligation) :: rest
-          when goal.instance_token = r.token && goal.instance_path == e.path ->
-            Term.tick e.core;
-            prefix (goal :: acc) rest
-        | _ when acc = [] -> ()
-        | earlier ->
-            e.instance_obligations <- List.rev acc;
-            Fun.protect
-              ~finally:(fun () ->
-                e.instance_obligations <- e.instance_obligations @ earlier)
-              (fun () -> ignore (Metas.settle_instances e))
-      in
-      prefix [] pending
-  | _ -> ());
+  Terms.settle_tactic_instances r;
   let result = ref None in
   let pending = ref [] in
   (* Nested alternatives can wake their parents' equations. Keep unrelated
