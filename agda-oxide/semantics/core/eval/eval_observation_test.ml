@@ -16,7 +16,7 @@ let register it =
           {
             callee = Term.erased;
             arguments = [];
-            reduct = Atomic.make (Some x);
+            reduct = Atomic.make (Some (st.Term.scope.generation, x));
           }
       in
       let fields = cells [ call; x; pending ] in
