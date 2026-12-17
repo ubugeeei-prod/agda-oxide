@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retry a split whose local type family is still pending" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source body =
+        Printf.sprintf
+          {|
+open import Agda.Primitive
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+Obj : {ℓ : Level} → Set (lsuc ℓ)
+Obj {ℓ} = Σ (Set ℓ) (λ X → Σ X (λ _ → X))
+module _ {ℓ : Level} where
+  check : (a : Obj {ℓ}) → Nat
+  check a = run a (make a)
+    where
+    Ar : Obj → Set ℓ
+    Ar (X , x , _) = Σ X (λ _ → X)
+    make : (a : Obj) → Ar a
+    make (X , x , y) = x , y
+    run : (a : Obj) → Ar a → Nat
+    run a (x , y) = %s
+|}
+          body
+      in
+      accepts ~options ~bare:true
+        (source "0" ^ "proof : check (Nat , 0 , 0) ≡ 0\nproof = refl\n");
+      let reject body = rejects ~options ~bare:true (source body) in
+      reject "x" "!=< Nat";
+      reject "_" "unsolved metavariable";
+      reject "run a (x , y)" "termination checking failed for run";
+      reject "check a" "termination checking failed for check");
   it "should infer a local pair pattern from its dependent result family"
     (fun () ->
       let helper lhs body =

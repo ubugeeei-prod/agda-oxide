@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retrying splits on postponed local families](history/2026_12_18_local_family_splits/README.md) checks four agda-prelude controls.
+
 [Checking TypeTopology functor composition and natural transformations](history/2026_12_18_type_topology_functors/README.md) brings the additional projects to 4,714 of 9,424.
 
 [Keeping instance candidates for open families](history/2026_12_18_instance_families/README.md) checks four agda-prelude controls.

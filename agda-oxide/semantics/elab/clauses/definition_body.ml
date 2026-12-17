@@ -69,12 +69,11 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     ctx id token nodes =
   let written = Option.value written_in ~default:(current_scope e) in
   let postpone =
-    signature_open_count e id > 0
-    &&
     match e.postponed_definitions with
     | None -> false
     | Some waiting ->
         e.nesting = 0
+        && signature_open_count e id > 0
         && mutual_block_open e
              (id :: List.map (fun waiting -> waiting.Session.definition) waiting)
         (* As upstream's [CheckFunDef] constraint, a where helper whose
@@ -82,6 +81,10 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
            the enclosing clause's use, as [go m] fixes [_ ∈ y ∷ []]. *)
         || e.defer_local_types && (not e.shadowing) && e.compile_time = 0
            && Option.is_none field_modules
+           (* Even a closed signature may eliminate a type computed by
+              an earlier postponed helper. Retry stuck splits in source
+              order when the enclosing use has supplied its indices. *)
+           && (waiting <> [] || signature_open_count e id > 0)
   in
   let mark = Term.meta_count e.core in
   let global = Term.global e.core id in
