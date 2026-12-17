@@ -267,6 +267,53 @@ let register it =
             (fun mode -> check mode ~max_depth:8 ~wrong)
             [ Term.Reference; Term.Projection; Term.Cached; Term.Native ])
         [ false; true ]);
+  it "should leave a constructor argument unpruned without reading the solution"
+    (fun () ->
+      let st = Term.create ~max_depth:16 () in
+      let _, _, suc = naturals st in
+      let next n = Term.VCon (suc, [ { Term.operand_raw = n } ]) in
+      let rec tower n value =
+        if n = 0 then value else tower (n - 1) (next value)
+      in
+      let meta = Term.fresh_meta st in
+      let x = variable 0 in
+      let spine = Term.spine_of [ x; next x ] in
+      Unify.Metavariables.prune st 1 meta spine (tower 64 x);
+      require (not (Term.meta_solved st meta)) "pruned through a constructor";
+      equal_int ~expected:1 (Term.meta_count st));
+  it "should reconsider a constructor when a rewrite makes it neutral"
+    (fun () ->
+      let st = Term.create () in
+      let data, constructors = enumeration st in
+      let head = constructors.(0) in
+      let type_ = Term.Def data in
+      let neutral =
+        Term.add_global st ~name:"neutral" ~type_ ~type_value:(eval st [] type_)
+          Term.Axiom
+      in
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = Term.erased;
+            head;
+            uninvertible = true;
+            patterns = [];
+            arity = 0;
+            variables = 0;
+            rhs = Term.Def neutral;
+          }
+      in
+      let meta = Term.fresh_meta st in
+      let spine = Term.spine_of [ variable 0; Term.VCon (head, []) ] in
+      let prune () =
+        Unify.Metavariables.prune st 1 meta spine (Term.VDef (neutral, []))
+      in
+      prune ();
+      require (not (Term.meta_solved st meta)) "pruned before activation";
+      Term.activate_rewrite_rules st [ rule ];
+      prune ();
+      require (Term.meta_solved st meta) "ignored the active rewrite";
+      equal_int ~expected:2 (Term.meta_count st));
   it "should prune a finally stuck argument with an unused rigid head"
     (fun () ->
       let st = Term.create () in

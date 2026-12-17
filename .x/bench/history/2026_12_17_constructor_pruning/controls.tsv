@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	red20c	0	10.29	4.33	0.22	340246528	33823877625
+HITs.Torus.Base	2	prune20c	0	12.06	4.34	0.23	339394560	33832614551
+HITs.Torus.Base	3	prune20c	0	9.32	4.27	0.22	340377600	33817308694
+HITs.Torus.Base	4	red20c	0	8.22	4.33	0.22	339214336	33820157748
+Algebra.AbGroup.Base	1	red20c	0	7.60	3.99	0.20	280641536	31259780488
+Algebra.AbGroup.Base	2	prune20c	0	6.67	3.85	0.17	279216128	31201629196
+Algebra.AbGroup.Base	3	prune20c	0	7.61	3.98	0.21	279052288	31252879815
+Algebra.AbGroup.Base	4	red20c	0	8.59	3.99	0.25	279248896	31317126016

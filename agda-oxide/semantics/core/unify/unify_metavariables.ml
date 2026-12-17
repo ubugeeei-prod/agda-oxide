@@ -443,11 +443,11 @@ and prune st level meta spine value =
             contains st head mentioned)
         [@nontail]
     | Rigidly_blocked_argument | Unsupported_argument -> (
-        (* The outermost projection makes the neutral argument collector
-           stop before its first argument. No variable in the right-hand
-           side can change that result. Leave the equation for retry. *)
+        (* Neither projection nor a constructor without rewriting can
+           pass the first neutral test. Leave the equation for retry
+           without reading back the entire proposed solution. *)
         match spine with
-        | Term.EProj _ :: _
+        | (Term.EProj _ | Term.EApp { Term.operand_raw = Term.VCon _ }) :: _
           when st.operand_capture = None && not (Eval.rewriting_active st) ->
             ()
         | _ -> prune_neutral_arguments st level meta spine value)

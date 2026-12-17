@@ -2,6 +2,8 @@
 
 [Natural-number specifications](history/2026_12_17_natural_specifications/README.md) are now 2 to 55 times faster than Agda 2.8.0 except `natural`, and all 331 self-hosted specifications take 5.8 s against 86.9 s.
 
+[Constructor pruning](history/2026_12_17_constructor_pruning/README.md) avoids a redundant solution read on a tensor product.
+
 [Re-exporting univariate HIT polynomials](history/2026_12_17_cubical_hit_polynomial_exports/README.md) adds 1 Cubical root, bringing the verified count to 994 of 1,257.
 
 [The category of groups](history/2026_12_17_cubical_group_category/README.md) adds 1 Cubical root, bringing the verified count to 993 of 1,257.
