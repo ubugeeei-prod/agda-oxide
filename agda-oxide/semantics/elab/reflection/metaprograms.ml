@@ -234,6 +234,16 @@ let macro e ctx token entity trees expected =
   let r = start e ctx token in
   match (expected, rest) with
   | Some expected, [] ->
+      (* A path endpoint may project from an instance whose carrier was
+         fixed by a later operand. Give pending candidates one non-final
+         pass before the macro reflects the goal. *)
+      if
+        e.instance_obligations <> []
+        && e.core.solution_trail = None
+        && e.core.operand_capture = None
+        && (not (Eval.rewriting_active e.core))
+        && Option.is_some (Session.path_type e expected)
+      then ignore (Metas.settle_instances e);
       let hole = Metas.typed_meta e ctx token expected in
       run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole expected;
       (hole, expected)

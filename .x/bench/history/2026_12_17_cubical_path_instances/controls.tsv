@@ -1,0 +1,5 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+Demo	1	main18q	0	2.21	0.59	0.37	29196288	6481186507
+Demo	2	inst18q	0	2.52	0.62	0.39	29360128	6494880727
+Demo	3	inst18q	0	3.68	0.64	0.39	29229056	6503119058
+Demo	4	main18q	0	2.65	0.61	0.37	29114368	6477404963

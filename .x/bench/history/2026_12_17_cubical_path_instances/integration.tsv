@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/Instances/Terminal.agda	9	64.38	26.55	1315749888	212427651792
+cached	Cubical/Algebra/CommAlgebra/Instances/Terminal.agda	9	45.62	25.02	1303937024	212100912202
+native	Cubical/Algebra/CommAlgebra/Instances/Terminal.agda	9	34.49	24.18	1304133632	212217187436
+projection	Cubical/Algebra/CommAlgebra/Instances/Terminal.agda	9	37.03	24.02	1240170496	214352994434

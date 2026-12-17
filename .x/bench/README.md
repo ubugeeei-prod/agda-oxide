@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resolving instances before path reflection](history/2026_12_17_cubical_path_instances/README.md) adds 1 Cubical root, bringing the verified count to 982 of 1,257.
+
 [Termination under solved arguments](history/2026_12_17_termination_members/README.md) compares two Cubical declaration prefixes and two complete controls.
 
 [Splitting under independent exposed faces](history/2026_12_17_cubical_exposed_faces/README.md) adds 1 Cubical root, bringing the verified count to 981 of 1,257.

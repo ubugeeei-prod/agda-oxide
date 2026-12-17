@@ -66,6 +66,28 @@ module _ (_∙_ : ∀ {x y z : Nat} → x ≡ y → y ≡ z → x ≡ z) where
       accepts ~bare:true (source "0" "(solve tt)");
       accepts ~bare:true (source "0" "solve tt");
       rejects ~bare:true (source "1" "solve tt") "0 0 !=< PathP");
+  it "should resolve the instance in a path endpoint before reflection"
+    (fun () ->
+      let source target =
+        path_macro
+        ^ Printf.sprintf
+            {|
+open import Agda.Primitive using (Level)
+record Point {ℓ : Level} (A : Set ℓ) : Set ℓ where
+  field point : A
+open Point {{...}}
+instance
+  p : Point Nat
+  p .Point.point = 0
+
+module _ (step : ∀ {ℓ} {A : Set ℓ} {y z : A} (x : A) → y ≡ z → x ≡ y → x ≡ z) where
+  test : 0 ≡ %s
+  test = step point zeroPath (solve tt)
+|}
+            target
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf
