@@ -35,6 +35,47 @@ bundle = later
       rejects
         (program zero "hidden n" "hidden : ℕ → ℕ\n  hidden n = n")
         "not in scope: hidden");
+  it "should let the enclosing use determine a local copattern record"
+    (fun () ->
+      let program name type_ rhs where_ body =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; _,_)
+
+record Rel {A : Set} : Set₁ where
+  no-eta-equality
+  field rel : A → A → Set
+  go : A → A → Set
+  go = rel
+
+Pair : Set
+Pair = Σ ℕ (λ _ → ℕ)
+
+%s : %s
+%s = %s %s
+  r : Rel
+  r .Rel.rel (a , b) (c , d) = %s
+|}
+          name type_ name rhs where_ body
+      in
+      let relation = "a + d ≡ c + b" and pairs = "Pair → Pair → Set" in
+      let computes name =
+        Printf.sprintf "\nok : %s (1 , 2) (3 , 0) ≡ (1 ≡ 5)\nok = refl\n" name
+      in
+      accepts
+        (program "plain" pairs "Rel.go r" "where" relation ^ computes "plain");
+      accepts
+        (program "named" pairs "Rel.go r" "module M where" relation
+        ^ computes "named");
+      accepts
+        (program "later" pairs "Rel.go r" "module M where" relation
+        ^ "  unused : ℕ\n  unused = zero\n" ^ computes "later");
+      rejects
+        (program "stuck" "Set₁" "Set" "where" relation)
+        "cannot match on a value of type";
+      rejects
+        (program "stuck" "Set₁" "Set" "module M where" relation)
+        "cannot match on a value of type";
+      rejects (program "wrong" pairs "Rel.go r" "module M where" "a") "!=< Set");
   it "should resolve earlier local imports before declaring a recursive helper"
     (fun () ->
       let header = "copy : ℕ → ℕ\ncopy = go where\n" in

@@ -491,18 +491,22 @@ let check ?boundary ?resume
                     (Definitions.function_of e name)
               | None -> ())
             clauses;
-        (match (before_final_clauses, rest, e.pending) with
+        (* As upstream postpones a where definition stuck on a split, a
+           final copattern definition sees the enclosing use first. The
+           use can fix the record's parameters before a field splits. *)
+        (match (before_retry, rest, e.pending) with
         | Some use, [], [ (id, _) ]
           when clauses <> []
                && Definitions.signature_open_count e id > 0
                && List.for_all
                     (fun ((_, (source : Parse.clause), lhs) as clause) ->
                       (Copatterns.projected clause
-                      ||
-                      match source.rhs with
-                      | Some { form = Parse.Ext_lambda (_, clauses); _ } ->
-                          List.for_all Expression.face_clause clauses
-                      | _ -> false)
+                      || Option.is_some before_final_clauses
+                         &&
+                         match source.rhs with
+                         | Some { form = Parse.Ext_lambda (_, clauses); _ } ->
+                             List.for_all Expression.face_clause clauses
+                         | _ -> false)
                       &&
                       match Patterns.lhs_root lhs with
                       | Some (name, _) ->

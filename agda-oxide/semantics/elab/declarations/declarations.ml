@@ -355,11 +355,13 @@ and enclosed :
     outer:int ->
     ?qualifier:string ->
     ?prepare:(unit -> unit) ->
+    ?before_retry:(Session.ctx -> unit) ->
     Session.ctx ->
     Parse.declaration list ->
     (Session.ctx -> Session.entity Scope.t -> 'a) ->
     'a =
- fun e ~outer ?qualifier ?(prepare = fun () -> ()) inner body finish ->
+ fun e ~outer ?qualifier ?(prepare = fun () -> ()) ?before_retry inner body
+     finish ->
   let scope = e.Session.scope in
   let exports = e.exports in
   let pending = e.pending in
@@ -387,7 +389,9 @@ and enclosed :
       if e.unfolding.abstract then Session.reveal e
   | None -> ());
   prepare ();
-  let inner = declarations e inner body in
+  let inner =
+    fst (declarations_hiding ?before_retry e inner body ignore_anonymous)
+  in
   (match e.pending with
   | (_, missing) :: _ ->
       Session.fail e missing ("missing definition of " ^ Session.text e missing)
@@ -534,12 +538,29 @@ let named_where e ~public ~defer_export ~outer ctx
   e.defer_local_types <- true;
   e.where_prefix <- ctx.Context.level;
   e.nesting <- e.nesting + 1;
+  let enclosing () =
+    e.shadowing <- shadowing;
+    e.defer_local_types <- defer_local_types;
+    e.where_prefix <- where_prefix
+  in
+  (* As for an anonymous where block, the use in the right-hand side can
+     determine the metavariables that a postponed helper waits for. *)
+  let checked = ref None in
+  let before_retry inner =
+    if Option.is_none !checked then (
+      enclosing ();
+      checked := Some (continue inner);
+      e.shadowing <- false;
+      e.defer_local_types <- true;
+      e.where_prefix <- ctx.Context.level)
+  in
   let result, contents =
-    enclosed e ~outer ?qualifier:name ctx module_.body (fun inner _ ->
-        e.shadowing <- shadowing;
-        e.defer_local_types <- defer_local_types;
-        e.where_prefix <- where_prefix;
-        let result = continue inner in
+    enclosed e ~outer ?qualifier:name ~before_retry ctx module_.body
+      (fun inner _ ->
+        enclosing ();
+        let result =
+          match !checked with Some result -> result | None -> continue inner
+        in
         let contents =
           export_clause_module e ~outer ctx module_.module_token e.exports
         in
