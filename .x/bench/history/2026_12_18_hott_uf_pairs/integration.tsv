@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda	2698	59.69	57.93	9438445568	687574767477
+cached	.x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda	2698	60.17	58.55	9436069888	687901247852
+native	.x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda	2698	60.10	58.64	9437904896	687927798334
+projection	.x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda	2698	58.90	57.89	9643065344	690102484760
+reference	.x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda	2707	58.13	57.04	9398763520	675341636287
+cached	.x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda	2707	61.20	59.75	9399107584	675734167603
+native	.x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda	2707	61.21	59.72	9398763520	675756716451
+projection	.x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda	2707	60.59	59.19	9452355584	677358187125
+reference	.x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda	2698	60.88	59.48	9427648512	676905289820
+cached	.x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda	2698	58.03	56.95	9429073920	677083012901
+native	.x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda	2698	58.00	56.97	9429286912	677077697492
+projection	.x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda	2698	59.10	58.04	9622405120	695198607005

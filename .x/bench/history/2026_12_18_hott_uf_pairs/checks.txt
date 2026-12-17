@@ -1,0 +1,3 @@
+checked .x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda (2698 definitions)
+checked .x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda (2707 definitions)
+checked .x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda (2698 definitions)

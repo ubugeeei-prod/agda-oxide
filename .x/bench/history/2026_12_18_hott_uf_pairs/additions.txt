@@ -1,0 +1,3 @@
+.x/fixtures/git/hott_uf/HoTT-UF-Agda.lagda
+.x/fixtures/git/hott_uf/MGS2022/HoTT-UF-Agda.agda
+.x/fixtures/git/hott_uf/agda/HoTT-UF-Agda.agda
