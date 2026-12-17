@@ -34,3 +34,19 @@ sound (pair a (pair b c)) n = refl
 
 right : (a : Point) → image (pair a unit) ≡ image a
 right a = refl
+
+-- An inverse appears underneath composition when a cancellation
+-- endpoint is checked. No law about either operation is assumed.
+module Composition (A : Set) (combine : A → A → A) (inverse : A → A) where
+  data Expression : Set where
+    value : A → Expression
+    invert : Expression → Expression
+
+  interpret : Expression → A
+  interpret (value x) = x
+  interpret (invert e) = inverse (interpret e)
+
+  under-composition : (x y : Expression) →
+    combine (interpret x) (interpret (invert y)) ≡
+    combine (interpret x) (inverse (interpret y))
+  under-composition x y = refl
