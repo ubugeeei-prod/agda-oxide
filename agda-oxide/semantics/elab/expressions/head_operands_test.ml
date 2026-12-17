@@ -145,6 +145,24 @@ module _ (f : Nat → Nat → Nat) where
       accepts ~bare:true (source "0" "0");
       rejects ~bare:true (source "1" "0") "0 0 !=< PathP";
       rejects ~bare:true (source "0" "1") "0 0 !=< PathP");
+  it "should infer the carrier of a mapped path before running the proof macro"
+    (fun () ->
+      let source target =
+        path_macro
+        ^ Printf.sprintf
+            {|
+mapPath : {A : Set} {B : A → Set} {x y : A} (g : (n : A) → B n)
+          (p : x ≡ y) → PathP (λ i → B (p i)) (g x) (g y)
+mapPath g p i = g (p i)
+
+module _ (f : Nat → Nat) where
+  test : f 0 ≡ f %s
+  test = mapPath (λ n → f n) (solve tt)
+|}
+            target
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf

@@ -251,6 +251,10 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && Order.has_lambda family && Order.operand proof
            && (not (Order.has_lambda proof))
            && Operands.unknown_domain e ctx.level domain
+           (* A macro can require the images of the map to infer its goal. *)
+           && (not
+                 (Operands.macro_operand e ctx proof
+                 && Option.is_some (Session.path_type e expected)))
            &&
            let path =
              Eval.eval e.core

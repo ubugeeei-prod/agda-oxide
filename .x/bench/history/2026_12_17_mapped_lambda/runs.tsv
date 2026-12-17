@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	red19c	0	13.09	4.33	0.24	339443712	33698461963
+HITs.Torus.Base	2	det19c	0	10.81	4.22	0.22	340983808	33646009066
+HITs.Torus.Base	3	det19c	0	9.38	4.28	0.21	340115456	33649860959
+HITs.Torus.Base	4	red19c	0	10.94	4.43	0.29	337362944	33792418447
+Algebra.OrderedCommRing.Properties	1	red19c	0	63.87	27.77	1.39	1352663040	222096259396
+Algebra.OrderedCommRing.Properties	2	det19c	0	66.93	26.54	1.11	1357316096	221694868198
+Algebra.OrderedCommRing.Properties	3	det19c	0	66.34	27.23	1.21	1355595776	221866544095
+Algebra.OrderedCommRing.Properties	4	red19c	0	49.22	26.71	1.12	1356382208	221751425560
