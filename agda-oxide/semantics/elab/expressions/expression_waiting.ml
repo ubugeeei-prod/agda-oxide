@@ -145,6 +145,16 @@ let waits_for_instance e expected =
       Instances.try_blocker e blocker = `Waiting
   | _ -> false
 
+(* A later equality argument can determine the index of a decoder
+   before a record binder needs its constructor. *)
+let waits_for_record_domain (e : Session.state) expected =
+  match Eval.force e.core expected with
+  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+      match Eval.force e.core domain with
+      | Term.VBlocked (_, _, blocker) -> blocker >= 0
+      | _ -> false)
+  | _ -> false
+
 (* A pending instance can compute a projection under a sum, as
    in [Choice (n ≡ zero) (n ≡ index i)]. Wait only on a projected
    instance or a computation blocked by it. A rigid application

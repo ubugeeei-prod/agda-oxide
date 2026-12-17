@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a later equality before splitting a blocked record domain"
+    (fun () ->
+      let options = "{-# OPTIONS --rewriting #-}\n" in
+      let source result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality.Rewrite
+record Pair : Set where
+  constructor _,_
+  field
+    fst snd : Nat
+postulate
+  T : Set
+  W V : T → Set
+  pair : T
+  decode : V pair ≡ Pair
+{-# REWRITE decode #-}
+postulate
+  bind : {A : T} → W A → (V A → Nat) → Nat
+  select : {B : Set} {x y : B} → (f : B → Nat) → x ≡ y → f x ≡ f y
+  w : W pair
+  w′ : W pair
+  eq : w ≡ w′
+test : bind w (λ (x , _) → x) ≡ bind w′ (λ (x , _) → x)
+test = select (λ e → bind e λ (l , _) → %s) eq
+|}
+          result
+      in
+      accepts ~bare:true ~options (source "l");
+      rejects ~bare:true ~options (source "Pair") "Set !=< Nat");
   it "should check explicit unrestricted lambda binders against their domains"
     (fun () ->
       let source body =

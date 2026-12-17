@@ -249,7 +249,9 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               when waits_for_instance e obligation.constructor_type ->
                 true
             | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
-                waits_for_telescope e ctx obligation.constructor_type
+                Expression_waiting.waits_for_record_domain e
+                  obligation.constructor_type
+                || waits_for_telescope e ctx obligation.constructor_type
                 || Options.cubical e.options <> `None
                    && waits_for_lambda_domain e ctx lambda
                         obligation.constructor_type

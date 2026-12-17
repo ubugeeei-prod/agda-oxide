@@ -88,6 +88,10 @@ and check e ctx (expr : Parse.expr) expected =
          signature is determined by its use. Splitting on a pair too
          early can tie the result family to the input projections. *)
       postpone_lambda e ctx expr expected
+  | Parse.Lambda
+      ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
+    when Expression_waiting.waits_for_record_domain e expected ->
+      postpone_lambda e ctx expr expected
   | Parse.Lambda _ when waits_for_instance e expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
