@@ -78,6 +78,57 @@ let register_depth it =
       run 2)
 
 let register it =
+  it "should bound an identity environment at its first live slot" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let binder = Term.explicit "i" in
+        let env = Eval.Identity_environment.make 6 in
+        let branch env body = Term.VLam (binder, { Term.env; body }) in
+        let body = Term.App (Term.Var 3, Term.Var 5) in
+        let read bound value level cost =
+          let before = st.fuel in
+          equal_int ~expected:level (bound st value);
+          equal_int ~expected:cost (before - st.fuel);
+          equal_int ~expected:0 st.depth
+        in
+        let live = Eval.transport_bound in
+        read live (branch env (Term.Var 0)) 0 1;
+        read live (branch env body) 4 2;
+        read Eval.rigid_bound (branch env body) 6 2;
+        (* An ordinary prefix can contribute more than the shared tail. *)
+        let extra = { Term.operand_raw = Term.VRigid (11, []) } in
+        read Eval.rigid_bound (branch (extra :: env) body) 12 3;
+        (* The first variable alone cannot certify a copied list. *)
+        let altered = [ List.hd env; extra ] in
+        read live (branch altered (Term.App (Term.Var 1, Term.Var 2))) 12 3;
+        read Eval.rigid_bound (branch (List.map Fun.id env) body) 6 7;
+        (* The full-mask fallback must continue past all 63 mask bits. *)
+        let large = Eval.Identity_environment.make 65 in
+        let late = Term.Var 65 in
+        read live (branch (large @ [ extra ]) late) 65 67;
+        let high = { Term.operand_raw = Term.VRigid (80, []) } in
+        read live (branch (large @ [ high ]) late) 81 67;
+        Eval.with_record_lines st (fun () ->
+            read live (branch env body) 4 2;
+            read Eval.rigid_bound (branch env body) 6 2)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should charge the first read of a shared identity environment" (fun () ->
+      let binder = Term.explicit "i" in
+      let make size =
+        let env = Eval.Identity_environment.make size in
+        Term.VLam (binder, { Term.env; body = Term.Var 1 })
+      in
+      let check size =
+        let st = Term.create ~max_steps:2 () in
+        let value = make size in
+        equal_int ~expected:size (Eval.rigid_bound st value);
+        equal_int ~expected:0 st.fuel;
+        let short = Term.create ~max_steps:1 () in
+        exhausts_steps (fun () -> ignore (Eval.rigid_bound short value))
+      in
+      List.iter check [ 1; 2; 8; 16; 32; 64 ]);
   it "should charge a bare variable once at the caller's depth" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode ~max_steps:4 ~max_depth:256 () in

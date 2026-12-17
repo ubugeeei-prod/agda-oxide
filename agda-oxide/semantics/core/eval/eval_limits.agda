@@ -7,7 +7,7 @@ open import Agda.Builtin.Bool using (Bool; false; true)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.List using (List; []; _∷_)
-open import eval_bounds using (_≤_; z≤n; s≤s; ≤-refl; ≤-trans)
+open import eval_bounds using (_≤_; z≤n; s≤s; ≤-refl; ≤-trans; ≤-step)
 
 -- Each live slot carries an exclusive upper bound for its free levels.
 -- A skipped slot cannot be used to construct a Live witness. This assumes
@@ -82,6 +82,37 @@ module TransportScope where
   bare-fits : ∀ level size →
     fits size (just (suc level) ∷ []) ≡ within (suc level) size
   bare-fits level size = fits-agrees size (just (suc level) ∷ [])
+
+  -- Identity environments store levels n - 1 down to zero. A false
+  -- bit skips one cell. Once a true bit is reached, no later choice
+  -- of live slots can increase that cell's exclusive upper bound.
+  identity : ℕ → List Bool → List (Maybe ℕ)
+  identity zero _ = []
+  identity (suc n) [] = []
+  identity (suc n) (false ∷ xs) = nothing ∷ identity n xs
+  identity (suc n) (true ∷ xs) = just (suc n) ∷ identity n xs
+
+  dominates : ∀ {m n} → m ≤ n → larger n m ≡ n
+  dominates {n = zero} z≤n = refl
+  dominates {n = suc _} z≤n = refl
+  dominates (s≤s p) rewrite dominates p = refl
+
+  identity-ceiling : ∀ n xs → bound (identity n xs) ≤ n
+  identity-ceiling zero xs = z≤n
+  identity-ceiling (suc n) [] = z≤n
+  identity-ceiling (suc n) (false ∷ xs) = ≤-step (identity-ceiling n xs)
+  identity-ceiling (suc n) (true ∷ xs)
+    rewrite dominates (≤-step (identity-ceiling n xs)) = ≤-refl (suc n)
+
+  identity-bound : ∀ n xs →
+    bound (identity (suc n) (true ∷ xs)) ≡ suc n
+  identity-bound n xs = dominates (≤-step (identity-ceiling n xs))
+
+  identity-fits : ∀ n xs size →
+    fits size (identity (suc n) (true ∷ xs)) ≡ within (suc n) size
+  identity-fits n xs size
+    rewrite fits-agrees size (identity (suc n) (true ∷ xs))
+          | identity-bound n xs = refl
 
   -- An exact bound for a completed subtree can answer a component
   -- query at a different ceiling. If the saved prefix is too large,

@@ -6,6 +6,7 @@ type frame = {
   code : Term.term Weak.t;
   selective : bool;
   mask : int;
+  suffix : int; (* First live shared suffix, or -1 without a cut. *)
   values : Term.value Weak.t;
 }
 
@@ -93,9 +94,10 @@ let rec arguments values i = function
 let rec matches frame leading binder (c : Term.closure) =
   selective binder = frame.selective
   && same frame.code 0 c.body
-  && slots frame.values leading frame.mask 0 c.env
+  && slots frame leading frame.mask 0 c.env
 
-and slots values leading mask i env =
+and slots frame leading mask i env =
+  let values = frame.values in
   if mask = 0 then true
   else if i = Weak.length values then mask = -1 && env = []
   else
@@ -103,7 +105,7 @@ and slots values leading mask i env =
     | [] -> false
     | cell :: tail -> (
         let rest = mask asr 1 in
-        if mask land 1 = 0 then slots values leading rest (i + 1) tail
+        if mask land 1 = 0 then slots frame leading rest (i + 1) tail
         else
           match Eval.peek_operand cell with
           | Null -> false
@@ -116,7 +118,12 @@ and slots values leading mask i env =
               | Applied (id, args), Term.VDef (h, spine) ->
                   h = id && arguments args 0 spine
               | _ -> false)
-              && slots values Exact rest (i + 1) tail)
+              (* Copying just the list spine preserves the values but
+                 can change the number of visits in the ordinary walk. *)
+              &&
+              if rest <> 0 && Eval.Identity_environment.is_shared env then
+                i = frame.suffix
+              else i <> frame.suffix && slots frame Exact rest (i + 1) tail)
 
 let run t (st : Term.t) family =
   match family with
@@ -160,14 +167,19 @@ let frame binder (c : Term.closure) =
   if mask = 0 || (mask <> -1 && mask lsr n <> 0) then raise Exit;
   let code = Weak.create 1 and values = Weak.create n in
   Weak.set code 0 (Some c.body);
-  let first = ref Null in
-  List.iteri
-    (fun i op ->
-      if mask land (1 lsl i) <> 0 then
-        let v = save values i op in
-        match !first with Null -> first := This v | This _ -> ())
-    c.env;
-  #({ code; selective; mask; values }, !first)
+  let rec capture first i mask env =
+    match (mask, env) with
+    | 0, _ | _, [] -> #(first, -1)
+    | _, _ :: tail when mask land 1 = 0 ->
+        capture first (i + 1) (mask asr 1) tail
+    | _, op :: tail ->
+        let value = save values i op in
+        let first = match first with Null -> This value | This _ -> first in
+        if mask <> 1 && Eval.Identity_environment.is_shared env then #(first, i)
+        else capture first (i + 1) (mask asr 1) tail
+  in
+  let #(first, suffix) = capture Null 0 mask c.env in
+  #({ code; selective; mask; suffix; values }, first)
 
 let specialize = function
   | This (Term.VRigid (k, [])) -> Point k

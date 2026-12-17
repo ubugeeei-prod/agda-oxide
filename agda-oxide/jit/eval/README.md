@@ -831,6 +831,10 @@ writes that affect the cost of later searches.
    live inputs, or the same definition with at least three ordinary
    arguments. Require identity for descendants and later siblings.
    Their sharing can change the number of ticks even for equal values.
+   For each rebuilt closure also guard the index of the first live cell
+   that ended the walk at a [shared identity suffix](../../../.x/decisions/2439_identity_environments.md).
+   Copying the list can keep every operand identical while changing that
+   index. Store the index or an absence marker, never the environment.
 5. On a hit check fuel and depth, spend the observed ticks and return
    the level. Continue opening the current family with the live base.
    Any failed guard leaves the entire search to the evaluator.

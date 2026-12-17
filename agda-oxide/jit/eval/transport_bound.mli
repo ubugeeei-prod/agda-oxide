@@ -11,8 +11,9 @@ val run : t -> Term.t -> Term.value -> int or_null
     shared bound table. The ordinary walk must start with an empty private
     table. Perform the ordinary observer invalidation before dispatch. A hit
     consumes the observed fuel. A miss preserves fuel and depth. Only the first
-    live capture may use a structural guard. The private table must ignore at
-    least the first two visits. *)
+    live capture may use a structural guard. Rebuilt closures must stop at the
+    same shared identity suffix as the observed walk. The private table must
+    ignore at least the first two visits. *)
 
 val observe :
   t -> Term.t -> Term.value -> walk:(unit -> #(int * int)) @ local -> int

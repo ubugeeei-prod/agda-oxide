@@ -406,7 +406,7 @@ and walk_bound (engine : Operands.engine) st query value =
       | Term.Open_levels _ -> false
       | _ -> true
     then slots bound (closure_slots closure.Term.body) closure.env
-    else cells bound closure.env
+    else slots bound (-1) closure.env
   and cells bound = function
     | [] -> bound
     | head :: tail -> cells (go_cell bound head) tail
@@ -419,11 +419,14 @@ and walk_bound (engine : Operands.engine) st query value =
   and slots bound mask env =
     match (mask, env) with
     | 0, _ | _, [] -> bound
-    | -1, _ -> cells bound env
+    | _, _ :: tail when mask land 1 = 0 -> slots bound (mask lsr 1) tail
     | _, head :: tail ->
-        let bound = if mask land 1 = 0 then bound else go_cell bound head in
-
-        slots bound (mask lsr 1) tail
+        (* Visit the first live variable of an identity suffix normally.
+           Its level dominates every later cell, even with a sparse mask.
+           Arithmetic shift keeps the all-live mask at -1. *)
+        let bound = go_cell bound head in
+        if mask = 1 || Operands.Identity_environment.is_shared env then bound
+        else slots bound (mask asr 1) tail
   and spine_bound bound = function
     | [] -> bound
     | Term.EApp cell :: more -> spine_bound (go_cell bound cell) more

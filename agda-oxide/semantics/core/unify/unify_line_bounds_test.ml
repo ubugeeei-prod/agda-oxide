@@ -7,6 +7,29 @@ let tree values = Term.VCon (Term.erased, cells values)
 let wide head = tree (head :: List.init 256 (fun _ -> variable 0))
 
 let register it =
+  it "should reuse the bound of the first live identity slot at a new ceiling"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let env = Eval.Identity_environment.make 8 in
+      let body = Term.App (Term.Var 3, Term.Var 6) in
+      let value = Term.VLam (Term.explicit "i", { Term.env; body }) in
+      let fits size expected cost =
+        let before = st.fuel in
+        assert_eq ~expected (Eval.component_fits Eval.engine st size value);
+        equal_int ~expected:cost (before - st.fuel);
+        equal_int ~expected:0 st.depth
+      in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          Term.charge st 4096;
+          Eval.with_line_bounds st (fun () ->
+              fits 5 false 2;
+              ignore (Eval.transport_bound st (wide (variable 0)));
+              fits 6 true 2;
+              fits 5 false 1;
+              equal_int ~expected:6 (Eval.transport_bound st value);
+              equal_int ~expected:8 (Eval.rigid_bound st value))));
   it "should share a single bucket only in a warm line after a solve" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

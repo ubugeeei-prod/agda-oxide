@@ -65,6 +65,35 @@ let () =
       compare t st (build 810 a z);
       miss t st (build 810 (wide 300) z);
       miss t st (build 810 a (rigid 400)));
+  it "should guard the identity suffix even when every value is reused"
+    (fun () ->
+      let env = Eval.Identity_environment.make 4 in
+      let copy = List.map Fun.id env in
+      let prefix = cell (wide 300) in
+      let body = Term.App (Term.Var 1, Term.App (Term.Var 2, Term.Var 4)) in
+      let make tail = Term.VLam (binder, { Term.body; env = prefix :: tail }) in
+      let check saved other =
+        let st, t = fixture () in
+        let before = st.fuel in
+        ignore (observe t st (make saved));
+        let cost = before - st.fuel in
+        compare t st (make saved);
+        miss t st (make other);
+        cost
+      in
+      let short = check env copy in
+      assert_eq ~expected:(short + 1) (check copy env));
+  it "should guard a skipped prefix inside a rebuilt leading closure" (fun () ->
+      let st, t = fixture () in
+      let env = Eval.Identity_environment.make 5 in
+      let inner = Term.App (Term.Var 2, Term.Var 4) in
+      let outer = Term.App (Term.Var 1, Term.Var 2) and arg = wide 300 in
+      let make env =
+        line outer [ Term.VLam (binder, { Term.body = inner; env }); arg ]
+      in
+      ignore (observe t st (make env));
+      compare t st (make (cell (rigid 77) :: List.tl env));
+      miss t st (make (List.map Fun.id env)));
   it "should preserve aliasing once the private table starts" (fun () ->
       let st, t = fixture () in
       let body = Term.App (Term.App (Term.Var 1, Term.Var 2), Term.Var 3) in
