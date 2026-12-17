@@ -19,6 +19,43 @@ let[@inline] [@zero_alloc] force_operand (_ : Term.t) (operand : Term.operand) =
 let[@inline] [@zero_alloc] peek_operand (operand : Term.operand) =
   This operand.Term.operand_raw
 
+(* Identity substitutions for closing lines. Every nonempty tail of a shared
+   environment is shared too. The head selects a candidate, but only
+   identity of the list proves that all later levels are smaller. *)
+module Identity_environment : sig
+  val make : int -> Term.operand list
+  (** Bind levels [size - 1] through zero. Sizes up to 64 reuse immutable cells.
+      The caller still owns any charge for the context. *)
+
+  val is_shared : Term.operand list -> bool
+  [@@zero_alloc]
+  (** True only for a nonempty suffix from the shared table. *)
+end = struct
+  let shared =
+    let entries = Array.make 65 [] in
+    for n = 1 to Array.length entries - 1 do
+      let head = { Term.operand_raw = Term.VRigid (n - 1, []) } in
+      entries.(n) <- head :: entries.(n - 1)
+    done;
+    Iarray.of_array entries
+
+  let make size =
+    if size >= 0 && size < Iarray.length shared then Iarray.get shared size
+    else
+      List.init size (fun i ->
+          { Term.operand_raw = Term.VRigid (size - i - 1, []) })
+
+  let[@inline] is_shared = function
+    | [] -> false
+    | head :: _ as env -> (
+        match peek_operand head with
+        | This (Term.VRigid (level, [])) ->
+            level >= 0
+            && level < Iarray.length shared - 1
+            && env == Iarray.get shared (level + 1)
+        | _ -> false)
+end
+
 (* [List.rev_append operands values], forcing each operand. *)
 let rec rev_values st operands values =
   match operands with

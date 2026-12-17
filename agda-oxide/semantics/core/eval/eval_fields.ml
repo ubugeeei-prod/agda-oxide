@@ -258,10 +258,7 @@ and open_record_line (engine : Operands.engine) st family =
 and transport_second (engine : Operands.engine) st id (names : Term.kan_names)
     size face la a lb b first second =
   Term.charge st size;
-  let env =
-    List.init size (fun i ->
-        { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
-  in
+  let env = Operands.Identity_environment.make size in
   let ordinary value =
     Term.VLam
       ( Term.explicit "i",

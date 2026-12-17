@@ -30,10 +30,7 @@ let line_arguments = 20
 let rec transport_field (engine : Operands.engine) st id size face level arg
     field =
   Term.charge st size;
-  let outer =
-    List.init size (fun i ->
-        { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
-  in
+  let outer = Operands.Identity_environment.make size in
   let line value =
     Term.VLam
       ( Term.explicit "i",
@@ -79,10 +76,7 @@ let rec transport_field (engine : Operands.engine) st id size face level arg
 
 (* Abstract the fresh point of a line once for all its components. *)
 and abstract_line ?(quote = Readback.quote) (engine : Operands.engine) st size =
-  let env =
-    List.init size (fun index ->
-        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
-  in
+  let env = Operands.Identity_environment.make size in
   fun value ->
     Term.VLam
       ( Term.explicit "i",
@@ -400,10 +394,7 @@ and type_in_universe (engine : Operands.engine) st level value =
 and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
     size level levels face base
     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
-  let outer =
-    List.init size (fun index ->
-        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
-  in
+  let outer = Operands.Identity_environment.make size in
   let { Term.zero; Term.max; _ } = names.Term.endpoints in
   let binder = Term.explicit in
   let domain_level, codomain_level =

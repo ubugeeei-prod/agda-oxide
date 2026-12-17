@@ -202,10 +202,7 @@ and compose_successors (engine : Operands.engine) st id level type_ face sides
     | Same_literal, _ -> base
     | Peeled body, Some pred ->
         Term.charge st size;
-        let env =
-          List.init size (fun i ->
-              { Term.operand_raw = Term.VRigid (size - i - 1, []) })
-        in
+        let env = Operands.Identity_environment.make size in
         let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
         Term.VCon
           ( st.nat_suc,

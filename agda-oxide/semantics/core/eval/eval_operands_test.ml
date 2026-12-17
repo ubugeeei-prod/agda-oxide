@@ -7,6 +7,29 @@ let cells, set, add, datatype, naturals =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should share descending identity substitutions through size 64" (fun () ->
+      let make = Eval.Identity_environment.make in
+      let shared = Eval.Identity_environment.is_shared in
+      for size = 0 to 65 do
+        let env = make size in
+        let expected =
+          List.init size (fun i -> Term.VRigid (size - i - 1, []))
+        in
+        assert_eq ~expected:(cells expected) env;
+        assert_eq ~expected:(size > 0 && size <= 64) (shared env);
+        if size > 0 && size <= 64 then
+          require (List.tl env == make (size - 1)) "copied identity suffix"
+      done;
+      assert_eq ~expected:false (shared (List.map Fun.id (make 4)));
+      let iterations = 10_000 in
+      Test.measure_allocation "shared identity environments" ~iterations
+        ~expected:iterations (fun () ->
+          let hits = ref 0 in
+          for i = 1 to iterations do
+            let env = Eval.Identity_environment.make (1 + (i land 63)) in
+            if Eval.Identity_environment.is_shared env then incr hits
+          done;
+          !hits));
   it "should ensure that redexes reduce and normal forms are stable" (fun () ->
       let st = Term.create () in
       let identity = Term.Lam (Term.explicit "x", Term.Var 0) in
