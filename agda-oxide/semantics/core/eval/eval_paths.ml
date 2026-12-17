@@ -292,7 +292,13 @@ let transport_constructor (engine : Operands.engine) st id
               (remaining - 1)
         | _ -> (
             match (domain, fields) with
-            | (Term.VFlex _ | Term.VBlocked _), _ -> `Stuck domain
+            | Term.VFlex _, _ -> `Stuck domain
+            (* A rigid index keeps the parameter neutral. Move the single
+               field under its constructor without reducing the inner
+               transport. A live meta must still block the whole call. *)
+            | Term.VBlocked (_, _, blocker), _
+              when blocker <> Term.rigid || info.fields <> 1 ->
+                `Stuck domain
             | _, [ field ] when not (binder.Term.erased || binder.irrelevant)
               -> (
                 match

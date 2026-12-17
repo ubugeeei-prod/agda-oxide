@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport under a point constructor](history/2026_12_17_rigid_transport/README.md) compares rigidly indexed fields and two Cubical workloads.
+
 [Checking a projected family](history/2026_12_17_projected_family/README.md) compares nine index equations and two Cubical workloads.
 
 [Checking Cubical multivariate exports and notation](history/2026_12_17_cubical_polynomial_notation_mod_two/README.md) adds 2 Cubical roots, bringing the verified count to 969 of 1,257.

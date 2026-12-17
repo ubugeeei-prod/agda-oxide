@@ -359,6 +359,28 @@ wrong A x = same
 |}
         )
         "!=");
+  it "should move a field under a family stuck on a rigid index" (fun () ->
+      let law rhs =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path using () renaming (_≡_ to _≡p_)
+same : ∀ {A : Set} {x : A} → x ≡p x
+same {x = x} _ = x
+
+data Box (A : Set) (n : ℕ) : Set where
+  wrap : A → Box A n
+
+F : ℕ → Set
+F zero = ℕ
+F (suc _) = Bool
+
+law : (r : I) (n : ℕ) (x y : F n) →
+  primTransp (λ _ → Box (F n) n) r (wrap x) ≡p wrap |}
+        ^ rhs ^ "\nlaw r n x y = same\n"
+      in
+      accepts ~options:cubical (law "(primTransp (λ _ → F n) r x)");
+      rejects ~options:cubical (law "(primTransp (λ _ → F n) r y)") "!=";
+      rejects ~options:cubical (law "x") "!=");
   it "should transport a nested point and its projected payload" (fun () ->
       let source transport start finish element =
         Printf.sprintf

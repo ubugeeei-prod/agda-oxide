@@ -1,0 +1,5 @@
+case	agda	reference	cached	projection	native
+basic	accept	accept	accept	accept	accept
+wrong	reject	reject	reject	reject	reject
+drop	reject	reject	reject	reject	reject
+face	accept	accept	accept	accept	accept
