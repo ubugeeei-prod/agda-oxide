@@ -9,6 +9,79 @@ let install, function_, naturals, normal, booleans =
 
 let register it =
   it
+    "should keep a shared family in a transported path, record or record domain"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, transp = Eval_fixture_test.transport_fixture st in
+        let path = add st "PathP" set Term.Axiom in
+        st.faces <- { st.faces with path };
+        let pair = add st "Pair" set (datatype ~record:true ~parameters:4 ()) in
+        complete st pair [||] [||];
+        let _, join, _ = Eval_fixture_test.glue_fixture st in
+        let tree = Eval_fixture_test.shared_tree st join in
+        let base = Term.VRigid (0, []) and extent = Term.VRigid (1, []) in
+        let point = Term.VRigid (2, []) in
+        let binder = Term.explicit "x" in
+        let field id height =
+          let family =
+            Term.VLam (binder, { Term.env = cells [ base ]; body = tree height })
+          in
+          Eval.apply_global st id [ Term.zero_level; family; base; point ]
+        in
+        let arrow height =
+          let env = cells (List.init 63 (fun _ -> point)) in
+          let family = Term.VLam (binder, { Term.env; body = Term.Var 1 }) in
+          let domain =
+            Eval.apply_global st pair
+              [ Term.zero_level; family; field pair height; point ]
+          in
+          Term.VPi (binder, domain, { Term.env; body = Term.Var 1 })
+        in
+        let move arg =
+          let start = Term.remaining_steps st in
+          let value =
+            Eval.transport_field st transp 2 extent Term.zero_level arg
+              { Term.operand_raw = base }
+          in
+          let cost = start - Term.remaining_steps st in
+          equal_int ~expected:0 (Term.depth st);
+          match value with
+          | Term.VDef
+              (id, [ Term.EApp _; Term.EApp _; Term.EApp line; Term.EApp _ ]) ->
+              equal_int ~expected:transp id;
+              (cost, Eval.force_operand st line)
+          | _ -> fail "expected a neutral field transport"
+        in
+        let compare head make =
+          let arg = make 9 in
+          let cost, line = move arg in
+          let small, _ = move (make 0) in
+          equal_int ~expected:small cost;
+          (Term.global st head).sealed <- true;
+          let ordinary, expected = move arg in
+          (Term.global st head).sealed <- false;
+          require (cost < ordinary) "expanded the independent family";
+          List.iter
+            (fun at ->
+              let read line = Eval.quote st 3 (Eval.apply st line at) in
+              assert_eq ~expected:(read expected) (read line))
+            [
+              Term.VDef (names.endpoints.zero, []);
+              Term.VDef (names.endpoints.one, []);
+              point;
+            ]
+        in
+        compare path (field path);
+        compare pair (field pair);
+        compare pair arrow;
+        let partial = Eval.apply_global st pair [ point ] in
+        let _, ordinary = move partial in
+        assert_eq ~expected:(Eval.abstract_line st 2 partial) ordinary
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it
     "should project a solved meta from consecutive variables without allocating"
     (fun () ->
       let st = Term.create ~max_depth:1 ~max_steps:0 () in

@@ -48,24 +48,9 @@ let constant_line value =
    plain binders up to the fresh point, without inspecting any operand.
    A later projection still opens the original family. *)
 let applied_record_family st family =
-  let applied st id arity =
-    arity > 0 && id >= 0 && id < st.Term.global_count && id <> st.faces.path
-    &&
-    let global = st.globals.(id) in
-    match global.Term.definition with
-    | Term.Datatype data ->
-        data.record && data.defined && (not global.sealed)
-        && data.parameters = arity
-    | _ -> false
-  in
-  let rec arguments st id arity = function
-    | Term.EApp _ :: rest when arity < 32 -> arguments st id (arity + 1) rest
-    | [] -> applied st id arity
-    | _ -> false
-  in
   let rec record st arity = function
     | Term.App (fn, _) when arity < 32 -> record st (arity + 1) fn
-    | Term.Def id -> applied st id arity
+    | Term.Def id -> Function.applied_record st id arity
     | _ -> false
   in
   let rec bind st remaining spine tree =
@@ -79,7 +64,7 @@ let applied_record_family st family =
   | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
       (* [record] rejects the body [Var 1]. *)
       match Operands.force_operand st cell with
-      | Term.VDef (id, spine) -> arguments st id 0 spine
+      | Term.VDef (id, spine) -> Function.record_spine st id 32 spine
       | _ -> false)
   | Term.VLam (_, closure) -> record st 0 closure.body
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (

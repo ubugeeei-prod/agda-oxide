@@ -141,6 +141,25 @@ let exhausts_steps action =
       | Term.Resource_exhausted Term.Steps -> true | _ -> false)
     action
 
+(* The two references to each child occur in different argument
+   positions, so reading the whole family expands the tree. *)
+let shared_tree st pair =
+  let combine = add st "combine" set (function_ ()) in
+  install st combine
+    (Term.Bind
+       (Term.Bind
+          (Term.Body
+             (Term.App (Term.App (Term.Con pair, Term.Var 1), Term.Var 0)))));
+  let rec tree = function
+    | 0 -> Term.Var 1
+    | n ->
+        let child = tree (n - 1) in
+        Term.App
+          ( Term.App (Term.Def combine, child),
+            Term.App (Term.App (Term.Con pair, Term.Var 1), child) )
+  in
+  tree
+
 let transport_fixture st =
   let interval = add st "I" set (Term.Primitive Term.Interval_type) in
   let zero =

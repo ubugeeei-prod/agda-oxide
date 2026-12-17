@@ -5,6 +5,28 @@ module Operands = Eval_operands
 module Readback = Eval_readback
 module Build = Operands.Build
 
+(* Both syntax and values may describe an applied record. Check the
+   complete visible head and ordinary arguments without forcing them. *)
+let applied_record st id arity =
+  arity > 0 && id >= 0 && id < st.Term.global_count && id <> st.faces.path
+  &&
+  let global = st.globals.(id) in
+  match global.Term.definition with
+  | Term.Datatype data ->
+      data.record && data.defined && (not global.sealed)
+      && data.parameters = arity
+  | _ -> false
+
+let record_spine st id limit spine =
+  let rec arguments n = function
+    | Term.EApp _ :: rest when n < limit -> arguments (n + 1) rest
+    | [] -> applied_record st id n
+    | _ -> false
+  in
+  arguments 0 spine
+
+let line_arguments = 20
+
 let rec transport_field (engine : Operands.engine) st id size face level arg
     field =
   Term.charge st size;
@@ -20,12 +42,19 @@ let rec transport_field (engine : Operands.engine) st id size face level arg
           Term.body = Readback.quote_line engine st (size + 1) value;
         } )
   in
-  (* Quoting a Glue type here expands its entire partial equivalence
-     before transport can select the endpoints. Close the field with
-     its independent captures, so opening it can still see the split.
-     Keep ordinary line quotation for the level and for every miss. *)
+  (* Quoting the field can unfold a whole partial equivalence or the
+     family of a dependent pair before we need a single projection.
+     Preserve independent parts even when the record is the domain
+     of a function. The level still uses ordinary quotation. *)
   let argument =
     match arg with
+    | Term.VDef (p, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
+      when p = st.faces.path && p >= 0 && p < st.global_count
+           && not st.globals.(p).sealed ->
+        close_transport_line engine st size line arg
+    | (Term.VDef (head, spine) | Term.VPi (_, Term.VDef (head, spine), _))
+      when record_spine st head line_arguments spine ->
+        close_transport_line engine st size line arg
     | Term.VDef
         ( head,
           [
@@ -69,6 +98,7 @@ and close_transport_line (engine : Operands.engine) st size ordinary value =
     let captures = Build.create () in
     let binder = Term.explicit "i" in
     let remaining = ref 256 in
+    let max_environment = 40 in
     let rec read depth value =
       if depth > 6 || captures.count >= 64 || !remaining = 0 then
         raise Unsupported;
@@ -78,11 +108,11 @@ and close_transport_line (engine : Operands.engine) st size ordinary value =
       | _ when Limits.transport_bound engine st value <= size ->
           Build.capture captures value 1
       | Term.VDef (head, spine) -> apply depth head 0 spine
-      | Term.VLam (p, { Term.env; body })
-        when List.compare_length_with env 40 <= 0 ->
+      | Term.VLam (p, { Term.env; body }) ->
+          let env = environment p body env in
           close depth env (Term.Lam (p, body)) None
-      | Term.VPi (p, domain, { Term.env; body })
-        when List.compare_length_with env 40 <= 0 ->
+      | Term.VPi (p, domain, { Term.env; body }) ->
+          let env = environment p body env in
           close depth env
             (Term.Pi (p, Term.Var (List.length env), body))
             (Some domain)
@@ -93,6 +123,30 @@ and close_transport_line (engine : Operands.engine) st size ordinary value =
               Term.App (f, read (depth + 1) v))
             fields (Term.Con c)
       | _ -> raise Unsupported
+    and environment p body env =
+      if List.compare_length_with env max_environment <= 0 then env
+      else
+        (* Retain the prefix through the highest read. The Pi domain
+           is already a value. Both open levels are scoped outside
+           the binder, whereas the body has one additional variable. *)
+        let mask =
+          if Option.is_some p.Term.tactic then raise Unsupported;
+          let slots = Limits.closure_slots body in
+          match p.transport_levels with
+          | Term.Open_levels (d, k) ->
+              slots lor Limits.term_slots 0 d lor Limits.term_slots 0 k
+          | Term.Unknown_levels | Term.Closed_levels _ -> slots
+        in
+        let rec prefix fuel mask cells =
+          if mask = 0 then []
+          else
+            match cells with
+            | x :: rest when fuel > 0 ->
+                x :: prefix (fuel - 1) (mask lsr 1) rest
+            | _ -> raise Unsupported
+        in
+        if mask < 0 then raise Unsupported;
+        prefix max_environment mask env
     and close depth env body domain =
       (* Each wrapper binds one captured value. The oldest capture
          comes first in the application. A Pi binds its domain outside
@@ -109,7 +163,7 @@ and close_transport_line (engine : Operands.engine) st size ordinary value =
         env f
     and apply depth head n = function
       | [] -> Term.Def head
-      | Term.EApp arg :: rest when n < 20 ->
+      | Term.EApp arg :: rest when n < line_arguments ->
           let fn = apply depth head (n + 1) rest in
           Term.App (fn, read (depth + 1) (Operands.force_operand st arg))
       | _ -> raise Unsupported

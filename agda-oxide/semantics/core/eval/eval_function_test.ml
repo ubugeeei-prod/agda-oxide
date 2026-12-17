@@ -121,7 +121,7 @@ let register it =
             ( Term.explicit "x",
               {
                 Term.env = cells (List.init 41 (fun _ -> point));
-                body = Term.Var 1;
+                body = Term.Var 41;
               } )
         in
         assert_eq ~expected:fixed
@@ -135,12 +135,7 @@ let register it =
         let st = Term.create ~eval_mode () in
         let names, transp = transport_fixture st in
         let a, pair, kit = Eval_fixture_test.glue_fixture st in
-        let combine = add st "combine" set (Eval_fixture_test.function_ ()) in
-        Eval_fixture_test.install st combine
-          (Term.Bind
-             (Term.Bind
-                (Term.Body
-                   (Term.App (Term.App (Term.Con pair, Term.Var 1), Term.Var 0)))));
+        let tree = Eval_fixture_test.shared_tree st pair in
         let glue =
           add st "Glue" set
             (Term.Primitive (Term.Kan (Term.Glue_type kit, names)))
@@ -148,16 +143,6 @@ let register it =
         let base = Term.VRigid (0, []) and extent = Term.VRigid (1, []) in
         let point = Term.VRigid (2, []) in
         let binder = Term.explicit "x" in
-        (* The two uses are in different argument positions. Only
-           the captured partial equivalence refers to this tree. *)
-        let rec tree = function
-          | 0 -> Term.Var 1
-          | n ->
-              let child = tree (n - 1) in
-              Term.App
-                ( Term.App (Term.Def combine, child),
-                  Term.App (Term.App (Term.Con pair, Term.Var 1), child) )
-        in
         let split height =
           let equiv =
             Term.VLam (binder, { Term.env = cells [ base ]; body = tree height })
@@ -221,6 +206,56 @@ let register it =
           ~matches:(function
             | Term.Resource_exhausted Term.Steps -> true | _ -> false)
           (fun () -> ignore (move limited arg))
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should close a long Pi environment through the last body or level read"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let point = Term.VRigid (1, []) and fixed = Term.VRigid (0, []) in
+        let env =
+          cells (List.init 63 (function 1 | 39 -> point | _ -> fixed))
+        in
+        let binder = Term.explicit "x" in
+        let pi d k body =
+          Term.VPi
+            ( {
+                binder with
+                Term.transport_levels = Term.Open_levels (Term.Var d, Term.Var k);
+              },
+              point,
+              { Term.env; body } )
+        in
+        let close = Eval.close_transport_line st 1 (fun _ -> fixed) in
+        let compare value =
+          let line = close value in
+          let ordinary = Eval.abstract_line st 1 value in
+          List.iter
+            (fun at ->
+              let read line = Eval.quote st 2 (Eval.apply st line at) in
+              assert_eq ~expected:(read ordinary) (read line))
+            [ fixed; point; Term.VLit (Term.Nat 7) ]
+        in
+        compare (Term.VLam (binder, { Term.env; body = Term.Var 40 }));
+        compare (pi 1 0 (Term.Var 40));
+        compare (pi 39 1 (Term.Var 1));
+        compare (pi 0 39 (Term.Var 2));
+        compare (Term.VPi (binder, point, { Term.env; body = Term.Var 0 }));
+        let fallback v = assert_eq ~expected:fixed (close v) in
+        fallback (pi 1 0 (Term.Var 41));
+        fallback (pi 40 0 (Term.Var 2));
+        fallback (pi 1 40 (Term.Var 2));
+        fallback (pi 0 1 (Term.Var 63));
+        fallback
+          (Term.VPi
+             ( { binder with tactic = Some (Term.Var 41) },
+               point,
+               { Term.env; body = Term.Var 1 } ));
+        let rec long n body =
+          if n = 0 then body else long (n - 1) (Term.Lam (binder, body))
+        in
+        fallback (pi 1 0 (long 65 (Term.Var 0)))
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);

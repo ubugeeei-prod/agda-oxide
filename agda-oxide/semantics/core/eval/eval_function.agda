@@ -40,6 +40,31 @@ module FieldLine (V : Set) (size : ℕ) where
     reopen (point coordinate) p = refl
     reopen (apply app head arg) p rewrite reopen head p | reopen arg p = refl
 
+-- A Pi reads both universe levels outside its binder. The body reads
+-- the outer slots after discounting the newly bound argument. Under
+-- these three bounds, an unchanged prefix suffices for all three reads.
+module PiPrefix (V : Set) where
+  open TransportScope using (larger; first; second)
+
+  Env = ℕ → V
+
+  Agree : ℕ → Env → Env → Set
+  Agree n ρ σ = ∀ i → suc i ≤ n → ρ i ≡ σ i
+
+  Reads : ℕ → (Env → V) → Set
+  Reads n f = ∀ ρ σ → Agree n ρ σ → f ρ ≡ f σ
+
+  prefix : ∀ {d k b} {domain codomain : Env → V} {body : V → Env → V} →
+    Reads d domain → Reads k codomain → (∀ x → Reads b (body x)) →
+    (pi : V → V → V → V) (x : V) →
+    Reads (larger b (larger d k))
+          (λ ρ → pi (domain ρ) (codomain ρ) (body x ρ))
+  prefix {d} {k} {b} rd rk rb pi x ρ σ agree
+    rewrite rd ρ σ (λ i p → agree i (≤-trans p (≤-trans (first d k) (second b (larger d k)))))
+          | rk ρ σ (λ i p → agree i (≤-trans p (≤-trans (second d k) (second b (larger d k)))))
+          | rb x ρ σ (λ i p → agree i (≤-trans p (first b (larger d k))))
+    = refl
+
 -- A direct field of a record can live in a different universe from
 -- the record. Model the checked parameter spine by a code in Params.
 -- At a given code u the projection lands in A u, independently of any
