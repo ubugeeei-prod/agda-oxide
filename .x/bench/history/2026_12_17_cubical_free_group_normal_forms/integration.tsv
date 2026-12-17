@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/FreeGroup/NormalForm.agda	136	285.44	231.11	3745415168	2138121273571
+cached	Cubical/HITs/FreeGroup/NormalForm.agda	136	257.89	208.64	3751837696	2134990110813
+native	Cubical/HITs/FreeGroup/NormalForm.agda	136	357.81	234.98	3735109632	2135175391490
+projection	Cubical/HITs/FreeGroup/NormalForm.agda	136	332.37	232.36	3780853760	2147952523940
+reference	Cubical/Homotopy/Group/Properties.agda	15	47.44	34.27	2118221824	292776857463
+cached	Cubical/Homotopy/Group/Properties.agda	15	43.96	33.10	2125709312	293267880147
+native	Cubical/Homotopy/Group/Properties.agda	15	44.74	32.75	2125676544	292981647067
+projection	Cubical/Homotopy/Group/Properties.agda	15	39.12	31.86	2138079232	295065022152
+reference	Cubical/Data/Rationals.agda	0	39.02	28.07	1405976576	258194535067
+cached	Cubical/Data/Rationals.agda	0	32.63	27.13	1402781696	258497637093
+native	Cubical/Data/Rationals.agda	0	31.47	26.51	1403994112	258495358939
+projection	Cubical/Data/Rationals.agda	0	38.35	28.71	1436205056	263310182982
