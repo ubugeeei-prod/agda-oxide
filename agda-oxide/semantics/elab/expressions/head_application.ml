@@ -288,6 +288,10 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           Term.postponed e.core <> []
           && Operands.unknown_domain e ctx.level domain
         then Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
+        (* The path can fix the carrier of a constructor in the motive.
+           Check its universe before introducing the motive's binder. *)
+        if e.obligations <> [] && Order.returns_type e ctx.level domain then
+          Metas.settle e;
         let motive = check e ctx family domain in
         let next =
           Eval.instantiate e.core closure (Session.eval e ctx motive)

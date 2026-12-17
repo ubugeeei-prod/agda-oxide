@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head application" @@ fun it ->
+  it
+    "should infer the universe of a transported path family before its \
+     endpoints" (fun () ->
+      let source point =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical --no-import-sorts #-}
+module Demo where
+open import Agda.Primitive using (Level) renaming (Set to Type)
+open import Agda.Primitive.Cubical using (primTransp; i0)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+refl : ∀ {ℓ} {A : Type ℓ} {a : A} → a ≡ a
+refl {a = a} i = a
+
+subst : ∀ {ℓ ℓ'} {A : Type ℓ} {x y : A} (B : A → Type ℓ') → x ≡ y → B x → B y
+subst B p a = primTransp (λ i → B (p i)) i0 a
+data Bouquet {ℓ : Level} (A : Type ℓ) : Type ℓ where
+  base : Bouquet A
+  loop : A → base ≡ base
+
+code : ∀ {ℓ} {A : Type ℓ} → Bouquet A → Type ℓ
+code {A = A} _ = A
+
+looping : ∀ {ℓ} {A : Type ℓ} → A → base {A = A} ≡ base
+looping _ = refl
+
+module Test {ℓ} {A : Type ℓ} (a : A) where
+  path : PathP (λ i → code (loop a i) → base ≡ loop a i) looping
+                (subst (λ z → code z → %s ≡ z) (loop a) looping) → Type ℓ
+  path _ = A
+|}
+          point
+      in
+      accepts ~bare:true (source "base");
+      rejects ~bare:true (source "base {A = A → A}") "!=<");
   it "should infer the arguments of addition through a dependent pair path"
     (fun () ->
       let source ?(lossy = true) args =
