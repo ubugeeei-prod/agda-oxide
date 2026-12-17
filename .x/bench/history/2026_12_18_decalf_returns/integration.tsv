@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Examples/Decalf/Basic.agda	54	3.91	3.82	301924352	33941437958
+cached	.x/fixtures/git/agda_calf/src/Examples/Decalf/Basic.agda	54	3.92	3.82	302432256	34040251729
+native	.x/fixtures/git/agda_calf/src/Examples/Decalf/Basic.agda	54	3.91	3.82	301826048	34036432130
+projection	.x/fixtures/git/agda_calf/src/Examples/Decalf/Basic.agda	54	3.91	3.81	299991040	34340435239
+reference	.x/fixtures/git/agda_calf/src/Examples/Decalf/GlobalState.agda	62	3.84	3.78	302399488	33954731248
+cached	.x/fixtures/git/agda_calf/src/Examples/Decalf/GlobalState.agda	62	3.86	3.79	302432256	34012256702
+native	.x/fixtures/git/agda_calf/src/Examples/Decalf/GlobalState.agda	62	3.87	3.79	302956544	34030828394
+projection	.x/fixtures/git/agda_calf/src/Examples/Decalf/GlobalState.agda	62	3.83	3.76	300089344	34346255202

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Decalf doubling and global state](history/2026_12_18_decalf_returns/README.md) brings the additional projects to 4,682 of 9,424.
+
 [Distinguish a changed continuation argument](history/2026_12_18_continuation_arguments/README.md) checks four Calf controls.
 
 [Short free-level walks and one initial bucket](history/2026_12_18_level_visits/README.md) measures visits before sharing, Woset progress and five completed Cubical controls.

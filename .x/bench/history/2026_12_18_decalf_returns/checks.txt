@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Decalf/Basic.agda (54 definitions)
+checked .x/fixtures/git/agda_calf/src/Examples/Decalf/GlobalState.agda (62 definitions)
