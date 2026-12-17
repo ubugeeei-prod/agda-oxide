@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Prelude.agda	4	0.01	0.00	15351808	70711503
+cached	.x/fixtures/git/agda_calf/src/Calf/Prelude.agda	4	0.02	0.00	15417344	70991341
+native	.x/fixtures/git/agda_calf/src/Calf/Prelude.agda	4	0.01	0.00	15368192	70667306
+projection	.x/fixtures/git/agda_calf/src/Calf/Prelude.agda	4	0.02	0.00	15433728	70708366
+reference	.x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda	1	0.01	0.00	15384576	71915693
+cached	.x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda	1	0.03	0.00	15400960	71983521
+native	.x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda	1	0.01	0.00	15368192	71475803
+projection	.x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda	1	0.01	0.00	15433728	71754679

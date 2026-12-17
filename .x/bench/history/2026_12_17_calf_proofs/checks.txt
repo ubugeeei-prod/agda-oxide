@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Calf/Prelude.agda (4 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda (1 definitions)

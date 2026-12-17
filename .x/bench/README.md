@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the Calf prelude and phase core](history/2026_12_17_calf_proofs/README.md) brings the additional projects to 4,648 of 9,424.
+
 [Inferring quantified proof domains](history/2026_12_17_proof_domains/README.md) compares nine Calf modules.
 
 [Joined sections in Equality](history/2026_12_17_qualified_suffix/README.md) compares three existing controls.

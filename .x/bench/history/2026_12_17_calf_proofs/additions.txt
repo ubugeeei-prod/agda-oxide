@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_calf/src/Calf/Phase/Core.agda
+.x/fixtures/git/agda_calf/src/Calf/Prelude.agda
