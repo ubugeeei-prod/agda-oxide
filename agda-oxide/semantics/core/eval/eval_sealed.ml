@@ -221,8 +221,10 @@ and apply_global (engine : Operands.engine) st id arguments =
   (* A pending reduct asks for its own call once, without deferring it. *)
   let forced = st.Term.scope.undeferred = id in
   st.scope.undeferred <- -1;
-  if (not forced) && Operands.defers_call st id && arguments <> [] then
-    Operands.deferred_call id arguments
+  if
+    (not forced) && Operands.defers_call st id
+    && Operands.saturates st id (List.length arguments)
+  then Operands.deferred_call id arguments
   else
     let definition = st.Term.globals.(id).Term.definition in
     let value = reduce_call engine st id definition arguments in

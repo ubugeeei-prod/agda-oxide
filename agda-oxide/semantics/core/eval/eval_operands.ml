@@ -533,11 +533,22 @@ let defers_call st id =
       (* A projection stays visible to instance keys and record checks. *)
       | ( Term.Function { Term.builtin = None; _ },
           (Term.Ordinary_call | Term.Demand_call _),
-          (Term.No_projection | Term.Projection_candidate) ) ->
+          Term.No_projection ) ->
           true
       | _ -> false)
   && unfolds_without_matching st id
   && not (returns_level st id)
+
+(* Whether [count] arguments reach the body of [id]. An under-applied call
+   is not deferred: its value is the partial application itself. *)
+let saturates st id count =
+  let rec binders count = function
+    | Term.Bind tree | Term.Bound (_, tree) -> binders (count - 1) tree
+    | _ -> count >= 0
+  in
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> binders count tree
+  | _ -> false
 
 (* A call to [id] whose reduct is computed when first needed. *)
 let deferred_call id arguments =
