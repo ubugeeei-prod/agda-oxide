@@ -97,6 +97,62 @@ let has_clauses (argument : Operators.argument) =
       Operands.clause_lambda atom
   | _ -> false
 
+(* In [fold step (λ x → ...) xs y], the result B is itself applied.
+   The seed can reveal B's telescope before the pattern lambda tries
+   to match an extra argument. Check the trailing arguments against
+   that telescope so the expected result can resolve overloaded names
+   in the step. Keep every operand in its written slot. *)
+let supply_result (e : Session.state) (ctx : Context.t) result operands
+    arguments (checked @ local) =
+  let module Operands = Head_operands in
+  let rec supply result operands (args : Operators.argument list) =
+    match (Eval.force e.core result, args) with
+    | ( Term.VPi
+          ( { visibility = Term.Explicit; irrelevant = false; erased = false; _ },
+            domain,
+            closure ),
+        ({
+           arg_visibility = Term.Explicit;
+           arg_name = None;
+           arg_checker = None;
+           arg_binders = [];
+           _;
+         } as arg)
+        :: rest )
+      when operand arg ->
+        let term = checked (Waiting (arg, domain, false, false)) in
+        supply
+          (Eval.instantiate e.core closure (Session.eval e ctx term))
+          (Ready term :: operands) rest
+    | _ -> Some (result, args, operands)
+  in
+  match operands with
+  | (Waiting (_, _, false, false) as input)
+    :: (Waiting
+          ( {
+              arg_tree = Mixfix.Leaf atom;
+              arg_checker = None;
+              arg_binders = [];
+              arg_visibility = Term.Explicit;
+              _;
+            },
+            domain,
+            false,
+            false ) as seed)
+    :: (Waiting (step, Term.VPi _, false, false) :: earlier as rest)
+    when has_clauses step
+         && Operands.written_function atom
+         && List.for_all (function Ready _ -> true | _ -> false) earlier -> (
+      match (Eval.force e.core result, Eval.force e.core domain) with
+      | Term.VFlex (target, _), Term.VFlex (source, _)
+        when target = source && Unify.convertible e.core ctx.level result domain
+        ->
+          supply result
+            (input :: Ready (checked seed) :: rest)
+            arguments [@nontail]
+      | _ -> None)
+  | _ -> None
+
 (* A shared datatype head pins the carrier without predicting the codomain. *)
 let constrain_function_domain (e : Session.state) (ctx : Context.t) token
     expected result =

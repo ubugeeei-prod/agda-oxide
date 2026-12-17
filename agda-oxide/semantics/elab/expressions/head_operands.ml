@@ -518,3 +518,14 @@ let singleton_lambda (e : Session.state) (ctx : Context.t) = function
           Unify.eta_unit_type e.core ctx.level input
       | _ -> false)
   | _ -> false
+
+let rec has_delayed_clauses (operands @ local) =
+  match operands with
+  | End -> false
+  | Prepared entry ->
+      (entry.delayed
+      &&
+      match entry.operand with
+      | Waiting (argument, _, _, _) -> clausal_operand argument.arg_tree
+      | _ -> false)
+      || has_delayed_clauses entry.rest

@@ -80,18 +80,6 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         finish (Term.App (term, argument)) entry.rest
   in
-  let rec has_delayed_clauses (operands @ local) =
-    match operands with
-    | End -> false
-    | Prepared entry ->
-        (entry.delayed
-        &&
-        match entry.operand with
-        | Waiting (argument, _, _, _) ->
-            Operands.clausal_operand argument.arg_tree
-        | _ -> false)
-        || has_delayed_clauses entry.rest
-  in
   (* In a right-associated chain [X ⟨ p ⟩ Y ⟨ q ⟩ rest], the next
      application supplies the intermediate type Y explicitly. Check that
      suffix before inferring Y from a dependent pair inside p. *)
@@ -192,7 +180,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     let applied = Elimination.check_implicit e ctx token hole type_ expected in
     (* The comparison can give a blocked family its head. Retry its earlier
        equations before checking the operand that needs the family. *)
-    if Term.postponed e.core <> [] && has_delayed_clauses prepared then
+    if Term.postponed e.core <> [] && Operands.has_delayed_clauses prepared then
       Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
     let rec hidden term arguments =
       if term == hole then arguments
@@ -653,6 +641,11 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           apply e ctx token (build term operands) type_ [ argument ]
         in
         plan term applied_family defer_functions result rest []
+    | Term.VFlex _, _ :: _ -> (
+        match Order.supply_result e ctx type_ operands arguments checked with
+        | Some (type_, arguments, supplied) ->
+            plan term applied_family defer_functions type_ arguments supplied
+        | None -> in_order term operands type_ arguments)
     | _ -> in_order term operands type_ arguments
   and check_final term applied_family defer_functions operands argument domain
       closure =

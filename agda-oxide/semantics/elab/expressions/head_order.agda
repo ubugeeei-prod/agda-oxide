@@ -7,6 +7,20 @@ open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Char using (Char; primCharToNat)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
+module AppliedFold where
+  open import Agda.Builtin.List using (List; []; _∷_)
+
+  fold : {A B : Set} → (A → B → B) → B → List A → B
+  fold f b [] = b
+  fold f b (x ∷ xs) = f x (fold f b xs)
+
+  count : List ℕ → ℕ → ℕ
+  count xs k = fold (λ where
+    x f n → f (suc n)) (λ n → n) xs k
+
+  step : ∀ x xs k → count (x ∷ xs) k ≡ count xs (suc k)
+  step x xs k = refl
+
 module AppliedProducer where
   _∘₂_ : ∀ {a b c d} {A : Set a} {D : A → Set d}
       {B : (x : A) → D x → Set b}

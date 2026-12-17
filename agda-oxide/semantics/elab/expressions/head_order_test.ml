@@ -3,6 +3,24 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer an applied fold's accumulator from its lambda seed"
+    (fun () ->
+      let source body =
+        {|open import Agda.Builtin.List using (List; []; _∷_)
+fold : {A B : Set} → (A → B → B) → B → List A → B
+fold f b [] = b
+fold f b (x ∷ xs) = f x (fold f b xs)
+count : List ℕ → ℕ → ℕ
+count xs k = fold (λ where
+  x f n → |}
+        ^ body ^ ") (λ n → n) xs k\n"
+      in
+      accepts
+        (source "f (suc n)"
+       ^ "test : count (zero ∷ zero ∷ []) 3 ≡ 5\ntest = refl\n");
+      rejects (source "f true") "!=<";
+      rejects (source "f n" ^ "bad : count [] 1 ≡ 2\nbad = refl\n") "!=";
+      rejects (source "f _") "unsolved");
   it "should use the path carrier for both sides of an overloaded section"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
