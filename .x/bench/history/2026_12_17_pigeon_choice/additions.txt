@@ -1,0 +1,12 @@
+.x/fixtures/git/type_topology/source/InfinitePigeon/Examples.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/FinitePigeon.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/InfinitePigeon.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/InfinitePigeon2011-05-12.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/InfinitePigeonLessEfficient.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-AC-N.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-FinitePigeon.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-InfinitePigeon.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-PigeonProgram.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-AC-N.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/PigeonProgram.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda
