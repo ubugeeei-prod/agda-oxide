@@ -185,6 +185,8 @@ and project (engine : Operands.engine) st record field projection =
         (Application.force_field_transport engine st id spine)
         field projection
   | Term.VCall (_, _, result) -> project engine st result field projection
+  | Term.VPending _ ->
+      project engine st (engine.force st record) field projection
   | Term.VCon (_, fields) ->
       Operands.force_operand st
         (Term.field_at fields (List.length fields - 1 - field))

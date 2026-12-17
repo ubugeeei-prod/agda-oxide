@@ -10,7 +10,8 @@ let rec apply_strict (engine : Operands.engine) st id strict arguments =
       let input = engine.force st input in
       let blocker =
         match input with
-        | Term.VCall _ | Term.VField_transport _ -> assert false
+        | Term.VCall _ | Term.VPending _ | Term.VField_transport _ ->
+            assert false
         | Term.VFlex (meta, _) -> Some meta
         | Term.VBlocked (_, _, blocker) -> Some blocker
         | Term.VDef (head, _) -> (

@@ -508,6 +508,15 @@ let unique_retains st id result =
      | _ -> false)
   && unfolds_without_matching st id
 
+(* A call to [id] whose reduct is computed when first needed. *)
+let deferred_call id arguments =
+  let spine = Term.spine_of arguments in
+  Term.VCall
+    ( id,
+      spine,
+      Term.VPending
+        { Term.callee = id; arguments = spine; reduct = Atomic.make None } )
+
 let remember_call st id spine result =
   let unfolded = match result with Term.VCall (_, _, v) -> v | _ -> result in
   if st.Term.call_inference <> Term.Unique then (

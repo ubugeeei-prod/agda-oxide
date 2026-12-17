@@ -290,7 +290,7 @@ and variable_bound (engine : Operands.engine) st live value =
       | _ -> engine.force st value
     in
     match value with
-    | Term.VCall _ -> assert false
+    | Term.VCall _ | Term.VPending _ -> assert false
     | Term.VField_transport (_, spine) -> spine_bound bound spine
     | Term.VRigid (level, spine) ->
         spine_bound (Int.max bound (level + 1)) spine

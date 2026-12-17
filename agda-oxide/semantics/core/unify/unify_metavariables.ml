@@ -471,7 +471,7 @@ and rigid_outside st level mentioned value =
     Term.enter st;
     let found =
       match Eval.force st value with
-      | Term.VCall _ | Term.VField_transport _ -> assert false
+      | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
       | Term.VRigid (head, spine) ->
           (head < level && not (contains st head mentioned))
           || forbidden_spine scope spine

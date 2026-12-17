@@ -198,7 +198,7 @@ let restrict_face_operand st ~nested names level map value =
             List.iter (fun (a, _) -> if visit depth a != a then raise Full) xs;
             v
         | Term.VSort _ | Term.VLit _ -> v
-        | Term.VCall _ -> raise Full
+        | Term.VCall _ | Term.VPending _ -> raise Full
       and cells ?(direct = false) depth = function
         | [] -> []
         | (x as cell) :: xs as all ->

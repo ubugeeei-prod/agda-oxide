@@ -361,6 +361,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         flexible st meta domain codomain Projected_identity (Term.Def id) spine
     | Term.VBlocked (id, spine, _) ->
         flexible st meta domain codomain inverse (Term.Def id) spine
+    | Term.VPending _ -> assert false
     | Term.VDef (id, spine)
       when st.faces.path >= 0 && id <> Term.erased
            && Eval.awaits_arguments st id ->

@@ -130,7 +130,7 @@ let rec invert_successor_sum (engine : Spines.engine) st level id spine result =
    head yet. *)
 and value_head st value =
   match Eval.force st value with
-  | Term.VCall _ | Term.VField_transport _ -> assert false
+  | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
   | Term.VBlocked (id, _, blocker) when Variance.settled st blocker = Term.rigid
     ->
       Some (ClauseHeads.Head_constant id)

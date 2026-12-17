@@ -175,7 +175,7 @@ and readback_occurs (engine : Operands.engine) st query visit level value =
   in
   let found =
     match force_for_quote engine st value with
-    | Term.VCall _ -> assert false
+    | Term.VCall _ | Term.VPending _ -> assert false
     | Term.VRigid (i, spine) ->
         (match query with
         | Parent parent -> i = parent
@@ -260,7 +260,7 @@ and quote_part (engine : Operands.engine) st recent level value =
 
 and quote_node (engine : Operands.engine) st recent level value =
   match force_for_quote engine st value with
-  | Term.VCall _ -> assert false
+  | Term.VCall _ | Term.VPending _ -> assert false
   | Term.VRigid (variable, _)
     when (variable < 0 || variable >= level)
          &&

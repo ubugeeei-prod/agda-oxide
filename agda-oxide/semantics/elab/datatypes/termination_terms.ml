@@ -95,7 +95,8 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
     | Term.VDef (id, spine)
     | Term.VField_transport (id, spine)
     | Term.VBlocked (id, spine, _)
-    | Term.VCall (id, spine, _) ->
+    | Term.VCall (id, spine, _)
+    | Term.VPending { Term.callee = id; arguments = spine; _ } ->
         if id >= first_member then raise Possible;
         step ();
         elims spine

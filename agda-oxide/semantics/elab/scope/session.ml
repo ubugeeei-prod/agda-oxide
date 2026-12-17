@@ -480,7 +480,7 @@ let rec type_of e ctx value =
               (Term.VFlex (meta, List.rev (Context.take arity own)))
               (Context.drop arity own)
       | None -> None)
-  | Term.VCall _ | Term.VField_transport _ -> assert false
+  | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
   | Term.VLam _ | Term.VCon _ -> None
 
 (* Only the final type is read. [pending] are arguments not yet applied to

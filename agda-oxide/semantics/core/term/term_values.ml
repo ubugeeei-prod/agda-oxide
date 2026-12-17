@@ -187,6 +187,9 @@ module Values = struct
     | VDef of int * spine
     | VBlocked of int * spine * int
     | VCall of int * spine * value
+    (* The reduct of a call, computed when first forced. Only the result
+       of a [VCall] that a session retains is pending. *)
+    | VPending of pending
     | VCon of int * operand list
     | VLam of binder * closure
     | VPi of binder * value * closure
@@ -208,6 +211,12 @@ module Values = struct
     | VInterval_universe
     | VLevel_universe
     | VSize_universe
+
+  and pending = {
+    callee : int;
+    arguments : spine;
+    reduct : value option Atomic.t;
+  }
 
   and spine = elim list
   and elim = EApp of operand | EProj of int * int

@@ -7,7 +7,7 @@ let mentions_stand_in (r : Values.run) value =
   let rec go value =
     Term.tick e.Session.core;
     match Eval.force e.core value with
-    | Term.VCall _ | Term.VField_transport _ -> assert false
+    | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
     | Term.VDef (id, _) when id = Term.erased -> true
     | Term.VRigid (_, spine)
     | Term.VFlex (_, spine)

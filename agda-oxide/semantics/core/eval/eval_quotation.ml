@@ -266,6 +266,7 @@ and read_back (engine : Operands.engine) st quotation level value =
     | Term.VCall (id, spine, _) ->
         Term.tick st;
         quote_elims engine st quotation level (Term.Def id) spine
+    | Term.VPending _ -> assert false
     | Term.VRigid (variable, spine) ->
         if quotation.retain_calls && (variable < 0 || variable >= level) then
           raise Escaping_argument;

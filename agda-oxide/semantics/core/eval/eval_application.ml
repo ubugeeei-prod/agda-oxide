@@ -268,6 +268,8 @@ and apply_resuming resume (engine : Operands.engine) (st : Term.t) fn argument =
         (id, Term.EApp { Term.operand_raw = argument } :: spine)
   | Term.VCall (_, _, result) when st.scope.reading_line ->
       apply_resuming resume engine st result argument
+  | Term.VPending pending ->
+      apply_resuming resume engine st (reduct engine st pending) argument
   | Term.VCall (id, spine, result) ->
       Operands.remember_call st id
         (Term.EApp { Term.operand_raw = argument } :: spine)
@@ -455,11 +457,34 @@ and force_field_transport (engine : Operands.engine) st id spine =
   Term.tick st;
   replay [] spine
 
+(* The reduct of a call whose unfolding was left pending. It is kept for
+   later uses only outside trials, whose solutions can be undone, and while
+   calls are retained: termination hides the trees it checks. *)
+and reduct (engine : Operands.engine) st (pending : Term.pending) =
+  match Atomic.get pending.reduct with
+  | Some value -> value
+  | None ->
+      let value =
+        match
+          engine.apply_global st pending.callee
+            (Operands.arguments_of st pending.arguments)
+        with
+        | Term.VCall (_, _, value) -> value
+        | value -> value
+      in
+      if
+        st.Term.solution_trail = None
+        && st.operand_capture = None && st.retain_calls
+        && not (Operands.rewriting_active st)
+      then Atomic.set pending.reduct (Some value);
+      value
+
 and force (engine : Operands.engine) st value =
   match value with
   | Term.VField_transport (id, spine) ->
       force engine st (force_field_transport engine st id spine)
   | Term.VCall (_, _, result) -> force engine st result
+  | Term.VPending pending -> force engine st (reduct engine st pending)
   | Term.VDef (id, [ Term.EApp tail; Term.EApp count ])
     when Naturals.left_addition st id -> (
       match

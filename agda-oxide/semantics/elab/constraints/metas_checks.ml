@@ -92,7 +92,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
     Term.tick core;
     Term.enter core;
     (match Eval.force core value with
-    | Term.VCall _ | Term.VField_transport _ -> assert false
+    | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
     | Term.VDef (id, _) when id = Term.erased -> ()
     | Term.VDef (id, spine) ->
         name ~position id;

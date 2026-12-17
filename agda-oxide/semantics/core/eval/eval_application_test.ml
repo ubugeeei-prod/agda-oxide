@@ -237,4 +237,30 @@ let register it =
       st.call_inference <- Term.Marked Term.Inference_ids.empty;
       let _, marked = force_cost st own in
       require (marked >= paid) "a marked force reused an instance";
-      equal_int ~expected:marked (snd (force_cost st own)))
+      equal_int ~expected:marked (snd (force_cost st own)));
+  it "should force a pending call once outside trials" (fun () ->
+      let st = Term.create () in
+      st.Term.retain_calls <- true;
+      let pair = add st "pair" set (function_ ()) in
+      (* [pair A = A → A] binds its argument without matching. *)
+      install st pair
+        (Term.Bind
+           (Term.Body (Term.Pi (Term.explicit "x", Term.Var 0, Term.Var 1))));
+      let argument = Term.VRigid (0, []) in
+      let pending () =
+        match Eval.deferred_call pair [ argument ] with
+        | Term.VCall (_, _, (Term.VPending cell as value)) -> (cell, value)
+        | _ -> Test.fail "expected a pending call"
+      in
+      let cell, value = pending () in
+      require (Atomic.get cell.Term.reduct = None) "computed early";
+      (match Eval.force st value with
+      | Term.VPi (_, domain, _) -> assert_eq ~expected:argument domain
+      | _ -> Test.fail "expected the reduct");
+      require (Atomic.get cell.reduct <> None) "the reduct was not kept";
+      (* A trial can roll its solutions back, so it keeps nothing. *)
+      let cell, value = pending () in
+      st.solution_trail <- Some [];
+      ignore (Eval.force st value);
+      st.solution_trail <- None;
+      require (Atomic.get cell.reduct = None) "a trial kept the reduct")

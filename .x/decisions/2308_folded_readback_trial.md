@@ -64,3 +64,14 @@ and the 17 remaining modules before enabling folding.
 The trial patches and measurements are kept with the session notes of
 2026-12-16, not in the tree. The step budget stays shared across a file's
 imports, as decisions 0093 and 0193 require. Raising it is not a remedy.
+
+## First step: pending reducts
+
+A value can now hold the reduct of a call as `VPending`, computed when it
+is first forced. `force`, application and projection compute it, and keep
+it in an `Atomic` cell only outside trials, without operand capture or
+active rewriting, and while calls are retained. A mutable field would make
+values nonportable. Nothing creates a pending call yet, so behaviour is
+unchanged. A local trial that deferred every retained call kept
+`Category/Instance/One` at 0.49 s with folding, against 4.5–30 s for
+eager folding.

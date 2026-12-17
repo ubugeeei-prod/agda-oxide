@@ -97,7 +97,9 @@ let rec value out depth (node : Term.value) =
   | VFlex (id, spine) ->
       meta out id;
       eliminations out child spine
-  | VDef (id, spine) | VField_transport (id, spine) ->
+  | VDef (id, spine)
+  | VField_transport (id, spine)
+  | VPending { callee = id; arguments = spine; _ } ->
       def out id;
       eliminations out child spine
   | VBlocked (id, spine, blocker) ->
