@@ -444,8 +444,8 @@ let defer_maps e ctx overloaded kind rest =
                <> `Other)
           rest)
 
-(* In [cancel a _ _ proof] the result equality gives both missing
-   indices. Keep planning after checking a and each written hole. *)
+(* In [cancel a _ _ proof] and [reduce a _ proof] the result equality
+   supplies the missing indices. Continue past a and each written hole. *)
 let equality_indices (e : Session.state) expected (binder : Term.binder)
     argument rest =
   let hole (arg : Operators.argument) =
@@ -457,7 +457,7 @@ let equality_indices (e : Session.state) expected (binder : Term.binder)
   && (not (binder.irrelevant || binder.erased))
   && (match rest with
      | [ _ ] -> hole argument
-     | [ next; _ ] -> hole argument && hole next
+     | [ next; _ ] -> hole next
      | [ left; right; _ ] -> hole left && hole right
      | _ -> false)
   &&

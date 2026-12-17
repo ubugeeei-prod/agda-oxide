@@ -22,6 +22,7 @@ need : (x : ℕ) → x ≡ 0 → ℕ
 need x p = 7
 result : ℕ
 result = need (read zero) prove
+postulate sumZero : (a b : ℕ) → a + b ≡ zero → b ≡ zero
 postulate cancel : (a b c : ℕ) → (a + b) ≡ (a + c) → b ≡ c
 join : ∀ {x y z : ℕ} → y ≡ x → y ≡ z → x ≡ z
 join refl p = p
@@ -41,6 +42,11 @@ flipEq refl = refl
       in
       accepts (applied "zero");
       rejects (applied "1") "!=";
+      let single a =
+        source ^ "goal : zero ≡ zero\ngoal = sumZero " ^ a ^ " _ prove\n"
+      in
+      accepts (single "zero");
+      rejects (single "1") "!=";
       accepts (source ^ "byGoal : zero ≡ zero\nbyGoal = cancel 2 _ _ prove\n");
       rejects (source ^ "bad : zero ≡ 1\nbad = cancel 2 _ _ prove\n") "!=");
   let tactics =
