@@ -273,6 +273,12 @@ type call_read = {
   call_bound : int;
 }
 
+(* Stable pairs need no solutions. For a pair that read a solution,
+   both the assignment count and the rollback epoch must still match. *)
+type capture_pair =
+  | Stable_capture of value * value
+  | Solved_capture of value * value * int * int
+
 (* Active during a single conversion or operand evaluation. A transport
    outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
@@ -298,7 +304,7 @@ type evaluation_scope = {
   generation : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
-  mutable captures : (value * value) list array;
+  mutable captures : capture_pair list array;
   mutable body_pairs : term array;
   lines : (value * int * value) option array;
   mutable line_count : int;

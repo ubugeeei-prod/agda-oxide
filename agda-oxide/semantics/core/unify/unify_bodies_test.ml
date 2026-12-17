@@ -10,6 +10,15 @@ let close body values = { Term.body; env = cells values }
 let rec apply_many n head =
   if n = 0 then head else apply_many (n - 1) (Term.App (head, Term.Var 0))
 
+let rec abstract n term =
+  if n = 0 then term else abstract (n - 1) (Term.Lam (Term.explicit "x", term))
+
+let forward st n target =
+  let rec apply n term =
+    if n = 0 then term else apply (n - 1) (Term.App (term, Term.Var (n - 1)))
+  in
+  eval st [] (abstract n (apply n (Term.Meta target)))
+
 let register it =
   it "should discharge copied bodies inside a captured lambda after a solve"
     (fun () ->
@@ -242,6 +251,176 @@ let register it =
           Unify.equate st 0 (wrap (Term.VFlex (unknown, []))) (wrap set_value);
           assert_eq ~expected:(Some set_value) st.metas.(unknown).solution;
           assert_eq ~expected:[] st.postponed));
+  it
+    "should compare the actual arguments of an exactly saturated forwarding \
+     solution" (fun () ->
+      let check eval_mode n =
+        let st = Term.create ~eval_mode () in
+        let source = Term.fresh_meta st and target = Term.fresh_meta st in
+        let args () = Term.spine_of (List.init n variable) in
+        let left = Term.VFlex (source, args ()) in
+        let right = Term.VFlex (target, args ()) in
+        let binder = Term.explicit "x" and body = Term.Var 1 in
+        let capture value = close body [ value ] in
+        let l = capture left and r = capture right in
+        Eval.with_record_lines st (fun () ->
+            require (not (Unify.same_captures st l r)) "unsolved heads";
+            Unify.set_solution st source (forward st n target);
+            assert_eq ~expected:right (Eval.force st left);
+            Term.charge st 4096;
+            require (Unify.same_captures st l r) "missed forwarding";
+            require (Unify.same_captures st r l) "missed reverse forwarding";
+            require
+              (Unify.convertible st n
+                 (Term.VLam (binder, l))
+                 (Term.VLam (binder, r)))
+              "different conversion";
+            require
+              (not (Unify.matching_captures st 4096 l r))
+              "weakened an exact key";
+            require
+              (not
+                 (Unify.matching_spines st (Term.spine_of [ left ])
+                    (Term.spine_of [ right ])))
+              "weakened a spine key";
+            List.iter
+              (fun position ->
+                let args =
+                  List.init n (fun i ->
+                      variable (if i = position then n else i))
+                in
+                let other = capture (Term.VFlex (target, Term.spine_of args)) in
+                require
+                  (not (Unify.same_captures st l other))
+                  "ignored an actual argument")
+              [ 0; n / 2; n - 1 ];
+            assert_eq ~expected:None st.metas.(target).solution;
+            assert_eq ~expected:[] st.postponed)
+      in
+      List.iter (fun mode -> List.iter (check mode) [ 1; 4; 32 ]) modes);
+  it "should decline reordered, partial and non-variable forwarding" (fun () ->
+      let st = Term.create () in
+      let target = Term.fresh_meta st and other = Term.fresh_meta st in
+      let head = Term.Meta target and body = Term.Var 1 in
+      let apply x y = Term.App (Term.App (head, x), y) in
+      let x = Term.Var 1 and y = Term.Var 0 in
+      let args n = Term.spine_of (List.init n variable) in
+      let decline solution spine =
+        let source = Term.fresh_meta st in
+        Unify.set_solution st source solution;
+        let wrap id = close body [ Term.VFlex (id, spine) ] in
+        require
+          (not (Unify.same_captures st (wrap source) (wrap target)))
+          "invalid forwarding"
+      in
+      Eval.with_record_lines st (fun () ->
+          let alias = forward st 2 target in
+          List.iter (decline alias)
+            [ []; args 1; args 3; Term.EProj (0, 1) :: args 1 ];
+          decline (forward st 33 target) (args 33);
+          decline (forward st 2 other) (args 2);
+          decline (eval st [ variable 0 ] (abstract 2 (apply x y))) (args 2);
+          List.iter
+            (fun term -> decline (eval st [] (abstract 2 term)) (args 2))
+            [
+              apply y x;
+              apply y y;
+              apply x (Term.Meta other);
+              Term.App (head, y);
+              Term.App (apply x y, y);
+              Term.App (Term.App (Term.Def target, x), y);
+            ]));
+  it
+    "should propagate solution dependence through a cached child and its \
+     parents" (fun () ->
+      let st = Term.create () in
+      let source = Term.fresh_meta st and target = Term.fresh_meta st in
+      let other = Term.fresh_meta st in
+      let rec nest n v =
+        if n = 0 then v else nest (n - 1) (Term.VRigid (0, Term.spine_of [ v ]))
+      in
+      let child id = nest 96 (Term.VFlex (id, Term.spine_of [ variable 1 ])) in
+      let a = child source and b = child target and body = Term.Var 1 in
+      let wrap v = close body [ v ] in
+      let l = wrap a and r = wrap b in
+      let outer = wrap (nest 8 a) and inner = wrap (nest 8 b) in
+      let compare x y = Unify.same_captures st x y in
+      Eval.with_record_lines st (fun () ->
+          let trial dest run =
+            assert_eq ~expected:Unify.Fits
+              (Unify.trial ~commit:false st (fun () ->
+                   Unify.set_solution st source (forward st 1 dest);
+                   run ()))
+          in
+          trial target (fun () ->
+              require (compare l r) "cold child";
+              require (compare l r) "repeated child";
+              let before = st.fuel in
+              require (compare outer inner) "nested hit";
+              require (before - st.fuel < 32) "walked the child again";
+              require
+                (not (Unify.matching_captures st 4096 outer inner))
+                "published a stable parent";
+              let decline () =
+                require
+                  (not (compare outer inner))
+                  "read outside direct conversion"
+              in
+              st.scope.reading_endpoint <- true;
+              decline ();
+              st.scope.reading_endpoint <- false;
+              st.scope.reading_line <- true;
+              decline ();
+              st.scope.reading_line <- false;
+              st.scope.flexible_scrutinee <- This (variable 0);
+              decline ();
+              st.scope.flexible_scrutinee <- Null;
+              Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+                decline;
+              st.call_inference <- Term.Lossy;
+              decline ();
+              st.call_inference <- Term.Marked Term.Inference_ids.empty;
+              decline ();
+              st.call_inference <- Term.Unique;
+              st.rewriting <-
+                { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
+              decline ();
+              st.rewriting <- Term.no_rewriting;
+              require (compare outer inner) "lost valid entry";
+              Unify.set_solution st other set_value;
+              let before = st.fuel in
+              require (compare outer inner) "lost forward after solving";
+              require (before - st.fuel > 96) "reused across assignments");
+          require (not (compare l r)) "reused after rollback";
+          trial other (fun () ->
+              require
+                (not (compare l r))
+                "reused the old solution at the same count";
+              require
+                (not (compare outer inner))
+                "reused its parent after rollback"));
+      assert_eq ~expected:[||] st.scope.captures);
+  it "should charge both the lambdas and the forwarded applications" (fun () ->
+      let st = Term.create () in
+      let source = Term.fresh_meta st and target = Term.fresh_meta st in
+      let body = Term.Var 1
+      and args = Term.spine_of [ variable 0; variable 1 ] in
+      let wrap id = close body [ Term.VFlex (id, args) ] in
+      let left = wrap source and right = wrap target in
+      Unify.set_solution st source (forward st 2 target);
+      Eval.with_record_lines st (fun () ->
+          require
+            (not (Unify.same_captures st left right))
+            "no solve in this scope";
+          Unify.set_solution st (Term.fresh_meta st) set_value;
+          let before = st.fuel in
+          require (Unify.same_captures st left right) "missing forward";
+          equal_int ~expected:7 (before - st.fuel);
+          st.fuel <- 6;
+          raises ~expected:"steps"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            (fun () -> ignore (Unify.same_captures st left right))));
   it "should discard a solved projection inside copied code on rollback"
     (fun () ->
       let st = Term.create () in

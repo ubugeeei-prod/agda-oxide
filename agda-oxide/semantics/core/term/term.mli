@@ -211,6 +211,10 @@ type call_read = {
   call_bound : int;
 }
 
+type capture_pair =
+  | Stable_capture of value * value
+  | Solved_capture of value * value * int * int
+
 type evaluation_scope = {
   mutable completed_globals : int;
   mutable completed_metas : int;
@@ -226,7 +230,7 @@ type evaluation_scope = {
   generation : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
-  mutable captures : (value * value) list array;
+  mutable captures : capture_pair list array;
   mutable body_pairs : term array;
   lines : (value * int * value) option array;
   mutable line_count : int;

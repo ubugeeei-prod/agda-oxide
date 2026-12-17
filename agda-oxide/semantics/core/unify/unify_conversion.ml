@@ -64,8 +64,8 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     Term.tick st;
     Term.enter st;
     (match (Paths.force_record st x, Paths.force_record st y) with
-    (* Structural equality of the raw captures survives a solution change.
-       Keep evaluated openings and completed reads tied to their solutions. *)
+    (* Direct comparison can use current solutions. The keys for completed
+       lambda reads still require solution-independent captures. *)
     | Term.VLam (a, l), Term.VLam (b, r)
       when a == b
            && Unify_bodies.candidate st l r

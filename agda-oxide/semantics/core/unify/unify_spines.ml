@@ -56,8 +56,8 @@ type graph_pair =
 
 (* Identical lambda code can close over independently built copies of the
    same value graph. Establish reflexivity on that graph before opening the
-   bodies. Only direct conversion can inspect a projection solution. Neither
-   spine comparison nor retained evidence depends on the current solutions.
+   bodies. Only direct conversion may use solutions. Exact capture keys
+   and spine comparison require solution-independent evidence.
    A different capture or a local limit leaves ordinary unification in charge. *)
 let matching_graph st ~project budget (pair @ local) =
   let scope = st.Term.scope in
@@ -69,30 +69,21 @@ let matching_graph st ~project budget (pair @ local) =
       Term.tick st;
       true)
   in
-  (* A solved meta can select one of its arguments without evaluating
-     any of them. The spine is newest first, just like de Bruijn indices.
-     Require exactly the supplied number of lambdas and a bare variable
-     in the selected slot. Count successful projections so no enclosing
-     pair can publish evidence that a trial might roll back. *)
-  let projections = ref 0 in
-  let selects id spine level =
-    let rec body arity args term =
-      arity <= 32 && step ()
-      &&
-      match (args, term) with
-      | Term.EApp _ :: rest, Term.Lam (_, inner) -> body (arity + 1) rest inner
-      | [ Term.EApp _ ], Term.Var index when index >= 0 && index < arity -> (
-          match List.nth (Eval.observed_spine st spine) index with
-          | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) }
-            when slot = level ->
-              incr projections;
-              true
-          | _ -> false)
-      | _ -> false
-    in
-    match st.metas.(id).solution with
-    | Some (Term.VLam (_, { Term.body = term; env = [] })) -> body 1 spine term
-    | _ -> false
+  (* Every successful use of a solution also marks all enclosing
+     comparisons. This includes hits on previously solved pairs. *)
+  let reads = ref 0 in
+  let dependent equal =
+    if equal then incr reads;
+    equal
+  in
+  let after_solve () = project && Unify_bodies.can_compare_copies st in
+  let rec known a b = function
+    | [] -> false
+    | Term.Stable_capture (x, y) :: rest -> (a == x && b == y) || known a b rest
+    | Term.Solved_capture (x, y, solved, epoch) :: rest ->
+        a == x && b == y && solved = st.solved && epoch = st.retractions
+        && dependent (after_solve ())
+        || known a b rest
   in
   let rec same depth a b =
     a == b
@@ -105,7 +96,7 @@ let matching_graph st ~project budget (pair @ local) =
        | Term.VLit i, Term.VLit j -> i == j
        | Term.VFlex (id, args), Term.VRigid (level, [])
        | Term.VRigid (level, []), Term.VFlex (id, args) ->
-           project && selects id args level
+           project && dependent (Unify_bodies.selects st step id args level)
        | _
          when (not retain)
               || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
@@ -117,29 +108,29 @@ let matching_graph st ~project budget (pair @ local) =
            (* A short structural hash selects the bucket; both identities
               still determine a hit. *)
            let slot = Hashtbl.hash_param 32 32 a land 2047 in
-           let seen = scope.captures.(slot) in
-           List.exists (fun (x, y) -> a == x && b == y) seen
+           known a b scope.captures.(slot)
            ||
            let before = st.fuel in
-           let count = !projections in
+           let count = !reads in
            let equal = node (depth - 1) a b in
-           (if equal && count = !projections && before - st.fuel >= 8 then
-              let pairs = scope.captures.(slot) in
-              (* Repeated copies of the same graph hash alike but have
-                 distinct identities. A full bucket must still admit
-                 a completed pair for the next shared edge. *)
-              let keep =
-                if List.length pairs < 16 then pairs else List.take 15 pairs
-              in
-              scope.captures.(slot) <- (a, b) :: keep);
+           (if equal && before - st.fuel >= 8 then
+              let dependent = count <> !reads in
+              if (not dependent) || after_solve () then
+                Unify_bodies.remember st ~dependent slot a b);
            equal
   and node depth a b =
     match (a, b) with
     | Term.VRigid (i, s), Term.VRigid (j, t)
     | Term.VDef (i, s), Term.VDef (j, t)
-    | Term.VField_transport (i, s), Term.VField_transport (j, t)
-    | Term.VFlex (i, s), Term.VFlex (j, t) ->
+    | Term.VField_transport (i, s), Term.VField_transport (j, t) ->
         i = j && spine depth s t
+    | Term.VFlex (i, s), Term.VFlex (j, t) ->
+        (i = j
+        || after_solve ()
+           && dependent
+                (Unify_bodies.forwards st step i s j
+                || Unify_bodies.forwards st step j t i))
+        && spine depth s t
     | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
         i = j && spine depth s t && same depth x y
     | Term.VBlocked (i, s, k), Term.VBlocked (j, t, l) ->

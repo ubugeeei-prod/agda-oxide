@@ -2,7 +2,8 @@
 
 module unify_bodies where
 
-open import Agda.Builtin.Nat using () renaming (Nat to ℕ)
+open import Agda.Builtin.Nat using (suc) renaming (Nat to ℕ)
+open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
 -- Model a checked syntax tree. A tag includes all observable metadata
@@ -70,8 +71,45 @@ reuse : ∀ {a b x y} → Copy a b → (σ : Solution) →
         observe σ (close a x) ≡ observe σ (close b y)
 reuse code σ env = current σ (closure code env)
 
--- No projection was used anywhere in a retained pair. Its equality
--- therefore survives any later choice of solutions.
+-- A direct forwarding solution has a meta head under exactly as many
+-- lambdas as supplied applications. The caller checks saturation. Read
+-- both the application syntax and the argument list newest first.
+data Route : Set where
+  head : ℕ → Route
+  app : Route → ℕ → Route
+
+replay : (ℕ → Graph) → Route → Graph
+replay env (head m) = select m
+replay env (app f i) = both (replay env f) (env i)
+
+apply : ℕ → List Graph → Graph
+apply m [] = select m
+apply m (x ∷ xs) = both (apply m xs) x
+
+-- At index zero this checks Var 0, Var 1, ... up to the head.
+-- Each actual argument must match its counterpart in the other spine.
+data Forwards (allows : ℕ → ℕ → Set) (env : ℕ → Graph) (m : ℕ) :
+              ℕ → Route → List Graph → Set where
+  done : ∀ {i} → Forwards allows env m i (head m) []
+  slot : ∀ {i f x xs} → Match allows (env i) x →
+         Forwards allows env m (suc i) f xs →
+         Forwards allows env m i (app f i) (x ∷ xs)
+
+forwarded : ∀ {allows env m i f xs} → Forwards allows env m i f xs →
+            Match allows (replay env f) (apply m xs)
+forwarded done = same
+forwarded (slot x rest) = components (forwarded rest) x
+
+-- Model a single scope in which the two counters jointly identify the
+-- current solutions. A saved match used in a parent still needs the
+-- same solution evidence. The runtime must maintain this invariant.
+module Scoped (at : ℕ → ℕ → Solution) where
+  saved : ∀ {s r s′ r′ x y} → s ≡ s′ → r ≡ r′ →
+          Match (λ m i → at s r m ≡ i) x y →
+          observe (at s′ r′) x ≡ observe (at s′ r′) y
+  saved {s} {r} refl refl = current (at s r)
+
+-- Only evidence independent of solutions survives arbitrary updates.
 data Never (m i : ℕ) : Set where
 
 retained : ∀ {x y} → Match Never x y → (σ : Solution) →

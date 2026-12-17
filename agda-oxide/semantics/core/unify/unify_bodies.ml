@@ -112,6 +112,63 @@ let[@inline] can_project st =
   && st.scope.flexible_scrutinee = Null
   && not st.scope.reading_line
 
+(* Strip exactly the supplied lambdas. Both tests below inspect a closed
+   solution without evaluating it or following another meta. *)
+let solved_application st (step @ local) id spine (accept @ local) =
+  let rec body arity args term =
+    arity <= 32 && step ()
+    &&
+    match (args, term) with
+    | Term.EApp _ :: rest, Term.Lam (_, inner) -> body (arity + 1) rest inner
+    | [ Term.EApp _ ], _ -> accept arity term
+    | _ -> false
+  in
+  id >= 0 && id < st.Term.meta_count
+  &&
+  match st.metas.(id).solution with
+  | Some (Term.VLam (_, { Term.body = term; env = [] })) ->
+      body 1 spine term [@nontail]
+  | _ -> false
+
+(* The spine is newest first, just like de Bruijn indices. *)
+let selects st (step @ local) id spine level =
+  solved_application st step id spine (fun arity -> function
+    | Term.Var index when index >= 0 && index < arity -> (
+        match List.nth (Eval.observed_spine st spine) index with
+        | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } ->
+            slot = level
+        | _ -> false)
+    | _ -> false)
+  [@nontail]
+
+(* For λ x₁ … xₙ → ?target x₁ … xₙ the outermost argument must be
+   Var 0. Check every position, including the final head. The caller
+   still compares the two actual spines. *)
+let forwards st (step @ local) id spine target =
+  let rec apps i n term =
+    step ()
+    &&
+    match term with
+    | Term.App (f, Term.Var j) when i < n && j = i -> apps (i + 1) n f
+    | Term.Meta m -> i = n && m = target
+    | _ -> false
+  in
+  target >= 0
+  && target < st.Term.meta_count
+  && (solved_application st step id spine (apps 0) [@nontail])
+
+(* Retain at most 16 completed pairs per bucket. A nested walk may
+   have populated this bucket since the lookup. *)
+let remember st ~dependent slot a b =
+  let table = st.Term.scope.captures in
+  let pairs = table.(slot) in
+  let keep = if List.length pairs < 16 then pairs else List.take 15 pairs in
+  let pair =
+    if dependent then Term.Solved_capture (a, b, st.solved, st.retractions)
+    else Term.Stable_capture (a, b)
+  in
+  table.(slot) <- pair :: keep
+
 (* After a solve, repeated readbacks produce separate syntax for the
    same closure. The caller must still check the captured values. Keep
    the cheap physical identity test available in every comparison. *)
