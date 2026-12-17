@@ -314,7 +314,7 @@ let register it =
         let codomain =
           {
             Term.env = [ { Term.operand_raw = value } ];
-            Term.body = Term.Var 1;
+            Term.body = Term.App (Term.Var 1, Term.Var 0);
           }
         in
         let identity =
@@ -358,7 +358,7 @@ let register it =
                             } );
                     };
                   ],
-                  Term.App (Term.Lam (_, body), _) ) ->
+                  Term.App (Term.Lam (_, Term.App (body, Term.Var 0)), _) ) ->
                   line shared 1 domain.Term.body;
                   line shared 2 body
               | _ -> fail "missing transport filler")

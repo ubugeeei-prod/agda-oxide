@@ -425,10 +425,9 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
   let applied fn arguments =
     List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
   in
-  (* Closures below see the [size] outer variables and then the extra
-     values listed after them, so under [depth] binders extra [k] is
-     [Var (depth + size + k)]. *)
-  let extra depth k = Term.Var (depth + size + k) in
+  (* Only [line] reads the outer variables. The filler itself names
+     four captures, starting immediately after its own binders. *)
+  let extra depth k = Term.var (depth + k) in
   let filler =
     match domain with
     | `Interval -> None
@@ -453,13 +452,12 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
              ( binder "i",
                {
                  Term.env =
-                   outer
-                   @ [
-                       { Term.operand_raw = line };
-                       { Term.operand_raw = face };
-                       { Term.operand_raw = argument };
-                       { Term.operand_raw = domain_level };
-                     ];
+                   [
+                     { Term.operand_raw = line };
+                     { Term.operand_raw = face };
+                     { Term.operand_raw = argument };
+                     { Term.operand_raw = domain_level };
+                   ];
                  Term.body =
                    applied (Term.Def id)
                      [
@@ -470,41 +468,59 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
                      ];
                } ))
   in
-  (* Abstract i outside x. Keep the checked codomain closure intact until
-     the line is applied, so that projecting a result does not first expand
-     every independent value captured by the return type. *)
-  let ordinary () =
-    Term.Lam
-      ( binder "x",
-        Readback.quote_line engine st (size + 2)
-          (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
-  in
-  let #(codomain, captures) =
-    if retained_lines st then
-      let fallback _ =
-        Term.VLam (binder "i", { Term.env = outer; body = ordinary () })
+  let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
+  let line =
+    (* If B ignores x, the result line is just [λ i → B i]. Quote it
+       under i alone. An unknown slot mask keeps the full application.
+       The base still needs the filler at the initial endpoint. *)
+    if
+      st.call_inference = Term.Unique
+      && st.operand_capture = None
+      && (not (Operands.rewriting_active st))
+      && Limits.term_slots 0 codomain.Term.body land 1 = 0
+    then
+      close
+        (Readback.quote_line engine st (size + 1)
+           (engine.instantiate st codomain (Term.VDef (Term.erased, []))))
+    else
+      let ordinary () =
+        Term.Lam
+          ( binder "x",
+            Readback.quote_line engine st (size + 2)
+              (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
       in
-      let family =
-        close_component engine st size fallback
-          (Term.VLam (binder "x", codomain))
+      (* Close B over the unchanged outer environment. Under [λ i]
+         the argument is slot 1 and a separate family occupies slot 2.
+         With no outer variables we can inline the ordinary lambda. *)
+      let #(fn, captures) =
+        let retain = retained_lines st in
+        if size = 0 && not retain then #(ordinary (), [])
+        else
+          let family =
+            if retain then
+              close_component engine st size
+                (fun _ -> close (ordinary ()))
+                (Term.VLam (binder "x", codomain))
+            else close (ordinary ())
+          in
+          #(Term.App (Term.Var 2, Term.Var 0), [ { Term.operand_raw = family } ])
       in
-      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
-    else #(ordinary (), [])
+      let #(arg, body) =
+        match filler with
+        | None -> #(argument, Term.Var 1)
+        | Some filler -> #(filler, Term.App (Term.Var 1, Term.Var 0))
+      in
+      Term.VLam
+        ( binder "i",
+          {
+            Term.env = { Term.operand_raw = arg } :: captures;
+            Term.body = Term.App (fn, body);
+          } )
   in
-  let line argument body =
-    Term.VLam
-      ( binder "i",
-        {
-          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
-          Term.body = Term.App (codomain, body);
-        } )
-  in
-  let line, start =
+  let start =
     match filler with
-    | None -> (line argument (extra 1 0), argument)
-    | Some filler ->
-        ( line filler (Term.App (extra 1 0, Term.Var 0)),
-          engine.apply st filler (Term.VDef (zero, [])) )
+    | None -> argument
+    | Some filler -> engine.apply st filler (Term.VDef (zero, []))
   in
   engine.apply_global st id
     [ codomain_level; line; face; engine.apply st base start ]

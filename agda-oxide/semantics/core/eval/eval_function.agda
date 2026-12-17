@@ -77,6 +77,24 @@ module CaptureSlot (V : Set) where
     read (point ∷ reverseOnto (x ∷ older) newer) (suc (offset older zero)) ≡ just x
   reuse older newer x point = after older (x ∷ newer) zero
 
+  -- The filler body only reads the captures after the outer variables.
+  -- Drop that prefix and adjust the slot under any number of binders.
+  trim : ∀ binders outer captures i →
+    read (reverseOnto binders (reverseOnto outer captures))
+         (offset binders (offset outer i)) ≡
+    read (reverseOnto binders captures) (offset binders i)
+  trim binders outer captures i
+    rewrite after binders (reverseOnto outer captures) (offset outer i)
+          | after outer captures i
+          | after binders captures i = refl
+
+  -- Given a sound exclusion of slot zero, the body cannot distinguish
+  -- the real filler from the erased argument. The rest can include i.
+  omit : (body : List V → V) →
+    (∀ ρ σ → (∀ i → read ρ (suc i) ≡ read σ (suc i)) → body ρ ≡ body σ) →
+    ∀ env filler erased → body (filler ∷ env) ≡ body (erased ∷ env)
+  omit body independent env filler erased = independent _ _ (λ i → refl)
+
 -- A Pi reads both universe levels outside its binder. The body reads
 -- the outer slots after discounting the newly bound argument. Under
 -- these three bounds, an unchanged prefix suffices for all three reads.

@@ -8,6 +8,86 @@ let install, function_, naturals, normal, booleans =
   Eval_fixture_test.(install, function_, naturals, normal, booleans)
 
 let register it =
+  it
+    "should keep outer variables and the fresh point separate from the \
+     transported argument" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, _ = Eval_fixture_test.transport_fixture st in
+        let observe = add st "observe" set Term.Axiom in
+        let identity =
+          Eval.eval st [] (Term.Lam (Term.explicit "f", Term.Var 0))
+        in
+        let zero = Term.VDef (names.endpoints.zero, []) in
+        let rigid i = Term.VRigid (i, []) in
+        let constant value =
+          Term.VLam
+            ( Term.explicit "j",
+              { Term.env = cells [ value ]; body = Term.Var 1 } )
+        in
+        let check size mode =
+          st.call_inference <- mode;
+          let outer = List.init size (fun i -> rigid (size - i - 1)) in
+          let point = rigid size and arg = rigid (size + 1) in
+          let read = Eval.quote st (size + 2) in
+          let test domain body =
+            let family i = { Term.env = cells (i :: outer); body } in
+            let fill i =
+              match domain with
+              | `Interval -> arg
+              | `Fibrant a ->
+                  Eval.apply_global st observe
+                    [ constant Term.zero_level; constant a; i; arg ]
+            in
+            match
+              Eval.transport_function st observe names size Term.zero_level
+                (Term.Closed_levels (0, 1))
+                zero identity domain (family point) arg
+            with
+            | Term.VDef (_, [ Term.EApp base; _; Term.EApp line; _ ]) ->
+                assert_eq
+                  ~expected:(read (fill zero))
+                  (read (Eval.force_operand st base));
+                let line = Eval.force_operand st line in
+                List.iter
+                  (fun i ->
+                    let expected = Eval.instantiate st (family i) (fill i) in
+                    assert_eq ~expected:(read expected)
+                      (read (Eval.apply st line i)))
+                  [ zero; point ];
+                line
+            | _ -> fail "missing transport result"
+          in
+          let f = Term.Def observe in
+          let pair x y = Term.App (Term.App (f, x), y) in
+          let nested =
+            Term.Lam
+              ( Term.explicit "z",
+                pair
+                  (pair (Term.Var 1) (Term.Var 2))
+                  (pair (Term.Var 3) (Term.Var (size + 2))) )
+          in
+          let domain = `Fibrant (rigid 0) in
+          ignore (test `Interval nested);
+          ignore (test domain nested);
+          let p =
+            {
+              (Term.explicit "p") with
+              Term.transport_levels = Term.Open_levels (Term.Var 0, Term.Var 2);
+            }
+          in
+          ignore (test domain (Term.Pi (p, Term.Var 1, Term.Var 0)));
+          ignore (test domain (Term.Var (size + 1)));
+          equal_int ~expected:0 (Term.depth st)
+        in
+        List.iter
+          (fun mode ->
+            check 3 mode;
+            check 65 mode)
+          [ Term.Unique; Term.Lossy; Term.Marked Term.Inference_ids.empty ]
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should close dependent transport lines without expanding fixed evidence"
     (fun () ->
       let check eval_mode =

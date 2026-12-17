@@ -78,6 +78,66 @@ let register_depth it =
       run 2)
 
 let register it =
+  it "should keep the argument on an unknown or observed transport dependency"
+    (fun () ->
+      let st = Term.create () in
+      let names, _ = Eval_fixture_test.transport_fixture st in
+      let observe = add st "observe" set Term.Axiom in
+      let zero = Term.VDef (names.endpoints.zero, []) in
+      let binder = Term.explicit "x" in
+      let env = Eval.Identity_environment.make 4 in
+      let base = Eval.eval st [] (Term.Lam (binder, Term.Var 0)) in
+      let line body =
+        let codomain = { Term.env; body } in
+        match
+          Eval.transport_function st observe names 3 Term.zero_level
+            (Term.Closed_levels (0, 1))
+            zero base
+            (`Fibrant (Term.VRigid (0, [])))
+            codomain zero
+        with
+        | Term.VDef
+            (_, [ _; _; Term.EApp { operand_raw = Term.VLam (_, c) }; _ ]) ->
+            c
+        | _ -> Test.fail "lost the result line"
+      in
+      let separate body =
+        match (line body).Term.env with
+        | [ { Term.operand_raw = Term.VLam (_, filler) }; _ ] ->
+            equal_int ~expected:4 (List.length filler.Term.env)
+        | _ -> Test.fail "dropped a possibly live argument"
+      in
+      let direct body =
+        let c = line body in
+        require
+          (c.Term.env == Eval.Identity_environment.make 3)
+          "copied the outer variables"
+      in
+      let rec nested n =
+        if n = 0 then Term.Var 1 else Term.Lam (binder, nested (n - 1))
+      in
+      direct (Term.Var 1);
+      direct (nested 63);
+      separate (nested 64);
+      separate (Term.Var 0);
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+        (fun () -> separate (Term.Var 1));
+      let head = add st "head" set Term.Axiom in
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = observe;
+            head;
+            uninvertible = false;
+            patterns = [];
+            arity = 0;
+            variables = 0;
+            rhs = Term.Def names.endpoints.one;
+          }
+      in
+      Term.activate_rewrite_rules st [ rule ];
+      separate (Term.Var 1);
+      equal_int ~expected:0 (Term.depth st));
   it "should bound an identity environment at its first live slot" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
