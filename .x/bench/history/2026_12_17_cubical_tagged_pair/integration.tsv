@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/ZCohomology/Groups/Sn.agda	90	22.25	19.86	1270300672	190864263785
+cached	Cubical/ZCohomology/Groups/Sn.agda	90	15.34	14.92	1221574656	190661882840
+native	Cubical/ZCohomology/Groups/Sn.agda	90	13.77	13.48	1267286016	190856782127
+projection	Cubical/ZCohomology/Groups/Sn.agda	90	16.51	16.01	1203060736	192412875926

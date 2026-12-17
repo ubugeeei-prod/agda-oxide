@@ -73,6 +73,25 @@ module WrappedPair where
   swapped-computes : swapped ≡ wrap (pair 1 0)
   swapped-computes = refl
 
+  -- A second constructor can store the original pair in either field.
+  data Tagged : Set where
+    left : Σ Pair (λ _ → ℕ) → Tagged
+    right : Σ ℕ (λ _ → Pair) → Tagged
+
+  choose : (tag : Pair → Tagged) (F : ℕ → ℕ → Tagged) →
+           ((r : Pair) → F (fst r) (snd r) ≡ tag r) → Tagged
+  choose tag F law = F 1 2
+
+  first last : Tagged
+  first = choose (λ r → left (r , 0)) _ (λ r → refl)
+  last = choose (λ r → right (0 , r)) _ (λ r → refl)
+
+  first-computes : first ≡ left (pair 1 2 , 0)
+  first-computes = refl
+
+  last-computes : last ≡ right (0 , pair 1 2)
+  last-computes = refl
+
   -- A rigid function can also observe the whole record. The inferred
   -- family must supply both fields in declaration order.
   apply : (g : Pair → ℕ) (F : ℕ → ℕ → ℕ) →

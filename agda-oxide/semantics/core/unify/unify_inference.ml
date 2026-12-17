@@ -407,59 +407,57 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         | _ -> false)
     | _ -> false
   in
-  (* Both projections can supply a pair under an applied head, as in
-     [?D Γ (fst t) (snd t) k = Σ (C t) (Q t k)]. Include trailing
-     variables in the inverse, even when they follow the two projections.
-     Lossy inference can retain a call around either projection. Read
-     the already computed field as [Rename.invert] does, while leaving
-     the full spine intact for the distinctness and scope checks. *)
+  (* Look through one retained call per projection. Invert the original
+     spine so every argument must still be distinct and in scope. *)
+  let observed arg =
+    match arg.Term.operand_raw with Term.VCall (_, _, v) -> v | v -> v
+  in
+  let bare a = function Term.VRigid (x, []) -> x = a | _ -> false in
+  (* The wrapper can also carry the source alongside a second field. *)
+  let wrapped a = function
+    | Term.VCon (_, [ x; y ]) -> bare a x.operand_raw || bare a y.operand_raw
+    | v -> bare a v
+  in
+  let allows_trailing = function
+    | Term.VDef _ | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ -> true
+    | _ -> false
+  in
+  let can_rebuild a = function
+    | Term.VRigid (source, []) -> source = a
+    | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ -> true
+    | Term.VCon (outer, [ arg ]) ->
+        wrapped a arg.operand_raw
+        && (Term.constructor_info st outer).Term.fields = 1
+    | Term.VBlocked (_, Term.EApp _ :: _, k) when k = Term.rigid -> true
+    | Term.VBlocked (_, Term.EProj _ :: _, _) -> true
+    | Term.VDef (id, _) -> id <> Term.erased
+    | _ -> false
+  in
   let rec reconstruct_pair level meta spine value = function
-    | Term.EApp
-        {
-          Term.operand_raw =
-            ( Term.VRigid (a, [ Term.EProj (i, p) ])
-            | Term.VCall (_, _, Term.VRigid (a, [ Term.EProj (i, p) ])) );
-        }
-      :: Term.EApp
-           {
-             Term.operand_raw =
-               ( Term.VRigid (b, [ Term.EProj (j, q) ])
-               | Term.VCall (_, _, Term.VRigid (b, [ Term.EProj (j, q) ])) );
-           }
-      :: _
-      when a = b
-           &&
-           match value with
-           | Term.VRigid (source, []) -> source = a
-           | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ -> true
-           | Term.VCon
-               (outer, [ { Term.operand_raw = Term.VRigid (source, []) } ]) ->
-               source = a && (Term.constructor_info st outer).Term.fields = 1
-           | Term.VBlocked (_, Term.EApp _ :: _, k) when k = Term.rigid -> true
-           | Term.VBlocked (_, Term.EProj _ :: _, _) -> true
-           | Term.VDef (id, _) -> id <> Term.erased
-           | _ -> false ->
-        let expand fst snd =
-          match eta_pair fst with
-          | Some info when info.Term.projections.(1) = snd -> (
-              match Rename.invert st spine with
-              | Some (arity, map) ->
-                  let body =
-                    Rename.rename_pair st meta arity level map ~source:a
-                      ~constructor:info.constructors.(0) value
-                  in
-                  Metavariables.install st meta arity body
-              | None -> false)
-          | _ -> false
-        in
-        if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
     | Term.EApp { Term.operand_raw = Term.VRigid (_, []) } :: rest
-      when match value with
-           | Term.VDef _ | Term.VRigid (_, Term.EApp _ :: _) | Term.VPi _ ->
-               true
-           | _ -> false ->
+      when allows_trailing value ->
         Term.tick st;
         reconstruct_pair level meta spine value rest
+    | Term.EApp x :: Term.EApp y :: _ -> (
+        match (observed x, observed y) with
+        | ( Term.VRigid (a, [ Term.EProj (i, p) ]),
+            Term.VRigid (b, [ Term.EProj (j, q) ]) )
+          when a = b && can_rebuild a value ->
+            let expand fst snd =
+              match eta_pair fst with
+              | Some info when info.Term.projections.(1) = snd -> (
+                  match Rename.invert st spine with
+                  | Some (arity, map) ->
+                      let body =
+                        Rename.rename_pair st meta arity level map ~source:a
+                          ~constructor:info.constructors.(0) value
+                      in
+                      Metavariables.install st meta arity body
+                  | None -> false)
+              | _ -> false
+            in
+            if i = 1 && j = 0 then expand q p else i = 0 && j = 1 && expand p q
+        | _ -> false)
     | _ -> false
   in
   (* In [?g Γ (pair (p x) (q x)) = x] the argument stores both

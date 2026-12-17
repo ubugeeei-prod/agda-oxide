@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reconstruct a pair inside a tagged payload" (fun () ->
+      let source fields payload result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+Pair = Σ ℕ (λ _ → ℕ)
+data Tagged : Set where
+  tag : Σ ℕ (λ _ → Pair) → Tagged
+build : (F : ℕ → ℕ → Tagged) →
+        ((r s : Pair) → F %s ≡ tag (%s)) → Tagged
+build F law = F 1 2
+goal : Tagged
+goal = build _ (λ r s → refl)
+computes : goal ≡ tag (0 , (%s))
+computes = refl
+|}
+          fields payload result
+      in
+      let direct = source "(fst r) (snd r)" in
+      accepts (direct "0 , r" "1 , 2");
+      accepts (source "(snd r) (fst r)" "0 , r" "2 , 1");
+      rejects (direct "0 , r" "2 , 1") "!=<";
+      rejects (direct "fst s , r" "1 , 2") "unsolved metavariable";
+      rejects (source "(fst r) (snd s)" "0 , r" "1 , 2") "unsolved metavariable";
+      rejects (source "(fst r) (fst r)" "0 , r" "1 , 2") "unsolved metavariable");
   it "should let an occurrence under a stuck call or a metavariable wait"
     (fun () ->
       (* Upstream's occurs check fails only for a strongly rigid occurrence.

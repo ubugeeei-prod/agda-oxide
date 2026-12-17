@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recovering a tagged pair in sphere cohomology](history/2026_12_17_cubical_tagged_pair/README.md) adds 1 Cubical root, bringing the verified count to 976 of 1,257.
+
 [Instance search at matching path endpoints](history/2026_12_17_cubical_endpoint_instances/README.md) adds 1 Cubical root, bringing the verified count to 975 of 1,257.
 
 [Projected path endpoints](history/2026_12_17_projected_endpoints/README.md) measures how early record expansion affects postponed equations, comparison steps and completed checks.
