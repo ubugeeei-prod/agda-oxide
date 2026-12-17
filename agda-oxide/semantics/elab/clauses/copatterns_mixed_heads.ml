@@ -280,7 +280,7 @@ let mixed_branches e ctx clauses =
         | _ -> false)
     | _ -> false
   in
-  (* One field can spell out a leading implicit parameter. Keep that
+  (* A field can spell out leading implicit parameters. Keep that
      pattern for the regular telescope check, and never introduce
      its name into a field that already uses the spelling. *)
   let explicit_name = function
@@ -340,27 +340,46 @@ let mixed_branches e ctx clauses =
     in
     loop [] arguments args
   in
+  (* Each branch keeps the longer telescope. Only a common prefix of
+     identical named binders may precede the extra implicit variables.
+     Check each extra name against every clause that omitted it. *)
+  let rec extends clauses longer shorter =
+    Term.tick e.core;
+    match explicit_name longer with
+    | Some (name, rest) ->
+        List.for_all (absent name) clauses && extends clauses rest shorter
+    | None -> List.equal same longer shorter
+  in
+  let rec common left right =
+    match (left, right) with
+    | a :: xs, b :: ys when Option.is_some (explicit_name left) && same a b ->
+        Term.tick e.core;
+        common xs ys
+    | _ -> #(left, right)
+  in
   let merge arguments previous args clause =
     if List.equal same arguments args then Some arguments
     else
-      match (explicit_name arguments, explicit_name args) with
-      | Some (name, rest), None
-        when List.equal same rest args && absent name clause ->
-          Some arguments
-      | None, Some (name, rest)
-        when List.equal same arguments rest
-             && List.for_all (absent name) previous ->
-          Some args
+      let #(left, right) = common arguments args in
+      match (explicit_name left, explicit_name right) with
+      | Some _, None when extends [ clause ] left right -> Some arguments
+      | None, Some _ when extends previous right left -> Some args
       | _ -> align arguments previous args clause
   in
-  (* A named implicit variable can precede the constructor in just one
-     clause. Compare aligned explicit arguments for the disjointness
-     check only. [merge] still checks capture and keeps the binder. *)
+  (* For disjointness the explicit constructors alone suffice. Keep
+     conflicting named patterns as a barrier. *)
+  let rec visible args =
+    match explicit_name args with
+    | Some (_, rest) ->
+        Term.tick e.core;
+        visible rest
+    | None -> args
+  in
   let separate prefix other =
-    match (explicit_name prefix, explicit_name other) with
-    | Some (_, rest), None -> disjoint rest other
-    | None, Some (_, rest) -> disjoint prefix rest
-    | _ -> disjoint prefix other
+    let #(left, right) = common prefix other in
+    match (explicit_name left, explicit_name right) with
+    | Some _, Some _ -> false
+    | _ -> disjoint (visible left) (visible right)
   in
   (* In [fst (f true x y)] and [snd (f true x .x) refl] only the
      constructor selects the outer branch. Keep the trailing patterns

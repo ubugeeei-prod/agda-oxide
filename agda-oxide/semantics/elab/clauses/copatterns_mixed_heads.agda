@@ -117,3 +117,22 @@ module AppliedArgument where
 
   second : ∀ n → next (snd (pack suc n)) ≡ suc n
   second n = refl
+
+-- The last projection omits both names. Its predecessor remains
+-- independent of the two implicit arguments supplied to the branch.
+module NamedProjections where
+  Pair : Set
+  Pair = Σ ℕ (λ _ → ℕ)
+
+  test : {A B : ℕ} → ℕ → Σ ℕ (λ _ → ℕ → Pair)
+  fst (test {A = a} {B = b} zero) = a
+  snd (test {A = a} {B = b} zero) m = b , m
+  fst (test {A = a} {B = b} (suc n)) = a
+  fst (snd (test {A = a} {B = b} (suc n)) m) = b
+  snd (snd (test (suc n)) m) = n
+
+  retained : ∀ a b n m → fst (snd (test {a} {b} (suc n)) m) ≡ b
+  retained a b n m = refl
+
+  independent : ∀ a b n m → snd (snd (test {a} {b} (suc n)) m) ≡ n
+  independent a b n m = refl

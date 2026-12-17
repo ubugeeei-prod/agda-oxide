@@ -62,6 +62,40 @@ test (suc m) n = mk (λ _ → n) m
       rejects ~bare:true ~options
         (source "f (test zero n) false = a" second)
         "not in scope: a");
+  it "should align several named implicits across nested projections" (fun () ->
+      let source first second =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+Pair : Set
+Pair = Σ Nat (λ _ → Nat)
+test : {A B : Nat} → Nat → Σ Nat (λ _ → Nat → Pair)
+fst (test {A = a} {B = b} zero) = a
+snd (test {A = a} {B = b} zero) m = b , m
+|}
+        ^ first ^ "\n" ^ second ^ "\n"
+      in
+      let first =
+        {|fst (test {A = a} {B = b} (suc n)) = a
+fst (snd (test {A = a} {B = b} (suc n)) m) = b|}
+      in
+      let last rhs = "snd (snd (test (suc n)) m) = " ^ rhs in
+      accepts ~bare:true ~options (source first (last "n"));
+      accepts ~bare:true ~options
+        (source first "snd (snd (test {A = a} (suc n)) m) = a");
+      accepts ~bare:true ~options
+        (source {|fst (test (suc n)) = n
+fst (snd (test (suc n)) m) = m|}
+           "snd (snd (test {A = a} {B = b} (suc n)) m) = a");
+      let rejects_name name =
+        rejects ~bare:true ~options
+          (source first (last name))
+          "no clause defines the field snd"
+      in
+      rejects_name "a";
+      rejects_name "b";
+      rejects ~bare:true ~options (source first "")
+        "no clause defines the field snd");
   let mixed_record endpoint f g law =
     {|
 open import Agda.Builtin.Cubical.Path
