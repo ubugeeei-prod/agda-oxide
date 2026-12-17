@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/FreeGroupoid/Properties.agda	60	508.95	275.46	4424941568	2485511031901
+cached	Cubical/HITs/FreeGroupoid/Properties.agda	60	349.66	257.27	4299718656	2478970994602
+native	Cubical/HITs/FreeGroupoid/Properties.agda	60	323.86	261.52	4408705024	2479085482440
+projection	Cubical/HITs/FreeGroupoid/Properties.agda	60	276.67	232.62	4348493824	2487458481307
