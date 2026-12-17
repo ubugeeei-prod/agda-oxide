@@ -1,6 +1,68 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should infer hidden eta records before comparing repeated path projections"
+    (fun () ->
+      let example ?(annotation = "") ?(field = "Pair.b p") ?(target = "image y")
+          () =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module Endpoint where
+
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+record Pair : Set where
+%s  constructor pair
+  field
+    a b : Nat
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = fork (grow n x) (grow n x)
+
+data Box : Set where
+  wrap : Tree → Nat → Nat → Box
+
+image : Pair → Box
+image p = wrap (grow 8 (Pair.a p)) (Pair.a p) (%s)
+
+postulate
+  step : {p q : Pair} → Nat → image p ≡ image q
+
+example : (x y : Pair) → image x ≡ %s
+example x y = step zero
+|}
+          annotation field target
+      in
+      let source = Source.of_string (example ()) in
+      let check eval_mode =
+        let run max_steps =
+          Check.run ~eval_mode ~path:"Endpoint.agda" ~max_steps source
+        in
+        (match run 3847 with
+        | Ok result -> Test.assert_eq ~expected:13 (Check.declarations result)
+        | Error d -> Test.failf "%s" d.message);
+        match run 3846 with
+        | Error d -> Test.assert_eq ~expected:Check.Resource d.kind
+        | Ok _ ->
+            Test.fail "the endpoint comparison must still pay for its work"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      rejects ~bare:true
+        (example ~annotation:"  no-eta-equality\n" ())
+        "unsolved metavariable";
+      rejects ~bare:true (example ~field:"Pair.a p" ()) "unsolved metavariable";
+      rejects ~bare:true
+        (example ~field:"Pair.a p"
+           ~target:"wrap (grow 8 (Pair.a y)) (Pair.a y) (Pair.b y)" ())
+        "!=");
   it "should leave a path carrier open until its endpoint type computes"
     (fun () ->
       let source carrier point =

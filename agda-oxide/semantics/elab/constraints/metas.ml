@@ -437,6 +437,75 @@ let expand_projected_type (e : Session.state) meta field projection =
   in
   (not (Term.meta_frozen e.core meta)) && find 32 e.obligations
 
+(* A path endpoint can mention the same projection of a hidden record
+   below many binders. Waiting for the first failed comparison can
+   enqueue an equation at every occurrence. Use matching projections
+   only to request typed eta expansion. Ordinary conversion still has
+   to determine every field and check both endpoints. *)
+let prepare_path_endpoints (e : Session.state) ~first token inferred expected =
+  let st = e.core in
+  match (inferred, expected, e.obligations) with
+  | ( Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ]),
+      Term.VDef (other, [ Term.EApp y'; Term.EApp x'; Term.EApp _; Term.EApp _ ]),
+      obligation :: _ )
+    when id >= 0 && id = st.faces.path && other = id
+         && first < Term.meta_count st
+         && obligation.obligation_token = token
+         && st.call_inference = Term.Unique
+         && st.solution_trail = None && st.operand_capture = None
+         && not (Eval.rewriting_active st) ->
+      (* Only inspect existing operands. Give each endpoint its own
+         budget so a shared tree on one side cannot starve the other. *)
+      let remaining = ref 0 and attempts = ref 0 in
+      let rec visit depth a b =
+        if !remaining > 0 && !attempts > 0 then (
+          decr remaining;
+          Term.tick st;
+          if a != b then
+            match (a, b) with
+            | ( Term.VFlex (meta, Term.EProj (i, projection) :: _),
+                Term.VRigid (_, [ Term.EProj (j, p) ]) )
+              when i = j && projection = p && meta >= first
+                   && Term.meta_origin st meta = token
+                   && not (Term.meta_solved st meta) ->
+                decr attempts;
+                ignore (expand_projected_type e meta i projection)
+            | Term.VDef (i, xs), Term.VDef (j, ys)
+            | Term.VRigid (i, xs), Term.VRigid (j, ys)
+              when depth > 0 && i = j ->
+                spine (depth - 1) xs ys
+            | Term.VCon (i, xs), Term.VCon (j, ys) when depth > 0 && i = j ->
+                fields (depth - 1) xs ys
+            | _ -> ())
+      and spine depth xs ys =
+        if !remaining > 0 && !attempts > 0 then
+          match (xs, ys) with
+          | Term.EApp a :: xs, Term.EApp b :: ys ->
+              visit depth a.operand_raw b.operand_raw;
+              spine depth xs ys
+          | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys when i = j && p = q
+            ->
+              decr remaining;
+              Term.tick st;
+              spine depth xs ys
+          | _ -> ()
+      and fields depth xs ys =
+        if !remaining > 0 && !attempts > 0 then
+          match (xs, ys) with
+          | a :: xs, b :: ys ->
+              visit depth a.Term.operand_raw b.Term.operand_raw;
+              fields depth xs ys
+          | _ -> ()
+      in
+      let prepare a b =
+        remaining := 64;
+        attempts := 4;
+        visit 5 a.Term.operand_raw b.Term.operand_raw
+      in
+      prepare x x';
+      prepare y y'
+  | _ -> ()
+
 (* Refine a type that is still a metavariable to a function type. The new
    domain and codomain live in that metavariable's own scope, so the solution
    never mentions a variable the metavariable cannot see. Returns the

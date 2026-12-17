@@ -34,6 +34,13 @@ module ProjectedMap where
   rebuild-η : (p : Package) → rebuild p ≡ p
   rebuild-η p = refl
 
+  -- The endpoint comparison may depend on both fields of both
+  -- packages. Its evidence is still required after eta expansion.
+  check-endpoints : ∀ {ℓ} (check : Package → Package → Set ℓ)
+                  → (p q : Package)
+                  → check (rebuild p) (rebuild q) → check p q
+  check-endpoints check p q evidence = evidence
+
 module NominalEnum where
   data Kind : Set where first second : Kind
   data Flag : Set where on off : Flag

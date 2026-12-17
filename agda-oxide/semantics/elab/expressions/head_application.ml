@@ -230,6 +230,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | _ -> false
   in
   let map_before_proof = Order.map_before_proof e expected arguments in
+  let first = Term.meta_count e.core in
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
     match (Eval.force e.core type_, arguments) with
@@ -563,9 +564,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            the result first for those, so that it can fix that type. *)
         in_order term operands type_ []
     | result, [] ->
-        Sizes.subtype e ctx token
-          (Elimination.comparison_family e type_ result)
-          expected;
+        let inferred = Elimination.comparison_family e type_ result in
+        Metas.prepare_path_endpoints e ~first token inferred expected;
+        Sizes.subtype e ctx token inferred expected;
         build term operands
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when binder.visibility = Term.Explicit
