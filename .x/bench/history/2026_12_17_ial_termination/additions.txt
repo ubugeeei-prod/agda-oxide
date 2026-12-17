@@ -1,0 +1,12 @@
+.x/fixtures/git/ial/datatypes.agda
+.x/fixtures/git/ial/everything.agda
+.x/fixtures/git/ial/grammar.agda
+.x/fixtures/git/ial/lib.agda
+.x/fixtures/git/ial/nat-division-basic.agda
+.x/fixtures/git/ial/nat-log-test.agda
+.x/fixtures/git/ial/nat-log.agda
+.x/fixtures/git/ial/nat-tests.agda
+.x/fixtures/git/ial/nat-to-string.agda
+.x/fixtures/git/ial/neg-datatype-nonterm.agda
+.x/fixtures/git/ial/string-format.agda
+.x/fixtures/git/ial/tree-io-example.agda

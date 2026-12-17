@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Iowa Agda Library after TERMINATING](history/2026_12_17_ial_termination/README.md) brings the additional projects to 4,581 of 9,424.
+
 [Cubical resizing of CW complexes](history/2026_12_17_cubical_cw_resize/README.md) adds 1 Cubical root, bringing the verified count to 1032 of 1,257.
 
 [Cubical bouquet public imports](history/2026_12_17_cubical_bouquet/README.md) adds 1 Cubical root, bringing the verified count to 1031 of 1,257.
