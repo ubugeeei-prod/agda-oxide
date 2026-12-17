@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical CW structure on the empty type](history/2026_12_17_cubical_cw_empty/README.md) adds 1 Cubical root, bringing the verified count to 1028 of 1,257.
+
 [Cubical CW structure on the unit type](history/2026_12_17_cubical_cw_unit/README.md) adds 1 Cubical root, bringing the verified count to 1027 of 1,257.
 
 [Cubical CW properties and lifting](history/2026_12_17_cubical_cw_properties/README.md) adds 2 Cubical roots, bringing the verified count to 1026 of 1,257.
