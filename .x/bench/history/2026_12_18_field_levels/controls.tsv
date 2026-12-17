@@ -1,0 +1,5 @@
+build	wall_s	user_s	max_rss_bytes	instructions
+refinedBind	2.13	2.08	164872192	19551744871
+fieldScope	2.09	2.05	164298752	19546264830
+fieldScope	2.09	2.06	164462592	19544591298
+refinedBind	2.11	2.07	165806080	19547581741

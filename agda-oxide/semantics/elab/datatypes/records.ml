@@ -212,12 +212,12 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                             (not fixes_open_sort)
                             && Sizes.open_sort_level e ~first:mark meta)
                           e.core !fielded.Context.level field_sort sort;
-                        (* A later field can constrain a family applied to a
-                           compound index in this one. Keep settling equations,
-                           but finish the remaining telescope together. *)
+                        (* A later field can constrain an implicit level even
+                           when the sort bound left no postponed equation.
+                           Keep settling each field and finish the open
+                           telescope before checking all the sort bounds. *)
                         if
                           (not !defer_fields)
-                          && Term.postponed e.core <> []
                           && Metas.has_open_meta e mark (Term.meta_count e.core)
                         then defer_fields := true;
                         Metas.finish_declaration ~defer:!defer_fields e mark;

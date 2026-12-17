@@ -188,6 +188,22 @@ h : Holder ℕ 3
 h = record { get = 3 ; same = refl }
 |};
       rejects "record Loose a : Set₁ where\n  field\n    x : Set\n" "unsolved");
+  it "should let a later field determine an implicit universe" (fun () ->
+      let source =
+        {|module Probe where
+open import Agda.Primitive
+P : {v u : Level} → Set u → Set (u ⊔ lsuc v)
+P {v} A = A → Set v
+postulate use : ∀ {u} {A : Set u} → P {u} A → Set
+record R {u : Level} (A : Set u) : Set (lsuc u) where
+  field
+    point : P A
+|}
+      in
+      let property = "    property : use {A = A} point\n" in
+      accepts ~bare:true (source ^ property);
+      accepts ~bare:true (source ^ "  field\n" ^ property);
+      rejects ~bare:true source "unsolved metavariable");
   it "should infer the family of a dependent pair from a later field" (fun () ->
       let source =
         {|{-# OPTIONS --safe --cubical #-}

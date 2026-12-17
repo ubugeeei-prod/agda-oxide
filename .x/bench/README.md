@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer implicit universes across record fields](history/2026_12_18_field_levels/README.md) checks two TypeTopology controls.
+
 [Checking the Club type checker and entry point](history/2026_12_18_club_typecheck/README.md) brings the additional projects to 4,690 of 9,424.
 
 [Refresh pattern lambda captures after a nested split](history/2026_12_18_refined_captures/README.md) checks four Club controls.
