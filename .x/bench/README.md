@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the directed phase in Calf](history/2026_12_17_calf_directed/README.md) brings the additional projects to 4,658 of 9,424.
+
 [Verifying seven Calf data modules](history/2026_12_17_calf_data/README.md) brings the additional projects to 4,656 of 9,424.
 
 [Checking the Calf computation and value types](history/2026_12_17_calf_cbpv/README.md) brings the additional projects to 4,649 of 9,424.

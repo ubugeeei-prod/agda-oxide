@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Directed.agda	60	0.13	0.11	48300032	1088862677
+cached	.x/fixtures/git/agda_calf/src/Calf/Directed.agda	60	0.13	0.11	48316416	1089932555
+native	.x/fixtures/git/agda_calf/src/Calf/Directed.agda	60	0.13	0.12	48283648	1089378514
+projection	.x/fixtures/git/agda_calf/src/Calf/Directed.agda	60	0.13	0.11	49020928	1093751785
+reference	.x/fixtures/git/agda_calf/src/Calf/Phase/Directed.agda	2	0.13	0.11	48250880	1092772004
+cached	.x/fixtures/git/agda_calf/src/Calf/Phase/Directed.agda	2	0.13	0.11	48300032	1092487391
+native	.x/fixtures/git/agda_calf/src/Calf/Phase/Directed.agda	2	0.14	0.12	48398336	1094482889
+projection	.x/fixtures/git/agda_calf/src/Calf/Phase/Directed.agda	2	0.13	0.12	48398336	1095036101
