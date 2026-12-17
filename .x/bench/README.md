@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Polymorphic aliases](history/2026_12_17_polymorphic_aliases/README.md) compares 512 aliases and two Cubical checks.
+
 [Checking indexed cohomology proofs](history/2026_12_17_cubical_indexed_lambda/README.md) adds 2 Cubical roots, bringing the verified count to 971 of 1,257.
 
 [Nested pair branches](history/2026_12_17_nested_pair_branches/README.md) checks interleaved path projections and their ordering controls.

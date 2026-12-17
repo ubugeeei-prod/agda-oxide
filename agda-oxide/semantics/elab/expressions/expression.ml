@@ -534,3 +534,17 @@ let resolve_constructor e obligation =
 
 let force_lambda e obligation =
   Expression_records.force_lambda rules e obligation
+
+(* A bare alias with a missing signature can bind the complete telescope
+   of its source. Inserting hidden arguments first would leave their
+   carriers undetermined. The ordinary clause check still follows. *)
+let infer_alias_type (e : Session.state) ctx (rhs : Parse.expr) target =
+  match Session.find_entity e rhs with
+  | Some (Session.Global { id; _ })
+    when not (Session.Ids.mem e.session.macros id) -> (
+      let _, type_ = infer e ctx rhs in
+      match Eval.force e.core type_ with
+      | Term.VPi ({ visibility = Term.Implicit | Term.Instance; _ }, _, _) ->
+          Session.unify e ctx rhs.first type_ target
+      | _ -> ())
+  | _ -> ()

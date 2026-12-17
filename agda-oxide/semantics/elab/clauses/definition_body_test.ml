@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a bare alias with its hidden carrier and universe" (fun () ->
+      let source quantifier last =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true)
+identity : %s → A → A
+identity x = x
+alias : _
+alias = identity
+first : Nat
+first = alias zero
+second : %s
+second = alias true
+|}
+          quantifier last
+      in
+      List.iter
+        (fun quantifier ->
+          accepts ~bare:true (source quantifier "Bool");
+          rejects ~bare:true (source quantifier "Nat") "Bool !=< Nat")
+        [ "{A : Set}"; "∀ {ℓ} {A : Set ℓ}" ];
+      let family = "P = ∀ {ℓ} → Set ℓ → Set ℓ\n" in
+      accepts ~bare:true (family ^ "alias : _\nalias = P\n");
+      rejects ~bare:true (family ^ "alias : Set _\nalias = P\n") "Setω !=< Set";
+      rejects ~bare:true "alias : _\nalias = _\n" "unsolved metavariable");
   it "should let a use determine whether a local lambda describes a path"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

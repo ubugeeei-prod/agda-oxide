@@ -148,6 +148,22 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     target :=
       Session.instantiate_pi e !target (Context.slot_value e.core ctx slot)
   done;
+  (match (global.type_, nodes) with
+  | ( Term.Meta m,
+      [
+        ({ Session.body = Some ({ Parse.form = Parse.Ident; _ } as rhs); _ } as
+         node);
+      ] )
+    when ctx.level = 0 && (not e.shadowing)
+         && (not (Term.meta_solved e.core m))
+         && List.exists
+              (fun (owner, start, limit) ->
+                owner = id && start <= m && m < limit)
+              e.deferred
+         && node.patterns = [] && node.withs = [] && node.rewrites = []
+         && node.using_ = [] && node.where_ = None ->
+      Expression.infer_alias_type e ctx rhs !target
+  | _ -> ());
   (* A local function with signature [_] can acquire its telescope
      from a later use. A constructor split on the unknown domain of
      [_ → _] likewise needs that use before trying the first clause.

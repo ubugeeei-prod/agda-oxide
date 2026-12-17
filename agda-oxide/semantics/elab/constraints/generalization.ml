@@ -504,7 +504,19 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
   let first = Term.meta_count e.core in
   let term, sort =
     Session.erased_position e compile_time (fun () ->
-        Expression.check_type e ctx type_)
+        match type_.form with
+        | Parse.Underscore
+          when (not sorts) && ctx.level = 0 && Option.is_none variable ->
+            (* The whole signature can be inferred at Setω. Its sort
+               is discarded, just as for an omitted binder domain. *)
+            Term.set_origin e.core type_.first;
+            let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+            let term =
+              Metas.typed_meta ~unused_domain_sort:true e ctx type_.first
+                (Term.VSort sort)
+            in
+            (term, sort)
+        | _ -> Expression.check_type e ctx type_)
   in
   e.sorts_unused <- unused;
   (* An inferred record index may be equal to a written variable once
