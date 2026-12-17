@@ -17,6 +17,30 @@ length : {A : Set} → List A → ℕ
 length [] = 0
 length (_ ∷ xs) = suc (length xs)
 |});
+  it "should count descent inside a refined eta record but not the wrapper"
+    (fun () ->
+      let source argument =
+        {|
+record Row : Set where
+  constructor row
+  field val : ℕ
+
+data View : Row → Set where
+  next : (n : ℕ) → View (row (suc n))
+  done : View (row zero)
+
+view : (r : Row) → View r
+view (row (suc n)) = next n
+view (row zero) = done
+
+count : Row → ℕ
+count r with view r
+... | done = zero
+... | next n = count |}
+        ^ argument ^ "\n"
+      in
+      accepts (source "(row n)");
+      rejects (source "(row (suc n))") "termination checking failed for count");
   it "should retain data index refinements containing eta records" (fun () ->
       let options = "{-# OPTIONS --erasure --erase-record-parameters #-}\n" in
       let source call =

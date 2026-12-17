@@ -346,27 +346,26 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
     | Some id when Options.sized_types e.options -> id
     | _ -> -1
   in
-  let rec structural ~nested value =
+  let rec structural value =
     Term.tick e.core;
     match Eval.force e.core value with
     | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
     | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
         let inner = Eval.force_operand e.core inner in
-        structural ~nested inner
+        structural inner
     | Term.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
         match Session.datatype_of e constructor.Term.datatype with
         | Some info
           when (not info.Term.record)
-               || nested
-                  && Term.eta_record e.core constructor.datatype
+               || Term.eta_record e.core constructor.datatype
                   && not
                        (Session.Ids.mem e.session.coinductive
                           constructor.datatype) ->
-            (* An eta wrapper inside a data constructor preserves the data
-               shape. The termination comparison gives the wrapper zero offset. *)
+            (* An eta wrapper preserves the shapes in its fields, even at the
+               root of an index. Only data inside it can witness descent. *)
             List.length args = constructor.fields
-            && Eval.for_all_values e.core (structural ~nested:true) args
+            && Eval.for_all_values e.core structural args
         | _ -> false)
     | _ -> false
   in
@@ -381,7 +380,7 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
             match Eval.force e.core value with
             | ( Term.VLit (Term.Nat _ | Term.Wide_nat _)
               | Term.VCon _ | Term.VDef _ ) as shape
-              when structural ~nested:false shape ->
+              when structural shape ->
                 (index, Session.quote e after shape) :: found
             (* An index equation can also identify two variables. *)
             | Term.VRigid (_, []) as alias ->
