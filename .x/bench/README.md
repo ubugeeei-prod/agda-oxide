@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Deferring a recursive field](history/2026_12_17_recursive_fields/README.md) compares ten TypeTopology controls.
+
 [Checking countable Tychonoff in TypeTopology](history/2026_12_17_countable_tychonoff/README.md) brings the additional projects to 4,634 of 9,424.
 
 [Checking the universal globular type in agda-unimath](history/2026_12_17_universal_globular_type/README.md) brings the additional projects to 4,633 of 9,424.

@@ -98,3 +98,35 @@ let check ?(captures = []) (e : Session.state) members =
   Fun.protect
     ~finally:(fun () -> core.retain_calls <- retain)
     (fun () -> check_group captures e members)
+
+(* A self call in a constructor argument rules out projection likeness.
+   Look only at plain clauses consuming constructed data. Leave direct
+   loops and clauses that split on their arguments on the eager path. *)
+let consumes_recursive_field core id =
+  let rec argument matches = function
+    | Term.App (fn, arg) ->
+        Term.tick core;
+        matches arg || argument matches fn
+    | _ -> false
+  in
+  let self term =
+    match Unify.application_head term with
+    | Term.Def head -> head = id
+    | _ -> false
+  in
+  let constructed term =
+    match Unify.application_head term with
+    | Term.Con _ -> argument self term
+    | _ -> false
+  in
+  let rec plain = function
+    | Term.Bind tree -> plain tree
+    | Term.Body body -> (
+        match Unify.application_head body with
+        | Term.Def head when head <> id -> argument constructed body
+        | _ -> false)
+    | _ -> false
+  in
+  match (Term.global core id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> plain tree
+  | _ -> false

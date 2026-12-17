@@ -86,7 +86,9 @@ let end_group (e : Session.state) =
            && not
                 (Session.Ids.mem e.session.seals id
                 || Session.Ids.mem e.session.irrelevant id
-                || Session.Ids.mem e.session.not_projection_like id) ->
+                || Session.Ids.mem e.session.not_projection_like id)
+           && (Options.termination_check e.options
+              || not (Termination.consumes_recursive_field e.core id)) ->
         (Term.global e.core id).Term.projection_status <-
           Term.Projection_candidate
     | _ -> ());

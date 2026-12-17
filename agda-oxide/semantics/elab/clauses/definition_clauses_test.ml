@@ -235,4 +235,30 @@ both x = get (step x)
         ~options:
           "{-# OPTIONS --no-termination-check #-}\n\
            {-# OPTIONS --termination-check #-}\n"
-        source "termination checking failed for stuck")
+        source "termination checking failed for stuck");
+  it "should defer an unused recursive field when termination is disabled"
+    (fun () ->
+      let options = "{-# OPTIONS --no-termination-check #-}\n" in
+      let source result =
+        {|
+data Pair : Set where
+  pair : ℕ → ℕ → Pair
+first : Pair → ℕ
+first (pair x y) = x
+repeat : ℕ → ℕ
+repeat n = first (pair n (repeat (suc n)))
+law : repeat zero ≡ |}
+        ^ result ^ "\nlaw = refl\n"
+      in
+      accepts ~options (source "zero");
+      rejects ~options (source "suc zero") "!=<";
+      rejects (source "zero") "termination checking failed for repeat");
+  it "should exhaust resources when a recursive call is demanded" (fun () ->
+      let options = "{-# OPTIONS --no-termination-check #-}\n" in
+      let source =
+        "loop : ℕ → ℕ\nloop n = loop (suc n)\n\
+         bad : loop zero ≡ zero\nbad = refl\n"
+      in
+      match Source_cases.check ~options source with
+      | Error { Check.kind = Check.Resource; _ } -> ()
+      | _ -> Test.failf "expected a resource diagnostic")
