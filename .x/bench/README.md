@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Cedille substitution and contexts](history/2026_12_17_cedille_fold/README.md) brings the additional projects to 4,605 of 9,424.
+
 [Applying a fold result](history/2026_12_17_applied_fold/README.md) compares eight Cedille controls.
 
 [Agda 2.8.0 checks 24 of the 50 Cedille inputs](history/2026_12_17_cedille_oracle/README.md).

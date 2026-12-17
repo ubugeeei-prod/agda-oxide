@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cedille/src/ctxt.agda (95 definitions)
+checked .x/fixtures/git/cedille/src/subst.agda (61 definitions)

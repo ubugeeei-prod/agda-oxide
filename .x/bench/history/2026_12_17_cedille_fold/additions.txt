@@ -1,0 +1,2 @@
+.x/fixtures/git/cedille/src/ctxt.agda
+.x/fixtures/git/cedille/src/subst.agda
