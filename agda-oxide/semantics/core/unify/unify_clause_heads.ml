@@ -470,12 +470,29 @@ let projection_position st id =
 
 let may_be_projection_like st id = Option.is_some (projection_position st id)
 
+(* A projection can expose a blocked family application while a binder
+   keeps the same call around its blocked image. Only a rigid application
+   can guide inference for the other call's unresolved index. *)
+let same_family st id blocker = function
+  | Term.VBlocked (head, Term.EApp _ :: _, meta)
+    when blocker = Term.rigid && meta >= 0 && head = id && id >= 0
+         && st.Term.call_inference = Term.Lossy
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      match (Term.global st id).Term.definition with
+      | Term.Function { tree = Some _; _ } -> true
+      | _ -> false)
+  | _ -> false
+
 (* Projection forgets the retained call but preserves a stuck function
    and its eliminations. Only try lossy inference on the same field when
    at least one call waits on a metavariable. *)
 let infer_call st id left right =
   match (left, right) with
   | Term.VCall _, Term.VCall _ -> Term.infer_arguments st.Term.call_inference id
+  | Term.VBlocked (_, Term.EApp _ :: _, blocker), Term.VCall (_, _, image)
+  | Term.VCall (_, _, image), Term.VBlocked (_, Term.EApp _ :: _, blocker) ->
+      same_family st id blocker image
   | ( Term.VBlocked (_, Term.EProj (i, _) :: _, x),
       Term.VBlocked (_, Term.EProj (j, _) :: _, y) )
     when i = j && id >= 0

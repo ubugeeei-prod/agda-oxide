@@ -590,6 +590,8 @@ let compare_calls (engine : Spines.engine) st level left right =
     let #(lhs, rhs) = ClauseHeads.aligned_calls st x y in
     match (lhs, rhs) with
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
+    | Term.VCall (id, xs, a), (Term.VBlocked (other, ys, _) as b)
+    | (Term.VBlocked (id, xs, _) as a), Term.VCall (other, ys, b)
     | (Term.VBlocked (id, xs, _) as a), (Term.VBlocked (other, ys, _) as b)
       when id = other
            && ClauseHeads.infer_call st id x y

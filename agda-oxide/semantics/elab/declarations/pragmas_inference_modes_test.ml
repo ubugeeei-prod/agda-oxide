@@ -43,6 +43,51 @@ Action A = IO A
          which enables erasure, as --erasure does. *)
       accepts ~options:"{-# OPTIONS --without-K --with-K #-}\n" "";
       accepts ~options:"{-# OPTIONS --erasure #-}\n" "");
+  it "should infer a projected family's index from its retained call" (fun () ->
+      let source left right =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+record Point (A : Set) : Set where
+  constructor point
+  field
+    elem : A
+
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+module _ (Y@(X , x) : Σ Set (λ X → X)) where
+  G : Nat → Set
+  G zero = X
+  G (suc _) = ⊤
+
+  P : (k : Nat) → Point (G k)
+  P zero = point x
+  P (suc k) = point tt
+
+  mul : {k l : Nat} → G k → G l → G (k + l)
+  mul {zero} {zero} a b = a
+  mul {zero} {suc l} a b = tt
+  mul {suc k} {l} a b = tt
+
+  law : {k l : Nat} (b : G l) → |}
+        ^ left ^ " ≡ " ^ right
+        ^ {|
+  law {zero} {zero} b i = x
+  law {zero} {suc l} b i = tt
+  law {suc k} {l} b i = tt
+|}
+      in
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let product = "mul (Point.elem (P k)) b" in
+      let target = "Point.elem (P (k + l))" in
+      accepts ~bare:true ~options (source product target);
+      accepts ~bare:true ~options (source target product);
+      rejects ~bare:true ~options
+        (source "mul (Point.elem (P l)) b" target)
+        "!=<";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        (source product target) "unsolved metavariable");
   it "should infer a fold argument through a wrapper only in lossy mode"
     (fun () ->
       let source last =
