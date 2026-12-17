@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Step.agda	99	3.81	3.74	300400640	33862823770
+cached	.x/fixtures/git/agda_calf/src/Calf/Step.agda	99	3.84	3.75	301301760	33929773602
+native	.x/fixtures/git/agda_calf/src/Calf/Step.agda	99	3.83	3.75	300810240	33924346502
+projection	.x/fixtures/git/agda_calf/src/Calf/Step.agda	99	3.82	3.74	299286528	34266117131

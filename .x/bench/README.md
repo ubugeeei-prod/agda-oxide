@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verifying the Calf step effect](history/2026_12_18_calf_step/README.md) brings the additional projects to 4,664 of 9,424.
+
 [Comparing projected fields](history/2026_12_18_projection_patterns/README.md) checks the existing Calf controls.
 
 [Checking the closed phase in Calf](history/2026_12_18_calf_closed/README.md) brings the additional projects to 4,663 of 9,424.
