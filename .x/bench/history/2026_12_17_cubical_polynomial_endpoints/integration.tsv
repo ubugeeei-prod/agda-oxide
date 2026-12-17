@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Polynomials/UnivariateList/Base.agda	92	57.96	24.15	1251557376	193781017346
+cached	Cubical/Algebra/Polynomials/UnivariateList/Base.agda	92	45.63	23.95	1215397888	193446027153
+native	Cubical/Algebra/Polynomials/UnivariateList/Base.agda	92	38.98	23.47	1215938560	193446993308
+projection	Cubical/Algebra/Polynomials/UnivariateList/Base.agda	92	50.28	25.30	1240104960	197127289138
