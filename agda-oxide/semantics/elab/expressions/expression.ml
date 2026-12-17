@@ -563,3 +563,32 @@ let infer_alias_type (e : Session.state) ctx (rhs : Parse.expr) target =
           Session.unify e ctx rhs.first type_ target
       | _ -> ())
   | _ -> ()
+
+(* With an omitted signature, a local alias of a projected function
+   keeps its entire telescope. Inserting hidden arguments can leave
+   unsolvable holes when the result does not mention the arguments. *)
+let check_clause_body (e : Session.state) ctx (p : Session.problem)
+    (node : Session.node) (rhs : Parse.expr) =
+  match rhs.form with
+  | Parse.Raw_app
+      [
+        ({ form = Parse.Ident; _ } as field);
+        ({ form = Parse.Ident; _ } as receiver);
+      ]
+    when e.deferred <> [] && (not e.shadowing) && node.patterns = []
+         && node.withs = [] && node.rewrites = [] && node.using_ = []
+         && node.where_ = None && p.boundaries = [] && ctx.Context.level > 0
+    -> (
+      match Eval.force e.core p.target with
+      | Term.VFlex (m, _)
+        when List.exists
+               (fun (owner, start, limit) ->
+                 owner = p.owner && start <= m && m < limit)
+               e.deferred
+             && Context.lookup ctx (Session.text e receiver.first) >= 0
+             && Option.is_some (Session.field_of e ctx field) ->
+          let term, type_ = infer e ctx rhs in
+          Session.unify e ctx rhs.first type_ p.target;
+          term
+      | _ -> check e ctx rhs p.target)
+  | _ -> check e ctx rhs p.target

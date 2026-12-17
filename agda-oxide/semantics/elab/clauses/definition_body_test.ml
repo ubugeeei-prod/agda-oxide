@@ -26,6 +26,39 @@ second = alias true
       accepts ~bare:true (family ^ "alias : _\nalias = P\n");
       rejects ~bare:true (family ^ "alias : Set _\nalias = P\n") "Setω !=< Set";
       rejects ~bare:true "alias : _\nalias = _\n" "unsolved metavariable");
+  it "should preserve the hidden arguments of a projected local alias"
+    (fun () ->
+      let source call =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+P = Σ ℕ (λ _ → {x y : ℕ} → x ≡ y)
+test : P → 0 ≡ 1
+test p = %s
+  where
+    h : _
+    h = snd p
+|}
+          call
+      in
+      accepts (source "h {0} {1}");
+      rejects (source "h {1} {0}") "!=<";
+      rejects (source "h {0} {true}") "Bool !=< Nat";
+      let constant signature =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+P = Σ ℕ (λ _ → {x y : ℕ} → ℕ)
+test : P → ℕ
+test p = h {0} {1}
+  where
+    h : %s
+    h = snd p
+|}
+          signature
+      in
+      accepts (constant "_");
+      rejects (constant "{x y : ℕ} → ℕ") "unsolved metavariable");
   it "should let a use determine whether a local lambda describes a path"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

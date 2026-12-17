@@ -639,7 +639,7 @@ and finish_body e p ctx (rhs : Session.rhs) =
           "this clause has no right-hand side and no absurd pattern"
     | Some expr -> (
         let leaf ctx =
-          let term = Expression.check e ctx expr p.Session.target in
+          let term = Expression.check_clause_body e ctx p node expr in
           check_boundaries e p ctx expr.first term;
           Term.Body term
         in
