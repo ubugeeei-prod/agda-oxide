@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserving macros across module application](history/2026_12_18_applied_macros/README.md) checks four agda-prelude controls.
+
 [Checking agda-prelude subtraction tactics](history/2026_12_18_prelude_subtraction/README.md) brings the additional projects to 4,703 of 9,424.
 
 [Reflecting checked constructor field domains](history/2026_12_18_split_field_domains/README.md) checks four agda-prelude controls.

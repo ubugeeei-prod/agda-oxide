@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should run a re-exported macro with its module argument" (fun () ->
+      let source action expected =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+module Params (n : Nat) where
+  macro
+    solve : Term → TC ⊤
+    solve h = %s
+module Use where
+  open Params 3 public
+open Use
+test : Nat
+test = solve
+ok : test ≡ %d
+ok = refl
+
+|}
+          action expected
+      in
+      let solve = "unify h (lit (nat n))" in
+      accepts ~bare:true (source solve 3);
+      rejects ~bare:true (source solve 4) "!=";
+      rejects ~bare:true
+        (source "typeError (strErr \"rejected goal\" ∷ [])" 3)
+        "rejected goal");
   it "should resolve a tactic instance before a reflected absurd split"
     (fun () ->
       let source result =

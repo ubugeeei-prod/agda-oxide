@@ -1,8 +1,5 @@
-(* Applying a module to arguments: [open R r] and [module N = M a]. A module
-   with parameters is a family of definitions that each take the parameters
-   first. Applying it makes a new definition for each of them: the old one
-   applied to the arguments. Names the module merely passes on from
-   elsewhere, constructors, and pattern synonyms stay what they are. *)
+(* Module application specializes definitions. Forwarded names,
+   constructors and pattern synonyms keep their original identities. *)
 
 include Applied_copies
 
@@ -14,6 +11,8 @@ let register_copy e ~member ~copy ~prefix ~consumed ~(last_variable @ local) =
   Option.iter
     (fun generalizing -> Session.capture_reference generalizing copy)
     e.generalizing;
+  if Session.Ids.mem e.session.macros member then
+    Session.Ids.replace e.session.macros copy ();
   if Session.Ids.mem e.session.irrelevant member then
     Session.Ids.replace e.session.irrelevant copy ();
   if e.compile_time > 0 || Session.Ids.mem e.session.erased member then
