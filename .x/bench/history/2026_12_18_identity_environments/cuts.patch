@@ -1,0 +1,45 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -191,4 +191,24 @@
+   Int.max 0 (level + 1)
+
++let cuts31 = Iarray.init 32 (fun _ -> Atomic.make 0)
++
++let cut31 st shared mask tail =
++  if st.Term.origin = 15690 && st.solved = 65585 then (
++    let rec count n mask = function
++      | [] -> n
++      | _ when mask = 0 -> n
++      | _::more -> count (n + (mask land 1)) (mask asr 1) more
++    in
++    let skipped = count 0 (mask asr 1) tail in
++    let offset = (if shared then 0 else 8) + (if mask = -1 then 0 else 4) in
++    let add i n = ignore (Atomic.fetch_and_add (Iarray.get cuts31 (offset+i)) n) in
++    add 0 1;add 1 skipped;
++    if skipped > 0 then add 2 1)
++
++let dump31 n =
++  Printf.eprintf "cut31 %d" n;
++  for i=0 to 15 do Printf.eprintf " %d" (Atomic.get (Iarray.get cuts31 i)) done;
++  Printf.eprintf "\n%!"
++
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Operands.engine) st value =
+@@ -426,5 +446,8 @@
+            Arithmetic shift keeps the all-live mask at -1. *)
+         let bound = go_cell bound head in
+-        if mask = 1 || Operands.Identity_environment.is_shared env then bound
++        if mask = 1 then bound
++        else if Operands.Identity_environment.is_shared env then (
++          cut31 st (query<>Rigid && cache.bounds_at=st.solved) mask tail;
++          bound)
+         else slots bound (mask asr 1) tail
+   and spine_bound bound = function
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -26,4 +26,5 @@
+                     st.solved, st.retractions, st.depth) in
+     Atomic.set digest28 h;
++    if n=1 || n=180 || n=1108 || n=2492 then Eval.Limits.dump31 n;
+     if n <= 2492 then
+       Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"

@@ -1,0 +1,23 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -420,9 +420,16 @@
+     match (mask, env) with
+     | 0, _ | _, [] -> bound
+-    | -1, _ -> cells bound env
++    | _, _ :: tail when mask land 1 = 0 -> slots bound (mask lsr 1) tail
+     | _, head :: tail ->
+-        let bound = if mask land 1 = 0 then bound else go_cell bound head in
+-
+-        slots bound (mask lsr 1) tail
++        let bound = go_cell bound head in
++        if mask = 1 then bound
++        else if cache.bounds_at = st.solved
++          && (match Operands.peek_operand head with
++              | This (Term.VRigid (level, [])) ->
++                 Operands.Identity_environment.known env level
++              | _ -> false)
++        then bound
++        else if mask = -1 then cells bound tail
++        else slots bound (mask lsr 1) tail
+   and spine_bound bound = function
+     | [] -> bound

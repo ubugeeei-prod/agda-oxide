@@ -1,0 +1,75 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -3,4 +3,26 @@
+ let[@tail_mod_cons] rec push_fields fields env =
+   match fields with [] -> env | field :: more -> field :: push_fields more env
++
++(* An identity substitution of size n contains the bare variables
++   n - 1 through 0. Each entry adds one immutable cell to the last.
++   No operand supplied by a caller can enter the shared table. *)
++module Identity_environment = struct
++  let shared =
++    let entries = Array.make 65 [] in
++    for n = 1 to Array.length entries - 1 do
++      let head = { Term.operand_raw = Term.VRigid (n - 1, []) } in
++      entries.(n) <- head :: entries.(n - 1)
++    done;
++    Iarray.of_array entries
++
++  let make size =
++    if size >= 0 && size < Iarray.length shared then Iarray.get shared size
++    else List.init size (fun i ->
++        { Term.operand_raw = Term.VRigid (size - i - 1, []) })
++
++  let[@inline] [@zero_alloc] known env level =
++    level >= 0 && level < Iarray.length shared - 1
++    && env == Iarray.get shared (level + 1)
++end
+
+ (* [List.rev_append values operands], with each value as an operand. *)
+--- a/agda-oxide/semantics/core/eval/eval_faces.ml
++++ b/agda-oxide/semantics/core/eval/eval_faces.ml
+@@ -204,6 +204,5 @@
+         Term.charge st size;
+         let env =
+-          List.init size (fun i ->
+-              { Term.operand_raw = Term.VRigid (size - i - 1, []) })
++          Operands.Identity_environment.make size
+         in
+         let walls = Term.VLam (Term.explicit "j", { Term.env; Term.body }) in
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -260,6 +260,5 @@
+   Term.charge st size;
+   let env =
+-    List.init size (fun i ->
+-        { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
++    Operands.Identity_environment.make size
+   in
+   let ordinary value =
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -32,6 +32,5 @@
+   Term.charge st size;
+   let outer =
+-    List.init size (fun i ->
+-        { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
++    Operands.Identity_environment.make size
+   in
+   let line value =
+@@ -81,6 +80,5 @@
+ and abstract_line ?(quote = Readback.quote) (engine : Operands.engine) st size =
+   let env =
+-    List.init size (fun index ->
+-        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
++    Operands.Identity_environment.make size
+   in
+   fun value ->
+@@ -402,6 +400,5 @@
+     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
+   let outer =
+-    List.init size (fun index ->
+-        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
++    Operands.Identity_environment.make size
+   in
+   let { Term.zero; Term.max; _ } = names.Term.endpoints in

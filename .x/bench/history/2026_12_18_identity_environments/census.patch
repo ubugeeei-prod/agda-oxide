@@ -1,0 +1,91 @@
+--- a/agda-oxide/semantics/core/eval/eval_operands.ml
++++ b/agda-oxide/semantics/core/eval/eval_operands.ml
+@@ -4,4 +4,17 @@
+   match fields with [] -> env | field :: more -> field :: push_fields more env
+
++let counts31 = Iarray.init (10 * 16) (fun _ -> Atomic.make 0)
++let add31 row col n =
++  ignore (Atomic.fetch_and_add (Iarray.get counts31 (16 * row + col)) n)
++
++let dump31 image =
++  for row = 0 to 9 do
++    Printf.eprintf "env31 %d %d" image row;
++    for i=0 to 15 do
++      Printf.eprintf " %d" (Atomic.get (Iarray.get counts31 (16*row+i)))
++    done;
++    Printf.eprintf "\n%!"
++  done
++
+ (* An identity substitution of size n contains the bare variables
+    n - 1 through 0. Each entry adds one immutable cell to the last.
+@@ -17,4 +30,8 @@
+
+   let make size =
++    let row = if size<=64 then 8 else 9 in
++    add31 row 0 1;
++    add31 row 1 size;
++    add31 row (min 15 (2 + size/8)) 1;
+     if size >= 0 && size < Iarray.length shared then Iarray.get shared size
+     else List.init size (fun i ->
+@@ -41,4 +58,37 @@
+ let[@inline] [@zero_alloc] peek_operand (operand : Term.operand) =
+   This operand.Term.operand_raw
++
++let inspect31 st live bound mask env =
++  if st.Term.origin = 15690 && st.solved = 65585 then (
++    let row = (if live then 0 else 4) +
++      (if mask = 0 then 0 else if mask = -1 then 1
++       else if mask > 0 then 2 else 3) in
++    let add i n = add31 row i n in
++    add 0 1;
++    let rec scan m xs pos n bare first start top =
++      match xs with
++      | _ when pos >= 128 -> add 15 1
++      | [] ->
++          add 1 pos; add 2 n; add 3 bare;
++          if first >= 0 then (
++            add 4 1; add 5 (n-first);
++            if start=0 then (add 6 1;add 7 (n-first-1);
++              if top<=bound then (add 12 1;add 13 n));
++            if first=0 then (add 8 1;add 9 (n-first-1));
++            if first<=3 then add 10 (n-first-1);
++            add 11 (n-first-1))
++      | cell::tail ->
++          let used=m land 1 <> 0 in
++          let here,identity,limit =
++            match peek_operand cell with
++            | This (Term.VRigid (k,[])) -> used, Identity_environment.known xs k, k+1
++            | _ -> false,false,0
++          in
++          let fresh = identity && first<0 && m<>0 in
++          scan (m asr 1) tail (pos+1) (n+Bool.to_int used)
++            (bare+Bool.to_int here) (if fresh then n else first)
++            (if fresh then pos else start) (if fresh then limit else top)
++    in
++    scan (if mask=(-2) then -1 else mask) env 0 0 0 (-1) (-1) 0)
+
+ (* [List.rev_append operands values], forcing each operand. *)
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -406,6 +406,11 @@
+       | Term.Open_levels _ -> false
+       | _ -> true
+-    then slots bound (closure_slots closure.Term.body) closure.env
+-    else cells bound closure.env
++    then (
++      let mask = closure_slots closure.Term.body in
++      Operands.inspect31 st (cache.bounds_at=st.solved) bound mask closure.env;
++      slots bound mask closure.env)
++    else (
++      Operands.inspect31 st (query<>Rigid && cache.bounds_at=st.solved) bound (-2) closure.env;
++      cells bound closure.env)
+   and cells bound = function
+     | [] -> bound
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -26,4 +26,5 @@
+                     st.solved, st.retractions, st.depth) in
+     Atomic.set digest28 h;
++    if n=1 || n=180 || n=1108 || n=2492 then Eval.Operands.dump31 n;
+     if n <= 2492 then
+       Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"

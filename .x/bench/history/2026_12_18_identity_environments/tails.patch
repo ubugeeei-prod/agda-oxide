@@ -1,0 +1,32 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -247,5 +247,6 @@
+   and levels = stack_ { contents = [||] } in
+   let cache = st.Term.scope in
+-  (if query <> Rigid && cache.Term.bounds_at = st.solved then
++  let shared = query <> Rigid && cache.Term.bounds_at = st.solved in
++  (if shared then
+      match cache.bounds with
+      | Some (keys, bounds) ->
+@@ -407,4 +408,5 @@
+       | _ -> true
+     then slots bound (closure_slots closure.Term.body) closure.env
++    else if shared then slots bound (-1) closure.env
+     else cells bound closure.env
+   and cells bound = function
+@@ -424,5 +426,5 @@
+         let bound = go_cell bound head in
+         if mask = 1 then bound
+-        else if cache.bounds_at = st.solved
++        else if shared
+           && (match Operands.peek_operand head with
+               | This (Term.VRigid (level, [])) ->
+@@ -430,6 +432,6 @@
+               | _ -> false)
+         then bound
+-        else if mask = -1 then cells bound tail
+-        else slots bound (mask lsr 1) tail
++        else if mask = -1 && not shared then cells bound tail
++        else slots bound (mask asr 1) tail
+   and spine_bound bound = function
+     | [] -> bound

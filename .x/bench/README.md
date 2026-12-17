@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Shared identity environments](history/2026_12_18_identity_environments/README.md) measures transport construction, skipped cells and Woset progress under a fixed budget.
+
 [Checking the Club parser](history/2026_12_18_club_parser/README.md) brings the additional projects to 4,688 of 9,424.
 
 [Seal adjacent nonterminating signatures](history/2026_12_18_adjacent_signatures/README.md) checks four Club controls.
