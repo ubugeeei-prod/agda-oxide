@@ -2,6 +2,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should infer the level of a closed carrier before numeral trials"
+    (fun () ->
+      let source count value =
+        let prefix =
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.FromNat using (Number; fromNat)
+open import Agda.Builtin.Unit using (⊤)
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+family : Nat → Set
+family zero = Nat
+family (suc n) = Bool
+use : (n : Nat) → family n → Bool → Bool
+use n x b = b
+test : Bool
+test = |}
+        in
+        prefix
+        ^ String.concat "" (List.init count (fun _ -> "use 2 true ("))
+        ^ value ^ String.make count ')'
+      in
+      let check max_steps value =
+        Check.run ~max_steps ~path:"Demo.agda"
+          (Source.of_string (source 64 value))
+      in
+      Test.require
+        (Result.is_ok (check 8_000 "true"))
+        "expected a linear budget";
+      Test.assert_eq ~expected:Check.Resource
+        (Result.get_error (check 900 "true")).kind;
+      Test.assert_eq ~expected:Check.Typing
+        (Result.get_error (check 8_000 "zero")).kind);
   it "should invert the constructor computed by a numeral instance" (fun () ->
       let source constructor goal =
         Printf.sprintf

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Class levels before instance search](history/2026_12_17_class_levels/README.md) measures nested numerals and three Cubical controls.
+
 [Checking cohomology base points](history/2026_12_17_cubical_numeral_heads/README.md) adds 2 Cubical roots, bringing the verified count to 973 of 1,257.
 
 [Polymorphic aliases](history/2026_12_17_polymorphic_aliases/README.md) compares 512 aliases and two Cubical checks.

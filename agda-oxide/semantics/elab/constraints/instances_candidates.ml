@@ -201,6 +201,42 @@ let instantiate e ctx ~fresh candidate =
   go candidate.candidate_term candidate.candidate_type
     candidate.candidate_parameters []
 
+(* For a class taking a level and a carrier in Set at that level,
+   the sort of a closed datatype fixes the level without any candidate.
+   Solve it before a trial has to inspect unrelated pending equations. *)
+let infer_class_level e ctx target =
+  let st = e.Session.core in
+  let constrain level carrier =
+    match Eval.force st (Eval.force_operand st level) with
+    | Term.VFlex (meta, _) as level when not (Term.meta_frozen st meta) -> (
+        match Eval.force st (Eval.force_operand st carrier) with
+        | Term.VDef (id, []) when id >= 0 -> (
+            match Term.global st id with
+            | {
+             definition = Term.Datatype _;
+             type_value =
+               Term.VSort (Term.VUniverse (Term.VLevel (_, []) as actual));
+             _;
+            } ->
+                ignore (Unify.try_equate st ctx.Context.level level actual)
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  match target with
+  | Term.VDef (head, [ Term.EApp carrier; Term.EApp level ])
+    when head >= 0 && st.postponed <> [] && st.operand_capture = None
+         && Options.cubical e.options <> `None
+         && not (Options.cumulativity e.options || Eval.rewriting_active st)
+    -> (
+      match (Term.global st head).type_ with
+      | Term.Pi
+          (_, Term.Def l, Term.Pi (_, Term.Sort (Term.Universe (Term.Var 0)), _))
+        when l = Term.level_type ->
+          constrain level carrier
+      | _ -> ())
+  | _ -> ()
+
 (* The class a type ends in, under its hidden binders. *)
 let class_of e start type_ =
   let rec go level type_ =

@@ -54,6 +54,7 @@ let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
              && non_rigid_argument e target ->
           Waiting (Session.show e ctx target ^ " (an argument is not yet known)")
       | Some head -> (
+          infer_class_level e ctx target;
           match collect e ctx ~relevant head with
           | None ->
               Waiting
