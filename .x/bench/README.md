@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Guarded proof arguments](history/2026_12_17_guarded_proofs/README.md) compares four Calf modules.
+
 [Checking the directed phase in Calf](history/2026_12_17_calf_directed/README.md) brings the additional projects to 4,658 of 9,424.
 
 [Verifying seven Calf data modules](history/2026_12_17_calf_data/README.md) brings the additional projects to 4,656 of 9,424.

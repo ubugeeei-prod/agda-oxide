@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_calf/src/Calf/CBPV.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Equality.agda
+.x/fixtures/git/agda_calf/src/Calf/Directed.agda
+.x/fixtures/git/agda_calf/src/Calf/Phase/Directed.agda

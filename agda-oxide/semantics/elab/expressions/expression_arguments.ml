@@ -589,10 +589,26 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
           (* For [λ f → f {x}], keep the written visibility in the guarded
              equation. Another constraint must still determine the type of
              [f]. Named arguments need the actual telescope for lookup. *)
+          (* A proof argument determines the relevance of this provisional
+             Pi before the guarded equation meets its actual type. *)
+          let irrelevant =
+            Options.prop e.options
+            && argument.arg_checker = None
+            && argument.arg_binders = []
+            &&
+            match argument.arg_tree with
+            | Mixfix.Leaf { Parse.form = Parse.Ident; first; last }
+              when first = last ->
+                let index = Context.lookup ctx (Session.text e first) in
+                index >= 0
+                && Session.proposition e ctx (List.nth ctx.types index)
+            | _ -> false
+          in
           let binder =
             {
               (Term.explicit "_") with
               Term.visibility = argument.arg_visibility;
+              irrelevant;
             }
           in
           match

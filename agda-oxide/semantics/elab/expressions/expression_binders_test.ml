@@ -301,4 +301,30 @@ postulate
   agree : ∀ x → f x ≡ g x
 test : (x : A) → f x ≡ g x
 test = agree
-|})
+|});
+  it "should infer proof relevance for a guarded function application"
+    (fun () ->
+      let options = "{-# OPTIONS --prop #-}\n" in
+      let declarations =
+        {|
+postulate
+  P Q : Prop
+  B : Set
+  cong : {A : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+|}
+      in
+      accepts ~options
+        (declarations
+       ^ {|
+test : {f g : P → B} → f ≡ g → (u : P) → f u ≡ g u
+test h u = cong (λ x → x u) h
+|}
+        );
+      rejects ~options
+        (declarations
+       ^ {|
+test : {f g : P → B} → f ≡ g → (u : Q) → {p : P} → f p ≡ g p
+test h u {p} = cong (λ x → x u) h
+|}
+        )
+        "!=<")
