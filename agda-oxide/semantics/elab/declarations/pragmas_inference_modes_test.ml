@@ -88,6 +88,32 @@ module _ (Y@(X , x) : Σ Set (λ X → X)) where
         "!=<";
       rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
         (source product target) "unsolved metavariable");
+  it "should compare two wrappers of the same stuck function in lossy mode"
+    (fun () ->
+      let source left right last =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+pred : Nat → Nat
+pred zero = zero
+pred (suc n) = n
+a b : Nat → Nat
+a n = pred n
+b n = pred n
+law : (x : Nat) → %s x ≡ %s x
+law x i = %s x
+test : (x : Nat) → %s x ≡ %s
+test x = law _
+|}
+          left left left right last
+      in
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      accepts ~bare:true ~options (source "a" "b" "b x");
+      accepts ~bare:true ~options (source "b" "a" "a x");
+      rejects ~bare:true ~options (source "a" "b" "b (suc x)") "!=<";
+      rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        (source "a" "b" "b x") "unsolved metavariable");
   it "should infer a fold argument through a wrapper only in lossy mode"
     (fun () ->
       let source last =

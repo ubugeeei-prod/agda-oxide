@@ -522,8 +522,8 @@ let projected_call st id blocker field original =
       | _ -> original)
   | _ -> original
 
-(* In lossy mode a wrapper can retain its own name after reducing to
-   the same blocked function as the other call. Expose that common head
+(* In lossy mode either wrapper can retain its own name after reducing
+   to the same blocked function as the other call. Expose that common head
    only for a trial against a rigid application. The caller retains
    both original calls for fallback. *)
 let aligned_calls st left right =
@@ -539,7 +539,6 @@ let aligned_calls st left right =
   | ( Term.VCall (f, _, (Term.VBlocked (id, Term.EApp _ :: _, x) as a)),
       Term.VCall (g, _, (Term.VBlocked (other, Term.EApp _ :: _, y) as b)) )
     when f <> g && id = other && id >= 0
-         && (id = f || id = g)
          && ((x >= 0 && y = Term.rigid) || (x = Term.rigid && y >= 0))
          && st.Term.call_inference = Term.Lossy
          && st.operand_capture = None

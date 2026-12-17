@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Comparing distinct wrappers of one recursor](history/2026_12_18_blocked_wrappers/README.md) checks two Cubical controls.
+
 [Checking the globular types index](history/2026_12_18_globular_index/README.md) brings the additional projects to 4,696 of 9,424.
 
 [Checking compactness of Cantor space](history/2026_12_18_cantor_compact/README.md) brings the additional projects to 4,695 of 9,424.
