@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/AbGroup/TensorProduct.agda	146	48.59	24.02	1234747392	212579646850
+cached	Cubical/Algebra/AbGroup/TensorProduct.agda	146	33.58	23.57	1256292352	212395653350
+native	Cubical/Algebra/AbGroup/TensorProduct.agda	146	41.50	25.02	1259012096	212214494245
+projection	Cubical/Algebra/AbGroup/TensorProduct.agda	146	40.81	24.73	1292664832	214778509624

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical tensor products of abelian groups](history/2026_12_17_cubical_tensor_product/README.md) adds 1 Cubical root, bringing the verified count to 996 of 1,257.
+
 [Cubical free group induction](history/2026_12_17_cubical_free_group_properties/README.md) adds 1 Cubical root, bringing the verified count to 995 of 1,257.
 
 [Woset solution handlers and projected faces](history/2026_12_17_woset_handlers/README.md) measures three completed Glue comparisons and records the remaining Simulation limit.
