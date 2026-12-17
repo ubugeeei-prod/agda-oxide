@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Escape.agda	2024	12.60	12.37	1446330368	119876690885
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Escape.agda	2024	12.60	12.38	1442873344	119851202647
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Escape.agda	2024	12.66	12.42	1443659776	119857153319
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Escape.agda	2024	12.50	12.28	1431928832	118854497144
