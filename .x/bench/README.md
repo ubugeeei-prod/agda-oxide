@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical resizing of CW complexes](history/2026_12_17_cubical_cw_resize/README.md) adds 1 Cubical root, bringing the verified count to 1032 of 1,257.
+
 [Cubical bouquet public imports](history/2026_12_17_cubical_bouquet/README.md) adds 1 Cubical root, bringing the verified count to 1031 of 1,257.
 
 [Cubical bouquet fundamental group proof](history/2026_12_17_cubical_bouquet_fundamental_group/README.md) adds 1 Cubical root, bringing the verified count to 1030 of 1,257.

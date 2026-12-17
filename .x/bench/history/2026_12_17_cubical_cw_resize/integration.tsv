@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Homotopy/Serre/LastMinuteLemmas/CWResize.agda	31	384.94	245.65	4262100992	2170010373726
+cached	Cubical/Homotopy/Serre/LastMinuteLemmas/CWResize.agda	31	320.87	234.91	4298833920	2167023683829
+native	Cubical/Homotopy/Serre/LastMinuteLemmas/CWResize.agda	31	322.13	229.68	4323065856	2163317398029
+projection	Cubical/Homotopy/Serre/LastMinuteLemmas/CWResize.agda	31	352.04	241.60	4317380608	2176405273429
