@@ -1,0 +1,350 @@
+let assert_eq, equal_int, raises, require =
+  Test.(assert_eq, equal_int, raises, require)
+
+let cells, mismatch, set, set_value, variable =
+  Unify_fixture_test.(cells, mismatch, set, set_value, variable)
+
+module Transport = Unify.Transport
+
+let register it =
+  let constructor st =
+    let id, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+    fun v -> Term.VCon (id, cells [ v; set_value ])
+  in
+  let rec tree n leaf =
+    if n = 0 then Term.VLit (Term.Nat (Sys.opaque_identity leaf))
+    else
+      let child = tree (n - 1) leaf in
+      Term.VRigid (0, Term.spine_of [ child; child ])
+  in
+  let retry_fixture st =
+    let add name definition =
+      Term.add_global st ~name ~type_:set ~type_value:set_value definition
+    in
+    let names =
+      { Term.interval = -1; endpoints = Term.no_faces.endpoints; negation = -1 }
+    in
+    let move = add "move" (Term.Primitive (Term.Kan (Term.Transport, names))) in
+    let path = add "Path" Term.Axiom in
+    st.faces <- { Term.no_faces with path; transport = move };
+    let partial =
+      add "partial"
+        (Term.Function
+           {
+             tree = Some (Term.Bind (Term.Bind (Term.Body (Term.Var 1))));
+             constant = None;
+             builtin = None;
+           })
+    in
+    let pair = constructor st in
+    let family = Eval.Fields.constant_line set_value in
+    let input face k =
+      let base = pair (tree 16 k) in
+      let v =
+        Term.VDef
+          (move, Term.spine_of [ Term.zero_level; family; variable face; base ])
+      in
+      Term.VDef (partial, Term.spine_of [ v ])
+    in
+    fun ?(face = 1) ?(left = 0) ?(right = 0) arguments ->
+      {
+        Term.left = input 1 left;
+        right = input face right;
+        level = 3;
+        origin = 5;
+        inversion = 0;
+        arguments;
+        guarded = false;
+      }
+  in
+  it
+    "should share a rebuilt transport base across inspections in one retry pass"
+    (fun () ->
+      List.iter
+        (fun eval_mode ->
+          let st = Term.create ~eval_mode () in
+          let equation = retry_fixture st in
+          let run equations =
+            st.postponed <- List.rev equations;
+            let before = st.fuel in
+            assert_eq ~expected:None (Unify.retry st);
+            require
+              (st.scope.transport_reads = Null)
+              "retained a transport read";
+            assert_eq ~expected:[||] st.scope.captures;
+            assert_eq ~expected:[] st.postponed;
+            before - st.fuel
+          in
+          let cold = run [ equation 0 ] in
+          require (cold > Transport.admission) "small fixture";
+          let warm = run [ equation 0; equation 1 ] in
+          require
+            (warm > cold && warm < cold + Transport.probe_budget + 32)
+            "repeated base";
+          equal_int ~expected:cold (run [ equation 1 ]))
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should recheck the face and both ordered bases before accepting a retry"
+    (fun () ->
+      let st = Term.create () in
+      let equation = retry_fixture st in
+      let reject next =
+        st.postponed <- [ next; equation 0 ];
+        require
+          (match Unify.retry st with Some bad -> bad == next | None -> false)
+          "missed mismatch";
+        require (st.scope.transport_reads = Null) "retained a transport read";
+        equal_int ~expected:0 st.depth
+      in
+      reject (equation ~left:1 0);
+      reject (equation ~right:1 0);
+      reject (equation ~face:2 0));
+  let entries st =
+    match st.Term.scope.transport_reads with
+    | Null -> Test.fail "no retry pass"
+    | This entries -> entries
+  in
+  let read ?(level = 3) ?(projections = 0) ?(engine = Unify.engine) st left
+      right =
+    let before = st.Term.fuel in
+    Eval.with_record_lines st (fun () ->
+        Transport.compare_base engine st (Unify.inspect st) level projections
+          left right [@nontail]);
+    before - st.fuel
+  in
+  it "should require the same retry context and enough stack for the saved read"
+    (fun () ->
+      let st = Term.create () in
+      let equation = retry_fixture st in
+      let pair = constructor st in
+      let a = pair (tree 16 0) and b = pair (tree 16 0) in
+      let check change =
+        Transport.with_reads st (fun () ->
+            let cold = read st a b in
+            equal_int ~expected:1 (List.length (entries st));
+            let saved = List.hd (entries st) in
+            let retry = read st a b in
+            equal_int ~expected:1 retry;
+            equal_int ~expected:cold (change saved))
+      in
+      check (fun _ -> read ~level:4 st a b);
+      check (fun _ -> read ~projections:1 st a b);
+      check (fun _ ->
+          st.origin <- 11;
+          read st a b);
+      check (fun _ ->
+          st.inversion_depth <- 2;
+          read st a b);
+      check (fun _ ->
+          st.postponed <- [ equation 0 ];
+          read st a b);
+      check (fun _ ->
+          ignore (Term.fresh_meta st);
+          read st a b);
+      check (fun entry ->
+          st.depth <- st.max_depth - entry.base_bound - 255;
+          read st a b);
+      st.depth <- 0;
+      Transport.with_reads st (fun () ->
+          let _ = read st a b in
+          let bound = (List.hd (entries st)).base_bound in
+          st.depth <- 300;
+          equal_int ~expected:1 (read st a b);
+          require
+            (st.scope.depth_bound >= 300 + bound)
+            "lost the translated peak"));
+  it "should distinguish new solutions and equal counts after rollback"
+    (fun () ->
+      let st = Term.create () in
+      let id = Term.fresh_meta st in
+      let pair = constructor st in
+      let lhs =
+        pair (Term.VRigid (0, Term.spine_of [ Term.VFlex (id, []); tree 16 0 ]))
+      in
+      let rhs =
+        pair (Term.VRigid (0, Term.spine_of [ variable 1; tree 16 0 ]))
+      in
+      let other = Term.fresh_meta st in
+      Transport.with_reads st (fun () ->
+          let first () =
+            Unify.set_solution st id (variable 1);
+            let cold = read st lhs rhs in
+            equal_int ~expected:1 (read st lhs rhs);
+            Unify.set_solution st other set_value;
+            equal_int ~expected:cold (read st lhs rhs)
+          in
+          assert_eq ~expected:Unify.Fits (Unify.trial ~commit:false st first);
+          Unify.set_solution st id (variable 2);
+          mismatch (fun () -> ignore (read st lhs rhs))));
+  it "should keep solving and unobserved reads outside the inspection table"
+    (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let a = pair (tree 16 0) and b = pair (tree 16 0) in
+      Transport.with_reads st (fun () ->
+          let cold = read st a b in
+          let check (mode @ local) =
+            let before = st.fuel in
+            Eval.with_record_lines st (fun () ->
+                Transport.compare_base Unify.engine st mode 3 0 a b);
+            equal_int ~expected:cold (before - st.fuel)
+          in
+          check Unify.Solve;
+          check Unify.Read;
+          let replay = Unify.inspect st in
+          ignore (Unify.can_solve replay);
+          check replay;
+          let inspect () = check (Unify.inspect st) [@nontail] in
+          st.scope.reading_line <- true;
+          inspect ();
+          st.scope.reading_line <- false;
+          st.scope.reading_endpoint <- true;
+          inspect ();
+          st.scope.reading_endpoint <- false;
+          st.scope.flexible_scrutinee <- This a;
+          inspect ();
+          st.scope.flexible_scrutinee <- Null;
+          st.call_inference <- Term.Lossy;
+          inspect ();
+          st.call_inference <- Term.Marked Term.Inference_ids.empty;
+          inspect ();
+          st.call_inference <- Term.Unique;
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            inspect;
+          st.rewriting <-
+            { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
+          inspect ();
+          equal_int ~expected:1 (List.length (entries st))));
+  let charged cost =
+    { Unify.engine with unify = (fun st _ _ _ _ -> Term.charge st cost) }
+  in
+  it "should decline broad closure environments in either field of either base"
+    (fun () ->
+      let st = Term.create () in
+      let id, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+      let pair xs = Term.VCon (id, cells xs) in
+      let close n =
+        { Term.env = cells (List.init n variable); body = Term.Var 0 }
+      in
+      let binder = Term.explicit "x" in
+      let small = Term.VLam (binder, close 16) in
+      let both = pair [ small; small ] in
+      let check a b n =
+        Transport.with_reads st (fun () ->
+            let cost = read ~engine:(charged Transport.admission) st a b in
+            equal_int ~expected:Transport.admission cost;
+            equal_int ~expected:n (List.length (entries st)))
+      in
+      check both both 1;
+      List.iter
+        (fun big ->
+          List.iter
+            (fun other ->
+              check both other 0;
+              check other both 0)
+            [ pair [ small; big ]; pair [ big; small ] ])
+        [ Term.VLam (binder, close 17); Term.VPi (binder, set_value, close 17) ];
+      let wide = pair [ small; small; small ] in
+      check wide wide 0);
+  it
+    "should admit only a completed inspection that requested no replay and \
+     used no argument depth" (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let x = pair (variable 0) and y = pair (variable 0) in
+      Transport.with_reads st (fun () ->
+          let run engine = ignore (read ~engine st x y) in
+          run (charged (Transport.admission - 1));
+          assert_eq ~expected:[] (entries st);
+          run
+            {
+              Unify.engine with
+              unify =
+                (fun st mode _ _ _ ->
+                  Term.charge st Transport.admission;
+                  ignore (Unify.can_solve mode));
+            };
+          assert_eq ~expected:[] (entries st);
+          run
+            {
+              Unify.engine with
+              unify =
+                (fun st _ _ _ _ ->
+                  Term.charge st Transport.admission;
+                  ignore (Unify.observed_arguments st));
+            };
+          assert_eq ~expected:[] (entries st);
+          mismatch (fun () ->
+              run
+                {
+                  Unify.engine with
+                  unify =
+                    (fun st _ _ _ _ ->
+                      Term.charge st Transport.admission;
+                      raise Term.Mismatch);
+                });
+          assert_eq ~expected:[] (entries st);
+          run (charged Transport.admission);
+          equal_int ~expected:1 (List.length (entries st))));
+  it
+    "should charge failed graph probes and fall through when a local budget \
+     runs out" (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let inspect () = read st (pair (tree 16 0)) (pair (tree 16 0)) in
+      Transport.with_reads st (fun () ->
+          let cold = inspect () in
+          let first = List.hd (entries st) in
+          first.base_budget <- 5;
+          equal_int ~expected:(cold + 5) (inspect ());
+          equal_int ~expected:0 first.base_budget;
+          equal_int ~expected:2 (List.length (entries st));
+          require
+            (inspect () <= Transport.probe_budget + 1)
+            "ignored the new success"));
+  it "should bound retained bases and restore the outer table on both exits"
+    (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let check i =
+        let x = pair (variable i) in
+        ignore
+          (read ~level:(i + 1) ~engine:(charged Transport.admission) st x x)
+      in
+      Transport.with_reads st (fun () ->
+          for i = 0 to Transport.capacity do
+            check i
+          done;
+          let saved = entries st in
+          equal_int ~expected:Transport.capacity (List.length saved);
+          equal_int ~expected:2 (List.hd (List.rev saved)).base_level;
+          Transport.with_reads st (fun () ->
+              assert_eq ~expected:[] (entries st);
+              check 0);
+          require (saved == entries st) "lost the outer pass";
+          mismatch (fun () ->
+              Transport.with_reads st (fun () ->
+                  check 1;
+                  raise Term.Mismatch));
+          require (saved == entries st) "lost the outer pass on failure"));
+  it "should propagate global step exhaustion and release temporary graphs"
+    (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let run () =
+        Transport.with_reads st (fun () ->
+            let inspect () =
+              ignore (read st (pair (tree 16 0)) (pair (tree 16 0)))
+            in
+            inspect ();
+            Term.charge st (st.fuel - 100);
+            inspect ())
+      in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        run;
+      require
+        (st.scope.transport_reads = Null)
+        "retained an exhausted comparison";
+      assert_eq ~expected:[||] st.scope.captures;
+      equal_int ~expected:0 st.fuel)

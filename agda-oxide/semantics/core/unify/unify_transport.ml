@@ -1,0 +1,158 @@
+module Faces = Unify_faces
+module Spines = Unify_spines
+
+(* Different equations in one retry pass may expose the same transport
+   underneath separate read-only inspections. Keep no evidence from an
+   earlier pass, including when the current pass leaves by exception. *)
+let with_reads st (pass @ local) =
+  let scope = st.Term.scope in
+  let saved = scope.transport_reads in
+  scope.transport_reads <- This [];
+  match pass () with
+  | () -> scope.transport_reads <- saved
+  | exception error ->
+      scope.transport_reads <- saved;
+      raise error
+
+let probe_budget = 8192
+let admission = 8 * probe_budget
+let capacity = 32
+
+(* Match each new input to its own original graph without using solutions.
+   Limit each search and also charge failed probes against the stored
+   comparison. A successful match replaces at least eight probe budgets. *)
+let seen st level left right entries =
+  let start = st.Term.fuel in
+  let rec find = function
+    | [] -> false
+    | entry :: rest ->
+        let remaining = probe_budget - (start - st.fuel) in
+        remaining > 0
+        && ((entry.Term.base_budget > 0 && entry.base_level = level
+            && entry.base_origin = st.origin
+            && entry.base_inversion = st.inversion_depth
+            && entry.base_solved = st.solved
+            && entry.base_epoch = st.retractions
+            && entry.base_metas = st.meta_count
+            && entry.base_pending == st.postponed
+            && entry.base_bound <= st.max_depth - st.depth - 256
+            &&
+            let before = st.fuel in
+            let limit = min remaining entry.base_budget in
+            if
+              Spines.matching_equations st limit entry.base_left
+                entry.base_right left right
+            then (
+              Term.tick st;
+              (* A new conversion resets the peak, even at a shallower depth. *)
+              st.scope.depth_bound <-
+                max st.scope.depth_bound (st.depth + entry.base_bound);
+              true)
+            else (
+              entry.base_budget <- entry.base_budget - (before - st.fuel);
+              false))
+           || find rest)
+  in
+  find entries
+
+(* A fresh readback can close a field over the entire local context.
+   Limit the two direct environments before retaining their enclosing
+   constructor. Its reachable graph can still be large. *)
+let compact cell =
+  match Eval.peek_operand cell with
+  | Null | This (Term.VPending _) -> false
+  | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
+      List.compare_length_with c.Term.env 16 <= 0
+  | This _ -> true
+
+(* Only a completed read independent of both solving and argument depth
+   can discharge another inspection. Never transfer an earlier inspector's
+   replay flag. Enclosing and nested reads keep their own requests. *)
+let compare_base (engine : Spines.engine) st (mode @ local) level projections
+    left right =
+  match (mode, st.Term.scope.transport_reads, left, right) with
+  | ( Spines.Inspect p,
+      This entries,
+      Term.VCon (i, [ a; b ]),
+      Term.VCon (j, [ x; y ]) )
+    when i = j && projections = 0 && (not p.replay)
+         && st.call_inference = Term.Unique
+         && Eval.can_reuse_opening st
+         && (not st.scope.reading_endpoint)
+         && st.scope.flexible_scrutinee = Null ->
+      if not (seen st level left right entries) then (
+        let before = st.fuel and reads = st.scope.argument_reads in
+        let epoch = st.retractions
+        and count = st.meta_count
+        and pending = st.postponed in
+        engine.unify st mode level left right;
+        if
+          before - st.fuel >= admission
+          && (not p.replay)
+          && reads = st.scope.argument_reads
+          && epoch = st.retractions && count = st.meta_count
+          && pending == st.postponed && Eval.can_reuse_opening st && compact a
+          && compact b && compact x && compact y
+        then
+          let entry =
+            {
+              Term.base_left = left;
+              base_right = right;
+              base_level = level;
+              base_origin = st.origin;
+              base_inversion = st.inversion_depth;
+              base_solved = st.solved;
+              base_epoch = epoch;
+              base_metas = count;
+              base_pending = pending;
+              base_bound = max 255 (st.scope.depth_bound - st.depth);
+              base_budget = probe_budget;
+            }
+          in
+          match st.scope.transport_reads with
+          | This current ->
+              st.scope.transport_reads <-
+                This (entry :: List.take (capacity - 1) current)
+          | Null -> ())
+  | _ -> engine.unify st mode level left right
+
+(* Preserve the order of [unify_spine], including its projection checks.
+   Recheck the universe, family and face before consulting a base read.
+   The family can still be discharged by syntactic equality. *)
+let rec compare (engine : Spines.engine) st (mode @ local) level projections
+    left right =
+  match (Eval.observed_spine st left, Eval.observed_spine st right) with
+  | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
+      compare engine st mode level (projections + 1) ls rs
+  | ( [
+        Term.EApp base;
+        Term.EApp face;
+        Term.EApp { Term.operand_raw = Term.VLam (x, l) as family };
+        Term.EApp u;
+      ],
+      [
+        Term.EApp base';
+        Term.EApp face';
+        Term.EApp { Term.operand_raw = Term.VLam (y, r) as family' };
+        Term.EApp u';
+      ] ) ->
+      let base = Eval.force_operand st base in
+      let face = Eval.force_operand st face in
+      let u = Eval.force_operand st u in
+      let base' = Eval.force_operand st base' in
+      let face' = Eval.force_operand st face' in
+      let u' = Eval.force_operand st u' in
+      engine.unify st mode level u u';
+      if
+        not
+          (family == family'
+          || (not (x.Term.irrelevant || y.Term.irrelevant))
+             && x.erased = y.erased
+             && x.visibility = y.visibility
+             && st.Term.depth < st.max_depth
+             && Faces.same_transport_line st level ~nested:(projections >= 2) l
+                  r)
+      then engine.unify st mode level family family';
+      engine.unify st mode level face face';
+      compare_base engine st mode level projections base base'
+  | _ -> engine.unify_spine st mode level left right

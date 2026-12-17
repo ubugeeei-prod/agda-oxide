@@ -1,5 +1,3 @@
-module Faces = Unify_faces
-
 type lambda_read = {
   cost : int;
   mutable holds : int;
@@ -50,15 +48,19 @@ let[@inline] can_solve (mode @ local) =
       probe.replay <- true;
       false
 
-type retention = Transient | Captured | Retried
+type retention = Transient | Captured | Compared
 
 type graph_pair =
   | Captures of Term.closure @@ global * Term.closure @@ global
   | Spines of Term.spine @@ global * Term.spine @@ global
-  | Retries of Term.postponed @@ global * Term.postponed @@ global
+  | Equations of
+      Term.value @@ global
+      * Term.value @@ global
+      * Term.value @@ global
+      * Term.value @@ global
 
 (* Compare independently built copies before opening identical lambdas.
-   Only direct conversion may use solutions. Keys and retries require
+   Only direct conversion may use solutions. Saved comparisons require
    solution-independent evidence. Local limits defer to conversion. *)
 let matching_graph st ~project budget (pair @ local) =
   let scope = st.Term.scope in
@@ -66,7 +68,7 @@ let matching_graph st ~project budget (pair @ local) =
     match pair with
     | Captures _ -> Captured
     | Spines _ -> Transient
-    | Retries _ -> Retried
+    | Equations _ -> Compared
   in
   let start = st.fuel in
   let step () =
@@ -101,7 +103,7 @@ let matching_graph st ~project budget (pair @ local) =
            i = j
        | Term.VLit i, Term.VLit j -> (
            i == j
-           || retain = Retried
+           || retain = Compared
               &&
               match (i, j) with Term.Nat x, Term.Nat y -> x = y | _ -> false)
        | Term.VFlex (id, args), Term.VRigid (level, [])
@@ -200,7 +202,11 @@ let matching_graph st ~project budget (pair @ local) =
   match pair with
   | Captures (left, right) -> closure depth left right
   | Spines (left, right) -> spine depth left right
-  | Retries (l, r) -> same depth l.left r.left && same depth l.right r.right
+  | Equations (a, b, x, y) -> same depth a x && same depth b y
+
+let matching_equations st budget left right x y =
+  matching_graph st ~project:false budget
+    (stack_ Equations (left, right, x, y)) [@nontail]
 
 let matching_captures st budget left right =
   matching_graph st ~project:false budget
@@ -602,46 +608,6 @@ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
   engine.unify st mode (level + 1)
     (Eval.instantiate st left fresh)
     (Eval.instantiate st right fresh)
-
-(* Preserve the order of [unify_spine], including its projection checks.
-   The family is the only operand whose comparison may be discharged
-   syntactically. Its level, face and base still use the current mode. *)
-let rec unify_transport engine st (mode @ local) level projections left right =
-  match (Eval.observed_spine st left, Eval.observed_spine st right) with
-  | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
-      unify_transport engine st mode level (projections + 1) ls rs
-  | ( [
-        Term.EApp base;
-        Term.EApp face;
-        Term.EApp { Term.operand_raw = Term.VLam (x, l) as family };
-        Term.EApp u;
-      ],
-      [
-        Term.EApp base';
-        Term.EApp face';
-        Term.EApp { Term.operand_raw = Term.VLam (y, r) as family' };
-        Term.EApp u';
-      ] ) ->
-      let base = Eval.force_operand st base in
-      let face = Eval.force_operand st face in
-      let u = Eval.force_operand st u in
-      let base' = Eval.force_operand st base' in
-      let face' = Eval.force_operand st face' in
-      let u' = Eval.force_operand st u' in
-      engine.unify st mode level u u';
-      if
-        not
-          (family == family'
-          || (not (x.Term.irrelevant || y.Term.irrelevant))
-             && x.erased = y.erased
-             && x.visibility = y.visibility
-             && st.Term.depth < st.max_depth
-             && Faces.same_transport_line st level ~nested:(projections >= 2) l
-                  r)
-      then engine.unify st mode level family family';
-      engine.unify st mode level face face';
-      engine.unify st mode level base base'
-  | _ -> engine.unify_spine st mode level left right
 
 let unify_eta engine st (mode @ local) level constructor fields other
     constructor_left =

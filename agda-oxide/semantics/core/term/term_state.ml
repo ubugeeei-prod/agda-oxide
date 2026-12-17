@@ -279,6 +279,21 @@ type capture_pair =
   | Stable_capture of value * value
   | Solved_capture of value * value * int * int
 
+(* A quiet inspection in a single pass over postponed equations. *)
+type transport_read = {
+  base_left : value;
+  base_right : value;
+  base_level : int;
+  base_origin : int;
+  base_inversion : int;
+  base_solved : int;
+  base_epoch : int;
+  base_metas : int;
+  base_pending : postponed list;
+  base_bound : int;
+  mutable base_budget : int;
+}
+
 (* Active during a single conversion or operand evaluation. A transport
    outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
@@ -315,6 +330,7 @@ type evaluation_scope = {
   mutable solved_bounds : (int * int * (value array * int array)) or_null;
   mutable nonvariant : (int * tree * int) option array;
   mutable depth_bound : int;
+  mutable transport_reads : transport_read list or_null;
 }
 
 type projection_source = Argument of int | Constructor_field of int
@@ -380,6 +396,7 @@ let evaluation_scope () =
     solved_bounds = Null;
     nonvariant = [||];
     depth_bound = 255;
+    transport_reads = Null;
   }
 
 let fresh_evaluation_cache = function

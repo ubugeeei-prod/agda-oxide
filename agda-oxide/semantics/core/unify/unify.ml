@@ -23,6 +23,7 @@ module ProjectedSystems = Unify_projected_systems
 module RigidPatterns = Unify_rigid_patterns
 module Sorts = Unify_sorts
 module Spines = Unify_spines
+module Transport = Unify_transport
 module Trials = Unify_trials
 module Variance = Unify_variance
 
@@ -78,7 +79,7 @@ and unify_lambdas st (mode @ local) level a left b right =
   Spines.unify_lambdas engine st mode level a left b right
 
 and unify_transport st (mode @ local) level projections left right =
-  Spines.unify_transport engine st mode level projections left right
+  Transport.compare engine st mode level projections left right
 
 and unify_on_faces st (mode @ local) level id spine other =
   ProjectedSystems.unify_on_faces engine st mode level id spine other
@@ -497,8 +498,8 @@ let repeated_path st (eq : Term.postponed) paths =
             let limit = min budget entry.remaining in
             let matched =
               Eval.with_record_lines st (fun () ->
-                  Spines.matching_graph st ~project:false limit
-                    (stack_ Spines.Retries (old, eq)) [@nontail])
+                  Spines.matching_equations st limit old.left old.right eq.left
+                    eq.right)
             in
             entry.remaining <- entry.remaining - (before - st.fuel);
             matched)
@@ -586,7 +587,7 @@ let retry st =
     let pending = List.rev st.postponed in
     let solved = st.solved in
     st.postponed <- [];
-    pass [||] 0 pending;
+    Transport.with_reads st (fun () -> pass [||] 0 pending);
     progress :=
       st.solved <> solved || List.length st.postponed < List.length pending
   done;

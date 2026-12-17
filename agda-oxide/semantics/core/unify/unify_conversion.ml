@@ -522,7 +522,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
           | Term.Primitive (Term.Kan (Term.Transport, _))
             when st.faces.path >= 0 && st.operand_capture = None
                  && not (Eval.rewriting_active st) ->
-              Spines.unify_transport engine st mode level 0 left_spine
+              Unify_transport.compare engine st mode level 0 left_spine
                 right_spine
           | Term.Primitive Term.Path_apply -> (
               (* Eta can represent [p @ i @ j] as [(p @ i) j]. Expose the
