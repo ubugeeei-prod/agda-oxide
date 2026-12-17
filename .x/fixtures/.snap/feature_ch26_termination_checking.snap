@@ -8,12 +8,12 @@ ex07_non_structural_argument	reject	rejected	ch26_termination_checking/ex07_non_
 ex08_cycle_decreases	accept	accepted
 ex09_cycle_loops	reject	rejected	ch26_termination_checking/ex09_cycle_loops.agda:14:1: typing: termination checking failed for ping: a recursive call does not decrease any argument
 ex10_higher_order_argument	accept	accepted
-ex11_terminating_pragma	accept	unsupported	ch26_termination_checking/ex11_terminating_pragma.agda:10:1: typing: unsupported: pragma TERMINATING
-ex12_terminating_blocks	accept	unsupported	ch26_termination_checking/ex12_terminating_blocks.agda:10:1: typing: unsupported: pragma TERMINATING
+ex11_terminating_pragma	accept	accepted
+ex12_terminating_blocks	accept	accepted
 ex13_terminating_under_safe	reject	rejected	ch26_termination_checking/ex13_terminating_under_safe.agda:10:1: typing: [SafeFlagTerminating] Cannot use TERMINATING pragma with safe flag.
 ex14_non_terminating_pragma	accept	accepted
 ex15_non_terminating_no_unfold	reject	rejected	ch26_termination_checking/ex15_non_terminating_no_unfold.agda:17:13: typing: down 0 ≡ down 0 !=< down 0 ≡ 0
-ex16_terminating_unfolds	accept	unsupported	ch26_termination_checking/ex16_terminating_unfolds.agda:9:1: typing: unsupported: pragma TERMINATING
+ex16_terminating_unfolds	accept	accepted
 ex17_non_terminating_under_safe	reject	rejected	ch26_termination_checking/ex17_non_terminating_under_safe.agda:10:1: typing: [SafeFlagNonTerminating] Cannot use NON_TERMINATING pragma with safe flag.
 ex18_depth_two	accept	accepted
 ex19_depth_default	reject	rejected	ch26_termination_checking/ex19_depth_default.agda:17:1: typing: termination checking failed for g: a recursive call does not decrease any argument

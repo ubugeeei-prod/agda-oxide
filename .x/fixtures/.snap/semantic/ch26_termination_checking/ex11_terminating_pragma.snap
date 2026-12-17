@@ -1,3 +1,14 @@
 == features/ch26_termination_checking/ex11_terminating_pragma.agda
-exit 1
-features/ch26_termination_checking/ex11_terminating_pragma.agda:10:1: typing: unsupported: pragma TERMINATING
+exit 0
+agx-ir hir v2
+module ch26_termination_checking.ex11_terminating_pragma [bytes=414, own=3, checked=3]
+
+axiom @ch26_termination_checking.ex11_terminating_pragma.A : Set[@lzero]
+
+fn @ch26_termination_checking.ex11_terminating_pragma.a : @ch26_termination_checking.ex11_terminating_pragma.A {
+  return @ch26_termination_checking.ex11_terminating_pragma.a
+}
+
+fn @ch26_termination_checking.ex11_terminating_pragma.b : @ch26_termination_checking.ex11_terminating_pragma.A {
+  return @ch26_termination_checking.ex11_terminating_pragma.b
+}

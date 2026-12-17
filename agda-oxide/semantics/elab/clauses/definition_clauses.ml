@@ -64,7 +64,15 @@ let end_group (e : Session.state) =
     if Options.termination_check e.options then (
       Fun.protect
         ~finally:(fun () -> Session.conceal e)
-        (fun () -> Termination.check ~captures e group);
+        (fun () ->
+          if
+            not
+              (e.session.terminating_scope
+              || List.exists
+                   (fun (id, _) ->
+                     Session.Ids.mem e.session.assumed_terminating id)
+                   group)
+          then Termination.check ~captures e group);
       (* Under --safe a closed proof has a canonical form: nothing can
          postulate it or reach it through a non-positive type. *)
       if Options.safe e.options then

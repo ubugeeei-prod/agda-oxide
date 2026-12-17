@@ -59,5 +59,10 @@ val injective_for_inference :
 val not_projection_like : Session.state -> Context.t -> int -> String.t -> unit
 val is_catchall : Session.state -> int -> bool
 val non_terminating_signature : Session.state -> bool
+
+val terminating_allowed : Session.state -> bool
+(** Whether a TERMINATING pragma may assume termination: not under --safe, where
+    the pragma diagnostic reports it. *)
+
 val invalid_catchall : Session.state -> int -> unit
 val pragma : Session.state -> Context.t -> int -> unit

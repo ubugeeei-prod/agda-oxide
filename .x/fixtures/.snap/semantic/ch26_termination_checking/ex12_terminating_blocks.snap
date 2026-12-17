@@ -1,3 +1,30 @@
 == features/ch26_termination_checking/ex12_terminating_blocks.agda
-exit 1
-features/ch26_termination_checking/ex12_terminating_blocks.agda:10:1: typing: unsupported: pragma TERMINATING
+exit 0
+agx-ir hir v2
+module ch26_termination_checking.ex12_terminating_blocks [bytes=528, own=7, checked=7]
+
+axiom @ch26_termination_checking.ex12_terminating_blocks.A : Set[@lzero]
+
+fn @ch26_termination_checking.ex12_terminating_blocks.c : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.d
+}
+
+fn @ch26_termination_checking.ex12_terminating_blocks.d : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.c
+}
+
+fn @ch26_termination_checking.ex12_terminating_blocks.e : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.f
+}
+
+fn @ch26_termination_checking.ex12_terminating_blocks.f : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.e
+}
+
+fn @ch26_termination_checking.ex12_terminating_blocks.g : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.h
+}
+
+fn @ch26_termination_checking.ex12_terminating_blocks.h : @ch26_termination_checking.ex12_terminating_blocks.A {
+  return @ch26_termination_checking.ex12_terminating_blocks.g
+}

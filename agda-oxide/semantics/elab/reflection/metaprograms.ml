@@ -325,6 +325,8 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
         | Parse.Unquote_decl | Parse.Unquote_data ->
             Session.fresh e name_token spelling Session.Definition;
             let id = Declarations.reserve e spelling in
+            if e.session.terminating_scope then
+              Session.Ids.replace e.session.assumed_terminating id ();
             Hashtbl.replace generation.reserved id (Some name_token);
             generation.scoped <- (id, name_token) :: generation.scoped;
             id)

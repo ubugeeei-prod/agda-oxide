@@ -339,6 +339,9 @@ let non_terminating_signature e =
   && e.sealing = Session.Transparent
   && (not e.shadowing) && e.instance_block = None
 
+(* A TERMINATING pragma outside --safe, which reports it instead. *)
+let terminating_allowed e = not (Options.safe e.Session.options)
+
 let invalid_catchall e token =
   Session.warn e token InvalidCatchallPragma
     "The CATCHALL pragma can only precede a function clause."

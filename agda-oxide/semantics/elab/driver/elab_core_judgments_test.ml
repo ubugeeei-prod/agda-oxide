@@ -546,7 +546,9 @@ module _ (g : Σ Set R) where
       accepts "postulate\n  A : Set\n  a : A\nb : A\nb = a\n";
       rejects ~options:"{-# OPTIONS --type-in-type #-}\n" ""
         "unsupported: option";
-      rejects "{-# TERMINATING #-}\nf : ℕ\nf = f\n" "unsupported: pragma";
+      (* TERMINATING is Agda's unsafe assumption; --safe still refuses it. *)
+      rejects ~options:"{-# OPTIONS --safe #-}\n"
+        "{-# TERMINATING #-}\nf : ℕ\nf = f\n" "[SafeFlagTerminating]";
       accepts "instance\n  x : ℕ\n  x = 0\n";
       rejects "instance\n  x : ℕ\n  x = ?\n" "unsolved goal");
   it "should ensure that literals compute" (fun () ->

@@ -380,9 +380,27 @@ identity-check = refl
         "open import Agda.Primitive\nopen import Dedicated\nL : U\nL = Level\n";
       rejects ~options ~modules "open import Ordinary\n"
         "not using the --level-universe flag");
+  it "should assume a TERMINATING group terminates and still reduce it"
+    (fun () ->
+      let half =
+        "{-# TERMINATING #-}\n\
+         half : ℕ → ℕ\n\
+         half zero = zero\n\
+         half (suc zero) = zero\n\
+         half (suc (suc n)) = suc (half (n + 0))\n"
+      in
+      accepts (half ^ "check : half 6 ≡ 3\ncheck = refl\n");
+      rejects (half ^ "bad : half 6 ≡ 2\nbad = refl\n") "!=<";
+      accepts "{-# TERMINATING #-}\nloop : ℕ → ℕ\nloop n = loop n\n";
+      (* A forward-declared mutual group needs the pragma only once. *)
+      accepts
+        "{-# TERMINATING #-}\n\
+         f : ℕ → ℕ\n\
+         g : ℕ → ℕ\n\
+         f n = g (n + 0)\n\
+         g n = f (n + 0)\n";
+      rejects "f : ℕ → ℕ\nf n = f (n + 0)\n" "termination checking failed");
   it "should ensure that pragmas that weaken checking are refused" (fun () ->
-      rejects "{-# TERMINATING #-}\nloop : ℕ → ℕ\nloop n = loop n\n"
-        "unsupported: pragma TERMINATING";
       rejects
         "{-# NO_POSITIVITY_CHECK #-}\n\
          data Bad : Set where\n\

@@ -539,6 +539,45 @@ let check ?boundary ?resume
         | _ -> Definitions.define_clauses e !ctx clauses on_anonymous);
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
         loop rest on_anonymous
+    | { decl = Parse.Pragma; _ }
+      :: ({ decl = Parse.Signature _; _ } as signature)
+      :: rest
+      when prefix = [ "TERMINATING" ] && Pragmas.terminating_allowed e ->
+        (* Agda assumes the mutual group of a TERMINATING definition
+           terminates. Its clauses are checked and reduce as usual. *)
+        declare_one ~postulate_mode e !ctx signature;
+        List.iter
+          (fun (id, _) ->
+            Session.Ids.replace e.session.assumed_terminating id ())
+          e.pending;
+        step signature.token;
+        loop rest on_anonymous
+    | { decl = Parse.Pragma; _ }
+      :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
+      when prefix = [ "TERMINATING" ]
+           && Pragmas.terminating_allowed e
+           && Option.is_some
+                (Definitions.function_of e (Session.text e clause.lhs.first)) ->
+        (* Between a signature and its first clause, the pragma marks the
+           function that the clause defines. *)
+        Option.iter
+          (fun id -> Session.Ids.replace e.session.assumed_terminating id ())
+          (Definitions.function_of e (Session.text e clause.lhs.first));
+        loop rest on_anonymous
+    | { decl = Parse.Pragma; _ }
+      :: ({
+            decl =
+              ( Parse.Unquote { kind = Parse.Unquote_decl; _ }
+              | Parse.Block (Parse.Mutual, _) );
+            _;
+          } as unquote)
+      :: rest
+      when prefix = [ "TERMINATING" ] && Pragmas.terminating_allowed e ->
+        e.session.terminating_scope <- true;
+        Fun.protect
+          ~finally:(fun () -> e.session.terminating_scope <- false)
+          (fun () -> loop [ unquote ] on_anonymous);
+        loop rest on_anonymous
     | { decl = Parse.Pragma; token }
       :: ({ decl = Parse.Signature { names; _ }; _ } as signature)
       :: ({ decl = Parse.Clause clause; _ } :: _ as rest)

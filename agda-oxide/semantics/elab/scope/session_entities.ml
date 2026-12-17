@@ -303,6 +303,12 @@ type session = {
      [makeProjection] never makes them projection-like, so their parameters
      are not read off the type of a principal argument. *)
   not_projection_like : unit Ids.t;
+  (* Definitions under a TERMINATING pragma. Their group skips the
+     termination check; they reduce as ordinary definitions. *)
+  assumed_terminating : unit Ids.t;
+  (* Set while an unquoteDecl or a mutual block under a TERMINATING pragma
+     is checked. Each group that closes meanwhile skips the check. *)
+  mutable terminating_scope : bool;
   (* What applying a module made of a field from a given record value where
      the context holds the value of a record, and how many arguments it takes
      before that value. Agda treats it as projection-like: it projects from
