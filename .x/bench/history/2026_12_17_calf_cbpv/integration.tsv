@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/CBPV.agda	23	0.13	0.11	47333376	1051715242
+cached	.x/fixtures/git/agda_calf/src/Calf/CBPV.agda	23	0.13	0.11	47267840	1040760471
+native	.x/fixtures/git/agda_calf/src/Calf/CBPV.agda	23	0.13	0.11	47300608	1042220051
+projection	.x/fixtures/git/agda_calf/src/Calf/CBPV.agda	23	0.13	0.11	47431680	1063125981
