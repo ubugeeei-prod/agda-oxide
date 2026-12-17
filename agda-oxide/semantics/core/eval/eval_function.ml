@@ -138,7 +138,7 @@ and close_component (engine : Operands.engine) st size ordinary value =
     decr remaining;
     match value with
     | Term.VRigid (i, []) when i = size -> Term.Var 0
-    | _ when Limits.transport_bound engine st value <= size -> capture value
+    | _ when Limits.component_fits engine st size value -> capture value
     | Term.VDef (head, spine) -> apply depth head 0 spine
     | Term.VLam (p, { Term.env; body }) ->
         let env = environment p body env in

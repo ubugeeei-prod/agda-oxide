@@ -104,6 +104,100 @@ let register it =
               ignore (read st)));
       empty st);
 
+  it "should stop a private component check at the first live point" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_depth:512 () in
+        let meta = Term.fresh_meta st in
+        let point =
+          Term.VRigid (1, [ Term.EApp { operand_raw = variable 8 } ])
+        in
+        let tail = List.init 300 (fun _ -> variable 0) in
+        (* A wide constructor cannot be rebuilt on a failed capture. *)
+        let family = Term.VCon (Term.erased, cells (point :: tail)) in
+        let close = Eval.close_transport_line st 1 (fun _ -> set_value) in
+        for _ = 1 to 254 do
+          Term.enter st
+        done;
+        Eval.with_record_lines st (fun () ->
+            let before = st.fuel in
+            assert_eq ~expected:set_value (close family);
+            equal_int ~expected:303 (before - st.fuel);
+            let outer = st.scope.bounds in
+            require (Option.is_some outer) "missing entry table";
+            let trial () =
+              Unify.set_solution st meta (variable 2);
+              Term.charge st (st.fuel - st.scope.capture_after - 303);
+              assert_eq ~expected:set_value (close family);
+              equal_int ~expected:st.scope.capture_after st.fuel;
+              let before = st.fuel in
+              assert_eq ~expected:set_value (close family);
+              equal_int ~expected:2 (before - st.fuel);
+              equal_int ~expected:254 (Term.depth st);
+              equal_int ~expected:9 (Eval.transport_bound st family);
+              require (st.scope.bounds == outer) "published a private bound";
+              let solved =
+                Term.VCon (Term.erased, cells (Term.VFlex (meta, []) :: tail))
+              in
+              assert_eq ~expected:set_value (close solved);
+              let lambda index =
+                Term.VLam
+                  ( Term.explicit "x",
+                    {
+                      Term.env = cells [ variable 1; variable 0 ];
+                      body = Term.Var index;
+                    } )
+              in
+              let unused = lambda 2 in
+              require
+                (Eval.apply st (close unused) (variable 4) == unused)
+                "an unused slot blocked capture";
+              let dependent = lambda 1 in
+              let reopened = Eval.apply st (close dependent) (variable 4) in
+              assert_eq ~expected:(variable 4)
+                (Eval.apply st reopened (variable 3));
+              let independent = Term.VCon (Term.erased, cells tail) in
+              require
+                (Eval.apply st (close independent) (variable 3) == independent)
+                "lost the independent component"
+            in
+            assert_eq ~expected:Unify.Fits (Unify.trial ~commit:false st trial);
+            equal_int ~expected:0 st.solved;
+            equal_int ~expected:9 (Eval.transport_bound st family);
+            equal_int ~expected:254 (Term.depth st))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should charge the witness and propagate resource failures before it"
+    (fun () ->
+      let run max_steps max_depth =
+        let st = Term.create ~max_steps:(4096 + max_steps) ~max_depth () in
+        let meta = Term.fresh_meta st in
+        let family =
+          Term.VCon
+            ( Term.erased,
+              cells (variable 0 :: List.init 8 (fun _ -> variable 1)) )
+        in
+        Eval.with_record_lines st (fun () ->
+            let trial () =
+              Unify.set_solution st meta set_value;
+              Term.charge st 4096;
+              assert_eq ~expected:set_value
+                (Eval.close_transport_line st 1 (fun _ -> set_value) family);
+              equal_int ~expected:0 st.fuel;
+              equal_int ~expected:0 st.depth
+            in
+            assert_eq ~expected:Unify.Fits (Unify.trial ~commit:false st trial))
+      in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> run 2 2);
+      raises ~expected:"depth budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> run 3 1);
+      run 3 2);
+
   it "should isolate a cached subtree bound from earlier siblings and solves"
     (fun () ->
       let st = Term.create ~eval_mode:Term.Native () in

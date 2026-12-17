@@ -3,6 +3,7 @@
 module eval_limits where
 
 open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
+open import Agda.Builtin.Bool using (Bool; false; true)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -40,6 +41,38 @@ module TransportScope where
   fresh (read {n} {xs} p) = ≤-trans p (first n (bound xs))
   fresh (next {nothing} p) = fresh p
   fresh (next {just n} {xs} p) = ≤-trans (fresh p) (second n (bound xs))
+
+  -- A component needs the comparison only. A failed live slot
+  -- decides it without a walk over the remaining captures.
+  within : ℕ → ℕ → Bool
+  within zero _ = true
+  within (suc _) zero = false
+  within (suc n) (suc size) = within n size
+
+  both : Bool → Bool → Bool
+  both false _ = false
+  both true b = b
+
+  within-larger : ∀ m n size →
+    both (within m size) (within n size) ≡ within (larger m n) size
+  within-larger zero n size = refl
+  within-larger (suc m) zero zero = refl
+  within-larger (suc m) (suc n) zero = refl
+  within-larger (suc m) zero (suc size) with within m size
+  ... | false = refl
+  ... | true = refl
+  within-larger (suc m) (suc n) (suc size) = within-larger m n size
+
+  fits : ℕ → List (Maybe ℕ) → Bool
+  fits size [] = true
+  fits size (nothing ∷ xs) = fits size xs
+  fits size (just n ∷ xs) = both (within n size) (fits size xs)
+
+  fits-agrees : ∀ size xs → fits size xs ≡ within (bound xs) size
+  fits-agrees size [] = refl
+  fits-agrees size (nothing ∷ xs) = fits-agrees size xs
+  fits-agrees size (just n ∷ xs) rewrite fits-agrees size xs =
+    within-larger n (bound xs) size
 
   -- A completed subtree stores its own bound, independent of the bound
   -- accumulated while inspecting siblings in a previous traversal.

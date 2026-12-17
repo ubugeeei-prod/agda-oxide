@@ -170,6 +170,12 @@ let[@inline] push_bound keys bounds slot value level work =
   keys.(start) <- value;
   bounds.(start) <- (if costly then lnot level else level)
 
+(* A single query describes both liveness and the answer needed.
+   Keep the two common maximum queries allocation-free. *)
+type bound_query = Rigid | Transport | Component of int
+
+exception Outside_component
+
 (* One more than the largest level of a rigid variable in [value], or 0. *)
 let rec rigid_bound (engine : Operands.engine) st value =
   variable_bound engine st false value
@@ -182,13 +188,36 @@ and transport_bound (engine : Operands.engine) st family =
   in
   variable_bound engine st live family
 
+(* When a solve has disabled the shared table, closing a component
+   only needs a yes/no answer. A single live level can rule out capture.
+   Keep the normal walk during the capture warmup and whenever it
+   can populate the shared table. *)
+and component_fits (engine : Operands.engine) st size value =
+  let at = st.Term.scope.bounds_at in
+  if
+    at < 0 || at = st.solved
+    || st.fuel > st.scope.capture_after
+    || st.operand_capture <> None
+    || Operands.rewriting_active st
+  then transport_bound engine st value <= size
+  else
+    let depth = st.depth in
+    match walk_bound engine st (Component size) value with
+    | bound -> bound <= size
+    | exception Outside_component ->
+        Term.restore_depth st depth;
+        false
+
 and variable_bound (engine : Operands.engine) st live value =
+  walk_bound engine st (if live then Transport else Rigid) value
+
+and walk_bound (engine : Operands.engine) st query value =
   (* A traversal can skip a subtree once it has contributed to the
      running maximum. To share across traversals, store its own bound
      computed from zero, never the maximum of preceding siblings. *)
   let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
   let cache = st.Term.scope in
-  (if live && cache.Term.bounds_at = st.solved then
+  (if query <> Rigid && cache.Term.bounds_at = st.solved then
      match cache.bounds with
      | Some (keys, bounds) ->
          remaining := 0;
@@ -196,7 +225,7 @@ and variable_bound (engine : Operands.engine) st live value =
          levels := bounds
      | None -> ());
   let start () =
-    if live && cache.bounds_at = st.solved then (
+    if query <> Rigid && cache.bounds_at = st.solved then (
       let keys, bounds =
         match cache.bounds with
         | Some pair -> pair
@@ -233,7 +262,7 @@ and variable_bound (engine : Operands.engine) st live value =
           let value =
             match value with
             | Term.VCall (_, _, Term.VField_transport _) -> value
-            | Term.VCall _ when live -> value
+            | Term.VCall _ when query <> Rigid -> value
             | Term.VCall (_, _, result) -> result
             | _ -> value
           in
@@ -277,7 +306,7 @@ and variable_bound (engine : Operands.engine) st live value =
        Still force a transported field to expose an incomplete one. *)
     match value with
     | Term.VCall (_, spine, result)
-      when live
+      when query <> Rigid
            && match result with Term.VField_transport _ -> false | _ -> true ->
         spine_bound bound spine
     | _ -> visit_forced bound value
@@ -293,7 +322,11 @@ and variable_bound (engine : Operands.engine) st live value =
     | Term.VCall _ | Term.VPending _ -> assert false
     | Term.VField_transport (_, spine) -> spine_bound bound spine
     | Term.VRigid (level, spine) ->
-        spine_bound (Int.max bound (level + 1)) spine
+        let next = level + 1 in
+        (match query with
+        | Component size when next > size -> raise_notrace Outside_component
+        | _ -> ());
+        spine_bound (Int.max bound next) spine
     | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
       ->
         spine_bound bound spine
@@ -319,7 +352,7 @@ and variable_bound (engine : Operands.engine) st live value =
         List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
   and captured bound binder closure =
     if
-      live && binder.Term.tactic = None
+      query <> Rigid && binder.Term.tactic = None
       &&
       match binder.transport_levels with
       | Term.Open_levels _ -> false
