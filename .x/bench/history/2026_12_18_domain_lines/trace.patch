@@ -1,0 +1,128 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -485,8 +485,25 @@
+     else
+       let ordinary () =
+-        Term.Lam
+-          ( binder "x",
+-            Readback.quote_line engine st (size + 2)
+-              (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
++        let f0 = Term.remaining_steps st in
++        let slots = Limits.term_slots 0 codomain.body in
++        let trace = if slots < 0 then 0 else Atomic.fetch_and_add Readback.trace_count33 1 + 1 in
++        let bytes = Gc.allocated_bytes () in
++        let v = engine.instantiate st codomain (Term.VRigid (size+1, [])) in
++        let f1 = Term.remaining_steps st in
++        let mid = Gc.allocated_bytes () in
++        let body = Readback.quote_line ~trace engine st (size+2) v in
++        let f2 = Term.remaining_steps st in
++        let after = Gc.allocated_bytes () in
++        if f0-f2 >= 40000 || (slots >= 0 && Limits.term_slots 0 body < 0) then (
++          Printf.eprintf "span33 %d %d %d %d %d %d %d %d %d %.0f %.0f %d %d %d %d %d\n%!"
++            trace st.origin st.solved st.depth size f0 f1 (f0-f1) (f1-f2)
++            (mid-.bytes) (after-.mid) slots (Hashtbl.hash codomain.body)
++            (Hashtbl.hash codomain.env) (Hashtbl.hash v) (Hashtbl.hash body);
++          Printf.eprintf "code33 %d %s | %s | %s\n%!" trace (Readback.term33 st 65 codomain.body)
++             (Readback.value33 st v) (Readback.term33 st 40 body);
++          List.iteri (fun i cell -> if i<63 && (slots<0 || slots land (1 lsl (i+1)) <> 0)
++            then Printf.eprintf "env33 %d %d %d %s\n%!" trace i
++              (Hashtbl.hash cell.Term.operand_raw) (Readback.value33 st cell.operand_raw)) codomain.env);
++        Term.Lam (binder "x", body)
+       in
+       (* Close B over the unchanged outer environment. Under [λ i]
+--- a/agda-oxide/semantics/core/eval/eval_readback.ml
++++ b/agda-oxide/semantics/core/eval/eval_readback.ml
+@@ -4,4 +4,40 @@
+    binder depth. Keep only completed reads within one quotation. The most
+    recent entries replace older ones even when the structural hashes agree. *)
++let name33 st id =
++  if id < 0 || id >= st.Term.global_count then string_of_int id
++  else string_of_int id ^ ":" ^ st.globals.(id).Term.name
++
++let term33 st n t =
++  let left = ref n in
++  let rec show t =
++    if !left = 0 then "_" else (
++    decr left;
++    match t with
++    | Term.Var i -> "v" ^ string_of_int i
++    | Term.Def i | Term.Con i -> name33 st i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Lam (_,t) -> "L." ^ show t
++    | Term.Pi (_,d,t) -> let d=show d in "P(" ^ d ^ "," ^ show t ^ ")"
++    | Term.App (f,x) -> let f=show f in "(" ^ f ^ " " ^ show x ^ ")"
++    | Term.Proj (v,_,p) -> show v ^ "." ^ name33 st p
++    | Term.Sort _ -> "S"
++    | Term.Lit _ -> "N")
++  in show t
++
++let value33 st = function
++  | Term.VRigid (i,s) -> Printf.sprintf "r%d/%d" i (List.length s)
++  | Term.VDef (i,s) -> Printf.sprintf "d%s/%d" (name33 st i) (List.length s)
++  | Term.VCall (i,s,_) -> Printf.sprintf "c%s/%d" (name33 st i) (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "m%d/%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "k%s/%d" (name33 st i) (List.length s)
++  | Term.VBlocked (i,s,b) -> Printf.sprintf "b%s/%d@%d" (name33 st i) (List.length s) b
++  | Term.VLam (_,c) -> "L:" ^ term33 st 8 c.body
++  | Term.VPi (_,_,c) -> "P:" ^ term33 st 8 c.body
++  | Term.VField_transport (i,_) -> "F:" ^ name33 st i
++  | Term.VSort _ -> "S" | Term.VLevel _ -> "l"
++  | Term.VLit _ -> "N" | Term.VPending _ -> "?"
++
++let trace_count33 = Atomic.make 0
++
+ module Recent = struct
+   let threshold = 4096
+@@ -13,4 +49,8 @@
+        Ordinary readback has no forbidden meta. *)
+     solution : int;
++    trace : int;
++    mutable visits : int;
++    mutable hits : int;
++    mutable report : int;
+     mutable remaining : int;
+     mutable cursors : int array;
+@@ -20,7 +60,7 @@
+   }
+
+-  let create ?(solution = -1) () =
++  let create ?(solution = -1) ?(trace=0) () =
+     {
+-      solution;
++      solution; trace; visits=0; hits=0; report=0;
+       remaining = threshold;
+       cursors = [||];
+@@ -314,9 +354,9 @@
+    reduction rules active and isolate this read from reusable openings
+    and split observations, which can outlive quotation. *)
+-and quote_line (engine : Operands.engine) st level value =
++and quote_line ?(trace=0) (engine : Operands.engine) st level value =
+   if st.Term.operand_capture <> None || Operands.rewriting_active st then
+     quote engine st level value
+   else
+-    let table = Some (Recent.create ()) in
++    let table = Some (Recent.create ~trace ()) in
+     if st.call_inference <> Term.Lossy || st.scope.reading_line then
+       quote_part engine st table level value
+@@ -341,7 +381,18 @@
+           else Recent.Same_environment
+         in
+-        Recent.read table level value ~captures
+-          ~hit:(fun () -> ())
+-          (fun () -> quote_node engine st recent level value)
++        let fuel = Term.remaining_steps st in
++        let visit = table.visits in
++        table.visits <- visit + 1;
++        let hits = table.hits in
++        let result = Recent.read table level value ~captures
++          ~hit:(fun () -> table.hits <- table.hits+1)
++          (fun () -> quote_node engine st recent level value) in
++        let dt = fuel - Term.remaining_steps st in
++        if table.trace > 0 && (visit=0 || (dt >= 100000 && table.report < 100)) then (
++          table.report <- table.report+1;
++          Printf.eprintf "node33 %d %d %d %d %d %d %d %d %s | %s\n%!"
++            table.trace visit table.visits (table.hits-hits) dt st.depth level
++            (Hashtbl.hash value) (value33 st value) (term33 st 10 result));
++        result
+   in
+   st.Term.depth <- st.depth - 1;

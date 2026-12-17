@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sharing a Glue domain with a dependent result](history/2026_12_18_domain_lines/README.md) measures repeated quotation in Cubical Woset and five completed controls.
+
 [Checking the integer arithmetic and geometric means inequality](history/2026_12_18_unimath_integer_means/README.md) brings the additional projects to 4,707 of 9,424.
 
 [Checking the HoTT-UF lecture notes](history/2026_12_18_hott_uf_pairs/README.md) brings the additional projects to 4,706 of 9,424.

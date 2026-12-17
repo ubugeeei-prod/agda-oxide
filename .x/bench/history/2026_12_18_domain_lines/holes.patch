@@ -1,0 +1,38 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -495,10 +495,15 @@
+          With no outer variables we can inline the ordinary lambda. *)
+       let #(fn, captures) =
+-        let rec fits mask env =
+-          mask = 0 || match env with
+-          | [] -> false
++        let rec select mask env =
++          if mask = 0 then This [] else match env with
++          | [] -> Null
+           | a::rest ->
+-            (mask land 1 = 0 || Limits.component_fits engine st size (Operands.force_operand st a))
+-            && fits (mask lsr 1) rest
++            let live = mask land 1 <> 0 in
++            if live && (match Operands.peek_operand a with
++              | Null -> true
++              | This v -> not (Limits.component_fits engine st size v)) then Null
++            else match select (mask lsr 1) rest with
++              | Null -> Null
++              | This cells -> This ((if live then a else {Term.operand_raw=Term.VDef (Term.erased,[])})::cells)
+         in
+         let retain = retained_lines st in
+@@ -509,9 +514,12 @@
+             | This line, `Fibrant value, first::tail, Term.Pi (_, Term.Var 1,_)
+                 when slots >= 0 && (match Operands.peek_operand first with
+-                  | This v -> v == value | Null -> false) && fits (slots lsr 2) tail ->
++                  | This v -> v == value | Null -> false) ->
++              (match select (slots lsr 2) tail with
++              | Null -> close (ordinary ())
++              | This tail ->
+               let over = Term.VLam (binder "A", { Term.env = tail;
+                            body = Term.Lam (binder "x",codomain.body)}) in
+               Term.VLam (binder "i",{Term.env = [{Term.operand_raw = line}; {Term.operand_raw=over}];
+-                       body = Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0))})
++                       body = Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0))}))
+             | _ when retain ->
+               close_component engine st size

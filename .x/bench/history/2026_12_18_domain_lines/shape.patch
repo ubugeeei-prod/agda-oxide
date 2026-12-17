@@ -1,0 +1,36 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -429,4 +429,5 @@
+      four captures, starting immediately after its own binders. *)
+   let extra depth k = Term.var (depth + k) in
++  let fuel33 = Term.remaining_steps st in
+   let filler =
+     match domain with
+@@ -469,4 +470,11 @@
+                } ))
+   in
++  let slots33 = Limits.term_slots 0 codomain.Term.body in
++  let target33 = match domain, codomain.Term.env, codomain.body with
++    | `Fibrant d, cell :: _, Term.Pi (_, Term.Var 1, _) when slots33 >= 0 && slots33 land 1 <> 0 ->
++        Some (d == cell.Term.operand_raw)
++    | _ -> None in
++  let t33 = Term.remaining_steps st in
++  let mem33 = Gc.allocated_bytes () in
+   let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
+   let line =
+@@ -518,4 +526,15 @@
+           } )
+   in
++  let spent33 = t33 - Term.remaining_steps st in
++  if target33 <> None || spent33 > 100000 then (
++    let same = match target33 with None -> -1 | Some true -> 1 | _ -> 0 in
++    Printf.eprintf "shape33 %d %d %d %d %d %d %d %d %d %.0f\n%!" st.origin st.solved size slots33 (Hashtbl.hash codomain.body)
++      same (List.length codomain.env) (fuel33-t33) spent33 (Gc.allocated_bytes () -. mem33);
++    if slots33 >= 0 then List.iteri (fun i cell -> if i<40 then
++        let v = cell.Term.operand_raw in
++        let tag=match v with
++          | Term.VRigid (x,sp) -> if sp=[] then x else -10
++          | Term.VFlex _ -> -1 | Term.VLam _ -> -2 | Term.VDef (h,_) -> -1000-h | _ -> -3
++        in Printf.eprintf "slot33 %d %d %d %d %d\n%!" st.origin i ((slots33 lsr (i+1)) land 1) tag (Hashtbl.hash v)) codomain.env);
+   let start =
+     match filler with

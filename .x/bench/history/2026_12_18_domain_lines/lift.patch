@@ -1,0 +1,30 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -495,11 +495,4 @@
+          With no outer variables we can inline the ordinary lambda. *)
+       let #(fn, captures) =
+-        let rec fits mask env =
+-          mask = 0 || match env with
+-          | [] -> false
+-          | a::rest ->
+-            (mask land 1 = 0 || Limits.component_fits engine st size (Operands.force_operand st a))
+-            && fits (mask lsr 1) rest
+-        in
+         let retain = retained_lines st in
+         if size = 0 && not retain then #(ordinary (), [])
+@@ -509,9 +502,11 @@
+             | This line, `Fibrant value, first::tail, Term.Pi (_, Term.Var 1,_)
+                 when slots >= 0 && (match Operands.peek_operand first with
+-                  | This v -> v == value | Null -> false) && fits (slots lsr 2) tail ->
+-              let over = Term.VLam (binder "A", { Term.env = tail;
+-                           body = Term.Lam (binder "x",codomain.body)}) in
++                  | This v -> v == value | Null -> false) ->
++              let env = {Term.operand_raw = Term.VRigid (size+1,[])} :: tail in
++              let body = Readback.quote_line engine st (size+3)
++                (engine.instantiate st {codomain with Term.env} (Term.VRigid (size+2,[]))) in
++              let over = close (Term.Lam (binder "A",Term.Lam (binder "x",body))) in
+               Term.VLam (binder "i",{Term.env = [{Term.operand_raw = line}; {Term.operand_raw=over}];
+-                       body = Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0))})
++                       body = Term.App (Term.App (Term.Var 2,Term.Var 0), Term.App (Term.Var 1, Term.Var 0))})
+             | _ when retain ->
+               close_component engine st size

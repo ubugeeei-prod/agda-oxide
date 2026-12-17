@@ -1,0 +1,75 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -429,7 +429,7 @@
+      four captures, starting immediately after its own binders. *)
+   let extra depth k = Term.var (depth + k) in
+-  let filler =
++  let #(filler, family) =
+     match domain with
+-    | `Interval -> None
++    | `Interval -> #(None,Null)
+     | `Fibrant domain ->
+         let line =
+@@ -448,5 +448,5 @@
+         in
+         let along k = Term.Lam (binder "j", Term.App (extra 2 k, point)) in
+-        Some
++        #(Some
+           (Term.VLam
+              ( binder "i",
+@@ -467,5 +467,5 @@
+                        extra 1 2;
+                      ];
+-               } ))
++               } )), This line)
+   in
+   let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
+@@ -474,10 +474,11 @@
+        under i alone. An unknown slot mask keeps the full application.
+        The base still needs the filler at the initial endpoint. *)
+-    if
+-      st.call_inference = Term.Unique
+-      && st.operand_capture = None
+-      && (not (Operands.rewriting_active st))
+-      && Limits.term_slots 0 codomain.Term.body land 1 = 0
+-    then
++    let slots =
++      if st.call_inference = Term.Unique && st.operand_capture = None
++         && not (Operands.rewriting_active st)
++      then Limits.term_slots 0 codomain.Term.body
++      else -1
++    in
++    if slots land 1 = 0 then
+       close
+         (Readback.quote_line engine st (size + 1)
+@@ -494,13 +495,28 @@
+          With no outer variables we can inline the ordinary lambda. *)
+       let #(fn, captures) =
++        let rec fits mask env =
++          mask = 0 || match env with
++          | [] -> false
++          | a::rest ->
++            (mask land 1 = 0 || Limits.component_fits engine st size (Operands.force_operand st a))
++            && fits (mask lsr 1) rest
++        in
+         let retain = retained_lines st in
+         if size = 0 && not retain then #(ordinary (), [])
+         else
+           let family =
+-            if retain then
++            match family, domain, codomain.env, codomain.body with
++            | This line, `Fibrant value, first::tail, Term.Pi (_, Term.Var 1,_)
++                when slots >= 0 && (match Operands.peek_operand first with
++                  | This v -> v == value | Null -> false) && fits (slots lsr 2) tail ->
++              let over = Term.VLam (binder "A", { Term.env = tail;
++                           body = Term.Lam (binder "x",codomain.body)}) in
++              Term.VLam (binder "i",{Term.env = [{Term.operand_raw = line}; {Term.operand_raw=over}];
++                       body = Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0))})
++            | _ when retain ->
+               close_component engine st size
+                 (fun _ -> close (ordinary ()))
+                 (Term.VLam (binder "x", codomain))
+-            else close (ordinary ())
++            | _ -> close (ordinary ())
+           in
+           #(Term.App (Term.Var 2, Term.Var 0), [ { Term.operand_raw = family } ])

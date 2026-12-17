@@ -1,0 +1,157 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -28,20 +28,19 @@
+ let glue_domain st = function
+   | Term.VDef
+-      ( head,
+-        [
+-          Term.EApp _;
+-          Term.EApp _;
+-          Term.EApp _;
+-          Term.EApp _;
+-          Term.EApp _;
+-          Term.EApp _;
+-        ] ) -> (
+-      head >= 0
+-      && head < st.Term.global_count
+-      && (not st.globals.(head).sealed)
+-      &&
+-      match st.globals.(head).definition with
+-      | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
+-      | _ -> false)
++        ( head,
++          [
++            Term.EApp _;
++            Term.EApp _;
++            Term.EApp _;
++            Term.EApp _;
++            Term.EApp _;
++            Term.EApp _;
++          ] )
++      when head >= 0 && head < st.Term.global_count
++           && (not st.globals.(head).sealed)
++           &&
++           match st.globals.(head).definition with
++           | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
++           | _ -> false -> true
+   | _ -> false
+
+@@ -73,5 +72,6 @@
+       when record_spine st head line_arguments spine ->
+         close_transport_line engine st size line arg
+-    | _ when glue_domain st arg -> close_transport_line engine st size line arg
++    | _ when glue_domain st arg ->
++        close_transport_line engine st size line arg
+     | _ -> line arg
+   in
+@@ -399,13 +399,10 @@
+       | cell :: rest when mask <> 0 ->
+           let tail = bind (mask lsr 1) rest in
+-          if
+-            mask land 1 <> 0
+-            &&
+-            match Operands.peek_operand cell with
+-            | This v -> v == domain
+-            | Null -> false
++          if mask land 1 <> 0 &&
++            (match Operands.peek_operand cell with
++             | This v -> v == domain
++             | Null -> false)
+           then { Term.operand_raw = Term.VRigid (size + 1, []) } :: tail
+-          else if tail == rest then env
+-          else cell :: tail
++          else if tail == rest then env else cell :: tail
+       | _ -> env
+     in
+@@ -457,8 +454,6 @@
+   let extra depth k = Term.var (depth + k) in
+   let slots =
+-    if
+-      st.call_inference = Term.Unique
+-      && st.operand_capture = None
+-      && not (Operands.rewriting_active st)
++    if st.call_inference = Term.Unique && st.operand_capture = None
++       && not (Operands.rewriting_active st)
+     then Limits.term_slots 0 codomain.Term.body
+     else -1
+@@ -469,7 +464,5 @@
+     | `Interval -> #(None, Null)
+     | `Fibrant domain ->
+-        let ordinary value =
+-          close (Readback.quote_line engine st (size + 1) value)
+-        in
++        let ordinary value = close (Readback.quote_line engine st (size + 1) value) in
+         let env = bind_domain st size slots domain codomain.env in
+         let #(line, shared) =
+@@ -486,26 +479,24 @@
+         in
+         let along k = Term.Lam (binder "j", Term.App (extra 2 k, point)) in
+-        #( Some
+-             (Term.VLam
+-                ( binder "i",
+-                  {
+-                    Term.env =
+-                      [
+-                        { Term.operand_raw = line };
+-                        { Term.operand_raw = face };
+-                        { Term.operand_raw = argument };
+-                        { Term.operand_raw = domain_level };
+-                      ];
+-                    Term.body =
+-                      applied (Term.Def id)
+-                        [
+-                          along 3;
+-                          along 0;
+-                          Term.App
+-                            (Term.App (Term.Def max, extra 1 1), Term.Var 0);
+-                          extra 1 2;
+-                        ];
+-                  } )),
+-           shared )
++        #(Some
++          (Term.VLam
++             ( binder "i",
++               {
++                 Term.env =
++                   [
++                     { Term.operand_raw = line };
++                     { Term.operand_raw = face };
++                     { Term.operand_raw = argument };
++                     { Term.operand_raw = domain_level };
++                   ];
++                 Term.body =
++                   applied (Term.Def id)
++                     [
++                       along 3;
++                       along 0;
++                       Term.App (Term.App (Term.Def max, extra 1 1), Term.Var 0);
++                       extra 1 2;
++                     ];
++               } )), shared)
+   in
+   let line =
+@@ -514,7 +505,6 @@
+        The base still needs the filler at the initial endpoint. *)
+     if slots land 1 = 0 then
+-      close
+-        (Readback.quote_line engine st (size + 1)
+-           (engine.instantiate st codomain (Term.VDef (Term.erased, []))))
++      close (Readback.quote_line engine st (size + 1)
++          (engine.instantiate st codomain (Term.VDef (Term.erased, []))))
+     else
+       let abstract level closure =
+@@ -531,12 +521,6 @@
+             (* Quote under i, A and x. Supply the same A i as the
+                filler uses, leaving all other dependencies under i. *)
+-            let family =
+-              close (Term.Lam (binder "A", abstract (size + 2) closure))
+-            in
+-            #( Term.App (at 2, at 3),
+-               [
+-                 { Term.operand_raw = family };
+-                 { Term.operand_raw = domain_line };
+-               ] )
++            let family = close (Term.Lam (binder "A", abstract (size+2) closure)) in
++            #(Term.App (at 2, at 3), [{ Term.operand_raw = family }; { Term.operand_raw = domain_line }])
+         | Null ->
+             let retain = retained_lines st in

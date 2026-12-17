@@ -1,0 +1,68 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -37,10 +37,10 @@
+             Term.EApp _;
+           ] )
+-      when head >= 0 && head < st.Term.global_count
++      -> head >= 0 && head < st.Term.global_count
+            && (not st.globals.(head).sealed)
+            &&
+-           match st.globals.(head).definition with
++           (match st.globals.(head).definition with
+            | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
+-           | _ -> false -> true
++           | _ -> false)
+   | _ -> false
+
+@@ -389,23 +389,17 @@
+   | _ -> false
+
+-(* Replace live references to the very same Glue value by a fresh
+-   level. Rebuild only the prefix through the last match. The slot
+-   mask bounds the walk, and a speculative match never forces a cell. *)
+-and bind_domain st size slots domain env =
+-  if slots <= 1 || slots land 1 = 0 || not (glue_domain st domain) then env
+-  else
+-    let rec bind mask env =
+-      match env with
+-      | cell :: rest when mask <> 0 ->
+-          let tail = bind (mask lsr 1) rest in
+-          if mask land 1 <> 0 &&
+-            (match Operands.peek_operand cell with
+-             | This v -> v == domain
+-             | Null -> false)
+-          then { Term.operand_raw = Term.VRigid (size + 1, []) } :: tail
+-          else if tail == rest then env else cell :: tail
+-      | _ -> env
+-    in
+-    bind (slots lsr 1) env
++(* When the next Pi takes the very same Glue domain, name it once
++   under the current point. The extra variable is outside x and y.
++   A suspended capture must not be forced to establish identity. *)
++and bind_domain st size slots domain (codomain : Term.closure) =
++  match codomain.body, codomain.env with
++  | Term.Pi (_, Term.Var 1, _), first :: tail
++    when slots >= 0 && slots land 1 <> 0 && glue_domain st domain &&
++         (match Operands.peek_operand first with
++          | This value -> value == domain
++          | Null -> false) ->
++      let env = {Term.operand_raw = Term.VRigid (size+1,[])} :: tail in
++      This {codomain with Term.env}
++  | _ -> Null
+
+ (* Upstream's [doPiKanOp] for [transp], with [i] the fresh variable [size]
+@@ -465,10 +459,10 @@
+     | `Fibrant domain ->
+         let ordinary value = close (Readback.quote_line engine st (size + 1) value) in
+-        let env = bind_domain st size slots domain codomain.env in
+         let #(line, shared) =
+-          if env == codomain.env then #(ordinary domain, Null)
+-          else
++          match bind_domain st size slots domain codomain with
++          | Null -> #(ordinary domain, Null)
++          | This closure ->
+             let line = close_component engine st size ordinary domain in
+-            #(line, This (line, { codomain with Term.env }))
++            #(line, This (line, closure))
+         in
+         (* [i ∨ ~ j] under [λ i] and [λ j]. *)

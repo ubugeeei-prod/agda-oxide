@@ -1,0 +1,54 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -13,4 +13,43 @@
+ let bytes28 = Atomic.make 0
+ let watch28 st = st.Term.origin = 15690 && st.solved >= 64000
++(* Compare quotation on the eight observations, including embedded binder
++   terms. Ignore physical sharing, cap recursion and total node visits. *)
++let syntax33 root =
++  let left = ref 8000000 in
++  let rec walk depth term =
++    if depth >= 1024 || !left = 0 then raise Exit;
++    decr left;
++    let h = ref 0 in
++    let child t =
++      let v = walk (depth+1) t in
++      h := !h * 65599 lxor v;
++      Term.Var 0
++    in
++    let shape = match term with
++      | Term.App (f,x) -> let f=child f in Term.App (f, child x)
++      | Term.Proj (r,k,p) -> Term.Proj (child r,k,p)
++      | Term.Lam (p,b) ->
++          let p = Term.map_binder_terms child p in Term.Lam(p,child b)
++      | Term.Pi (p,d,b) ->
++          let p = Term.map_binder_terms child p in let d=child d in Term.Pi(p,d,child b)
++      | Term.Sort (Term.Universe x) -> Term.Sort (Term.Universe (child x))
++      | Term.Sort (Term.Proposition x) -> Term.Sort (Term.Proposition (child x))
++      | Term.Sort (Term.Strict x) -> Term.Sort (Term.Strict (child x))
++      | t -> t
++    in
++    !h * 65599 lxor Hashtbl.hash_param 128 128 shape
++  in
++  let h=walk 0 root in #(8000000 - !left,h)
++
++let sample33 st n side level value =
++  let copy = Term.fork st ~fuel:20000000 in
++  let #(count, digest) =
++    try syntax33 (Eval.quote_faces copy level value) with
++    | Exit -> #(-1,0)
++    | Term.Resource_exhausted _ -> #(-2,0)
++  in
++  Printf.eprintf "compare33 %d %d %d %d %d %d\n%!" n side (Hashtbl.hash value)
++    count digest (20000000 - Term.remaining_steps copy)
++
+ let observe28 st tag slot level map input (run @ local) =
+   if not (watch28 st) then run ()
+@@ -31,4 +70,7 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    if n>=25 && n<=32 then (
++      sample33 st n 0 level input;
++      sample33 st n 1 level result);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result

@@ -1,0 +1,41 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -429,9 +429,15 @@
+      four captures, starting immediately after its own binders. *)
+   let extra depth k = Term.var (depth + k) in
++    let slots =
++      if st.call_inference = Term.Unique && st.operand_capture = None
++         && not (Operands.rewriting_active st)
++      then Limits.term_slots 0 codomain.Term.body
++      else -1
++    in
+   let #(filler, family) =
+     match domain with
+     | `Interval -> #(None,Null)
+     | `Fibrant domain ->
+-        let line =
++        let ordinary domain =
+           Term.VLam
+             ( binder "i",
+@@ -440,4 +446,10 @@
+                 Term.body = Readback.quote_line engine st (size + 1) domain;
+               } )
++        in
++        let line = match codomain.Term.body, codomain.env with
++          | Term.Pi (_,Term.Var 1,_), first::_ when slots >= 0 && slots land 1 <> 0 &&
++              (match Operands.peek_operand first with This v -> v == domain | Null -> false) ->
++                close_component engine st size ordinary domain
++          | _ -> ordinary domain
+         in
+         (* [i ∨ ~ j] under [λ i] and [λ j]. *)
+@@ -474,10 +486,4 @@
+        under i alone. An unknown slot mask keeps the full application.
+        The base still needs the filler at the initial endpoint. *)
+-    let slots =
+-      if st.call_inference = Term.Unique && st.operand_capture = None
+-         && not (Operands.rewriting_active st)
+-      then Limits.term_slots 0 codomain.Term.body
+-      else -1
+-    in
+     if slots land 1 = 0 then
+       close

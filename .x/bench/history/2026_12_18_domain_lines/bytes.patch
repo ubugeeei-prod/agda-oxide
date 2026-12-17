@@ -1,0 +1,19 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -45,5 +45,15 @@
+   let copy = Term.fork st ~fuel:20000000 in
+   let #(count, digest) =
+-    try syntax33 (Eval.quote_faces copy level value) with
++    try
++      let term = Eval.quote_faces copy level value in
++      let #(nodes,hash) = syntax33 term in
++      let path = Printf.sprintf "%s_%d_%d.bin"
++         (if Sys.getenv_opt "KEPT33"=Some "1" then "after33" else "before33") n side in
++      let bytes = Bytes.create (64 * 1024 * 1024) in
++      let len = Marshal.to_buffer bytes 0 (Bytes.length bytes) term [Marshal.No_sharing] in
++      let stream = open_out_bin path in
++      Fun.protect ~finally:(fun () -> close_out stream) (fun () -> output stream bytes 0 len);
++      #(nodes,hash)
++    with
+     | Exit -> #(-1,0)
+     | Term.Resource_exhausted _ -> #(-2,0)

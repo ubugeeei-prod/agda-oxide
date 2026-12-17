@@ -1,0 +1,27 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -474,10 +474,11 @@
+        under i alone. An unknown slot mask keeps the full application.
+        The base still needs the filler at the initial endpoint. *)
+-    if
+-      st.call_inference = Term.Unique
+-      && st.operand_capture = None
+-      && (not (Operands.rewriting_active st))
+-      && Limits.term_slots 0 codomain.Term.body land 1 = 0
+-    then
++    let slots =
++      if st.call_inference = Term.Unique && st.operand_capture = None
++         && not (Operands.rewriting_active st)
++      then Limits.term_slots 0 codomain.Term.body
++      else -1
++    in
++    if slots land 1 = 0 then
+       close
+         (Readback.quote_line engine st (size + 1)
+@@ -494,5 +495,5 @@
+          With no outer variables we can inline the ordinary lambda. *)
+       let #(fn, captures) =
+-        let retain = retained_lines st in
++        let retain = slots >= 0 || retained_lines st in
+         if size = 0 && not retain then #(ordinary (), [])
+         else
