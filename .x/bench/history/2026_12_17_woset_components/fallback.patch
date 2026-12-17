@@ -1,0 +1,37 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -113,9 +113,15 @@
+   let captures = Build.create () in
+   let binder = Term.explicit "i" in
++  let why24=ref 0 in
++  let kind24 = function
++    | Term.VRigid (l,sp) -> 100000+l*100+List.length sp | Term.VDef (h,_) -> 200000+h
++    | Term.VCon (h,_) -> 300000+h | Term.VFlex (m,_) -> 400000+m
++    | Term.VCall (h,_,_) -> 500000+h | Term.VBlocked (h,_,_) -> 600000+h
++    | Term.VLam (_,c)->700000+List.length c.env | Term.VPi (_,_,c)->800000+List.length c.env
++    | _ -> 900000 in
+   let remaining = ref 256 in
+   let max_environment = 40 in
+   let rec read depth value =
+-    if depth > 6 || captures.count >= 64 || !remaining = 0 then
+-      raise Unsupported;
++    if depth > 6 || captures.count >= 64 || !remaining = 0 then (why24:=kind24 value;raise Unsupported);
+     decr remaining;
+     match value with
+@@ -138,5 +144,5 @@
+             Term.App (f, read (depth + 1) v))
+           fields (Term.Con c)
+-    | _ -> raise Unsupported
++    | _ -> why24:= -(kind24 value);raise Unsupported
+   and environment p body env =
+     if List.compare_length_with env max_environment <= 0 then env
+@@ -185,5 +191,8 @@
+     let body = read 0 value in
+     Term.VLam (binder, { Term.env = Build.environment captures; body })
+-  with Unsupported -> ordinary value
++  with Unsupported ->
++    let before = st.fuel in let v=ordinary value in
++    (if before - st.fuel >= 100000 then
++     Printf.eprintf "fallback24 %d %d %d %d %d %d %d %d %d\n%!" st.solved st.origin size (kind24 value) !why24 !remaining captures.count before (before-st.fuel)); v
+
+ (* A join may contain repeated copies of either endpoint of the transport

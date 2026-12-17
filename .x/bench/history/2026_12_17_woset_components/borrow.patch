@@ -1,0 +1,16 @@
+--- a/agda-oxide/semantics/core/eval/eval_readback.ml
++++ b/agda-oxide/semantics/core/eval/eval_readback.ml
+@@ -346,8 +346,10 @@
+       let depth = st.depth in
+       try
+-        This
+-          (quote_part engine st
++        (if st.solved = 65500 then
++          Printf.eprintf "attempt24 %d %d %d %d %d %d %d\n%!" st.origin st.solved meta level st.scope.bounds_at st.scope.opening_at st.fuel);
++        Eval_limits.with_transport_bounds st (fun () ->
++          This (quote_part engine st
+              (Some (Recent.create ~solution:meta ()))
+-             level value)
++             level value))
+       with Exit ->
+         st.depth <- depth;

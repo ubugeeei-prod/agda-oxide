@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Completed solution scans and nested transport families](history/2026_12_17_woset_components/README.md) compares completed Cubical checks and the next assignment limit in Woset Simulation.
+
 [Resolving instances before path reflection](history/2026_12_17_cubical_path_instances/README.md) adds 1 Cubical root, bringing the verified count to 982 of 1,257.
 
 [Termination under solved arguments](history/2026_12_17_termination_members/README.md) compares two Cubical declaration prefixes and two complete controls.

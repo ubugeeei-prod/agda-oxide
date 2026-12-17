@@ -1,0 +1,50 @@
+--- a/agda-oxide/semantics/elab/datatypes/termination_terms.ml
++++ b/agda-oxide/semantics/elab/datatypes/termination_terms.ml
+@@ -80,4 +80,9 @@
+   in
+   let exception Possible in
++  let possible kind id =
++    if clause && core.solved>=65433 then
++      Printf.eprintf "why24 %d %d %d %d %d %d %d %d\n%!" core.solved core.origin first_member kind id (List.length !read) (scan_limit - !remaining) core.fuel;
++    raise Possible
++  in
+   let step () =
+     decr remaining;
+@@ -92,10 +97,10 @@
+   let rec value = function
+     | Term.VRigid (_, spine) -> elims spine
+-    | Term.VFlex _ -> raise Possible
++    | Term.VFlex (m,_) -> possible 1 m
+     | Term.VDef (id, spine)
+     | Term.VField_transport (id, spine)
+     | Term.VBlocked (id, spine, _)
+     | Term.VCall (id, spine, _) ->
+-        if id >= first_member then raise Possible;
++        if id >= first_member then possible 2 id;
+         step ();
+         elims spine
+@@ -142,11 +147,11 @@
+     step ();
+     match term with
+-    | Term.Def id -> if id >= first_member then raise Possible
++    | Term.Def id -> if id >= first_member then possible 3 id
+     | Term.Meta meta -> (
+         match core.Term.metas.(meta).Term.solution with
+-        | None -> raise Possible
++        | None -> possible 4 meta
+         | Some solution ->
+             if not (List.mem meta !read) then (
+-              if List.length !read >= 256 then raise Possible;
++              if List.length !read >= 256 then possible 5 meta;
+               read := meta :: !read;
+               value solution))
+--- a/agda-oxide/semantics/core/unify/unify_variance.ml
++++ b/agda-oxide/semantics/core/unify/unify_variance.ml
+@@ -6,4 +6,7 @@
+
+ let read_solution st size term =
++  (match application_head term with
++  | Term.Meta m when st.Term.solved>=65433 -> Printf.eprintf "read24 %d %d %d %d %d\n%!" st.solved st.origin m size st.fuel
++  | _ -> ());
+   let env =
+     List.init size (fun index ->

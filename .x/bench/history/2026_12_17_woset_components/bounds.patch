@@ -1,0 +1,14 @@
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -360,7 +360,9 @@
+     if cubical_read st then Below_threshold Faces else Below_threshold Primary
+   in
+-  quote_shared engine st
++  let read () = quote_shared engine st
+     { retain_calls = false; remaining = Quoted.threshold; table }
+-    level value
++    level value in
++  if st.call_inference=Term.Unique && cubical_read st && st.scope.bounds_at<>st.solved
++  then Eval_limits.with_fresh_bounds st read else read ()
+
+ (* Re-evaluate signatures after a split without losing the family
