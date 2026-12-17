@@ -258,6 +258,23 @@ let patterns e token ctx ~bound head_type arguments =
       bound := level :: !bound;
       Term.Rewrite_variable level)
   in
+  (* A single proof variable binds the whole erased operand. Never
+     discriminate on its witness, even at a repeated occurrence. *)
+  let proof_variable domain argument =
+    let unsupported () = refuse "that matches an irrelevant argument" in
+    if not (Options.prop e.options && Session.proposition e ctx domain) then
+      unsupported ();
+    match Eval.force core argument with
+    | Term.VDef (id, [ Term.EApp proof ]) when id = Term.erased -> (
+        match Eval.force core (Eval.force_operand core proof) with
+        | Term.VRigid (level, [])
+          when level >= 0 && level < ctx.Context.level
+               && (not (List.mem level !bound))
+               && Session.proposition e ctx (Context.slot_type ctx level) ->
+            variable domain level
+        | _ -> unsupported ())
+    | _ -> unsupported ()
+  in
   let rec pattern type_ value =
     let type_ = Eval.force core type_ in
     let value = Eval.force core value in
@@ -325,10 +342,12 @@ let patterns e token ctx ~bound head_type arguments =
     | argument :: rest -> (
         match Eval.force core type_ with
         | Term.VPi (binder, domain, closure) ->
-            if binder.Term.irrelevant then
-              refuse "that matches an irrelevant argument";
-            require_set e token ctx domain;
-            let first = pattern domain argument in
+            let first =
+              if binder.Term.irrelevant then proof_variable domain argument
+              else (
+                require_set e token ctx domain;
+                pattern domain argument)
+            in
             first :: applied (Eval.instantiate core closure argument) rest
         | _ -> refuse "whose head has fewer arguments")
   in
@@ -360,7 +379,9 @@ let check_rule e token written id =
   require_set e token ctx target;
   if Options.prop e.options then
     for level = 0 to ctx.level - 1 do
-      require_set e token ctx (Context.slot_type ctx level)
+      let domain = Context.slot_type ctx level in
+      if not (Session.proposition e ctx domain) then
+        require_set e token ctx domain
     done;
   let size = ctx.level in
   let relations = Interface.rewrite_relations e.session.view in

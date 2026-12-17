@@ -306,17 +306,30 @@ test : F (G ℕ) ≡ ℕ
 test = refl
 |}
         );
+      accepts ~options
+        (relation
+       ^ {|
+postulate
+  P : Prop
+  g : P → ℕ
+  f : ℕ → (P → ℕ) → ℕ
+  rule : (p : P) (k : P → ℕ) → f (g p) k ≡ k p
+{-# REWRITE rule #-}
+test : (p : P) (k : P → ℕ) → f (g p) k ≡ k p
+test p k = refl
+|}
+        );
       rejects ~options
         (relation
        ^ {|
 postulate
   P : Prop
-  f : P → ℕ
-  rule : (p : P) → f p ≡ 0
+  f : P → P → ℕ
+  rule : (p : P) → f p p ≡ 0
 {-# REWRITE rule #-}
 |}
         )
-        "a rewrite rule outside Set under --prop";
+        "matches an irrelevant argument";
       rejects ~options
         (relation
        ^ {|
