@@ -1,0 +1,54 @@
+--- a/agda-oxide/semantics/core/rename/rename.ml
++++ b/agda-oxide/semantics/core/rename/rename.ml
+@@ -142,5 +142,25 @@
+   && id < Term.global_count st
+   && (Term.global st id).Term.definition = Term.Primitive Term.Path_apply
++
++let rec capture23 fuel = function
++  | Term.VRigid (_,[]) -> "rigid"
++  | Term.VRigid _ -> "eliminated"
++  | Term.VFlex _ -> "flex"
++  | Term.VDef _ -> "def"
++  | Term.VField_transport _ -> "transport"
++  | Term.VBlocked _ -> "blocked"
++  | Term.VCall _ -> "call"
++  | Term.VCon (_, [{Term.operand_raw = Term.VRigid (_,[])}]) -> "injected"
++  | Term.VCon (id,xs) when fuel>0 && List.compare_length_with xs 2 <= 0 ->
++      Printf.sprintf "con.%d(%s)" id (String.concat "+" (List.rev_map (fun x -> capture23 (fuel-1) x.Term.operand_raw) xs))
++  | Term.VCon (id,_) -> Printf.sprintf "con.%d" id
++  | Term.VLam _ -> "lam"
++  | Term.VPi _ -> "pi"
++  | Term.VSort _ -> "sort"
++  | Term.VLit _ -> "lit"
++  | Term.VLevel _ -> "level"
+
++let samples23 = Atomic.make 0
++let next23 = Atomic.make max_int
+ (* A stuck projected call can take a handler which computes a large
+    equality under its binders. Rebase its syntax instead of normalizing
+@@ -202,6 +222,13 @@
+     | _ -> raise Unsupported
+   in
+-  try This (copy 64 true 0 (Term.Lam (binder, closure.body)))
+-  with Unsupported -> Null
++  let result =
++    try This (copy 64 true 0 (Term.Lam (binder, closure.body)))
++    with Unsupported -> Null
++  in
++  (if st.solved >= 65295 && Atomic.fetch_and_add samples23 1 < 48 then
++    Printf.eprintf "handler23 %d %d %d %d %b %d %d %s\n%!" st.solved meta level
++      (768 - !remaining) (result <> Null) before st.scope.completed_metas
++      (String.concat "/" (List.map (fun x -> capture23 4 x.Term.operand_raw) (List.take 8 closure.env))));
++  result
+
+ (* Quote [value] from a context of [codomain] variables into the body of a
+@@ -209,4 +236,9 @@
+ let rec rename_with st meta domain codomain (inverse @ local) value =
+   Term.enter st;
++  (if st.solved >= 65413 && st.fuel < Atomic.get next23 - 8000000 then (
++    Atomic.set next23 st.fuel;
++    Printf.eprintf "later23 %d %d %d %d %d %s %s\n%!" st.solved meta st.fuel
++      domain codomain (match inverse with Identity -> "full" | Projected_identity -> "projected"
++        | Sparse _ -> "sparse" | Dense _ -> "dense" | Eta_pair _ -> "eta") (capture23 0 value)));
+   let read () =
+     match

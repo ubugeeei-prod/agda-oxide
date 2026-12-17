@@ -1,0 +1,85 @@
+--- a/agda-oxide/semantics/core/unify/unify_metavariables.ml
++++ b/agda-oxide/semantics/core/unify/unify_metavariables.ml
+@@ -2,4 +2,11 @@
+ module Variance = Unify_variance
+
++let stop23 = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SOLVE23")
++let digest23=Atomic.make 0
++let samples23=Atomic.make []
++let ()=at_exit (fun()->
++  List.iter(fun(n,o,i,h,m,d,p,r,f,b)->Printf.eprintf "point23 %d %d %d %d %d %d %d %d %d %.0f\n" n o i h m d p r f b) (List.rev (Atomic.get samples23));
++  Printf.eprintf "alloc23 %.0f\n" (Gc.allocated_bytes ()))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+@@ -8,5 +15,14 @@
+   | Some trail -> st.solution_trail <- Some ((meta, cell.Term.solution) :: trail));
+   cell.solution <- Some value;
+-  st.solved <- st.solved + 1
++  st.solved <- st.solved + 1;
++  if st.solved >= 65100 && st.solved <= 66000 then (
++    let h=Atomic.get digest23 * 65599 lxor Hashtbl.hash
++       (st.solved,st.origin,meta,st.meta_count,st.depth,st.retractions,Hashtbl.hash value) in
++    Atomic.set digest23 h;
++    if st.solved=65100 || st.solved=65243 || st.solved mod 50=0 || st.solved>=65295 || st.solved=stop23 then (
++      let seen=Atomic.get samples23 in
++      if List.compare_length_with seen 180<0 || st.solved=stop23 then
++        Atomic.set samples23 ((st.solved,st.origin,meta,h,st.meta_count,st.depth,List.length st.postponed,st.retractions,st.fuel,Gc.allocated_bytes ())::seen);
++      if st.solved=stop23 then raise (Term.Resource_exhausted Term.Steps)))
+
+ let rec contains st variable (heads @ local) =
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -453,5 +453,7 @@
+
+ let tick st =
+-  if st.fuel = 0 then raise (Resource_exhausted Steps);
++  if st.fuel = 0 then (
++    Printf.eprintf "end23 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
++    raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - 1
+
+@@ -459,4 +461,5 @@
+   if steps > st.fuel then (
+     st.fuel <- 0;
++    Printf.eprintf "end23 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
+     raise (Resource_exhausted Steps));
+   st.fuel <- st.fuel - steps
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -27,4 +27,5 @@
+   type t = {
+     overflow : overflow;
++    mutable reads23 : int;
+     (* -1 marks an empty slot. *)
+     mutable levels : int array;
+@@ -56,5 +57,5 @@
+     in
+     {
+-      overflow;
++      overflow; reads23=0;
+       levels = Array.make initial_capacity (-1);
+       values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+@@ -231,4 +232,6 @@
+     binder
+
++let reached23=Atomic.make []
++let ()=at_exit (fun()->List.iter(fun (n,o,s,d,l,h,f)-> Printf.eprintf "limit23 %d %d %d %d %d %d %d\n" n o s d l h f) (List.rev (Atomic.get reached23)))
+ exception Escaping_argument
+
+@@ -251,4 +254,15 @@
+   | Term.VLit literal -> Term.Lit literal
+   | _ ->
++      (if st.solved>=65000 then
++        match quotation.table with
++        | Sharing t ->
++            t.reads23<-t.reads23+1;
++            let n=t.reads23 in
++            if n>=131072 && (n land (n-1))=0 then (
++              Atomic.set reached23 ((n,st.origin,st.solved,st.depth,level,Hashtbl.hash value,st.fuel)::Atomic.get reached23);
++              if n>=1048576 then (
++                Printf.eprintf "cap23 %d %d %.0f\n%!" st.depth st.fuel (Gc.allocated_bytes ());
++                raise (Term.Resource_exhausted Term.Steps)))
++        | _ -> ());
+       share_read quotation level value
+         (fun () -> read_back engine st quotation level value)

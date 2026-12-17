@@ -1,0 +1,66 @@
+--- a/agda-oxide/semantics/core/rename/rename.ml
++++ b/agda-oxide/semantics/core/rename/rename.ml
+@@ -142,6 +142,63 @@
+ (* Quote [value] from a context of [codomain] variables into the body of a
+    solution with [domain] parameters. [Exit] asks the caller to wait. *)
++let name23 st i =
++  if i>=0 && i < Term.global_count st then (Term.global st i).name else string_of_int i
++let rec syntax23 st n t =
++  let f=syntax23 st (n-1) in
++  if n<=0 then "_" else match t with
++  | Term.Def i | Term.Con i -> name23 st i
++  | Term.Var i -> "$"^string_of_int i
++  | Term.Meta m -> "?"^string_of_int m
++  | Term.App (a,b) -> "("^f a^" "^f b^")"
++  | Term.Proj (a,_,p) -> f a^"."^name23 st p
++  | Term.Lam (_,b) -> "L"^f b
++  | Term.Pi (_,a,b) -> "P("^f a^","^f b^")"
++  | _ -> "*"
++
++let rec view23 st n v =
++  let f = view23 st (n-1) in
++  let items a = if n=0 then "" else "["^String.concat " " (List.map (function
++     | Term.EApp x -> f x.operand_raw | Term.EProj (_,p) -> "."^name23 st p)
++       (List.take 15 (List.rev a)))^"]" in
++  let neutral tag i a = tag^name23 st i^"/"^string_of_int (List.length a)^items a in
++  let clos tag c = Printf.sprintf "%s%d.%d{%s}" tag (List.length c.Term.env) (Hashtbl.hash c.body)
++       (if n=0 then "" else syntax23 st (min 6 (n+3)) c.body) in
++  match v with
++  | Term.VRigid (i,a) -> "r"^string_of_int i^items a
++  | Term.VFlex (i,a) -> "m"^string_of_int i^items a
++  | Term.VBlocked (i,a,k) -> neutral ("b"^string_of_int k^":") i a
++  | Term.VDef (i,a) -> neutral "d" i a
++  | Term.VField_transport (i,a) -> neutral "t" i a
++  | Term.VCall (i,a,_) -> neutral "c" i a
++  | Term.VCon (i,xs) -> neutral "C" i (List.map (fun x->Term.EApp x) (List.rev xs))
++  | Term.VLam (_,c) -> clos "l" c
++  | Term.VPi (_,_,c) -> clos "p" c
++  | Term.VSort _ -> "sort"
++  | Term.VLit _ -> "lit"
++  | Term.VLevel _ -> "level"
++
++let stack23=Iarray.init 160 (fun _ -> Atomic.make (Term.VRigid(-1,[])))
++let first23=Atomic.make (-1)
++let last23=Atomic.make max_int
++let visits23=Atomic.make 0
++let probe23 st meta domain value =
++  let d=st.Term.depth in
++  if Atomic.get first23<0 then (
++    Atomic.set first23 d;
++    Printf.eprintf "root23 %d %d %d %d %s\n%s\n%!" meta d domain st.fuel (view23 st 3 value)
++      (Printexc.raw_backtrace_to_string (Printexc.get_callstack 26)));
++  let stack=stack23 in
++  if d<160 then Atomic.set (Iarray.get stack d) value;
++  let i=Atomic.fetch_and_add visits23 1 in
++  if i<38 || (st.fuel>8192 && st.fuel<Atomic.get last23-1000000) then (
++    if i>=38 then Atomic.set last23 st.fuel;
++    let frames=List.init (min 160 (d+1)-Atomic.get first23) (fun k->
++        let j=k+Atomic.get first23 in
++        view23 st (if j=d || j<=Atomic.get first23+2 then 1 else 0) (Atomic.get (Iarray.get stack j))) in
++    Printf.eprintf "path23 %d %d %d %d %s\n%!" st.fuel i d domain (String.concat " -> " frames))
++
+ let rec rename_with st meta domain codomain (inverse @ local) value =
+   Term.enter st;
++  if meta=69699 && st.solved=65296 then probe23 st meta domain value;
+   let read () =
+     match

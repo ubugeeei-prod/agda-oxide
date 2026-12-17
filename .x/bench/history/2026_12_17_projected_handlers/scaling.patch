@@ -1,0 +1,56 @@
+--- a/agda-oxide/semantics/elab/constraints/metas_projection_solutions_test.ml
++++ b/agda-oxide/semantics/elab/constraints/metas_projection_solutions_test.ml
+@@ -2,4 +2,53 @@
+
+ let register it =
++  it "should measure a projected binary handler"
++    (fun () ->
++      let check (name,eval_mode) height =
++        let source = Source.of_string (Printf.sprintf {|{-# OPTIONS --safe --cubical #-}
++module Handler where
++
++open import Agda.Builtin.Cubical.Path using (_≡_)
++open import Agda.Builtin.Nat using (Nat; zero; suc)
++
++data Tree : Set where
++  leaf : Nat → Tree
++  fork : Tree → Tree → Tree
++
++grow : Nat → Nat → Tree
++grow zero x = leaf x
++grow (suc n) x = fork (grow n x) (grow n x)
++
++record Result : Set where
++  constructor pack
++  field
++    out : Tree
++    tag : Nat
++
++call : Nat → (Nat → Nat → Nat → Nat → Tree) → Result
++call zero f = pack (f 1 2 3 4) 0
++call (suc n) f = pack (leaf n) 1
++
++data Witness (t : Tree) : Set where
++  witness : Witness t
++
++take : {t : Tree} → Nat → Witness t
++take n = witness
++
++example : (n z : Nat) → Witness (Result.out (call n (λ a b c d → grow %d z)))
++example n z = take 0
++|} height) in
++        let max_steps = 100_000_000 in
++        let before = Gc.allocated_bytes () in
++        match Check.run ~eval_mode ~max_steps ~path:"Handler.agda" source with
++        | Ok result ->
++            let bytes = Gc.allocated_bytes () -. before in
++            Test.assert_eq ~expected:13 (Check.declarations result);
++            Printf.eprintf "scale23 %s %d %d %.0f\n%!" name height
++              (max_steps - Check.remaining_steps result) bytes
++        | Error d -> Test.failf "%s" d.message
++      in
++      List.iter (fun mode -> List.iter (check mode) [0;2;4;6;8;10;12;14;16;18])
++        ["reference",Term.Reference; "cached",Term.Cached;
++         "projection",Term.Projection; "native",Term.Native]);
+   it "should infer arguments of stuck calls through the same projected field"
+     (fun () ->
