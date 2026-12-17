@@ -1,0 +1,87 @@
+--- a/agda-oxide/semantics/core/unify/unify.ml
++++ b/agda-oxide/semantics/core/unify/unify.ml
+@@ -509,5 +509,5 @@
+ (* Retry postponed equations until none makes progress. A definite failure
+    returns the offending equation; undecided ones stay postponed. *)
+-let retry st =
++let retry_pending st =
+   let failed = ref None in
+   let progress = ref true in
+@@ -517,5 +517,4 @@
+      context. Only the path table can use the depth observation above. *)
+   let capacity = 8 in
+-  let paths = ref [] in
+   let rec seen (eq : Term.postponed) completed i =
+     if i < 0 then false
+@@ -528,23 +527,22 @@
+       || seen eq completed (i - 1)
+   in
+-  let rec pass completed cursor = function
++  let rec pass completed cursor paths = function
+     | [] -> ()
+     | (equation : Term.postponed) :: rest ->
+-        if cursor = 0 && !paths <> [] then paths := [];
+         if waits_on_guard st equation then (
+           st.postponed <- equation :: st.postponed;
+-          pass completed 0 rest)
+-        else if !failed <> None then pass completed 0 rest
++          pass completed 0 [] rest)
++        else if !failed <> None then pass completed 0 [] rest
+         else if waits_on_path st equation then (
+           Term.tick st;
+           st.postponed <- equation :: st.postponed;
+-          pass completed 0 rest)
++          pass completed 0 [] rest)
+         else if
+           cursor > 0 && (not equation.guarded)
+           && (seen equation completed (min capacity cursor - 1)
+-             || (!paths <> [] && repeated_path st equation !paths))
++             || (paths <> [] && repeated_path st equation paths))
+         then (
+           Term.tick st;
+-          pass completed cursor rest)
++          pass completed cursor paths rest)
+         else
+           let origin = st.origin and fuel = st.fuel in
+@@ -562,8 +560,8 @@
+             || st.operand_capture <> None || Eval.rewriting_active st
+             || !failed <> None
+-          then pass completed 0 rest
+-          else if fuel - st.fuel < 4096 then pass completed cursor rest
++          then pass completed 0 [] rest
++          else if fuel - st.fuel < 4096 then pass completed cursor paths rest
+           else
+-            let () =
++            let paths =
+               if
+                 fuel - st.fuel >= 32 * path_budget
+@@ -572,7 +570,7 @@
+                 && path_candidate st equation
+               then
+-                paths :=
+-                  { equation; epoch; remaining = path_budget }
+-                  :: List.take 15 !paths
++                { equation; epoch; remaining = path_budget }
++                :: List.take 15 paths
++              else paths
+             in
+             let completed =
+@@ -581,5 +579,5 @@
+             in
+             completed.(cursor mod capacity) <- equation;
+-            pass completed (cursor + 1) rest
++            pass completed (cursor + 1) paths rest
+   in
+   while !progress && !failed = None && st.Term.postponed <> [] do
+@@ -587,5 +585,5 @@
+     let solved = st.solved in
+     st.postponed <- [];
+-    pass [||] 0 pending;
++    pass [||] 0 [] pending;
+     progress :=
+       st.solved <> solved || List.length st.postponed < List.length pending
+@@ -593,3 +591,4 @@
+   !failed
+
++let retry st = if st.Term.postponed = [] then None else retry_pending st
+ let uses_field = Inference.uses_field

@@ -1,0 +1,21 @@
+--- a/agda-oxide/semantics/core/unify/unify.ml
++++ b/agda-oxide/semantics/core/unify/unify.ml
+@@ -501,4 +501,7 @@
+                     (stack_ Spines.Retries (old, eq)) [@nontail])
+             in
++            Printf.eprintf "probe39 %d %d %d %d %d %d %d %d %b %d\n%!"
++              eq.origin st.solved st.retractions eq.level old.arguments eq.arguments limit
++              (before-st.fuel) matched (start-st.fuel);
+             entry.remaining <- entry.remaining - (before - st.fuel);
+             matched)
+@@ -566,4 +569,10 @@
+           else
+             let () =
++              (if fuel-st.fuel>=262144 then match equation.left,equation.right with
++              | Term.VBlocked (i,_,m),Term.VDef(j,_) | Term.VDef(j,_),Term.VBlocked(i,_,m) when i=j && i>=0 && m>=0 ->
++                Printf.eprintf "path39 %d %d %d %d %d %d %b %b %b %d %b\n%!" equation.origin before
++                  (fuel-st.fuel) equation.level equation.arguments m (path_application st i)
++                  (Term.meta_solved st m) (epoch=st.retractions) (st.scope.argument_reads-reads) (path_candidate st equation)
++              | _ -> ());
+               if
+                 fuel - st.fuel >= 32 * path_budget

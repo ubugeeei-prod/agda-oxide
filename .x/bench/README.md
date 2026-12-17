@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reusing completed path comparisons](history/2026_12_18_path_retries/README.md) measures repeated weak extensionality checks at different argument depths.
+
 [Checking Cubical Woset through forwarding metas](history/2026_12_18_forwarding_metas/README.md) compares closure matching strategies and locates the remaining weak extensionality work.
 
 [Reusing checked syntax in Cubical Woset](history/2026_12_18_body_pairs/README.md) compares bounded retention policies and the cost of retrying capture checks.

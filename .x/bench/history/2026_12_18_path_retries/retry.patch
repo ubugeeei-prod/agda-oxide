@@ -1,0 +1,27 @@
+--- a/agda-oxide/semantics/core/unify/unify.ml
++++ b/agda-oxide/semantics/core/unify/unify.ml
+@@ -493,6 +493,24 @@
+           and queue = st.postponed in
+           st.origin <- equation.origin;
++          let stamp = st.retractions in
+           (try resume st equation (fun () -> equate_retried st equation)
+            with Term.Mismatch -> failed := Some equation);
++          (if (equation.origin=11452 || equation.origin=11570)
++           && fuel-st.fuel>=10000 then (
++            let shape = function
++            | Term.VLam _ -> "Lam"
++            | Term.VPi _ -> "Pi"
++            | Term.VDef (h,s) -> Printf.sprintf "Def%d/%d" h (List.length s)
++            | Term.VFlex (h,s) -> Printf.sprintf "Flex%d/%d" h (List.length s)
++            | Term.VRigid (h,s) -> Printf.sprintf "Rigid%d/%d" h (List.length s)
++            | Term.VBlocked(h,s,m) -> Printf.sprintf "Blocked%d/%d/%d" h (List.length s) m
++            | Term.VCall(h,s,_) -> Printf.sprintf "Call%d/%d" h (List.length s)
++            | _ -> "other" in
++            let hash x=Hashtbl.hash_param 512 1024 x in
++            Printf.eprintf "retry38 %d %d %d %d %d %d %d %d %d %b %d %d %b %b %d %b %s %s %d %d %d\n%!"
++             equation.origin (fuel-st.fuel) before st.solved stamp st.retractions equation.level
++             equation.arguments equation.inversion equation.guarded count st.meta_count (st.postponed==queue)
++             (!failed<>None) cursor (seen equation completed (min capacity cursor-1))
++             (shape equation.left) (shape equation.right) (hash equation.left) (hash equation.right) (List.length st.postponed)));
+           st.origin <- origin;
+           if

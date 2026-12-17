@@ -1,0 +1,46 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -51,6 +51,4 @@
+       false
+
+-type retention = Transient | Captured | Retried
+-
+ type graph_pair =
+   | Captures of Term.closure @@ global * Term.closure @@ global
+@@ -58,15 +56,15 @@
+   | Retries of Term.postponed @@ global * Term.postponed @@ global
+
+-(* Compare independently built copies before opening identical lambdas.
+-   Only direct conversion may use solutions. Keys and retries require
+-   solution-independent evidence. Local limits defer to conversion. *)
++(* Identical lambda code can close over independently built copies of the
++   same value graph. Establish reflexivity on that graph before opening the
++   bodies. Only direct conversion may use solutions. Exact capture keys
++   and spine comparison require solution-independent evidence.
++   A different capture or a local limit leaves ordinary unification in charge. *)
+ let matching_graph st ~project budget (pair @ local) =
+   let scope = st.Term.scope in
+   let retain =
+-    match pair with
+-    | Captures _ -> Captured
+-    | Spines _ -> Transient
+-    | Retries _ -> Retried
++    match pair with Captures _ | Retries _ -> true | Spines _ -> false
+   in
++  let retrying = match pair with Retries _ -> true | _ -> false in
+   let start = st.fuel in
+   let step () =
+@@ -102,5 +100,5 @@
+        | Term.VLit i, Term.VLit j -> (
+            i == j
+-           || retain = Retried
++           || retrying
+               &&
+               match (i, j) with Term.Nat x, Term.Nat y -> x = y | _ -> false)
+@@ -109,5 +107,5 @@
+            project && dependent (Unify_bodies.selects st step id args level)
+        | _
+-         when retain = Transient
++         when (not retain)
+               || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
+          ->
