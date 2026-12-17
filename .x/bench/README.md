@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval columns in lifted termination checks](history/2026_12_17_cubical_interval_columns/README.md) adds 1 Cubical root, bringing the verified count to 989 of 1,257.
+
 [Determinants over a commutative ring](history/2026_12_17_cubical_determinant/README.md) adds 1 Cubical root, bringing the verified count to 988 of 1,257.
 
 [Polynomial list endpoints](history/2026_12_17_cubical_polynomial_endpoints/README.md) adds 1 Cubical root, bringing the verified count to 987 of 1,257.

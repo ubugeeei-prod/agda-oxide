@@ -55,6 +55,41 @@ g = |}
       in
       accepts ~bare:true ~options (source "wrap true f");
       rejects ~bare:true ~options (source "out f") "termination checking failed");
+  it "should retain the interval captured by a local helper under a line"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --safe #-}\n" in
+      let source left =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I)
+data P : Set where
+  z : P
+  s : P → P
+  link : s z ≡ z
+
+use : (P → P) → P → P
+use _ x = x
+first : P → P → P
+first x z = x
+first z (link i) = z
+first z (s x) = z
+first (s x) (s y) = s x
+first (s x) (link i) = s x
+first (link i) (s y) = local y i where
+  local : P → I → P
+  local t j = use (λ u → first %s u) (link j)
+first (link i) (link j) = link i
+
+|}
+          left
+      in
+      accepts ~bare:true ~options (source "z");
+      List.iter
+        (fun left ->
+          rejects ~bare:true ~options (source left)
+            "termination checking failed")
+        [ "(link j)"; "(s z)" ]);
   it "should require structural descent after an interval pattern" (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in
       let source base step =

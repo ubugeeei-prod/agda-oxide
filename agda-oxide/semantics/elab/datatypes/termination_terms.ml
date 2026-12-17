@@ -379,9 +379,13 @@ let structural_parameters e type_ =
             Term.tick core;
             target (level + 1)
               (Eval.apply core family (Term.VRigid (level, [])))
-        | None ->
-            Session.datatype_of e id <> None
-            || Option.is_some (Sizes.size_type e type_))
+        | None -> (
+            (* Agda represents I as a datatype. Here a lifted line
+               variable has a primitive domain. Keep its column for
+               comparing a nullary point through the local call. *)
+            match (Term.global core id).Term.definition with
+            | Term.Datatype _ | Term.Primitive Term.Interval_type -> true
+            | _ -> Option.is_some (Sizes.size_type e type_)))
     | _ -> false
   in
   let rec telescope level type_ =
