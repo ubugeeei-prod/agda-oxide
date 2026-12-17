@@ -422,6 +422,20 @@ identity-check = refl
         "!=<";
       let modules = [ ("Held", "module Held where\n" ^ prelude ^ marked) ] in
       rejects ~modules ("open import Held using (held)\n" ^ proof) "!=<");
+  it "should keep nested with-functions of a NON_TERMINATING owner sealed"
+    (fun () ->
+      let mark = "{-# NON_TERMINATING #-}\n" in
+      let body = "held : ℕ → ℕ\nheld n with n\n... | x with x\n... | y = " in
+      let proof = "bad : held 0 ≡ 0\nbad = refl\n" in
+      accepts (body ^ "zero\n" ^ proof);
+      rejects (mark ^ body ^ "zero\n" ^ proof) "!=<";
+      accepts (mark ^ body ^ "held (suc y)\n");
+      rejects (body ^ "held (suc y)\n") "termination checking failed";
+      rejects (mark ^ body ^ "true\n") "Bool !=< Nat";
+      rejects (mark ^ body ^ "_\n") "unsolved";
+      rejects ~options:"{-# OPTIONS --safe #-}\n"
+        (mark ^ body ^ "zero\n")
+        "[SafeFlagNonTerminating]");
   it "should confine NON_TERMINATING to the marked signature" (fun () ->
       let mark = "{-# NON_TERMINATING #-}\n" in
       let loop = "spin : ℕ → ℕ\nspin n = spin n\n" in

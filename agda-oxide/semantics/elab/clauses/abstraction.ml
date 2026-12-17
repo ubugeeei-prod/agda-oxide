@@ -385,6 +385,13 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
   in
   let auxiliary = Session.add_function e outer name auxiliary_type in
   Session.Ids.replace e.with_parents auxiliary p.owner;
+  (* A with-function implements its parent's clauses. Seal it before
+     compiling those clauses so nested with-functions inherit the same
+     restriction and no branch can expose a NON_TERMINATING body. *)
+  (match Session.Ids.find_opt e.session.seals p.owner with
+  | Some ({ Session.owner = Session.Non_terminating; _ } as seal) ->
+      Session.withhold e auxiliary seal
+  | _ -> ());
   (* The clause body: the auxiliary function applied to the abstracted values. *)
   let variable level = Term.Var (size - 1 - level) in
   let call = ref (Term.Def auxiliary) in
