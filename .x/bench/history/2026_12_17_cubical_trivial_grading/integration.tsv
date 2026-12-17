@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/GradedRing/Instances/TrivialGradedRing.agda	70	49.14	42.62	3198058496	375146478651
+cached	Cubical/Algebra/GradedRing/Instances/TrivialGradedRing.agda	70	54.54	43.85	3175022592	375159434838
+native	Cubical/Algebra/GradedRing/Instances/TrivialGradedRing.agda	70	67.67	44.91	3194306560	375926130721
+projection	Cubical/Algebra/GradedRing/Instances/TrivialGradedRing.agda	70	72.60	46.22	2970058752	378533460099

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Addition under a trivial grading](history/2026_12_17_cubical_trivial_grading/README.md) adds 1 Cubical root, bringing the verified count to 992 of 1,257.
+
 [Ordinary interval arguments](history/2026_12_17_ordinary_interval_arguments/README.md) restores a dependent record in Join.Properties and measures two controls.
 
 [Inferring projected calls in UnivariatePolyHIT](history/2026_12_17_projected_calls/README.md) adds 1 Cubical root, bringing the verified count to 991 of 1,257.
