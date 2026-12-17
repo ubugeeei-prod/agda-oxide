@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the binder before resolving a grouped numeral" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source body =
+        {|open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.FromNat using (Number; fromNat)
+open import Agda.Builtin.Unit using (⊤; tt)
+instance
+  nat : Number Nat
+  nat = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+F : {ℓ : Level} → Nat → Set ℓ → Set ℓ
+F 0 A = A
+F 1 A = A
+F (suc (suc n)) A = (x y : A) → F (suc n) (x ≡ y)
+test : (f : {A : Set} → (n : Nat) → F n A)
+     → (g : {A : Set} {B : A → Set} (n : Nat) → ((x : A) → F n (B x)) → F n ((x : A) → B x))
+     → (n a : Nat) → F (2 + suc n) (Nat → a ≡ a)
+test f g n a = g (2 + suc n) λ x → |}
+        ^ body ^ "\n"
+      in
+      List.iter
+        (fun body -> accepts ~options ~bare:true (source body))
+        [ "f (4 + n) _ _"; "(f (4 + n) _ _)"; "((f (4 + n) _ _))" ];
+      rejects ~options ~bare:true (source "(f (5 + n) _ _)") "!=");
   it "should wait for the domain of a pointwise path before instance search"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

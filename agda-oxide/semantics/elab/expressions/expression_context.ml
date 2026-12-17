@@ -372,6 +372,16 @@ let uses_numeral e (body : Parse.expr) =
   in
   Session.literal_converter e Interface.From_nat >= 0 && search body.first
 
+(* Grouping an application must not make its numeral instance run
+   before the lambda binder has a known type. *)
+let rec numeral_application e (body : Parse.expr) =
+  match body.form with
+  | Parse.Paren inner ->
+      Term.tick e.Session.core;
+      numeral_application e inner
+  | Parse.Raw_app _ -> uses_numeral e body
+  | _ -> false
+
 (* A later use can decide whether [h] is a square or a function.
    Look for [h i j] or [h j i] at the head of the body, or as a
    parenthesised operand. In [g h i j] the arguments belong to g. *)
@@ -486,20 +496,24 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
             _;
           };
         ],
-        ({ form = Parse.Raw_app _; _ } as body) )
+        ({ form = Parse.Raw_app _ | Parse.Paren _; _ } as body) )
     when match Eval.force e.core expected with
          | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, codomain)
            -> (
              match Eval.force e.core domain with
-             | Term.VFlex _ ->
-                 uses_numeral e body
+             | Term.VFlex _ -> (
+                 numeral_application e body
                  ||
                  (* In a pointwise path proof, this binder may supply
                     instance fields. A later operand can determine its
                     domain before the body needs to search for them. *)
-                 let x = Term.VRigid (ctx.Context.level, []) in
-                 Option.is_some
-                   (Session.path_type e (Eval.instantiate e.core codomain x))
+                 match body.form with
+                 | Parse.Raw_app _ ->
+                     let x = Term.VRigid (ctx.Context.level, []) in
+                     Option.is_some
+                       (Session.path_type e
+                          (Eval.instantiate e.core codomain x))
+                 | _ -> false)
              | _ -> false)
          | _ -> false ->
       true
