@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/OrderedCommRing/Instances/Rationals.agda	25	34.34	28.03	1353744384	266488629726
+cached	Cubical/Algebra/OrderedCommRing/Instances/Rationals.agda	25	31.76	26.39	1342750720	266429472330
+native	Cubical/Algebra/OrderedCommRing/Instances/Rationals.agda	25	31.05	27.18	1351335936	266582602042
+projection	Cubical/Algebra/OrderedCommRing/Instances/Rationals.agda	25	37.58	28.82	1407418368	270631864668
