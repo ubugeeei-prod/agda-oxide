@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical rational order and proset](history/2026_12_17_cubical_rational_order/README.md) adds 2 Cubical roots, bringing the verified count to 1005 of 1,257.
+
 [Cubical free group normal forms and rational exports](history/2026_12_17_cubical_free_group_normal_forms/README.md) adds 3 Cubical roots, bringing the verified count to 1003 of 1,257.
 
 [Cubical free groupoid entry module](history/2026_12_17_cubical_free_groupoid_exports/README.md) adds 1 Cubical root, bringing the verified count to 1000 of 1,257.
