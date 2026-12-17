@@ -507,6 +507,7 @@ let settle_obligations (e : Session.state) =
                    [Set]. Try again after more is known: Agda compares the
                    sort of such a solution when it solves the type. *)
                 && ((not (closed ()))
+                    && Metas_checks.may_refine_solution e solution
                     && solution_has_meta e obligation.obligation_ctx.level
                          solution
                    ||

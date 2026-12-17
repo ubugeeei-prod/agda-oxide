@@ -34,6 +34,63 @@ let () =
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (closed ())));
+  it "should settle a data constructor without rereading its inferred tree"
+    (fun () ->
+      let source =
+        Source.of_string
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = fork (grow n x) (grow n x)
+
+data Witness (t : Tree) (n : Nat) : Set where
+  witness : Witness t n
+
+take : {t : Tree} → Witness t 10 → Nat
+take w = zero
+
+branch : {n : Nat} → Witness (fork (grow n 0) (leaf n)) n
+branch = witness
+
+example : Nat
+example = take branch
+|}
+      in
+      let check eval_mode =
+        match Check.run ~eval_mode ~max_steps:3000 ~path:"Demo.agda" source with
+        | Ok result -> Test.assert_eq ~expected:9 (Check.declarations result)
+        | Error d -> Test.failf "%s" d.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should reject an open field even when the constructor is settled"
+    (fun () ->
+      Source_cases.rejects ~options:"{-# OPTIONS --safe --cubical #-}\n"
+        {|
+data Tree : Set where
+  leaf : ℕ → Tree
+
+data Witness (t : Tree) : Set where
+  witness : Witness t
+
+take : {t : Tree} → Witness t → ℕ
+take w = zero
+
+branch : {n : ℕ} → Witness (leaf n)
+branch = witness
+
+example : ℕ
+example = take branch
+|}
+        "unsolved metavariable");
   Metas_solutions_test.register it;
   Metas_inferred_levels_test.register it;
   Metas_inversion_test.register it;

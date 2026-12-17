@@ -267,6 +267,20 @@ let rec has_open_meta (e : Session.state) first limit =
      has_open_meta e (first + 1) limit
    else true)
 
+(* A data constructor has no type to recover through Session.type_of,
+   even after its fields are solved. Only eta records can acquire field
+   obligations in adopt_record_fields. Leave erasure and the final check
+   of every open metavariable to their independent passes. *)
+let may_refine_solution e = function
+  | Term.VCon (id, _)
+    when e.Session.core.operand_capture = None
+         && not (Eval.rewriting_active e.core) -> (
+      let constructor = Session.constructor_of e id in
+      match Session.datatype_of e constructor.Term.datatype with
+      | Some { Term.record = false; defined = true; _ } -> false
+      | _ -> true)
+  | _ -> true
+
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =
