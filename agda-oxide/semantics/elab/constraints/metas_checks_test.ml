@@ -328,6 +328,32 @@ three : (2 |> suc) ≡ 3
 three = refl
 |}
         ));
+  it "should recover an eta pair inside a call waiting for a constructor"
+    (fun () ->
+      let source fields result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+Pair = Σ ℕ (λ _ → ℕ)
+mix : ℕ → Pair → ℕ
+mix zero p = fst p
+mix (suc n) p = snd p
+apply : (F : ℕ → ℕ → ℕ) →
+        ((r s : Pair) → F %s ≡ mix (fst r) r) → ℕ
+apply F law = F 2 3
+goal : ℕ
+goal = apply _ (λ r s → refl)
+computes : goal ≡ %d
+computes = refl
+|}
+          fields result
+      in
+      accepts (source "(fst r) (snd r)" 3);
+      accepts (source "(snd r) (fst r)" 2);
+      rejects (source "(fst r) (snd r)" 2) "!=<";
+      rejects (source "(fst r) (snd s)" 3) "unsolved metavariable";
+      rejects (source "(fst r) (fst r)" 3) "unsolved metavariable";
+      rejects (source "(fst r) 0" 3) "unsolved metavariable");
   it "should ensure that a projection of a variable is as good as a variable"
     (fun () ->
       (* The families of [dmap] are applied to [fst p] and [snd p]. They are

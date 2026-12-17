@@ -435,6 +435,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
            | Term.VCon
                (outer, [ { Term.operand_raw = Term.VRigid (source, []) } ]) ->
                source = a && (Term.constructor_info st outer).Term.fields = 1
+           | Term.VBlocked (_, Term.EApp _ :: _, k) when k = Term.rigid -> true
            | Term.VBlocked (_, Term.EProj _ :: _, _) -> true
            | Term.VDef (id, _) -> id <> Term.erased
            | _ -> false ->

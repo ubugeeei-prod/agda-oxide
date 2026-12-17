@@ -85,6 +85,18 @@ module WrappedPair where
   inferred-computes : (g : Pair → ℕ) → inferred g ≡ g (pair 2 3)
   inferred-computes g = refl
 
+  -- The split on fst p waits for a constructor. Inferring the family
+  -- must preserve p itself as the second argument of the call.
+  mix : ℕ → Pair → ℕ
+  mix zero p = fst p
+  mix (suc n) p = snd p
+
+  blocked : ℕ
+  blocked = apply (λ p → mix (fst p) p) _ (λ r → refl)
+
+  blocked-computes : blocked ≡ 3
+  blocked-computes = refl
+
   -- The trailing argument and the binder introduced by the function
   -- type remain independent of the two fields in the inverse.
   rebuild-family : (Pair → ℕ → ℕ → Set) → ℕ → ℕ → ℕ → Set
