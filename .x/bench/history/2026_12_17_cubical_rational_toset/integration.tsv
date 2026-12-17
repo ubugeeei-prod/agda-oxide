@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Relation/Binary/Order/Toset/Instances/Rationals.agda	12	32.08	27.50	1384972288	258966838556
+cached	Cubical/Relation/Binary/Order/Toset/Instances/Rationals.agda	12	36.20	28.42	1342488576	259716650568
+native	Cubical/Relation/Binary/Order/Toset/Instances/Rationals.agda	12	40.22	29.53	1342226432	259808739494
+projection	Cubical/Relation/Binary/Order/Toset/Instances/Rationals.agda	12	38.88	29.50	1421656064	264438500424
+reference	Cubical/Relation/Binary/Order/Pseudolattice/Instances/Rationals.agda	1	32.31	27.56	1409253376	260800040458
+cached	Cubical/Relation/Binary/Order/Pseudolattice/Instances/Rationals.agda	1	35.89	28.23	1408909312	261063280651
+native	Cubical/Relation/Binary/Order/Pseudolattice/Instances/Rationals.agda	1	41.28	29.86	1345814528	261205095812
+projection	Cubical/Relation/Binary/Order/Pseudolattice/Instances/Rationals.agda	1	38.68	29.69	1444216832	266044476000
