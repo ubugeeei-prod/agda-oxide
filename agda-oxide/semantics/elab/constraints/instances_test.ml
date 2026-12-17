@@ -38,6 +38,40 @@ test = |}
         (Result.get_error (check 900 "true")).kind;
       Test.assert_eq ~expected:Check.Typing
         (Result.get_error (check 8_000 "zero")).kind);
+  it "should settle a numeral before expanding equal path endpoints" (fun () ->
+      let check depth target =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.FromNat using (Number; fromNat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k n)
+f : Nat → Tree
+f n = grow %d n
+cong : (g : Nat → Tree) {x y : Nat} → x ≡ y → g x ≡ g y
+cong g p i = g (p i)
+path : (n : Nat) → n ≡ n
+path n i = n
+test : f 2 ≡ f %d
+test = cong f (path 2)
+|}
+            depth target
+        in
+        Check.run ~max_steps:10_000 ~path:"Demo.agda" (Source.of_string source)
+      in
+      Test.require (Result.is_ok (check 12 2)) "expected a shared endpoint";
+      Test.assert_eq ~expected:Check.Typing (Result.get_error (check 2 3)).kind);
   it "should invert the constructor computed by a numeral instance" (fun () ->
       let source constructor goal =
         Printf.sprintf

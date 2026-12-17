@@ -344,6 +344,7 @@ let check_implicit e ctx token term type_ expected =
   if Options.cubical e.options <> `None then
     settle_partial_family e ctx type_ expected;
   settle_composed_function e token original type_;
+  Metas.settle_path_instances e type_ expected;
   let type_ = comparison_family e original type_ in
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))

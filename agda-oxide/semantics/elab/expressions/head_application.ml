@@ -564,6 +564,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            the result first for those, so that it can fix that type. *)
         in_order term operands type_ []
     | result, [] ->
+        Metas.settle_path_instances e result expected;
         let inferred = Elimination.comparison_family e type_ result in
         Metas.prepare_path_endpoints e ~first token inferred expected;
         Sizes.subtype e ctx token inferred expected;

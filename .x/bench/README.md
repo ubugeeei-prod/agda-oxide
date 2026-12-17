@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Instance search at matching path endpoints](history/2026_12_17_cubical_endpoint_instances/README.md) adds 1 Cubical root, bringing the verified count to 975 of 1,257.
+
 [Projected path endpoints](history/2026_12_17_projected_endpoints/README.md) measures how early record expansion affects postponed equations, comparison steps and completed checks.
 
 [Checking coproduct cohomology](history/2026_12_17_cubical_coproduct/README.md) adds 1 Cubical root, bringing the verified count to 974 of 1,257.

@@ -183,6 +183,32 @@ let settle_instances e =
   then retry_equations e;
   progressed
 
+(* Before expanding two calls to the same endpoint function, give pending
+   instances a chance to make their arguments agree. Otherwise comparing
+   a numeral with its computed value can unfold the entire result tree.
+   Inspect the two outer spines only. Subtyping still checks both ends. *)
+let settle_path_instances (e : Session.state) inferred expected =
+  let st = e.core in
+  let same_call a b =
+    match (a.Term.operand_raw, b.Term.operand_raw) with
+    | Term.VCall (i, _, _), Term.VCall (j, _, _) -> i = j
+    | _ -> false
+  in
+  match inferred with
+  | Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ])
+    when id >= 0 && id = st.faces.path
+         && e.instance_obligations <> []
+         && st.call_inference = Term.Lossy
+         && st.solution_trail = None && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
+      match Eval.force st expected with
+      | Term.VDef
+          (other, [ Term.EApp y'; Term.EApp x'; Term.EApp _; Term.EApp _ ])
+        when id = other && (same_call x x' || same_call y y') ->
+          ignore (settle_instances e)
+      | _ -> ())
+  | _ -> ()
+
 let settle_pending ~defer e =
   (* A postponed equation that is solved now may solve a metavariable whose
      type holds an obligation, and settling an obligation may let another
