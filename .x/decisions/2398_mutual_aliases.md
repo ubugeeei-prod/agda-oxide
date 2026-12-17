@@ -23,3 +23,10 @@ implementation correct.
 [Controls](../bench/history/2026_12_17_mutual_aliases/README.md) retain
 the same results. Cedille now reaches line 226, where a constructor
 mentions another inferred alias before its universe is known.
+
+The extracted range helper also has a [separate model](../../agda-oxide/semantics/elab/clauses/definition_ranges.agda).
+It proves that concatenating hole statuses preserves an open obligation
+and that a discharged prefix leaves the next range unchanged. The
+[colocated tests](../../agda-oxide/semantics/elab/clauses/definition_ranges_test.ml)
+exercise two uses of a later alias, a wrong element, a remaining hole and
+an unresolved cycle. The model is independent of the executable tests.

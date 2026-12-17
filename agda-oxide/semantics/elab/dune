@@ -41,6 +41,7 @@
   (declarations/declarations.agda as declarations.agda)
   (clauses/definition_clauses.agda as definition_clauses.agda)
   (clauses/definition_body.agda as definition_body.agda)
+  (clauses/definition_ranges.agda as definition_ranges.agda)
   (clauses/definitions.agda as definitions.agda)
   (driver/elab.agda as elab.agda)
   (driver/elab_checkpoints.agda as elab_checkpoints.agda)
