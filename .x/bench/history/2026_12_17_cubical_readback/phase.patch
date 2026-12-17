@@ -1,0 +1,155 @@
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -27,4 +27,9 @@
+   type t = {
+     overflow : overflow;
++    mutable reads : int;
++    mutable hits : int;
++    mutable extra : int;
++    kinds : int array;
++    mutable start : int;
+     (* -1 marks an empty slot. *)
+     mutable levels : int array;
+@@ -45,5 +50,10 @@
+      All entries belong to this one traversal. *)
+   let max_probes = 8
+-  let overflow_buckets = 64
++  let option key n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt key)
++  let overflow_buckets = option "BUCKETS19" 64
++  let rotate = option "ROTATE19" 0 > 0
++  let captures = if option "VARS19" 0 > 0 then Recent.Reopened_variables else Recent.Same_environment
++  let work = option "WORK19" 0
++  let option19_off = option "GLUE19" 0=0
+
+   let create ?(policy = Primary) () =
+@@ -51,4 +61,5 @@
+       match policy with
+       | Primary -> Discard
++      | Siblings when rotate -> Rotate (Recent.create ())
+       | Siblings ->
+           Last { level = -1; value = Term.VLit (Term.Nat 0); term = Term.Var 0 }
+@@ -57,4 +68,5 @@
+     {
+       overflow;
++      reads=0; hits=0; extra=0; kinds=Array.make 14 0;start=0;
+       levels = Array.make initial_capacity (-1);
+       values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+@@ -73,5 +85,5 @@
+     match table.overflow with
+     | Discard -> a == b
+-    | Last _ | Rotate _ -> Recent.same_value a b
++    | Last _ | Rotate _ -> Recent.same captures a b
+
+   let find table ~hash value level =
+@@ -89,11 +101,12 @@
+     in
+     match probe (hash land mask) max_probes with
+-    | This _ as found -> found
++    | This _ as found -> table.hits<-table.hits+1; found
+     | Null -> (
+         match table.overflow with
+         | Last x when x.level = level && Recent.same_value x.value value ->
+-            This x.term
++            table.extra<-table.extra+1; This x.term
+         | Rotate recent when Array.length recent.levels > 0 ->
+-            Recent.find recent (hash land (overflow_buckets - 1)) level value
++            let t = Recent.find_matching captures recent (hash land (overflow_buckets - 1)) level value in
++            (match t with This _ -> table.extra<-table.extra+1 | Null -> ());t
+         | _ -> Null)
+
+@@ -140,4 +153,35 @@
+               level value term
+ end
++
++let active19=Atomic.make false
++let cap19 = Option.fold ~none:67108864 ~some:int_of_string (Sys.getenv_opt "CAP19")
++let points19=Atomic.make []
++let count19=Atomic.make 0
++let work19=Atomic.make 0
++let ()=at_exit (fun ()->
++  Printf.eprintf "summary19 %d %d\n" (Atomic.get count19) (Atomic.get work19);
++  List.iter (fun (n,origin,solved,depth,ret,pol,reads,hits,extra,stored,spent,fuel,bytes,kinds,bt)->
++    Printf.eprintf "read19 %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n" n origin solved depth ret pol reads hits extra stored spent fuel bytes
++       (String.concat "," (List.map string_of_int kinds));
++    Option.iter (fun bt->Printf.eprintf "%s\n" (Printexc.raw_backtrace_to_string bt)) bt)
++  (List.rev (Atomic.get points19)))
++
++let point19 @ portable = fun (st:Term.t) ret (t:Quoted.t) value ->
++  let tag=match value with
++  | Term.VLam _ -> 0 | Term.VPi _ -> 1 | Term.VRigid _ -> 2
++  | Term.VDef _ -> 3 | Term.VCon _ -> 4 | Term.VCall _ -> 5
++  | Term.VFlex _ -> 6 | Term.VLevel _ -> 7 | Term.VLit _ -> 8
++  | Term.VSort _ -> 9 | Term.VField_transport _ -> 10 | Term.VBlocked _ -> 11 in
++  t.kinds.(tag)<-t.kinds.(tag)+1;
++  if t.reads=0 then t.start<-st.fuel;
++  t.reads<-t.reads+1;
++  let work=Atomic.fetch_and_add work19 1 + 1 in
++  if (t.reads land (t.reads - 1)=0 && (t.reads=1 || t.reads>=1024)) || (t.reads land 1048575=0) || work=cap19 then (
++    let n=Atomic.fetch_and_add count19 1+1 in
++    if n<=12000 || work=cap19 then (
++      let pol=match t.overflow with Quoted.Discard->0|Last _->1|Rotate _->2 in
++      let bt=if t.reads=1 && n<400 then Some (Printexc.get_callstack 38) else None in
++      Atomic.set points19 ((n,st.origin,st.solved,st.depth,ret,pol,t.reads,t.hits,t.extra,t.count,t.start-st.fuel,st.fuel,Gc.allocated_bytes (),Array.to_list t.kinds,bt)::Atomic.get points19));
++    if work=cap19 then raise (Term.Resource_exhausted Term.Steps))
+
+ type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
+@@ -198,4 +242,8 @@
+         false
+     | _ ->
++        (if Atomic.get active19 then
++          match quotation.table with
++          | Sharing t -> point19 st (match query with Readback.Pending _ -> 2 | Calls _ -> 3 | _ -> 4) t value
++          | _ -> ());
+         share_read quotation level value
+           (fun () -> Readback.readback_occurs engine st query visit level value)
+@@ -242,4 +290,8 @@
+   | Term.VLit literal -> Term.Lit literal
+   | _ ->
++      (if Atomic.get active19 then
++        match quotation.table with
++        | Sharing t -> point19 st (if quotation.retain_calls then 1 else 0) t value
++        | _ -> ());
+       share_read quotation level value
+         (fun () -> read_back engine st quotation level value)
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -730,4 +730,5 @@
+   if owner_limit15>0 || sample15 then (
+     let owner=Atomic.fetch_and_add histories15 1+1 in
++    if owner=406 then Atomic.set Eval.Quotation.active19 true;
+     if sample15 && owner<=4096 then (
+       let body=Hashtbl.hash (right,fresh) in
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -355,5 +355,10 @@
+   let one = Term.VDef (names.endpoints.one, []) in
+   let base_lines () =
+-    let line = Function.abstract_line engine st size in
++    let line =
++      if Eval_quotation.Quoted.option19_off || st.Term.operand_capture<>None || Operands.rewriting_active st then Function.abstract_line engine st size
++      else
++        let env = List.init size (fun index -> { Term.operand_raw = Term.VRigid (size - 1 - index, []) }) in
++        fun value -> Term.VLam (Term.explicit "i", { Term.env; body=Eval_quotation.quote engine st (size+1) value })
++    in
+     let levels = line la and types = line a in
+     #(levels, types, line)
+--- a/agda-oxide/semantics/core/unify/unify_metavariables.ml
++++ b/agda-oxide/semantics/core/unify/unify_metavariables.ml
+@@ -3,4 +3,7 @@
+
+ let cutoff = int_of_string (Option.value ~default:"-1" (Sys.getenv_opt "CUT"))
++let stop19 = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "SOLVE19")
++let solved19=Atomic.make []
++let ()=at_exit(fun()->List.iter (fun(n,o,i,b,m,d,p,r,f,bytes)->Printf.eprintf "assign19 %d %d %d %d %d %d %d %d %d %.0f\n" n o i b m d p r f bytes) (List.rev (Atomic.get solved19)))
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+@@ -9,5 +12,8 @@
+   | Some trail -> st.solution_trail <- Some ((meta, cell.Term.solution) :: trail));
+   cell.solution <- Some value;
+-  st.solved <- st.solved + 1
++  st.solved <- st.solved + 1;
++  if Atomic.get Eval.Quotation.active19 && st.solved<=64820 then (
++    Atomic.set solved19 ((st.solved,st.origin,meta,Hashtbl.hash value,st.meta_count,st.depth,List.length st.postponed,st.retractions,st.fuel,Gc.allocated_bytes ())::Atomic.get solved19);
++    if st.solved=stop19 then raise (Term.Resource_exhausted Term.Steps))
+
+ let rec contains st variable (heads @ local) =

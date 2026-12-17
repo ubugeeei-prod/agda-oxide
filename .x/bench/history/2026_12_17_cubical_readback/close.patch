@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -399,5 +399,5 @@
+         | _ ->
+             let #(levels, types, line) = base_lines () in
+-            let equivalences = line equiv in
++            let equivalences = Function.close_transport_line engine st size line equiv in
+             let transported = forward levels types (at equivalences zero) in
+             #(transported, at equivalences one))

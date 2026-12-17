@@ -1,0 +1,32 @@
+--- a/agda-oxide/semantics/core/unify/unify_metavariables.ml
++++ b/agda-oxide/semantics/core/unify/unify_metavariables.ml
+@@ -5,2 +5,13 @@
++let sample_solution = int_of_string (Sys.getenv "SOLVE19")
++let () = at_exit (fun () ->
++    Printf.eprintf "alloc19 %.0f\n%!" (Gc.allocated_bytes ()))
++let observed_solution = Atomic.make []
++let () =
++  at_exit (fun () ->
++    List.iter (fun (n,o,id,h,m,d,p,r,f,b) ->
++      Printf.eprintf "assign19 %d %d %d %d %d %d %d %d %d %.0f\n"
++        n o id h m d p r f b)
++      (List.rev (Atomic.get observed_solution)))
++
+ let set_solution st meta value =
+   let cell = st.Term.metas.(meta) in
+@@ -9,5 +20,14 @@
+   | Some trail -> st.solution_trail <- Some ((meta, cell.Term.solution) :: trail));
+   cell.solution <- Some value;
+-  st.solved <- st.solved + 1
++  st.solved <- st.solved + 1;
++  if st.solved >= 64621 && st.solved <= 64635 then (
++    let seen = Atomic.get observed_solution in
++    if List.length seen < 64 then
++      Atomic.set observed_solution
++        ((st.solved, st.origin, meta, Hashtbl.hash value, st.meta_count,
++          st.depth, List.length st.postponed, st.retractions, st.fuel,
++          Gc.allocated_bytes ()) :: seen);
++    if st.solved = sample_solution then
++      raise (Term.Resource_exhausted Term.Steps))
+
+ let rec contains st variable (heads @ local) =

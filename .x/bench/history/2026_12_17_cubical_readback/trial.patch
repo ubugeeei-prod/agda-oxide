@@ -1,0 +1,98 @@
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -27,4 +27,5 @@
+   type t = {
+     overflow : overflow;
++    mutable clock : int;
+     (* -1 marks an empty slot. *)
+     mutable levels : int array;
+@@ -45,5 +46,10 @@
+      All entries belong to this one traversal. *)
+   let max_probes = 8
+-  let overflow_buckets = 64
++  let option key n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt key)
++  let overflow_buckets = option "BUCKETS19" 64
++  let rotate = option "ROTATE19" 0 > 0
++  let captures = if option "VARS19" 0 > 0 then Recent.Reopened_variables else Recent.Same_environment
++  let work = option "WORK19" 0
++  let deeper = option "HASH19" 0
+
+   let create ?(policy = Primary) () =
+@@ -51,4 +57,5 @@
+       match policy with
+       | Primary -> Discard
++      | Siblings when rotate -> Rotate (Recent.create ())
+       | Siblings ->
+           Last { level = -1; value = Term.VLit (Term.Nat 0); term = Term.Var 0 }
+@@ -57,4 +64,5 @@
+     {
+       overflow;
++      clock=0;
+       levels = Array.make initial_capacity (-1);
+       values = Array.make initial_capacity (Term.VLit (Term.Nat 0));
+@@ -65,5 +73,5 @@
+   (* The structural hash reads a bounded prefix of the value. Equal hashes
+      need not mean the same value: lookups compare identities. *)
+-  let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
++  let hash_key value level = (if deeper=0 then Hashtbl.hash value else Hashtbl.hash_param deeper 100 value) lxor (level * 0x9e37_79b9)
+
+   (* A cubical line can reopen the same binder, code and environment in
+@@ -73,5 +81,5 @@
+     match table.overflow with
+     | Discard -> a == b
+-    | Last _ | Rotate _ -> Recent.same_value a b
++    | Last _ | Rotate _ -> Recent.same captures a b
+
+   let find table ~hash value level =
+@@ -95,8 +103,8 @@
+             This x.term
+         | Rotate recent when Array.length recent.levels > 0 ->
+-            Recent.find recent (hash land (overflow_buckets - 1)) level value
++            Recent.find_matching captures recent (hash land (overflow_buckets - 1)) level value
+         | _ -> Null)
+
+-  let rec add table ~hash value level term =
++  let rec add ?(before=0) table ~hash value level term =
+     let capacity = Array.length table.levels in
+     if 2 * (table.count + 1) > capacity && capacity < max_capacity then (
+@@ -133,4 +141,5 @@
+             x.value <- value;
+             x.term <- term
++        | Rotate _ when table.clock-before<work -> ()
+         | Rotate recent ->
+             if Array.length recent.levels = 0 then
+@@ -161,8 +170,10 @@
+       (* A child may have started the table. *)
+       (match quotation.table with
+-      | Sharing table -> publish table (Quoted.hash_key value level) result
++      | Sharing table -> publish 0 table (Quoted.hash_key value level) result
+       | Below_threshold _ -> ());
+       result
+   | Sharing table -> (
++      let before = table.Quoted.clock in
++      table.clock<-before+1;
+       let hash = Quoted.hash_key value level in
+       match Quoted.find table ~hash value level with
+@@ -170,5 +181,5 @@
+       | Null ->
+           let result = read () in
+-          publish table hash result;
++          publish before table hash result;
+           result)
+
+@@ -200,7 +211,7 @@
+         share_read quotation level value
+           (fun () -> Readback.readback_occurs engine st query visit level value)
+-          (fun table hash found ->
++          (fun before table hash found ->
+             if not found then
+-              Quoted.add table ~hash value level (Term.Def Term.erased))
++              Quoted.add ~before table ~hash value level (Term.Def Term.erased))
+           (fun _ -> false)
+   in
+@@ -244,4 +255,4 @@
+       share_read quotation level value
+         (fun () -> read_back engine st quotation level value)
+-        (fun table hash term -> Quoted.add table ~hash value level term)
++        (fun before table hash term -> Quoted.add ~before table ~hash value level term)
+         Fun.id

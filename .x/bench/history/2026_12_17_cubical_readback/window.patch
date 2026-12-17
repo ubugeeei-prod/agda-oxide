@@ -1,0 +1,12 @@
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -181,7 +181,7 @@
+     if n<=12000 || work=cap19 then (
+       let pol=match t.overflow with Quoted.Discard->0|Last _->1|Rotate _->2 in
+-      let bt=if t.reads=1 && n<400 then Some (Printexc.get_callstack 38) else None in
++      let bt=if n=1 || t.reads=1048576 then Some (Printexc.get_callstack 560) else None in
+       Atomic.set points19 ((n,st.origin,st.solved,st.depth,ret,pol,t.reads,t.hits,t.extra,t.count,t.start-st.fuel,st.fuel,Gc.allocated_bytes (),Array.to_list t.kinds,bt)::Atomic.get points19));
+-    if work=cap19 then raise (Term.Resource_exhausted Term.Steps))
++    if work=cap19 || t.reads=4194304 then raise (Term.Resource_exhausted Term.Steps))
+
+ type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sharing cubical readback](history/2026_12_17_cubical_readback/README.md) cuts retired instructions through the same Woset Simulation assignment by 77.51% in the ordinary checker and 82.11% in the private EvalJIT driver.
+
 [Transport under a point constructor](history/2026_12_17_rigid_transport/README.md) compares rigidly indexed fields and two Cubical workloads.
 
 [Checking a projected family](history/2026_12_17_projected_family/README.md) compares nine index equations and two Cubical workloads.
