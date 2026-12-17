@@ -1,0 +1,7 @@
+case	agda	reference	cached	projection	native
+cp1	accept	accept	accept	accept	accept
+cpwrong	reject	reject	reject	reject	reject
+cpwrong2	reject	reject	reject	reject	reject
+cpswap	reject	reject	reject	reject	reject
+cpincomplete	reject	reject	reject	reject	reject
+cporder	accept	accept	accept	accept	accept

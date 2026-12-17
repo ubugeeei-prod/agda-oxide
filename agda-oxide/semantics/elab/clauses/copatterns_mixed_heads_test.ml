@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   let options = Copatterns_sources_test.safe in
+  it "should split a dependent pair before checking a nested path field"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source first second =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (primINeg; primIMax)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Unit using (⊤; tt)
+isContr : Set → Set
+isContr A = Σ A (λ a → (b : A) → a ≡ b)
+P : Nat → Set
+P n = Σ (⊤ → Nat) (λ f → f tt ≡ n)
+law : (n : Nat) → isContr (P n)
+fst (law zero) = (λ _ → zero) , (λ _ → zero)
+snd (law zero) (f , p) i = (λ _ → p (primINeg i)) , (λ j → p (primIMax (primINeg i) j))
+fst (law (suc n)) = (λ _ → suc n) , (λ _ → suc n)
+fst (snd (law (suc n)) f i) x = |}
+        ^ first ^ "\n" ^ second
+      in
+      let at = "snd f (primINeg i)" in
+      let second =
+        "snd (snd (law (suc n)) f i) j = snd f (primIMax (primINeg i) j)\n"
+      in
+      accepts ~options ~bare:true (source at second);
+      rejects ~options ~bare:true (source "snd f i" second) "at the endpoint";
+      rejects ~options ~bare:true (source at "")
+        "no clause defines the field snd");
   it "should align a named implicit before splitting a trailing field argument"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

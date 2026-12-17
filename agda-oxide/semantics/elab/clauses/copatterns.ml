@@ -12,8 +12,9 @@
 
 include Copatterns_path_fields
 
-let projected, branch_fields, mixed_branches =
-  Copatterns_mixed_heads.(projected, branch_fields, mixed_branches)
+let projected, branch_fields, nested_branches, mixed_branches =
+  Copatterns_mixed_heads.
+    (projected, branch_fields, nested_branches, mixed_branches)
 
 let hidden_pattern (tree : Parse.expr Mixfix.tree) =
   match tree with

@@ -11,6 +11,17 @@ let same_atom e (a : Parse.expr) (b : Parse.expr) =
   in
   a.last - a.first = b.last - b.first && tokens a.first
 
+(* A later branch can project again after the second field takes
+   arguments, as in [fst (snd (f (suc n)) x i)]. *)
+let nested_branches clauses =
+  List.exists
+    (function
+      | _, _, Patterns.Lhs_field (Patterns.Lhs_field (_, _, _, _ :: _), _, _, _)
+        ->
+          true
+      | _ -> false)
+    clauses
+
 (* In [fst (f (left x)), snd (f (left x)), …] grouping by field
    would hide the first projection until its other branches are known.
    Split first only for complete runs in declaration order. Each run
@@ -59,6 +70,49 @@ let branch_fields (e : Session.state) ctx data clauses =
         | _ -> false)
     | _ -> false
   in
+  (* Group a complete pair in each disjoint constructor branch.
+     Checking all first fields together would hide even the first
+     branch from its own dependent second field. *)
+  let pairs fields =
+    let seen = Session.Ids.create 4 in
+    let rec collect start complete = function
+      | [] -> complete
+      | (_, clause, lhs) :: rest -> (
+          Term.tick e.core;
+          let inner, nested =
+            match lhs with
+            | Patterns.Lhs_field ((Patterns.Lhs_field _ as inner), _, _, _) ->
+                (inner, true)
+            | _ -> (lhs, false)
+          in
+          plain clause
+          &&
+          match inner with
+          | Patterns.Lhs_field
+              ( Patterns.Lhs_name
+                  ( _,
+                    _,
+                    [
+                      Mixfix.Leaf
+                        ({ form = Parse.Ident | Parse.Paren _; _ } as arg);
+                    ] ),
+                [ field ],
+                _,
+                after ) ->
+              if field = fields.(0) then
+                (complete || Option.is_none start)
+                && (not nested) && after = [] && fresh seen arg
+                && collect (Some arg) false rest
+              else
+                field = fields.(1)
+                && Option.fold ~none:false
+                     ~some:(fun first -> same_atom e first arg)
+                     start
+                && collect start true rest
+          | _ -> false)
+    in
+    collect None false clauses && Session.Ids.length seen > 1
+  in
   let run fields =
     let count = Array.length fields in
     let rec collect seen index first = function
@@ -96,6 +150,8 @@ let branch_fields (e : Session.state) ctx data clauses =
     when info.Term.record && info.eta && info.defined
          && not (Session.Ids.mem e.session.coinductive data) ->
       run info.projections
+      || Array.length info.projections = 2
+         && nested_branches clauses && pairs info.projections
   | _ -> false
 
 (* A split can determine that just one branch returns a record. Group
@@ -172,16 +228,17 @@ let mixed_branches e ctx clauses =
   let flatten (token, clause, lhs) =
     let rec collect suffix = function
       | Patterns.Lhs_field
-          ((Patterns.Lhs_name (_, _, args) as root), ids, atom, []) ->
+          ((Patterns.Lhs_name (_, _, args) as root), ids, atom, trailing) ->
+          let scope = trailing @ args in
           let after =
             List.concat_map
               (fun (ids, atom, after) ->
                 Term.tick e.core;
-                let part = field args clause ids atom after in
+                let part = field scope clause ids atom after in
                 List.map (fun pattern -> Mixfix.Leaf pattern) part.patterns)
               suffix
           in
-          Patterns.Lhs_field (root, ids, atom, after)
+          Patterns.Lhs_field (root, ids, atom, trailing @ after)
       | Patterns.Lhs_field
           ((Patterns.Lhs_field (_, _, _, []) as inner), ids, atom, after) ->
           Term.tick e.core;
@@ -189,6 +246,14 @@ let mixed_branches e ctx clauses =
       | _ -> lhs
     in
     match lhs with
+    | Patterns.Lhs_field
+        ( (Patterns.Lhs_field (Patterns.Lhs_name _, _, _, _ :: _) as inner),
+          ids,
+          atom,
+          after ) ->
+        (* The intervening arguments stay before the next projection.
+           Include them in the check for a shadowed field name. *)
+        (token, clause, collect [ (ids, atom, after) ] inner)
     | Patterns.Lhs_field (Patterns.Lhs_field _, _, _, _) ->
         (token, clause, collect [] lhs)
     | _ -> (token, clause, lhs)
