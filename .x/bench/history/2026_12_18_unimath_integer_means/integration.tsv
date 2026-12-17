@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md	1	13.13	12.91	1671774208	142646505251
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md	1	13.16	12.93	1670332416	142705268263
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md	1	13.16	12.93	1672265728	142695028294
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-integers.lagda.md	1	15.35	15.07	2260123648	169035687655

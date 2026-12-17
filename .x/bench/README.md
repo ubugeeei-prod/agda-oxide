@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the integer arithmetic and geometric means inequality](history/2026_12_18_unimath_integer_means/README.md) brings the additional projects to 4,707 of 9,424.
+
 [Checking the HoTT-UF lecture notes](history/2026_12_18_hott_uf_pairs/README.md) brings the additional projects to 4,706 of 9,424.
 
 [Checking local pair patterns against a dependent result](history/2026_12_18_dependent_pair_helpers/README.md) checks four agda-prelude controls.
