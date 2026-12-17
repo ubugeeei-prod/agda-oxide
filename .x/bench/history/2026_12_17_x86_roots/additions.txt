@@ -1,0 +1,2 @@
+.x/fixtures/git/x86_agda/src/Memory.agda
+.x/fixtures/git/x86_agda/src/Numeric/Word.agda

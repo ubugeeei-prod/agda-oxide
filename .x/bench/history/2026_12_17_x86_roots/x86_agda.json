@@ -1,0 +1,12 @@
+[
+  {"file":".x/fixtures/git/x86_agda/src/Container/Path.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/Container/Path.agda:6:58: syntax: expected right_paren\n"},
+  {"file":".x/fixtures/git/x86_agda/src/Memory.agda","outcome":"accepted","accepted":true,"warnings":[],"code":0,"signal":null,"stdout":"checked .x/fixtures/git/x86_agda/src/Memory.agda (2 definitions)\n","stderr":""},
+  {"file":".x/fixtures/git/x86_agda/src/Numeric/Word.agda","outcome":"accepted","accepted":true,"warnings":[],"code":0,"signal":null,"stdout":"checked .x/fixtures/git/x86_agda/src/Numeric/Word.agda (12 definitions)\n","stderr":""},
+  {"file":".x/fixtures/git/x86_agda/src/Talk.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/Talk.agda:23:3: syntax: unexpected token after a declaration\n"},
+  {"file":".x/fixtures/git/x86_agda/src/Test.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86.agda:5:1: typing: module not found: Text.Printf\n"},
+  {"file":".x/fixtures/git/x86_agda/src/X86.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86.agda:5:1: typing: module not found: Text.Printf\n"},
+  {"file":".x/fixtures/git/x86_agda/src/X86/Common.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86/Common.agda:50:1: typing: Setω !=< Set (_14233 z z1 x≢y eq)\n"},
+  {"file":".x/fixtures/git/x86_agda/src/X86/Compile.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86/Common.agda:50:1: typing: Setω !=< Set (_14652 z z1 x≢y eq)\n"},
+  {"file":".x/fixtures/git/x86_agda/src/X86/Typed.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86/Typed.agda:167:29: syntax: expected an irrelevant binder\n"},
+  {"file":".x/fixtures/git/x86_agda/src/X86/Untyped.agda","outcome":"rejected","accepted":false,"warnings":[],"code":1,"signal":null,"stdout":"","stderr":".x/fixtures/git/x86_agda/src/X86/Common.agda:50:1: typing: Setω !=< Set (_14233 z z1 x≢y eq)\n"}
+]

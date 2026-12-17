@@ -1,0 +1,2 @@
+checked .x/fixtures/git/x86_agda/src/Memory.agda (2 definitions)
+checked .x/fixtures/git/x86_agda/src/Numeric/Word.agda (12 definitions)

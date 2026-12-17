@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking two x86-agda modules with explicit roots](history/2026_12_17_x86_roots/README.md) brings the additional projects to 4,608 of 9,424.
+
 [Checking the Iowa library Huffman tree](history/2026_12_17_ial_huffman/README.md) brings the additional projects to 4,606 of 9,424.
 
 [Checking Cedille substitution and contexts](history/2026_12_17_cedille_fold/README.md) brings the additional projects to 4,605 of 9,424.

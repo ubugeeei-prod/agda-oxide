@@ -1,0 +1,10 @@
+src/Container/Path.agda src/Container/Path.agda:8.25-26: error: [VariableIsIrrelevant]
+src/Memory.agda checked
+src/Numeric/Word.agda checked
+src/Talk.agda src/Talk.agda:23.3: error: [ParseError]
+src/Test.agda src/X86.agda:5.1-24: error: [FileNotFound]
+src/X86.agda src/X86.agda:5.1-24: error: [FileNotFound]
+src/X86/Common.agda checked
+src/X86/Compile.agda checked
+src/X86/Typed.agda src/Container/Path.agda:8.25-26: error: [VariableIsIrrelevant]
+src/X86/Untyped.agda checked
