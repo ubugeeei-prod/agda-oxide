@@ -302,6 +302,7 @@ type evaluation_scope = {
   mutable reading_endpoint : bool;
   mutable undeferred : int;
   generation : int;
+  mutable argument_reads : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : capture_pair list array;
@@ -367,6 +368,7 @@ let evaluation_scope () =
     reading_endpoint = false;
     undeferred = -1;
     generation = Atomic.fetch_and_add generations 1 + 1;
+    argument_reads = 0;
     capture_after = -1;
     flexible_scrutinee = Null;
     captures = [||];
@@ -443,6 +445,8 @@ type t = {
   mutable inversion_depth : int;
   (* Each ordinary elimination argument opens its own comparison problem
      inside the original constraint. *)
+  (* Use Unify_trials.observed_arguments for decisions and postponed
+     equations. Direct access is for stack bookkeeping only. *)
   mutable argument_depth : int;
   mutable max_inversion_depth : int;
   (* How many function leaves with demand sites enclose the current

@@ -59,7 +59,7 @@ and postpone st (mode @ local) level left right =
         Term.right;
         Term.origin = st.Term.origin;
         Term.inversion = st.inversion_depth;
-        Term.arguments = st.argument_depth;
+        Term.arguments = Trials.observed_arguments st;
         Term.guarded = false;
       }
       :: st.postponed
@@ -317,7 +317,7 @@ let postpone_guarded st level left right =
       Term.right;
       Term.origin = st.Term.origin;
       Term.inversion = st.inversion_depth;
-      Term.arguments = st.argument_depth;
+      Term.arguments = Trials.observed_arguments st;
       Term.guarded = true;
     }
     :: st.postponed
@@ -450,15 +450,73 @@ let wake ?(awake = fun _ -> true) st =
         | Fits | Waits -> ())
     (List.rev st.Term.postponed)
 
+(* A solved blocker can expose the same expensive path equation under
+   another argument. Retain only a successful comparison that never used
+   the absolute argument depth. The ordinary eight-entry key below keeps
+   its exact context requirements. *)
+type completed_path = {
+  equation : Term.postponed;
+  epoch : int;
+  mutable remaining : int;
+}
+
+let path_candidate st (eq : Term.postponed) =
+  match (eq.left, eq.right) with
+  | Term.VBlocked (i, _, m), Term.VDef (j, _)
+  | Term.VDef (j, _), Term.VBlocked (i, _, m) ->
+      i = j && i >= 0 && i < st.Term.global_count && m >= 0 && m < st.meta_count
+      && Term.meta_solved st m && path_application st i
+      && st.scope.opening_at < 0
+      && st.call_inference = Term.Unique
+      && st.operand_capture = None
+      && not (Eval.rewriting_active st)
+  | _ -> false
+
+(* Bound both one search and the total graph work against any one
+   entry. Give a saved result at most 1/32 of its admission cost. *)
+let path_budget = 8192
+
+(* Recheck both raw operands without using solutions. The temporary
+   comparison owns any capture pairs it constructs. *)
+let repeated_path st (eq : Term.postponed) paths =
+  path_candidate st eq
+  &&
+  let start = st.fuel in
+  let rec find = function
+    | [] -> false
+    | entry :: rest ->
+        let budget = path_budget - (start - st.fuel) in
+        let old = entry.equation in
+        budget > 0
+        && ((entry.remaining > 0
+            && entry.epoch = st.retractions
+            && old.level = eq.level && old.origin = eq.origin
+            && old.inversion = eq.inversion
+            &&
+            let before = st.fuel in
+            let limit = min budget entry.remaining in
+            let matched =
+              Eval.with_record_lines st (fun () ->
+                  Spines.matching_graph st ~project:false limit
+                    (stack_ Spines.Retries (old, eq)) [@nontail])
+            in
+            entry.remaining <- entry.remaining - (before - st.fuel);
+            matched)
+           || find rest)
+  in
+  find paths
+
 (* Retry postponed equations until none makes progress. A definite failure
    returns the offending equation; undecided ones stay postponed. *)
 let retry st =
   let failed = ref None in
   let progress = ref true in
-  (* The entries belong to one pass. Each intervening comparison must
-     leave the store and queue unchanged. The level, checking context and
-     both operand identities must match, even for the same solved meta. *)
+  (* Both tables belong to one pass. A zero cursor invalidates both.
+     Every intervening comparison must leave the store and queue
+     unchanged. The first table always requires identical operands and
+     context. Only the path table can use the depth observation above. *)
   let capacity = 8 in
+  let paths = ref [] in
   let rec seen (eq : Term.postponed) completed i =
     if i < 0 then false
     else
@@ -472,6 +530,7 @@ let retry st =
   let rec pass completed cursor = function
     | [] -> ()
     | (equation : Term.postponed) :: rest ->
+        if cursor = 0 && !paths <> [] then paths := [];
         if waits_on_guard st equation then (
           st.postponed <- equation :: st.postponed;
           pass completed 0 rest)
@@ -482,7 +541,8 @@ let retry st =
           pass completed 0 rest)
         else if
           cursor > 0 && (not equation.guarded)
-          && seen equation completed (min capacity cursor - 1)
+          && (seen equation completed (min capacity cursor - 1)
+             || (!paths <> [] && repeated_path st equation !paths))
         then (
           Term.tick st;
           pass completed cursor rest)
@@ -491,6 +551,7 @@ let retry st =
           let before = st.solved
           and count = st.meta_count
           and queue = st.postponed in
+          let reads = st.scope.argument_reads and epoch = st.retractions in
           st.origin <- equation.origin;
           (try resume st equation (fun () -> equate_retried st equation)
            with Term.Mismatch -> failed := Some equation);
@@ -503,6 +564,17 @@ let retry st =
           then pass completed 0 rest
           else if fuel - st.fuel < 4096 then pass completed cursor rest
           else
+            let () =
+              if
+                fuel - st.fuel >= 32 * path_budget
+                && epoch = st.retractions
+                && reads = st.scope.argument_reads
+                && path_candidate st equation
+              then
+                paths :=
+                  { equation; epoch; remaining = path_budget }
+                  :: List.take 15 !paths
+            in
             let completed =
               if Array.length completed = 0 then Array.make capacity equation
               else completed

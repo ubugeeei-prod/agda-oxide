@@ -312,6 +312,40 @@ module QuietRetries {Equation State : Set}
   skip-repeat q s (p ∷ ps) rest ok (step same tail)
     rewrite same = skip-repeat q s ps rest ok tail
 
+-- A path retry gets the ordered operands, level, origin and inversion
+-- context in its input. Inspecting argument depth is a separate choice.
+-- Only a result obtained without that choice can cross argument depths.
+module PathRetries {Input State : Set} where
+  data Decision : Set where
+    returned : Maybe State → Decision
+    consult : (ℕ → Maybe State) → Decision
+
+  at-depth : Decision → ℕ → Maybe State
+  at-depth (returned result) _ = result
+  at-depth (consult next) d = next d
+
+  data Request : Set where
+    at : Input → ℕ → Request
+
+  module Checked (check : Input → State → Decision) where
+    retry : Request → State → Maybe State
+    retry (at x d) s = at-depth (check x s) d
+
+    module Pass = QuietRetries retry
+
+    -- Equality of inputs and the absence of an observation are
+    -- obligations of the implementation, including in failed branches.
+    skip-copy : ∀ {x y} d s between rest →
+                x ≡ y → check x s ≡ returned (just s) →
+                Pass.Quiet s between →
+                Pass.run (Pass.prepend between (at y d ∷ rest)) s ≡
+                Pass.run (Pass.prepend between rest) s
+    skip-copy {x} d s between rest refl ok quiet =
+      Pass.skip-repeat (at x d) s between rest stable quiet
+      where
+      stable : retry (at x d) s ≡ just s
+      stable rewrite ok = refl
+
 -- Retained applications store the last argument first. A successful
 -- inspection must establish equality at every position. Nothing here
 -- infers equality of arguments from equality of the two results.

@@ -1,11 +1,8 @@
 let require, equal_int, raises, assert_eq =
   Test.(require, equal_int, raises, assert_eq)
 
-let set, set_value, eval, variable =
-  Unify_fixture_test.(set, set_value, eval, variable)
-
-let record_fixture = Unify_fixture_test.record_fixture
-let pair = Unify_fixture_test.pair
+let set, set_value, eval, variable, record_fixture, pair =
+  Unify_fixture_test.(set, set_value, eval, variable, record_fixture, pair)
 
 let register it =
   it "should keep a single direct flexible equation eligible for retry"
@@ -21,7 +18,9 @@ let register it =
         st.postponed <- pending;
         assert_eq ~expected (Unify.retryable st 1 saved)
       in
+      let reads = st.scope.argument_reads in
       check true (q :: saved);
+      require (reads < st.scope.argument_reads) "unrecorded delay depth";
       check true ({ q with left = hole; right = x } :: saved);
       check false ({ q with right = x } :: saved);
       check false ({ q with guarded = true } :: saved);
@@ -39,7 +38,9 @@ let register it =
         st.postponed <- delays @ saved;
         assert_eq ~expected (Unify.paired_endpoints st 1 saved)
       in
+      let reads = st.scope.argument_reads in
       paired true [ at 8; at 7 ];
+      require (reads < st.scope.argument_reads) "unrecorded endpoint depth";
       paired false [ at 7; at 7 ];
       paired false [ { (at 7) with guarded = true }; at 8 ];
       paired false [ at 7; at 8; q ];

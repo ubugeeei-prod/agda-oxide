@@ -50,18 +50,24 @@ let[@inline] can_solve (mode @ local) =
       probe.replay <- true;
       false
 
+type retention = Transient | Captured | Retried
+
 type graph_pair =
   | Captures of Term.closure @@ global * Term.closure @@ global
   | Spines of Term.spine @@ global * Term.spine @@ global
+  | Retries of Term.postponed @@ global * Term.postponed @@ global
 
-(* Identical lambda code can close over independently built copies of the
-   same value graph. Establish reflexivity on that graph before opening the
-   bodies. Only direct conversion may use solutions. Exact capture keys
-   and spine comparison require solution-independent evidence.
-   A different capture or a local limit leaves ordinary unification in charge. *)
+(* Compare independently built copies before opening identical lambdas.
+   Only direct conversion may use solutions. Keys and retries require
+   solution-independent evidence. Local limits defer to conversion. *)
 let matching_graph st ~project budget (pair @ local) =
   let scope = st.Term.scope in
-  let retain = match pair with Captures _ -> true | Spines _ -> false in
+  let retain =
+    match pair with
+    | Captures _ -> Captured
+    | Spines _ -> Transient
+    | Retries _ -> Retried
+  in
   let start = st.fuel in
   let step () =
     if start - st.fuel >= budget then false
@@ -93,12 +99,16 @@ let matching_graph st ~project budget (pair @ local) =
        | Term.VRigid (i, []), Term.VRigid (j, [])
        | Term.VDef (i, []), Term.VDef (j, []) ->
            i = j
-       | Term.VLit i, Term.VLit j -> i == j
+       | Term.VLit i, Term.VLit j -> (
+           i == j
+           || retain = Retried
+              &&
+              match (i, j) with Term.Nat x, Term.Nat y -> x = y | _ -> false)
        | Term.VFlex (id, args), Term.VRigid (level, [])
        | Term.VRigid (level, []), Term.VFlex (id, args) ->
            project && dependent (Unify_bodies.selects st step id args level)
        | _
-         when (not retain)
+         when retain = Transient
               || (start - st.fuel < 96 && Array.length scope.Term.captures = 0)
          ->
            node (depth - 1) a b
@@ -190,6 +200,7 @@ let matching_graph st ~project budget (pair @ local) =
   match pair with
   | Captures (left, right) -> closure depth left right
   | Spines (left, right) -> spine depth left right
+  | Retries (l, r) -> same depth l.left r.left && same depth l.right r.right
 
 let matching_captures st budget left right =
   matching_graph st ~project:false budget

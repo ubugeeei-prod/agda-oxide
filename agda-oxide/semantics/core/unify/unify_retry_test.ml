@@ -34,6 +34,183 @@ let register it =
     assert_eq ~expected:None (Unify.retry st);
     before - st.fuel
   in
+  let path_fixture st =
+    let head =
+      Term.add_global st ~name:"apply" ~type_:Unify_fixture_test.set
+        ~type_value:set_value (Term.Primitive Term.Path_apply)
+    in
+    let blocker = Term.fresh_meta st in
+    let rec tree n k =
+      if n = 0 then Term.VLit (Term.Nat (Sys.opaque_identity k))
+      else
+        let child = tree (n - 1) k in
+        Term.VRigid (0, Term.spine_of [ child; child ])
+    in
+    let make ?(n = 18) ?(x = 0) ?(y = 0) arguments =
+      let spine t p =
+        Term.spine_of
+          [ Term.VLevel (0, []); set_value; t; variable 3; p; variable 2 ]
+      in
+      {
+        Term.left =
+          Term.VBlocked
+            (head, spine (tree n x) (Term.VFlex (blocker, [])), blocker);
+        right = Term.VDef (head, spine (tree n y) (variable 1));
+        level = 4;
+        origin = 23;
+        inversion = 0;
+        arguments;
+        guarded = false;
+      }
+    in
+    (blocker, make)
+  in
+  it "should discharge rebuilt path operands at a different argument depth"
+    (fun () ->
+      let st = Term.create () in
+      let blocker, make = path_fixture st in
+      let first = make 3 and next = make 4 in
+      require
+        (first.left != next.left && first.right != next.right)
+        "shared roots";
+      require (not (Unify.path_candidate st first)) "unsolved blocker";
+      Unify.set_solution st blocker (variable 1);
+      require (Unify.path_candidate st first) "missing solved path";
+      let cold = retry_steps st [ first ] in
+      require (cold >= 262144) "expected a costly retry";
+      let pair = retry_steps st [ first; next ] in
+      require (pair > cold && pair <= cold + 8193) "replayed a rebuilt path";
+      assert_eq ~expected:[||] st.scope.captures;
+      assert_eq ~expected:0 st.argument_depth;
+      assert_eq ~expected:[] st.postponed);
+  it "should compare both ordered path operands including rebuilt naturals"
+    (fun () ->
+      let st = Term.create () in
+      let blocker, make = path_fixture st in
+      Unify.set_solution st blocker (variable 1);
+      let first = make ~n:4 2 and next = make ~n:4 3 in
+      let old =
+        { Unify.equation = first; epoch = st.retractions; remaining = 8192 }
+      in
+      let miss eq =
+        require (not (Unify.repeated_path st eq [ old ])) "invalid path match"
+      in
+      require (Unify.repeated_path st next [ old ]) "missing copied path";
+      List.iter miss
+        [
+          make ~n:4 ~x:1 3;
+          make ~n:4 ~y:1 3;
+          { next with left = next.right; right = next.left };
+          { next with level = 5 };
+          { next with inversion = 1 };
+          { next with origin = 24 };
+        ];
+      Eval.with_record_lines st (fun () -> miss next);
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+        (fun () -> miss next);
+      st.call_inference <- Term.Lossy;
+      miss next;
+      st.call_inference <- Term.Marked Term.Inference_ids.empty;
+      miss next;
+      st.call_inference <- Term.Unique;
+      st.rewriting <-
+        { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
+      miss next;
+      st.rewriting <- Term.no_rewriting;
+      let m = Term.fresh_meta st in
+      assert_eq ~expected:Unify.Fits
+        (Unify.trial ~commit:false st (fun () ->
+             Unify.set_solution st m set_value));
+      miss next);
+  it "should forget path copies when a retry solves or postpones" (fun () ->
+      let st = Term.create () in
+      let blocker, make = path_fixture st in
+      Unify.set_solution st blocker (variable 1);
+      let first = make 1 and next = make 2 in
+      let cold = retry_steps st [ first ] in
+      let ordinary middle =
+        require
+          (retry_steps st [ first; middle; next ] >= cold * 2)
+          "reused through a change"
+      in
+      let solve =
+        {
+          first with
+          left = Term.VFlex (Term.fresh_meta st, []);
+          right = set_value;
+        }
+      in
+      ordinary solve;
+      ordinary { next with guarded = true };
+      let cheap = make ~n:13 0 in
+      equal_int
+        ~expected:(2 * retry_steps st [ cheap ])
+        (retry_steps st [ cheap; make ~n:13 1 ]);
+      ordinary
+        {
+          solve with
+          left = Term.VFlex (Term.fresh_meta st, Term.spine_of [ set_value ]);
+        };
+      require (st.postponed <> []) "lost a pending equation");
+  it "should report a mismatch instead of reusing one changed path argument"
+    (fun () ->
+      let st = Term.create () in
+      let blocker, make = path_fixture st in
+      Unify.set_solution st blocker (variable 1);
+      let different = make ~y:1 7 in
+      st.postponed <- [ different; make 6 ];
+      match Unify.retry st with
+      | Some bad -> require (bad == different) "wrong failing path"
+      | None -> Test.fail "accepted a different endpoint");
+  it "should limit path probes per entry and per search" (fun () ->
+      let st = Term.create () in
+      let blocker, make = path_fixture st in
+      Unify.set_solution st blocker (variable 1);
+      let current = make 1 in
+      let entry n =
+        { Unify.equation = make 0; epoch = st.retractions; remaining = n }
+      in
+      let short = entry 3 in
+      let probe entries = Unify.repeated_path st current entries in
+      let before = st.fuel in
+      require (not (probe [ short ])) "matched incomplete operands";
+      equal_int ~expected:0 short.remaining;
+      require (not (probe [ short ])) "refilled a used entry";
+      equal_int ~expected:3 (before - st.fuel);
+      let wide () =
+        let eq = make ~n:0 1 in
+        match eq.left with
+        | Term.VBlocked (i, spine, m) ->
+            let value =
+              Term.VRigid
+                (0, Term.spine_of (List.init 8192 (fun _ -> variable 1)))
+            in
+            {
+              eq with
+              left =
+                Term.VBlocked
+                  (i, Term.EApp { Term.operand_raw = value } :: spine, m);
+            }
+        | _ -> assert false
+      in
+      let a = { (entry 4096) with equation = wide () } in
+      let b = { (entry 8192) with equation = wide () } in
+      let eq = wide () in
+      let before = st.fuel in
+      require
+        (not (Unify.repeated_path st eq [ a; b ]))
+        "exceeded the search budget";
+      equal_int ~expected:8192 (before - st.fuel);
+      equal_int ~expected:0 a.remaining;
+      equal_int ~expected:4096 b.remaining;
+      let fresh = entry 8192 in
+      st.fuel <- 100;
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (probe [ fresh ]));
+      assert_eq ~expected:[||] st.scope.captures;
+      equal_int ~expected:(-1) st.scope.opening_at);
   it "should reuse only completed retries with identical operands and context"
     (fun () ->
       let st = Term.create () in

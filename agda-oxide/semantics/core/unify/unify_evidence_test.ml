@@ -436,7 +436,9 @@ let register it =
       equal_int ~expected:0 st.inversion_depth;
       (* A lower depth inverts it. *)
       st.max_inversion_depth <- st.max_inversion_depth + 1;
+      let reads = st.scope.argument_reads in
       assert_eq ~expected:None (Unify.retry st);
+      require (reads < st.scope.argument_reads) "unrecorded inversion depth";
       assert_eq ~expected:true
         (Unify.convertible st 0 (Term.VFlex (meta, [])) (Term.VCon (zero, [])));
       assert_eq ~expected:[] (Term.postponed st);

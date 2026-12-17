@@ -228,6 +228,7 @@ type evaluation_scope = {
   mutable reading_endpoint : bool;
   mutable undeferred : int;
   generation : int;
+  mutable argument_reads : int;
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : capture_pair list array;
@@ -312,6 +313,7 @@ type t = {
   mutable rewrite_rule_count : int;
   mutable rewriting : rewriting;
   mutable inversion_depth : int;
+  (* Record semantic reads with Unify_trials.observed_arguments. *)
   mutable argument_depth : int;
   mutable max_inversion_depth : int;
   mutable demand_depth : int;

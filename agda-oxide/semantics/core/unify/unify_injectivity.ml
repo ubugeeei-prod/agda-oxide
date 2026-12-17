@@ -162,7 +162,7 @@ and use_injectivity (engine : Spines.engine) st level id spine blocker other =
        would have solved is reported unsolved. *)
     | Some _
       when st.Term.inversion_depth >= st.max_inversion_depth
-           || st.argument_depth >= st.max_inversion_depth ->
+           || Trials.observed_arguments st >= st.max_inversion_depth ->
         false
     | Some clauses -> (
         let rec arguments found = function

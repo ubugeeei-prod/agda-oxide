@@ -3,6 +3,14 @@
    failure. The work spent stays in the step budget. *)
 type trial = Fits | Different | Waits
 
+(* Record every semantic observation of argument depth, including one
+   made by a failed branch. Saving, restoring and incrementing the counter
+   on entry to an argument do not inspect its absolute value. *)
+let[@inline] observed_arguments st =
+  let scope = st.Term.scope in
+  scope.argument_reads <- scope.argument_reads + 1;
+  st.argument_depth
+
 (* A single direct flexible operand can be retried after a later
    argument solves its head. Nested trials may retract their own suffix
    of the queue, but cannot discharge an earlier sibling's equation. *)
@@ -13,7 +21,7 @@ let retryable st level before =
          && st.call_inference = Term.Lossy
          && (not q.Term.guarded) && q.level = level
          && q.inversion = st.inversion_depth
-         && q.arguments = st.argument_depth + 1 -> (
+         && q.arguments = observed_arguments st + 1 -> (
       match (q.left, q.right) with
       | Term.VFlex _, _ | _, Term.VFlex _ -> true
       | _ -> false)
@@ -27,7 +35,7 @@ let paired_endpoints st level before =
     if
       (not q.guarded) && q.level = level
       && q.inversion = st.Term.inversion_depth
-      && q.arguments = st.argument_depth + 1
+      && q.arguments = observed_arguments st + 1
     then
       match (q.left, q.right) with
       | ( Term.VFlex
