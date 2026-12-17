@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Splitting on a computed carrier](history/2026_12_17_computed_carrier/README.md) advances the circle case of PinSn and measures two unchanged Cubical controls.
+
 [Reclosing projected quotient handlers](history/2026_12_17_projected_handlers/README.md) follows 117 more assignments under the Woset Simulation budget and measures the cost of closing an unused tree across four evaluation modes.
 
 [Finishing the suspension map proof](history/2026_12_17_cubical_suspension_map/README.md) adds 1 Cubical root, bringing the verified count to 980 of 1,257.

@@ -341,11 +341,16 @@ and run (engine : Operands.engine) st id tree env size arguments all =
             Rewriting.stuck_run engine st id all
               (Term.VBlocked (id, Term.spine_of all, Term.rigid))
       in
-      (* A polymorphic hcomp can retain a solved implicit argument in
-         its spine. Observe only that carrier before selecting the
-         datatype's composition clause. Keep the original stuck call. *)
+      (* A polymorphic hcomp can retain a solved implicit argument or
+         the computed image of a type family. Inspect only the carrier
+         before selecting the datatype's composition clause. Keep the
+         original stuck call. *)
       let matching_carrier comp = function
         | Term.VDef (head, _) -> head = data
+        | Term.VCall (_, _, Term.VDef (head, _))
+          when comp >= 0 && comp = st.faces.hcomp && st.operand_capture = None
+               && not (Operands.rewriting_active st) ->
+            head = data
         | Term.VFlex (meta, _) as carrier
           when comp >= 0 && comp = st.faces.hcomp && st.operand_capture = None
                && (not (Operands.rewriting_active st))

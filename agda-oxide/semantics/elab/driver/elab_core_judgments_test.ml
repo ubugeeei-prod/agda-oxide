@@ -125,6 +125,33 @@ test : (i : I) → |}
         "unsolved metavariable";
       Source_cases.rejects ~bare:true (source "fill b i ≡ fill a i" proof) "!=<";
       Source_cases.rejects ~bare:true (source "b ≡ b" proof) "!=<");
+  it "should split a composition at the computed image of a type family"
+    (fun () ->
+      let source point =
+        {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; primHComp)
+open import Agda.Builtin.Bool using (Bool; true; false)
+data S : Set where
+  a b : S
+  loop : a ≡ a
+f : S → S
+f a = b
+f b = a
+f (loop i) = b
+fill : {A : Set} → A → I → A
+fill {A} x i = primHComp {A = A} {φ = i} (λ _ _ → x) x
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+P : Bool → Set
+P true = S
+P false = Bool
+test : (i : I) → f (fill {P true} a i) ≡ fill |}
+        ^ point ^ " i\ntest i = refl\n"
+      in
+      Source_cases.accepts ~bare:true (source "b");
+      Source_cases.rejects ~bare:true (source "a") "!=<");
   it "should skip the accumulator only on a strict descent to a constant branch"
     (fun () ->
       let source step =
