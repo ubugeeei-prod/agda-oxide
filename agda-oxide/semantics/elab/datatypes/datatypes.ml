@@ -30,6 +30,34 @@ let solve_constructor_levels e ~first (inner : Session.ctx) type_
     && not (Unify.sort_leq core inner.level constructor_sort sort)
   then visit inner type_
 
+(* A constructor can mention an alias whose body fixes its universe
+   later in this block. Check every saved hole and the original universe
+   inequality before leaving the block, even if other groups have closed. *)
+let with_mutual_sorts e check =
+  let outer = e.Session.mutual_sorts in
+  e.mutual_sorts <- Some [];
+  Fun.protect
+    ~finally:(fun () -> e.mutual_sorts <- outer)
+    (fun () ->
+      check ();
+      match e.mutual_sorts with
+      | None | Some [] -> ()
+      | Some pending ->
+          let pending = List.rev pending in
+          Metas.finish_declaration e (Term.meta_count e.core)
+            ~also:(List.map (fun entry -> entry.Session.holes) pending);
+          List.iter
+            (fun (entry : Session.pending_constructor_sort) ->
+              Term.tick e.core;
+              if
+                not
+                  (Unify.sort_leq e.core entry.depth entry.actual entry.expected)
+              then
+                Session.fail e entry.origin
+                  "this constructor does not fit in the universe of its \
+                   datatype")
+            pending)
+
 let data (e : Session.state) ctx token name params signature constructors =
   let id, inner =
     match (signature, existing_datatype e name) with
@@ -415,7 +443,15 @@ let data (e : Session.state) ctx token name params signature constructors =
                       solve_constructor_levels e ~first:mark inner value
                         constructor_sort sort)
                     early_sort;
-                  Metas.finish_declaration e mark;
+                  let waiting =
+                    match (e.mutual_sorts, early_sort) with
+                    | Some _, Some actual ->
+                        e.pending <> [] && generalized = 0
+                        && Term.meta_count e.core > mark
+                        && Session.sort_has_meta e inner.level actual
+                    | _ -> false
+                  in
+                  Metas.finish_declaration ~defer:waiting e mark;
                   (* A level in a generalized constructor can still look
                      dependent until the target fixes its parameters. *)
                   let constructor_sort =
@@ -423,8 +459,21 @@ let data (e : Session.state) ctx token name params signature constructors =
                     | Some sort -> sort
                     | None -> constructor_sort ()
                   in
-                  check_constructor_sort ~defer:true type_.first
-                    constructor_sort;
+                  (match e.mutual_sorts with
+                  | Some pending when waiting ->
+                      let entry =
+                        {
+                          Session.holes = (mark, Term.meta_count e.core);
+                          origin = type_.first;
+                          depth = inner.level;
+                          actual = constructor_sort;
+                          expected = sort;
+                        }
+                      in
+                      e.mutual_sorts <- Some (entry :: pending)
+                  | _ ->
+                      check_constructor_sort ~defer:true type_.first
+                        constructor_sort);
                   let spelling = Session.text e constructor_name in
                   if Session.Spellings.mem spelling !spellings then
                     Session.fail e constructor_name

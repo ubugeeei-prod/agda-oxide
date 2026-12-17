@@ -345,6 +345,14 @@ type source_scan = {
   charged : int;
 }
 
+type pending_constructor_sort = {
+  holes : int * int;
+  origin : int;
+  depth : int;
+  actual : Term.vsort;
+  expected : Term.vsort;
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -368,6 +376,8 @@ type state = {
   mutable pending : (int * int) list;
   (* Cumulative level constraints can be solved across a mutual block. *)
   mutable cumulative_mutual : int option;
+  (* Constructor universes waiting for a later mutual signature. *)
+  mutable mutual_sorts : pending_constructor_sort list option;
   (* Enclosing definitions while checking their copattern clauses. *)
   mutable active_copatterns : int list;
   mutable group : (int * int) list;

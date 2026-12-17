@@ -151,6 +151,7 @@ and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
       Session.active_copatterns = [];
       Session.group = [];
       cumulative_mutual = None;
+      mutual_sorts = None;
       termination_captures = [];
       where_prefix = 0;
       Session.coinductive_faces = [];

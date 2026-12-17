@@ -397,3 +397,16 @@ module SquareEdges where
     moving : ∀ i → fill i (end hi) ≡ run (line s) i
     moving (end i) = corners i hi
     moving (neutral i) = refl
+
+-- The later alias determines the universe of a constructor field.
+module MutualField where
+  mutual
+    data Wrapped : Set where
+      wrap : Inner → Wrapped
+    Inner = List ℕ
+
+  unwrap : Wrapped → List ℕ
+  unwrap (wrap xs) = xs
+
+  unwrap-β : unwrap (wrap (zero ∷ [])) ≡ (zero ∷ [])
+  unwrap-β = refl

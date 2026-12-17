@@ -19,6 +19,16 @@ data T (A : Set) : Set where
   Datatype_cubes_test.register ~cubical it;
   Datatype_erasure_test.register it;
   Datatype_headers_test.register it;
+  it "should check a constructor universe after a mutual field alias is known"
+    (fun () ->
+      let source field =
+        "mutual\n  data Outer : Set where\n    wrap : Inner → Outer\n  Inner = "
+        ^ field ^ "\n"
+      in
+      accepts (source "ℕ" ^ "witness : Outer\nwitness = wrap zero\n");
+      rejects (source "Set") "does not fit in the universe";
+      rejects (source "_") "unsolved";
+      rejects (source "ℕ" ^ "witness : Outer\nwitness = wrap true\n") "!=<");
   let constructors_must_fit_the_datatype's_universe () =
     rejects "data D : Set where\n  c : Set → D\n"
       "does not fit in the universe of its datatype";

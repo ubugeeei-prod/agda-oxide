@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constructors with inferred field types](history/2026_12_17_mutual_fields/README.md) cover the combined checks on 25 roots.
+
 [Inferred mutual aliases](history/2026_12_17_mutual_aliases/README.md) compare 25 Cedille and IAL checks.
 
 [First Cedille modules with explicit IAL imports](history/2026_12_17_cedille_ial/README.md) bring the additional projects to 4,594 of 9,424.

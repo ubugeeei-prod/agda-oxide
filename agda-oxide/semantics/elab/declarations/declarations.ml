@@ -357,7 +357,8 @@ and mutual e ctx (inner : Parse.declaration list) =
   let check () =
     let rest = List.filter_map header inner in
     e.fixities <- fixities;
-    ignore (declarations_in_block e (Context.hide e.defined ctx) rest)
+    Datatypes.with_mutual_sorts e (fun () ->
+        ignore (declarations_in_block e (Context.hide e.defined ctx) rest))
   in
   if Options.cumulativity e.options then (
     let start = Term.meta_count e.core in
