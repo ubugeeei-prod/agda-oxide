@@ -31,21 +31,23 @@ function renderProgress(html: string) {
   const results = rows
     .map((row) => {
       const cells =
-        /^\| \[([\w .`-]+)\]\((\.x\/bench\/history\/[\w./#-]+)\) \| (≥?[\d,]+ \/ [\d,]+) \| ([\d.]+%) \|$/.exec(
+        /^\| (&emsp;↳ )?\[([\w .`-]+)\]\((\.x\/bench\/history\/[\w./#-]+)\) \| (≥?[\d,]+ \/ [\d,]+) \| ([\d.]+%) \|$/.exec(
           row,
         );
       if (!cells) throw new Error(`Unexpected package result in README.md: ${row}`);
-      const [, name, report, checked, coverage] = cells;
-      return `<tr><th scope="row"><a href="${reports}/${report}">${name.replaceAll("`", "")}</a></th><td>${checked}</td><td>${coverage}</td></tr>`;
+      const [, prefix = "", name, report, checked, coverage] = cells;
+      return `<tr><th scope="row">${prefix}<a href="${reports}/${report}">${name.replaceAll("`", "")}</a></th><td>${checked}</td><td>${coverage}</td></tr>`;
     })
     .join("\n");
-  const release = /\[Cubical v0\.9\]\([^)]+\) passed \*\*([\d,]+ \/ [\d,]+ \([\d.]+%\))\*\*/.exec(
-    readme,
-  );
+  const release = /\[Cubical v0\.9\]\([^)]+\) stops at ([\d,]+) \/ ([\d,]+)/.exec(readme);
   if (!release) throw new Error("Missing Cubical v0.9 comparison in README.md");
+  const [, passed, total] = release;
+  const percent = (100 * Number(passed.replaceAll(",", ""))) / Number(total.replaceAll(",", ""));
+  if (!(percent >= 0 && percent <= 100)) throw new Error("Invalid Cubical v0.9 coverage");
+  const comparison = `${passed} / ${total} (${percent.toFixed(2)}%)`;
   return html
     .replace(packages, `<tbody>\n${results}\n</tbody>`)
-    .replace(`<strong id="cubical-release"></strong>`, `<strong>${release[1]}</strong>`);
+    .replace(`<strong id="cubical-release"></strong>`, `<strong>${comparison}</strong>`);
 }
 
 export default defineConfig({
