@@ -450,6 +450,13 @@ let path_boundary slot at_zero at_one =
     Session.at_one;
   }
 
+(* Substitute through the refined telescope without first expanding calls
+   in the target or either endpoint. Later arguments may still need these
+   heads for lossy inference. Signature readback checks their scope. *)
+let refresh_target e ctx target =
+  Eval.eval e.Session.core ctx.Context.env
+    (Eval.quote_signature e.core ctx.level target)
+
 let apply_endpoint (e : Session.state) p ctx boundary endpoint =
   let first =
     Option.value boundary.Session.abstracted_at
@@ -466,7 +473,7 @@ let apply_endpoint (e : Session.state) p ctx boundary endpoint =
           rest
   in
   List.fold_left (Eval.apply e.core)
-    (Session.refresh e ctx endpoint)
+    (refresh_target e ctx endpoint)
     (later [] p.Session.exposed)
 
 (* Restrict one coordinate, leaving every other coordinate generic.
@@ -509,12 +516,6 @@ let declared_path_argument e (p : Session.problem) =
           | None -> false)
   in
   reach 0 (Term.global e.core p.owner).Term.type_value
-
-(* A split substitutes in the remaining telescope. Preserve calls that
-   later arguments can use for lossy inference, just as in the slot types. *)
-let refresh_target e ctx target =
-  Eval.eval e.Session.core ctx.Context.env
-    (Eval.quote_signature e.core ctx.level target)
 
 (* An indexed constructor split can generate a transport of the result.
    A runtime transport cannot use an erased variable as its type family.

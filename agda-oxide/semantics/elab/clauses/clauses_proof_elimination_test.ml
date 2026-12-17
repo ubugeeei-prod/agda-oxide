@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve a retained call when restricting either path endpoint"
+    (fun () ->
+      let source depth left right =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k n)
+f : Nat → Tree
+f n = grow %d n
+test : (n : Nat) → f %s ≡ f %s
+test n i = f n
+|}
+          depth left right
+      in
+      let check mode fuel depth left right =
+        Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
+          (Source.of_string (source depth left right))
+      in
+      List.iter
+        (fun mode ->
+          let run = check mode 10_000 in
+          Test.require (Result.is_ok (run 12 "n" "n")) "expected a shared call";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check mode 100 12 "n" "n")).kind;
+          let reject left right endpoint =
+            let diagnostic = Result.get_error (run 2 left right) in
+            Test.assert_eq ~expected:Check.Typing diagnostic.kind;
+            Test.require
+              (Test.contains diagnostic.message endpoint)
+              diagnostic.message
+          in
+          reject "(suc n)" "n" "at the endpoint i0";
+          reject "n" "(suc n)" "at the endpoint i1")
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should split another argument before a type that is still computed"
     (fun () ->
       (* [Levels n] is a pair only once the [Fin n] split makes [n] a
