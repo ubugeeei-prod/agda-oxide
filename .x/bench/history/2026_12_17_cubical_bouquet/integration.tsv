@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/Bouquet.agda	0	451.34	258.86	4073291776	2096824458417
+cached	Cubical/HITs/Bouquet.agda	0	309.30	227.48	4001415168	2083390518371
+native	Cubical/HITs/Bouquet.agda	0	315.95	224.78	4006117376	2082056919912
+projection	Cubical/HITs/Bouquet.agda	0	337.91	232.21	3933798400	2092858025140
