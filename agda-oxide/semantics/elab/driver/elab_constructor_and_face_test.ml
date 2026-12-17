@@ -359,6 +359,25 @@ wrong A x = same
 |}
         )
         "!=");
+  it "should check a dependent field under an interval abstraction" (fun () ->
+      let field body =
+        {|
+{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data S : Set where
+  base : S
+  loop : base ≡ base
+
+f : S → Σ S (λ x → x ≡ base)
+f base = base , (λ j → base)
+fst (f (loop i)) = base
+snd (f (loop i)) j = |}
+        ^ body ^ "\n"
+      in
+      Source_cases.accepts ~bare:true (field "base");
+      Source_cases.rejects ~bare:true (field "loop j") "at the endpoint i0");
   it "should select the endpoint of a path defined by interval clauses"
     (fun () ->
       let boundary rhs =

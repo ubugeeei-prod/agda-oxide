@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	red20a	0	5.94	4.16	0.24	334807040	33762689456
+HITs.Torus.Base	2	pick20a	0	5.38	4.10	0.17	339574784	33670113825
+HITs.Torus.Base	3	pick20a	0	5.34	4.07	0.20	339165184	33705460363
+HITs.Torus.Base	4	red20a	0	5.37	4.10	0.22	335036416	33715315341
+HITs.Join.Base	1	red20a	0	5.67	4.04	0.23	301170688	32837294467
+HITs.Join.Base	2	pick20a	0	5.56	4.05	0.19	313933824	32886589641
+HITs.Join.Base	3	pick20a	0	4.80	3.86	0.16	313933824	32874923975
+HITs.Join.Base	4	red20a	0	5.15	3.91	0.17	300580864	32777313608

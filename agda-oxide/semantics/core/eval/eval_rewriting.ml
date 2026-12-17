@@ -14,6 +14,15 @@ let rec has_endpoint zero one = function
   | Term.VDef (head, []) :: _ when head = zero || head = one -> true
   | _ :: rest -> has_endpoint zero one rest
 
+(* A syntactic Pi consumes an ordinary argument, even if that argument is
+   an interval endpoint. Do not instantiate a dependent field type merely
+   to rediscover this. Its earlier projections can evaluate the record
+   again, including this same partially applied field. *)
+let rec may_select zero one type_ arguments =
+  match (type_, arguments) with
+  | Term.Pi (_, _, body), _ :: rest -> may_select zero one body rest
+  | _ -> has_endpoint zero one arguments
+
 let[@inline] rec stuck_run (engine : Operands.engine) st id arguments stuck =
   let faces = st.Term.faces in
   match
@@ -60,7 +69,9 @@ and[@inline never] path_endpoint (engine : Operands.engine) st id arguments =
   in
   let global = Term.global st id in
   match global.Term.definition with
-  | Term.Function { Term.tree = Some tree; _ } when not (by_copatterns tree) ->
+  | Term.Function { Term.tree = Some tree; _ }
+    when may_select names.zero names.one global.type_ arguments
+         && not (by_copatterns tree) ->
       Term.tick st;
       walk global.Term.type_value arguments
   | _ -> Null

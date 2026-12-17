@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ordinary interval arguments](history/2026_12_17_ordinary_interval_arguments/README.md) restores a dependent record in Join.Properties and measures two controls.
+
 [Inferring projected calls in UnivariatePolyHIT](history/2026_12_17_projected_calls/README.md) adds 1 Cubical root, bringing the verified count to 991 of 1,257.
 
 [List polynomials over a commutative ring](history/2026_12_17_cubical_list_polynomials/README.md) adds 1 Cubical root, bringing the verified count to 990 of 1,257.

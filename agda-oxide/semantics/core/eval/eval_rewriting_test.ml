@@ -2,6 +2,28 @@ let raises, assert_eq = Test.(raises, assert_eq)
 let set, add, booleans = Eval_fixture_test.(set, add, booleans)
 
 let register it =
+  it "should ignore interval points bound as ordinary function arguments"
+    (fun () ->
+      let module Fixture = Eval_fixture_test in
+      let st = Term.create () in
+      let names, _ = Fixture.transport_fixture st in
+      let path = add st "PathP" set Term.Axiom in
+      st.faces <- { st.faces with path; endpoints = names.endpoints };
+      let interval = Term.Def names.interval in
+      let arrow body = Term.Pi (Term.explicit "i", interval, body) in
+      let id =
+        add st "ordinary" (arrow (arrow interval)) (Fixture.function_ ())
+      in
+      Fixture.install st id (Term.Bind (Term.Bind (Term.Body (Term.Var 0))));
+      let zero = Term.VDef (names.endpoints.zero, []) in
+      let x = Term.VRigid (0, []) in
+      List.iter
+        (fun args ->
+          let stuck = Term.VDef (id, Term.spine_of args) in
+          let before = Term.remaining_steps st in
+          assert_eq ~expected:stuck (Eval.stuck_run st id args stuck);
+          assert_eq ~expected:before (Term.remaining_steps st))
+        [ [ zero; x ]; [ x; zero ]; [ zero; zero ] ]);
   it "should reduce rewritten nullary constructors during quotation" (fun () ->
       let st = Term.create ~max_depth:8 () in
       let _, source, target = booleans st in

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/Join/Properties.agda	120	6.80	5.06	402915328	41327543620
+cached	Cubical/HITs/Join/Properties.agda	120	7.03	5.15	404094976	41344564924
+native	Cubical/HITs/Join/Properties.agda	120	6.25	4.88	404406272	41275736073
+projection	Cubical/HITs/Join/Properties.agda	120	7.20	5.20	385122304	41842675011
