@@ -1,7 +1,6 @@
 let ignore_anonymous _ _ = ()
 
-(* A [syntax] declaration can precede its target in the same block, like a
-   fixity declaration. It waits until the target is declared. *)
+(* Like fixity, [syntax] can wait for its target in the same block. *)
 let syntax e (declaration : Parse.declaration) =
   match declaration.decl with
   | Parse.Syntax { name; arguments; notation } ->
@@ -231,10 +230,9 @@ let interleave e (inner : Parse.declaration list) =
     (fun rest group -> List.rev_append (List.map complete !group) rest)
     [] !order
 
-(* A notation competes with the other operators as soon as its target is
-   declared. Queue later syntax for direct signatures in this block, using
-   the same hook as syntax written before a target. Do not move a signature
-   or cross the boundary of a nested declaration block. *)
+(* Queue later syntax for direct signatures so each notation participates
+   as soon as its target is declared. Keep signatures in place and stay
+   inside this block. *)
 let later_syntax e declarations =
   let is_syntax (d : Parse.declaration) =
     match d.decl with Parse.Syntax _ -> true | _ -> false
@@ -289,10 +287,8 @@ let declare_local_lambda e ctx (clause : Parse.clause) =
           { Parse.first; last; form = Parse.Underscore }
   | _ -> ()
 
-(* What a block's loop keeps between two of its declarations, besides the
-   state: the outer values it restores at its end, the [syntax] declarations
-   it queued, and the context with the names hidden so far. A checkpoint
-   taken at a boundary of the root's top level resumes from one. *)
+(* A checkpoint retains the outer bindings to restore, queued syntax
+   and the context including names hidden up to this boundary. *)
 type frame = {
   outer_fixities : Mixfix.fixity Session.Names.t;
   outer_polarities : Session.occurrence list Session.Names.t;
@@ -303,10 +299,9 @@ type frame = {
   frame_hidden : string list;
 }
 
-(* Elaborate declarations in order. Return the context in which the names
-   they define hide variables of the same name, and those names. [boundary]
-   sees each remaining list before its first declaration, and [resume]
-   continues a loop from such a boundary in place of its start. *)
+(* Return the updated context and names hidden by declarations in order.
+   [boundary] receives each remaining suffix before its first declaration.
+   [resume] continues at such a boundary. *)
 let check ?boundary ?resume
     ~(declare_one :
         ?postulate_mode:[ `Instance | `Instance_block | `Ordinary ] ->
