@@ -397,6 +397,16 @@ let macro_consumer (e : Session.state) ctx tree =
   | Mixfix.Apply (_, arguments) -> List.exists argument arguments
   | _ -> false
 
+let proof_operand e ctx (argument : Operators.argument) =
+  macro_operand e ctx argument
+  ||
+  match argument.arg_tree with
+  | Mixfix.Operator (_, _, arguments) ->
+      List.exists
+        (function Mixfix.Leaf atom -> macro_head e ctx atom | _ -> false)
+        arguments
+  | tree -> macro_consumer e ctx tree
+
 let equality_goal e domain =
   Option.is_some (Session.path_type e domain)
   ||

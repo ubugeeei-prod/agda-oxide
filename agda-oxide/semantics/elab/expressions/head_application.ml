@@ -290,8 +290,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | ( Term.VPi
           (binder, _, { Term.body = Term.App (Term.Var index, Term.Var 0); env }),
         [ argument ] )
-      when e.core.call_inference = Term.Lossy
-           && index > 0
+      when index > 0
            && binder.visibility = Term.Explicit
            && (not (binder.irrelevant || binder.erased))
            && argument.arg_visibility = Term.Explicit
@@ -302,12 +301,15 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && (match operands with
               | Waiting (_, Term.VPi _, false, false) :: _ -> true
               | _ -> false)
-           && Operands.clausal_operand argument.arg_tree
-           && Option.is_some (Session.path_type e expected) ->
-        (* In [apply f (build λ where …)] the result [B x] may cease to
-         depend on [x] once [f] fixes [B]. Let the target path determine
-         its endpoints before a field of the lambda can mention itself
-         in an inferred argument. Still check the entire application. *)
+           && (e.core.call_inference = Term.Lossy
+               && Operands.clausal_operand argument.arg_tree
+               && Option.is_some (Session.path_type e expected)
+              || Operands.proof_operand e ctx argument
+                 && Operands.equality_goal e expected) ->
+        (* In [apply f (build λ where …)] or [apply sym (join p prove)],
+           [B x] may cease to depend on [x] once [f] fixes [B]. Let the
+           target fix its endpoints before checking the lambda or running
+           the proof macro. Still check the entire application. *)
         let term = build term operands in
         (match
            Eval.force e.core (Eval.eval e.core env (Term.Var (index - 1)))

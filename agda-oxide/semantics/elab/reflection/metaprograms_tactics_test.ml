@@ -29,8 +29,18 @@ first : zero ≡ zero
 first = refl
 last : zero ≡ zero
 last = join prove first
+apply : ∀ {a b} {A : Set a} {B : A → Set b} → (∀ x → B x) → ∀ x → B x
+apply f x = f x
+flipEq : ∀ {a} {A : Set a} {x y : A} → x ≡ y → y ≡ x
+flipEq refl = refl
 |}
       in
+      let applied n =
+        source ^ "goal : " ^ n
+        ^ " ≡ zero\ngoal = apply flipEq (join first prove)\n"
+      in
+      accepts (applied "zero");
+      rejects (applied "1") "!=";
       accepts (source ^ "byGoal : zero ≡ zero\nbyGoal = cancel 2 _ _ prove\n");
       rejects (source ^ "bad : zero ≡ 1\nbad = cancel 2 _ _ prove\n") "!=");
   let tactics =
