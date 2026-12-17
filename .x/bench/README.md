@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the Calf sorting cores](history/2026_12_18_calf_sorting_core/README.md) brings the additional projects to 4,676 of 9,424.
+
 [Compare lambdas inside repeated rewrite arguments](history/2026_12_18_repeated_families/README.md) checks four Calf controls.
 
 [Delay a record binder on a blocked domain](history/2026_12_18_blocked_record_domains/README.md) checks four Calf controls.

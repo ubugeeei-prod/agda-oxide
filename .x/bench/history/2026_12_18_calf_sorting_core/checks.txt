@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Core.agda (100 definitions)
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/Core.agda (68 definitions)
