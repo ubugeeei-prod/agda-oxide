@@ -1,0 +1,9 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Deriving/Eq.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Deriving/TreeEncoding.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Exp.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Proofs.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Reflect.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Quote.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Replace.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Reright.agda
+.x/fixtures/git/agda_prelude/src/Text/Printf/Prelude.agda
