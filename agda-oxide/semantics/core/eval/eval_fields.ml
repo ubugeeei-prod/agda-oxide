@@ -268,7 +268,7 @@ and transport_second (engine : Operands.engine) st id (names : Term.kan_names)
         { Term.env; Term.body = Readback.quote_line engine st (size + 1) value }
       )
   in
-  let line = Function.close_transport_line engine st size ordinary in
+  let line = Function.close_dependent_line engine st size ordinary in
   let point =
     Term.App
       (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)

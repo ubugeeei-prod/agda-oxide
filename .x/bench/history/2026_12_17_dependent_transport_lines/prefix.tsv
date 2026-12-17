@@ -1,0 +1,6 @@
+build	mode	outcome	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+rl17b	reference	stopped	77.18	50.07	1.57	4455825408	436220930451
+sm17h	reference	checked	30.76	22.13	0.61	1193082880	187562918887
+sm17h	cached	checked	27.29	21.58	0.56	1177124864	187695833555
+sm17h	projection	checked	35.05	22.40	0.58	1134624768	190053840185
+sm17h	native	checked	36.79	22.05	0.60	1179172864	187689420852

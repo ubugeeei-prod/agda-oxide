@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Closing dependent transport lines](history/2026_12_17_dependent_transport_lines/README.md) measures a suspension map prefix and two full Cubical controls.
+
 [Closing a path endpoint](history/2026_12_17_retained_path_endpoints/README.md) compares call retention across four tree depths and two cohomology modules.
 
 [Path boundaries with two natural indices](history/2026_12_17_cubical_paired_boundary/README.md) adds 3 Cubical roots, bringing the verified count to 979 of 1,257.

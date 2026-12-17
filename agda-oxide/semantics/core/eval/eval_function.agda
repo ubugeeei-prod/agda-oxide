@@ -40,6 +40,14 @@ module FieldLine (V : Set) (size : ℕ) where
     reopen (point coordinate) p = refl
     reopen (apply app head arg) p rewrite reopen head p | reopen arg p = refl
 
+    -- The filler can depend on the point. Reopen the result closure
+    -- at that point before substituting its argument. This covers both
+    -- a function result and a second field indexed by the first.
+    along : ∀ {before after fill moved : Line} (app : V → V → V) →
+      Closes before after → (∀ i → fill i ≡ moved i) →
+      ∀ i → app (before i) (fill i) ≡ app (after i) (moved i)
+    along app family same i rewrite reopen family i | same i = refl
+
 -- A Pi reads both universe levels outside its binder. The body reads
 -- the outer slots after discounting the newly bound argument. Under
 -- these three bounds, an unchanged prefix suffices for all three reads.

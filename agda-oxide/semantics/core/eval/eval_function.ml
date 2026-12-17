@@ -92,86 +92,99 @@ and abstract_line ?(quote = Readback.quote) (engine : Operands.engine) st size =
    Keep independent values in the environment so closing a line does
    not unfold their proofs. *)
 and close_transport_line (engine : Operands.engine) st size ordinary value =
-  if not (Deferred.demand_enabled st) then ordinary value
-  else
-    let exception Unsupported in
-    let captures = Build.create () in
-    let binder = Term.explicit "i" in
-    let remaining = ref 256 in
-    let max_environment = 40 in
-    let rec read depth value =
-      if depth > 6 || captures.count >= 64 || !remaining = 0 then
-        raise Unsupported;
-      decr remaining;
-      match value with
-      | Term.VRigid (i, []) when i = size -> Term.Var 0
-      | _ when Limits.transport_bound engine st value <= size ->
-          Build.capture captures value 1
-      | Term.VDef (head, spine) -> apply depth head 0 spine
-      | Term.VLam (p, { Term.env; body }) ->
-          let env = environment p body env in
-          close depth env (Term.Lam (p, body)) None
-      | Term.VPi (p, domain, { Term.env; body }) ->
-          let env = environment p body env in
-          close depth env
-            (Term.Pi (p, Term.Var (List.length env), body))
-            (Some domain)
-      | Term.VCon (c, fields) when List.compare_length_with fields 8 <= 0 ->
-          List.fold_right
-            (fun v f ->
-              let v = Operands.force_operand st v in
-              Term.App (f, read (depth + 1) v))
-            fields (Term.Con c)
-      | _ -> raise Unsupported
-    and environment p body env =
-      if List.compare_length_with env max_environment <= 0 then env
-      else
-        (* Retain the prefix through the highest read. The Pi domain
+  if Deferred.demand_enabled st then
+    close_component engine st size ordinary value
+  else ordinary value
+
+and retained_lines st =
+  st.Term.call_inference = Term.Lossy
+  && st.operand_capture = None
+  && not (Operands.rewriting_active st)
+
+(* The same bounded abstraction works for the fields of a dependent pair
+   and the result of a function. Preserve the original call on an independent
+   subtree. Fall back to readback if a dependent call cannot be closed. *)
+and close_dependent_line engine st size ordinary value =
+  if retained_lines st then close_component engine st size ordinary value
+  else close_transport_line engine st size ordinary value
+
+and close_component (engine : Operands.engine) st size ordinary value =
+  let exception Unsupported in
+  let captures = Build.create () in
+  let binder = Term.explicit "i" in
+  let remaining = ref 256 in
+  let max_environment = 40 in
+  let rec read depth value =
+    if depth > 6 || captures.count >= 64 || !remaining = 0 then
+      raise Unsupported;
+    decr remaining;
+    match value with
+    | Term.VRigid (i, []) when i = size -> Term.Var 0
+    | _ when Limits.transport_bound engine st value <= size ->
+        Build.capture captures value 1
+    | Term.VDef (head, spine) -> apply depth head 0 spine
+    | Term.VLam (p, { Term.env; body }) ->
+        let env = environment p body env in
+        close depth env (Term.Lam (p, body)) None
+    | Term.VPi (p, domain, { Term.env; body }) ->
+        let env = environment p body env in
+        close depth env
+          (Term.Pi (p, Term.Var (List.length env), body))
+          (Some domain)
+    | Term.VCon (c, fields) when List.compare_length_with fields 8 <= 0 ->
+        List.fold_right
+          (fun v f ->
+            let v = Operands.force_operand st v in
+            Term.App (f, read (depth + 1) v))
+          fields (Term.Con c)
+    | _ -> raise Unsupported
+  and environment p body env =
+    if List.compare_length_with env max_environment <= 0 then env
+    else
+      (* Retain the prefix through the highest read. The Pi domain
            is already a value. Both open levels are scoped outside
            the binder, whereas the body has one additional variable. *)
-        let mask =
-          if Option.is_some p.Term.tactic then raise Unsupported;
-          let slots = Limits.closure_slots body in
-          match p.transport_levels with
-          | Term.Open_levels (d, k) ->
-              slots lor Limits.term_slots 0 d lor Limits.term_slots 0 k
-          | Term.Unknown_levels | Term.Closed_levels _ -> slots
-        in
-        let rec prefix fuel mask cells =
-          if mask = 0 then []
-          else
-            match cells with
-            | x :: rest when fuel > 0 ->
-                x :: prefix (fuel - 1) (mask lsr 1) rest
-            | _ -> raise Unsupported
-        in
-        if mask < 0 then raise Unsupported;
-        prefix max_environment mask env
-    and close depth env body domain =
-      (* Each wrapper binds one captured value. The oldest capture
+      let mask =
+        if Option.is_some p.Term.tactic then raise Unsupported;
+        let slots = Limits.closure_slots body in
+        match p.transport_levels with
+        | Term.Open_levels (d, k) ->
+            slots lor Limits.term_slots 0 d lor Limits.term_slots 0 k
+        | Term.Unknown_levels | Term.Closed_levels _ -> slots
+      in
+      let rec prefix fuel mask cells =
+        if mask = 0 then []
+        else
+          match cells with
+          | x :: rest when fuel > 0 -> x :: prefix (fuel - 1) (mask lsr 1) rest
+          | _ -> raise Unsupported
+      in
+      if mask < 0 then raise Unsupported;
+      prefix max_environment mask env
+  and close depth env body domain =
+    (* Each wrapper binds one captured value. The oldest capture
          comes first in the application. A Pi binds its domain outside
          all the captures, leaving the original binder terms in scope. *)
-      let f = List.fold_left (fun t _ -> Term.Lam (binder, t)) body env in
-      let f =
-        match domain with
-        | None -> f
-        | Some v -> Term.App (Term.Lam (binder, f), read (depth + 1) v)
-      in
-      List.fold_right
-        (fun x f ->
-          Term.App (f, read (depth + 1) (Operands.force_operand st x)))
-        env f
-    and apply depth head n = function
-      | [] -> Term.Def head
-      | Term.EApp arg :: rest when n < line_arguments ->
-          let fn = apply depth head (n + 1) rest in
-          Term.App (fn, read (depth + 1) (Operands.force_operand st arg))
-      | _ -> raise Unsupported
+    let f = List.fold_left (fun t _ -> Term.Lam (binder, t)) body env in
+    let f =
+      match domain with
+      | None -> f
+      | Some v -> Term.App (Term.Lam (binder, f), read (depth + 1) v)
     in
-    try
-      let body = read 0 value in
-      Term.VLam (binder, { Term.env = Build.environment captures; body })
-    with Unsupported -> ordinary value
+    List.fold_right
+      (fun x f -> Term.App (f, read (depth + 1) (Operands.force_operand st x)))
+      env f
+  and apply depth head n = function
+    | [] -> Term.Def head
+    | Term.EApp arg :: rest when n < line_arguments ->
+        let fn = apply depth head (n + 1) rest in
+        Term.App (fn, read (depth + 1) (Operands.force_operand st arg))
+    | _ -> raise Unsupported
+  in
+  try
+    let body = read 0 value in
+    Term.VLam (binder, { Term.env = Build.environment captures; body })
+  with Unsupported -> ordinary value
 
 (* A join may contain repeated copies of either endpoint of the transport
    coordinate. Its uniform extent is still empty, provided both polarities
@@ -449,32 +462,40 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
                      ];
                } ))
   in
-  (* Domain and codomain can contain many copies of the same graph.
-     Share completed reads as for field lines. The codomain is under
-     the interval point and the function argument. *)
-  let codomain =
+  (* Abstract i outside x. Keep the checked codomain closure intact until
+     the line is applied, so that projecting a result does not first expand
+     every independent value captured by the return type. *)
+  let ordinary () =
     Term.Lam
       ( binder "x",
         Readback.quote_line engine st (size + 2)
           (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
   in
+  let #(codomain, captures) =
+    if retained_lines st then
+      let fallback _ =
+        Term.VLam (binder "i", { Term.env = outer; body = ordinary () })
+      in
+      let family =
+        close_component engine st size fallback
+          (Term.VLam (binder "x", codomain))
+      in
+      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+    else #(ordinary (), [])
+  in
+  let line argument body =
+    Term.VLam
+      ( binder "i",
+        {
+          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
+          Term.body = Term.App (codomain, body);
+        } )
+  in
   let line, start =
     match filler with
-    | None ->
-        ( Term.VLam
-            ( binder "i",
-              {
-                Term.env = outer @ [ { Term.operand_raw = argument } ];
-                Term.body = Term.App (codomain, extra 1 0);
-              } ),
-          argument )
+    | None -> (line argument (extra 1 0), argument)
     | Some filler ->
-        ( Term.VLam
-            ( binder "i",
-              {
-                Term.env = outer @ [ { Term.operand_raw = filler } ];
-                Term.body = Term.App (codomain, Term.App (extra 1 0, Term.Var 0));
-              } ),
+        ( line filler (Term.App (extra 1 0, Term.Var 0)),
           engine.apply st filler (Term.VDef (zero, [])) )
   in
   engine.apply_global st id
