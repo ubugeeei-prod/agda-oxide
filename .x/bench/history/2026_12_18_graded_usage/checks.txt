@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/Extraction/Properties/Usage.agda (1489 definitions)

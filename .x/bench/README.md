@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking usage in graded erasure](history/2026_12_18_graded_usage/README.md) brings the additional projects to 4,662 of 9,424.
+
 [Checking the open phase in Calf](history/2026_12_18_calf_open/README.md) brings the additional projects to 4,661 of 9,424.
 
 [Pruning before proof eta](history/2026_12_18_proof_eta/README.md) compares four Calf modules.
