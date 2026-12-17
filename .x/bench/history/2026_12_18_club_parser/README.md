@@ -36,7 +36,7 @@ The counts are cumulative lower bounds over each project's
 | `books` | 1 | 1 | 100% |
 | `cart_cube` | 4 | 63 | 6.35% |
 | `categories` | 19 | 157 | 12.10% |
-| `cedille` | 24 | 50 | 49.33% |
+| `cedille` | 24 | 50 | 48.00% |
 | `club` | 37 | 75 | 49.33% |
 | `cs410_14` | 15 | 48 | 31.25% |
 | `cs410_17` | 8 | 24 | 33.33% |
