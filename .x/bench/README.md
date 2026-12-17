@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the globular types index](history/2026_12_18_globular_index/README.md) brings the additional projects to 4,696 of 9,424.
+
 [Checking compactness of Cantor space](history/2026_12_18_cantor_compact/README.md) brings the additional projects to 4,695 of 9,424.
 
 [Checking the group cokernel](history/2026_12_18_group_cokernel/README.md) brings the additional projects to 4,694 of 9,424.

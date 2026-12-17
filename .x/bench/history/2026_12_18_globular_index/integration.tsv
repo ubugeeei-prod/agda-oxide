@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/globular-types.lagda.md	0	2.57	2.47	307363840	23718546826
+cached	.x/fixtures/git/agda_unimath/src/globular-types.lagda.md	0	2.46	2.39	307511296	23701157790
+native	.x/fixtures/git/agda_unimath/src/globular-types.lagda.md	0	2.45	2.39	307380224	23665238684
+projection	.x/fixtures/git/agda_unimath/src/globular-types.lagda.md	0	2.74	2.68	328155136	27000493263
