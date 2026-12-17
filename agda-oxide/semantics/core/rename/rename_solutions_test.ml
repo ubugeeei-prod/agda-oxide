@@ -135,6 +135,35 @@ let register it =
            (List.map variable [ 1; 2; 3; 4 ]));
       escapes (fun () -> read (Term.VFlex (meta, [])));
       escapes (fun () -> read (variable 10)));
+  it "should rebase both fields of an injected pair in constructor order"
+    (fun () ->
+      let st = Term.create () in
+      let meta = prepare st in
+      let inject x = Term.VCon (Term.erased, cells [ x ]) in
+      let pair x y = Term.VCon (Term.erased, cells [ y; x ]) in
+      let id = Term.Lam (p, Term.Var 0) in
+      let read x =
+        projected st meta (handler [ x ] (Term.App (id, Term.Var 4)))
+      in
+      let code = read (inject (pair (variable 0) (variable 2))) in
+      let con = Term.Con Term.erased in
+      let tuple = Term.App (Term.App (con, Term.Var 6), Term.Var 4) in
+      let normal x = Term.Lam (p, wrap x) in
+      let image = Term.App (con, tuple) in
+      assert_eq ~expected:(normal (Term.App (id, image))) code;
+      let value =
+        Eval.eval st (cells [ variable 8; variable 9; variable 10 ]) code
+      in
+      assert_eq
+        ~expected:(inject (pair (variable 10) (variable 8)))
+        (List.fold_left (Eval.apply st) value
+           (List.map variable [ 1; 2; 3; 4 ]));
+      assert_eq
+        ~expected:(normal (Term.App (con, image)))
+        (read (inject (inject (pair (variable 0) (variable 2)))));
+      escapes (fun () ->
+          read (inject (pair (variable 0) (Term.VFlex (meta, [])))));
+      escapes (fun () -> read (inject (pair (variable 10) (variable 1)))));
   it "should stop at an open declaration or at either copy bound" (fun () ->
       let st = Term.create () in
       let meta = prepare st in

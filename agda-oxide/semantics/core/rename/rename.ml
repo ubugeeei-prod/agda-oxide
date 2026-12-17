@@ -144,7 +144,7 @@ let path_eliminator st id =
 
 (* A stuck projected call can take a handler which computes a large
    equality under its binders. Rebase its syntax instead of normalizing
-   the proof. Only earlier definitions, bare variables and their unary
+   the proof. Only earlier definitions, bare variables and small
    constructor images can survive. Inline solved lambdas in their own
    empty environment. *)
 let close_handler st meta level binder (closure : Term.closure) =
@@ -156,6 +156,26 @@ let close_handler st meta level binder (closure : Term.closure) =
     decr remaining;
     Term.tick st
   in
+  (* A quotient may inject a pair of points. Constructor fields are
+     stored in reverse order. Pay for every node of the image. The
+     enclosing visit already pays for its root. *)
+  let rec image fuel depth = function
+    | Term.VRigid (x, []) when x >= 0 && x < level ->
+        Term.var (depth + level - 1 - x)
+    | Term.VCon (id, [ x ]) when fuel > 0 && id >= 0 && id < before ->
+        visit ();
+        visit ();
+        Term.App (Term.Con id, image (fuel - 1) depth x.operand_raw)
+    | Term.VCon (id, [ y; x ]) when fuel > 0 && id >= 0 && id < before ->
+        visit ();
+        visit ();
+        visit ();
+        visit ();
+        let x = image (fuel - 1) depth x.operand_raw in
+        Term.App
+          (Term.App (Term.Con id, x), image (fuel - 1) depth y.operand_raw)
+    | _ -> raise Unsupported
+  in
   let rec copy fuel captures depth term =
     if fuel = 0 then raise Unsupported;
     visit ();
@@ -164,20 +184,7 @@ let close_handler st meta level binder (closure : Term.closure) =
     | Term.Var i when i >= 0 && i < depth -> term
     | Term.Var i when captures && i >= depth && i - depth < 32 -> (
         match List.nth_opt closure.env (i - depth) with
-        | Some { Term.operand_raw = Term.VRigid (x, []) }
-          when x >= 0 && x < level ->
-            Term.var (depth + level - 1 - x)
-        | Some
-            {
-              Term.operand_raw =
-                Term.VCon (id, [ { Term.operand_raw = Term.VRigid (x, []) } ]);
-            }
-          when id >= 0 && id < before && x >= 0 && x < level ->
-            (* A point injected into the quotient. Rebuild one constructor
-               without forcing its field or traversing the captured graph. *)
-            visit ();
-            visit ();
-            Term.App (Term.Con id, Term.var (depth + level - 1 - x))
+        | Some cell -> image 2 depth cell.operand_raw
         | _ -> raise Unsupported)
     | Term.Lit (Term.Nat _) -> term
     | (Term.Def i | Term.Con i) when i >= 0 && i < before -> term
