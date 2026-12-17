@@ -1,5 +1,26 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should prune repeated variables before opening a proof lambda" (fun () ->
+      let options = "{-# OPTIONS --prop #-}\n" in
+      let source arguments =
+        Printf.sprintf
+          {|
+postulate
+  P : Prop
+  B : Set
+  plus : B → B → B
+  lift : ∀ {A B C : Set} (f : A → B → C) {x y u v} → x ≡ y → u ≡ v → f x u ≡ f y v
+O : Set
+O = P → B
+op : O → O → O
+op = λ x y p → plus (x p) (y p)
+test : {x y u v : O} → x ≡ y → u ≡ v → op x u ≡ op %s
+test = lift _
+|}
+          arguments
+      in
+      Source_cases.accepts ~options (source "y v");
+      Source_cases.rejects ~options (source "v y") "!=<");
   it "should recheck both ends after a later argument fixes the line" (fun () ->
       let source options proof =
         Printf.sprintf

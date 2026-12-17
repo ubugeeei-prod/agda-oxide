@@ -37,6 +37,17 @@ let sealed_path_eta (engine : Spines.engine) st level line fn spine blocker =
       | _ -> false)
   | _ -> false
 
+(* Prune repeated variables before eta adds an erased argument. *)
+let eta_argument st (mode @ local) level (binder : Term.binder) other rhs =
+  if not binder.irrelevant then Term.VRigid (level, [])
+  else (
+    (match other with
+    | Term.VFlex (meta, spine)
+      when st.Term.faces.path < 0 && Spines.can_solve mode ->
+        Metavariables.prune st level meta spine rhs
+    | _ -> ());
+    Term.VDef (Term.erased, []))
+
 let rec unify (engine : Spines.engine) st (mode @ local) level left right =
   (* A failed trial restores its assignments. Reuse the exposed solutions
      for ordinary forcing only. Postpone the original equation. *)
@@ -90,11 +101,8 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     | Term.VDef (id, spine), Term.VLam _
       when ProjectedSystems.partial_element st id spine ->
         ProjectedSystems.unify_on_faces engine st mode level id spine right
-    (* Extending the context for function eta would put a fresh argument
-       after the interval. A path-valued line likewise loses the original
-       six arguments of path application when eta adds a coordinate.
-       Solve the whole line while the point is still newest.
-       Assignment checks both faces and rolls back a blocked candidate. *)
+    (* Solve the whole line while the point is still newest. Path
+       assignment checks both faces and rolls back a blocked candidate. *)
     | Term.VBlocked (id, blocked, _), (Term.VLam (binder, _) as rhs)
     | (Term.VLam (binder, _) as rhs), Term.VBlocked (id, blocked, _)
       when binder.Term.visibility = Term.Explicit
@@ -137,21 +145,13 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
               | _ -> false)
            && Paths.assign_path ~unify:engine.unify st level blocked rhs ->
         ()
-    | Term.VLam (binder, closure), other ->
-        (* Eta must supply the same erased argument as an explicit call
-           to the neutral function would receive. *)
-        let fresh =
-          if binder.Term.irrelevant then Term.VDef (Term.erased, [])
-          else Term.VRigid (level, [])
-        in
+    | (Term.VLam (binder, closure) as rhs), other ->
+        let fresh = eta_argument st mode level binder other rhs in
         unify engine st mode (level + 1)
           (Eval.instantiate st closure fresh)
           (Eval.apply st other fresh)
-    | other, Term.VLam (binder, closure) ->
-        let fresh =
-          if binder.Term.irrelevant then Term.VDef (Term.erased, [])
-          else Term.VRigid (level, [])
-        in
+    | other, (Term.VLam (binder, closure) as rhs) ->
+        let fresh = eta_argument st mode level binder other rhs in
         unify engine st mode (level + 1)
           (Eval.apply st other fresh)
           (Eval.instantiate st closure fresh)
