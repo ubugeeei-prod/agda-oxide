@@ -1,0 +1,2 @@
+.x/fixtures/git/club/lectures/stlc-typechecker/Main.agda
+.x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda

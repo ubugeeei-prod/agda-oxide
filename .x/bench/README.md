@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the Club type checker and entry point](history/2026_12_18_club_typecheck/README.md) brings the additional projects to 4,690 of 9,424.
+
 [Refresh pattern lambda captures after a nested split](history/2026_12_18_refined_captures/README.md) checks four Club controls.
 
 [Shared identity environments](history/2026_12_18_identity_environments/README.md) measures transport construction, skipped cells and Woset progress under a fixed budget.

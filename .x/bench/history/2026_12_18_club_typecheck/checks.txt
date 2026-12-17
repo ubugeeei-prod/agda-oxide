@@ -1,0 +1,2 @@
+checked .x/fixtures/git/club/lectures/stlc-typechecker/Main.agda (4 definitions)
+checked .x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda (28 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/stlc-typechecker/Main.agda	4	0.20	0.19	44367872	1629107238
+cached	.x/fixtures/git/club/lectures/stlc-typechecker/Main.agda	4	0.20	0.19	44400640	1630236935
+native	.x/fixtures/git/club/lectures/stlc-typechecker/Main.agda	4	0.20	0.19	44367872	1630890333
+projection	.x/fixtures/git/club/lectures/stlc-typechecker/Main.agda	4	0.20	0.19	44400640	1633152025
+reference	.x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda	28	0.20	0.18	44285952	1603523552
+cached	.x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda	28	0.20	0.18	44269568	1604731876
+native	.x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda	28	0.20	0.19	44220416	1605261972
+projection	.x/fixtures/git/club/lectures/stlc-typechecker/TypeCheck.agda	28	0.19	0.18	44236800	1607254841
