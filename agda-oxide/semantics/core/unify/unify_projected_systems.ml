@@ -66,14 +66,25 @@ and substitute_faces st names level map value =
         let env = Faces.face_environment names level map in
         Eval.eval st env (Eval.quote st level value)
       in
-      if st.Term.operand_capture <> None || Eval.rewriting_active st then
-        read value
+      let expensive = Faces.expensive_face st in
+      (* A solve invalidates shared openings, but a projected union
+         can still select its branch from the current operands. Allow
+         this small check halfway through the initial 4,096-step delay
+         or during a shorter retry delay. Keep short comparisons on
+         ordinary readback and leave graph walks at the full threshold. *)
+      let after_solve =
+        st.scope.opening_at >= 0
+        && st.scope.opening_at <> st.solved
+        && st.fuel - 2048 <= st.scope.capture_after
+      in
+      if
+        (not (expensive || after_solve))
+        || st.operand_capture <> None || Eval.rewriting_active st
+      then read value
       else
-        (* Selecting a captured union needs no graph inspection. Keep
-           the delay for traversing an arbitrary closure environment. *)
         match Faces.projected_face st names level map value with
         | This projected -> read projected
-        | Null when not (Faces.expensive_face st) -> read value
+        | Null when not expensive -> read value
         | Null -> (
             let branch = Faces.face_branch st names level map value in
             match

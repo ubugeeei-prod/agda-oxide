@@ -135,17 +135,19 @@ let register it =
       let left = side pending (variable 0) in
       let value = project 0 (system left (side (deep 64) (variable 0))) in
       let map = [ (0, true) ] in
-      let observe () =
-        Eval.apply st (Unify.substitute_faces st names 2 map value) set_value
+      let observe v =
+        Eval.apply st (Unify.substitute_faces st names 2 map v) set_value
       in
       Eval.with_record_lines st (fun () ->
-          assert_eq ~expected:pending (observe ());
+          let start = Term.remaining_steps st in
+          assert_eq ~expected:pending (observe (project 0 (system left left)));
           let zero = Term.VDef (names.zero, []) in
           Unify.set_solution st id zero;
           assert_eq ~expected:false (Eval.can_reuse_opening st);
-          assert_eq ~expected:zero (observe ());
+          Term.charge st (2048 - (start - Term.remaining_steps st));
+          assert_eq ~expected:zero (observe value);
           Term.charge st 12_288;
-          assert_eq ~expected:zero (observe ());
+          assert_eq ~expected:zero (observe value);
           assert_eq ~expected:false (Eval.can_reuse_opening st);
           let declined () =
             match Unify.projected_face st names 2 map value with
@@ -158,7 +160,15 @@ let register it =
           st.scope.reading_line <- true;
           declined ();
           st.scope.reading_line <- false);
-      equal_int ~expected:0 (Term.depth st));
+      equal_int ~expected:0 (Term.depth st);
+      (* One step earlier ordinary readback still visits both branches. *)
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st (Term.fresh_meta st) set_value;
+          Term.charge st 2047;
+          raises ~expected:"depth budget"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+            (fun () -> ignore (observe value))));
   it "should pass the same erased evidence to a selected neutral branch"
     (fun () ->
       let st = Term.create () in
