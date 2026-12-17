@@ -179,10 +179,17 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
                   = Term.Primitive Term.Path_apply -> (
             match arguments with
             | [ _; _; x; y; path; point ] -> (
-                match shape env path with
-                | Term.VCon (id, fields) -> line_shape env path point id fields
-                | value -> path_field env path (shape env x) (shape env y) value
-                )
+                (* Upstream's [IApply] is the last argument of an INLINE
+                   function such as [refl], so [refl {x = a} i] unfolds
+                   to [a]. Here the point is outside the path. *)
+                match inline_point path point with
+                | This unfolded -> shape env unfolded
+                | Null -> (
+                    match shape env path with
+                    | Term.VCon (id, fields) ->
+                        line_shape env path point id fields
+                    | value ->
+                        path_field env path (shape env x) (shape env y) value))
             | _ -> opaque)
         | Term.Def id when Session.Ids.mem e.session.inline id ->
             look_through env term
@@ -383,6 +390,15 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
     List.fold_left
       (fun fn argument -> Eval.apply core fn (shape env argument))
       fn arguments
+  and inline_point path point =
+    match Term.spine_view [] path with
+    | Term.Def head, _ when Session.Ids.mem e.session.inline head ->
+        let applied = Term.App (path, point) in
+        let unfolded =
+          unfold_inline e core ~kept:(fun _ _ -> false) 16 applied
+        in
+        if unfolded == applied then Null else This unfolded
+    | _ -> Null
   (* An argument is compared through the functions looked through as
      INLINE, as their calls are. *)
   and look_through env term =

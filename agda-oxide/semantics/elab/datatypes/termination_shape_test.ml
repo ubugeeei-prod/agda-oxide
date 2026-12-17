@@ -120,6 +120,39 @@ module _ (S : Set) (s : S) (step : Nat → S) where
           rejects ~bare:true ~options (source argument)
             "termination checking failed for rec")
         [ "hub p i"; "hub (λ _ → hub p) i"; "p (step (rec (hub p i))) i" ]);
+  it "should inline an INLINE path applied at an interval" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source clause =
+        {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+{-# INLINE refl #-}
+cong : {A : Set} {B : A → Set} (f : (a : A) → B a) {x y : A} (p : x ≡ y) →
+  PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+{-# INLINE cong #-}
+data F : Set where
+  e : F
+  loop : (x : F) → x ≡ x
+module _ (B : F → Set) (be : B e) (fill : (x : F) (bx : B x)
+    (d : PathP (λ i → B x) bx bx) → PathP (λ i → B (loop x i)) bx bx) where
+  ind : ∀ g → B g
+  ind e = be
+|}
+        ^ clause ^ "\n"
+      in
+      (* [cong ind (refl {x = x})] is [λ i → ind (refl {x = x} i)], whose
+         argument unfolds to [x] as upstream inlines the applied [refl]. *)
+      accepts ~bare:true ~options
+        (source
+           "  ind (loop x i) = path i where\n\
+           \    path : PathP (λ i → B (loop x i)) (ind x) (ind x)\n\
+           \    path = fill x (ind x) (cong ind (refl {x = x}))");
+      rejects ~bare:true ~options
+        (source "  ind (loop x i) = cong ind (refl {x = loop x i}) i0")
+        "termination checking failed for ind");
   it "should inherit descent from a path field with applied endpoints"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
