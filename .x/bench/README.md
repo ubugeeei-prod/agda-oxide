@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Endpoints of paths defined by interval clauses](history/2026_12_17_interval_clause_endpoints/README.md) compares two Cubical workloads before and after selecting the endpoint of a stuck call.
+
 [Completed solution scans and nested transport families](history/2026_12_17_woset_components/README.md) compares completed Cubical checks and the next assignment limit in Woset Simulation.
 
 [Resolving instances before path reflection](history/2026_12_17_cubical_path_instances/README.md) adds 1 Cubical root, bringing the verified count to 982 of 1,257.

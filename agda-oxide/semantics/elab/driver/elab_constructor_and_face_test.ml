@@ -359,6 +359,37 @@ wrong A x = same
 |}
         )
         "!=");
+  it "should select the endpoint of a path defined by interval clauses"
+    (fun () ->
+      let boundary rhs =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data S : Set where
+  base : S
+  loop : base ≡p base
+
+f : ℕ → Bool
+f zero = true
+f (suc _) = false
+
+F : S → ℕ → Bool
+F base = f
+F (loop i) = lemma i
+  where
+  lemma : f ≡p f
+  lemma i zero = true
+  lemma i (suc n) = false
+
+G : (s : S) → PathP (λ _ → ℕ → Bool) f (F s) → I → Bool
+G base α k = α k 0
+G (loop j) α k = α k |}
+        ^ rhs ^ "\n"
+      in
+      (* At j = i0 the coordinate of [lemma j] is substituted after the call
+         was opened, so the endpoint must come from the type of [lemma]. *)
+      accepts ~options:cubical (boundary "0");
+      rejects ~options:cubical (boundary "1") "unsolved constraint");
   it "should move a field under a family stuck on a rigid index" (fun () ->
       let law rhs =
         interval

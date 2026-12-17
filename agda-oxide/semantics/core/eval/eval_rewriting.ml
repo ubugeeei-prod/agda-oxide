@@ -9,9 +9,76 @@ type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
 (* An application that its definition leaves stuck, which rewrite rules for
    its head may still reduce, as in Agda's [rewrite]: when a rule matches,
    its right-hand side replaces the arguments it consumes. *)
+let rec has_endpoint zero one = function
+  | [] -> false
+  | Term.VDef (head, []) :: _ when head = zero || head = one -> true
+  | _ :: rest -> has_endpoint zero one rest
+
 let[@inline] rec stuck_run (engine : Operands.engine) st id arguments stuck =
-  if Operands.rewriting_active st then rewrite engine st id arguments stuck
-  else stuck
+  let faces = st.Term.faces in
+  match
+    if
+      faces.path >= 0 && id >= 0
+      && has_endpoint faces.endpoints.zero faces.endpoints.one arguments
+    then path_endpoint engine st id arguments
+    else Null
+  with
+  | This value -> value
+  | Null ->
+      if Operands.rewriting_active st then rewrite engine st id arguments stuck
+      else stuck
+
+(* Upstream's [reduceIApply]. A clause binds a path coordinate beyond the
+   arguments of a path type. At [i0] or [i1] the call is that endpoint of
+   the type, applied to the remaining arguments, whatever argument its
+   clauses wait for. The clauses were checked against both endpoints. A
+   coordinate substituted after the call was opened at an interior point
+   otherwise stays stuck on a later argument. Only arguments that already
+   are endpoints are considered, so other stuck calls do not read the type. *)
+and[@inline never] path_endpoint (engine : Operands.engine) st id arguments =
+  let faces = st.Term.faces in
+  let names = faces.endpoints in
+  let rec walk type_ = function
+    | [] -> Null
+    | argument :: rest -> (
+        match engine.force st type_ with
+        | Term.VPi (_, _, closure) ->
+            walk (engine.instantiate st closure argument) rest
+        | Term.VDef
+            (path, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _ ])
+          when path = faces.path -> (
+            match argument with
+            | Term.VDef (head, []) when head = names.zero ->
+                This (engine.apply_all st (Operands.force_operand st x) rest)
+            | Term.VDef (head, []) when head = names.one ->
+                This (engine.apply_all st (Operands.force_operand st y) rest)
+            | _ ->
+                walk
+                  (engine.apply st (Operands.force_operand st family) argument)
+                  rest)
+        | _ -> Null)
+  in
+  let global = Term.global st id in
+  match global.Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } when not (by_copatterns tree) ->
+      Term.tick st;
+      walk global.Term.type_value arguments
+  | _ -> Null
+
+(* A call of a definition by copatterns waits for a projection. Checking
+   the boundary of its path fields runs that projection, so the call must
+   not answer with the endpoint that the check expects. *)
+and by_copatterns = function
+  | Term.Copattern _ -> true
+  | Term.Bind rest | Term.Bound (_, rest) -> by_copatterns rest
+  | Term.Split { branches; _ } ->
+      Iarray.exists
+        (function Some (_, tree) -> by_copatterns tree | None -> false)
+        branches
+  | Term.Split_literal { cases; fallback; _ } ->
+      by_copatterns fallback
+      || Iarray.exists (fun (_, tree) -> by_copatterns tree) cases
+  | Term.Body _ | Term.Unreachable -> false
 
 and rewrite (engine : Operands.engine) st id arguments stuck =
   match Term.rewrite_rules_for st id with

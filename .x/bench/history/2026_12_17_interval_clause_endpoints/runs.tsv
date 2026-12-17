@@ -1,0 +1,11 @@
+order	build	module	result	user_seconds	max_rss_kib
+1	base	ZCohomology/Base	checked 6	2.28	328732
+1	base	HITs/S1/Properties	checked 10	2.15	312244
+2	endpoints	ZCohomology/Base	checked 6	2.31	333172
+2	endpoints	HITs/S1/Properties	checked 10	2.10	308860
+3	endpoints	ZCohomology/Base	checked 6	2.33	333172
+3	endpoints	HITs/S1/Properties	checked 10	2.16	308860
+4	base	ZCohomology/Base	checked 6	2.28	328732
+4	base	HITs/S1/Properties	checked 10	2.15	312244
+5	endpoints	Polynomials/UnivariateList/Base	checked 92	-	-
+5	base	Polynomials/UnivariateList/Base	fails at 184:5	-	-
