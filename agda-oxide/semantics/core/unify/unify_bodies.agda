@@ -62,6 +62,14 @@ current : ∀ (σ : Solution) {x y} → Match (λ m i → σ m ≡ i) x y →
           observe σ x ≡ observe σ y
 current σ = Check.sound {allows = λ m i → σ m ≡ i} σ (λ p → p)
 
+-- An entry has checked the two code objects. Reuse it after a change
+-- of solution or environment only with a fresh comparison of the
+-- current captures. There is no saved observation of either closure.
+reuse : ∀ {a b x y} → Copy a b → (σ : Solution) →
+        Match (λ m i → σ m ≡ i) x y →
+        observe σ (close a x) ≡ observe σ (close b y)
+reuse code σ env = current σ (closure code env)
+
 -- No projection was used anywhere in a retained pair. Its equality
 -- therefore survives any later choice of solutions.
 data Never (m i : ℕ) : Set where

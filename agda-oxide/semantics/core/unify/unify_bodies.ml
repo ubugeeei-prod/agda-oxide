@@ -141,11 +141,36 @@ let delay st ~start =
   in
   st.scope.capture_after <- st.fuel - steps
 
+(* Retain the last 16 expensive matches in this comparison. Each pair
+   holds only immutable syntax. Adjacent slots store the left and right
+   objects in order. An unused pair holds the same object twice, which
+   cannot match distinct inputs. Hits still require fresh capture checks. *)
+let copied_body st depth budget left right =
+  let scope = st.Term.scope in
+  let pairs = scope.body_pairs in
+  let rec known i =
+    i < Array.length pairs
+    && ((pairs.(i) == left && pairs.(i + 1) == right) || known (i + 2))
+  in
+  if known 0 then (
+    Term.tick st;
+    true)
+  else
+    let before = st.fuel in
+    let equal =
+      with_comparison st ~depth ~budget (fun same -> same left right) [@nontail]
+    in
+    if equal && before - st.fuel >= 64 then (
+      if Array.length pairs = 0 then
+        scope.body_pairs <- Array.make (2 * 16) (Term.Var 0)
+      else Array.blit pairs 0 pairs 2 (Array.length pairs - 2);
+      scope.body_pairs.(0) <- left;
+      scope.body_pairs.(1) <- right);
+    equal
+
 (* Share the graph walk's remaining depth and step budget. A single
    code comparison stops before the large syntax table would be needed. *)
 let same_body st ~project ~depth ~remaining left right =
   left == right
   || project && depth > 0 && remaining > 0 && can_compare_copies st
-     && (with_comparison st ~depth ~budget:(min 4096 remaining) (fun same ->
-             same left right)
-        [@nontail])
+     && copied_body st depth (min 4096 remaining) left right

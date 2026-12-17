@@ -74,7 +74,8 @@ let with_record_lines st (check @ local) =
       cache.bounds_at <- -1;
       cache.capture_after <- -1;
       cache.flexible_scrutinee <- Null;
-      cache.captures <- [||];
+      if Array.length cache.captures <> 0 then cache.captures <- [||];
+      if Array.length cache.body_pairs <> 0 then cache.body_pairs <- [||];
       cache.bounds <- None;
       cache.solved_bounds <- Null;
       cache.function_lines <- Null;

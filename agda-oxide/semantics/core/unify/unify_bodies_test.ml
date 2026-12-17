@@ -57,6 +57,75 @@ let register it =
         equal_int ~expected:0 st.depth
       in
       List.iter check modes);
+  it "should keep only expensive syntax and recheck both objects and captures"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let make n slot = close (apply_many n (Term.Var slot)) [] in
+        let left = make 256 1 and right = make 256 1 in
+        let cost expected a b =
+          let before = st.fuel in
+          require (Unify.same_captures st a b) "equal copies differed";
+          equal_int ~expected (before - st.fuel)
+        in
+        Eval.with_record_lines st (fun () ->
+            Unify.set_solution st meta set_value;
+            cost 63 (make 252 0) (make 252 0);
+            assert_eq ~expected:[||] st.scope.body_pairs;
+            let other = make 256 0 in
+            require (not (Unify.same_captures st left other)) "different head";
+            assert_eq ~expected:[||] st.scope.body_pairs;
+            cost 64 left right;
+            cost 1 left right;
+            cost 64 left (make 256 1);
+            cost 64 (make 256 1) right;
+            require (not (Unify.same_captures st other right)) "changed left";
+            require (not (Unify.same_captures st left other)) "changed right";
+            require
+              (not
+                 (Unify.same_captures st
+                    (close left.body [ variable 0 ])
+                    (close right.body [ variable 1 ])))
+              "reused an environment";
+            require
+              (not (Unify.matching_captures st 512 left right))
+              "reused syntax in a saved read";
+            st.scope.reading_endpoint <- true;
+            require (not (Unify.same_captures st left right)) "endpoint read";
+            st.scope.reading_endpoint <- false;
+            cost 1 left right);
+        assert_eq ~expected:[||] st.scope.body_pairs
+      in
+      List.iter check modes);
+  it "should evict old body pairs and release the table on exhaustion"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let body () = close (apply_many 256 (Term.Var 0)) [] in
+      let compare a b =
+        let before = st.fuel in
+        require (Unify.same_captures st a b) "equal syntax declined";
+        before - st.fuel
+      in
+      raises ~expected:"steps"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () ->
+          Eval.with_record_lines st (fun () ->
+              Unify.set_solution st meta set_value;
+              let left = body () and right = body () in
+              equal_int ~expected:64 (compare left right);
+              for _ = 1 to 15 do
+                equal_int ~expected:64 (compare (body ()) (body ()))
+              done;
+              equal_int ~expected:1 (compare left right);
+              equal_int ~expected:64 (compare (body ()) (body ()));
+              equal_int ~expected:64 (compare left right);
+              equal_int ~expected:32 (Array.length st.scope.body_pairs);
+              st.fuel <- 0;
+              ignore (compare left right)));
+      assert_eq ~expected:[||] st.scope.body_pairs);
   it "should compare the projection, binder and level annotations in copies"
     (fun () ->
       let st = Term.create () in
@@ -156,7 +225,7 @@ let register it =
           if n = 0 then value
           else nest (n - 1) (Term.VRigid (0, Term.spine_of [ value ]))
         in
-        close (apply_many 4 (Term.Var 1)) [ nest 64 v ]
+        close (apply_many 256 (Term.Var 1)) [ nest 64 v ]
       in
       let flex =
         wrap (Term.VFlex (meta, Term.spine_of [ variable 1; variable 2 ]))

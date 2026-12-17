@@ -227,6 +227,7 @@ type evaluation_scope = {
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;
+  mutable body_pairs : term array;
   lines : (value * int * value) option array;
   mutable line_count : int;
   mutable function_lines : (int * int * function_line or_null array) or_null;

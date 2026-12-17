@@ -299,6 +299,7 @@ type evaluation_scope = {
   mutable capture_after : int;
   mutable flexible_scrutinee : value or_null;
   mutable captures : (value * value) list array;
+  mutable body_pairs : term array;
   lines : (value * int * value) option array;
   mutable line_count : int;
   mutable function_lines : (int * int * function_line or_null array) or_null;
@@ -363,6 +364,7 @@ let evaluation_scope () =
     capture_after = -1;
     flexible_scrutinee = Null;
     captures = [||];
+    body_pairs = [||];
     lines = Array.make 4 None;
     line_count = 0;
     function_lines = Null;
