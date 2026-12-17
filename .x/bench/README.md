@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Mixed instance queues in reflected trials](history/2026_12_17_mixed_instances/README.md) compares two batches of ByEq checks.
+
 [Checking arithmetic subtraction through record indices](history/2026_12_17_prelude_subtract/README.md) brings the additional projects to 4,622 of 9,424.
 
 [Termination through eta record indices](history/2026_12_17_eta_indices/README.md) compares ByEq across the change.

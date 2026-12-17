@@ -522,14 +522,23 @@ and catch (r : Values.run) ctx first handler =
      tactic hole. Resolve them before the trial so conversion can use
      their fields and termination checking retains their evidence. *)
   (match e.instance_obligations with
-  | _ :: _ as pending
-    when Option.is_none e.core.solution_trail
-         && List.for_all
-              (fun (goal : Session.instance_obligation) ->
-                Term.tick e.core;
-                goal.instance_token = r.token && goal.instance_path == e.path)
-              pending ->
-      ignore (Metas.settle_instances e)
+  | _ :: _ as pending when Option.is_none e.core.solution_trail ->
+      (* Older goals may still need arguments of the surrounding expression.
+         Only detach the contiguous prefix created at this tactic site. *)
+      let rec prefix acc = function
+        | (goal : Session.instance_obligation) :: rest
+          when goal.instance_token = r.token && goal.instance_path == e.path ->
+            Term.tick e.core;
+            prefix (goal :: acc) rest
+        | _ when acc = [] -> ()
+        | earlier ->
+            e.instance_obligations <- List.rev acc;
+            Fun.protect
+              ~finally:(fun () ->
+                e.instance_obligations <- e.instance_obligations @ earlier)
+              (fun () -> ignore (Metas.settle_instances e))
+      in
+      prefix [] pending
   | _ -> ());
   let result = ref None in
   let pending = ref [] in

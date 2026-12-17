@@ -4,7 +4,10 @@ let run = Metaprograms_sources_test.run
 let register it =
   it "should resolve a reflected instance before testing equality in catchTC"
     (fun () ->
-      let source n =
+      let source ?(outer = false) n =
+        let start, finish =
+          if outer then ("choose (", ") zero") else ("", "")
+        in
         Metaprograms_sources_test.header
         ^ {|
 record Key (A : Set) : Set where
@@ -15,19 +18,27 @@ instance
   key .read x = x
 same : ∀ {A : Set} {{k : Key A}} (x : A) → read x ≡ 0 → ℕ
 same x eq = 7
+choose : ∀ {A : Set} {{k : Key A}} → ℕ → A → ℕ
+choose x y = x + read y
 test : ℕ
-test = unquote λ h →
+test = |}
+        ^ start
+        ^ {|unquote λ h →
   bindTC (checkType unknown unknown) λ p →
   bindTC (unify h (def (quote same) (vArg (lit (nat |}
         ^ n
         ^ {|)) ∷ vArg p ∷ []))) λ _ →
-  catchTC (unify p (con (quote refl) [])) (typeError (strErr "different" ∷ []))
+  catchTC (unify p (con (quote refl) [])) (typeError (strErr "different" ∷ []))|}
+        ^ finish ^ {|
 good : test ≡ 7
 good = refl
 |}
       in
       accepts (source "0");
-      rejects (source "1") "different");
+      rejects (source "1") "different";
+      (* The last argument of choose determines the earlier instance. *)
+      accepts (source ~outer:true "0");
+      rejects (source ~outer:true "1") "different");
   it "should run tactics as pinned Agda does" (fun () ->
       (* Agda 2.8.0 accepts the same file. *)
       accepts ~bare:true
