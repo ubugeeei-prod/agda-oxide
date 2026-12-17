@@ -32,6 +32,8 @@ let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
 
 type inverse =
   | Identity
+  (* Inside a rigidly blocked projection, up to the next binder. *)
+  | Projected_identity
   | Sparse of (int * int) list * Eval.Recent.t or_null @@ global
   | Dense of int array
   | Eta_pair of (int * int) list * int * int
@@ -39,7 +41,7 @@ type inverse =
 let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
     variable =
   match inverse with
-  | Identity ->
+  | Identity | Projected_identity ->
       if variable >= 0 && variable < codomain then This variable else Null
   | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
   | Dense positions ->
@@ -55,6 +57,7 @@ let extend domain codomain (inverse @ local) @ local =
   | Sparse (map, recent) -> exclave_ Sparse ((codomain, domain) :: map, recent)
   | Eta_pair (map, source, constructor) ->
       exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
+  | Projected_identity -> Identity
   | Identity | Dense _ -> inverse
 
 (* The variables of a context of [level] slots that a term mentions. *)
@@ -117,7 +120,7 @@ let parameter st domain (inverse @ local) at =
             else Term.Proj (root, field, projections.(field))
         | Null ->
             raise (Term.Internal "record argument without its constructor"))
-    | Identity | Dense _ ->
+    | Identity | Projected_identity | Dense _ ->
         raise (Term.Internal "record argument in a full inverse")
 
 (* A solution cannot contain its own metavariable. An occurrence through
@@ -138,6 +141,68 @@ let path_eliminator st id =
   id >= 0
   && id < Term.global_count st
   && (Term.global st id).Term.definition = Term.Primitive Term.Path_apply
+
+(* A stuck projected call can take a handler which computes a large
+   equality under its binders. Rebase its syntax instead of normalizing
+   the proof. Only earlier definitions, bare variables and their unary
+   constructor images can survive. Inline solved lambdas in their own
+   empty environment. *)
+let close_handler st meta level binder (closure : Term.closure) =
+  let exception Unsupported in
+  let before = st.Term.scope.completed_globals in
+  let remaining = ref 768 in
+  let visit () =
+    if !remaining = 0 then raise Unsupported;
+    decr remaining;
+    Term.tick st
+  in
+  let rec copy fuel captures depth term =
+    if fuel = 0 then raise Unsupported;
+    visit ();
+    let fuel = fuel - 1 in
+    match term with
+    | Term.Var i when i >= 0 && i < depth -> term
+    | Term.Var i when captures && i >= depth && i - depth < 32 -> (
+        match List.nth_opt closure.env (i - depth) with
+        | Some { Term.operand_raw = Term.VRigid (x, []) }
+          when x >= 0 && x < level ->
+            Term.var (depth + level - 1 - x)
+        | Some
+            {
+              Term.operand_raw =
+                Term.VCon (id, [ { Term.operand_raw = Term.VRigid (x, []) } ]);
+            }
+          when id >= 0 && id < before && x >= 0 && x < level ->
+            (* A point injected into the quotient. Rebuild one constructor
+               without forcing its field or traversing the captured graph. *)
+            visit ();
+            visit ();
+            Term.App (Term.Con id, Term.var (depth + level - 1 - x))
+        | _ -> raise Unsupported)
+    | Term.Lit (Term.Nat _) -> term
+    | (Term.Def i | Term.Con i) when i >= 0 && i < before -> term
+    | Term.Proj (record, i, p) when p >= 0 && p < before ->
+        Term.Proj (copy fuel captures depth record, i, p)
+    | Term.App (f, x) ->
+        Term.App (copy fuel captures depth f, copy fuel captures depth x)
+    | Term.Meta m when m >= 0 && m < Term.meta_count st && m <> meta -> (
+        match st.metas.(m).solution with
+        | Some (Term.VLam (p, { env = []; body })) ->
+            copy fuel false 0 (Term.Lam (p, body))
+        | _ -> raise Unsupported)
+    | Term.Lam (p, body) when p.tactic = None ->
+        (* Inherited levels describe the original Pi's telescope. *)
+        let p =
+          match p.transport_levels with
+          | Term.Open_levels _ ->
+              { p with transport_levels = Term.Unknown_levels }
+          | _ -> p
+        in
+        Term.Lam (p, copy fuel captures (depth + 1) body)
+    | _ -> raise Unsupported
+  in
+  try This (copy 64 true 0 (Term.Lam (binder, closure.body)))
+  with Unsupported -> Null
 
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
@@ -160,7 +225,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             (* Not an argument itself, but perhaps its projection is: the
                innermost elimination is the last of the spine. *)
             match inverse with
-            | Identity | Dense _ -> raise Exit
+            | Identity | Projected_identity | Dense _ -> raise Exit
             | Eta_pair (map, source, constructor) when variable = source ->
                 (* The spine supplies both fields of this eta record. Look
                    them up under the current binders, including inside a
@@ -283,6 +348,17 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
           in
           if not retry then raise Exit;
           rename_with st meta domain codomain inverse result)
+    | Term.VBlocked (id, (Term.EProj _ :: _ as spine), blocker)
+      when blocker = Term.rigid
+           && (match inverse with Identity -> true | _ -> false)
+           && st.faces.path >= 0
+           && st.call_inference = Term.Unique
+           && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           && meta >= 0
+           && st.scope.completed_globals > 0
+           && Term.meta_birth st meta >= st.scope.completed_metas ->
+        flexible st meta domain codomain Projected_identity (Term.Def id) spine
     | Term.VBlocked (id, spine, _) ->
         flexible st meta domain codomain inverse (Term.Def id) spine
     | Term.VDef (id, spine)
@@ -295,12 +371,24 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         rename_spine st meta domain codomain inverse (Term.Def id) spine
     | Term.VCon (constructor, fields) ->
         rename_fields st meta domain codomain inverse constructor fields
-    | Term.VLam (binder, closure) ->
-        Term.Lam
-          ( binder,
-            rename_with st meta (domain + 1) (codomain + 1)
-              (extend domain codomain inverse)
-              (Eval.instantiate st closure (Term.VRigid (codomain, []))) )
+    | Term.VLam (binder, closure) -> (
+        let result =
+          (* A binary quotient handler takes three points and a path.
+             Only try the bounded copy for this application shape. *)
+          match (inverse, closure.body) with
+          | ( Projected_identity,
+              Term.Lam (_, Term.Lam (_, Term.Lam (_, Term.App _))) ) ->
+              close_handler st meta domain binder closure
+          | _ -> Null
+        in
+        match result with
+        | This t -> t
+        | Null ->
+            Term.Lam
+              ( binder,
+                rename_with st meta (domain + 1) (codomain + 1)
+                  (extend domain codomain inverse)
+                  (Eval.instantiate st closure (Term.VRigid (codomain, []))) ))
     | Term.VPi (binder, type_, closure) ->
         Term.Pi
           ( rename_binder st meta domain codomain inverse binder closure,

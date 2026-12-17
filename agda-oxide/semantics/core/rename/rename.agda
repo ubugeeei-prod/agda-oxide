@@ -92,6 +92,21 @@ full-complete : ∀ size → full size (descending size) ≡ true
 full-complete zero = refl
 full-complete (suc size) rewrite ==-refl size | full-complete size = refl
 
+-- Reclosing a handler in a full context. If a captured level x has gap
+-- newer variables above it, its original context has size gap + suc x.
+-- Reopening below depth binders uses index depth + gap in the new context.
+module Handler where
+  captured : ∀ depth gap x →
+    descending (depth + (gap + suc x)) ⟨ depth + gap ⟩ ≡ just x
+  captured zero zero x = refl
+  captured zero (suc gap) x = captured zero gap x
+  captured (suc depth) gap x = captured depth gap x
+
+  -- The binding at the old environment slot and its new reference agree.
+  reopen : ∀ env slot depth gap x → env ⟨ slot ⟩ ≡ just x →
+    env ⟨ slot ⟩ ≡ descending (depth + (gap + suc x)) ⟨ depth + gap ⟩
+  reopen env slot depth gap x found rewrite captured depth gap x = found
+
 -- A projection of a variable is an argument too, kept under a key of its
 -- own: a code below a base plus the base times the variable's number. In the
 -- implementation a field below 4096 has its own number as its code, and a

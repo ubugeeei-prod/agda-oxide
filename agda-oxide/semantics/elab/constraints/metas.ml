@@ -37,6 +37,36 @@ let unsolved e first limit =
     then unsolved_argument e (Term.meta_origin e.core meta)
   done
 
+(* A definition in a completed group cannot acquire a reference to a
+   subsequently created meta. A surrounding module can still be waiting
+   for its own parameters. Inspect a bounded prefix and keep the older
+   boundary on any uncertainty. *)
+let remember_completed_group (e : Session.state) =
+  let st = e.core in
+  let rec settled fuel = function
+    | [] -> true
+    | (owner, first, limit) :: rest ->
+        owner < 0 && fuel > 0
+        && limit - first < fuel
+        && parameters (fuel - 1) first limit rest
+  and parameters fuel i limit rest =
+    if i = limit then settled fuel rest
+    else (
+      Term.tick st;
+      (Term.meta_solved st i || Term.meta_frozen st i)
+      && parameters (fuel - 1) (i + 1) limit rest)
+  in
+  if
+    st.faces.path >= 0
+    && e.positivity_start = Term.global_count st
+    && e.group = [] && e.pending = [] && e.headers = [] && e.nesting = 0
+    && e.positivity_hold = 0 && e.cumulative_mutual = None
+    && e.quoted_patterns = None && st.solution_trail = None && st.postponed = []
+    && settled 32 e.deferred
+  then (
+    st.scope.completed_globals <- Term.global_count st;
+    st.scope.completed_metas <- Term.meta_count st)
+
 let settle_constructors e =
   match e.Session.constructor_obligations with
   | [] -> false

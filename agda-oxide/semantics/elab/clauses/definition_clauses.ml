@@ -88,7 +88,8 @@ let end_group (e : Session.state) =
     e.coinductive_faces <- [];
     let mark = Term.meta_count e.core in
     List.iter (fun (head, face) -> Copatterns.check_boundary e head face) faces;
-    Metas.finish_declaration e mark)
+    Metas.finish_declaration e mark);
+  Metas.remember_completed_group e
 
 let[@zero_alloc strict] declaration_deferral e ~defer_metas =
   if defer_metas || e.Session.defer_local_types || Option.is_some e.field_record

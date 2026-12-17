@@ -48,6 +48,9 @@ val rename_pair :
     the inverse. The caller verifies the projection identities. *)
 
 val rename_full : Term.t -> int -> int -> Term.value -> Term.term
+(** Rename in the full context. A projected Cubical call may keep a handler in
+    scope without normalizing its body. The copy charges each visited node and
+    retains no environment or metavariable references. *)
 
 type solution = { arity : int; body : Term.term @@ global }
 

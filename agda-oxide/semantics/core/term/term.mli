@@ -177,6 +177,8 @@ type call_read = {
 }
 
 type evaluation_scope = {
+  mutable completed_globals : int;
+  mutable completed_metas : int;
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
   mutable retained : call_read or_null array;

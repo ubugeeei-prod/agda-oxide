@@ -241,6 +241,10 @@ type call_read = {
 (* Active during a single conversion or operand evaluation. A transport
    outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
+  (* Only globals below this boundary may appear in a folded solution
+     for a meta born at or after the corresponding meta boundary. *)
+  mutable completed_globals : int;
+  mutable completed_metas : int;
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
   (* Expensive lossy calls shared by the reductions of one declaration.
@@ -296,6 +300,8 @@ let evaluation_cache = function
 
 let evaluation_scope () =
   {
+    completed_globals = 0;
+    completed_metas = 0;
     reducing = false;
     call_reads = [||];
     retained = [||];

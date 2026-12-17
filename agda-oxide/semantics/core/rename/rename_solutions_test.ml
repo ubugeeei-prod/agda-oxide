@@ -4,6 +4,187 @@ let cells, variable, set_value, spine, escapes, mismatch =
   Rename_fixture_test.(cells, variable, set_value, spine, escapes, mismatch)
 
 let register it =
+  let projected st target handler =
+    let value =
+      Term.VBlocked
+        ( Term.erased,
+          Term.EProj (0, Term.erased) :: spine [ handler ],
+          Term.rigid )
+    in
+    st.Term.depth <- 0;
+    match Rename.rename_full st target 3 value with
+    | Term.Proj (Term.App (_, code), 0, _) -> code
+    | _ -> fail "lost the projected handler"
+  in
+  let p = Term.explicit "x" in
+  let wrap body = Term.Lam (p, Term.Lam (p, Term.Lam (p, body))) in
+  let handler env body =
+    Term.VLam (p, { Term.env = cells env; body = wrap body })
+  in
+  let prepare (st : Term.t) =
+    st.Term.faces <- { st.faces with Term.path = Term.erased };
+    st.scope.completed_globals <- Term.global_count st;
+    st.scope.completed_metas <- Term.meta_count st;
+    Term.fresh_meta st
+  in
+  it
+    "should rebase captured levels and inline closed solutions under a \
+     projected call" (fun () ->
+      let st = Term.create () in
+      let earlier = Term.fresh_meta st in
+      st.metas.(earlier).solution <-
+        Some (Term.VLam (p, { env = []; body = Term.Var 0 }));
+      let meta = prepare st in
+      let inherited =
+        { p with transport_levels = Term.Open_levels (Term.Var 9, Term.Var 14) }
+      in
+      let body =
+        Term.App (Term.Meta earlier, Term.App (Term.Var 4, Term.Var 1))
+      in
+      let value =
+        Term.VLam (inherited, { env = cells [ variable 0 ]; body = wrap body })
+      in
+      let code = projected st meta value in
+      assert_eq
+        ~expected:
+          (Term.Lam
+             ( p,
+               wrap
+                 (Term.App
+                    (Term.Lam (p, Term.Var 0), Term.App (Term.Var 6, Term.Var 1)))
+             ))
+        code;
+      assert_eq ~expected:[ 0 ] (Rename.free_variables 3 code);
+      let reopen x =
+        let fn =
+          Eval.eval st (cells [ variable 11; variable 12; variable x ]) code
+        in
+        List.fold_left (Eval.apply st) fn (List.map variable [ 1; 2; 3; 4 ])
+      in
+      List.iter
+        (fun x ->
+          assert_eq ~expected:(Term.VRigid (x, spine [ variable 3 ])) (reopen x))
+        [ 5; 8 ];
+      let old = Term.fresh_meta_born st (Term.meta_birth st earlier) in
+      let ordinary =
+        Term.Lam (inherited, wrap (Term.App (Term.Var 6, Term.Var 1)))
+      in
+      assert_eq ~expected:ordinary (projected st old value);
+      assert_eq ~expected:ordinary
+        (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+           (fun () -> projected st meta value)));
+  it "should preserve the ordinary scope and occurrence checks on a failed copy"
+    (fun () ->
+      let st = Term.create () in
+      let meta = prepare st in
+      let read env body =
+        projected st meta (handler env (Term.App (Term.Var 0, body)))
+      in
+      escapes (fun () -> read [ variable 9 ] (Term.Var 4));
+      escapes (fun () -> read [ Term.VFlex (meta, []) ] (Term.Var 4));
+      escapes (fun () -> read [] (Term.Meta meta));
+      let other = Term.fresh_meta st in
+      assert_eq
+        ~expected:(Term.Lam (p, wrap (Term.App (Term.Var 0, Term.Meta other))))
+        (read [] (Term.Meta other));
+      st.metas.(other).solution <-
+        Some (Term.VLam (p, { env = []; body = Term.Meta meta }));
+      escapes (fun () -> read [] (Term.Meta other));
+      let field = Term.VRigid (1, [ Term.EProj (0, Term.erased) ]) in
+      assert_eq
+        ~expected:
+          (Term.Lam
+             ( p,
+               wrap
+                 (Term.App (Term.Var 0, Term.Proj (Term.Var 5, 0, Term.erased)))
+             ))
+        (read [ field ] (Term.Var 4));
+      st.fuel <- 2;
+      raises ~expected:"copy step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (read [] (Term.Var 2)));
+      st.fuel <- 100;
+      assert_eq
+        ~expected:(Term.Lam (p, wrap (Term.App (Term.Var 0, Term.Var 2))))
+        (read [] (Term.Var 2));
+      assert_eq ~expected:0 st.depth);
+  it "should reclose a unary injection and check the actual field on fallback"
+    (fun () ->
+      let st = Term.create () in
+      let meta = prepare st in
+      let inject x = Term.VCon (Term.erased, cells [ x ]) in
+      let body = Term.App (Term.Lam (p, Term.Var 0), Term.Var 4) in
+      let read x = projected st meta (handler [ inject x ] body) in
+      let code = read (variable 1) in
+      assert_eq
+        ~expected:
+          (Term.Lam
+             ( p,
+               wrap
+                 (Term.App
+                    ( Term.Lam (p, Term.Var 0),
+                      Term.App (Term.Con Term.erased, Term.Var 5) )) ))
+        code;
+      let value =
+        Eval.eval st (cells [ variable 8; variable 9; variable 10 ]) code
+      in
+      assert_eq
+        ~expected:(inject (variable 9))
+        (List.fold_left (Eval.apply st) value
+           (List.map variable [ 1; 2; 3; 4 ]));
+      escapes (fun () -> read (Term.VFlex (meta, [])));
+      escapes (fun () -> read (variable 10)));
+  it "should stop at an open declaration or at either copy bound" (fun () ->
+      let st = Term.create () in
+      let meta = prepare st in
+      let late =
+        Term.add_global st ~name:"later"
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set_value Term.Axiom
+      in
+      let id = Term.Lam (p, Term.Var 0) in
+      let read body = projected st meta (handler [] (Term.App (id, body))) in
+      let normal t = Term.Lam (p, wrap t) in
+      assert_eq ~expected:(normal (Term.Def late)) (read (Term.Def late));
+      let rec deep n =
+        if n = 0 then Term.Var 2 else Term.App (id, deep (n - 1))
+      in
+      assert_eq ~expected:(normal (Term.Var 2)) (read (deep 64));
+      let rec wide n =
+        if n = 0 then Term.Var 1
+        else
+          let child = wide (n - 1) in
+          Term.App (Term.App (Term.Var 0, child), child)
+      in
+      let tree = wide 8 in
+      assert_eq ~expected:(normal tree) (read tree);
+      assert_eq ~expected:0 st.depth);
+  it "should keep a duplicating handler linear until its body is demanded"
+    (fun () ->
+      let st = Term.create () in
+      let meta = prepare st in
+      let share =
+        Term.Lam (p, Term.App (Term.App (Term.Var 1, Term.Var 0), Term.Var 0))
+      in
+      let rec chain n =
+        if n = 0 then Term.Var 1 else Term.App (share, chain (n - 1))
+      in
+      let code = chain 12 in
+      let before = st.fuel in
+      assert_eq
+        ~expected:(Term.Lam (p, wrap code))
+        (projected st meta (handler [] code));
+      assert_eq ~expected:(5 + (7 * 12)) (before - st.fuel);
+      let small = chain 6 in
+      let value = handler [] small in
+      let folded = projected st meta value in
+      st.scope.completed_globals <- 0;
+      let unfolded = projected st meta value in
+      require (folded <> unfolded)
+        "expected the ordinary read to duplicate its argument";
+      assert_eq ~expected:unfolded
+        (Rename.rename_full st meta 3 (Eval.eval st [] folded)));
   it "should keep sparse reads private to their inverse and target" (fun () ->
       let st = Term.create () in
       st.faces <- { st.faces with Term.path = Term.erased };

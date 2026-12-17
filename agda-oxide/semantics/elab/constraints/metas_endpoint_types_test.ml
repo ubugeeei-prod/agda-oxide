@@ -2,6 +2,54 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   it
+    "should infer a projected image without computing the handler on fresh \
+     points" (fun () ->
+      let source =
+        Source.of_string
+          {|{-# OPTIONS --safe --cubical #-}
+module Handler where
+
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = fork (grow n x) (grow n x)
+
+record Result : Set where
+  constructor pack
+  field
+    out : Tree
+    tag : Nat
+
+call : Nat → (Nat → Nat → Nat → Nat → Tree) → Result
+call zero f = pack (f 1 2 3 4) 0
+call (suc n) f = pack (leaf n) 1
+
+data Witness (t : Tree) : Set where
+  witness : Witness t
+
+take : {t : Tree} → Nat → Witness t
+take n = witness
+
+example : (n z : Nat) → Witness (Result.out (call n (λ a b c d → grow 14 z)))
+example n z = take 0
+|}
+      in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:1024 ~path:"Handler.agda" source
+        with
+        | Ok result -> Test.assert_eq ~expected:13 (Check.declarations result)
+        | Error d -> Test.failf "%s" d.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it
     "should infer hidden eta records before comparing repeated path projections"
     (fun () ->
       let example ?(annotation = "") ?(field = "Pair.b p") ?(target = "image y")
