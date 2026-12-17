@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the agda-prelude arithmetic tactic](history/2026_12_17_prelude_auto/README.md) brings the additional projects to 4,612 of 9,424.
+
 [Instance resolution for do continuations](history/2026_12_17_do_instances/README.md) covers six agda-prelude controls.
 
 [Checking derived equality in x86-agda](history/2026_12_17_nested_x86/README.md) brings the additional projects to 4,611 of 9,424.
