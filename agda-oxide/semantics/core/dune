@@ -148,6 +148,7 @@
   eval_glue_test
   eval_function_test
   eval_paths_test
+  eval_filler_test
   eval_transport_test)
  (libraries agx-semantics.term agx-semantics.eval agx-test))
 

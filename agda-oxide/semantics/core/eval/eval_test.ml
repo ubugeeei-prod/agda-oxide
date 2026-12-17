@@ -30,4 +30,5 @@ let () =
   Eval_glue_test.register it;
   Eval_function_test.register it;
   Eval_paths_test.register it;
+  Eval_filler_test.register it;
   Eval_transport_test.register it
