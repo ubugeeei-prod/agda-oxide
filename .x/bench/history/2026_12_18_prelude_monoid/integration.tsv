@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda	3	0.20	0.19	43696128	1666948940
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda	3	0.20	0.19	43745280	1665635714
+native	.x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda	3	0.20	0.19	43794432	1665439231
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda	3	0.20	0.19	43941888	1673105662
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda	19	0.20	0.18	43450368	1608878964
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda	19	0.19	0.18	43368448	1608638057
+native	.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda	19	0.19	0.18	43401216	1608168265
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda	19	0.19	0.18	43204608	1613800887
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda	7	0.12	0.11	37912576	964386174
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda	7	0.12	0.11	37961728	964917932
+native	.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda	7	0.12	0.11	37896192	965040924
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda	7	0.12	0.11	37994496	967127435

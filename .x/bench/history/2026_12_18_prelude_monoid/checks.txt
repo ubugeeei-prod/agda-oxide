@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda (3 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda (19 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda (7 definitions)

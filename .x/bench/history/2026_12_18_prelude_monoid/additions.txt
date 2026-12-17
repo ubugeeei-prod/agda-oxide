@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Monoid.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Monoid/Reflect.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Reflection/Parse.agda
