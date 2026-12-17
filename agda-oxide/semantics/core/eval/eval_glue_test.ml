@@ -216,6 +216,11 @@ let register it =
         st.faces <- { st.faces with union };
         let direct = move st in
         require (direct < ordinary) "read back both partial branches";
+        let field = Eval.apply st family (Term.VRigid (1, [])) in
+        assert_eq ~expected
+          (Eval.transport_field st transp 1 zero Term.zero_level field
+             { Term.operand_raw = base });
+        equal_int ~expected:0 (Term.depth st);
         (Term.global st union).sealed <- true;
         equal_int ~expected:ordinary (move st);
         (Term.global st union).sealed <- false;

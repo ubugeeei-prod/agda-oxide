@@ -20,8 +20,33 @@ let rec transport_field (engine : Operands.engine) st id size face level arg
           Term.body = Readback.quote_line engine st (size + 1) value;
         } )
   in
+  (* Quoting a Glue type here expands its entire partial equivalence
+     before transport can select the endpoints. Close the field with
+     its independent captures, so opening it can still see the split.
+     Keep ordinary line quotation for the level and for every miss. *)
+  let argument =
+    match arg with
+    | Term.VDef
+        ( head,
+          [
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+          ] )
+      when head >= 0 && head < st.global_count
+           && (not st.globals.(head).sealed)
+           &&
+           match st.globals.(head).definition with
+           | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
+           | _ -> false ->
+        close_transport_line engine st size line arg
+    | _ -> line arg
+  in
   engine.apply_global st id
-    [ line level; line arg; face; Operands.force_operand st field ]
+    [ line level; argument; face; Operands.force_operand st field ]
 
 (* Abstract the fresh point of a line once for all its components. *)
 and abstract_line ?(quote = Readback.quote) (engine : Operands.engine) st size =

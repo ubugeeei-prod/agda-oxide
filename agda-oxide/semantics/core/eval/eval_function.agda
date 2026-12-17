@@ -3,10 +3,42 @@
 module eval_function where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (suc) renaming (Nat to ℕ)
+open import Agda.Builtin.List using (List)
+open import Agda.Builtin.Maybe using (Maybe)
 open import Agda.Primitive using (Level; lsuc; _⊔_)
 open import Agda.Builtin.Bool using (Bool; true; false)
+open import eval_bounds using (_≤_; ≤-trans)
+open import eval_limits using (module TransportScope)
 open import eval_faces using (module FaceSystems)
 open import eval_transport using (module TransportSide; module TransportCasts)
+
+-- Constructing a field line may keep a subtree that does not read
+-- the fresh coordinate. Model the live-slot bound and rebuilding the
+-- surrounding applications pointwise, including at interior points.
+module FieldLine (V : Set) (size : ℕ) where
+  open FaceSystems using (Position; inside)
+  open TransportScope using (Live; bound; fresh)
+
+  Env = ℕ → V
+  Line = Position → V
+
+  module _ (env : Position → Env)
+           (fixed : ∀ p i → suc i ≤ size → env p i ≡ env inside i) where
+    data Closes : Line → Line → Set where
+      keep : (slots : List (Maybe ℕ)) (read : Env → V) →
+        bound slots ≤ size →
+        (∀ ρ σ → (∀ i → Live i slots → ρ i ≡ σ i) → read ρ ≡ read σ) →
+        Closes (λ p → read (env p)) (λ _ → read (env inside))
+      point : (coordinate : Line) → Closes coordinate coordinate
+      apply : (app : V → V → V) → ∀ {f g x y} → Closes f g → Closes x y →
+        Closes (λ p → app (f p) (x p)) (λ p → app (g p) (y p))
+
+    reopen : ∀ {before after} → Closes before after → ∀ p → before p ≡ after p
+    reopen (keep slots read below reads) p =
+      reads (env p) (env inside) (λ i live → fixed p i (≤-trans (fresh live) below))
+    reopen (point coordinate) p = refl
+    reopen (apply app head arg) p rewrite reopen head p | reopen arg p = refl
 
 -- A direct field of a record can live in a different universe from
 -- the record. Model the checked parameter spine by a code in Params.

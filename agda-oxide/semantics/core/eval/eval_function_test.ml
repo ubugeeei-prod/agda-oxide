@@ -129,6 +129,101 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should preserve independent captures when transporting a Glue field"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let names, transp = transport_fixture st in
+        let a, pair, kit = Eval_fixture_test.glue_fixture st in
+        let combine = add st "combine" set (Eval_fixture_test.function_ ()) in
+        Eval_fixture_test.install st combine
+          (Term.Bind
+             (Term.Bind
+                (Term.Body
+                   (Term.App (Term.App (Term.Con pair, Term.Var 1), Term.Var 0)))));
+        let glue =
+          add st "Glue" set
+            (Term.Primitive (Term.Kan (Term.Glue_type kit, names)))
+        in
+        let base = Term.VRigid (0, []) and extent = Term.VRigid (1, []) in
+        let point = Term.VRigid (2, []) in
+        let binder = Term.explicit "x" in
+        (* The two uses are in different argument positions. Only
+           the captured partial equivalence refers to this tree. *)
+        let rec tree = function
+          | 0 -> Term.Var 1
+          | n ->
+              let child = tree (n - 1) in
+              Term.App
+                ( Term.App (Term.Def combine, child),
+                  Term.App (Term.App (Term.Con pair, Term.Var 1), child) )
+        in
+        let split height =
+          let equiv =
+            Term.VLam (binder, { Term.env = cells [ base ]; body = tree height })
+          in
+          let side =
+            Term.VLam (binder, { Term.env = cells [ point ]; body = Term.Var 1 })
+          in
+          Eval.apply_global st glue
+            [
+              Term.zero_level;
+              Term.zero_level;
+              Term.VDef (a, []);
+              point;
+              side;
+              equiv;
+            ]
+        in
+        let move st arg =
+          let start = Term.remaining_steps st in
+          let value =
+            Eval.transport_field st transp 2 extent Term.zero_level arg
+              { Term.operand_raw = base }
+          in
+          let cost = start - Term.remaining_steps st in
+          equal_int ~expected:0 (Term.depth st);
+          match value with
+          | Term.VDef
+              ( id,
+                [ Term.EApp b; Term.EApp f; Term.EApp line; Term.EApp levels ]
+              ) ->
+              equal_int ~expected:transp id;
+              assert_eq ~expected:base (Eval.force_operand st b);
+              assert_eq ~expected:extent (Eval.force_operand st f);
+              (cost, Eval.force_operand st line, Eval.force_operand st levels)
+          | _ -> fail "expected a neutral field transport"
+        in
+        let arg = split 8 in
+        let cost, line, levels = move st arg in
+        let small, _, _ = move st (split 0) in
+        equal_int ~expected:small cost;
+        (Term.global st glue).sealed <- true;
+        let ordinary, expected, _ = move st arg in
+        (Term.global st glue).sealed <- false;
+        require (cost < ordinary) "expanded the independent equivalence";
+        st.call_inference <- Term.Marked Term.Inference_ids.empty;
+        let _, marked, _ = move st arg in
+        st.call_inference <- Term.Unique;
+        assert_eq ~expected marked;
+        List.iter
+          (fun p ->
+            assert_eq ~expected:Term.zero_level (Eval.apply st levels p);
+            let read f = Eval.quote st 3 (Eval.apply st f p) in
+            assert_eq ~expected:(read expected) (read line))
+          [
+            Term.VDef (names.endpoints.zero, []);
+            Term.VDef (names.endpoints.one, []);
+            point;
+          ];
+        let limited = Term.fork st ~fuel:(cost - 1) in
+        raises ~expected:"Glue field step limit"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+          (fun () -> ignore (move limited arg))
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should share transported domains and codomains at their own binder levels"
     (fun () ->
       let check eval_mode =
