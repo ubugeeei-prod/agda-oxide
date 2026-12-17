@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking J and K shifts in TypeTopology](history/2026_12_17_pigeon_shifts/README.md) brings the additional projects to 4,632 of 9,424.
+
 [Quoting field aliases](history/2026_12_17_field_aliases/README.md) compares ByEq across the change.
 
 [Inferring one equality index](history/2026_12_17_single_index/README.md) compares ByEq across the change.

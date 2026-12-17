@@ -1,0 +1,10 @@
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-DC.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-Shift-BBC.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-Shift-Selection.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/J-Shift.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-DC.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-Shift-BBC.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-Shift-MBR.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-Shift-Selection.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-Shift-from-J-Shift.lagda
+.x/fixtures/git/type_topology/source/InfinitePigeon/K-Shift.lagda
