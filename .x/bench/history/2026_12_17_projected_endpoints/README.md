@@ -69,6 +69,14 @@ stop. Zero at a return does not rule out earlier retries. None of the
 runs checks Simulation to completion. Neither total instruction counts
 nor peak memory here compare completed work.
 
+For [two additional runs](budget.csv) omit the probes and environment
+variables. Keep the 560 million step limit and start from the first
+base. Both report the same resource diagnostic. Retired instructions
+fall from 1,345,359,960,314 to 1,258,505,957,391 (6.46%) and peak RSS
+from 2,527,674,368 to 1,784,823,808 bytes (29.39%). These figures
+describe one run per build with a fixed budget. The checker reaches
+different parts of the input.
+
 ### Work after assignment 65,296
 
 The last assignment leaves 49,631,481 steps. At origin 14,730
@@ -92,6 +100,36 @@ overlap, deeper frames can be absent and ticks do not sample elapsed
 time. These observations suggest investigating renaming under binders
 and repeated variable bounds during assignment. They do not measure
 the amount of redundant work.
+
+### Trial under a full context
+
+All 83 samples with a visible assignment also contain
+`Rename.rename_full`. Here every variable retains its position.
+In a [private trial](trial.patch), allow just the assignment of
+meta 69,699 at level nine to reuse completed terms in the existing
+[sparse read table](../../../decisions/1424_reopened_variables.md).
+The search keys, limits and hit charge stay the same. The table
+belongs to a single traversal.
+
+Use [the last assignment and three quotation markers](identity.csv)
+to follow the unfinished read. From assignment 65,296 to the first
+131,072-visit marker the cost falls from 16,617,867 steps to
+6,851,021. The next two markers retain the same 9,766,846 step lead.
+These are internal checks on the path through the computation. A hash
+cannot establish that two finished solutions would be equal.
+
+At both 560 and 600 million steps the two builds still stop at
+origin 14,730 with 65,296 assignments and one pending equation.
+Neither trial returns from the marked call. Over 80 million steps
+elapse after the third marker in the larger trial with no further
+assignment. Establish what these steps build before considering a
+change to the full-context solver.
+
+Repeat the trunklater560 run with and without the trial patch, keeping
+`probe.patch` and `prepared.patch` on both. Leave out the sampler. For
+the 600 million step runs set `SOLVE22=65297`. Use the same command
+without the process counters for these extra observations. The trial
+is a workload-specific diagnostic. It is absent from the checker.
 
 ## Scaling and completed checks
 
@@ -122,6 +160,12 @@ projections. Diagnostic details can change. For the missing field the
 location moves from column 20 to 15. For conflicting projections the
 candidate reports the enclosing path mismatch. In compact CLI output
 for `mixed/Endpoint.agda` the latter grows from 51 to 4,135 bytes.
+
+The dependent case uses a package whose second field has the type
+specified by its first. Both builds and Agda accept separate hidden
+packages at the two endpoints. All three reject reusing one package
+for two arbitrary endpoints and supplying an element from an
+unrelated carrier.
 
 Run [unmodified executables](controls.csv) in three fresh processes
 per build per input. All 24 checks succeed with identical standard

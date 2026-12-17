@@ -63,6 +63,41 @@ example x y = step zero
         (example ~field:"Pair.a p"
            ~target:"wrap (grow 8 (Pair.a y)) (Pair.a y) (Pair.b y)" ())
         "!=");
+  it "should check dependent fields after expanding hidden endpoint records"
+    (fun () ->
+      let example parameters endpoint target =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module Dependent where
+
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero)
+
+record Package : Set₁ where
+  constructor pack
+  field
+    Carrier : Set
+    elem : Carrier
+
+data Image : Set₁ where
+  wrap : (A : Set) → A → Image
+
+render : Package → Image
+render p = wrap (Package.Carrier p) (Package.elem p)
+
+postulate
+  step : {%s : Package} → Nat → render p ≡ render %s
+
+example : (x y : Package) → render x ≡ %s
+example x y = step zero
+|}
+          parameters endpoint target
+      in
+      accepts ~bare:true (example "p q" "q" "render y");
+      rejects ~bare:true (example "p" "p" "render y") "!=<";
+      rejects ~bare:true
+        (example "p q" "q" "wrap (Package.Carrier y) (Package.elem x)")
+        "Carrier !=<");
   it "should leave a path carrier open until its endpoint type computes"
     (fun () ->
       let source carrier point =

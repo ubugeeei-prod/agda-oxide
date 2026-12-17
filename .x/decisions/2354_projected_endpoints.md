@@ -53,9 +53,14 @@ transfers evidence for a predicate on two reconstructed packages to
 the original packages by record eta. It assumes that evidence and does
 not verify the implementation. The [executable cases](../../agda-oxide/semantics/elab/constraints/metas_endpoint_types_test.ml)
 check the step boundary, missing eta, an unconstrained field and
-inconsistent projections.
+inconsistent projections and dependent fields with unrelated carriers.
 
 Simulation still runs out of fuel. Of 198 stack samples after assignment
 65,296, 196 include renaming and 97 show a variable bound computation
-inside renaming. Can the same subtree be identified under compatible
-binder extensions without relaxing scope or occurs checks?
+inside renaming. In all 83 samples where the assignment frame is
+visible, it calls the full-context renamer. A diagnostic reuse of
+[the sparse table](1424_reopened_variables.md) there gets to the
+first large quotation 9,766,846 steps earlier. Even with a budget of
+600 million steps the assignment does not return. Keep this experiment
+in the benchmark archive. What is being built after the last quotation
+marker, and can it be avoided without weakening scope or occurs checks?

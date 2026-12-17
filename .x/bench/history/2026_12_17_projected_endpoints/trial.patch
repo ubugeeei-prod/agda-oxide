@@ -1,0 +1,55 @@
+--- a/agda-oxide/semantics/core/rename/rename.ml
++++ b/agda-oxide/semantics/core/rename/rename.ml
+@@ -33,4 +33,5 @@
+ type inverse =
+   | Identity
++  | Shared_identity of Eval.Recent.t @@ global
+   | Sparse of (int * int) list * Eval.Recent.t or_null @@ global
+   | Dense of int array
+@@ -40,5 +41,5 @@
+     variable =
+   match inverse with
+-  | Identity ->
++  | Identity | Shared_identity _ ->
+       if variable >= 0 && variable < codomain then This variable else Null
+   | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
+@@ -56,5 +57,5 @@
+   | Eta_pair (map, source, constructor) ->
+       exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
+-  | Identity | Dense _ -> inverse
++  | Identity | Shared_identity _ | Dense _ -> inverse
+
+ (* The variables of a context of [level] slots that a term mentions. *)
+@@ -118,5 +119,5 @@
+         | Null ->
+             raise (Term.Internal "record argument without its constructor"))
+-    | Identity | Dense _ ->
++    | Identity | Shared_identity _ | Dense _ ->
+         raise (Term.Internal "record argument in a full inverse")
+
+@@ -161,5 +162,5 @@
+                innermost elimination is the last of the spine. *)
+             match inverse with
+-            | Identity | Dense _ -> raise Exit
++            | Identity | Shared_identity _ | Dense _ -> raise Exit
+             | Eta_pair (map, source, constructor) when variable = source ->
+                 (* The spine supplies both fields of this eta record. Look
+@@ -333,5 +334,5 @@
+   let term =
+     match inverse with
+-    | Sparse (_, This table) ->
++    | Sparse (_, This table) | Shared_identity table ->
+         (* One sparse inverse has a fixed target. Its only extensions add
+            matching fresh binders, so the source level determines every
+@@ -447,5 +448,10 @@
+
+ let rename_full st meta level value =
+-  rename_with st meta level level Identity value
++  if st.Term.solved=65296 && st.origin=14730 && meta=69699 && st.operand_capture=None && not (Eval.rewriting_active st) then (
++    Printf.eprintf "trial22 %d %d %d %b\n%!" level st.fuel meta (st.call_inference=Term.Unique);
++    let table=Eval.Recent.create () in
++    let x=rename_with st meta level level (stack_ Shared_identity table) value in
++    Printf.eprintf "returned22 %d %d %d\n%!" level st.fuel meta;x)
++  else rename_with st meta level level Identity value
+
+ type solution = { arity : int; body : Term.term @@ global }
