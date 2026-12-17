@@ -1,0 +1,6 @@
+checked Cubical/ZCohomology/Groups/Torus.agda (39 definitions)
+real 36.33
+user 20.42
+sys 0.82
+          1072529408  maximum resident set size
+        163142563025  instructions retired

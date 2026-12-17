@@ -51,3 +51,21 @@ module MemberVisits where
   agrees record-member = refl
   agrees (descend left right) rewrite agrees left = agrees right
   agrees (reuse {t} earlier included) = stable t (agrees earlier) included
+
+  -- A call into a completed component cannot be a call back into
+  -- the active component. Its arguments still contribute their marks.
+  data Target : Set where
+    completed active : Target
+
+  head : Target → Tree
+  head completed = other
+  head active = member
+
+  inspect : Target → Tree → Mark → Mark
+  inspect completed args s = scan args s
+  inspect active args s = present
+
+  inspect-agrees : ∀ h args s →
+    inspect h args s ≡ scan (app (head h) args) s
+  inspect-agrees completed args s = refl
+  inspect-agrees active args s rewrite preserved args = refl

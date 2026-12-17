@@ -66,7 +66,7 @@ end
    reads each solved metavariable once. Shape probes stop at the small
    limit. During component discovery, charge the rest of a large clause
    to the checker rather than immediately reading back every solution. *)
-let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
+let raw_references ~clause (core : Term.t) first_member (scan @ local) =
   let scan_limit = 1 lsl 16 in
   let remaining = ref scan_limit and read = ref [] in
   let seen = ref Null in
@@ -177,12 +177,24 @@ let may_reach_member ?(clause = false) (core : Term.t) first_member env term =
     | Term.Sort (Term.Universe l | Term.Proposition l | Term.Strict l) ->
         syntax l
   in
-  match
-    List.iter (fun cell -> value (Eval.force_operand core cell)) env;
-    syntax term
-  with
-  | () -> false
-  | exception Possible -> true
+  match scan value syntax with () -> false | exception Possible -> true
+
+let may_reach_member ?(clause = false) core first_member env term =
+  raw_references ~clause core first_member (fun value syntax ->
+      List.iter (fun cell -> value (Eval.force_operand core cell)) env;
+      syntax term)
+
+(* An inferred argument can contain an entire proof under a lambda, next
+   to a single call of interest. Check each subvalue before opening it.
+   A negative raw scan prunes only that subvalue. Keep flexible heads
+   conservative and let the caller fall back to quotation. *)
+let readback_calls core first_member possible size value =
+  let query = Eval.Readback.Calls possible in
+  let rec visit level value =
+    raw_references ~clause:true core first_member (fun scan _ -> scan value)
+    && Eval.readback_occurs core query visit level value
+  in
+  visit size value
 
 (* The members of the group that [term] mentions, added to [found] once
    each. An instantiated clause can be far larger than the clause, and
@@ -210,6 +222,55 @@ let mentioned_members core (functions @ local) found term =
         [@nontail]
   in
   go found term [@nontail]
+
+(* Collect the same heads as [mentioned_members] after instantiation.
+   Like [Unify.instantiate_solved], evaluate a solved application as a
+   whole: a solution may discard an argument. Never inspect intermediate
+   prefixes as independent calls. *)
+let clause_members core first_member functions count found term =
+  let seen = ref found in
+  let collect id =
+    if group_member id functions && not (List.mem id !seen) then
+      seen := id :: !seen
+  in
+  let solution size term =
+    if may_reach_member ~clause:true core first_member [] term then
+      let env =
+        List.init size (fun i ->
+            { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
+      in
+      let value = Eval.eval core env term in
+      if
+        readback_calls core first_member
+          (fun id ->
+            collect id;
+            false)
+          size value
+      then
+        seen :=
+          mentioned_members core functions !seen (Eval.quote core size value)
+  in
+  let rec visit size term =
+    match Unify.application_head term with
+    | Term.Meta id when Term.meta_solved core id -> solution size term
+    | _ -> arguments size term
+  and arguments size = function
+    | Term.App (fn, arg) ->
+        arguments size fn;
+        visit size arg
+    | Term.Pi (_, domain, body) ->
+        visit size domain;
+        visit (size + 1) body
+    | Term.Lam (_, body) -> visit (size + 1) body
+    | Term.Proj (body, _, _)
+    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
+      ->
+        visit size body
+    | Term.Def id -> collect id
+    | Term.Var _ | Term.Con _ | Term.Meta _ | Term.Lit _ | Term.Sort _ -> ()
+  in
+  visit count term;
+  !seen
 
 (* Only a group reference or a metavariable can expose a recursive call.
    Scan applications from the last argument to the head, so a long chain of

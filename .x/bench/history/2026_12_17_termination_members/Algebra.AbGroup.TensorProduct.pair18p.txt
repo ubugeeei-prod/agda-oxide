@@ -1,0 +1,6 @@
+Cubical/Algebra/AbGroup/TensorProduct.agda:1:1: resource: checking resource budget exhausted
+real 47.54
+user 35.82
+sys 1.29
+          2419245056  maximum resident set size
+        290103938705  instructions retired

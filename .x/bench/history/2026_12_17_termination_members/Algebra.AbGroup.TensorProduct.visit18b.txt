@@ -1,0 +1,6 @@
+checked Cubical/Algebra/AbGroup/TensorProduct.agda (124 definitions)
+real 43.35
+user 26.54
+sys 0.90
+          1259159552  maximum resident set size
+        214640185879  instructions retired

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Termination under solved arguments](history/2026_12_17_termination_members/README.md) compares two Cubical declaration prefixes and two complete controls.
+
 [Splitting under independent exposed faces](history/2026_12_17_cubical_exposed_faces/README.md) adds 1 Cubical root, bringing the verified count to 981 of 1,257.
 
 [Closed meta stores](history/2026_12_17_closed_meta_store/README.md) measures settlement and the remaining TensorProduct limit.

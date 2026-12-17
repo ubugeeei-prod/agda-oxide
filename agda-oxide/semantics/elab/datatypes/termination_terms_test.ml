@@ -98,4 +98,34 @@ peek {n} _ = n
       in
       accepts ~bare:true ~options (implicit "g n");
       rejects ~bare:true ~options (implicit "g (suc n)")
-        "termination checking failed for g")
+        "termination checking failed for g");
+  it "should keep mutual calls beside an earlier component in a solved index"
+    (fun () ->
+      let source pragma argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Box : Nat → Set where
+  box : (n : Nat) → Box n
+peek : {n : Nat} → Box n → Nat
+peek {n} _ = n
+
+mutual
+  id : Nat → Nat
+  id n = n
+  %s
+  f : Nat → Nat
+  f zero = zero
+  f (suc n) = peek {id (g n)} (box _)
+  g : Nat → Nat
+  g n = peek {id (f (%s))} (box _)
+|}
+          pragma argument
+      in
+      List.iter
+        (fun pragma ->
+          accepts ~bare:true (source pragma "n");
+          rejects ~bare:true (source pragma "suc n")
+            "termination checking failed for f")
+        [ ""; "{-# INLINE id #-}" ])

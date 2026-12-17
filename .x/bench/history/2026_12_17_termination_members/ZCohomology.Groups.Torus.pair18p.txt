@@ -1,0 +1,6 @@
+Cubical/ZCohomology/Groups/Torus.agda:1:1: resource: checking resource budget exhausted
+real 56.92
+user 33.08
+sys 1.23
+          1826390016  maximum resident set size
+        276270086352  instructions retired

@@ -15,7 +15,9 @@ type t = {
     Term.term;
 }
 
-let create e functions (matrix : Termination_compare.matrix) =
+let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
+    =
+  let functions = group.functions in
   let core = e.Session.core in
   let module Terms = Termination_terms in
   let group_member, may_call = Terms.(group_member, may_call) in
@@ -31,9 +33,19 @@ let create e functions (matrix : Termination_compare.matrix) =
      Read back the full syntax on any possible hit, including a flexible
      head. A negative result is local to this inspection. *)
   let first_member = Terms.first_member functions in
+  (* The matrix only records calls inside the current component.
+     Components already checked cannot return to this one. A record's
+     projected fields can belong to different components, so check all
+     leaves. Still visit arguments and inline definitions. *)
+  let pending leaf =
+    match Hashtbl.find_opt group.component leaf with
+    | Some root -> not (Hashtbl.mem group.confirmed root)
+    | None -> true
+  in
   let possible_call id =
     id >= first_member
-    && (group_member id functions || Session.Ids.mem e.session.inline id)
+    && (Session.Ids.mem e.session.inline id
+       || (group_member id functions && List.exists pending (group.leaves id)))
   in
   let expand_meta size env term =
     if
@@ -48,7 +60,7 @@ let create e functions (matrix : Termination_compare.matrix) =
         core.Term.faces.path >= 0
         && core.operand_capture = None
         && (not (Eval.rewriting_active core))
-        && not (Eval.readback_may_call core size possible_call value)
+        && not (Terms.readback_calls core first_member possible_call size value)
       then Null
       else This (Eval.quote core size value)
   in
