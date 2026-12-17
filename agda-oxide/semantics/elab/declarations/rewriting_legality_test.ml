@@ -292,6 +292,43 @@ R rules x y = Relations.related rules x y
           three = refl\n\
           same : g true ≡ true\n\
           same = refl\n"));
+  it "should rewrite Set terms with propositions enabled" (fun () ->
+      let options = "{-# OPTIONS --rewriting --prop #-}\n" in
+      accepts ~options
+        (relation
+       ^ {|
+postulate
+  F : Set → Set
+  G : Set → Set
+  decode : (X : Set) → F (G X) ≡ X
+{-# REWRITE decode #-}
+test : F (G ℕ) ≡ ℕ
+test = refl
+|}
+        );
+      rejects ~options
+        (relation
+       ^ {|
+postulate
+  P : Prop
+  f : P → ℕ
+  rule : (p : P) → f p ≡ 0
+{-# REWRITE rule #-}
+|}
+        )
+        "a rewrite rule outside Set under --prop";
+      rejects ~options
+        (relation
+       ^ {|
+postulate
+  P : Prop
+  p : P
+  f : P → ℕ
+  rule : f p ≡ 0
+{-# REWRITE rule #-}
+|}
+        )
+        "matches an irrelevant argument");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)
@@ -329,9 +366,6 @@ R rules x y = Relations.related rules x y
         \  f-v : (g : ℕ → ℕ) → f (g 0) ≡ 0\n\
          {-# REWRITE f-v #-}\n"
         "a rewrite rule with this left-hand side pattern";
-      refused ~options:"{-# OPTIONS --rewriting --prop #-}\n"
-        "postulate f-0 : 0 ≡ 0\n{-# REWRITE f-0 #-}\n"
-        "rewrite rules with --prop enabled";
       refused
         "id : ℕ → ℕ\n\
          id n = n\n\

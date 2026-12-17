@@ -1,0 +1,5 @@
+.x/fixtures/owned/features/ch40_rewriting/ex01_overlapping_rules.agda
+.x/fixtures/owned/features/ch40_rewriting/ex04_postulated_head.agda
+.x/fixtures/owned/features/ch40_rewriting/ex05_type_rewriting.agda
+.x/fixtures/owned/features/ch40_rewriting/ex12_custom_relation.agda
+.x/fixtures/owned/features/ch40_rewriting/ex16_rules_transitive.agda

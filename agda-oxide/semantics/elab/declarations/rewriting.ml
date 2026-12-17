@@ -11,12 +11,18 @@ let need_option e token =
     Session.fail e token
       "[NeedOptionRewriting] Option --rewriting needed to add and use rewrite \
        rules";
-  (match Options.cubical e.options with
+  match Options.cubical e.options with
   | `None -> ()
   | `Full | `Erased ->
-      Session.unsupported e token "rewrite rules under Cubical Agda");
-  if Options.prop e.options then
-    Session.unsupported e token "rewrite rules with --prop enabled"
+      Session.unsupported e token "rewrite rules under Cubical Agda"
+
+(* Matching must not distinguish proofs. When Prop is enabled only admit
+   domains and results whose sort we can establish in the Set hierarchy. *)
+let require_set e token ctx type_ =
+  if Options.prop e.Session.options then
+    match Option.map (Eval.force e.core) (Session.type_of e ctx type_) with
+    | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> ()
+    | _ -> Session.unsupported e token "a rewrite rule outside Set under --prop"
 
 (* A pragma names a definition by a possibly qualified name. *)
 let resolve e name =
@@ -230,7 +236,7 @@ let constructor_parameters core (info : Term.constructor) relation
       if List.length parameters = info.parameters then Some parameters else None
   | _ -> None
 
-let patterns e token ~bound head_type arguments =
+let patterns e token ctx ~bound head_type arguments =
   let core = e.Session.core in
   let refuse feature =
     Session.unsupported e token ("a rewrite rule " ^ feature)
@@ -302,12 +308,15 @@ let patterns e token ~bound head_type arguments =
     | _ -> refuse "with this left-hand side pattern"
   and applied type_ arguments =
     match arguments with
-    | [] -> []
+    | [] ->
+        require_set e token ctx type_;
+        []
     | argument :: rest -> (
         match Eval.force core type_ with
         | Term.VPi (binder, domain, closure) ->
             if binder.Term.irrelevant then
               refuse "that matches an irrelevant argument";
+            require_set e token ctx domain;
             let first = pattern domain argument in
             first :: applied (Eval.instantiate core closure argument) rest
         | _ -> refuse "whose head has fewer arguments")
@@ -337,6 +346,11 @@ let check_rule e token written id =
   if e.pending <> [] then
     Session.unsupported e token "a rewrite rule while a definition is pending";
   let ctx, target = telescope e global.type_value in
+  require_set e token ctx target;
+  if Options.prop e.options then
+    for level = 0 to ctx.level - 1 do
+      require_set e token ctx (Context.slot_type ctx level)
+    done;
   let size = ctx.level in
   let relations = Interface.rewrite_relations e.session.view in
   let relation, relation_spine =
@@ -499,7 +513,7 @@ let check_rule e token written id =
   let head_type =
     constructor_field_type core ~missing:missing_parameters head parameters
   in
-  let patterns = patterns e token ~bound head_type written in
+  let patterns = patterns e token ctx ~bound head_type written in
   if
     Option.is_some constructor && head <> core.nat_suc
     && not
