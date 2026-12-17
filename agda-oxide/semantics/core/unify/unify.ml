@@ -232,7 +232,7 @@ and unify_call_spines st level id left right =
     (st.Term.call_inference = Term.Lossy)
 
 and compare_stuck st (mode @ local) level id left right trial =
-  if left != right && not (probe_spines st mode left right) then
+  if left != right && not (probe_spines st mode left right) then (
     let nonvariant = nonvariant_arguments st id in
     if nonvariant = 0 && not trial then unify_spine st mode level left right
     else
@@ -248,7 +248,8 @@ and compare_stuck st (mode @ local) level id left right trial =
                Avoid speculative work on the remaining arguments. *)
             if
               trial && st.postponed != before
-              && not (Trials.retryable st level before)
+              && (not (Trials.retryable st level before))
+              && not (Trials.paired_endpoints st level before)
             then raise Term.Mismatch;
             (if
                position >= max_polarity_arguments
@@ -267,7 +268,14 @@ and compare_stuck st (mode @ local) level id left right trial =
             go left_rest right_rest + 1
         | _ -> raise Term.Mismatch
       in
-      ignore (go left right)
+      ignore (go left right);
+      if trial && st.postponed != before then
+        match st.postponed with
+        | later :: first :: _ when Trials.paired_endpoints st level before ->
+            st.postponed <- before;
+            unify_argument st mode level first.left first.right;
+            unify_argument st mode level later.left later.right
+        | _ -> ())
 
 and unify_sort st (mode @ local) level left right =
   Sorts.unify_sort engine st mode level left right

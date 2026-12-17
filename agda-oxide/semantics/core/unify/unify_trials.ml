@@ -3,7 +3,7 @@
    failure. The work spent stays in the step budget. *)
 type trial = Fits | Different | Waits
 
-(* Only a single direct flexible operand can be retried after a later
+(* A single direct flexible operand can be retried after a later
    argument solves its head. Nested trials may retract their own suffix
    of the queue, but cannot discharge an earlier sibling's equation. *)
 let retryable st level before =
@@ -17,6 +17,36 @@ let retryable st level before =
       match (q.left, q.right) with
       | Term.VFlex _, _ | _, Term.VFlex _ -> true
       | _ -> false)
+  | _ -> false
+
+(* A dependent argument can carry both endpoint types before it carries
+   their line. Wait for that line only when these are the two direct
+   equations for the same flexible head at opposite endpoints. *)
+let paired_endpoints st level before =
+  let endpoint (q : Term.postponed) =
+    if
+      (not q.guarded) && q.level = level
+      && q.inversion = st.Term.inversion_depth
+      && q.arguments = st.argument_depth + 1
+    then
+      match (q.left, q.right) with
+      | ( Term.VFlex
+            (m, Term.EApp { operand_raw = Term.VDef (point, []); _ } :: _),
+          _ )
+      | ( _,
+          Term.VFlex
+            (m, Term.EApp { operand_raw = Term.VDef (point, []); _ } :: _) ) ->
+          #(m, point)
+      | _ -> #(-1, -1)
+    else #(-1, -1)
+  in
+  match st.postponed with
+  | later :: first :: saved
+    when saved == before && st.call_inference = Term.Lossy ->
+      let #(a, i) = endpoint first and #(b, j) = endpoint later in
+      let ends = st.faces.endpoints in
+      a >= 0 && a = b && i >= 0 && j >= 0
+      && ((i = ends.zero && j = ends.one) || (i = ends.one && j = ends.zero))
   | _ -> false
 
 let trial ~commit st (run @ local) =

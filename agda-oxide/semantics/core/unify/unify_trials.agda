@@ -50,27 +50,32 @@ fuel-is-consumed false fits (state _ _) (state _ _) = refl
 fuel-is-consumed _ different (state _ _) (state _ _) = refl
 fuel-is-consumed _ waits (state _ _) (state _ _) = refl
 
--- Summarize new equations above the saved queue. Only one direct
--- flexible equation can be retried when a later operand solves it.
+-- Summarize new direct equations above the saved queue. An endpoint
+-- tag is relative to the same family, context and argument depth.
 data Pending : Set where
-  clean direct blocked : Pending
+  clean direct atZero atOne both blocked : Pending
 
 extend : Pending → Pending → Pending
 extend blocked _ = blocked
-extend direct clean = direct
-extend direct direct = blocked
-extend direct blocked = blocked
 extend clean suffix = suffix
+extend atZero atOne = both
+extend atOne atZero = both
+extend earlier clean = earlier
+extend _ _ = blocked
 
 resolve : Pending → Bool → Outcome
 resolve clean _ = fits
-resolve direct true = fits
-resolve direct false = waits
 resolve blocked _ = waits
+resolve _ true = fits
+resolve _ false = waits
 
--- Once blocked, no suffix and no successful retry of a single head
--- can save this trial. The snapshot agrees even if the shortcut spends
--- less fuel or a later argument would have failed.
+pair-retried : resolve (extend atZero atOne) true ≡ fits
+pair-retried = refl
+
+third-blocks : ∀ solved → resolve (extend both direct) solved ≡ waits
+third-blocks _ = refl
+
+-- Once blocked, no suffix or successful retry can save this trial.
 irrecoverable : ∀ suffix solved → resolve (extend blocked suffix) solved ≡ waits
 irrecoverable _ _ = refl
 

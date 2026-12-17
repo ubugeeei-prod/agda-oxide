@@ -1,5 +1,34 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should recheck both ends after a later argument fixes the line" (fun () ->
+      let source options proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical %s --no-import-sorts #-}
+module Demo where
+open import Agda.Primitive using (Level) renaming (Set to Type)
+open import Agda.Primitive.Cubical using (I; i0; i1; primTransp; primINeg)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+
+transport : ∀ {ℓ} {A B : Type ℓ} → A ≡ B → A → B
+transport p a = primTransp (λ i → p i) i0 a
+back : ∀ {ℓ} {A B : Type ℓ} → A ≡ B → B → A
+back p = transport (λ i → p (primINeg i))
+
+module Test {ℓ : Level} {X : Type ℓ} (f : I → X)
+  (p : f i0 ≡ f i0) (q : f i1 ≡ f i1)
+  (flip : {A : I → Type ℓ} {x : A i0} {y : A i1} →
+          x ≡ back (λ i → A i) y → transport (λ i → A i) x ≡ y)
+  (h : p ≡ back (λ i → f i ≡ f i) q) where
+
+  test : transport (λ i → f i ≡ f i) p ≡ q
+  test = %s
+|}
+          options proof
+      in
+      Source_cases.accepts ~bare:true (source "--lossy-unification" "flip h");
+      Source_cases.rejects ~bare:true (source "" "flip h")
+        "unsolved metavariable";
+      Source_cases.accepts ~bare:true (source "" "flip {A = λ i → f i ≡ f i} h"));
   it "should infer a path constructor across a later function binder" (fun () ->
       let source family =
         Printf.sprintf

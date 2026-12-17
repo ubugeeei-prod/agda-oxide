@@ -29,6 +29,20 @@ let register it =
       check false ({ q with inversion = 1 } :: saved);
       check false ({ q with arguments = 2 } :: saved);
       check false (q :: q :: saved);
+      let ends = { Term.zero = 7; one = 8; min = -1; max = -1 } in
+      st.faces <- { st.faces with endpoints = ends };
+      let at i =
+        let arg = Term.EApp { Term.operand_raw = Term.VDef (i, []) } in
+        { q with Term.right = Term.VFlex (0, [ arg ]) }
+      in
+      let paired expected delays =
+        st.postponed <- delays @ saved;
+        assert_eq ~expected (Unify.paired_endpoints st 1 saved)
+      in
+      paired true [ at 8; at 7 ];
+      paired false [ at 7; at 7 ];
+      paired false [ { (at 7) with guarded = true }; at 8 ];
+      paired false [ at 7; at 8; q ];
       st.call_inference <- Term.Unique;
       check false (q :: saved));
   it "should stop a retained call trial after a nested delay" (fun () ->
