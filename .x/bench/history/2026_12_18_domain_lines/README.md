@@ -45,6 +45,46 @@ localizes work outside the image hook. The gap can include conversion
 of the equivalences, the surrounding traversal and preparation of the
 next comparison. The counts do not distinguish those operations.
 
+### Separating the work between comparisons
+
+In a separate run of mergedKept, record fuel after the last image,
+on return from the face walk, just before and after checking the next
+Glue prefix, on selecting its face maps and on entry to its first
+image. These points occur in order for all [173 transitions](boundaries.csv).
+All 2,492 images match mergedKept on state, digest and consumed steps.
+The 280 assignment samples match on non-cost fields. Exclude this
+run's process counters.
+
+| Interval | Total steps |
+| --- | ---: |
+| Last image to return from the walk | 33,061 |
+| Return to start of next prefix check | 283,005,537 |
+| Prefix check | 28,128 |
+| Choice of maps | 692 |
+| Preparation up to first image | 0 |
+| Total | 283,067,418 |
+
+The second interval alone takes **83.87%** of all the steps between
+returns 1,108 and 2,492. Use [sampled stacks](positions.csv) to
+choose where to look inside that interval. Of 264 samples, 224 fall
+in this interval across 140 of the 173 transitions. All 224 contain
+`unify_lambdas`. Of those, 108 contain `walk_bound`. The frame after
+the innermost such walk is `open_record_line.open_line` in 92 samples
+and `component_walk` in 16. Opening a record line computes a bound
+before applying the family to a fresh variable. Test how much of
+that walk can be avoided on this path. The samples establish neither
+an exact share of steps nor identity of the families.
+
+Apply [boundary](boundary.patch) to the integrated retained build
+after dense logging. Use the matched command without the timing
+wrapper. The patch samples at `Term.tick` on multiples of 1,048,576
+remaining steps within the recorded fuel window, up to 384 stacks
+of 200 frames. Bulk charges can skip sample points. Assign samples
+to the next return using its entry and exit fuel. The region field
+marks an image, a gap within the same comparison or a gap before a
+new one. For each sample in a new gap, check the five intervals
+above. No sample in these gaps fell outside the second interval.
+
 ### Fixed budget
 
 Give both integrated processes 1,400,000,000 steps. Completed images

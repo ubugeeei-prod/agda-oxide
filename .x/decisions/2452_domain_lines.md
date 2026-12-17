@@ -72,7 +72,11 @@ It needs no EvalJIT history and makes no change to RuntimeJIT.
 
 ## Open question
 
-Most of the step reduction occurs early. Which operation between
-successive Glue comparisons pays for the later repeated traversals?
-Measure the intervening calls and the inputs that vary before adding
-any cross-call reuse or EvalJIT guard.
+Most of the step reduction occurs early. After image 1,108, 83.87%
+of steps to the cut are between the previous face walk and the next
+Glue prefix check. Of 224 stack samples in these intervals, 92 show
+a bound walk directly under
+[record line opening](../../agda-oxide/semantics/core/eval/eval_fields.ml).
+How often is the same family reopened under the same solver state?
+Separate fresh families from misses of the existing local table
+before considering wider reuse or an EvalJIT guard.
