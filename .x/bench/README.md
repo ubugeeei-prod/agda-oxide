@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical rational number properties](history/2026_12_17_cubical_rational_properties/README.md) adds 1 Cubical root, bringing the verified count to 999 of 1,257.
+
 [Cubical free groupoid properties](history/2026_12_17_cubical_free_groupoid_properties/README.md) adds 1 Cubical root, bringing the verified count to 998 of 1,257.
 
 [Cubical free group exports](history/2026_12_17_cubical_free_group_exports/README.md) adds 1 Cubical root, bringing the verified count to 997 of 1,257.
