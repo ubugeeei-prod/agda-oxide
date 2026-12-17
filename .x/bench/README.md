@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the group cokernel](history/2026_12_18_group_cokernel/README.md) brings the additional projects to 4,694 of 9,424.
+
 [Inferring local aliases of projections](history/2026_12_18_projected_aliases/README.md) checks two TypeTopology controls.
 
 [Checking the definition of a locale point](history/2026_12_18_locale_point/README.md) brings the additional projects to 4,691 of 9,424.

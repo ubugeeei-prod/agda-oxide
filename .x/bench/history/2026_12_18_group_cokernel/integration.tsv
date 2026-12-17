@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Groups/Cokernel.lagda	204	0.79	0.77	122781696	7459016287
+cached	.x/fixtures/git/type_topology/source/Groups/Cokernel.lagda	204	0.80	0.78	123355136	7461085001
+native	.x/fixtures/git/type_topology/source/Groups/Cokernel.lagda	204	0.81	0.79	122912768	7461750693
+projection	.x/fixtures/git/type_topology/source/Groups/Cokernel.lagda	204	0.82	0.80	122224640	7631471645
+reference	.x/fixtures/git/type_topology/source/CrossedModules/CrossedModules.lagda	96	0.82	0.80	127549440	7651267150
+cached	.x/fixtures/git/type_topology/source/CrossedModules/CrossedModules.lagda	96	0.83	0.81	127746048	7654431353
+native	.x/fixtures/git/type_topology/source/CrossedModules/CrossedModules.lagda	96	0.83	0.80	127533056	7653647054
+projection	.x/fixtures/git/type_topology/source/CrossedModules/CrossedModules.lagda	96	0.85	0.83	127303680	7813768834
+reference	.x/fixtures/git/type_topology/source/CrossedModules/index.lagda	0	0.82	0.80	127221760	7653405757
+cached	.x/fixtures/git/type_topology/source/CrossedModules/index.lagda	0	0.84	0.81	127041536	7657449274
+native	.x/fixtures/git/type_topology/source/CrossedModules/index.lagda	0	0.84	0.81	127778816	7658865575
+projection	.x/fixtures/git/type_topology/source/CrossedModules/index.lagda	0	0.82	0.80	127172608	7815064355
