@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Homotopy/Group/SuspensionMap.agda	79	48.43	39.69	1270530048	341207411366
+cached	Cubical/Homotopy/Group/SuspensionMap.agda	79	64.10	41.68	1281130496	341950173641
+native	Cubical/Homotopy/Group/SuspensionMap.agda	79	46.13	39.17	1291960320	341961313908
+projection	Cubical/Homotopy/Group/SuspensionMap.agda	79	47.55	39.85	1288437760	344889992862

@@ -599,18 +599,15 @@ let compare_calls (engine : Spines.engine) st level left right =
         Trials.trial ~commit:true st (fun () ->
             let before = st.postponed and solved = st.solved in
             let metas = st.meta_count in
-            engine.unify_stuck_spines st Spines.Solve level id xs ys;
+            engine.unify_call_spines st level id xs ys;
             (* Pruning an argument can solve its head but leave that same
                equation pending. Retry that single direct argument once
                before checking the image. Any remaining delay still
                rolls the trial back, including the pruning. *)
             (match st.postponed with
-            | q :: tail
-              when st.call_inference = Term.Lossy
-                   && tail == before && st.solved > solved
-                   && (not q.Term.guarded) && q.level = level
-                   && q.inversion = st.inversion_depth
-                   && q.arguments = st.argument_depth + 1
+            | q :: _
+              when st.solved > solved
+                   && Trials.retryable st level before
                    &&
                    match (q.left, q.right) with
                    | Term.VFlex (m, _), _ | _, Term.VFlex (m, _) ->
@@ -624,8 +621,9 @@ let compare_calls (engine : Spines.engine) st level left right =
                first-order shortcut in [compareAs] stops there in every
                case. With assignments, require direct evidence that the
                images merely forward these same arguments. *)
-            if
-              st.meta_count = metas && st.postponed == before
+            if st.postponed != before then ()
+            else if
+              st.meta_count = metas
               && (st.solved = solved
                  || st.call_inference = Term.Lossy
                     && st.operand_capture = None

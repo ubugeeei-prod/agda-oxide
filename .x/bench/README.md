@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finishing the suspension map proof](history/2026_12_17_cubical_suspension_map/README.md) adds 1 Cubical root, bringing the verified count to 980 of 1,257.
+
 [Closing dependent transport lines](history/2026_12_17_dependent_transport_lines/README.md) measures a suspension map prefix and two full Cubical controls.
 
 [Closing a path endpoint](history/2026_12_17_retained_path_endpoints/README.md) compares call retention across four tree depths and two cohomology modules.

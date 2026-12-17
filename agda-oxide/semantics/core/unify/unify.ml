@@ -34,6 +34,7 @@ let rec engine : Spines.engine @ portable =
     unify_spine;
     same_spine;
     unify_stuck_spines;
+    unify_call_spines;
     compare_partial_spine;
     unify_argument;
     unify_values;
@@ -224,10 +225,18 @@ and unify_spine st (mode @ local) level left right =
    open when no clause of [f] uses its second argument. An erased argument can
    still supply checked evidence for an irrelevant goal on the other side. *)
 and unify_stuck_spines st (mode @ local) level id left right =
+  compare_stuck st mode level id left right false
+
+and unify_call_spines st level id left right =
+  compare_stuck st Solve level id left right
+    (st.Term.call_inference = Term.Lossy)
+
+and compare_stuck st (mode @ local) level id left right trial =
   if left != right && not (probe_spines st mode left right) then
     let nonvariant = nonvariant_arguments st id in
-    if nonvariant = 0 then unify_spine st mode level left right
+    if nonvariant = 0 && not trial then unify_spine st mode level left right
     else
+      let before = st.postponed in
       let rec go left right =
         match (left, right) with
         | [], [] -> 0
@@ -235,6 +244,12 @@ and unify_stuck_spines st (mode @ local) level id left right =
             let left = Eval.force_operand st left in
             let right = Eval.force_operand st right in
             let position = go left_rest right_rest in
+            (* A call trial with an unrecoverable delay must roll back.
+               Avoid speculative work on the remaining arguments. *)
+            if
+              trial && st.postponed != before
+              && not (Trials.retryable st level before)
+            then raise Term.Mismatch;
             (if
                position >= max_polarity_arguments
                || nonvariant land (1 lsl position) = 0

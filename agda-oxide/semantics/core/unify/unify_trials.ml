@@ -3,6 +3,22 @@
    failure. The work spent stays in the step budget. *)
 type trial = Fits | Different | Waits
 
+(* Only a single direct flexible operand can be retried after a later
+   argument solves its head. Nested trials may retract their own suffix
+   of the queue, but cannot discharge an earlier sibling's equation. *)
+let retryable st level before =
+  match st.Term.postponed with
+  | q :: tail
+    when tail == before
+         && st.call_inference = Term.Lossy
+         && (not q.Term.guarded) && q.level = level
+         && q.inversion = st.inversion_depth
+         && q.arguments = st.argument_depth + 1 -> (
+      match (q.left, q.right) with
+      | Term.VFlex _, _ | _, Term.VFlex _ -> true
+      | _ -> false)
+  | _ -> false
+
 let trial ~commit st (run @ local) =
   (* A trial may run inside another; what an inner trial commits is undone
      with the outer one. *)

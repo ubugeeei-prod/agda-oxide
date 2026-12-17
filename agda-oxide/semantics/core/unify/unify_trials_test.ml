@@ -8,6 +8,78 @@ let record_fixture = Unify_fixture_test.record_fixture
 let pair = Unify_fixture_test.pair
 
 let register it =
+  it "should keep a single direct flexible equation eligible for retry"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let x = variable 0 in
+      let hole = Term.VFlex (Term.fresh_meta st, []) in
+      Unify.postpone st Unify.Solve 1 x hole;
+      let saved = st.postponed in
+      let q = { (List.hd saved) with Term.arguments = 1 } in
+      let check expected pending =
+        st.postponed <- pending;
+        assert_eq ~expected (Unify.retryable st 1 saved)
+      in
+      check true (q :: saved);
+      check true ({ q with left = hole; right = x } :: saved);
+      check false ({ q with right = x } :: saved);
+      check false ({ q with guarded = true } :: saved);
+      check false ({ q with level = 2 } :: saved);
+      check false ({ q with inversion = 1 } :: saved);
+      check false ({ q with arguments = 2 } :: saved);
+      check false (q :: q :: saved);
+      st.call_inference <- Term.Unique;
+      check false (q :: saved));
+  it "should stop a retained call trial after a nested delay" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:3000 () in
+        st.call_inference <- Term.Lossy;
+        let binder = Term.explicit "x" in
+        let id =
+          Unify_fixture_test.function_of st "call"
+            (Term.Pi (binder, set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let hole = Term.fresh_meta st in
+        let x = variable 0 and y = variable 1 in
+        let blocked = Term.VFlex (hole, Term.spine_of [ x; y; x ]) in
+        let under value =
+          Term.VLam
+            ( binder,
+              { Term.env = [ { Term.operand_raw = value } ]; body = Term.Var 1 }
+            )
+        in
+        let rec expensive n body =
+          if n = 0 then body
+          else expensive (n - 1) (Term.App (Term.Def id, body))
+        in
+        let delayed n =
+          Term.VLam (binder, { Term.env = []; body = expensive n (Term.Var 0) })
+        in
+        let call arg tail =
+          Term.VCall (id, Term.spine_of [ under arg; tail ], arg)
+        in
+        let left = call blocked (delayed 2000) and right = call x (delayed 0) in
+        Unify.postpone st Unify.Solve 2 blocked x;
+        let saved = st.postponed in
+        assert_eq ~expected:false (Unify.lossy_compare st 2 left right);
+        require (saved == st.postponed) "the trial replaced the prior equation";
+        equal_int ~expected:1 (Term.meta_count st);
+        equal_int ~expected:0 (Term.solved_count st);
+        equal_int ~expected:0 (Term.depth st);
+        (* Without speculation, the suffix still has to be checked. *)
+        let st = Term.fork st ~fuel:3000 in
+        match (left, right) with
+        | Term.VCall (_, xs, _), Term.VCall (_, ys, _) ->
+            raises ~expected:"step budget"
+              ~matches:(function
+                | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+              (fun () -> Unify.unify_stuck_spines st Unify.Solve 2 id xs ys)
+        | _ -> assert false
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should share a solved application only at its entry solution state"
     (fun () ->
       let check eval_mode =

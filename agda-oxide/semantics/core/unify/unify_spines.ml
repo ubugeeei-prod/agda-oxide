@@ -349,6 +349,8 @@ type engine = {
     Term.t -> comparison @ local -> int -> Term.spine -> Term.spine -> unit
   @@ portable;
   same_spine : Term.t -> int -> Term.spine -> Term.spine -> bool @@ portable;
+  unify_call_spines : Term.t -> int -> int -> Term.spine -> Term.spine -> unit
+  @@ portable;
   unify_stuck_spines :
     Term.t ->
     comparison @ local ->

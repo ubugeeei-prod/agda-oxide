@@ -49,3 +49,33 @@ fuel-is-consumed true fits _ _ = refl
 fuel-is-consumed false fits (state _ _) (state _ _) = refl
 fuel-is-consumed _ different (state _ _) (state _ _) = refl
 fuel-is-consumed _ waits (state _ _) (state _ _) = refl
+
+-- Summarize new equations above the saved queue. Only one direct
+-- flexible equation can be retried when a later operand solves it.
+data Pending : Set where
+  clean direct blocked : Pending
+
+extend : Pending → Pending → Pending
+extend blocked _ = blocked
+extend direct clean = direct
+extend direct direct = blocked
+extend direct blocked = blocked
+extend clean suffix = suffix
+
+resolve : Pending → Bool → Outcome
+resolve clean _ = fits
+resolve direct true = fits
+resolve direct false = waits
+resolve blocked _ = waits
+
+-- Once blocked, no suffix and no successful retry of a single head
+-- can save this trial. The snapshot agrees even if the shortcut spends
+-- less fuel or a later argument would have failed.
+irrecoverable : ∀ suffix solved → resolve (extend blocked suffix) solved ≡ waits
+irrecoverable _ _ = refl
+
+early-exit : ∀ {Snapshot Fuel} (before early late : TrialState Snapshot Fuel)
+             suffix solved →
+  TrialState.snapshot (finish different true before early) ≡
+  TrialState.snapshot (finish (resolve (extend blocked suffix) solved) true before late)
+early-exit (state _ _) (state _ _) (state _ _) _ _ = refl
