@@ -496,6 +496,24 @@ equal : f (tag ℕ) (tag ℕ) ≡ 1
 equal = refl
 |}
         ));
+  it "should distinguish nested binders when comparing repeated arguments"
+    (fun () ->
+      let source variable =
+        relation
+        ^ Printf.sprintf
+            {|
+postulate
+  tag : (ℕ → ℕ → ℕ) → ℕ
+  check : ℕ → ℕ → ℕ
+  same : (n : ℕ) → check n n ≡ zero
+{-# REWRITE same #-}
+test : check (tag (λ x y → suc x)) (tag (λ a b → suc %s)) ≡ zero
+test = refl
+|}
+            variable
+      in
+      accepts ~options:rewriting (source "a");
+      rejects ~options:rewriting (source "b") "!=<");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

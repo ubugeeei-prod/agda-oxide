@@ -396,6 +396,20 @@ and same_value (engine : Operands.engine) st first_order left right =
       | Term.VDef (a, _), Term.VDef (b, _)
         when a <> b && type_constructor a && type_constructor b ->
           Unmatched
+      | Term.VLevel (a, []), Term.VLevel (b, []) when a = b -> Matched
+      | Term.VLam (a, l), Term.VLam (b, r)
+        when a.visibility = b.visibility
+             && a.erased = b.erased
+             && a.irrelevant = b.irrelevant -> (
+          (* Ordinary levels grow from zero. Each nested comparison
+             enters a deeper frame and gets its own temporary level.
+             Only a successful comparison establishes a match. *)
+          let fresh = Term.VRigid (max_int - st.depth, []) in
+          let x = engine.instantiate st l fresh in
+          let y = engine.instantiate st r fresh in
+          match same_value engine st false x y with
+          | Unmatched -> Undecided
+          | outcome -> outcome)
       | Term.VLit left, Term.VLit right ->
           if Term.equal_literals left right then Matched else Unmatched
       | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
