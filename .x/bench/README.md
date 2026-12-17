@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Instance search before a reflected trial](history/2026_12_17_tactic_instances/README.md) reports both ByEq batches.
+
 [Checking the agda-prelude arithmetic tactic](history/2026_12_17_prelude_auto/README.md) brings the additional projects to 4,612 of 9,424.
 
 [Instance resolution for do continuations](history/2026_12_17_do_instances/README.md) covers six agda-prelude controls.

@@ -2,6 +2,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should resolve a reflected instance before testing equality in catchTC"
+    (fun () ->
+      let source n =
+        Metaprograms_sources_test.header
+        ^ {|
+record Key (A : Set) : Set where
+  field read : A → ℕ
+open Key {{...}}
+instance
+  key : Key ℕ
+  key .read x = x
+same : ∀ {A : Set} {{k : Key A}} (x : A) → read x ≡ 0 → ℕ
+same x eq = 7
+test : ℕ
+test = unquote λ h →
+  bindTC (checkType unknown unknown) λ p →
+  bindTC (unify h (def (quote same) (vArg (lit (nat |}
+        ^ n
+        ^ {|)) ∷ vArg p ∷ []))) λ _ →
+  catchTC (unify p (con (quote refl) [])) (typeError (strErr "different" ∷ []))
+good : test ≡ 7
+good = refl
+|}
+      in
+      accepts (source "0");
+      rejects (source "1") "different");
   it "should run tactics as pinned Agda does" (fun () ->
       (* Agda 2.8.0 accepts the same file. *)
       accepts ~bare:true

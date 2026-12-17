@@ -518,6 +518,19 @@ and settle_new (r : Values.run) earlier constructors =
    computation. Other unresolved constraints still prevent a commit. *)
 and catch (r : Values.run) ctx first handler =
   let e = r.e in
+  (* Earlier commands can leave instance projections in the type of a
+     tactic hole. Resolve them before the trial so conversion can use
+     their fields and termination checking retains their evidence. *)
+  (match e.instance_obligations with
+  | _ :: _ as pending
+    when Option.is_none e.core.solution_trail
+         && List.for_all
+              (fun (goal : Session.instance_obligation) ->
+                Term.tick e.core;
+                goal.instance_token = r.token && goal.instance_path == e.path)
+              pending ->
+      ignore (Metas.settle_instances e)
+  | _ -> ());
   let result = ref None in
   let pending = ref [] in
   (* Nested alternatives can wake their parents' equations. Keep unrelated
