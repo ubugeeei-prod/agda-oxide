@@ -126,6 +126,33 @@ let register it =
               st.fuel <- 0;
               ignore (compare left right)));
       assert_eq ~expected:[||] st.scope.body_pairs);
+  it "should shorten only the minimum delay after a costly syntax match"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let body n slot = close (apply_many n (Term.Var slot)) [] in
+      let miss n delay =
+        let before = st.fuel in
+        require
+          (not (Unify.same_captures st (body n 0) (body n 1)))
+          "accepted different variables";
+        equal_int ~expected:(n / 4) (before - st.fuel);
+        equal_int ~expected:(st.fuel - delay) st.scope.capture_after
+      in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          miss 4 256;
+          require
+            (Unify.same_captures st (body 256 0) (body 256 0))
+            "missed copied syntax";
+          miss 4 32;
+          miss 256 64;
+          st.scope.reading_endpoint <- true;
+          require
+            (not (Unify.same_captures st (body 4 0) (body 4 1)))
+            "endpoint read";
+          equal_int ~expected:(st.fuel - 256) st.scope.capture_after;
+          st.scope.reading_endpoint <- false));
   it "should compare the projection, binder and level annotations in copies"
     (fun () ->
       let st = Term.create () in

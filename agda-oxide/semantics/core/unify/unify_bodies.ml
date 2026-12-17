@@ -132,12 +132,15 @@ let[@inline] candidate st (l : Term.closure) (r : Term.closure) =
     st.operand_capture = None && not (Eval.rewriting_active st)
   else can_compare_copies st
 
-(* A failed comparison can now spend more than the normal retry delay
-   on syntax alone. Wait for at least that much other work before the
-   next attempt. Keep the delay elsewhere unchanged. *)
+(* Once a costly pair has matched, a long fixed delay can hide other
+   copies in the same comparison. Retry sooner after cheap misses, but
+   always wait for at least the work spent on the failed graph walk. *)
 let delay st ~start =
   let steps =
-    if can_compare_copies st then max 256 (start - st.fuel) else 256
+    if can_compare_copies st then
+      let floor = if Array.length st.scope.body_pairs = 0 then 256 else 32 in
+      max floor (start - st.fuel)
+    else 256
   in
   st.scope.capture_after <- st.fuel - steps
 
