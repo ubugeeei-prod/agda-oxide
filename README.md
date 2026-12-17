@@ -28,14 +28,14 @@ its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_17_deferred_calls/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_17_cedille_ial/README.md) | ≥4,594 / 9,424 | 48.75% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_17_cedille_ial/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_17_cedille_ial/README.md#coverage-by-project) | ≥21 / 25 | 84.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_17_cedille_ial/README.md#coverage-by-project) | ≥2,405 / 3,071 | 78.31% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_17_cedille_ial/README.md#coverage-by-project) | ≥754 / 1,035 | 72.85% |
+| [47 additional projects](.x/bench/history/2026_12_17_cedille_aliases/README.md) | ≥4,602 / 9,424 | 48.83% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_17_cedille_aliases/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_17_cedille_aliases/README.md#coverage-by-project) | ≥21 / 25 | 84.00% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_17_cedille_aliases/README.md#coverage-by-project) | ≥2,405 / 3,071 | 78.31% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_17_cedille_aliases/README.md#coverage-by-project) | ≥754 / 1,035 | 72.85% |
 
-[10 of the 47 additional projects](.x/bench/history/2026_12_17_cedille_ial/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
-The total includes 112 HoTT-Agda, IAL and Cedille files checked with explicit source roots.
+[10 of the 47 additional projects](.x/bench/history/2026_12_17_cedille_aliases/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
+The total includes 120 HoTT-Agda, IAL and Cedille files checked with explicit source roots.
 Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one
 [square endpoint](.x/decisions/0705_square_endpoint_oracle.md), so we track the upstream revision.

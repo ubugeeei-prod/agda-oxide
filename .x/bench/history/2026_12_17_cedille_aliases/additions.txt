@@ -1,0 +1,8 @@
+.x/fixtures/git/cedille/src/cedille-options.agda
+.x/fixtures/git/cedille/src/cedille-types.agda
+.x/fixtures/git/cedille/src/ctxt-types.agda
+.x/fixtures/git/cedille/src/free-vars.agda
+.x/fixtures/git/cedille/src/parser.agda
+.x/fixtures/git/cedille/src/resugar.agda
+.x/fixtures/git/cedille/src/syntax-util.agda
+.x/fixtures/git/cedille/src/type-util.agda
