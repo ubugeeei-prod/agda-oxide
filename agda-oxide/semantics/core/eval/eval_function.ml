@@ -411,6 +411,72 @@ and bind_domain st size slots domain env =
     in
     bind (slots lsr 1) env
 
+(* The coordinate, family and Kan primitives determine the closed
+   lines. A later use can have a different face, base and argument.
+   The enclosing comparison owns the entries. Retractions distinguish
+   different solutions at the same solve count. *)
+let[@zero_alloc] find_function st id names family point =
+  let rec find rows i =
+    if i = Array.length rows then Null
+    else
+      match rows.(i) with
+      | This entry
+        when entry.Term.source_line == family
+             && entry.coordinate = point && entry.transport_id = id
+             && entry.kan == names ->
+          rows.(i)
+      | _ -> find rows (i + 1)
+  in
+  match st.Term.scope.function_lines with
+  | This (solved, epoch, rows) when solved = st.solved && epoch = st.retractions
+    ->
+      find rows 0
+  | _ -> Null
+
+let remember_function st entry =
+  let rows =
+    match st.Term.scope.function_lines with
+    | This (solved, epoch, rows)
+      when solved = st.solved && epoch = st.retractions ->
+        rows
+    | _ ->
+        let rows = Array.make 4 Null in
+        st.scope.function_lines <- This (st.solved, st.retractions, rows);
+        rows
+  in
+  Array.blit rows 0 rows 1 (Array.length rows - 1);
+  rows.(0) <- This entry
+
+let function_filler domain_line domain_level body face argument =
+  Term.VLam
+    ( Term.explicit "i",
+      {
+        Term.env =
+          [
+            domain_line;
+            { Term.operand_raw = face };
+            { Term.operand_raw = argument };
+            domain_level;
+          ];
+        body;
+      } )
+
+let move_result (engine : Operands.engine) st id face base start line level =
+  engine.apply_global st id [ level; line; face; engine.apply st base start ]
+
+let resume_function (engine : Operands.engine) st (entry : Term.function_line)
+    face base argument =
+  Term.tick st;
+  let filler =
+    function_filler entry.domain_line entry.domain_level entry.filler_body face
+      argument
+  in
+  let start =
+    engine.apply st filler (Term.VDef (entry.kan.endpoints.zero, []))
+  in
+  move_result engine st entry.transport_id face base start entry.result_line
+    entry.result_level
+
 (* Upstream's [doPiKanOp] for [transp], with [i] the fresh variable [size]
    and [A] and [B] the domain and codomain of the line there:
      transp (λ i → (x : A i) → B i x) φ f u
@@ -418,8 +484,8 @@ and bind_domain st size slots domain env =
      where v i = transp (λ j → A (i ∨ ~ j)) (φ ∨ i) u.
    Along the interval, [v i] is [u]. Abstract the two checked Set levels
    over the same fresh point. Keep the whole level for structural fallback. *)
-and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
-    size level levels face base
+let transport_function ?(prepare = Null) (engine : Operands.engine) st id
+    (names : Term.kan_names) size level levels face base
     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
   let outer = Operands.Identity_environment.make size in
   let { Term.zero; Term.max; _ } = names.Term.endpoints in
@@ -464,9 +530,9 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
     else -1
   in
   let close body = Term.VLam (binder "i", { Term.env = outer; body }) in
-  let #(filler, shared) =
+  let #(filler, shared, template) =
     match domain with
-    | `Interval -> #(None, Null)
+    | `Interval -> #(None, Null, Null)
     | `Fibrant domain ->
         let ordinary value =
           close (Readback.quote_line engine st (size + 1) value)
@@ -485,28 +551,29 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
               Term.App (Term.Def names.negation, Term.Var 0) )
         in
         let along k = Term.Lam (binder "j", Term.App (extra 2 k, point)) in
-        #( Some
-             (Term.VLam
-                ( binder "i",
-                  {
-                    Term.env =
-                      [
-                        { Term.operand_raw = line };
-                        { Term.operand_raw = face };
-                        { Term.operand_raw = argument };
-                        { Term.operand_raw = domain_level };
-                      ];
-                    Term.body =
-                      applied (Term.Def id)
-                        [
-                          along 3;
-                          along 0;
-                          Term.App
-                            (Term.App (Term.Def max, extra 1 1), Term.Var 0);
-                          extra 1 2;
-                        ];
-                  } )),
-           shared )
+        let body =
+          applied (Term.Def id)
+            [
+              along 3;
+              along 0;
+              Term.App (Term.App (Term.Def max, extra 1 1), Term.Var 0);
+              extra 1 2;
+            ]
+        in
+        let domain_line = { Term.operand_raw = line } in
+        let domain_level = { Term.operand_raw = domain_level } in
+        let filler =
+          function_filler domain_line domain_level body face argument
+        in
+        (* An unknown level would read the caller's level argument.
+           A dependent result would capture this particular filler. *)
+        let template =
+          match prepare with
+          | This _ when slots land 1 = 0 && levels <> Term.Unknown_levels ->
+              This (domain_line, domain_level, body)
+          | _ -> Null
+        in
+        #(Some filler, shared, template)
   in
   let line =
     (* If B ignores x, the result line is just [λ i → B i]. Quote it
@@ -568,5 +635,22 @@ and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
     | None -> argument
     | Some filler -> engine.apply st filler (Term.VDef (zero, []))
   in
-  engine.apply_global st id
-    [ codomain_level; line; face; engine.apply st base start ]
+  let result = move_result engine st id face base start line codomain_level in
+  (match (prepare, template) with
+  | ( This (source_line, coordinate, solved, epoch),
+      This (domain_line, domain_level, filler_body) )
+    when solved = st.solved && epoch = st.retractions ->
+      remember_function st
+        {
+          Term.source_line;
+          coordinate;
+          transport_id = id;
+          kan = names;
+          domain_line;
+          domain_level;
+          filler_body;
+          result_level = codomain_level;
+          result_line = line;
+        }
+  | _ -> ());
+  result

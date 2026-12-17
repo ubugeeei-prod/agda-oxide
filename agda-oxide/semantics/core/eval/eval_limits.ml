@@ -77,6 +77,7 @@ let with_record_lines st (check @ local) =
       cache.captures <- [||];
       cache.bounds <- None;
       cache.solved_bounds <- Null;
+      cache.function_lines <- Null;
       cache.nonvariant <- [||];
       if cache.line_count > 0 then
         Array.fill cache.lines 0

@@ -250,6 +250,21 @@ type family_cache = {
   mutable native_hits : int;
 }
 
+(* The type of the first field in a pair filler can recur at the
+   same interval level with a new extent, base and argument. Keep
+   only the parts of its function transport that are fixed there. *)
+type function_line = {
+  source_line : value;
+  coordinate : int;
+  transport_id : int;
+  kan : kan_names;
+  domain_line : operand;
+  domain_level : operand;
+  result_level : value;
+  filler_body : term;
+  result_line : value;
+}
+
 type call_read = {
   callee : int;
   inputs : value list;
@@ -286,6 +301,7 @@ type evaluation_scope = {
   mutable captures : (value * value) list array;
   lines : (value * int * value) option array;
   mutable line_count : int;
+  mutable function_lines : (int * int * function_line or_null array) or_null;
   mutable bounds : (value array * int array) option;
   (* At most one full table for the current post-solve state. *)
   mutable solved_bounds : (int * int * (value array * int array)) or_null;
@@ -349,6 +365,7 @@ let evaluation_scope () =
     captures = [||];
     lines = Array.make 4 None;
     line_count = 0;
+    function_lines = Null;
     bounds = None;
     solved_bounds = Null;
     nonvariant = [||];

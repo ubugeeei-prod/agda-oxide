@@ -7,6 +7,141 @@ let tree values = Term.VCon (Term.erased, cells values)
 let wide head = tree (head :: List.init 256 (fun _ -> variable 0))
 
 let register it =
+  it "should keep only the fixed lines of an applied pair filler" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let add name definition =
+          Term.add_global st ~name ~type_:Unify_fixture_test.set
+            ~type_value:set_value definition
+        in
+        let primitive name op = add name (Term.Primitive op) in
+        let interval = primitive "I" Term.Interval_type in
+        let zero = primitive "i0" Term.Interval_zero in
+        let one = primitive "i1" Term.Interval_one in
+        let min = primitive "meet" Term.Interval_min in
+        let max = primitive "join" Term.Interval_max in
+        let endpoints = { Term.zero; one; min; max } in
+        let negation = primitive "neg" (Term.Interval_negation endpoints) in
+        let names = { Term.interval; endpoints; negation } in
+        let id = primitive "move" (Term.Kan (Term.Transport, names)) in
+        let a = add "A" Term.Axiom and b = add "B" Term.Axiom in
+        let meta = Term.fresh_meta st in
+        let binder = Term.explicit "i" in
+        let known =
+          { binder with Term.transport_levels = Term.Closed_levels (0, 0) }
+        in
+        let body slot = Term.App (Term.Meta meta, Term.Var slot) in
+        let fn p slot =
+          Term.VLam
+            (binder, { Term.env = []; body = Term.Pi (p, body 0, body slot) })
+        in
+        let source = fn known 1 in
+        let level = Eval.Fields.constant_line Term.zero_level in
+        let along source point =
+          let at = Term.App (Term.App (Term.Def min, Term.Var 1), Term.Var 0) in
+          Term.VLam
+            ( binder,
+              {
+                Term.env = cells [ variable point; level; source ];
+                body = Term.App (Term.Var 3, at);
+              } )
+        in
+        let run fast source point face base arg =
+          let family = along source point in
+          let arguments = [ level; family; face; base; arg ] in
+          if fast then
+            Eval.transport st id names level family face base [ arg ] arguments
+          else
+            Eval.Transport.transport_open_line Eval.engine st id names ~level
+              ~source:family ~family ~face ~base ~rest:[ arg ] arguments
+        in
+        let lookup source point =
+          Eval.Function.find_function st id names source point
+        in
+        let empty source point =
+          require (lookup source point = Null) "stale function line"
+        in
+        let move fast source point offset =
+          run fast source point (variable offset)
+            (variable (offset + 1))
+            (variable (offset + 2))
+        in
+        let compare head =
+          Unify.set_solution st meta (Term.VDef (head, []));
+          empty source 1;
+          let first = move true source 1 3 in
+          require (lookup source 1 <> Null) "missed the independent line";
+          empty source 2;
+          empty (fn known 1) 1;
+          require
+            (Eval.Function.find_function st a names source 1 = Null)
+            "different transport";
+          let family = along source 1 in
+          let decline family =
+            let #(candidate, _) =
+              Eval.Transport.filler_inputs st names family
+            in
+            require (candidate = Null) "unexpected reusable filler"
+          in
+          (match family with
+          | Term.VLam (p, c) ->
+              let open_levels = Term.Open_levels (Term.Var 0, Term.Var 1) in
+              decline (Term.VLam ({ p with transport_levels = open_levels }, c));
+              let applied = Term.VRigid (1, [ Term.EProj (0, a) ]) in
+              decline
+                (Term.VLam (p, { c with env = cells [ applied; level; source ] }))
+          | _ -> Test.fail "missing family");
+          st.scope.reading_endpoint <- true;
+          decline family;
+          st.scope.reading_endpoint <- false;
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            (fun () -> decline family);
+          let before = st.fuel in
+          let actual = move true source 1 6 in
+          let used = before - st.fuel in
+          let before = st.fuel in
+          let expected = move false source 1 6 in
+          require (used < before - st.fuel) "reopened the function";
+          assert_eq ~expected actual;
+          require (first <> actual) "reused another face, base or argument";
+          let face = variable 6 and base = variable 7 in
+          let args = [ variable 8; variable 9 ] in
+          let applied =
+            Eval.transport st id names level family face base args
+              ([ level; family; face; base ] @ args)
+          in
+          assert_eq ~expected:(Eval.apply st actual (variable 9)) applied;
+          let dependent = fn known 0 in
+          ignore (move true dependent 1 4);
+          empty dependent 1;
+          let unknown = fn binder 1 in
+          ignore (move true unknown 1 4);
+          empty unknown 1
+        in
+        Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:Unify.Fits
+              (Unify.trial ~commit:false st (fun () -> compare a));
+            compare b;
+            let next = Term.fresh_meta st in
+            Unify.set_solution st next set_value;
+            empty source 1;
+            for point = 0 to 4 do
+              ignore (move true source point 7)
+            done;
+            empty source 0;
+            require (lookup source 4 <> Null) "lost the latest function");
+        require (st.scope.function_lines = Null) "function survived comparison";
+        Unify_fixture_test.mismatch (fun () ->
+            Eval.with_record_lines st (fun () ->
+                let next = Term.fresh_meta st in
+                Unify.set_solution st next set_value;
+                ignore (move true source 1 3);
+                require (lookup source 1 <> Null) "missing function";
+                raise Term.Mismatch));
+        require (st.scope.function_lines = Null) "function survived failure";
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check modes);
   it "should reuse the bound of the first live identity slot at a new ceiling"
     (fun () ->
       let st = Term.create () in

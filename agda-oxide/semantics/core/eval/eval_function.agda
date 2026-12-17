@@ -331,6 +331,20 @@ module TransportFunction
     subst (B at1) (v-end A φ c u)
       (trB (λ i → B i (v A φ c u i)) φ (outer u) (f (v A φ c u at0)))
 
+  -- When the result ignores the argument, one preparation of A and B
+  -- suffices for every face, base and input. Only the backward filler
+  -- at the initial point and the application depend on this call.
+  constant-subst : ∀ {X : Set a} {Y : Set b} {x y : X} (p : x ≡ y) (z : Y) →
+    subst (λ _ → Y) p z ≡ z
+  constant-subst refl z = refl
+
+  independent-result : ∀ (A : Position → Set a) (B : Position → Set b)
+    φ (c : Side A φ) (d : Side B φ) (f : A at0 → B at0) (u : A at1) →
+    pi-rule A (λ i _ → B i) φ c (λ _ → d) f u ≡
+      trB B φ d (f (v A φ c u at0))
+  independent-result A B φ c d f u = constant-subst (v-end A φ c u)
+    (trB B φ d (f (v A φ c u at0)))
+
   -- Off φ the outer side condition is empty.
   off-face : ∀ {l} (L : Position → Set l) → Side L false
   off-face L ()

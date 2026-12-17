@@ -49,6 +49,38 @@ let[@zero_alloc] delayed_binder st (names : Term.kan_names) family rest =
       | _ -> Null)
   | _ -> Null
 
+(* A filler has exactly two live captures, f and the outer point j.
+   Match the checked operation and the nonempty application separately.
+   Other live binder terms would also change the fresh level. *)
+let[@zero_alloc] filler_inputs st (names : Term.kan_names) family =
+  let scope = st.Term.scope in
+  match family with
+  | Term.VLam
+      ( {
+          tactic = None;
+          transport_levels = Term.Unknown_levels | Term.Closed_levels _;
+          _;
+        },
+        {
+          body =
+            Term.App
+              ( Term.Var 3,
+                Term.App (Term.App (Term.Def op, Term.Var 1), Term.Var 0) );
+          env = j :: _ :: cell :: _;
+        } )
+    when scope.opening_at >= 0
+         && scope.opening_at < st.solved
+         && op >= 0
+         && op = names.Term.endpoints.min
+         && (not scope.reading_line)
+         && (not scope.reading_endpoint)
+         && Eval_deferred.demand_enabled st -> (
+      match (Operands.peek_operand j, Operands.peek_operand cell) with
+      | This (Term.VRigid (point, [])), This (Term.VLam _ as source) ->
+          #(This source, point)
+      | _ -> #(Null, 0))
+  | _ -> #(Null, 0)
+
 (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
    type former at a time; decision 0607 records the rules. It is [a] where
    [φ] is [i1]. Otherwise the line [A] is opened at a fresh interval
@@ -89,8 +121,27 @@ and reduce_transport (engine : Operands.engine) st id (names : Term.kan_names)
       | This b -> delay_function_transport id arguments b
       | Null ->
           if can_open_family st family then
-            transport_open_line engine st id names ~level ~source ~family ~face
-              ~base ~rest arguments
+            let #(capture, point) =
+              match rest with
+              | [] -> #(Null, 0)
+              | _ :: _ -> filler_inputs st names family
+            in
+            match (capture, rest) with
+            | This f, argument :: more -> (
+                match Function.find_function st id names f point with
+                | This entry ->
+                    let result =
+                      Function.resume_function engine st entry face base
+                        argument
+                    in
+                    engine.apply_all st result more
+                | Null ->
+                    let prepare = This (f, point, st.solved, st.retractions) in
+                    transport_open_line ~prepare engine st id names ~level
+                      ~source ~family ~face ~base ~rest arguments)
+            | _ ->
+                transport_open_line engine st id names ~level ~source ~family
+                  ~face ~base ~rest arguments
           else stuck_transport id arguments face family)
 
 and can_open_family st family =
@@ -109,8 +160,8 @@ and can_open_family st family =
 and stuck_transport id arguments face reason =
   Interval.interval_stuck id arguments [ face; reason ]
 
-and transport_open_line (engine : Operands.engine) st id names ~level ~source
-    ~family ~face ~base ~rest arguments =
+and transport_open_line ?(prepare = Null) (engine : Operands.engine) st id names
+    ~level ~source ~family ~face ~base ~rest arguments =
   (* No live rigid variable of [family] is at [size] or above. Quotation at
      [size + 1] abstracts the fresh interval variable introduced here. *)
   let #(size, line) = engine.open_record_line st family in
@@ -138,7 +189,7 @@ and transport_open_line (engine : Operands.engine) st id names ~level ~source
   | `Function (binder, _, _), [] -> delay_function_transport id arguments binder
   | `Function (binder, domain, codomain), argument :: rest ->
       let result =
-        Function.transport_function engine st id names size level
+        Function.transport_function ~prepare engine st id names size level
           binder.Term.transport_levels face base domain codomain argument
       in
       engine.apply_all st result rest
