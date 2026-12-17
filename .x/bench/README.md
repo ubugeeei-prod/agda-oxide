@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Splitting under independent exposed faces](history/2026_12_17_cubical_exposed_faces/README.md) adds 1 Cubical root, bringing the verified count to 981 of 1,257.
+
 [Closed meta stores](history/2026_12_17_closed_meta_store/README.md) measures settlement and the remaining TensorProduct limit.
 
 [Splitting on a computed carrier](history/2026_12_17_computed_carrier/README.md) advances the circle case of PinSn and measures two unchanged Cubical controls.

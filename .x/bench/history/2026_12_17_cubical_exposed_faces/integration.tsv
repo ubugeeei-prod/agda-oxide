@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Homotopy/Whitehead.agda	125	31.80	22.94	1156464640	186789175252
+cached	Cubical/Homotopy/Whitehead.agda	125	39.76	23.78	1165131776	187237861250
+native	Cubical/Homotopy/Whitehead.agda	125	31.21	22.35	1157726208	187026997791
+projection	Cubical/Homotopy/Whitehead.agda	125	38.80	23.75	1203748864	188854374491

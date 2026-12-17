@@ -18,16 +18,18 @@ let compatible_boundaries (e : Session.state) (p : Session.problem) variable =
   in
   match p.boundaries with
   | [] -> true
-  | [ { Session.interval_slot; Session.abstracted_at = None; _ } ]
-    when direct_argument p variable ->
-      List.exists (exposed interval_slot) p.exposed
   | [ _ ] | [ _; _ ] -> (
       match p.exposed with
-      | latest :: _ when variable > latest.Session.exposed_slot ->
+      | latest :: _
+        when direct_argument p variable
+             || variable > latest.Session.exposed_slot ->
+          (* Each coordinate needs a witness, but they can come from
+             different arguments. A function path can precede a pair
+             whose first field has already introduced another line. *)
           List.for_all
             (fun boundary ->
               boundary.Session.abstracted_at = None
-              && exposed boundary.interval_slot latest)
+              && List.exists (exposed boundary.interval_slot) p.exposed)
             p.boundaries
       | _ -> false)
   | _ -> false

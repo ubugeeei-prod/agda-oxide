@@ -4,6 +4,36 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 let () =
   describe "indices" @@ fun it ->
   Index_fields_test.register it;
+  it "should check the function path and both lines of a refined pair"
+    (fun () ->
+      let source endpoint corner =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+data S : Set where
+  a : S
+  loop : a ≡ a
+data T : Set where
+  pair : S → S → T
+f : T → Bool
+f x = true
+g : T → Bool
+g x = |}
+        ^ endpoint
+        ^ {|
+p : f ≡ g
+p i (pair a a) = true
+p i (pair a (loop j)) = true
+p i (pair (loop j) a) = true
+|}
+        ^ corner
+      in
+      let square result = "p i (pair (loop j) (loop k)) = " ^ result ^ "\n" in
+      accepts ~bare:true (source "true" (square "true"));
+      rejects ~bare:true (source "false" (square "true")) "at the endpoint i1";
+      rejects ~bare:true (source "true" (square "false")) "at the endpoint i0";
+      rejects ~bare:true (source "true" "") "incomplete pattern matching");
   it "should permit reflexive index deletion only at a strict split without K"
     (fun () ->
       let options = "{-# OPTIONS --safe --two-level --without-K #-}\n" in

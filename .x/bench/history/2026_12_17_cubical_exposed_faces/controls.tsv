@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	ten17w	0	6.99	5.04	0.56	324173824	42297753611
+HITs.Torus.Base	2	pair18p	0	7.75	5.33	0.19	321994752	41783887148
+HITs.Torus.Base	3	pair18p	0	7.04	5.23	0.16	322863104	41760835101
+HITs.Torus.Base	4	ten17w	0	5.96	5.11	0.14	322174976	41732826550
+HITs.Susp.Properties	1	ten17w	0	9.68	6.35	0.22	364019712	50344468526
+HITs.Susp.Properties	2	pair18p	0	12.98	6.43	0.24	363888640	50385461360
+HITs.Susp.Properties	3	pair18p	0	12.53	6.39	0.26	364019712	50436563257
+HITs.Susp.Properties	4	ten17w	0	8.48	6.16	0.23	364068864	50383335140
