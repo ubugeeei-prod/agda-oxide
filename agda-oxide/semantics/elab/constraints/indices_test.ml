@@ -4,6 +4,38 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 let () =
   describe "indices" @@ fun it ->
   Index_fields_test.register it;
+  it "should refine the preceding input after a point or line split" (fun () ->
+      let source point line square =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical --safe #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+data P : Set where
+  z : P
+  s : P → P
+  link : s z ≡ z
+
+first : P → P → P
+first x z = x
+first z (link i) = z
+first z (s x) = z
+first (s x) (s y) = s x
+first (s x) (link i) = %s
+first (link i) (s y) = %s
+%s
+|}
+          point line square
+      in
+      let corner value = "first (link i) (link j) = " ^ value in
+      let valid = corner "link i" in
+      accepts ~bare:true (source "s x" "link i" valid);
+      rejects ~bare:true (source "z" "link i" valid) "at the endpoint i1";
+      rejects ~bare:true (source "s x" "z" valid) "at the endpoint i0";
+      rejects ~bare:true
+        (source "s x" "link i" (corner "link j"))
+        "at the endpoint i0";
+      rejects ~bare:true (source "s x" "link i" "")
+        "incomplete pattern matching");
   it "should check the function path and both lines of a refined pair"
     (fun () ->
       let source endpoint corner =

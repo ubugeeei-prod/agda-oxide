@@ -6,6 +6,16 @@ let direct_argument (p : Session.problem) variable =
       variable = latest.Session.exposed_slot && variable = p.ctx.level - 1
   | [] -> false
 
+(* The first clause of a binary operation can split its right input
+   while the left is still a variable. The next clause can then match
+   the preceding input. It is still in the owner's argument list, but
+   its endpoints have to be substituted through the later refinement. *)
+let preceding_argument (p : Session.problem) variable =
+  match p.exposed with
+  | latest :: earlier :: _ ->
+      variable = earlier.Session.exposed_slot && variable < latest.exposed_slot
+  | _ -> false
+
 (* Restrict every earlier coordinate independently. A function path
    exposes its interval directly. A constructor coordinate stays inside
    an exposed argument, including a field of a pair or of a line. *)
@@ -22,6 +32,7 @@ let compatible_boundaries (e : Session.state) (p : Session.problem) variable =
       match p.exposed with
       | latest :: _
         when direct_argument p variable
+             || preceding_argument p variable
              || variable > latest.Session.exposed_slot ->
           (* Each coordinate needs a witness, but they can come from
              different arguments. A function path can precede a pair
@@ -286,7 +297,25 @@ let split_mode (e : Session.state) (p : Session.problem) variable data =
              not (Session.Ids.mem e.session.erased c))
            (Term.datatype_info e.core data).constructors
 
-(* Split the newest argument or a field of its refined constructor.
+let refined_argument (e : Session.state) (p : Session.problem) variable =
+  match p.exposed with
+  | [] -> false
+  | latest :: _ ->
+      let preceding = preceding_argument p variable in
+      (preceding || variable > latest.Session.exposed_slot)
+      &&
+      let value = Context.slot_value e.core p.ctx latest.exposed_slot in
+      let refined =
+        match value with
+        | Term.VCon _ -> true
+        | value -> (
+            match Eval.path_constructor e.core value with
+            | Some (_, _, Eval.Line_faces _) -> true
+            | _ -> false)
+      in
+      refined && (preceding || Session.mentions e p.ctx variable value)
+
+(* Split the newest argument, one of its fields or the preceding input.
    Keep the path application so that restricting an interval computes
    its face. Index unification and emptiness never use this split. *)
 let recursive_path_cases (e : Session.state) (p : Session.problem) variable
@@ -296,19 +325,7 @@ let recursive_path_cases (e : Session.state) (p : Session.problem) variable
     when Session.Ids.mem e.session.higher_inductive data
          && split_mode e p variable data
          && compatible_boundaries e p variable
-         && (direct_argument p variable
-            ||
-            match p.exposed with
-            | latest :: _ when variable > latest.Session.exposed_slot -> (
-                match Context.slot_value e.core p.ctx latest.exposed_slot with
-                | Term.VCon _ as point ->
-                    Session.mentions e p.ctx variable point
-                | value -> (
-                    match Eval.path_constructor e.core value with
-                    | Some (_, _, Eval.Line_faces _) ->
-                        Session.mentions e p.ctx variable value
-                    | _ -> false))
-            | _ -> false) ->
+         && (direct_argument p variable || refined_argument e p variable) ->
       Some
         ( data,
           path_cases e p.ctx token
