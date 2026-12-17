@@ -48,6 +48,35 @@ module FieldLine (V : Set) (size : ℕ) where
       ∀ i → app (before i) (fill i) ≡ app (after i) (moved i)
     along app family same i rewrite reopen family i | same i = refl
 
+-- Captures are consed newest first. The environment reverses them
+-- and adds the point at index zero. Newer captures can be added
+-- before or after a hit without changing the index of the match.
+module CaptureSlot (V : Set) where
+  open import Agda.Builtin.Nat using (zero)
+  open import Agda.Builtin.List using ([]; _∷_)
+  open import Agda.Builtin.Maybe using (nothing; just)
+
+  read : List V → ℕ → Maybe V
+  read [] _ = nothing
+  read (x ∷ _) zero = just x
+  read (_ ∷ xs) (suc i) = read xs i
+
+  reverseOnto : List V → List V → List V
+  reverseOnto [] ys = ys
+  reverseOnto (x ∷ xs) ys = reverseOnto xs (x ∷ ys)
+
+  offset : List V → ℕ → ℕ
+  offset [] i = i
+  offset (_ ∷ xs) i = offset xs (suc i)
+
+  after : ∀ xs ys i → read (reverseOnto xs ys) (offset xs i) ≡ read ys i
+  after [] ys i = refl
+  after (x ∷ xs) ys i = after xs (x ∷ ys) (suc i)
+
+  reuse : ∀ older newer x point →
+    read (point ∷ reverseOnto (x ∷ older) newer) (suc (offset older zero)) ≡ just x
+  reuse older newer x point = after older (x ∷ newer) zero
+
 -- A Pi reads both universe levels outside its binder. The body reads
 -- the outer slots after discounting the newly bound argument. Under
 -- these three bounds, an unchanged prefix suffices for all three reads.

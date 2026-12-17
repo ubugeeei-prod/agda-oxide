@@ -39,6 +39,38 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
+  it "should reopen a nested family with shared independent captures" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let head = add st "pair" set Term.Axiom in
+        let values = Array.init 8 (fun i -> Term.VRigid (i, [])) in
+        let at = Term.VRigid (8, []) in
+        let body =
+          Term.App (Term.App (Term.Def head, Term.Var 1), Term.Var 2)
+        in
+        let rec nest n =
+          if n = 0 then at
+          else
+            let env = cells [ values.((n - 1) mod 8); nest (n - 1) ] in
+            Term.VLam (Term.explicit "x", { Term.env; body })
+        in
+        let close = Eval.close_transport_line st 8 (fun _ -> at) in
+        let family = nest 16 in
+        let line = close family in
+        (match line with
+        | Term.VLam (_, closure) ->
+            equal_int ~expected:8 (List.length closure.env)
+        | _ -> fail "unexpected readback");
+        let ordinary = Eval.abstract_line st 8 family in
+        List.iter
+          (fun point ->
+            let read line = Eval.quote st 9 (Eval.apply st line point) in
+            assert_eq ~expected:(read ordinary) (read line))
+          [ at; values.(0); Term.VLit (Term.Nat 7) ];
+        assert_eq ~expected:at (close (nest 17))
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should capture only independent parts of an open universe line" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

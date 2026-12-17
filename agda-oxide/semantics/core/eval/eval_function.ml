@@ -114,14 +114,31 @@ and close_component (engine : Operands.engine) st size ordinary value =
   let binder = Term.explicit "i" in
   let remaining = ref 256 in
   let max_environment = 40 in
+  (* A dependent function can carry nested families with the same
+     independent arguments. Give its closure more depth within the same
+     visit and capture budgets. Captures are newest first until the
+     environment is reversed. Slot zero belongs to the interval. *)
+  let nested = match value with Term.VLam _ -> true | _ -> false in
+  let max_depth = if nested then 16 else 6 in
+  let capture value =
+    let rec find cells index left =
+      match cells with
+      | [] -> Build.capture captures value 1
+      | cell :: rest ->
+          if cell.Term.operand_raw == value then Term.Var index
+          else if left = 1 then Build.capture captures value 1
+          else find rest (index - 1) (left - 1)
+    in
+    if (not nested) || captures.count < 8 then Build.capture captures value 1
+    else find captures.captured captures.count 8
+  in
   let rec read depth value =
-    if depth > 6 || captures.count >= 64 || !remaining = 0 then
+    if depth > max_depth || captures.count >= 64 || !remaining = 0 then
       raise Unsupported;
     decr remaining;
     match value with
     | Term.VRigid (i, []) when i = size -> Term.Var 0
-    | _ when Limits.transport_bound engine st value <= size ->
-        Build.capture captures value 1
+    | _ when Limits.transport_bound engine st value <= size -> capture value
     | Term.VDef (head, spine) -> apply depth head 0 spine
     | Term.VLam (p, { Term.env; body }) ->
         let env = environment p body env in
