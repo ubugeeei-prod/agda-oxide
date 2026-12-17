@@ -63,6 +63,9 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
         if Option.is_some clause.where_ && name <> "_" then
           Session.fresh e token name Session.Definition;
         match arguments with
+        | [] when e.defer_local_types && local_pattern_lambda e rhs ->
+            let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
+            (Expression.postpone_lambda e ctx rhs expected, expected)
         | []
           when e.defer_local_types
                && Options.cubical e.options = `Full

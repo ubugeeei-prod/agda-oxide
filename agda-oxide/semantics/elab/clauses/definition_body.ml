@@ -487,6 +487,17 @@ let retry_postponed_definitions ~final e =
               else check ())
             (List.rev ready))
 
+(* A local pattern lambda can depend on the family of the pair in its
+   expected result. Wait for the enclosing expression before splitting. *)
+let local_pattern_lambda e (rhs : Parse.expr) =
+  (not e.Session.shadowing)
+  &&
+  match rhs.form with
+  | Parse.Lambda
+      ({ type_ = None; visibility = Explicit; pattern = Some _; _ } :: _, _) ->
+      true
+  | _ -> false
+
 (* The binder in [λ i → p i x] may be a path coordinate. Let the
    enclosing expression choose between a path and a function. *)
 let rec delayed_local_lambda e (rhs : Parse.expr) =

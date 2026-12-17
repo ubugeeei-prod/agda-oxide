@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking local pair patterns against a dependent result](history/2026_12_18_dependent_pair_helpers/README.md) checks four agda-prelude controls.
+
 [Reflecting a fixed datatype after index refinement](history/2026_12_18_refined_goal_head/README.md) checks four agda-prelude controls.
 
 [Reflecting the written target of a clause](history/2026_12_18_clause_goal_reflection/README.md) checks four agda-prelude controls.

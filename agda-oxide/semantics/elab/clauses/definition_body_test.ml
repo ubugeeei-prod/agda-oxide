@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a local pair pattern from its dependent result family"
+    (fun () ->
+      let helper lhs body =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+infixr 4 _,_
+record Pair (X : Set) (Y : X → Set) : Set where
+  constructor _,_
+  field
+    fst : X
+    snd : Y fst
+open Pair
+postulate
+  P : Nat → Set
+  Q : Nat → Set
+  g : (x : Nat) → P x → P x
+  gg : (x : Nat) (p : P x) → g x (g x p) ≡ p
+  ap : {X Y : Set} (f : X → Y) {x y : X} → x ≡ y → f x ≡ f y
+A = Pair Nat P
+B = Pair A (λ a → Q (fst a))
+step : B → B
+step ((x , p) , i) = (x , g x p) , i
+test : (b : B) → %s ≡ b
+test = helper
+ where
+  helper = λ ((x , p) , i) → %s
+|}
+          lhs body
+      in
+      let source lhs index proof =
+        helper lhs (Printf.sprintf "ap (λ z → (%s , z) , i) (%s)" index proof)
+      in
+      let twice = source "step (step b)" in
+      accepts ~bare:true (twice "x" "gg x p");
+      rejects ~bare:true (twice "x" "refl") "!=<";
+      rejects ~bare:true (twice "x" "_") "unsolved metavariable";
+      rejects ~bare:true (twice "suc x" "gg x p") "!=<";
+      rejects ~bare:true (source "step b" "x" "gg x p") "!=<";
+      rejects ~bare:true
+        (helper "step (step b)" "test ((x , p) , i)")
+        "termination checking failed");
   it "should infer a bare alias with its hidden carrier and universe" (fun () ->
       let source quantifier last =
         Printf.sprintf
