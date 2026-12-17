@@ -67,15 +67,21 @@ let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
    frozen metavariables, so a comparison that waits on one is a mismatch, as
    it is in Agda against the bound variable. *)
 and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
-  (* A candidate can introduce new inference variables of its own. Treat
-     a nested goal as bound only once its remaining metas are frozen. *)
+  (* The clause can determine a family applied beyond its context.
+     Nested goals can also contain fresh variables from a candidate. *)
   let bound =
     bound
-    && (depth = 0
-       || not
-            (exists_meta
-               (fun meta -> not (Term.meta_frozen e.Session.core meta))
-               (Eval.quote e.core ctx.Context.level goal)))
+    &&
+    if depth = 0 then
+      match goal with
+      | Term.VDef (_, args) ->
+          not (List.exists (open_family e.Session.core ctx.Context.level) args)
+      | _ -> true
+    else
+      not
+        (exists_meta
+           (fun meta -> not (Term.meta_frozen e.Session.core meta))
+           (Eval.quote e.core ctx.Context.level goal))
   in
   if depth + 1 > Options.instance_search_depth e.options then
     raise

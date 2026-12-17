@@ -214,6 +214,14 @@ let instantiate e ctx ~fresh candidate =
   go candidate.candidate_term candidate.candidate_type
     candidate.candidate_parameters []
 
+let open_family st level = function
+  | Term.EApp operand -> (
+      match Eval.force st (Eval.force_operand st operand) with
+      | Term.VFlex (m, args) ->
+          List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
+      | _ -> false)
+  | Term.EProj _ -> false
+
 (* For a class taking a level and a carrier in Set at that level,
    the sort of a closed datatype fixes the level without any candidate.
    Solve it before a trial has to inspect unrelated pending equations. *)

@@ -2,6 +2,44 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should retain blocked maps until a clause determines the family"
+    (fun () ->
+      let source extra proof =
+        Printf.sprintf
+          {|
+data Eq {A : Set} (x : A) : A → Set where
+  refl : Eq x x
+record Map (A B : Set) : Set where
+  field act : A → B
+open Map {{...}}
+postulate X Y : Set
+postulate g : Y → X
+record Family : Set₁ where
+  field arr : X → Set
+open Family
+postulate
+  ident : {c : Family} → {x : X} → arr c x
+module _ (C : Family) (F : {x : X} → arr C x → Y) where
+  instance
+    mapF : {x : X} → Map (arr C x) Y
+    act {{mapF}} = F
+    mapG : Map Y X
+    act {{mapG}} = g
+%s
+  postulate law : (x : X) → Eq (act (ident {C} {x})) (act (ident {C} {x}))
+  test : (x : X) → Eq (act ident) (act ident)
+  test x = %s
+|}
+          extra proof
+      in
+      accepts ~bare:true (source "" "law x");
+      rejects ~bare:true (source "" "g") "!=<";
+      rejects ~bare:true
+        (source
+           {|    other : {x : X} → Map (arr C x) Y
+    act {{other}} = F|}
+           "law x")
+        "candidates mapF");
   it "should discard a local functor that contradicts a known record head"
     (fun () ->
       let source extra result =
