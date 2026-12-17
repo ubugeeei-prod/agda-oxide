@@ -1,0 +1,20 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -598,7 +598,14 @@
+     else Term.VRigid (level, [])
+   in
+-  engine.unify st mode (level + 1)
+-    (Eval.instantiate st left fresh)
+-    (Eval.instantiate st right fresh)
++  let compare () =
++    engine.unify st mode (level + 1)
++      (Eval.instantiate st left fresh)
++      (Eval.instantiate st right fresh)
++  in
++  if
++    st.scope.bounds_at >= 0 && st.scope.bounds_at <> st.solved
++    && st.fuel <= st.scope.capture_after && st.call_inference = Term.Unique
++  then Eval.with_line_bounds st compare [@nontail]
++  else compare () [@nontail]
+
+ (* Preserve the order of [unify_spine], including its projection checks.

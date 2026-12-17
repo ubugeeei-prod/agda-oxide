@@ -1,0 +1,70 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -126,7 +126,7 @@
+
+ (* Opening a family and closing its components can revisit the same
+-   subtree. A solve disables the enclosing table. Keep it for rollback
+-   and borrow a fresh one for this line only. In unique inference wait
+-   for the same warmup as component checks inside a comparison. *)
++   subtree. A lossy comparison may solve a meta before transporting.
++   Keep the old table for rollback and borrow a fresh one for the line
++   whenever the current solutions differ. *)
+ let[@inline] with_line_bounds st (read @ local) =
+   let at = st.Term.scope.bounds_at in
+@@ -137,5 +137,6 @@
+     match st.call_inference with
+     | Term.Lossy -> with_fresh_bounds st read
+-    | Term.Unique when at < 0 || st.fuel <= st.scope.capture_after ->
++    | Term.Unique when at < 0 -> with_fresh_bounds st read
++    | Term.Unique | Term.Marked _ when at >= 0 && st.fuel <= st.scope.capture_after ->
+         with_fresh_bounds st read
+     | Term.Unique | Term.Marked _ -> read ()
+@@ -178,9 +179,4 @@
+ exception Outside_component
+
+-let[@inline] include_level query bound level =
+-  match query with
+-  | Component size when level > size -> raise_notrace Outside_component
+-  | _ -> Int.max bound level
+-
+ (* One more than the largest level of a rigid variable in [value], or 0. *)
+ let rec rigid_bound (engine : Operands.engine) st value =
+@@ -195,14 +191,10 @@
+   variable_bound engine st live family
+
+-(* A fresh table inside a unique line must not turn a component test
+-   into a full traversal. Consult the enclosing comparison's stamp so
+-   a hit above the ceiling stops at the same point as a live variable.
+-   Only completed subtrees publish bounds. *)
++(* When a solve has disabled the shared table, closing a component
++   only needs a yes/no answer. A single live level can rule out capture.
++   Keep the normal walk during the capture warmup and whenever it
++   can populate the shared table. *)
+ and component_fits (engine : Operands.engine) st size value =
+-  let at =
+-    match st.Term.call_inference with
+-    | Term.Unique -> st.scope.opening_at
+-    | Term.Lossy | Term.Marked _ -> st.scope.bounds_at
+-  in
++  let at = st.Term.scope.bounds_at in
+   if
+     at < 0 || at = st.solved
+@@ -293,6 +285,5 @@
+               if hit >= 0 then
+                 let level = bounds.(hit) in
+-                include_level query bound
+-                  (if level < 0 then lnot level else level)
++                Int.max bound (if level < 0 then lnot level else level)
+               else
+                 let before = st.fuel in
+@@ -334,5 +325,9 @@
+     | Term.VField_transport (_, spine) -> spine_bound bound spine
+     | Term.VRigid (level, spine) ->
+-        spine_bound (include_level query bound (level + 1)) spine
++        let next = level + 1 in
++        (match query with
++        | Component size when next > size -> raise_notrace Outside_component
++        | _ -> ());
++        spine_bound (Int.max bound next) spine
+     | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
+       ->
