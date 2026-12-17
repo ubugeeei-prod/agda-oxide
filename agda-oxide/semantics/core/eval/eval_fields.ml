@@ -44,29 +44,31 @@ let constant_line value =
     ( Term.explicit "i",
       { Term.env = [ { Term.operand_raw = value } ]; body = Term.Var 1 } )
 
+(* A checked record type exposes its parameters in application order.
+   Bound the syntax walk before using the head or selecting a prefix. *)
+let rec record_head st arity = function
+  | Term.App (fn, _) when arity < 32 -> record_head st (arity + 1) fn
+  | Term.Def id when Function.applied_record st id arity -> id
+  | _ -> -1
+
 (* An applied record has no head reduction for transport. Follow only
    plain binders up to the fresh point, without inspecting any operand.
-   A later projection still opens the original family. *)
+   A projection can still demand the original family. *)
 let applied_record_family st family =
-  let rec record st arity = function
-    | Term.App (fn, _) when arity < 32 -> record st (arity + 1) fn
-    | Term.Def id -> Function.applied_record st id arity
-    | _ -> false
-  in
   let rec bind st remaining spine tree =
     match (spine, tree) with
-    | [], Term.Bind (Term.Body body) -> record st 0 body
+    | [], Term.Bind (Term.Body body) -> record_head st 0 body >= 0
     | Term.EApp _ :: rest, Term.Bind subtree when remaining > 0 ->
         bind st (remaining - 1) rest subtree
     | _ -> false
   in
   match family with
   | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
-      (* [record] rejects the body [Var 1]. *)
+      (* [record_head] rejects the body [Var 1]. *)
       match Operands.force_operand st cell with
       | Term.VDef (id, spine) -> Function.record_spine st id 32 spine
       | _ -> false)
-  | Term.VLam (_, closure) -> record st 0 closure.body
+  | Term.VLam (_, closure) -> record_head st 0 closure.body >= 0
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (
       let global = st.globals.(id) in
       match global.Term.definition with
@@ -213,6 +215,81 @@ let projected_family st family =
       | _ -> family)
   | _ -> family
 
+(* Only the preceding parameters determine the universe of this type.
+   The visible record head bounds the prefix. Under i, slot zero is
+   the point and an outer variable n reads slot n-1 of the environment. *)
+let parameter_level (engine : Operands.engine) st env prefix =
+  let rec apply = function
+    | Term.Def head -> This st.Term.globals.(head).type_value
+    | Term.App (fn, Term.Var slot) when slot > 0 -> (
+        match apply fn with
+        | Null -> Null
+        | This ty -> (
+            Term.tick st;
+            match engine.force st ty with
+            | Term.VPi (_, _, b) ->
+                This
+                  (engine.instantiate st b
+                     (Operands.read_cell st env (slot - 1)))
+            | _ -> Null))
+    | _ -> Null
+  in
+  match apply prefix with
+  | Null -> Null
+  | This ty -> (
+      Term.tick st;
+      match engine.force st ty with
+      | Term.VPi (_, domain, _) -> (
+          match engine.force st domain with
+          | Term.VSort (Term.VUniverse level) -> This level
+          | _ -> Null)
+      | _ -> Null)
+
+(* If the field type is itself a record, the selected parameter
+   already describes the line under i. Keep its shared environment
+   and skip opening the outer record and closing the inner one over
+   fresh captures. Extra projections still need the parent below. *)
+let project_parameter (engine : Operands.engine) st id family face base field
+    projection =
+  match family with
+  | Term.VLam (_, c)
+    when Eval_deferred.demand_enabled st
+         && Operands.Identity_environment.is_shared c.env ->
+      let rec select right = function
+        | Term.App (fn, _) when right > 0 -> select (right - 1) fn
+        | Term.App (fn, body) when right = 0 && record_head st 0 body >= 0 -> (
+            match parameter_level engine st c.env fn with
+            | Null -> Null
+            | This level ->
+                let size = Limits.transport_bound engine st family in
+                let arg = engine.project st base field projection in
+                Term.charge st size;
+                let height =
+                  Function.abstract_line ~quote:Readback.quote_line engine st
+                    size level
+                in
+                let line =
+                  Term.VLam (Term.explicit "i", { c with Term.body })
+                in
+                This (engine.apply_global st id [ height; line; face; arg ]))
+        | _ -> Null
+      in
+      let head = record_head st 0 c.body in
+      if head < 0 then Null
+      else
+        let info = Term.datatype_info st head in
+        if
+          info.eta && field >= 0
+          && field < Array.length info.transport_parameters
+          && info.projections.(field) = projection
+        then
+          match info.transport_parameters.(field) with
+          | Term.Type_parameter position when position >= 0 ->
+              select (info.parameters - position - 1) c.body
+          | _ -> Null
+        else Null
+  | _ -> Null
+
 (* Within one evaluation the stuck transport and its projections often
    open the same record family. Reuse only the opened type. Each field
    must still pass the record, telescope and dependency checks below. *)
@@ -306,8 +383,16 @@ and transport_second (engine : Operands.engine) st id (names : Term.kan_names)
 and project_transport (engine : Operands.engine) st ~defer id spine family face
     base field projection =
   Limits.with_line_bounds st (fun () ->
-      project_transport_line engine st ~defer id spine family face base field
-        projection)
+      let direct =
+        match spine with
+        | Term.EProj _ :: _ -> Null
+        | _ -> project_parameter engine st id family face base field projection
+      in
+      match direct with
+      | This result -> result
+      | Null ->
+          project_transport_line engine st ~defer id spine family face base
+            field projection)
 
 and project_transport_line (engine : Operands.engine) st ~defer id spine family
     face base field projection =
