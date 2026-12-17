@@ -14,8 +14,11 @@ identical output. On this busy machine Wedge and Coproduct both took
 12.4% longer on average. Wedge peak RSS moved +2.43% and retired
 instructions −0.26%. Coproduct peak RSS moved −0.48% and retired
 instructions less than 0.01%. Concurrent builds and other checks
-overlapped these runs. The timing regression needs a reverse-order
-comparison.
+overlapped these runs. In a [reverse-order repeat](reverse.tsv)
+with the same outputs, mean wall times moved −7.55% and −17.20%
+respectively. Peak RSS moved +1.89% and −0.60%, and instructions
+−0.28% and −0.12%. The two orders disagree on elapsed time. The small
+increase in Wedge peak memory repeated.
 
 Each [measurement](integration.tsv) used a fresh release process on an
 Apple M5 Pro, with the pinned OxCaml toolchain. Run from the Cubical root
