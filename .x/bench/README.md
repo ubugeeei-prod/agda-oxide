@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking countable Tychonoff in TypeTopology](history/2026_12_17_countable_tychonoff/README.md) brings the additional projects to 4,634 of 9,424.
+
 [Checking the universal globular type in agda-unimath](history/2026_12_17_universal_globular_type/README.md) brings the additional projects to 4,633 of 9,424.
 
 [Checking J and K shifts in TypeTopology](history/2026_12_17_pigeon_shifts/README.md) brings the additional projects to 4,632 of 9,424.

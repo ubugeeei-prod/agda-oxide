@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Unsafe/CountableTychonoff.lagda	16	0.82	0.79	121143296	7218613091
+cached	.x/fixtures/git/type_topology/source/Unsafe/CountableTychonoff.lagda	16	0.81	0.78	121176064	7218102763
+native	.x/fixtures/git/type_topology/source/Unsafe/CountableTychonoff.lagda	16	0.80	0.78	122716160	7218676928
+projection	.x/fixtures/git/type_topology/source/Unsafe/CountableTychonoff.lagda	16	0.81	0.78	114262016	7187685817
