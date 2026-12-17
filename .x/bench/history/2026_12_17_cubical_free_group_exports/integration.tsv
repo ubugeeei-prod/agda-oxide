@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/FreeGroup.agda	0	452.22	271.40	4088545280	2363118704885
+cached	Cubical/HITs/FreeGroup.agda	0	673.11	305.19	4096180224	2382940815035
+native	Cubical/HITs/FreeGroup.agda	0	420.99	254.07	4099932160	2363815903569
+projection	Cubical/HITs/FreeGroup.agda	0	438.02	262.89	4090806272	2376241336762

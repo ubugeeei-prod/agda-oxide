@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical free group exports](history/2026_12_17_cubical_free_group_exports/README.md) adds 1 Cubical root, bringing the verified count to 997 of 1,257.
+
 [Cubical tensor products of abelian groups](history/2026_12_17_cubical_tensor_product/README.md) adds 1 Cubical root, bringing the verified count to 996 of 1,257.
 
 [Cubical free group induction](history/2026_12_17_cubical_free_group_properties/README.md) adds 1 Cubical root, bringing the verified count to 995 of 1,257.
