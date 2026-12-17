@@ -1,0 +1,2 @@
+Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ2.agda
+Cubical/Algebra/Polynomials/Multivariate/Base.agda

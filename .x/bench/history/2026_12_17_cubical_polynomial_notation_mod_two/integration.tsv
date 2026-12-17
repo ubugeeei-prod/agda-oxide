@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Polynomials/Multivariate/Base.agda	0	41.54	41.11	3761143808	525700918495
+cached	Cubical/Algebra/Polynomials/Multivariate/Base.agda	0	37.28	36.94	3736125440	524953677519
+native	Cubical/Algebra/Polynomials/Multivariate/Base.agda	0	40.43	39.37	3750035456	525707509008
+projection	Cubical/Algebra/Polynomials/Multivariate/Base.agda	0	41.08	40.66	3875930112	533004107433
+reference	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ2.agda	12	46.47	46.06	4078665728	631393322694
+cached	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ2.agda	12	46.26	45.84	4037099520	629728654654
+native	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ2.agda	12	47.38	46.95	4040916992	629653925137
+projection	Cubical/Algebra/CommRing/Polynomials/MultivariatePoly-notationZ2.agda	12	724.48	58.02	4042276864	636804806640
