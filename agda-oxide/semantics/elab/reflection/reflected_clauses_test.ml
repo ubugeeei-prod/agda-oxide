@@ -4,6 +4,25 @@ let header, run, generating, declared, identity =
   Metaprograms_sources_test.(header, run, generating, declared, identity)
 
 let register it =
+  it "should preserve clause indices through nested pattern lambdas" (fun () ->
+      let source index answer =
+        generating
+        ^ {|
+pick : ℕ → ℕ → ℕ → ℕ
+pick = unquote λ h → unify h
+  (pat-lam (clause (("x" , vArg natT) ∷ []) (vArg (var 0) ∷ [])
+    (lam visible (abs "y"
+      (pat-lam (clause (("x" , vArg natT) ∷ []) (vArg (var 0) ∷ [])
+        (var |}
+        ^ index ^ {| []) ∷ []) []))) ∷ []) [])
+test : pick 2 3 4 ≡ |} ^ answer
+        ^ "\ntest = refl\n"
+      in
+      accepts (source "0" "4");
+      accepts (source "1" "3");
+      accepts (source "2" "2");
+      rejects (source "2" "4") "!=";
+      rejects (source "3" "2") "out of scope");
   it "should preserve live solutions across a clean commit" (fun () ->
       accepts
         (run

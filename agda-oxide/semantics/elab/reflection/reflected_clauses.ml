@@ -25,11 +25,42 @@ let telescope_names (r : Values.run) telescope =
     (Values.items r telescope)
   |> Array.of_list
 
+(* A nested pattern lambda sees the ordinary binders since the previous
+   clause, followed by that clause's telescope. Inserted hidden lambdas
+   and local definitions have no reflected index. *)
+let captured (r : Values.run) (outer : Session.ctx) =
+  let base, slots =
+    match r.clause with
+    | None -> (r.origin.level, [||])
+    | Some scope -> (scope.base, scope.slots)
+  in
+  let rec collect level env acc =
+    match env with
+    | top :: rest when level > base ->
+        Term.tick r.e.core;
+        let level = level - 1 in
+        let acc =
+          match Eval.force_operand r.e.core top with
+          | Term.VRigid (slot, [])
+            when slot = level && not (List.mem slot r.inserted) ->
+              Some slot :: acc
+          | _ -> acc
+        in
+        collect level rest acc
+    | _ -> (
+        match acc with
+        | [] -> slots
+        | _ ->
+            Term.charge r.e.core (Array.length slots);
+            Array.append (Array.of_list (List.rev acc)) slots)
+  in
+  collect outer.level outer.env []
+
 (* A reflected clause as a written one, as Agda's [toAbstract] of
    [QNamed Clause] makes it: its patterns bind the telescope's variables by
    name, and its dot patterns and body are the reflected terms, checked
    where the clause compiler checks written ones. *)
-let clause_node
+let clause_node ~outer
     ~(unreflect :
         ?infer:bool ->
         Values.run ->
@@ -60,6 +91,7 @@ let clause_node
     r.e.Session.generated <- Session.Generated.add key item r.e.generated;
     { Parse.first = r.token; last = r.token; form = Parse.Generated key }
   in
+  let inherited = captured r outer in
   let generated term =
     let check (ctx : Session.ctx) expected =
       (* The telescope is outermost first. Slots are de Bruijn indices. *)
@@ -69,8 +101,15 @@ let clause_node
         let found = Context.lookup ctx names.(count - 1 - index) in
         if found >= 0 then
           let level = ctx.Context.level - 1 - found in
-          if level >= r.origin.level then slots.(index) <- Some level
+          if level >= outer.Context.level then slots.(index) <- Some level
       done;
+      let slots =
+        if Array.length inherited = 0 then slots
+        else if count = 0 then inherited
+        else (
+          Term.charge e.core (Array.length inherited);
+          Array.append slots inherited)
+      in
       let scope = { Values.slots; base = ctx.level; outer = r.origin } in
       unreflect { r with clause = Some scope } ctx term expected
     in

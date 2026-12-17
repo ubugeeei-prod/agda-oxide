@@ -316,8 +316,6 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
       )
   | Term.VCon (clause, [ _; patterns; _ ]) :: _, []
     when clause = Values.need e r.token "AGDACLAUSECLAUSE"
-         && ctx.Context.env == r.origin.env
-         && Option.is_none r.clause
          && (match Eval.force e.core expected with
             | Term.VPi _ -> true
             | _ -> false)
@@ -328,7 +326,7 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
              Option.is_none
                (Values.projection r (Values.need e r.token "AGDAPATPROJ") first)
     ->
-      (* Reconstruct ordinary clauses in the tactic's original context.
+      (* Reconstruct ordinary clauses in the enclosing term's context.
          The compiler owns coverage, index refinement and dot checks.
          It must consume the generated callbacks before we leave scope. *)
       if !(r.catching) > 0 then
@@ -338,7 +336,9 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
       Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
       let generation = Lazy.force r.generation in
       let node value =
-        match clause_node r generation value with
+        match
+          Reflected_clauses.clause_node ~outer:ctx ~unreflect r generation value
+        with
         | ([], []), node when node.Session.patterns <> [] -> node
         | _ ->
             Session.unsupported e r.token "unquoting a pattern-matching lambda"
@@ -515,4 +515,4 @@ and apply ~infer (r : Values.run) ctx term type_ spine expected =
 
 (* A pattern lambda can contain another reflected term in its clause body. *)
 and clause_node (r : Values.run) generation value =
-  Reflected_clauses.clause_node ~unreflect r generation value
+  Reflected_clauses.clause_node ~outer:r.origin ~unreflect r generation value

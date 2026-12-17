@@ -162,3 +162,29 @@ module RecordEquivSpine where
     final-args (split (arg 3 ∷ proj f ∷ arg 2 ∷ arg 1 ∷ proj g ∷ arg 0 ∷ [])) ≡
     3 ∷ 2 ∷ 1 ∷ 0 ∷ []
   mixed f g = refl
+
+-- An enclosing slot keeps its absolute level when new binders move
+-- its reflected index. A missing binding stays missing as well.
+module NestedSlots where
+  open import Agda.Builtin.Maybe using (Maybe; nothing)
+
+  Slots : Set
+  Slots = List (Maybe ℕ)
+
+  lookup : Slots → ℕ → Maybe ℕ
+  lookup [] i = nothing
+  lookup (x ∷ xs) zero = x
+  lookup (x ∷ xs) (suc i) = lookup xs i
+
+  prepend : Slots → Slots → Slots
+  prepend [] outer = outer
+  prepend (x ∷ xs) outer = x ∷ prepend xs outer
+
+  shift : Slots → ℕ → ℕ
+  shift [] i = i
+  shift (_ ∷ xs) i = suc (shift xs i)
+
+  preserve : ∀ inner outer i →
+    lookup (prepend inner outer) (shift inner i) ≡ lookup outer i
+  preserve [] outer i = refl
+  preserve (_ ∷ xs) outer i = preserve xs outer i
