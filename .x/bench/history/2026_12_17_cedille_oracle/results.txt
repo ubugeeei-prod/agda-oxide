@@ -1,0 +1,50 @@
+src/bohm-out.agda src/bohm-out.agda:202.27: error: [ParseError]
+src/cedille-main.agda src/cedille-main.agda:3.1-13: error: [FileNotFound]
+src/cedille-options.agda checked
+src/cedille-types.agda checked
+src/cedille.agda src/cedille.agda:430.17-20: error: [NotInScope]
+src/classify.agda src/conversion.agda:16.8: error: [ParseError]
+src/communication-util.agda src/conversion.agda:16.8: error: [ParseError]
+src/constants.agda checked
+src/conversion.agda src/conversion.agda:16.8: error: [ParseError]
+src/ctxt-types.agda checked
+src/ctxt.agda checked
+src/cws-main.agda src/cws-main.agda:3.1-13: error: [FileNotFound]
+src/cws-types.agda checked
+src/cws.agda checked
+src/datatype-util.agda src/conversion.agda:16.8: error: [ParseError]
+src/elab-util.agda src/conversion.agda:16.8: error: [ParseError]
+src/free-vars.agda checked
+src/general-util.agda checked
+src/ial-datatypes.agda checked
+src/ial.agda checked
+src/instances.agda checked
+src/interactive-cmds.agda src/interactive-cmds.agda:250.35: error: [ParseError]
+src/json.agda checked
+src/lift-tests.agda src/lift-tests.agda:5.1-24: error: [FileNotFound]
+src/lift.agda src/lift.agda:10.1-18: error: [FileNotFound]
+src/main.agda src/conversion.agda:16.8: error: [ParseError]
+src/meta-vars.agda src/meta-vars.agda:8.34: error: [ParseError]
+src/options-main.agda src/options-main.agda:3.1-13: error: [FileNotFound]
+src/options-types.agda checked
+src/options.agda src/options.agda:194.1-490: error: [NoParseForLHS]
+src/parse-test.agda src/parse-test.agda:3.1-13: error: [FileNotFound]
+src/parse-tree.agda checked
+src/parser.agda checked
+src/pretty.agda checked
+src/process-cmd.agda src/conversion.agda:16.8: error: [ParseError]
+src/rename.agda checked
+src/resugar.agda checked
+src/rewriting.agda src/conversion.agda:16.8: error: [ParseError]
+src/rkt.agda src/conversion.agda:16.8: error: [ParseError]
+src/rtn.agda checked
+src/run.agda checked
+src/spans.agda src/conversion.agda:16.8: error: [ParseError]
+src/subst.agda checked
+src/syntax-util.agda checked
+src/templates.agda src/templates.agda:9.21-26: error: [NotInScope]
+src/to-string.agda src/conversion.agda:16.8: error: [ParseError]
+src/toplevel-state.agda src/conversion.agda:16.8: error: [ParseError]
+src/type-inf.agda src/conversion.agda:16.8: error: [ParseError]
+src/type-util.agda checked
+src/untyped-spans.agda src/conversion.agda:16.8: error: [ParseError]
