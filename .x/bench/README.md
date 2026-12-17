@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Comparing copied closures](history/2026_12_18_copied_bodies/README.md) separates function transport from spine comparison and measures the cost of matching nested lambda bodies.
+
 [Reusing the fixed part of a dependent pair filler](history/2026_12_18_line_captures/README.md) separates opening a function from applying it in Cubical Woset.
 
 [Projecting nested record parameters](history/2026_12_18_record_openings/README.md) measures work saved across Cubical Woset comparisons and checks five completed controls.

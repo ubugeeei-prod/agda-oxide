@@ -1,0 +1,172 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -230,4 +230,7 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable key36 : int;
++  mutable rows36 : int array;
++  mutable fuel36 : int;
+   mutable function_lines : (int * int * function_line or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+@@ -369,4 +372,6 @@
+ (** Charge a step or raise [Resource_exhausted Steps] without underflow. *)
+
++val flush36 : t -> unit
++val span36 : t -> int -> int -> (unit -> 'a) @ local -> 'a
+ val tick : t -> unit
+ val charge : t -> int -> unit
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -452,5 +452,22 @@
+ let depth st = st.depth
+ let restore_depth st depth = st.depth <- depth
++
++let flush36 st =
++  let c = st.scope in
++  if c.fuel36 > 0 then (
++    c.rows36.(c.key36) <- c.rows36.(c.key36) + c.fuel36 - st.fuel;
++    c.fuel36 <- st.fuel)
+
++let span36 st mask tag (f @ local) =
++  let c = st.scope in
++  if st.origin <> 15690 || st.solved < 64000 then f ()
++  else (
++    let parent = c.key36 in
++    flush36 st;
++    c.key36 <- (parent land (lnot mask)) lor tag;
++    match f () with
++    | x -> flush36 st; c.key36 <- parent; x
++    | exception ex -> flush36 st; c.key36 <- parent; raise ex)
++
+ let tick st =
+   if st.fuel = 0 then (
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -302,4 +302,7 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable key36 : int;
++  mutable rows36 : int array;
++  mutable fuel36 : int;
+   mutable function_lines : (int * int * function_line or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+@@ -365,5 +368,5 @@
+     captures = [||];
+     lines = Array.make 4 None;
+-    line_count = 0;
++    line_count = 0; key36 = 0; rows36 = [||]; fuel36 = 0;
+     function_lines = Null;
+     bounds = None;
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -463,5 +463,7 @@
+
+ let move_result (engine : Operands.engine) st id face base start line level =
+-  engine.apply_global st id [ level; line; face; engine.apply st base start ]
++  let result = Term.span36 st 7 2 (fun () -> engine.apply st base start) in
++  Term.span36 st 7 3 (fun () ->
++    engine.apply_global st id [ level; line; face; result ])
+
+ let resume_function (engine : Operands.engine) st (entry : Term.function_line)
+@@ -473,5 +475,6 @@
+   in
+   let start =
+-    engine.apply st filler (Term.VDef (entry.kan.endpoints.zero, []))
++    Term.span36 st 7 1 (fun () ->
++      engine.apply st filler (Term.VDef (entry.kan.endpoints.zero, [])))
+   in
+   move_result engine st entry.transport_id face base start entry.result_line
+@@ -634,5 +637,6 @@
+     match filler with
+     | None -> argument
+-    | Some filler -> engine.apply st filler (Term.VDef (zero, []))
++    | Some filler -> Term.span36 st 7 4 (fun () ->
++        engine.apply st filler (Term.VDef (zero, [])))
+   in
+   let result = move_result engine st id face base start line codomain_level in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -598,7 +598,7 @@
+     else Term.VRigid (level, [])
+   in
+-  engine.unify st mode (level + 1)
+-    (Eval.instantiate st left fresh)
+-    (Eval.instantiate st right fresh)
++  let r = Term.span36 st 56 8 (fun () -> Eval.instantiate st right fresh) in
++  let l = Term.span36 st 56 16 (fun () -> Eval.instantiate st left fresh) in
++  engine.unify st mode (level + 1) l r
+
+ (* Preserve the order of [unify_spine], including its projection checks.
+@@ -606,4 +606,5 @@
+    syntactically. Its level, face and base still use the current mode. *)
+ let rec unify_transport engine st (mode @ local) level projections left right =
++  Term.span36 st 192 128 (fun () ->
+   match (Eval.observed_spine st left, Eval.observed_spine st right) with
+   | Term.EProj (i, _) :: ls, Term.EProj (j, _) :: rs when i = j ->
+@@ -640,5 +641,5 @@
+       engine.unify st mode level face face';
+       engine.unify st mode level base base'
+-  | _ -> engine.unify_spine st mode level left right
++  | _ -> engine.unify_spine st mode level left right) [@nontail]
+
+ let unify_eta engine st (mode @ local) level constructor fields other
+--- a/agda-oxide/semantics/core/unify/unify.ml
++++ b/agda-oxide/semantics/core/unify/unify.ml
+@@ -209,4 +209,5 @@
+
+ and unify_spine st (mode @ local) level left right =
++  Term.span36 st 192 64 (fun () ->
+   match (left, right) with
+   | [], [] -> ()
+@@ -219,5 +220,5 @@
+       if left <> right then raise Term.Mismatch;
+       unify_spine st mode level left_rest right_rest
+-  | _ -> raise Term.Mismatch
++  | _ -> raise Term.Mismatch) [@nontail]
+
+ (* Compare two stuck applications of the same function argument by
+@@ -234,4 +235,5 @@
+
+ and compare_stuck st (mode @ local) level id left right trial =
++  Term.span36 st 192 192 (fun () ->
+   if left != right && not (probe_spines st mode left right) then (
+     let nonvariant = nonvariant_arguments st id in
+@@ -277,5 +279,5 @@
+             unify_argument st mode level first.left first.right;
+             unify_argument st mode level later.left later.right
+-        | _ -> ())
++        | _ -> ())) [@nontail]
+
+ and unify_sort st (mode @ local) level left right =
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -64,5 +64,6 @@
+     Term.tick st;
+     Term.enter st;
+-    (match (Paths.force_record st x, Paths.force_record st y) with
++    let force v = Term.span36 st 56 24 (fun () -> Paths.force_record st v) in
++    (match (force x, force y) with
+     (* Structural equality of the raw captures survives a solution change.
+        Keep evaluated openings and completed reads tied to their solutions. *)
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -16,4 +16,12 @@
+   if not (watch28 st) then run ()
+   else
++    let () = Term.flush36 st in
++    let () =
++    (if st.scope.fuel36 > 0 then (
++      Array.iteri (fun k n -> if n <> 0 then
++        Printf.eprintf "span36 %d %d %d %d\n" (Atomic.get count28 + 1) tag k n)
++        st.scope.rows36;
++      Array.fill st.scope.rows36 0 256 0;
++      st.scope.fuel36 <- 0)) in
+     let f = st.fuel and b = Gc.allocated_bytes () in
+     let result = run () in
+@@ -31,4 +39,6 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    (if n = 1108 then st.scope.rows36 <- Array.make 256 0);
++    (if n >= 1108 then st.scope.fuel36 <- st.fuel);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result

@@ -1,0 +1,48 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -190,5 +190,9 @@
+     | _ -> false
+   and closure depth (c : Term.closure) d =
+-    c.Term.body == d.Term.body && cells depth c.env d.env
++    (c.Term.body == d.Term.body ||
++     (project && scope.opening_at >= 0 && scope.opening_at < st.solved &&
++      let left=budget-(start-st.fuel) in
++      left>0 && Faces.same_transport_line ~code:(min 4096 left) st 0 ~nested:false c d))
++    && cells depth c.env d.env
+   in
+
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -68,5 +68,5 @@
+        Keep evaluated openings and completed reads tied to their solutions. *)
+     | Term.VLam (a, l), Term.VLam (b, r)
+-      when a == b && l.Term.body == r.Term.body
++      when a == b && (l.Term.body == r.Term.body || (st.scope.opening_at < st.solved && st.call_inference=Term.Unique))
+            && st.fuel <= st.scope.capture_after
+            && st.scope.opening_at >= 0 && st.operand_capture = None
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -537,5 +537,5 @@
+    table. A hash collision, an unsupported shape or a failed comparison
+    leaves the ordinary conversion in charge. *)
+-let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
++let same_transport_line ?(code = 0) st level ~nested (l : Term.closure) (r : Term.closure) =
+   let rec env l r =
+     match (l, r) with
+@@ -561,5 +561,5 @@
+           a = b
+       | _ ->
+-          if d = 0 || fuel - st.fuel >= 8_388_608 then false
++          if d = 0 || fuel - st.fuel >= (if code>0 then code else 8_388_608) then false
+           else (
+             Term.tick st;
+@@ -650,7 +650,7 @@
+   let depth = min 256 (st.max_depth - st.depth) in
+   if
+-    env
++    (code>0 || env
+       (Eval.observed_fields st l.Term.env)
+-      (Eval.observed_fields st r.Term.env)
++      (Eval.observed_fields st r.Term.env))
+     && term depth l.body r.body
+   then true

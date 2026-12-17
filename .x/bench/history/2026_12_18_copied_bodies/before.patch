@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -72,5 +73,5 @@
+            && st.scope.opening_at >= 0 && st.operand_capture = None
+            && (not (Eval.rewriting_active st))
+-           && Spines.same_captures st l r ->
++           && Term.span36 st 56 32 (fun () -> Spines.same_captures st l r) ->
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (

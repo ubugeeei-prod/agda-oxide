@@ -1,0 +1,26 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -95,4 +95,13 @@
+     | _ -> false
+   in
++  let binder (p : Term.binder) q =
++    p == q || project && scope.opening_at>=0 && scope.opening_at < st.solved
++      && p.visibility=q.visibility && p.irrelevant=q.irrelevant && p.erased=q.erased
++      && p.tactic=None && q.tactic=None &&
++      match p.transport_levels,q.transport_levels with
++      | Term.Unknown_levels,Term.Unknown_levels -> true
++      | Term.Closed_levels(a,b),Term.Closed_levels(c,d) -> a=c && b=d
++      | _ -> false
++  in
+   let rec same depth a b =
+     a == b
+@@ -146,7 +155,7 @@
+         k = l && i = j && spine depth s t
+     | Term.VCon (i, xs), Term.VCon (j, ys) -> i = j && values depth xs ys
+-    | Term.VLam (p, c), Term.VLam (q, d) -> p == q && closure depth c d
++    | Term.VLam (p, c), Term.VLam (q, d) -> binder p q && closure depth c d
+     | Term.VPi (p, x, c), Term.VPi (q, y, d) ->
+-        p == q && same depth x y && closure depth c d
++        binder p q && same depth x y && closure depth c d
+     | Term.VSort (Term.VUniverse x), Term.VSort (Term.VUniverse y) ->
+         same depth x y

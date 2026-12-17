@@ -1,0 +1,16 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -239,4 +239,5 @@
+
+ let same_captures st left right =
++  let before = st.Term.fuel in
+   let project =
+     st.Term.call_inference = Term.Unique
+@@ -247,4 +248,6 @@
+     matching_graph st ~project 65_536 (stack_ Captures (left, right)) [@nontail]
+   in
+-  if not equal then st.Term.scope.capture_after <- st.fuel - 256;
++  (if not equal then (
++     let delay = if Unify_syntax.can_compare_copies st then max 256 (before - st.fuel) else 256 in
++     st.scope.capture_after <- st.fuel - delay));
+   equal

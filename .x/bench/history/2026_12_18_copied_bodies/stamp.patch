@@ -1,0 +1,28 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -21,4 +21,6 @@
+   | Inspect of {
+       mutable replay : bool;
++      solved_at : int;
++      epoch_at : int;
+       mutable spine_delay : int;
+       mutable spine_shift : int;
+@@ -36,4 +38,6 @@
+       {
+         replay = false;
++        solved_at = st.solved;
++        epoch_at = st.retractions;
+         spine_delay = 0;
+         spine_shift = 0;
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -77,5 +77,8 @@
+         match mode with
+         | Spines.Inspect _ when Spines.same_projected_relation st l r -> ()
+-        | Spines.Inspect p when st.fuel <= p.after && Eval.can_reuse_opening st
++        | Spines.Inspect p when st.fuel <= p.after && st.scope.opening_at >= 0
++            && st.solved=p.solved_at && st.retractions=p.epoch_at
++            && not st.scope.reading_line && not st.scope.reading_endpoint
++            && st.operand_capture=None && not (Eval.rewriting_active st)
+           ->
+             let start = st.fuel in

@@ -1,0 +1,117 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -591,4 +591,77 @@
+       equal
+   | _ -> same_field_transport engine st level left right
++
++let name35 st id =
++  if id < 0 || id >= st.Term.global_count then string_of_int id
++  else string_of_int id ^ ":" ^ st.globals.(id).Term.name
++
++let term35 st n t =
++  let left = ref n in
++  let rec show t =
++    if !left = 0 then "_" else (
++    decr left;
++    match t with
++    | Term.Var i -> "v" ^ string_of_int i
++    | Term.Def i | Term.Con i -> name35 st i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Lam (_,t) -> "L." ^ show t
++    | Term.Pi (_,d,t) -> let d=show d in "P(" ^ d ^ "," ^ show t ^ ")"
++    | Term.App (f,x) -> let f=show f in "(" ^ f ^ " " ^ show x ^ ")"
++    | Term.Proj (v,_,p) -> show v ^ "." ^ name35 st p
++    | Term.Sort _ -> "S"
++    | Term.Lit _ -> "N")
++  in show t
++
++let value35 st = function
++  | Term.VRigid (i,s) -> Printf.sprintf "r%d/%d" i (List.length s)
++  | Term.VDef (i,s) -> Printf.sprintf "d%s/%d" (name35 st i) (List.length s)
++  | Term.VCall (i,s,_) -> Printf.sprintf "c%s/%d" (name35 st i) (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "m%d/%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "k%s/%d" (name35 st i) (List.length s)
++  | Term.VBlocked (i,s,b) -> Printf.sprintf "b%s/%d@%d" (name35 st i) (List.length s) b
++  | Term.VLam (_,c) -> "L:" ^ term35 st 8 c.body
++  | Term.VPi (_,_,c) -> "P:" ^ term35 st 8 c.body
++  | Term.VField_transport (i,_) -> "F:" ^ name35 st i
++  | Term.VSort _ -> "S" | Term.VLevel _ -> "l"
++  | Term.VLit _ -> "N" | Term.VPending _ -> "?"
++
++
++let census36 st (mode @ local) a (l : Term.closure) b (r : Term.closure) x y rc lc =
++  let c = st.Term.scope in
++  if c.fuel36 > 0 && c.rows36.(255) = 1 then (
++    let h = Hashtbl.hash_param 20 48 l.body in
++    let j = Hashtbl.hash_param 20 48 r.body in
++    let m = match mode with Read -> 0 | Solve -> 1 | Inspect _ -> 2 in
++    let key = Hashtbl.hash (h,j,m) land 16383 in
++    let row = 256 + key * 15 in
++    let get i=c.rows36.(row+i) in
++    let add i n=c.rows36.(row+i)<-get i+n in
++    let slots=Eval.closure_slots l.body in
++    let rec agree mask xs ys =
++      mask = 0 || xs==ys ||
++      match (xs,ys) with
++      | (x:Term.operand)::xs,(y:Term.operand)::ys ->
++         (mask land 1=0 || x.operand_raw==y.operand_raw ||
++          match x.operand_raw,y.operand_raw with
++          | Term.VRigid(i,[]),Term.VRigid(j,[])
++          | Term.VDef(i,[]),Term.VDef(j,[])->i=j | _->false)
++         && agree (mask lsr 1) xs ys
++      | _ -> false
++    in
++    if get 0=0 then (
++      let env c=String.concat ";" (List.map (fun x->value35 st x.Term.operand_raw) (List.take 8 c.Term.env)) in
++      Printf.eprintf "sample36 %d %d %d %d %d %s | %s | %s | %s | %s | %s\n" key h j m slots
++        (term35 st 38 l.body) (term35 st 38 r.body) (env l) (env r) (value35 st x) (value35 st y);
++      add 12 h; add 13 j; add 14 m);
++    let cost=lc+rc in
++    add 0 1; add 1 cost; add 2 lc;add 3 rc;
++    if a==b then add 4 cost;
++    if l.body==r.body then add 5 cost;
++    if l.env==r.env then add 6 cost;
++    if slots>=0 && l.body==r.body && agree slots l.env r.env then add 7 cost;
++    if st.fuel+cost<=c.capture_after then add 8 cost;
++    if st.call_inference=Term.Unique then add 9 cost;
++    if x==y then add 10 cost;
++    if get 12<>h || get 13<>j || get 14<>m then add 11 cost)
+
+ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+@@ -598,6 +671,9 @@
+     else Term.VRigid (level, [])
+   in
++  let before = st.Term.fuel in
+   let r = Term.span36 st 56 8 (fun () -> Eval.instantiate st right fresh) in
++  let mid = st.fuel in
+   let l = Term.span36 st 56 16 (fun () -> Eval.instantiate st left fresh) in
++  census36 st mode a left b right l r (before-mid) (mid-st.fuel);
+   engine.unify st mode (level + 1) l r
+
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -19,7 +19,8 @@
+     let () =
+     (if st.scope.fuel36 > 0 then (
++      st.scope.rows36.(255) <- 0;
+       Array.iteri (fun k n -> if n <> 0 then
+         Printf.eprintf "span36 %d %d %d %d\n" (Atomic.get count28 + 1) tag k n)
+-        st.scope.rows36;
++        (Array.sub st.scope.rows36 0 256);
+       Array.fill st.scope.rows36 0 256 0;
+       st.scope.fuel36 <- 0)) in
+@@ -39,5 +40,13 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
+-    (if n = 1108 then st.scope.rows36 <- Array.make 256 0);
++    (if n = 1108 then st.scope.rows36 <- Array.make (256+15*16384) 0);
++    (if n >= 1108 && n mod 8 = 0 then st.scope.rows36.(255) <- 1);
++    (if n = cut28 then for k = 0 to 16383 do
++       let row=256+15*k in
++       if st.scope.rows36.(row)>0 then (
++          Printf.eprintf "open36 %d" k;
++          for i=0 to 14 do Printf.eprintf " %d" st.scope.rows36.(row+i) done;
++          Printf.eprintf "\n%!")
++     done);
+     (if n >= 1108 then st.scope.fuel36 <- st.fuel);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);

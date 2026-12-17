@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -191,5 +191,5 @@
+   and closure depth (c : Term.closure) d =
+     (c.Term.body == d.Term.body ||
+-     (project && scope.opening_at >= 0 && scope.opening_at < st.solved &&
++     (project && depth = min 256 (st.max_depth - st.depth) && scope.opening_at >= 0 && scope.opening_at < st.solved &&
+       let left=budget-(start-st.fuel) in
+       left>0 && Faces.same_transport_line ~code:(min 4096 left) st 0 ~nested:false c d))

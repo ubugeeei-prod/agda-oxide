@@ -1,0 +1,17 @@
+--- a/agda-oxide/semantics/core/unify/unify_syntax.ml
++++ b/agda-oxide/semantics/core/unify/unify_syntax.ml
+@@ -4,5 +4,6 @@
+    immediate leaves. Only exact pairs of previously checked nodes can
+    hit the private table. A miss still needs ordinary conversion. *)
+-let with_comparison st ~depth ~budget (check @ local) =
++let with_comparison st ~depth ~budget
++    (check : ((Term.term -> Term.term -> bool) @ local -> bool) @ local) =
+   let fuel = st.Term.fuel in
+   let buckets = 8192 and ways = 8 in
+@@ -105,5 +106,5 @@
+        | _ -> false
+   in
+-  check (term depth) [@nontail]
++  check (stack_ fun x y -> term depth x y) [@nontail]
+
+ (* After a solve, repeated readbacks produce separate syntax for the
