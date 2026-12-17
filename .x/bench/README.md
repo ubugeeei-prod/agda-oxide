@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Short free-level walks and one initial bucket](history/2026_12_18_level_visits/README.md) measures visits before sharing, Woset progress and five completed Cubical controls.
+
 [Sharing level bounds after a solve](history/2026_12_18_line_components/README.md) measures repeated subtree walks, matched Woset progress and memory costs.
 
 [Checking every agda-core module](history/2026_12_18_core_complete/README.md) brings the additional projects to 4,680 of 9,424.

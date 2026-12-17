@@ -1,0 +1,22 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -200,4 +200,13 @@
+    Only completed subtrees publish bounds. *)
+ and component_fits (engine : Operands.engine) st size value =
++  match value with
++  | Term.VRigid (level, []) ->
++      Term.tick st;
++      Term.enter st;
++      st.depth <- st.depth - 1;
++      level + 1 <= size
++  | _ -> component_walk engine st size value
++
++and component_walk (engine : Operands.engine) st size value =
+   let at =
+     match st.Term.call_inference with
+@@ -317,4 +326,5 @@
+        Still force a transported field to expose an incomplete one. *)
+     match value with
++    | Term.VRigid (level, []) -> include_level query bound (level + 1)
+     | Term.VCall (_, spine, result)
+       when query <> Rigid

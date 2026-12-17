@@ -1,0 +1,201 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -51,4 +51,15 @@
+    result under the same counter. Globals are fixed during one operand
+    evaluation or conversion. *)
++let dump30 st n =
++  let cache = st.Term.scope in
++  Printf.eprintf "scope30 %d %d %d %d %d %d\n" n cache.generation
++    cache.serial30 cache.query30 st.solved st.retractions;
++  Array.iteri (fun kind row ->
++      Array.iteri (fun i x ->
++        if i=0 then Printf.eprintf "part30 %d %d" n kind;
++        Printf.eprintf " %d" x) row;
++      Printf.eprintf "\n%!"
++    ) cache.counts30
++
+ let with_record_lines st (check @ local) =
+   let cache = st.Term.scope in
+@@ -64,4 +75,7 @@
+     let previous = cache.call_reads in
+     cache.call_reads <- [||];
++    let saved30 = cache.scope30 in
++    cache.serial30 <- cache.serial30 + 1;
++    cache.scope30 <- cache.serial30;
+     cache.opening_at <- st.solved;
+     cache.bounds_at <- st.solved;
+@@ -71,4 +85,5 @@
+       cache.depth_bound <- max outer cache.depth_bound;
+       cache.call_reads <- previous;
++      cache.scope30 <- saved30;
+       cache.opening_at <- -1;
+       cache.bounds_at <- -1;
+@@ -106,7 +121,11 @@
+   let at = scope.bounds_at in
+   let saved = scope.bounds in
++  let saved30 = scope.scope30 in
++  scope.serial30 <- scope.serial30 + 1;
++  scope.scope30 <- scope.serial30;
+   scope.bounds_at <- st.solved;
+   scope.bounds <- None;
+   let restore () =
++    scope.scope30 <- saved30;
+     scope.bounds_at <- at;
+     scope.bounds <- saved
+@@ -174,5 +193,5 @@
+ (* A single query describes both liveness and the answer needed.
+    Keep the two common maximum queries allocation-free. *)
+-type bound_query = Rigid | Transport | Component of int
++type bound_query = Rigid | Transport | Opening | Component of int
+
+ exception Outside_component
+@@ -223,4 +242,29 @@
+
+ and walk_bound (engine : Operands.engine) st query value =
++  let c = st.Term.scope in
++  let watch = st.origin = 15690 && st.solved = 65585 in
++  let live = query <> Rigid && c.bounds_at = st.solved in
++  let kind = match query with
++    | Opening -> 0 | Component _ -> 1 | Transport -> 2 | Rigid -> 3 in
++  if watch then (
++    if Array.length c.counts30 = 0 then (
++      c.counts30 <- Array.init 8 (fun _ -> Array.make 80 0);
++      c.seen30 <- Array.make 8192 None);
++    c.query30 <- c.query30 + 1);
++  let r = if watch then c.counts30.(if live then kind else kind+4) else [||] in
++  let add index amount = r.(index) <- r.(index) + amount in
++  let owner = c.scope30 and serial = c.query30 and epoch = st.retractions in
++  let nodes = ref 0 and cold = ref 0 and inner = ref 0 and prior = ref 0
++  and either = ref 0 and roots = ref 0 in
++  let finish abort =
++    if watch then (
++      add 0 1; add 1 !nodes; add 2 !cold;
++      add 3 !inner; add 4 !prior; add 5 !either; add 6 !roots;
++      if abort then (add 7 1; add 8 !nodes);
++      let rec bin n i = if n<2 || i=10 then i else bin (n lsr 1) (i+1) in
++      let k = bin !nodes 0 in
++      add (20+k) 1; add (31+k) !nodes; add (42+k) !cold;
++      add (53+k) !either; add (64+k) !prior)
++  in
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+@@ -258,4 +302,17 @@
+   in
+   let rec go bound value =
++    let b = !cold and a = !inner and d = !prior and f = !either in
++    let initial = !remaining > 0 in
++    if watch then (
++      incr nodes;
++      if initial then (
++        incr cold;
++        match value with
++        | Term.VRigid (_, []) -> add 13 1
++        | Term.VDef (_, []) | Term.VCon (_, []) | Term.VLit _ -> add 14 1
++        | Term.VLam _ -> add 15 1
++        | Term.VPi _ -> add 16 1
++        | Term.VCall _ -> add 17 1
++        | _ -> add 18 1));
+     Term.tick st;
+     Term.enter st;
+@@ -284,4 +341,5 @@
+           | Term.VLit _
+           | Term.VCon (_, []) ->
++              if watch then add 9 1;
+               visit bound value
+           | _ ->
+@@ -292,8 +350,10 @@
+               let hit = find keys value slot (slot + 4) in
+               if hit >= 0 then
++                let () = if watch then add 10 1 in
+                 let level = bounds.(hit) in
+                 include_level query bound
+                   (if level < 0 then lnot level else level)
+               else
++                let () = if watch then add 11 1 in
+                 let before = st.fuel in
+                 let result = visit 0 value in
+@@ -302,4 +362,5 @@
+                 Int.max bound result)
+         else
++          let () = if watch then add 12 1 in
+           let index = Hashtbl.hash value land 255 in
+           if !seen.(index) == value then bound
+@@ -309,4 +370,15 @@
+             result)
+     in
++    if watch && live && initial && !cold > b+1 then (
++      let index = Hashtbl.hash value land 8191 in
++      let saved = !cold - b - 1 in
++      (match c.seen30.(index) with
++       | Some (v,scope,n,point,e)
++         when v==value && scope=owner && point=st.solved && e=epoch ->
++           if n=serial then inner := a+saved else prior := d+saved;
++           either := f+saved;
++           if b=0 then roots := saved
++       | _ -> ());
++      c.seen30.(index) <- Some (value,owner,serial,st.solved,epoch));
+     st.depth <- st.depth - 1;
+     bound
+@@ -385,6 +457,13 @@
+       bound spine
+   in
+-  go 0 value
++  match go 0 value with
++  | v -> finish false; v
++  | exception Outside_component -> finish true; raise_notrace Outside_component
+
++let opening30 (engine : Operands.engine) st family =
++  if st.Term.operand_capture=None && not (Operands.rewriting_active st)
++  then walk_bound engine st Opening family
++  else transport_bound engine st family
++
+ (* A lossy reduction can open the same projections in several fields.
+    Keep completed calls inside the enclosing evaluation. A changed
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -275,4 +275,9 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable serial30 : int;
++  mutable scope30 : int;
++  mutable query30 : int;
++  mutable counts30 : int array array;
++  mutable seen30 : (value * int * int * int * int) option array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -338,4 +343,5 @@
+     retained_at = -1;
+     opening_at = -1;
++    serial30 = 0; scope30 = 0; query30 = 0; counts30 = [||]; seen30 = [||];
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -205,4 +205,9 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable serial30 : int;
++  mutable scope30 : int;
++  mutable query30 : int;
++  mutable counts30 : int array array;
++  mutable seen30 : (value * int * int * int * int) option array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -22,4 +22,6 @@
+     let allocated = Atomic.fetch_and_add bytes28 db + db in
+     let n = Atomic.fetch_and_add count28 1 + 1 in
++    if n=24 || n=25 || n=56 || n=57 || n=180 || n=1108 || n=2492 then
++      Eval.Limits.dump30 st n;
+     let h = Atomic.get digest28 * 65599 lxor
+       Hashtbl.hash (tag, slot, level, map, Hashtbl.hash input, Hashtbl.hash result,
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -231,5 +231,5 @@
+ and open_record_line (engine : Operands.engine) st family =
+   let open_line () =
+-    let size = Limits.transport_bound engine st family in
++    let size = Limits.opening30 engine st family in
+     let line =
+       engine.force st (engine.apply st family (Term.VRigid (size, [])))

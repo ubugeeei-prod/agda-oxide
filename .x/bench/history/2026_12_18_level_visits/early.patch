@@ -1,0 +1,12 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -234,5 +234,8 @@
+          seen := keys;
+          levels := bounds
+-     | None -> ());
++     | None ->
++         if st.call_inference = Term.Unique && cache.opening_at >= 0
++            && cache.opening_at <> st.solved && st.fuel <= cache.capture_after
++         then remaining := 32);
+   let start () =
+     if query <> Rigid && cache.bounds_at = st.solved then (

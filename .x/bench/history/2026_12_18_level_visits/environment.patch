@@ -1,0 +1,143 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -4,4 +4,65 @@
+    including arguments of unsolved metas. Bound both the walk and the
+    mask. On overflow keep the full environment. *)
++let watch30 st = st.Term.origin = 15690 && st.solved = 65585
++
++let prepare30 c =
++  if Array.length c.Term.masks30=0 then (
++    c.trail30 <- Array.make 32 None;
++    c.bodies30 <- Array.make 4096 None;
++    c.masks30 <- Array.init 3 (fun _ -> Array.make 32 0))
++
++let created30 st key env =
++  if watch30 st then (
++    let c=st.scope in
++    prepare30 c;
++    c.trail30.(c.cursor30 land 31) <- Some (env,key);
++    c.cursor30 <- c.cursor30+1)
++
++let dump30 st n =
++  Array.iteri (fun kind row ->
++    Printf.eprintf "part30 %d %d" n kind;
++    Array.iter (Printf.eprintf " %d") row;
++    Printf.eprintf "\n%!"
++  ) st.Term.scope.masks30
++
++let environment30 st (cl:Term.closure) mask =
++  let c = st.Term.scope in
++  prepare30 c;
++  let row = c.masks30.(if mask=0 then 0 else if mask=(-1) then 1 else 2) in
++  let add i n = row.(i)<-row.(i)+n in
++  add 0 1;
++  let slot=Hashtbl.hash cl.body land 4095 in
++  (match c.bodies30.(slot) with Some v when v==cl.body -> add 1 1 | _ -> ());
++  c.bodies30.(slot)<-Some cl.body;
++  let rec origin env i =
++    if i=32 then -1 else
++      match c.trail30.((c.cursor30-i-1) land 31) with
++      | Some (tail,k) when tail==env -> k*32+i
++      | _ -> origin env (i+1)
++  in
++  let rec scan xs n last run all best =
++    match xs with
++    | [] ->
++        add 2 n; add 3 all; add 4 run;
++        if n=run && n>0 then (add 5 1;add 6 n);
++        if run>=4 then add 7 run;
++        if best>=0 then (
++          let pos=best land 31 and k=best/32 in
++          add (8+k) 1; add (13+k) run;
++          if pos=0 then add 18 run;
++          if pos<4 then add 19 run;
++          if pos<8 then add 20 run;
++          add 21 run);
++        if run>=4 && n-run<=4 then add 22 run
++    | _ when n>64 -> add 23 1
++    | x::more ->
++        let best = if best<0 && n<=4 then origin xs 0 else best in
++        match Operands.peek_operand x with
++        | This (Term.VRigid (i,[])) ->
++            scan more (n+1) i (if i+1=last then run+1 else 1) (all+1) best
++        | _ -> scan more (n+1) (-1) 0 all best
++  in
++  scan cl.env 0 (-1) 0 0 (-1)
++
+ let term_slots depth body =
+   let rec collect depth remaining mask term =
+@@ -365,5 +426,8 @@
+       | Term.Open_levels _ -> false
+       | _ -> true
+-    then slots bound (closure_slots closure.Term.body) closure.env
++    then (
++      let mask=closure_slots closure.Term.body in
++      if watch30 st && !remaining > 0 then environment30 st closure mask;
++      slots bound mask closure.env)
+     else List.fold_left go_cell bound closure.env
+   and go_cell bound cell = go bound (Operands.force_operand st cell)
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -275,4 +275,8 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable trail30 : (operand list * int) option array;
++  mutable bodies30 : term option array;
++  mutable cursor30 : int;
++  mutable masks30 : int array array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -338,4 +342,5 @@
+     retained_at = -1;
+     opening_at = -1;
++    trail30 = [||]; bodies30 = [||]; cursor30=0; masks30=[||];
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -205,4 +205,8 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable trail30 : (operand list * int) option array;
++  mutable bodies30 : term option array;
++  mutable cursor30 : int;
++  mutable masks30 : int array array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -22,4 +22,6 @@
+     let allocated = Atomic.fetch_and_add bytes28 db + db in
+     let n = Atomic.fetch_and_add count28 1 + 1 in
++    if n=24 || n=25 || n=56 || n=57 || n=180 || n=1108 || n=2492 then
++      Eval.Limits.dump30 st n;
+     let h = Atomic.get digest28 * 65599 lxor
+       Hashtbl.hash (tag, slot, level, map, Hashtbl.hash input, Hashtbl.hash result,
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -263,4 +263,5 @@
+         { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
+   in
++  Limits.created30 st 3 env;
+   let ordinary value =
+     Term.VLam
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -35,4 +35,5 @@
+         { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
+   in
++  Limits.created30 st 0 outer;
+   let line value =
+     Term.VLam
+@@ -84,4 +85,5 @@
+         { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
+   in
++  Limits.created30 st 1 env;
+   fun value ->
+     Term.VLam
+@@ -405,4 +407,5 @@
+         { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
+   in
++  Limits.created30 st 2 outer;
+   let { Term.zero; Term.max; _ } = names.Term.endpoints in
+   let binder = Term.explicit in
