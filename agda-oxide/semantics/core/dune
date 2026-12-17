@@ -78,6 +78,7 @@
   unify_metavariables
   unify_paths
   unify_projected_systems
+  unify_rewrite_patterns
   unify_sorts
   unify_spines
   unify_trials

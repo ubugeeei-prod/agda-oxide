@@ -454,6 +454,29 @@ test = refl
 |}
         )
         "!=<");
+  it "should prune beneath a decoder only when its pattern cannot match"
+    (fun () ->
+      let source tag =
+        relation
+        ^ Printf.sprintf
+            {|
+postulate
+  A T : Set
+  U F G : T → T
+  V : T → Set
+  decode : (x : T) → V (U (G x)) ≡ A
+{-# REWRITE decode #-}
+K : T → Set
+K x = V (U (%s x))
+postulate
+  D : (B : A → T) (a : A) → K (B a) → Set
+  R : {B : A → T} → ((a : A) → K (B a)) → Set
+  goal : ∀ {B : A → T} {f} → (∀ a → D B a (f a)) → R f
+|}
+            tag
+      in
+      accepts ~options:rewriting (source "F");
+      rejects ~options:rewriting (source "G") "unsolved metavariable");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

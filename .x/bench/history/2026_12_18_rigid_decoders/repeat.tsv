@@ -1,0 +1,5 @@
+build	wall_s	user_s	max_rss_bytes	instructions
+constant	0.50	0.46	88997888	4130831177
+decoder	0.50	0.45	89669632	4133254340
+decoder	0.50	0.45	89899008	4133786946
+constant	0.50	0.45	89473024	4136368743

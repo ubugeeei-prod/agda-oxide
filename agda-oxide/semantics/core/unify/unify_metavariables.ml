@@ -264,11 +264,11 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
                 | _ -> false)
             | _ -> false))
   in
-  let rigid_head id =
+  let rigid_head id arguments =
     match (Term.global st id).Term.definition with
     | Term.Datatype _ -> true
     (* A rewrite rule can erase an argument once its pattern matches. *)
-    | Term.Axiom -> Term.rewrite_rules_for st id = []
+    | Term.Axiom -> Unify_rewrite_patterns.rigid_application st id arguments
     | _ -> false
   in
   let rigid_constructor id =
@@ -299,7 +299,7 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
   let rigid_type =
     match value with
     | Term.VDef (id, arguments) ->
-        rigid_head id
+        rigid_head id arguments
         && List.for_all
              (function Term.EApp _ -> true | Term.EProj _ -> false)
              arguments
@@ -360,7 +360,8 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
                       contains st head allowed)
               | _ -> ())
           | Term.VDef (id, arguments) ->
-              if rigid_head id then restrict_arguments scope allowed arguments
+              if rigid_head id arguments then
+                restrict_arguments scope allowed arguments
           | Term.VCon (id, fields) when rigid_constructor id ->
               restrict_fields scope allowed fields
           | Term.VBlocked (id, arguments, blocker) ->
