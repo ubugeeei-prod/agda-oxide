@@ -15,8 +15,8 @@ using the default reference evaluator and default step budget.
 
 | Prefix | Before | After | Peak RSS before → after (GB) |
 | --- | --- | --- | --- |
-| Torus | [steps exhausted](ZCohomology.Groups.Torus.pair18p.txt) | [39 definitions](ZCohomology.Groups.Torus.visit18b.txt) | 1.83 → 1.07 |
-| TensorProduct | [steps exhausted](Algebra.AbGroup.TensorProduct.pair18p.txt) | [124 definitions](Algebra.AbGroup.TensorProduct.visit18b.txt) | 2.42 → 1.26 |
+| Torus | [steps exhausted](torus_pair18p.txt) | [39 definitions](torus_visit18b.txt) | 1.83 → 1.07 |
+| TensorProduct | [steps exhausted](tensor_product_pair18p.txt) | [124 definitions](tensor_product_visit18b.txt) | 2.42 → 1.26 |
 
 These single samples measure different outcomes. Neither prefix counts
 toward coverage. Instrumented checks of the full roots still exhaust
