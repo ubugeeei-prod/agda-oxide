@@ -1,3 +1,4 @@
+module Canonical = Eval_canonical
 module Clauses = Eval_clauses
 module Faces = Eval_faces
 module Interval = Eval_interval
@@ -210,6 +211,12 @@ and retain_unique st id first rest value =
   then Term.VCall (id, Term.spine_of (first :: rest), unfolded)
   else value
 
+(* A call that may skip evaluation, otherwise [apply_global]. *)
+and closed_call (engine : Operands.engine) st id arguments =
+  match Canonical.shortcut st st.Term.globals.(id) id arguments with
+  | This value -> value
+  | Null -> apply_global engine st id arguments
+
 and apply_global (engine : Operands.engine) st id arguments =
   (* A pending reduct asks for its own call once, without deferring it. *)
   let forced = st.Term.scope.undeferred = id in
@@ -321,7 +328,7 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
             match fn.builtin with
             | Some builtin ->
                 Naturals.builtin_nat engine st id builtin arguments
-            | None -> Null
+            | None -> Canonical.shortcut st st.Term.globals.(id) id arguments
           in
           match fast with
           | This value -> value
@@ -465,3 +472,14 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
         (Term.VDef (id, Term.spine_of arguments))
   | Term.Constructor _ ->
       raise (Term.Internal "constructor used as a definition")
+
+(* A call the direct case entry must leave to [closed_call]: inference
+   from calls, a deferred call, or one that may skip evaluation. *)
+let[@inline] indirect_call st id global =
+  st.Term.call_inference <> Term.Unique
+  || Operands.defers_call st id || Canonical.qualifies global
+
+(* Termination checking passed for the function: a call with closed
+   arguments may then skip evaluation when its result type has a single
+   constructor without fields. *)
+let record_checked = Canonical.record_checked

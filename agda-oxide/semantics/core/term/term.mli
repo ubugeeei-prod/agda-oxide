@@ -22,6 +22,22 @@ type demand_plan = {
 
 type demand_sites = Sites_unknown | Sites_absent | Sites_present
 
+(* What a checked call with closed arguments may skip. Elaboration records
+   a function once its group has passed termination checking. A function
+   whose result type has exactly one constructor, without fields, also
+   records that constructor and the number of arguments before the result.
+   Whether every definition it can reach is checked is confirmed or
+   refuted at an epoch of [retractions]. *)
+type canonical =
+  | Unchecked
+  | Terminating
+  | Single_result of {
+      arity : int;
+      constructor : int;
+      mutable confirmed : int;
+      mutable refuted : int;
+    }
+
 type call_plan =
   | Ordinary_call
   | Demand_call of demand_plan
@@ -65,6 +81,7 @@ type global = {
   mutable definition : definition;
   mutable sealed : bool;
   mutable demand_sites : demand_sites;
+  mutable canonical : canonical;
 }
 
 type meta_instance = {

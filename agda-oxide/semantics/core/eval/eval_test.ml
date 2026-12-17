@@ -10,6 +10,7 @@ let () =
   Eval_sealed_test.register it;
   Eval_deferred_test.register it;
   Eval_application_test.register it;
+  Eval_canonical_test.register it;
   Eval_readback_test.register it;
   Eval_clauses_test.register it;
   Eval_natural_demand_test.register it;

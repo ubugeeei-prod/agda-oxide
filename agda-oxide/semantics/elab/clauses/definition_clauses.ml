@@ -61,10 +61,14 @@ let end_group (e : Session.state) =
     in
     e.session.shown <- disclosed @ e.session.shown;
     (* Agda's [termMutual] does nothing under --no-termination-check. *)
-    if Options.termination_check e.options then
+    if Options.termination_check e.options then (
       Fun.protect
         ~finally:(fun () -> Session.conceal e)
-        (fun () -> Termination.check ~captures e group)
+        (fun () -> Termination.check ~captures e group);
+      (* Under --safe a closed proof has a canonical form: nothing can
+         postulate it or reach it through a non-positive type. *)
+      if Options.safe e.options then
+        List.iter (fun (id, _) -> Eval.record_checked e.core id) group)
     else Session.conceal e;
     (* Agda's [checkProjectionLikeness_] examines only a completed
        singleton group. The kernel can then inspect its checked clauses. *)

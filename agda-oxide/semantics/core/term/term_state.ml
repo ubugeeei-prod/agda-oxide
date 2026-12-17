@@ -26,6 +26,22 @@ type demand_plan = {
 
 type demand_sites = Sites_unknown | Sites_absent | Sites_present
 
+(* What a checked call with closed arguments may skip. Elaboration records
+   a function once its group has passed termination checking. A function
+   whose result type has exactly one constructor, without fields, also
+   records that constructor and the number of arguments before the result.
+   Whether every definition it can reach is checked is confirmed or
+   refuted at an epoch of [retractions]. *)
+type canonical =
+  | Unchecked
+  | Terminating
+  | Single_result of {
+      arity : int;
+      constructor : int;
+      mutable confirmed : int;
+      mutable refuted : int;
+    }
+
 (* These shapes are disjoint. Keep only the immutable tree evidence here.
    Native handles and promotion counters belong to a single evaluator. *)
 type call_plan =
@@ -76,6 +92,7 @@ type global = {
      an operand that costs work at a discardable position, found when the
      evaluator first runs a leaf. Only evaluation speed depends on it. *)
   mutable demand_sites : demand_sites;
+  mutable canonical : canonical;
 }
 
 (* The weak head of a solution applied to the [arity] variables of its own
@@ -424,6 +441,7 @@ let dummy_global () =
     definition = Axiom;
     sealed = false;
     demand_sites = Sites_unknown;
+    canonical = Unchecked;
   }
 
 let dummy_meta () =

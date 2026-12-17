@@ -18,6 +18,7 @@
  (modules
   eval
   eval_application
+  eval_canonical
   eval_clauses
   eval_deferred
   eval_faces
@@ -129,6 +130,7 @@
   eval_sealed_test
   eval_deferred_test
   eval_application_test
+  eval_canonical_test
   eval_readback_test
   eval_clauses_test
   eval_natural_demand_test

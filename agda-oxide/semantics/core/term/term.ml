@@ -177,6 +177,7 @@ let add_global st ~name ~type_ ~type_value definition =
       definition;
       sealed = false;
       demand_sites = Sites_unknown;
+      canonical = Unchecked;
     };
   st.global_count <- id + 1;
   id
