@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Unsafe/CantorCompact.lagda (15 definitions)

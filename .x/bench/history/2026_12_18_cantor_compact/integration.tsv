@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Unsafe/CantorCompact.lagda	15	0.88	0.81	122945536	7211603657
+cached	.x/fixtures/git/type_topology/source/Unsafe/CantorCompact.lagda	15	0.79	0.76	122945536	7211226547
+native	.x/fixtures/git/type_topology/source/Unsafe/CantorCompact.lagda	15	0.78	0.76	122814464	7195406954
+projection	.x/fixtures/git/type_topology/source/Unsafe/CantorCompact.lagda	15	0.80	0.78	120586240	7305355617
