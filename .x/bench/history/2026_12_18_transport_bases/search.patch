@@ -1,0 +1,19 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -81,5 +81,9 @@
+          && (not st.scope.reading_endpoint)
+          && st.scope.flexible_scrutinee = Null ->
+-      if not (seen st level left right entries) then (
++      let start = st.fuel in
++      let hit = seen st level left right entries in
++      if start <> st.fuel then
++        Printf.eprintf "search40 %d %d %d %b %d %d\n" st.origin st.solved level hit (start-st.fuel) (List.length entries);
++      if not hit then (
+         let before = st.fuel and reads = st.scope.argument_reads in
+         let epoch = st.retractions
+@@ -112,4 +116,5 @@
+           match st.scope.transport_reads with
+           | This current ->
++              Printf.eprintf "keep40 %d %d %d %d %d\n" st.origin st.solved level (before-st.fuel) (List.length current);
+               st.scope.transport_reads <-
+                 This (entry :: List.take (capacity - 1) current)

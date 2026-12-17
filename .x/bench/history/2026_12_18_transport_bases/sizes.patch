@@ -1,0 +1,24 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -92,6 +92,5 @@
+           && reads = st.scope.argument_reads
+           && epoch = st.retractions && count = st.meta_count
+-          && pending == st.postponed && Eval.can_reuse_opening st && compact a
+-          && compact b && compact x && compact y
++          && pending == st.postponed && Eval.can_reuse_opening st
+         then
+           let entry =
+@@ -112,4 +111,13 @@
+           match st.scope.transport_reads with
+           | This current ->
++              (if st.origin = 11452 && st.solved = 64654 then (
++                 let size x = Obj.reachable_words (Obj.repr x) in
++                 let length op = match Eval.peek_operand op with
++                   | This (Term.VLam (_, c) | Term.VPi (_, _, c)) -> List.length c.Term.env
++                   | _ -> 0 in
++                 Printf.eprintf "size40 %d %d %d %d %d %d %d %d %d %d %d\n"
++                   st.fuel level st.depth (before - st.fuel) (size left)
++                   (size right) (size pending) (length a) (length b)
++                   (length x) (length y)));
+               st.scope.transport_reads <-
+                 This (entry :: List.take (capacity - 1) current)

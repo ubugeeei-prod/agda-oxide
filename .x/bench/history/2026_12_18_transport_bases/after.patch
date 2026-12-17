@@ -1,0 +1,22 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -143,5 +143,7 @@
+       let face' = Eval.force_operand st face' in
+       let u' = Eval.force_operand st u' in
+-      engine.unify st mode level u u';
++      let k = projections * 10 + (match mode with Spines.Solve -> 0 | Read -> 1 | Inspect _ -> 2) in
++      Faces.phase40 st "universe" k level u u' (fun () -> engine.unify st mode level u u');
++      Faces.phase40 st "line" k level family family' (fun () ->
+       if
+         not
+@@ -153,6 +155,6 @@
+              && Faces.same_transport_line st level ~nested:(projections >= 2) l
+                   r)
+-      then engine.unify st mode level family family';
+-      engine.unify st mode level face face';
+-      compare_base engine st mode level projections base base'
+-  | _ -> engine.unify_spine st mode level left right
++      then Faces.phase40 st "family" k level family family' (fun () -> engine.unify st mode level family family') [@nontail]);
++      Faces.phase40 st "face" k level face face' (fun () -> engine.unify st mode level face face');
++      Faces.phase40 st "base" k level base base' (fun () -> compare_base engine st mode level projections base base') [@nontail]
++  | _ -> Faces.phase40 st "fallback" projections level left right (fun () -> engine.unify_spine st mode level left right) [@nontail]

@@ -1,0 +1,124 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -313,4 +313,5 @@
+   mutable nesting38 : int;
+   ticks38 : int array;
++  phases40 : int ref * int ref * ((int * string * int), (int * int * int * int)) Hashtbl.t;
+   charged38 : int array;
+   mutable body_pairs : term array;
+@@ -382,4 +383,5 @@
+     pairs38 = 0; hits38 = 0; forward38 = 0; solved38 = 0;
+     nesting38 = 0; ticks38 = Array.make 32768 0; charged38 = Array.make 32768 0;
++    phases40 = (ref 0, ref 0, Hashtbl.create 64);
+     body_pairs = [||];
+     lines = Array.make 4 None;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -239,4 +239,5 @@
+   mutable nesting38 : int;
+   ticks38 : int array;
++  phases40 : int ref * int ref * ((int * string * int), (int * int * int * int)) Hashtbl.t;
+   charged38 : int array;
+   mutable body_pairs : term array;
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -632,5 +632,7 @@
+       let face' = Eval.force_operand st face' in
+       let u' = Eval.force_operand st u' in
+-      engine.unify st mode level u u';
++      let k = projections * 10 + (match mode with Solve -> 0 | Read -> 1 | Inspect _ -> 2) in
++      Faces.phase40 st "universe" k level u u' (fun () -> engine.unify st mode level u u');
++      Faces.phase40 st "line" k level family family' (fun () ->
+       if
+         not
+@@ -642,8 +644,8 @@
+              && Faces.same_transport_line st level ~nested:(projections >= 2) l
+                   r)
+-      then engine.unify st mode level family family';
+-      engine.unify st mode level face face';
+-      engine.unify st mode level base base'
+-  | _ -> engine.unify_spine st mode level left right
++      then Faces.phase40 st "family" k level family family' (fun () -> engine.unify st mode level family family') [@nontail]);
++      Faces.phase40 st "face" k level face face' (fun () -> engine.unify st mode level face face');
++      Faces.phase40 st "base" k level base base' (fun () -> engine.unify st mode level base base') [@nontail]
++  | _ -> Faces.phase40 st "fallback" projections level left right (fun () -> engine.unify_spine st mode level left right) [@nontail]
+
+ let unify_eta engine st (mode @ local) level constructor fields other
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -1,2 +1,31 @@
++
++let phase40 st stage key level left right (f @ local) =
++  if st.Term.scope.nesting38 <> 1 || (st.origin <> 11452 && st.origin <> 11570) then f () [@nontail]
++  else (
++    let nesting40, sub40, stats40 = st.Term.scope.phases40 in
++    let old = !sub40 in
++    let prev = st.fuel in
++    let solved = st.solved in
++    let origin = st.origin in
++    incr nesting40;
++    sub40 := 0;
++    let finish ok =
++      let cost = prev - st.fuel in
++      let own = cost - !sub40 in
++      sub40 := old + cost;
++      decr nesting40;
++      let k = origin, stage, key in
++      let n,s,o,m = Option.value ~default:(0,0,0,0) (Hashtbl.find_opt stats40 k) in
++      Hashtbl.replace stats40 k (n+1,s+cost,o+own,max m cost);
++      if cost >= 5000 then (
++        let hash a = Hashtbl.hash_param 256 1024 a in
++        Printf.eprintf "cost40 %d %d %d %d %s %d %d %d %d %d %d %d %d %d %d %b\n"
++          origin solved st.solved prev stage key !nesting40 level st.depth
++          st.scope.opening_at st.retractions (hash left) (hash right) cost own ok)
++    in
++    match f () with
++    | x -> finish true; x
++    | exception e -> finish false; raise e)
++
+ (* In a long conjunction, looking up every level in the original
+    association list would scan the same assignments quadratically.
+@@ -495,5 +524,6 @@
+         match
+           if branch != value || expensive_face st then
+-            restrict_face_operand st ~nested:true names level map branch
++            phase40 st "restrict" (if branch == value then 0 else 1) level branch map (fun () ->
++              restrict_face_operand st ~nested:true names level map branch)
+           else None
+         with
+@@ -519,7 +549,8 @@
+     | map :: rest ->
+         let env = if map = [] then [] else face_environment names level map in
+-        compare map
+-          (Eval.apply st (left map env) proof)
+-          (Eval.apply st (right map env) proof);
++        let key = match map with [] -> 0 | [(_,true)] -> 1 | [(_,false)] -> 2 | _ -> 3 in
++        let b = phase40 st "right" key level map () (fun () -> Eval.apply st (right map env) proof) in
++        let a = phase40 st "left" key level map () (fun () -> Eval.apply st (left map env) proof) in
++        phase40 st "wall" key level a b (fun () -> compare map a b);
+         each rest
+   in
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -379,8 +379,9 @@
+   | None -> engine.unify st mode level sides sides'
+   | Some maps ->
++      Faces.phase40 st "sides" (match mode with Spines.Solve -> 0 | Read -> 1 | Inspect _ -> 2) level sides sides' (fun () ->
+       let at u = Eval.apply st u (Term.VRigid (level, [])) in
+       Faces.compare_faces st names (level + 1) maps (at sides) (at sides')
+-        (fun _ a b -> engine.unify st mode (level + 1) a b));
+-  engine.unify st mode level base other
++        (fun _ a b -> engine.unify st mode (level + 1) a b) [@nontail]));
++  Faces.phase40 st "bottom" 0 level base other (fun () -> engine.unify st mode level base other) [@nontail]
+
+ (* The carrier and face of Glue are ordinary arguments. The side type
+--- a/agda-oxide/semantics/elab/driver/elab_modules.ml
++++ b/agda-oxide/semantics/elab/driver/elab_modules.ml
+@@ -494,4 +494,7 @@
+   let steps = core.max_steps - Term.remaining_steps core in
+   core.scope.nesting38 <- core.scope.nesting38 - 1;
++  if root then (let _,_,stats40 = core.scope.phases40 in
++    Hashtbl.iter (fun (token, stage, key) (n, sum, own, peak) ->
++      Printf.eprintf "sum40 %d %s %d %d %d %d %d\n" token stage key n sum own peak) stats40);
+   if root then Array.iteri (fun i n ->
+     let m = core.scope.charged38.(i) in
