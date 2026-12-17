@@ -198,6 +198,8 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
           match_rewrite engine st bound
             (Term.Rewrite_application (head, patterns))
             forced
+      | Term.VLam (_, body) when Term.rewrite_rules_for st head = [] ->
+          constant_function engine st bound head patterns body
       | _ -> Undecided)
   | Term.Rewrite_application (head, patterns) ->
       Term.tick st;
@@ -252,6 +254,56 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
       in
       st.depth <- st.depth - 1;
       outcome
+
+(* Open only nondependent results and constant bodies. A small structural
+   check limits the work spent on this optional comparison. *)
+and constant_function (engine : Operands.engine) st bound head patterns body =
+  let rec closed fuel = function
+    | _ when fuel = 0 -> false
+    | Term.Var index -> index > 0
+    | Term.Def _ | Term.Con _ | Term.Lit _ -> true
+    | Term.App (f, x) ->
+        Term.tick st;
+        closed (fuel - 1) f && closed (fuel - 1) x
+    | _ -> false
+  in
+  let open_body closure =
+    engine.force st
+      (engine.instantiate st closure (Term.VDef (Term.erased, [])))
+  in
+  let rec result type_ patterns =
+    Term.tick st;
+    match (engine.force st type_, patterns) with
+    | ( Term.VPi (_, _, c),
+        (Term.Rewrite_repeat (i, _) | Term.Rewrite_opaque_repeat (i, _)) :: rest
+      ) ->
+        result (engine.instantiate st c bound.(i)) rest
+    | Term.VPi (_, _, c), [] when closed 8 c.body -> (
+        match open_body c with
+        | Term.VDef (id, _) when id >= 0 -> (
+            match st.globals.(id).definition with
+            | Term.Datatype _ -> not (Term.eta_record st id)
+            | Term.Axiom -> true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  Term.enter st;
+  let outcome =
+    if closed 8 body.Term.body && result st.globals.(head).type_value patterns
+    then
+      match open_body body with
+      | Term.VLit _ -> Unmatched
+      | Term.VDef (id, _) when id >= 0 && id <> head && id <> Term.erased ->
+          Unmatched
+      | Term.VFlex (meta, _) -> Waiting meta
+      | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+          Waiting blocker
+      | _ -> Undecided
+    else Undecided
+  in
+  st.depth <- st.depth - 1;
+  outcome
 
 and match_all (engine : Operands.engine) st bound patterns = function
   | None -> Unmatched

@@ -422,6 +422,38 @@ equal : f k k ≡ 1
 equal = refl
 |}
         ));
+  it "should fall through for a constant continuation at a rigid result"
+    (fun () ->
+      accepts ~options:rewriting
+        (relation
+       ^ {|
+postulate
+  ret : ℕ → ℕ
+  run : ℕ → (ℕ → ℕ) → ℕ
+  beta : (n : ℕ) (f : ℕ → ℕ) → run (ret n) f ≡ f n
+  eta : (n : ℕ) → run n ret ≡ n
+{-# REWRITE beta eta #-}
+test : run (ret 1) (λ _ → 2) ≡ 2
+test = refl
+|}
+        );
+      rejects ~options:rewriting
+        (relation
+       ^ {|
+record R : Set where
+  constructor mk
+postulate
+  ret : ℕ → R
+  other : R
+  run : (ℕ → R) → ℕ
+  beta : (f : ℕ → R) → run f ≡ 0
+  eta : run ret ≡ 1
+{-# REWRITE beta eta #-}
+test : run (λ _ → other) ≡ 0
+test = refl
+|}
+        )
+        "!=<");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

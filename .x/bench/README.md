@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Comparing constant continuations](history/2026_12_18_constant_continuations/README.md) checks the Calf controls.
+
 [Comparing repeated arguments](history/2026_12_18_opaque_repeats/README.md) checks the Calf controls.
 
 [Checking the Calf amortized analysis core](history/2026_12_18_calf_amortized/README.md) brings the additional projects to 4,669 of 9,424.
