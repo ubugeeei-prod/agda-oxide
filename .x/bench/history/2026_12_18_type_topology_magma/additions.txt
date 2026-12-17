@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda
+.x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda
+.x/fixtures/git/type_topology/source/Categories/Examples/index.lagda
+.x/fixtures/git/type_topology/source/Categories/index.lagda

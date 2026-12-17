@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda	67	5.39	5.28	805896192	55584124188
+cached	.x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda	67	5.40	5.29	805814272	55607512114
+native	.x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda	67	5.38	5.30	805928960	55597406412
+projection	.x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda	67	5.46	5.38	765034496	56793611290
+reference	.x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda	44	3.57	3.50	691175424	36504313065
+cached	.x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda	44	3.59	3.51	689979392	36525985315
+native	.x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda	44	3.57	3.50	689913856	36518885521
+projection	.x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda	44	3.56	3.48	641138688	36367697619
+reference	.x/fixtures/git/type_topology/source/Categories/Examples/index.lagda	0	3.57	3.48	689602560	36298948068
+cached	.x/fixtures/git/type_topology/source/Categories/Examples/index.lagda	0	3.56	3.47	689537024	36310018399
+native	.x/fixtures/git/type_topology/source/Categories/Examples/index.lagda	0	3.55	3.48	689471488	36301339351
+projection	.x/fixtures/git/type_topology/source/Categories/Examples/index.lagda	0	3.65	3.58	663896064	37451741842
+reference	.x/fixtures/git/type_topology/source/Categories/index.lagda	0	5.49	5.40	739917824	56343721224
+cached	.x/fixtures/git/type_topology/source/Categories/index.lagda	0	5.49	5.41	739147776	56375939674
+native	.x/fixtures/git/type_topology/source/Categories/index.lagda	0	5.51	5.39	740868096	56393310922
+projection	.x/fixtures/git/type_topology/source/Categories/index.lagda	0	5.48	5.38	712179712	56923455640

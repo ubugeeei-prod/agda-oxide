@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/Categories/AW-MSciProject.lagda (67 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/Examples/Magma.lagda (44 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/Examples/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/index.lagda (0 definitions)
