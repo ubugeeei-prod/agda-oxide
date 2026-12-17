@@ -72,6 +72,23 @@ let () =
       in
       require (propose arrow "t : (A : Set) → Set\nt A = ?\n") "A → A : Set";
       require (not (propose arrow "t : (A : Set) → A\nt A = ?\n")) "A → A : A");
+  it "should check arguments of non-dependent and dependent functions alike"
+    (fun () ->
+      (* Context, innermost first: x, g, h, B, A. *)
+      let goal =
+        "f : (A B : Set) (h : (X : Set) → X → X) (g : A → B) (x : A) → B\n\
+         f A B h g x = ?\n"
+      in
+      let app fn argument = Term.App (fn, argument) in
+      let x, g, h, b, a = Term.(Var 0, Var 1, Var 2, Var 3, Var 4) in
+      let candidate term _ = Some term in
+      require (propose (candidate (app g x)) goal) "g x : B";
+      require (not (propose (candidate (app g g)) goal)) "g g : B";
+      require
+        (propose (candidate (app (app h b) (app g x))) goal)
+        "h B (g x) : B";
+      require (not (propose (candidate (app (app h b) x)) goal)) "h B x : B";
+      require (not (propose (candidate (app (app h a) x)) goal)) "h A x : B");
   it "should check a path body and both endpoints of a proposed lambda"
     (fun () ->
       let path endpoints body =

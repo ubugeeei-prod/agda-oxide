@@ -4,6 +4,11 @@
 exception Ill_typed of string
 exception Unsolved_metavariable
 
+(* A non-dependent codomain never reads its argument. Evaluating every
+   argument of a spine would re-evaluate each subterm once per enclosing
+   application, which is quadratic in the depth of a normalized type. *)
+let unobserved = Term.VLit (Term.Nat 0)
+
 let rec core_infer e ctx term =
   match term with
   | Term.Var index ->
@@ -21,7 +26,10 @@ let rec core_infer e ctx term =
               match Eval.force e.core type_ with
               | Term.VPi (_, domain, closure) ->
                   core_check e ctx argument domain;
-                  Eval.instantiate e.core closure (Session.eval e ctx argument)
+                  Eval.instantiate e.core closure
+                    (if Term.free_in 0 closure.Term.body then
+                       Session.eval e ctx argument
+                     else unobserved)
               | other ->
                   raise
                     (Ill_typed
