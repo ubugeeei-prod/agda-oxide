@@ -97,6 +97,29 @@ let using_binding cursor =
   | Some (pattern, _) -> (pattern, value)
   | None -> Cursor.fail_at written.first "a using binding needs a left arrow"
 
+(* Agda's WithExprs uses Application3. A lambda or let can occur inside
+   an atom, but cannot be the unparenthesized tail of the application. *)
+let with_application cursor =
+  Cursor.enter cursor;
+  let require_atom () =
+    if Grammar.starts_tail cursor || Cursor.kind cursor = Lex.Arrow then
+      Cursor.fail cursor "parenthesize this expression in a with clause"
+  in
+  require_atom ();
+  let first = Grammar.atom cursor in
+  let result =
+    if not (Grammar.starts_atom cursor) then first
+    else
+      let atoms = ref [ first ] in
+      while Grammar.starts_atom cursor do
+        atoms := Grammar.atom cursor :: !atoms
+      done;
+      Cursor.node cursor first.first (Raw_app (List.rev !atoms))
+  in
+  require_atom ();
+  Cursor.leave cursor;
+  result
+
 (* [with e | p ← f in eq] groups. Inline items, written with an inversion
    pattern, come before ordinary ones and may end with [rewrite]. Each further
    [with] after only inline items enters one more nesting level; the caller
@@ -108,7 +131,7 @@ let withs cursor =
     if !withs <> [] && not !ordinary then Cursor.enter cursor;
     ignore (Cursor.take cursor);
     let with_expression ~starts_group =
-      let written = Grammar.expression cursor in
+      let written = with_application cursor in
       let expression, inversion =
         split_inversion cursor written
           ~missing:"an inline with needs a pattern and an expression"

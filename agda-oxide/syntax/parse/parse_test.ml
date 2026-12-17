@@ -9,6 +9,15 @@ let rejects, rejects_at, clause = Support.(rejects, rejects_at, clause)
 
 let () =
   describe "parse" @@ fun it ->
+  it "should require parentheses around non-atomic with arguments" (fun () ->
+      let source argument = "f x with " ^ argument ^ "\n... | y = y\n" in
+      List.iter
+        (fun argument -> rejects (source argument) "parenthesize")
+        [ "λ y → y"; "x >>= λ y → y"; "x | let y = x in y"; "A → B" ];
+      List.iter
+        (fun argument -> ignore (parse (source argument)))
+        [ "(λ y → y)"; "x >>= (λ y → y)"; "x | (let y = x in y)"; "(A → B)" ];
+      ignore (parse "f x = x >>= λ y → y\n"));
   it "should recognize a module header with mixed instance delimiters"
     (fun () ->
       let file = parse "module M ⦃ x : A }} {{ y : A ⦄ where\nf : A" in
