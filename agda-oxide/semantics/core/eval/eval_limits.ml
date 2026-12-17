@@ -182,6 +182,14 @@ let[@inline] include_level query bound level =
   | Component size when level > size -> raise_notrace Outside_component
   | _ -> Int.max bound level
 
+(* A bare variable has no eliminations and forcing it is the identity.
+   Count the visit, including the depth peak, even without a walker. *)
+let[@inline] bare_bound st level =
+  Term.tick st;
+  Term.enter st;
+  st.depth <- st.depth - 1;
+  Int.max 0 (level + 1)
+
 (* One more than the largest level of a rigid variable in [value], or 0. *)
 let rec rigid_bound (engine : Operands.engine) st value =
   variable_bound engine st false value
@@ -199,6 +207,11 @@ and transport_bound (engine : Operands.engine) st family =
    a hit above the ceiling stops at the same point as a live variable.
    Only completed subtrees publish bounds. *)
 and component_fits (engine : Operands.engine) st size value =
+  match value with
+  | Term.VRigid (level, []) -> bare_bound st level <= size
+  | _ -> component_walk engine st size value
+
+and component_walk (engine : Operands.engine) st size value =
   let at =
     match st.Term.call_inference with
     | Term.Unique -> st.scope.opening_at
@@ -219,13 +232,19 @@ and component_fits (engine : Operands.engine) st size value =
         false
 
 and variable_bound (engine : Operands.engine) st live value =
-  walk_bound engine st (if live then Transport else Rigid) value
+  match value with
+  | Term.VRigid (level, []) -> bare_bound st level
+  | _ -> walk_bound engine st (if live then Transport else Rigid) value
 
 and walk_bound (engine : Operands.engine) st query value =
   (* A traversal can skip a subtree once it has contributed to the
      running maximum. To share across traversals, store its own bound
      computed from zero, never the maximum of preceding siblings. *)
-  let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
+  (* The traversal borrows these cursors. Only the tables they point to
+     can outlive it. Keep the list loops local to the recursive group. *)
+  let remaining = stack_ { contents = 256 }
+  and seen = stack_ { contents = [||] }
+  and levels = stack_ { contents = [||] } in
   let cache = st.Term.scope in
   (if query <> Rigid && cache.Term.bounds_at = st.solved then
      match cache.bounds with
@@ -316,6 +335,7 @@ and walk_bound (engine : Operands.engine) st query value =
        exceed the image's own bound, which only widens the opened line.
        Still force a transported field to expose an incomplete one. *)
     match value with
+    | Term.VRigid (level, []) -> include_level query bound (level + 1)
     | Term.VCall (_, spine, result)
       when query <> Rigid
            && match result with Term.VField_transport _ -> false | _ -> true ->
@@ -337,12 +357,7 @@ and walk_bound (engine : Operands.engine) st query value =
     | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
       ->
         spine_bound bound spine
-    | Term.VCon (_, fields) ->
-        List.fold_left
-          (fun bound field ->
-            let field = Operands.force_operand st field in
-            go bound field)
-          bound fields
+    | Term.VCon (_, fields) -> cells bound fields
     | Term.VLam (binder, closure) -> captured bound binder closure
     | Term.VPi (binder, domain, closure) ->
         captured (go bound domain) binder closure
@@ -355,8 +370,10 @@ and walk_bound (engine : Operands.engine) st query value =
           )
     | Term.VLit _ ->
         bound
-    | Term.VLevel (_, atoms) ->
-        List.fold_left (fun bound (atom, _) -> go bound atom) bound atoms
+    | Term.VLevel (_, atoms) -> atoms_bound bound atoms
+  and atoms_bound bound = function
+    | [] -> bound
+    | (atom, _) :: more -> atoms_bound (go bound atom) more
   and captured bound binder closure =
     if
       query <> Rigid && binder.Term.tactic = None
@@ -365,26 +382,30 @@ and walk_bound (engine : Operands.engine) st query value =
       | Term.Open_levels _ -> false
       | _ -> true
     then slots bound (closure_slots closure.Term.body) closure.env
-    else List.fold_left go_cell bound closure.env
-  and go_cell bound cell = go bound (Operands.force_operand st cell)
+    else cells bound closure.env
+  and cells bound = function
+    | [] -> bound
+    | head :: tail -> cells (go_cell bound head) tail
+  and go_cell bound cell =
+    match Operands.force_operand st cell with
+    | Term.VRigid (level, []) when !remaining > 0 ->
+        decr remaining;
+        include_level query bound (bare_bound st level)
+    | value -> go bound value
   and slots bound mask env =
     match (mask, env) with
     | 0, _ | _, [] -> bound
-    | -1, _ -> List.fold_left go_cell bound env
+    | -1, _ -> cells bound env
     | _, head :: tail ->
         let bound = if mask land 1 = 0 then bound else go_cell bound head in
 
         slots bound (mask lsr 1) tail
-  and spine_bound bound spine =
-    List.fold_left
-      (fun bound -> function
-        | Term.EApp value ->
-            let value = Operands.force_operand st value in
-            go bound value
-        | Term.EProj _ -> bound)
-      bound spine
+  and spine_bound bound = function
+    | [] -> bound
+    | Term.EApp cell :: more -> spine_bound (go_cell bound cell) more
+    | Term.EProj _ :: more -> spine_bound bound more
   in
-  go 0 value
+  go 0 value [@nontail]
 
 (* A lossy reduction can open the same projections in several fields.
    Keep completed calls inside the enclosing evaluation. A changed

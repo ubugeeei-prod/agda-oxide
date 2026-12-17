@@ -74,6 +74,15 @@ module TransportScope where
   fits-agrees size (just n ∷ xs) rewrite fits-agrees size xs =
     within-larger n (bound xs) size
 
+  -- A variable with an empty spine is the only contribution at its
+  -- root. All three queries can use the same exclusive upper bound.
+  bare-bound : ∀ level → bound (just (suc level) ∷ []) ≡ suc level
+  bare-bound level = refl
+
+  bare-fits : ∀ level size →
+    fits size (just (suc level) ∷ []) ≡ within (suc level) size
+  bare-fits level size = fits-agrees size (just (suc level) ∷ [])
+
   -- An exact bound for a completed subtree can answer a component
   -- query at a different ceiling. If the saved prefix is too large,
   -- the suffix need not be read. Its slots remain part of the model.

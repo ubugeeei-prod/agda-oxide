@@ -78,6 +78,67 @@ let register_depth it =
       run 2)
 
 let register it =
+  it "should charge a bare variable once at the caller's depth" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:4 ~max_depth:256 () in
+        let value = Term.VRigid (6, []) in
+        for _ = 1 to 255 do
+          Term.enter st
+        done;
+        Eval.with_record_lines st (fun () ->
+            let fits size = Eval.component_fits Eval.engine st size value in
+            assert_eq ~expected:false (fits 6);
+            equal_int ~expected:511 st.scope.depth_bound;
+            assert_eq ~expected:true (fits 7);
+            equal_int ~expected:7 (Eval.rigid_bound st value);
+            equal_int ~expected:7 (Eval.transport_bound st value);
+            equal_int ~expected:255 (Term.depth st);
+            equal_int ~expected:0 (Term.remaining_steps st);
+            require (Option.is_none st.scope.bounds) "allocated a bounds table";
+            exhausts_steps (fun () -> ignore (fits 7)));
+        Term.restore_depth st 0
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should check depth even for a bare variable" (fun () ->
+      let st = Term.create ~max_steps:1 ~max_depth:0 () in
+      raises ~expected:"depth budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () ->
+          ignore (Eval.component_fits Eval.engine st 1 (Term.VRigid (0, []))));
+      equal_int ~expected:0 (Term.remaining_steps st);
+      equal_int ~expected:0 (Term.depth st));
+  it "should keep scratch local across a short bound walk" (fun () ->
+      let st = Term.create () in
+      let cell value = { Term.operand_raw = value } in
+      let variable level = Term.VRigid (level, []) in
+      let spine =
+        [ Term.EProj (0, Term.erased); Term.EApp (cell (variable 6)) ]
+      in
+      let level =
+        Term.VLevel (0, [ (variable 3, 0); (Term.VRigid (1, spine), 0) ])
+      in
+      let binder = Term.explicit "x" in
+      let env = [ cell (variable 10); cell (variable 4) ] in
+      let closure = Term.VLam (binder, { Term.env; body = Term.Var 2 }) in
+      let value = Term.VCon (Term.erased, [ cell level; cell closure ]) in
+      let iterations = 10_000 in
+      let before = Term.remaining_steps st in
+      Test.measure_allocation "short bound walks" ~iterations
+        ~expected:(iterations * (11 + 7))
+        (fun () ->
+          let total = ref 0 in
+          for _ = 1 to iterations do
+            let exact = Eval.rigid_bound st value in
+            let live = Eval.transport_bound st value in
+            total := !total + exact + live
+          done;
+          !total);
+      equal_int
+        ~expected:(iterations * (8 + 7))
+        (before - Term.remaining_steps st);
+      equal_int ~expected:0 (Term.depth st));
   it "should bound a live retained call by its arguments" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
