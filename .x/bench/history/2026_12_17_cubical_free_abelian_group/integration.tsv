@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/AbGroup/Instances/FreeAbGroup.agda	120	356.14	230.51	3770007552	2072247599175
+cached	Cubical/Algebra/AbGroup/Instances/FreeAbGroup.agda	120	293.30	221.19	3817619456	2072167369606
+native	Cubical/Algebra/AbGroup/Instances/FreeAbGroup.agda	120	368.56	240.00	3761963008	2075052673570
+projection	Cubical/Algebra/AbGroup/Instances/FreeAbGroup.agda	120	285.52	223.79	3747381248	2082764006767
