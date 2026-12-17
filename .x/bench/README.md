@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Seal adjacent nonterminating signatures](history/2026_12_18_adjacent_signatures/README.md) checks four Club controls.
+
 [Checking Club arithmetic and typed terms](history/2026_12_18_club_terms/README.md) brings the additional projects to 4,687 of 9,424.
 
 [Checking Decalf doubling and global state](history/2026_12_18_decalf_returns/README.md) brings the additional projects to 4,682 of 9,424.

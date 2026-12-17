@@ -492,6 +492,25 @@ identity-check = refl
         [ ("Held", "module Held where\n" ^ prelude ^ mark ^ held) ]
       in
       rejects ~modules ("open import Held using (g)\n" ^ proof "g") "!=<");
+  it "should seal adjacent signatures in an implicit mutual group" (fun () ->
+      let mark = "{-# NON_TERMINATING #-}\n" in
+      let signatures = "f g : ℕ → ℕ\nh : ℕ\n" in
+      let group = signatures ^ "f n = g n\nh = zero\ng n = f n\n" in
+      accepts (mark ^ group);
+      rejects group "termination checking failed";
+      rejects (mark ^ group ^ "bad : h ≡ zero\nbad = refl\n") "!=<";
+      rejects
+        (mark ^ group ^ "later : ℕ\nlater = later\n")
+        "termination checking failed for later";
+      rejects
+        (mark ^ signatures ^ "f n = g n\nh = true\ng n = f n\n")
+        "Bool !=< Nat";
+      rejects
+        (mark ^ signatures ^ "f n = g n\ng n = f n\n")
+        "missing definition of h";
+      rejects (mark ^ signatures ^ "f n = g n\nh = _\ng n = f n\n") "unsolved";
+      rejects ~options:"{-# OPTIONS --safe #-}\n" (mark ^ group)
+        "[SafeFlagNonTerminating]");
   it
     "should use projection eligibility from the defining module during lossy \
      comparison" (fun () ->

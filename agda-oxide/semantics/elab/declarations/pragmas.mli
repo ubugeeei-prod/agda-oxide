@@ -60,6 +60,10 @@ val not_projection_like : Session.state -> Context.t -> int -> String.t -> unit
 val is_catchall : Session.state -> int -> bool
 val non_terminating_signature : Session.state -> bool
 
+val seal_non_terminating : Session.state -> int -> int list -> unit
+(** Seal the pending signatures after matching their name tokens in reverse
+    declaration order. *)
+
 val terminating_allowed : Session.state -> bool
 (** Whether a TERMINATING pragma may assume termination: not under --safe, where
     the pragma diagnostic reports it. *)

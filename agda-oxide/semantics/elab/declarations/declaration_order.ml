@@ -578,31 +578,28 @@ let check ?boundary ?resume
           (fun () -> loop [ unquote ] on_anonymous);
         loop rest on_anonymous
     | { decl = Parse.Pragma; token }
-      :: ({ decl = Parse.Signature { names; _ }; _ } as signature)
-      :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
-      when prefix = [ "NON_TERMINATING" ]
-           && Pragmas.non_terminating_signature e
-           && List.exists
-                (fun name ->
-                  String.equal (Session.text e name)
-                    (Session.text e clause.lhs.first))
-                names ->
-        (* Seal the whole signature before any clause can expose the body
-           of a sibling to conversion. Pending names are in reverse order. *)
-        declare_one ~postulate_mode e !ctx signature;
-        if List.rev_map snd e.pending <> names then
-          Session.unsupported e token "NON_TERMINATING in a mutual group";
-        List.iter
-          (fun (id, _) ->
-            Session.withhold e id
-              {
-                Session.owner = Session.Non_terminating;
-                Session.withheld = None;
-                Session.eta = false;
-              })
-          e.pending;
-        step signature.token;
-        loop rest on_anonymous
+      :: ({ decl = Parse.Signature _; _ } :: _ as signatures)
+      when prefix = [ "NON_TERMINATING" ] && Pragmas.non_terminating_signature e
+      ->
+        (* Adjacent signatures form one implicit mutual group. Match all
+           pending tokens before sealing the group ahead of its first body. *)
+        let rec declare names (decls : Parse.declaration list) =
+          match decls with
+          | ({ decl = Parse.Signature s; _ } as signature) :: rest ->
+              declare_one ~postulate_mode e !ctx signature;
+              step signature.token;
+              declare (List.rev_append s.names names) rest
+          | { decl = Parse.Clause clause; _ } :: _
+            when List.exists
+                   (fun name ->
+                     String.equal (Session.text e name)
+                       (Session.text e clause.lhs.first))
+                   names ->
+              Pragmas.seal_non_terminating e token names;
+              decls
+          | _ -> Session.unsupported e token "pragma NON_TERMINATING"
+        in
+        loop (declare [] signatures) on_anonymous
     | ({ decl = Parse.Syntax _; _ } as declaration) :: rest
       when List.exists
              (fun delayed -> delayed.Session.declaration == declaration)

@@ -339,6 +339,19 @@ let non_terminating_signature e =
   && e.sealing = Session.Transparent
   && (not e.shadowing) && e.instance_block = None
 
+let seal_non_terminating e token names =
+  if List.map snd e.Session.pending <> names then
+    Session.unsupported e token "NON_TERMINATING in a mutual group";
+  List.iter
+    (fun (id, _) ->
+      Session.withhold e id
+        {
+          Session.owner = Session.Non_terminating;
+          withheld = None;
+          eta = false;
+        })
+    e.pending
+
 (* A TERMINATING pragma outside --safe, which reports it instead. *)
 let terminating_allowed e = not (Options.safe e.Session.options)
 
