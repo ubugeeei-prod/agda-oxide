@@ -397,6 +397,13 @@ let macro_consumer (e : Session.state) ctx tree =
   | Mixfix.Apply (_, arguments) -> List.exists argument arguments
   | _ -> false
 
+let equality_goal e domain =
+  Option.is_some (Session.path_type e domain)
+  ||
+  match Eval.force e.Session.core domain with
+  | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+  | _ -> false
+
 (* A section binds the open operand like a lambda. For example the
    eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
    both missing operands start with implicit binders. *)
@@ -427,7 +434,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
         domain,
         _,
         _ )
-    when macro_head e ctx head && Option.is_some (Session.path_type e domain) ->
+    when macro_head e ctx head && equality_goal e domain ->
       true
   | Constrained _ | Erased_instance _ -> true
   | Waiting
@@ -467,7 +474,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
          needs the hidden domain too. Its result may determine ?A as
          an eta record before the body compares x and y. *)
-      (macro_head e ctx atom && Option.is_some (Session.path_type e domain))
+      (macro_head e ctx atom && equality_goal e domain)
       || written_function atom
          && (unknown_domain e ctx.level domain
             ||

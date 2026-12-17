@@ -584,9 +584,11 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && (match argument.arg_name with
               | None -> true
               | Some name -> String.equal name binder.name)
-           && Order.operand argument && Order.absurd_later rest ->
-        (* A dependent argument is checked in place, so that a later absurd
-           function can still wait for the result. *)
+           && Order.operand argument
+           && (Order.absurd_later rest
+              || Order.equality_indices e expected binder argument rest) ->
+        (* A dependent argument is checked in place, so a later proof or
+           absurd function can still wait for the result. *)
         let argument = check e ctx argument domain in
         let result =
           Eval.instantiate e.core closure (Session.eval e ctx argument)

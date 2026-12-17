@@ -443,3 +443,24 @@ let defer_maps e ctx overloaded kind rest =
             || Head_operands.operand_kind e ctx argument.Operators.arg_tree
                <> `Other)
           rest)
+
+(* In [cancel a _ _ proof] the result equality gives both missing
+   indices. Keep planning after checking a and each written hole. *)
+let equality_indices (e : Session.state) expected (binder : Term.binder)
+    argument rest =
+  let hole (arg : Operators.argument) =
+    match arg.arg_tree with
+    | Mixfix.Leaf { form = Parse.Underscore; _ } -> true
+    | _ -> false
+  in
+  binder.visibility = Term.Explicit
+  && (not (binder.irrelevant || binder.erased))
+  && (match rest with
+     | [ _ ] -> hole argument
+     | [ next; _ ] -> hole argument && hole next
+     | [ left; right; _ ] -> hole left && hole right
+     | _ -> false)
+  &&
+  match Eval.force e.core expected with
+  | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+  | _ -> false

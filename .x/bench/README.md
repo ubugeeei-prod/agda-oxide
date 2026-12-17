@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Equality goals for proof macros](history/2026_12_17_equality_macros/README.md) compares ByEq across the change.
+
 [Instance search before a reflected trial](history/2026_12_17_tactic_instances/README.md) reports both ByEq batches.
 
 [Checking the agda-prelude arithmetic tactic](history/2026_12_17_prelude_auto/README.md) brings the additional projects to 4,612 of 9,424.

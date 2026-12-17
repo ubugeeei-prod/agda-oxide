@@ -234,7 +234,7 @@ let macro e ctx token entity trees expected =
   let r = start e ctx token in
   match (expected, rest) with
   | Some expected, [] ->
-      (* A path endpoint may depend on a postponed family equation or
+      (* An equality endpoint may depend on a postponed family equation or
          project from an instance whose carrier a later operand fixed.
          Resolve those constraints before the macro reflects the goal. *)
       if
@@ -242,7 +242,11 @@ let macro e ctx token entity trees expected =
         && e.core.solution_trail = None
         && e.core.operand_capture = None
         && (not (Eval.rewriting_active e.core))
-        && Option.is_some (Session.path_type e expected)
+        && (Option.is_some (Session.path_type e expected)
+           ||
+           match Eval.force e.core expected with
+           | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+           | _ -> false)
       then
         if Term.postponed e.core <> [] then Metas.settle_pending ~defer:false e
         else ignore (Metas.settle_instances e);

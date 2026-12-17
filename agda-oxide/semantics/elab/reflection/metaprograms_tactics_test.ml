@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should supply equality endpoints before a macro inspects its goal"
+    (fun () ->
+      let source =
+        header
+        ^ {|
+record Key (A : Set) : Set where
+  field read : A → ℕ
+open Key {{...}}
+instance
+  key : Key ℕ
+  key .read x = x
+macro
+  prove : Term → TC ⊤
+  prove h = bindTC (withNormalisation true (inferType h)) λ where
+    (def _ _) → unify h (con (quote refl) [])
+    _ → typeError []
+need : (x : ℕ) → x ≡ 0 → ℕ
+need x p = 7
+result : ℕ
+result = need (read zero) prove
+postulate cancel : (a b c : ℕ) → (a + b) ≡ (a + c) → b ≡ c
+join : ∀ {x y z : ℕ} → y ≡ x → y ≡ z → x ≡ z
+join refl p = p
+first : zero ≡ zero
+first = refl
+last : zero ≡ zero
+last = join prove first
+|}
+      in
+      accepts (source ^ "byGoal : zero ≡ zero\nbyGoal = cancel 2 _ _ prove\n");
+      rejects (source ^ "bad : zero ≡ 1\nbad = cancel 2 _ _ prove\n") "!=");
   let tactics =
     {|
 {-# OPTIONS --erasure #-}
