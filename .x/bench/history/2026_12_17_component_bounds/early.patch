@@ -1,0 +1,17 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -191,12 +191,9 @@
+ (* When a solve has disabled the shared table, closing a component
+    only needs a yes/no answer. A single live level can rule out capture.
+-   Keep the normal walk during the capture warmup and whenever it
+-   can populate the shared table. *)
++   Keep the normal walk when it can populate the shared table. *)
+ and component_fits (engine : Operands.engine) st size value =
+   let at = st.Term.scope.bounds_at in
+   if
+-    at < 0 || at = st.solved
+-    || st.fuel > st.scope.capture_after
+-    || st.operand_capture <> None
++    at < 0 || at = st.solved || st.operand_capture <> None
+     || Operands.rewriting_active st
+   then transport_bound engine st value <= size

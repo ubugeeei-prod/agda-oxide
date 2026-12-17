@@ -1,0 +1,46 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -28,4 +28,9 @@
+ let line_arguments = 20
+
++let last27 = Atomic.make 0
++let saved27 = Atomic.make 0
++let reuse27 = Atomic.make 0
++let () = at_exit (fun () ->
++    Printf.eprintf "hits27 %d %d\n%!" (Atomic.get reuse27) (Atomic.get saved27))
+ let counter27 = Atomic.make 0
+ let digest27 = Atomic.make 0
+@@ -40,4 +45,5 @@
+   let fuel = st.fuel and depth = st.depth in
+   let decision = Limits.component_fits engine st size value in
++  Atomic.set last27 (if watch then fuel - st.fuel else 0);
+   if watch then (
+     Atomic.set open27 false;
+@@ -156,5 +162,9 @@
+       | [] -> Build.capture captures value 1
+       | cell :: rest ->
+-          if cell.Term.operand_raw == value then Term.Var index
++          if cell.Term.operand_raw == value then (
++            if Atomic.get last27 > 0 then (
++              Atomic.incr reuse27;
++              ignore (Atomic.fetch_and_add saved27 (Atomic.get last27 - 1)));
++            Term.Var index)
+           else if left = 1 then Build.capture captures value 1
+           else find rest (index - 1) (left - 1)
+--- a/agda-oxide/semantics/core/eval/eval_quotation.ml
++++ b/agda-oxide/semantics/core/eval/eval_quotation.ml
+@@ -233,4 +233,5 @@
+
+ let reached23=Atomic.make []
++let lines27 = Atomic.make 0
+ let ()=at_exit (fun()->List.iter(fun (n,o,s,d,l,h,f)-> Printf.eprintf "limit23 %d %d %d %d %d %d %d\n" n o s d l h f) (List.rev (Atomic.get reached23)))
+ exception Escaping_argument
+@@ -261,4 +262,8 @@
+             if n>=131072 && (n land (n-1))=0 then (
+               Atomic.set reached23 ((n,st.origin,st.solved,st.depth,level,Hashtbl.hash value,st.fuel)::Atomic.get reached23);
++              if n = 262144 && st.origin = 15690 && st.fuel <= 21000000
++                 && Atomic.fetch_and_add lines27 1 < 5 then
++                Printf.eprintf "trace24 %d %d %d %d\n%s\n%!" st.solved st.origin st.depth st.fuel
++                  (Printexc.raw_backtrace_to_string (Printexc.get_callstack 350));
+               if n>=1048576 then (
+                 Printf.eprintf "cap23 %d %d %.0f\n%!" st.depth st.fuel (Gc.allocated_bytes ());

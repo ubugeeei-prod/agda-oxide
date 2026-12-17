@@ -98,6 +98,8 @@
 
 [Cubical free group induction](history/2026_12_17_cubical_free_group_properties/README.md) adds 1 Cubical root, bringing the verified count to 995 of 1,257.
 
+[Transport component bounds](history/2026_12_17_component_bounds/README.md) compares private walks at equal progress and at the Woset Simulation step limit.
+
 [Woset solution handlers and projected faces](history/2026_12_17_woset_handlers/README.md) measures three completed Glue comparisons and records the remaining Simulation limit.
 
 [Natural-number specifications](history/2026_12_17_natural_specifications/README.md) are now 2 to 55 times faster than Agda 2.8.0 except `natural`, and all 331 self-hosted specifications take 5.8 s against 86.9 s.

@@ -1,0 +1,86 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -171,8 +171,4 @@
+   bounds.(start) <- (if costly then lnot level else level)
+
+-(* A single query describes both liveness and the answer needed.
+-   Keep the two common maximum queries allocation-free. *)
+-type bound_query = Rigid | Transport | Component of int
+-
+ exception Outside_component
+
+@@ -191,17 +187,14 @@
+ (* When a solve has disabled the shared table, closing a component
+    only needs a yes/no answer. A single live level can rule out capture.
+-   Keep the normal walk during the capture warmup and whenever it
+-   can populate the shared table. *)
++   Keep the normal walk when it can populate the shared table. *)
+ and component_fits (engine : Operands.engine) st size value =
+   let at = st.Term.scope.bounds_at in
+   if
+-    at < 0 || at = st.solved
+-    || st.fuel > st.scope.capture_after
+-    || st.operand_capture <> None
++    at < 0 || at = st.solved || st.operand_capture <> None
+     || Operands.rewriting_active st
+   then transport_bound engine st value <= size
+   else
+     let depth = st.depth in
+-    match walk_bound engine st (Component size) value with
++    match walk_bound engine st true size value with
+     | bound -> bound <= size
+     | exception Outside_component ->
+@@ -210,7 +203,7 @@
+
+ and variable_bound (engine : Operands.engine) st live value =
+-  walk_bound engine st (if live then Transport else Rigid) value
++  walk_bound engine st live max_int value
+
+-and walk_bound (engine : Operands.engine) st query value =
++and walk_bound (engine : Operands.engine) st live limit value =
+   (* A traversal can skip a subtree once it has contributed to the
+      running maximum. To share across traversals, store its own bound
+@@ -218,5 +211,5 @@
+   let remaining = ref 256 and seen = ref [||] and levels = ref [||] in
+   let cache = st.Term.scope in
+-  (if query <> Rigid && cache.Term.bounds_at = st.solved then
++  (if live && cache.Term.bounds_at = st.solved then
+      match cache.bounds with
+      | Some (keys, bounds) ->
+@@ -226,5 +219,5 @@
+      | None -> ());
+   let start () =
+-    if query <> Rigid && cache.bounds_at = st.solved then (
++    if live && cache.bounds_at = st.solved then (
+       let keys, bounds =
+         match cache.bounds with
+@@ -263,5 +256,5 @@
+             match value with
+             | Term.VCall (_, _, Term.VField_transport _) -> value
+-            | Term.VCall _ when query <> Rigid -> value
++            | Term.VCall _ when live -> value
+             | Term.VCall (_, _, result) -> result
+             | _ -> value
+@@ -307,5 +300,5 @@
+     match value with
+     | Term.VCall (_, spine, result)
+-      when query <> Rigid
++      when live
+            && match result with Term.VField_transport _ -> false | _ -> true ->
+         spine_bound bound spine
+@@ -324,7 +317,5 @@
+     | Term.VRigid (level, spine) ->
+         let next = level + 1 in
+-        (match query with
+-        | Component size when next > size -> raise_notrace Outside_component
+-        | _ -> ());
++        if next > limit then raise_notrace Outside_component;
+         spine_bound (Int.max bound next) spine
+     | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
+@@ -353,5 +344,5 @@
+   and captured bound binder closure =
+     if
+-      query <> Rigid && binder.Term.tactic = None
++      live && binder.Term.tactic = None
+       &&
+       match binder.transport_levels with
