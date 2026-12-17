@@ -153,8 +153,21 @@ let rec spine_at_older_point st point spine =
 let older_path_result st point = function
   | Term.VCon _ -> true
   | Term.VRigid (head, ([] | [ Term.EProj _ ])) -> head < point
-  | Term.VDef (op, spine) when op = st.Term.faces.path_elim ->
-      spine_at_older_point st point (Eval.observed_spine st spine)
+  | Term.VDef (op, spine) when op = st.Term.faces.path_elim -> (
+      (* An interval application of a higher constructor retains its
+         point under later binders. Assignment checks that none of those
+         binders escape through the constructor's parameters. *)
+      match Eval.observed_spine st spine with
+      | [
+       Term.EApp { Term.operand_raw = Term.VRigid (argument, []) };
+       Term.EApp { Term.operand_raw = Term.VCon _ };
+       _;
+       _;
+       _;
+       _;
+      ] ->
+          argument = point
+      | spine -> spine_at_older_point st point spine)
   | Term.VRigid
       (head, Term.EApp { Term.operand_raw = Term.VDef (op, spine) } :: _)
     when op = st.Term.faces.path_elim ->

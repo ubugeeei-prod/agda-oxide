@@ -1,5 +1,36 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should infer a path constructor across a later function binder" (fun () ->
+      let source family =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical --no-import-sorts #-}
+module Demo where
+open import Agda.Primitive using (Level) renaming (Set to Type)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+refl : ∀ {ℓ} {A : Type ℓ} {a : A} → a ≡ a
+refl {a = a} i = a
+
+data Bouquet {ℓ : Level} (A : Type ℓ) : Type ℓ where
+  base : Bouquet A
+  loop : A → base ≡ base
+
+looping : ∀ {ℓ} {A : Type ℓ} → A → base {A = A} ≡ base
+looping _ = refl
+
+module Test {ℓ} {A : Type ℓ} (a : A)
+  (move : {p : base {A = A} ≡ base} →
+          PathP (λ i → A → base ≡ p i) looping looping → A)
+  (edge : PathP (λ i → %s) looping looping) where
+
+  test : A
+  test = move edge
+|}
+          family
+      in
+      Source_cases.accepts ~bare:true (source "A → base ≡ loop a i");
+      Source_cases.rejects ~bare:true
+        (source "(b : A) → base ≡ loop b i")
+        "unsolved metavariable");
   it "should infer a map under two calls to the same empty eliminator"
     (fun () ->
       let source argument =
