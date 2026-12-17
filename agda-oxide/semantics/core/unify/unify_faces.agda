@@ -29,6 +29,34 @@ module FaceReadback {Term Map Result : Set} (at : Map → Term → Result) where
   preserves done = refl
   preserves (step refl rest) rewrite preserves rest = refl
 
+-- One original Glue argument, fixed globals and a fixed level. Assume
+-- equal solve and retraction counts give the same completed open term
+-- within this comparison. The map is an input to evaluation only.
+module GlueReadback {Term Map Result : Set}
+                    (read : ℕ → ℕ → Term) (at : Map → Term → Result) where
+  same : ℕ → ℕ → Bool
+  same zero zero = true
+  same (suc x) (suc y) = same x y
+  same _ _ = false
+
+  sound : ∀ x y → same x y ≡ true → x ≡ y
+  sound zero zero p = refl
+  sound zero (suc _) ()
+  sound (suc _) zero ()
+  sound (suc x) (suc y) p rewrite sound x y p = refl
+
+  -- The earlier map never supplies the environment to the next use.
+  image : ℕ → ℕ → ℕ → ℕ → Map → Result
+  image s r s′ r′ m with same s s′ | same r r′
+  ... | true | true = at m (read s r)
+  ... | _ | _ = at m (read s′ r′)
+
+  preserves : ∀ s r s′ r′ m → image s r s′ r′ m ≡ at m (read s′ r′)
+  preserves s r s′ r′ m with same s s′ in p | same r r′ in q
+  ... | true | true rewrite sound s s′ p | sound r r′ q = refl
+  ... | true | false = refl
+  ... | false | _ = refl
+
 -- After selecting one field of a complementary system, two proof slots
 -- precede the endpoint. The body can use any function of its indicated
 -- reads. Only the tail positions actually read must survive restriction.

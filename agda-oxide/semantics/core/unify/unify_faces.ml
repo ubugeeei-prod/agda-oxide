@@ -408,6 +408,73 @@ let glue_field st names level map value =
                  term)))
   | _ -> Null
 
+(* [value] with the variables of [map] replaced by their endpoints. *)
+let substitute st names level map value (quote @ local) =
+  match map with
+  | [] -> value
+  | _ -> (
+      let read value =
+        let env = face_environment names level map in
+        Eval.eval st env (quote value)
+      in
+      let expensive = expensive_face st in
+      (* Only direct projection can start halfway through the warmup. *)
+      let after_solve =
+        st.scope.opening_at >= 0
+        && st.scope.opening_at <> st.solved
+        && st.fuel - 2048 <= st.scope.capture_after
+      in
+      if
+        (not (expensive || after_solve))
+        || st.operand_capture <> None || Eval.rewriting_active st
+      then read value [@nontail]
+      else
+        match projected_face st names level map value with
+        | This projected -> read projected [@nontail]
+        | Null when not expensive -> read value [@nontail]
+        | Null -> (
+            let branch = face_branch st names level map value in
+            match
+              restrict_face_operand st ~nested:false names level map branch
+            with
+            | Some restricted -> restricted
+            | None -> read branch [@nontail]))
+
+(* Each Glue argument owns one open term for this comparison and level.
+   Keep field selection and restriction ahead of reuse. A different
+   branch needs its own readback. Every map supplies a fresh environment.
+   A solve changes the count. A rollback can restore the count but changes
+   the retraction epoch. One hit costs a tick, so skip cheaper reads. *)
+let glue_operand st names level value @ local = exclave_
+  let saved = stack_ { contents = None } in
+  fun ~more map ->
+    match glue_field st names level map value with
+    | This result ->
+        if not more then saved := None;
+        result
+    | Null ->
+        let quote branch =
+          if
+            branch != value || st.operand_capture <> None
+            || Eval.rewriting_active st
+          then Eval.quote st level branch
+          else
+            match !saved with
+            | Some (solved, epoch, term)
+              when solved = st.solved && epoch = st.retractions ->
+                Term.tick st;
+                term
+            | _ ->
+                let before = st.fuel in
+                let term = Eval.quote st level value in
+                if more && before - st.fuel > 1 then
+                  saved := Some (st.solved, st.retractions, term);
+                term
+        in
+        let v = substitute st names level map value quote in
+        if not more then saved := None;
+        Eval.apply st v (Term.VDef (Term.erased, []))
+
 (* Share the full readback across sibling maps, still evaluating it
    separately in each environment. Between maps a successful solve
    increments [solved]. A failed trial restores both solutions and count.

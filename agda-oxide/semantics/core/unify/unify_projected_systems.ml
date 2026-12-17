@@ -57,38 +57,8 @@ and face_maps st value =
          (fun clause -> Interval.face_assignment st Fun.id clause)
          form)
 
-(* [value] with the variables of [map] replaced by their endpoints. *)
 and substitute_faces st names level map value =
-  match map with
-  | [] -> value
-  | _ -> (
-      let read value =
-        let env = Faces.face_environment names level map in
-        Eval.eval st env (Eval.quote st level value)
-      in
-      let expensive = Faces.expensive_face st in
-      (* Only direct projection can start halfway through the warmup. *)
-      let after_solve =
-        st.scope.opening_at >= 0
-        && st.scope.opening_at <> st.solved
-        && st.fuel - 2048 <= st.scope.capture_after
-      in
-      if
-        (not (expensive || after_solve))
-        || st.operand_capture <> None || Eval.rewriting_active st
-      then read value
-      else
-        match Faces.projected_face st names level map value with
-        | This projected -> read projected
-        | Null when not expensive -> read value
-        | Null -> (
-            let branch = Faces.face_branch st names level map value in
-            match
-              Faces.restrict_face_operand st ~nested:false names level map
-                branch
-            with
-            | Some restricted -> restricted
-            | None -> read branch))
+  Faces.substitute st names level map value (Eval.quote st level)
 
 (* Agda maps a split on a higher inductive type over composition.
    Require the last argument to be the scrutinee, with no refinement
@@ -425,19 +395,16 @@ and unify_glue (engine : Spines.engine) st (mode @ local) level names left right
           engine.unify st mode level side side';
           engine.unify st mode level equiv equiv'
       | Some maps ->
+          let side = Faces.glue_operand st names level side
+          and side' = Faces.glue_operand st names level side'
+          and equiv = Faces.glue_operand st names level equiv
+          and equiv' = Faces.glue_operand st names level equiv' in
           let rec walk = function
             | [] -> ()
             | map :: rest ->
-                let at value =
-                  match Faces.glue_field st names level map value with
-                  | This result -> result
-                  | Null ->
-                      Eval.apply st
-                        (substitute_faces st names level map value)
-                        (Term.VDef (Term.erased, []))
-                in
-                engine.unify st mode level (at side) (at side');
-                engine.unify st mode level (at equiv) (at equiv');
+                let more = rest <> [] in
+                engine.unify st mode level (side ~more map) (side' ~more map);
+                engine.unify st mode level (equiv ~more map) (equiv' ~more map);
                 walk rest
           in
           walk maps [@nontail])
