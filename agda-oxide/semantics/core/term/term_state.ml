@@ -143,6 +143,7 @@ type rewrite_pattern =
   | Rewrite_variable of int
   | Rewrite_repeat of int * bool
   | Rewrite_application of int * rewrite_pattern list
+  | Rewrite_function of int * rewrite_pattern list
   | Rewrite_literal of literal
 
 (* [proof] is the rule's name, [head] the symbol it rewrites, and [rhs] the

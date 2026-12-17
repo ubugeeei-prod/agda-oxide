@@ -329,6 +329,33 @@ postulate
 |}
         )
         "matches an irrelevant argument");
+  it "should match a partially applied postulate at a function type" (fun () ->
+      accepts ~options:rewriting
+        (relation
+       ^ {|
+postulate
+  ret : {A : Set} → A → A
+  bind : {A : Set} → A → (A → A) → A
+  right : {A : Set} (x : A) → bind x (ret {A}) ≡ x
+{-# REWRITE right #-}
+test : bind 1 ret ≡ 1
+test = refl
+|}
+        ));
+  it "should compare the captured arguments of a function pattern" (fun () ->
+      rejects ~options:rewriting
+        (relation
+       ^ {|
+postulate
+  ret : ℕ → ℕ → ℕ
+  bind : ℕ → (ℕ → ℕ) → ℕ
+  right : (x : ℕ) → bind x (ret x) ≡ x
+{-# REWRITE right #-}
+test : bind 1 (ret 2) ≡ 1
+test = refl
+|}
+        )
+        "!=<");
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

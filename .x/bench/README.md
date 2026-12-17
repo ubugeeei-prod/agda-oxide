@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Matching function patterns](history/2026_12_17_function_patterns/README.md) compares chapter 40 controls.
+
 [Set rewrite rules under --prop](history/2026_12_17_set_rules/README.md) checks ordinary rewriting controls.
 
 [Checking the Calf prelude and phase core](history/2026_12_17_calf_proofs/README.md) brings the additional projects to 4,648 of 9,424.

@@ -176,6 +176,20 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
   | Term.Rewrite_repeat (level, first_order) ->
       same_value engine st first_order bound.(level) value
   | Term.Rewrite_literal literal -> match_literal engine st literal value
+  | Term.Rewrite_function (head, patterns) -> (
+      (* An opaque function agrees with itself on a fresh argument.
+         A lambda or another stuck function could agree after eta expansion.
+         In that case do not fall through to an overlapping rule. *)
+      match engine.force st value with
+      | Term.VFlex (meta, _) -> Waiting meta
+      | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+          Waiting blocker
+      | Term.VDef (id, _) as forced
+        when id = head && Term.rewrite_rules_for st head = [] ->
+          match_rewrite engine st bound
+            (Term.Rewrite_application (head, patterns))
+            forced
+      | _ -> Undecided)
   | Term.Rewrite_application (head, patterns) ->
       Term.tick st;
       Term.enter st;

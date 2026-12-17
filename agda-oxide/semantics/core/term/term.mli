@@ -107,6 +107,7 @@ type rewrite_pattern =
   | Rewrite_variable of int
   | Rewrite_repeat of int * bool
   | Rewrite_application of int * rewrite_pattern list
+  | Rewrite_function of int * rewrite_pattern list
   | Rewrite_literal of literal
 
 type rewrite_rule = {

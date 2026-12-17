@@ -271,6 +271,17 @@ let patterns e token ctx ~bound head_type arguments =
       refuse "whose left-hand side waits for a definition or metavariable";
     match (type_, value) with
     | _, Term.VRigid (level, []) -> variable type_ level
+    | Term.VPi _, Term.VDef (id, spine)
+      when id >= 0
+           && (Term.global core id).Term.definition = Term.Axiom
+           && Term.rewrite_rules_for core id = []
+           && List.for_all
+                (function Term.EApp _ -> true | Term.EProj _ -> false)
+                spine ->
+        Term.Rewrite_function
+          ( id,
+            applied (Term.global core id).Term.type_value
+              (Eval.arguments_of core spine) )
     | Term.VPi _, _ -> refuse "that matches a function"
     | _, Term.VLit literal -> Term.Rewrite_literal literal
     | _, Term.VCon (constructor, fields) ->
