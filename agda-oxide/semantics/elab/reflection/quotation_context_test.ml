@@ -156,6 +156,22 @@ p b x = probe
          ok = refl\n\
          ok2 : h 0 1 ≡ var 1 []\n\
          ok2 = refl\n");
+  it "should quote a field alias at its original clause index" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Reflection using (Term; unknown; var)
+
+data Less (n m : ℕ) : Set where
+  diff : ∀ k (eq : m ≡ suc k + n) → Less n m
+
+proof : ∀ {n} → Less n 1 → Term
+proof {zero} _ = unknown
+proof {suc n} (diff k eq) = quoteTerm eq
+
+check : ∀ n k (e : 1 ≡ suc k + suc n) → proof {suc n} (diff k e) ≡ var |}
+      in
+      accepts (source ^ "0 []\ncheck n k e = refl\n");
+      rejects (source ^ "1 []\ncheck n k e = refl\n") "!=");
   (* Agda 2.8.0 reflects [n] as [con (quote zero) []]. *)
   rejects
     "open import Agda.Builtin.Reflection\n\

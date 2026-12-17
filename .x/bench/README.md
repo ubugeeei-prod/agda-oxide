@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quoting field aliases](history/2026_12_17_field_aliases/README.md) compares ByEq across the change.
+
 [Inferring one equality index](history/2026_12_17_single_index/README.md) compares ByEq across the change.
 
 [Applying symmetry to a proof macro](history/2026_12_17_applied_proofs/README.md) records a ByEq comparison.

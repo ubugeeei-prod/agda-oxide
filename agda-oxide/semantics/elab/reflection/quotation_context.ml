@@ -181,12 +181,22 @@ let rec instantiate ~read_back e token level env term =
         (fun () ->
           instantiate ~read_back e token level env
             (let_body e token id arguments))
-  | Term.Var index when not (variable_slot e.Session.core level env index) ->
-      (* Agda substitutes the pattern for the variable, as [con zero []] for
-         [n@zero]; agx has only its value, in which [zero] is the literal
-         [0]. *)
-      Session.unsupported e token
-        "quoteTerm of a variable that a pattern defines"
+  | Term.Var index when not (variable_slot e.Session.core level env index) -> (
+      (* A later pattern can alias a field already introduced by a split.
+         Reuse the actual variable's index, preserving written arguments.
+         Constructor values do not preserve syntax such as zero versus 0. *)
+      match Eval.force_operand e.core (List.nth env index) with
+      | Term.VRigid (slot, [])
+        when slot >= 0 && slot < level
+             && variable_slot e.core level env (level - 1 - slot) ->
+          List.fold_left
+            (fun head arg ->
+              Term.App (head, instantiate ~read_back e token level env arg))
+            (Term.Var (level - 1 - slot))
+            arguments
+      | _ ->
+          Session.unsupported e token
+            "quoteTerm of a variable that a pattern defines")
   | Term.Meta meta -> (
       let value = Eval.force e.core (Eval.eval e.core env term) in
       match (value, List.assoc_opt meta e.unquoted) with
