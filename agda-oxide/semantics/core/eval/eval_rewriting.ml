@@ -337,6 +337,13 @@ and same_value (engine : Operands.engine) st first_order left right =
       not
         (Term.eta_record st (Term.constructor_info st constructor).Term.datatype)
     in
+    let type_constructor id =
+      id >= 0
+      &&
+      match st.Term.globals.(id).Term.definition with
+      | Term.Datatype info -> info.defined
+      | _ -> false
+    in
     (* A head that no rule or clause can change. *)
     let settled = function
       | Term.VRigid (variable, _) -> Some (-variable - 1)
@@ -384,6 +391,11 @@ and same_value (engine : Operands.engine) st first_order left right =
       | _, Term.VBlocked (_, _, blocker)
         when blocker <> Term.rigid && not (Term.is_undefined blocker) ->
           Waiting blocker
+      (* Distinct type constructors cannot coincide. This also applies to
+         the types of eta records, independently of their inhabitants. *)
+      | Term.VDef (a, _), Term.VDef (b, _)
+        when a <> b && type_constructor a && type_constructor b ->
+          Unmatched
       | Term.VLit left, Term.VLit right ->
           if Term.equal_literals left right then Matched else Unmatched
       | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),

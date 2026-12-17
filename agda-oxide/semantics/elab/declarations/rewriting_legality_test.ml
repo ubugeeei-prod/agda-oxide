@@ -477,6 +477,25 @@ postulate
       in
       accepts ~options:rewriting (source "F");
       rejects ~options:rewriting (source "G") "unsolved metavariable");
+  it "should distinguish tags carrying different type constructors" (fun () ->
+      accepts ~options:rewriting
+        (relation
+       ^ {|
+record Unit : Set where
+  constructor tt
+postulate
+  A : Set
+  tag : Set → A
+  f : A → A → ℕ
+  other : (x y : A) → f x y ≡ 0
+  same : (x : A) → f x x ≡ 1
+{-# REWRITE other same #-}
+test : f (tag ℕ) (tag Unit) ≡ 0
+test = refl
+equal : f (tag ℕ) (tag ℕ) ≡ 1
+equal = refl
+|}
+        ));
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

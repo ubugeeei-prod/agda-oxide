@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Comparing type tags](history/2026_12_18_type_tags/README.md) checks four Calf controls.
+
 [Checking Big O bounds in Calf](history/2026_12_18_calf_big_o/README.md) brings the additional projects to 4,672 of 9,424.
 
 [Pruning below a decoder](history/2026_12_18_rigid_decoders/README.md) checks four Calf controls.
