@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Data/BigO.agda	80	4.75	3.83	302841856	33969950890
+cached	.x/fixtures/git/agda_calf/src/Calf/Data/BigO.agda	80	4.69	3.84	303529984	34099386125
+native	.x/fixtures/git/agda_calf/src/Calf/Data/BigO.agda	80	4.24	3.84	303824896	34087530787
+projection	.x/fixtures/git/agda_calf/src/Calf/Data/BigO.agda	80	3.88	3.81	300089344	34347627288

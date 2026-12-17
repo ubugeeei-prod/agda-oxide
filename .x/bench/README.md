@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Big O bounds in Calf](history/2026_12_18_calf_big_o/README.md) brings the additional projects to 4,672 of 9,424.
+
 [Pruning below a decoder](history/2026_12_18_rigid_decoders/README.md) checks four Calf controls.
 
 [Checking bounded functions and cost bounds in Calf](history/2026_12_18_calf_bounds/README.md) brings the additional projects to 4,671 of 9,424.
