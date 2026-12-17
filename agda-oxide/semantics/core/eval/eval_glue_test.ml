@@ -8,6 +8,57 @@ let install, function_, transport_fixture, glue_fixture =
   Eval_fixture_test.(install, function_, transport_fixture, glue_fixture)
 
 let register it =
+  it "should share reopened applications only within one Glue component"
+    (fun () ->
+      let binder = Term.explicit "x" in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let close i =
+        Term.VLam (binder, { Term.env = cells [ Term.VRigid (i, []) ]; body })
+      in
+      let apply xs =
+        Term.VDef (Term.erased, List.rev_map (fun x -> Term.EApp x) (cells xs))
+      in
+      let rec tree = function
+        | 0 -> Term.VRigid (0, [])
+        | n ->
+            let child = tree (n - 1) in
+            apply [ child; child ]
+      in
+      let input = apply [ tree 14; close 1; close 1; close 0 ] in
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.Term.faces <- { st.faces with Term.path = 0 };
+        let expected = Eval.abstract_line st 1 input in
+        let read = Eval.Glue.abstract_glue_line Eval.engine st 1 in
+        let check shared line =
+          assert_eq ~expected line;
+          match line with
+          | Term.VLam
+              (_, { body = Term.App (Term.App (Term.App (_, a), b), c); _ }) ->
+              assert_eq ~expected:shared (a == b);
+              assert_eq ~expected:(Term.Lam (binder, body)) a;
+              assert_eq
+                ~expected:(Term.Lam (binder, Term.App (Term.Var 2, Term.Var 0)))
+                c;
+              a
+          | _ -> fail "expected a closed Glue line"
+        in
+        let first = check true (read input) in
+        let second = check true (read input) in
+        require (first != second) "retained a read across components";
+        let fresh () = Eval.Glue.abstract_glue_line Eval.engine st 1 input in
+        ignore
+          (check false
+             (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+                fresh));
+        st.call_inference <- Term.Marked Term.Inference_ids.empty;
+        ignore (check false (fresh ()));
+        st.call_inference <- Term.Lossy;
+        ignore (check false (fresh ()));
+        equal_int ~expected:0 st.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Projection; Term.Cached; Term.Native ]);
   it "should retain the checked center projection of a neutral contraction"
     (fun () ->
       let st = Term.create () in

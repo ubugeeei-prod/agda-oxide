@@ -24,7 +24,7 @@ let rec transport_field (engine : Operands.engine) st id size face level arg
     [ line level; line arg; face; Operands.force_operand st field ]
 
 (* Abstract the fresh point of a line once for all its components. *)
-and abstract_line (engine : Operands.engine) st size =
+and abstract_line ?(quote = Readback.quote) (engine : Operands.engine) st size =
   let env =
     List.init size (fun index ->
         { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
@@ -32,7 +32,7 @@ and abstract_line (engine : Operands.engine) st size =
   fun value ->
     Term.VLam
       ( Term.explicit "i",
-        { Term.env; Term.body = Readback.quote engine st (size + 1) value } )
+        { Term.env; Term.body = quote engine st (size + 1) value } )
 
 (* Rebuild the part of a line that reads the fresh interval variable.
    Keep independent values in the environment so closing a line does

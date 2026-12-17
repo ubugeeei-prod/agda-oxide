@@ -3,6 +3,7 @@ module Function = Eval_function
 module Interval = Eval_interval
 module Limits = Eval_limits
 module Operands = Eval_operands
+module Quotation = Eval_quotation
 module Readback = Eval_readback
 module Build = Operands.Build
 
@@ -346,6 +347,14 @@ and transport_uniform_glue (engine : Operands.engine) st
       Some (hcomp lt target (engine.eval st (Build.environment b) body) centre)
   with Unsupported -> None
 
+(* A single endpoint family can contain many copies of the same
+   application. Share only within one component, keeping its current
+   point, captures and solutions fixed for the whole read. *)
+and abstract_glue_line (engine : Operands.engine) st size =
+  if st.Term.call_inference = Term.Unique && Quotation.cubical_read st then
+    Function.abstract_line ~quote:Quotation.quote_faces engine st size
+  else Function.abstract_line engine st size
+
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof
    selects the centre of the fibre of the final equivalence. *)
@@ -354,7 +363,7 @@ and transport_glue (engine : Operands.engine) st id (names : Term.kan_names)
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
   let base_lines () =
-    let line = Function.abstract_line engine st size in
+    let line = abstract_glue_line engine st size in
     let levels = line la and types = line a in
     #(levels, types, line)
   in
