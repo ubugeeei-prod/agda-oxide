@@ -209,3 +209,8 @@ module ExposedFaces where
              exposes f xs ≡ true → exposes g xs ≡ true →
              Σ (Witness f xs) (λ _ → Witness g xs)
   separate f g xs p q = sound f xs p , sound g xs q
+
+  triple : ∀ {A} (f g h : A → Bool) xs →
+           exposes f xs ≡ true → exposes g xs ≡ true → exposes h xs ≡ true →
+           Σ (Witness f xs) (λ _ → Σ (Witness g xs) (λ _ → Witness h xs))
+  triple f g h xs p q r = sound f xs p , separate g h xs q r

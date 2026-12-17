@@ -4,6 +4,40 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 let () =
   describe "indices" @@ fun it ->
   Index_fields_test.register it;
+  it "should check a nested line under the coordinates of a square and a line"
+    (fun () ->
+      let source last =
+        {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data S : Set where
+  pt : S
+  surf : PathP (λ _ → pt ≡ pt) (λ _ → pt) (λ _ → pt)
+data W : Set where
+  a b : W
+  line : a ≡ b
+data P : Set where
+  l r : P
+  push : W → l ≡ r
+f : S → P → Nat
+f pt l = zero
+f (surf i j) l = zero
+f pt r = zero
+f (surf i j) r = zero
+f pt (push a k) = zero
+f (surf i j) (push a k) = zero
+f pt (push b k) = zero
+f (surf i j) (push b k) = zero
+f pt (push (line t) k) = zero
+|}
+        ^ last ^ "\n"
+      in
+      let corner rhs = "f (surf i j) (push (line t) k) = " ^ rhs in
+      accepts ~bare:true (source (corner "zero"));
+      rejects ~bare:true (source (corner "suc zero")) "at the endpoint";
+      rejects ~bare:true (source "") "incomplete pattern matching");
   it "should refine the preceding input after a point or line split" (fun () ->
       let source point line square =
         Printf.sprintf

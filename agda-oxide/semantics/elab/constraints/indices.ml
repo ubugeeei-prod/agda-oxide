@@ -28,7 +28,9 @@ let compatible_boundaries (e : Session.state) (p : Session.problem) variable =
   in
   match p.boundaries with
   | [] -> true
-  | [ _ ] | [ _; _ ] -> (
+  (* A square in the first argument and a line in the second leave
+     three independent coordinates when refining a field of that line. *)
+  | [ _ ] | [ _; _ ] | [ _; _; _ ] -> (
       match p.exposed with
       | latest :: _
         when direct_argument p variable
