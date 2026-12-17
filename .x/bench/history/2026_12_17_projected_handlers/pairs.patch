@@ -1,0 +1,46 @@
+--- a/agda-oxide/semantics/core/rename/rename.ml
++++ b/agda-oxide/semantics/core/rename/rename.ml
+@@ -156,4 +156,23 @@
+     decr remaining;
+     Term.tick st
++  in
++  (* The quotient may inject a pair of points. Constructor fields arrive
++     last first. Pay for the constructor and each application, with the
++     enclosing visit already paying for the root of the image. *)
++  let rec image fuel depth = function
++    | Term.VRigid (x, []) when x >= 0 && x < level ->
++        Term.var (depth + level - 1 - x)
++    | Term.VCon (id, [x]) when fuel > 0 && id >= 0 && id < before ->
++        visit ();
++        visit ();
++        Term.App (Term.Con id, image (fuel - 1) depth x.operand_raw)
++    | Term.VCon (id, [y;x]) when fuel > 0 && id >= 0 && id < before ->
++        visit ();
++        visit ();
++        visit ();
++        visit ();
++        let x = image (fuel - 1) depth x.operand_raw in
++        Term.App (Term.App (Term.Con id,x), image (fuel - 1) depth y.operand_raw)
++    | _ -> raise Unsupported
+   in
+   let rec copy fuel captures depth term =
+@@ -165,18 +184,5 @@
+     | Term.Var i when captures && i >= depth && i - depth < 32 -> (
+         match List.nth_opt closure.env (i - depth) with
+-        | Some { Term.operand_raw = Term.VRigid (x, []) }
+-          when x >= 0 && x < level ->
+-            Term.var (depth + level - 1 - x)
+-        | Some
+-            {
+-              Term.operand_raw =
+-                Term.VCon (id, [ { Term.operand_raw = Term.VRigid (x, []) } ]);
+-            }
+-          when id >= 0 && id < before && x >= 0 && x < level ->
+-            (* A point injected into the quotient. Rebuild one constructor
+-               without forcing its field or traversing the captured graph. *)
+-            visit ();
+-            visit ();
+-            Term.App (Term.Con id, Term.var (depth + level - 1 - x))
++        | Some cell -> image 2 depth cell.operand_raw
+         | _ -> raise Unsupported)
+     | Term.Lit (Term.Nat _) -> term

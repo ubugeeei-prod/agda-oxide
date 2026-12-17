@@ -135,6 +135,49 @@ instruction counts increased slightly.
 | HITs/Sn/Multiplication | 113 | 62,847,454,861 | 62,863,864,892 | +0.026% |
 | HITs/SmashProduct/Hexagon | 33 | 87,426,626,401 | 87,464,952,184 | +0.044% |
 
+## Trial on a pair inside an injection
+
+The [pair trial](pairs.patch) on `40693902` allows two constructor
+layers, each with one or two fields. The cells must already expose
+bare levels at the leaves. Both builds run with [probe.patch](probe.patch).
+Use `SOLVE23=66000` and compare [530 million module steps](pairs.csv)
+to stay below the quotation cap in both builds. Exit status is 3 for
+both. The common assignment markers agree through 65,413.
+
+| At 530 million steps | Retained | Pair trial | Change |
+| --- | ---: | ---: | ---: |
+| Last assignment | 65,413 | 65,433 | +20 |
+| Retired instructions | 1,191,096,136,712 | 1,277,179,399,545 | +7.23% |
+| Allocated bytes | 170,240,056,120 | 178,908,531,848 | +5.09% |
+| Peak RSS in bytes | 1,139,998,720 | 1,386,168,320 | +21.59% |
+
+A second run at 600 million steps confirms the same prefix. The pair
+trial stops at a [quotation](pair_quotations.csv) of 1,048,576 visits
+with 63,073,591 steps still available. This is a diagnostic stop.
+[Consecutive assignment markers](pair_assignments.csv) separate the
+cost of the newly reachable work from that of copying a pair.
+
+| Interval at 600 million | Steps | Allocated bytes |
+| --- | ---: | ---: |
+| 65,413 to 65,414 | 4,737 | 1,680,880 |
+| 65,416 to 65,417 | 6,107,270 | 5,683,448,680 |
+| 65,420 to 65,421 | 3,054,123 | 2,842,001,288 |
+| 65,433 to quotation cap | 17,093,354 | 4,120,343,072 |
+
+In a separate 600 million step run, apply [sample.patch](sample.patch)
+after the other two patches. The [stack samples](samples.csv) report
+the presence of each frame within the nearest 48 frames at a module
+step, spaced by at least a million steps. After assignment 65,416,
+six of six samples include `transport_open_line`. The next three
+samples after 65,420 all include `quote_part`. After 65,433, eleven
+of seventeen include both `open_record_line` and `variable_bound.go`.
+Presence counts overlap. They do not measure exclusive cost.
+
+Keep the pair extension in the archive. It reaches useful new work
+but has yet to finish the module within budget. Measure which record
+families are reopened and whether their variable bounds survive the
+current evaluation scope before widening the production rule.
+
 ## Replay
 
 Build each tree with the pinned toolchain. Use `UPSTREAM` for the

@@ -64,8 +64,17 @@ checks the inference of the projected image in all four ordinary modes.
 The lookup proof covers only the variable rule. The tests do not establish
 a full refinement of the renamer.
 
-## Open question
+## Trial and open question
 
-The next attempt sees a unary constructor whose field is a pair of
-variables. Can a bounded copy recover this point while preserving
-field order and refusing any hidden occurrence of the target?
+The [pair trial](../bench/history/2026_12_17_projected_handlers/README.md#trial-on-a-pair-inside-an-injection)
+recovers an injected pair in 4,737 steps. It exposes two intervals
+allocating 8.53 GB together and then a quotation of over a million
+visits. At the same 530 million step budget, peak RSS rises 21.59%.
+The trial advances 20 more assignments. The totals include the new
+work, so they cannot show that the copy itself is expensive.
+
+Keep this extension experimental. The next question is whether the
+repeated record openings in the quotation require distinct families,
+or whether the evaluator could share more completed bounds within
+their lifetime. Count live slots, distinct families and invalidations
+before changing the reuse policy.
