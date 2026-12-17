@@ -31,3 +31,12 @@ The other 16 failures remain. `Diagram/Colimit/Lan`, which imports Ran,
 still exhausts the step budget. `Bicategory/Instance/EnrichedCats` and
 `Pseudofunctor/Instance/EnrichedUnderlying` now stop on a mismatch at
 `EnrichedCats.agda:63:41` instead of exhausting the budget.
+
+## Correction
+
+`c4981dfb` keeps projection copies eager because deferring them broke four
+agda-unimath integer modules through stale kept reducts. With that change
+`Categories/Diagram/Limit/Ran.agda` exhausts the step budget again, so
+agda-categories is back at
+[485 of 502](../2026_12_16_spans_properties/categories.txt) until kept
+reducts are valid across forks and definition changes.
