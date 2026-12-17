@@ -4,6 +4,68 @@ let require, equal_int, raises, fail, assert_eq =
 let cells, set, add, booleans = Eval_fixture_test.(cells, set, add, booleans)
 
 let register it =
+  it "should keep two path handlers inside a full solution without opening them"
+    (fun () ->
+      let st = Term.create () in
+      let old = Term.fresh_meta st in
+      st.faces <- { st.faces with path = Term.erased };
+      st.scope.completed_globals <- Term.global_count st;
+      st.scope.completed_metas <- Term.meta_count st;
+      let meta = Term.fresh_meta st in
+      let p = Term.explicit "x" in
+      let id = Term.Lam (p, Term.Var 0) in
+      let wrap t = Term.Lam (p, Term.Lam (p, Term.Lam (p, t))) in
+      let code t = Term.Lam (p, wrap t) in
+      let apply t = Term.App (id, t) in
+      let handler value =
+        Term.VLam
+          (p, { env = cells [ value ]; body = wrap (apply (Term.Var 4)) })
+      in
+      let v i = Term.VRigid (i, []) in
+      let left = handler (v 0) and right = handler (v 1) in
+      let input blocker prefix x y =
+        let call =
+          Term.VBlocked (Term.erased, Term.spine_of [ prefix; x; y ], blocker)
+        in
+        Term.VCon (Term.erased, cells [ call ])
+      in
+      let pair = input Term.rigid (v 1) left right in
+      let read target value =
+        match Eval.quote_full_solution st target 2 value with
+        | This result -> result
+        | Null -> fail "expected a full solution"
+      in
+      let expected x y =
+        let head = Term.App (Term.Def Term.erased, Term.Var 0) in
+        Term.App
+          (Term.Con Term.erased, Term.App (Term.App (head, code x), code y))
+      in
+      let ordinary = expected (Term.Var 5) (Term.Var 4) in
+      let folded = expected (apply (Term.Var 5)) (apply (Term.Var 4)) in
+      assert_eq ~expected:ordinary (Eval.quote st 2 pair);
+      assert_eq ~expected:ordinary (read old pair);
+      assert_eq ~expected:ordinary (read meta (input old (v 1) left right));
+      st.call_inference <- Term.Marked Term.Inference_ids.empty;
+      assert_eq ~expected:ordinary (read meta pair);
+      st.call_inference <- Term.Unique;
+      let before = Term.remaining_steps st in
+      assert_eq ~expected:folded (read meta pair);
+      equal_int ~expected:16 (before - Term.remaining_steps st);
+      (* Only the right handler needs the ordinary reader. *)
+      let literal = handler (Term.VLit (Term.Nat 3)) in
+      assert_eq
+        ~expected:(expected (apply (Term.Var 5)) (Term.Lit (Term.Nat 3)))
+        (read meta (input Term.rigid (v 1) left literal));
+      let reject value =
+        match Eval.quote_full_solution st meta 2 value with
+        | Null -> equal_int ~expected:0 (Term.depth st)
+        | This _ -> fail "missed an escaping level or a self occurrence"
+      in
+      let self = Term.VFlex (meta, []) in
+      reject (input Term.rigid self left right);
+      (* Levels two through five belong to the four opened binders. *)
+      reject (input Term.rigid (v 1) (handler (v 6)) right);
+      reject (input Term.rigid (v 1) left (handler self)));
   it "should check reopened cubical applications in both quotation tables"
     (fun () ->
       let binder = Term.explicit "x" in
