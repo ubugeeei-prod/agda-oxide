@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Phase/Closed.agda	8	0.13	0.11	48119808	1067587554
+cached	.x/fixtures/git/agda_calf/src/Calf/Phase/Closed.agda	8	0.12	0.11	48234496	1051289571
+native	.x/fixtures/git/agda_calf/src/Calf/Phase/Closed.agda	8	0.13	0.11	48250880	1051597751
+projection	.x/fixtures/git/agda_calf/src/Calf/Phase/Closed.agda	8	0.13	0.11	47464448	1045116405

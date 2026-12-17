@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the closed phase in Calf](history/2026_12_18_calf_closed/README.md) brings the additional projects to 4,663 of 9,424.
+
 [Binding erased proofs in patterns](history/2026_12_18_proof_patterns/README.md) compares four Calf modules.
 
 [Checking usage in graded erasure](history/2026_12_18_graded_usage/README.md) brings the additional projects to 4,662 of 9,424.
