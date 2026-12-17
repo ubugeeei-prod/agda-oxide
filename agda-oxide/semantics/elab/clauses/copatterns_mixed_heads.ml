@@ -22,6 +22,26 @@ let nested_branches clauses =
       | _ -> false)
     clauses
 
+(* A field can spell out leading implicit parameters. Keep that
+   pattern for the regular telescope check, and never introduce
+   its name into a field that already uses the spelling. *)
+let explicit_name e ctx = function
+  | Mixfix.Leaf
+      {
+        Parse.form =
+          Parse.Braces
+            { form = Parse.Named (_, ({ form = Parse.Ident; _ } as atom)); _ };
+        _;
+      }
+    :: rest
+    when atom.first = atom.last
+         &&
+         match Patterns.pattern_of e ctx atom with
+         | Session.P_var _ -> true
+         | _ -> false ->
+      Some (Session.text e atom.first, rest)
+  | _ -> None
+
 (* In [fst (f (left x)), snd (f (left x)), …] grouping by field
    would hide the first projection until its other branches are known.
    Split first only for complete runs in declaration order. Each run
@@ -73,6 +93,20 @@ let branch_fields (e : Session.state) ctx data clauses =
   (* Group a complete pair in each disjoint constructor branch.
      Checking all first fields together would hide even the first
      branch from its own dependent second field. *)
+  let rec branch_argument args =
+    match args with
+    | [ Mixfix.Leaf ({ Parse.form = Parse.Ident | Parse.Paren _; _ } as arg) ]
+      ->
+        Some arg
+    | _ -> (
+        (* Only the final constructor selects a branch. The later
+           merge still checks all named binders for agreement and capture. *)
+        match explicit_name e ctx args with
+        | Some (_, rest) ->
+            Term.tick e.core;
+            branch_argument rest
+        | None -> None)
+  in
   let pairs fields =
     let seen = Session.Ids.create 4 in
     let rec collect start complete = function
@@ -89,26 +123,20 @@ let branch_fields (e : Session.state) ctx data clauses =
           &&
           match inner with
           | Patterns.Lhs_field
-              ( Patterns.Lhs_name
-                  ( _,
-                    _,
-                    [
-                      Mixfix.Leaf
-                        ({ form = Parse.Ident | Parse.Paren _; _ } as arg);
-                    ] ),
-                [ field ],
-                _,
-                after ) ->
-              if field = fields.(0) then
-                (complete || Option.is_none start)
-                && (not nested) && after = [] && fresh seen arg
-                && collect (Some arg) false rest
-              else
-                field = fields.(1)
-                && Option.fold ~none:false
-                     ~some:(fun first -> same_atom e first arg)
-                     start
-                && collect start true rest
+              (Patterns.Lhs_name (_, _, args), [ field ], _, after) -> (
+              match branch_argument args with
+              | None -> false
+              | Some arg ->
+                  if field = fields.(0) then
+                    (complete || Option.is_none start)
+                    && (not nested) && after = [] && fresh seen arg
+                    && collect (Some arg) false rest
+                  else
+                    field = fields.(1)
+                    && Option.fold ~none:false
+                         ~some:(fun first -> same_atom e first arg)
+                         start
+                    && collect start true rest)
           | _ -> false)
     in
     collect None false clauses && Session.Ids.length seen > 1
@@ -280,26 +308,7 @@ let mixed_branches e ctx clauses =
         | _ -> false)
     | _ -> false
   in
-  (* A field can spell out leading implicit parameters. Keep that
-     pattern for the regular telescope check, and never introduce
-     its name into a field that already uses the spelling. *)
-  let explicit_name = function
-    | Mixfix.Leaf
-        {
-          Parse.form =
-            Parse.Braces
-              { form = Parse.Named (_, ({ form = Parse.Ident; _ } as atom)); _ };
-          _;
-        }
-      :: rest
-      when atom.first = atom.last
-           &&
-           match Patterns.pattern_of e ctx atom with
-           | Session.P_var _ -> true
-           | _ -> false ->
-        Some (Session.text e atom.first, rest)
-    | _ -> None
-  in
+  let explicit_name = explicit_name e ctx in
   let absent name (clause : Parse.clause) =
     let unused (expr : Parse.expr) =
       let rec check i =

@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+Foundations.Univalence	1	named23a	0	0.15	0.10	0.01	36814848	782396894
+Foundations.Univalence	2	branch23c	0	2.44	0.10	0.02	36716544	793262904
+Foundations.Univalence	3	branch23c	0	0.21	0.11	0.01	36798464	774769576
+Foundations.Univalence	4	named23a	0	0.20	0.11	0.01	36831232	781086391
+ZCohomology.Base	1	named23a	0	6.87	4.59	0.20	356876288	38521541267
+ZCohomology.Base	2	branch23c	0	6.37	4.62	0.19	357548032	38507482791
+ZCohomology.Base	3	branch23c	0	6.32	4.63	0.18	357269504	38496586294
+ZCohomology.Base	4	named23a	0	6.07	4.61	0.20	356794368	38552141118

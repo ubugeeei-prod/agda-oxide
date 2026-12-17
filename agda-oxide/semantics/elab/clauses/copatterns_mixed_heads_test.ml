@@ -62,6 +62,32 @@ test (suc m) n = mk (λ _ → n) m
       rejects ~bare:true ~options
         (source "f (test zero n) false = a" second)
         "not in scope: a");
+  it "should expose the centre of a named branch at the path endpoints"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (primINeg; primIMax)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Unit using (⊤; tt)
+isContr : Set → Set
+isContr A = Σ A (λ a → (b : A) → a ≡ b)
+P : Nat → Set
+P n = Σ (⊤ → Nat) (λ f → f tt ≡ n)
+law : {G H : Nat} → (n : Nat) → isContr (P n)
+fst (law {G = G} {H = H} zero) = (λ _ → zero) , (λ _ → zero)
+snd (law {G = G} {H = H} zero) (f , p) i = (λ _ → p (primINeg i)) , (λ j → p (primIMax (primINeg i) j))
+fst (law {G = G} {H = H} (suc n)) = (λ _ → suc n) , (λ _ → suc n)
+fst (snd (law {G = G} {H = H} (suc n)) f i) x = |}
+        ^ endpoint
+        ^ {|
+snd (snd (law (suc n)) f i) j = snd f (primIMax (primINeg i) j)
+|}
+      in
+      accepts ~bare:true ~options (source "snd f (primINeg i)");
+      rejects ~bare:true ~options (source "snd f i") "at the endpoint");
   it "should align several named implicits across nested projections" (fun () ->
       let source first second =
         {|
