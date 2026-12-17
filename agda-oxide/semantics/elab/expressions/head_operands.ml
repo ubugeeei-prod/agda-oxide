@@ -330,9 +330,6 @@ let wrapped_function (e : Session.state) = function
       | _ -> false)
   | _ -> false
 
-(* A path macro can inspect its goal before constructing the proof.
-   In [subst P (solve R) z], keep planning after the dependent family P
-   so that z and the expected result can determine the two endpoints. *)
 let macro_head (e : Session.state) ctx atom =
   let rec head (expr : Parse.expr) =
     match expr.form with
@@ -342,13 +339,41 @@ let macro_head (e : Session.state) ctx atom =
   in
   Session.Ids.length e.session.macros > 0 && head atom
 
-let before_macro (e : Session.state) ctx domain rest =
-  match (domain, rest) with
-  | ( Term.VPi _,
-      { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } :: _ :: _
-    ) ->
+let macro_operand e ctx = function
+  | {
+      Operators.arg_tree = Mixfix.Leaf atom;
+      arg_checker = None;
+      arg_binders = [];
+      arg_visibility = Term.Explicit;
+      _;
+    } ->
       macro_head e ctx atom
   | _ -> false
+
+(* In [subst P (solve R) z] and [subst2 P p (solve R) z], keep
+   planning after P. The final argument z and the expected result
+   can determine the two endpoints of the proof. *)
+let before_macro (e : Session.state) ctx domain rest =
+  match (domain, rest) with
+  | Term.VPi _, proof :: (_ :: _ as later) -> (
+      macro_operand e ctx proof
+      ||
+      match later with
+      | second :: _ :: _ -> macro_operand e ctx second
+      | _ -> false)
+  | _ -> false
+
+(* In [cong f (solve R)] check f first. The path appears in the
+   dependent result family, so keep a typed placeholder for it while
+   comparing the two images. Check the proof against that placeholder. *)
+let maps_macro e ctx domain expected rest =
+  match (domain, rest) with
+  | Term.VPi _, proof :: _ ->
+      macro_operand e ctx proof && Option.is_some (Session.path_type e expected)
+  | _ -> false
+
+let path_macro e ctx domain argument =
+  macro_operand e ctx argument && Option.is_some (Session.path_type e domain)
 
 (* In [subst P (solve R) ∘ f] the last argument to the consumer is a
    proof macro. The producer and the type of the composition give the

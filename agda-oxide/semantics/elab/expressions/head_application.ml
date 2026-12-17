@@ -378,6 +378,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           closure
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (map_before_proof
+           || Operands.maps_macro e ctx domain expected rest
            || Order.indexed_path_record e expected closure rest
            || Order.indexed_lambda e closure rest)
            && binder.visibility = Term.Explicit
@@ -405,8 +406,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         :: rest )
       when binder.visibility = Term.Explicit
            && (not binder.irrelevant)
-           && (Operands.returns_clauses e arg_tree
-               && Operands.unknown_domain e ctx.level domain
+           && (Operands.path_macro e ctx domain argument
+              || Operands.returns_clauses e arg_tree
+                 && Operands.unknown_domain e ctx.level domain
               || Operands.unknown_result e ~through_explicit:false ctx.level
                    domain
               || (not binder.erased)
@@ -425,18 +427,11 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         let kind = Operands.operand_kind e ctx arg_tree in
         let defer_functions =
-          defer_functions
-          || (not overloaded)
-             && (kind <> `Other
-                || List.exists
-                     (fun argument ->
-                       Order.has_lambda argument
-                       || Operands.operand_kind e ctx argument.arg_tree
-                          <> `Other)
-                     rest)
+          defer_functions || Order.defer_maps e ctx overloaded kind rest
         in
         if
-          overloaded || defer_functions
+          Operands.path_macro e ctx domain argument
+          || overloaded || defer_functions
           || (not binder.erased)
              && (rest <> [] || function_result)
              && Operands.needs_hidden_domain ~partial:(rest = []) e arg_tree

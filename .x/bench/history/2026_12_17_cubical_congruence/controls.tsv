@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	red18x	0	6.31	3.62	0.35	340361216	33670037722
+HITs.Torus.Base	2	ord18y	0	4.64	3.90	0.18	331874304	33398652071
+HITs.Torus.Base	3	ord18y	0	6.19	4.17	0.19	332152832	33414348867
+HITs.Torus.Base	4	red18x	0	7.65	4.22	0.17	339116032	33465052567
+Tactics.CommRingSolver	1	red18x	0	45.14	24.37	0.89	1259569152	199743178265
+Tactics.CommRingSolver	2	ord18y	0	38.74	24.80	0.99	1309966336	199788088912
+Tactics.CommRingSolver	3	ord18y	0	32.02	23.88	1.07	1309868032	199795568665
+Tactics.CommRingSolver	4	red18x	0	41.65	23.68	0.70	1259208704	199533799594

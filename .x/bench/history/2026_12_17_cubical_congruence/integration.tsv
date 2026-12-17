@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/OrderedCommRing/Properties.agda	409	49.00	26.55	1362526208	221355977061
+cached	Cubical/Algebra/OrderedCommRing/Properties.agda	409	40.07	26.63	1365213184	221659624496
+native	Cubical/Algebra/OrderedCommRing/Properties.agda	409	45.30	25.81	1365753856	221297216819
+projection	Cubical/Algebra/OrderedCommRing/Properties.agda	409	36.32	26.69	1366867968	223714704253
+reference	Cubical/Algebra/OrderedCommRing/Instances/Int.agda	26	39.94	25.94	1382531072	216641394791
+cached	Cubical/Algebra/OrderedCommRing/Instances/Int.agda	26	39.05	26.08	1144471552	216182049486
+native	Cubical/Algebra/OrderedCommRing/Instances/Int.agda	26	48.71	25.62	1145110528	216016829630
+projection	Cubical/Algebra/OrderedCommRing/Instances/Int.agda	26	37.17	25.66	1309130752	220354624686

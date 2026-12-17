@@ -360,3 +360,13 @@ let congruence (e : Session.state) expected (closure : Term.closure) rest =
       equality id input && equality id output
       && Session.builtin e "EQUALITY" = Some id
   | _ -> false
+
+let defer_maps e ctx overloaded kind rest =
+  (not overloaded)
+  && (kind <> `Other
+     || List.exists
+          (fun argument ->
+            has_lambda argument
+            || Head_operands.operand_kind e ctx argument.Operators.arg_tree
+               <> `Other)
+          rest)

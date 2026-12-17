@@ -6,7 +6,7 @@ let () =
   let path_macro =
     {|{-# OPTIONS --safe --cubical #-}
 module test where
-open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
 open import Agda.Primitive.Cubical using (primTransp; i0)
 open import Agda.Builtin.Nat using (Nat)
 open import Agda.Builtin.List using ([])
@@ -107,6 +107,44 @@ module _ (P : Nat → Set) (f : Nat → P %s) where
       accepts ~bare:true (source "0" "0");
       rejects ~bare:true (source "0" "1") "0 0 !=< PathP";
       rejects ~bare:true (source "1" "0") "0 0 !=< PathP");
+  it "should infer the second proof in a binary transport" (fun () ->
+      let source target =
+        path_macro
+        ^ Printf.sprintf
+            {|
+move2 : {x y u v : Nat} (P : Nat → Nat → Set) →
+        x ≡ y → u ≡ v → P x u → P y v
+move2 P p q z = primTransp (λ i → P (p i) (q i)) i0 z
+
+module _ (P : Nat → Nat → Set) (z : P 0 0) where
+  test : P 0 %s
+  test = move2 P zeroPath (solve tt) z
+|}
+            target
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
+  it "should check dependent congruence macros against both images" (fun () ->
+      let source x y =
+        path_macro
+        ^ Printf.sprintf
+            {|
+mapPath2 : {B : Nat → Set} {C : (a : Nat) → B a → Set}
+           {x y : Nat} (g : (a : Nat) → (b : B a) → C a b)
+           (p : x ≡ y) {u : B x} {v : B y}
+           (q : PathP (λ i → B (p i)) u v) →
+           PathP (λ i → C (p i) (q i)) (g x u) (g y v)
+mapPath2 g p q i = g (p i) (q i)
+
+module _ (f : Nat → Nat → Nat) where
+  test : f 0 0 ≡ f %s %s
+  test = mapPath2 f (solve tt) (solve tt)
+|}
+            x y
+      in
+      accepts ~bare:true (source "0" "0");
+      rejects ~bare:true (source "1" "0") "0 0 !=< PathP";
+      rejects ~bare:true (source "0" "1") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf

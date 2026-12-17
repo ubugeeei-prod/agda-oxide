@@ -1,0 +1,2 @@
+Cubical/Algebra/OrderedCommRing/Instances/Int.agda
+Cubical/Algebra/OrderedCommRing/Properties.agda
