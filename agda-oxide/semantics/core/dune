@@ -170,6 +170,7 @@
   unify_test
   unify_fixture_test
   unify_capture_bounds_test
+  unify_line_bounds_test
   unify_trials_test
   unify_projection_pruning_test
   unify_spines_test

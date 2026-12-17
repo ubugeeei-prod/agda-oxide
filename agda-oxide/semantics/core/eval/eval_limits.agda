@@ -74,6 +74,26 @@ module TransportScope where
   fits-agrees size (just n ∷ xs) rewrite fits-agrees size xs =
     within-larger n (bound xs) size
 
+  -- An exact bound for a completed subtree can answer a component
+  -- query at a different ceiling. If the saved prefix is too large,
+  -- the suffix need not be read. Its slots remain part of the model.
+  append : List (Maybe ℕ) → List (Maybe ℕ) → List (Maybe ℕ)
+  append [] ys = ys
+  append (x ∷ xs) ys = x ∷ append xs ys
+
+  fits-append : ∀ size xs ys →
+    fits size (append xs ys) ≡ both (fits size xs) (fits size ys)
+  fits-append size [] ys = refl
+  fits-append size (nothing ∷ xs) ys = fits-append size xs ys
+  fits-append size (just n ∷ xs) ys with within n size
+  ... | false = refl
+  ... | true = fits-append size xs ys
+
+  fits-saved : ∀ size xs ys saved → saved ≡ bound xs →
+    fits size (append xs ys) ≡ both (within saved size) (fits size ys)
+  fits-saved size xs ys .(bound xs) refl
+    rewrite fits-append size xs ys | fits-agrees size xs = refl
+
   -- A completed subtree stores its own bound, independent of the bound
   -- accumulated while inspecting siblings in a previous traversal.
   merge-fresh : ∀ previous {i xs saved} → Live i xs → saved ≡ bound xs →

@@ -1,0 +1,141 @@
+let require, equal_int, raises, assert_eq =
+  Test.(require, equal_int, raises, assert_eq)
+
+let cells, variable, set_value = Unify_fixture_test.(cells, variable, set_value)
+let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]
+let tree values = Term.VCon (Term.erased, cells values)
+let wide head = tree (head :: List.init 256 (fun _ -> variable 0))
+
+let register it =
+  it "should use an opened family's bound to stop at a nested component"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let shared = wide (Term.VFlex (meta, [])) in
+        let family =
+          Term.VLam
+            ( Term.explicit "i",
+              { Term.body = Term.Var 1; env = cells [ shared ] } )
+        in
+        let test size value = Eval.component_fits Eval.engine st size value in
+        Eval.with_record_lines st (fun () ->
+            let read () =
+              equal_int ~expected:1 (Eval.transport_bound st shared)
+            in
+            read ();
+            read ();
+            let outer = st.scope.bounds in
+            let trial point fail =
+              Unify.trial ~commit:false st (fun () ->
+                  Unify.set_solution st meta (variable point);
+                  Term.charge st 4096;
+                  Eval.with_line_bounds st (fun () ->
+                      require (Option.is_none st.scope.bounds) "old bounds";
+                      assert_eq ~expected:false (Eval.can_reuse_opening st);
+                      ignore (Eval.transport_bound st (wide (variable 0)));
+                      let #(size, line) = Eval.open_record_line st family in
+                      equal_int ~expected:(point + 1) size;
+                      require (line == shared) "different component";
+                      let parent = tree [ shared; variable 40 ] in
+                      let before = st.fuel in
+                      assert_eq ~expected:false (test point parent);
+                      equal_int ~expected:2 (before - st.fuel);
+                      equal_int ~expected:0 st.depth;
+                      let before = st.fuel in
+                      assert_eq ~expected:true (test size shared);
+                      equal_int ~expected:1 (before - st.fuel);
+                      equal_int ~expected:41 (Eval.transport_bound st parent);
+                      if fail then raise Term.Mismatch))
+            in
+            assert_eq ~expected:Unify.Different (trial 6 true);
+            require (outer == st.scope.bounds) "lost bounds on mismatch";
+            assert_eq ~expected:Unify.Fits (trial 11 false);
+            require (outer == st.scope.bounds) "lost bounds on return";
+            let before = st.fuel in
+            read ();
+            equal_int ~expected:1 (before - st.fuel));
+        require (Option.is_none st.scope.bounds) "leaked bounds"
+      in
+      List.iter check modes);
+  it "should retain completed children but never the rejected prefix" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let shared = wide (variable 2) in
+        let parent = tree [ shared; variable 3; variable 40 ] in
+        Eval.with_record_lines st (fun () ->
+            Unify.set_solution st meta set_value;
+            Term.charge st 4096;
+            Eval.with_line_bounds st (fun () ->
+                ignore (Eval.transport_bound st (wide (variable 0)));
+                let before = st.fuel in
+                assert_eq ~expected:false
+                  (Eval.component_fits Eval.engine st 3 parent);
+                (* The parent, the child's 258 visits and the first witness. *)
+                equal_int ~expected:260 (before - st.fuel);
+                equal_int ~expected:0 st.depth;
+                let before = st.fuel in
+                equal_int ~expected:3 (Eval.transport_bound st shared);
+                equal_int ~expected:1 (before - st.fuel);
+                equal_int ~expected:41 (Eval.transport_bound st parent)))
+      in
+      List.iter check modes);
+  it "should keep warmup, capture, rewriting and marked inference private"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let disabled () =
+        Eval.with_line_bounds st (fun () ->
+            equal_int ~expected:0 st.scope.bounds_at;
+            equal_int ~expected:6 (Eval.transport_bound st (wide (variable 5)));
+            require (Option.is_none st.scope.bounds) "unexpected table")
+      in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          Term.charge st 4095;
+          disabled ();
+          Eval.with_line_bounds st (fun () ->
+              equal_int ~expected:st.solved st.scope.bounds_at);
+          st.call_inference <- Term.Marked Term.Inference_ids.empty;
+          disabled ();
+          st.call_inference <- Term.Unique;
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            disabled;
+          st.rewriting <-
+            { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
+          disabled ()));
+  it "should invalidate the inner table on another solve and charge each hit"
+    (fun () ->
+      let st = Term.create () in
+      let first = Term.fresh_meta st and second = Term.fresh_meta st in
+      let shared = wide (Term.VFlex (second, [])) in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st first set_value;
+          Term.charge st 4096;
+          let outer = st.scope.bounds_at in
+          let read () =
+            Eval.with_line_bounds st (fun () ->
+                equal_int ~expected:1 (Eval.transport_bound st shared);
+                equal_int ~expected:1 (Eval.transport_bound st shared);
+                let trial () =
+                  Unify.set_solution st second (variable 10);
+                  assert_eq ~expected:false
+                    (Eval.component_fits Eval.engine st 2 shared);
+                  Eval.with_line_bounds st (fun () ->
+                      equal_int ~expected:11 (Eval.transport_bound st shared))
+                in
+                assert_eq ~expected:Unify.Fits
+                  (Unify.trial ~commit:false st trial);
+                st.fuel <- 1;
+                assert_eq ~expected:true
+                  (Eval.component_fits Eval.engine st 1 shared);
+                equal_int ~expected:0 st.fuel;
+                ignore (Eval.component_fits Eval.engine st 1 shared))
+          in
+          raises ~expected:"step budget"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            read;
+          equal_int ~expected:outer st.scope.bounds_at;
+          require (Option.is_none st.scope.bounds) "retained exhausted scope"))

@@ -125,9 +125,9 @@ let with_transport_bounds st (read @ local) =
   if at < 0 || at = st.solved then read () else with_fresh_bounds st read
 
 (* Opening a family and closing its components can revisit the same
-   subtree. A lossy comparison may solve a meta before transporting.
-   Keep the old table for rollback and borrow a fresh one for the line
-   whenever the current solutions differ. *)
+   subtree. A solve disables the enclosing table. Keep it for rollback
+   and borrow a fresh one for this line only. In unique inference wait
+   for the same warmup as component checks inside a comparison. *)
 let[@inline] with_line_bounds st (read @ local) =
   let at = st.Term.scope.bounds_at in
   if
@@ -136,7 +136,8 @@ let[@inline] with_line_bounds st (read @ local) =
   else
     match st.call_inference with
     | Term.Lossy -> with_fresh_bounds st read
-    | Term.Unique when at < 0 -> with_fresh_bounds st read
+    | Term.Unique when at < 0 || st.fuel <= st.scope.capture_after ->
+        with_fresh_bounds st read
     | Term.Unique | Term.Marked _ -> read ()
 
 (* Each four-way bucket has two queues growing from opposite ends. A
@@ -176,6 +177,11 @@ type bound_query = Rigid | Transport | Component of int
 
 exception Outside_component
 
+let[@inline] include_level query bound level =
+  match query with
+  | Component size when level > size -> raise_notrace Outside_component
+  | _ -> Int.max bound level
+
 (* One more than the largest level of a rigid variable in [value], or 0. *)
 let rec rigid_bound (engine : Operands.engine) st value =
   variable_bound engine st false value
@@ -188,12 +194,16 @@ and transport_bound (engine : Operands.engine) st family =
   in
   variable_bound engine st live family
 
-(* When a solve has disabled the shared table, closing a component
-   only needs a yes/no answer. A single live level can rule out capture.
-   Keep the normal walk during the capture warmup and whenever it
-   can populate the shared table. *)
+(* A fresh table inside a unique line must not turn a component test
+   into a full traversal. Consult the enclosing comparison's stamp so
+   a hit above the ceiling stops at the same point as a live variable.
+   Only completed subtrees publish bounds. *)
 and component_fits (engine : Operands.engine) st size value =
-  let at = st.Term.scope.bounds_at in
+  let at =
+    match st.Term.call_inference with
+    | Term.Unique -> st.scope.opening_at
+    | Term.Lossy | Term.Marked _ -> st.scope.bounds_at
+  in
   if
     at < 0 || at = st.solved
     || st.fuel > st.scope.capture_after
@@ -282,7 +292,8 @@ and walk_bound (engine : Operands.engine) st query value =
               let hit = find keys value slot (slot + 4) in
               if hit >= 0 then
                 let level = bounds.(hit) in
-                Int.max bound (if level < 0 then lnot level else level)
+                include_level query bound
+                  (if level < 0 then lnot level else level)
               else
                 let before = st.fuel in
                 let result = visit 0 value in
@@ -322,11 +333,7 @@ and walk_bound (engine : Operands.engine) st query value =
     | Term.VCall _ | Term.VPending _ -> assert false
     | Term.VField_transport (_, spine) -> spine_bound bound spine
     | Term.VRigid (level, spine) ->
-        let next = level + 1 in
-        (match query with
-        | Component size when next > size -> raise_notrace Outside_component
-        | _ -> ());
-        spine_bound (Int.max bound next) spine
+        spine_bound (include_level query bound (level + 1)) spine
     | Term.VFlex (_, spine) | Term.VDef (_, spine) | Term.VBlocked (_, spine, _)
       ->
         spine_bound bound spine

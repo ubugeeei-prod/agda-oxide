@@ -3,6 +3,7 @@ let describe = Test.describe
 let () =
   describe "unify" @@ fun it ->
   Unify_capture_bounds_test.register it;
+  Unify_line_bounds_test.register it;
   Unify_trials_test.register it;
   Unify_projection_pruning_test.register it;
   Unify_spines_test.register it;
