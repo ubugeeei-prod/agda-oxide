@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Nat.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda

@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat.agda (6 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda (13 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda (0 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda (34 definitions)

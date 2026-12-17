@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat.agda	6	1.64	0.81	83558400	7446689097
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat.agda	6	1.57	0.81	83443712	7467141314
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat.agda	6	1.11	0.81	83836928	7453701289
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat.agda	6	0.81	0.80	83296256	7543884377
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda	13	0.81	0.79	85704704	7412347485
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda	13	0.81	0.79	86327296	7421478129
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda	13	0.81	0.80	85803008	7422303022
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Generic.agda	13	0.82	0.80	86884352	7527866515
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda	0	0.80	0.79	81723392	7351346943
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda	0	0.81	0.79	81690624	7362247226
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda	0	0.80	0.79	81936384	7362571727
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract.agda	0	0.82	0.80	82542592	7485156973
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda	34	0.77	0.75	83099648	7055194707
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda	34	0.78	0.76	83083264	7066918021
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda	34	0.77	0.75	83165184	7064697794
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Subtract/By.agda	34	0.77	0.75	84492288	7151330845
