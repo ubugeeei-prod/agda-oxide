@@ -1,0 +1,53 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -26,4 +26,28 @@
+   arguments 0 spine
+
++let counts32 = Iarray.init 128 (fun _ -> Atomic.make 0)
++let note32 source output spent =
++  let classify body =
++    let slots = Limits.term_slots 0 body in
++    if slots < 0 then 3 else if slots land 1 = 0 then 0 else 1
++  in
++  let a = classify source in
++  let b = match classify output with
++    | 3 when not (Term.free_in 0 output) -> 2
++    | n -> n in
++  let row = 4*a+b in
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get counts32 (row*5+i)) n) in
++  add 0 1; add 1 spent;
++  if not (Term.free_in 1 output) then add 2 1;
++  if not (Term.free_in 0 source) then add 3 1;
++  if Limits.term_slots 0 output land (-4)=0 then add 4 1
++
++let dump32 n =
++  for row=0 to 15 do
++    Printf.eprintf "use32 %d %d" n row;
++    for i=0 to 4 do Printf.eprintf " %d" (Atomic.get (Iarray.get counts32 (row*5+i))) done;
++    Printf.eprintf "\n%!"
++  done
++
+ let line_arguments = 20
+
+@@ -475,8 +499,9 @@
+      every independent value captured by the return type. *)
+   let ordinary () =
+-    Term.Lam
+-      ( binder "x",
+-        Readback.quote_line engine st (size + 2)
+-          (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
++    let before = Term.remaining_steps st in
++    let body = Readback.quote_line engine st (size + 2)
++          (engine.instantiate st codomain (Term.VRigid (size + 1, []))) in
++    note32 codomain.Term.body body (before - Term.remaining_steps st);
++    Term.Lam (binder "x", body)
+   in
+   let #(codomain, captures) =
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -26,4 +26,5 @@
+                     st.solved, st.retractions, st.depth) in
+     Atomic.set digest28 h;
++    if n=1 || n=180 || n=1108 || n=2492 then Eval.Function.dump32 n;
+     if n <= 2492 then
+       Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"

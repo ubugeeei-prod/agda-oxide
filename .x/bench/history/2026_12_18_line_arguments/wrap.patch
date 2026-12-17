@@ -1,0 +1,39 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -426,8 +426,7 @@
+     List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
+   in
+-  (* Closures below see the [size] outer variables and then the extra
+-     values listed after them, so under [depth] binders extra [k] is
+-     [Var (depth + size + k)]. *)
+-  let extra depth k = Term.Var (depth + size + k) in
++  (* Only [line] reads the outer variables. The filler itself names
++     four captures, starting immediately after its own binders. *)
++  let extra depth k = Term.var (depth + k) in
+   let filler =
+     match domain with
+@@ -454,6 +453,5 @@
+                {
+                  Term.env =
+-                   outer
+-                   @ [
++                   [
+                        { Term.operand_raw = line };
+                        { Term.operand_raw = face };
+@@ -490,5 +488,8 @@
+       in
+       #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+-    else #(ordinary (), [])
++    else if size = 0 then #(ordinary (), [])
++    else
++      let family = Term.VLam (binder "i", { Term.env = outer; body = ordinary () }) in
++      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+   in
+   let line argument body =
+@@ -496,5 +497,5 @@
+       ( binder "i",
+         {
+-          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
++          Term.env = { Term.operand_raw = argument } :: captures;
+           Term.body = Term.App (codomain, body);
+         } )

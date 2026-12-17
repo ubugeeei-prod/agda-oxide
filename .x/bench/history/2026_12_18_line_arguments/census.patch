@@ -1,0 +1,41 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -27,5 +27,24 @@
+
+ let line_arguments = 20
++
++let counts32 = Iarray.init 128 (fun _ -> Atomic.make 0)
++let note32 st size retained interval =
++  let mode = match st.Term.call_inference with
++    | Term.Unique -> 0 | Term.Lossy -> 1 | Term.Marked _ -> 2
++  in
++  let kind = 4*mode + 2*Bool.to_int interval + Bool.to_int retained in
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get counts32 (kind*10+i)) n) in
++  add 0 1; add 1 size;
++  add (if size=0 then 2 else if size<8 then 3 else if size<16 then 4
++       else if size<24 then 5 else if size<32 then 6 else if size<64 then 7 else 8) 1;
++  if st.operand_capture<>None || Operands.rewriting_active st then add 9 1
+
++let dump32 n =
++  for row=0 to 11 do
++    Printf.eprintf "outer32 %d %d" n row;
++    for i=0 to 9 do Printf.eprintf " %d" (Atomic.get (Iarray.get counts32 (row*10+i))) done;
++    Printf.eprintf "\n%!"
++  done
++
+ let rec transport_field (engine : Operands.engine) st id size face level arg
+     field =
+@@ -493,4 +512,5 @@
+   in
+   let line argument body =
++    note32 st size (captures<>[]) (filler=None);
+     Term.VLam
+       ( binder "i",
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -26,4 +26,5 @@
+                     st.solved, st.retractions, st.depth) in
+     Atomic.set digest28 h;
++    if n=1 || n=180 || n=1108 || n=2492 then Eval.Function.dump32 n;
+     if n <= 2492 then
+       Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"

@@ -1,0 +1,89 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -426,8 +426,7 @@
+     List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
+   in
+-  (* Closures below see the [size] outer variables and then the extra
+-     values listed after them, so under [depth] binders extra [k] is
+-     [Var (depth + size + k)]. *)
+-  let extra depth k = Term.Var (depth + size + k) in
++  (* Only [line] reads the outer variables. The filler itself names
++     four captures, starting immediately after its own binders. *)
++  let extra depth k = Term.var (depth + k) in
+   let filler =
+     match domain with
+@@ -454,6 +453,5 @@
+                {
+                  Term.env =
+-                   outer
+-                   @ [
++                   [
+                        { Term.operand_raw = line };
+                        { Term.operand_raw = face };
+@@ -475,36 +473,38 @@
+      every independent value captured by the return type. *)
+   let ordinary () =
+-    Term.Lam
+-      ( binder "x",
+-        Readback.quote_line engine st (size + 2)
+-          (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
++    Readback.quote_line engine st (size + 2)
++      (engine.instantiate st codomain (Term.VRigid (size + 1, [])))
+   in
+-  let #(codomain, captures) =
+-    if retained_lines st then
+-      let fallback _ =
+-        Term.VLam (binder "i", { Term.env = outer; body = ordinary () })
++  let direct body = Term.VLam (binder "i", { Term.env = outer; body }) in
++  let line =
++    let applied fn captures =
++      let #(arg, body) =
++        match filler with
++        | None -> #(argument, extra 1 0)
++        | Some filler -> #(filler, Term.App (extra 1 0, Term.Var 0))
+       in
+-      let family =
+-        close_component engine st size fallback
+-          (Term.VLam (binder "x", codomain))
+-      in
+-      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+-    else #(ordinary (), [])
++      Term.VLam (binder "i", {
++        Term.env = { Term.operand_raw = arg } :: captures;
++        Term.body = Term.App (fn, body);
++      })
++    in
++    let family v =
++      applied (Term.App (extra 1 1, Term.Var 0)) [ { Term.operand_raw = v } ]
++    in
++    let abstract body = Term.Lam (binder "x", body) in
++    if retained_lines st then
++      family (close_component engine st size (fun _ -> direct (abstract (ordinary ())))
++         (Term.VLam (binder "x", codomain)))
++    else match ordinary () with
++    | Term.Var i when i > 0 && i <= size + 1 && st.operand_capture = None &&
++        st.call_inference = Term.Unique && not (Operands.rewriting_active st) ->
++        direct (Term.var (i - 1))
++    | body when size = 0 -> applied (abstract body) []
++    | body -> family (direct (abstract body))
+   in
+-  let line argument body =
+-    Term.VLam
+-      ( binder "i",
+-        {
+-          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
+-          Term.body = Term.App (codomain, body);
+-        } )
++  let start = match filler with
++    | None -> argument
++    | Some filler -> engine.apply st filler (Term.VDef (zero, []))
+   in
+-  let line, start =
+-    match filler with
+-    | None -> (line argument (extra 1 0), argument)
+-    | Some filler ->
+-        ( line filler (Term.App (extra 1 0, Term.Var 0)),
+-          engine.apply st filler (Term.VDef (zero, [])) )
+-  in
+   engine.apply_global st id
+     [ codomain_level; line; face; engine.apply st base start ]

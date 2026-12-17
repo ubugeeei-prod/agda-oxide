@@ -1,0 +1,45 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -26,4 +26,23 @@
+   arguments 0 spine
+
++let counts32 = Iarray.init 24 (fun _ -> Atomic.make 0)
++let note32 st codomain base domain dt =
++  let row = if Limits.term_slots 0 codomain.Term.body land 1 = 0 then 0 else 2 in
++  let row = match base with
++    | Term.VLam (_, c) when Limits.term_slots 0 c.Term.body land 1 = 0 -> row+1
++    | _ -> row in
++  let add i n = ignore (Atomic.fetch_and_add (Iarray.get counts32 (row*6+i)) n) in
++  add 0 1; add 1 dt;
++  (match base with Term.VLam _ -> add 2 1 | Term.VDef _ -> add 3 1 | _ -> ());
++  (match domain with `Fibrant (Term.VDef _) -> add 4 1 | _ -> ());
++  if st.Term.call_inference <> Term.Unique then add 5 1
++
++let dump32 n =
++  for row=0 to 3 do
++    Printf.eprintf "base32 %d %d" n row;
++    for i=0 to 5 do Printf.eprintf " %d" (Atomic.get (Iarray.get counts32 (row*6+i))) done;
++    Printf.eprintf "\n%!"
++  done
++
+ let line_arguments = 20
+
+@@ -507,8 +526,10 @@
+       })
+   in
++  let before = Term.remaining_steps st in
+   let start = match filler with
+     | None -> argument
+     | Some filler -> engine.apply st filler (Term.VDef (zero, []))
+   in
++  note32 st codomain base domain (before - Term.remaining_steps st);
+   engine.apply_global st id
+     [ codomain_level; line; face; engine.apply st base start ]
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -26,4 +26,5 @@
+                     st.solved, st.retractions, st.depth) in
+     Atomic.set digest28 h;
++    if n=1 || n=180 || n=1108 || n=2492 then Eval.Function.dump32 n;
+     if n <= 2492 then
+       Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Function transport with and without a dependent result](history/2026_12_18_line_arguments/README.md) separates environment copies from unnecessary filler applications.
+
 [Checking the agda-prelude monoid tactic](history/2026_12_18_prelude_monoid/README.md) brings the additional projects to 4,699 of 9,424.
 
 [Ruling out an incompatible local functor](history/2026_12_18_local_functor/README.md) checks four agda-prelude controls.

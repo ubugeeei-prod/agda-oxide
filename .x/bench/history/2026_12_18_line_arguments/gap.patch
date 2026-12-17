@@ -1,0 +1,113 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -426,8 +426,7 @@
+     List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
+   in
+-  (* Closures below see the [size] outer variables and then the extra
+-     values listed after them, so under [depth] binders extra [k] is
+-     [Var (depth + size + k)]. *)
+-  let extra depth k = Term.Var (depth + size + k) in
++  (* Only [line] reads the outer variables. The filler itself names
++     four captures, starting immediately after its own binders. *)
++  let extra depth k = Term.var (depth + k) in
+   let filler =
+     match domain with
+@@ -454,6 +453,5 @@
+                {
+                  Term.env =
+-                   outer
+-                   @ [
++                   [
+                        { Term.operand_raw = line };
+                        { Term.operand_raw = face };
+@@ -474,14 +472,14 @@
+      the line is applied, so that projecting a result does not first expand
+      every independent value captured by the return type. *)
+-  let ordinary () =
++  let ordinary before =
+     Term.Lam
+       ( binder "x",
+-        Readback.quote_line engine st (size + 2)
++        Readback.quote_line ~before engine st (size + 2)
+           (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
+   in
+-  let #(codomain, captures) =
++  let #(codomain, captures, index) =
+     if retained_lines st then
+       let fallback _ =
+-        Term.VLam (binder "i", { Term.env = outer; body = ordinary () })
++        Term.VLam (binder "i", { Term.env = outer; body = ordinary 0 })
+       in
+       let family =
+@@ -489,6 +487,8 @@
+           (Term.VLam (binder "x", codomain))
+       in
+-      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+-    else #(ordinary (), [])
++      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ], 1)
++    else if st.operand_capture <> None || Operands.rewriting_active st then
++      #(ordinary 0, [], size + 1)
++    else #(ordinary size, outer, 1)
+   in
+   let line argument body =
+@@ -496,5 +496,7 @@
+       ( binder "i",
+         {
+-          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
++          Term.env = (match index with
++            | i when i > 1 -> outer @ [{ Term.operand_raw = argument }]
++            | _ -> { Term.operand_raw = argument } :: captures);
+           Term.body = Term.App (codomain, body);
+         } )
+@@ -502,7 +504,7 @@
+   let line, start =
+     match filler with
+-    | None -> (line argument (extra 1 0), argument)
++    | None -> (line argument (Term.var index), argument)
+     | Some filler ->
+-        ( line filler (Term.App (extra 1 0, Term.Var 0)),
++        ( line filler (Term.App (Term.var index, Term.Var 0)),
+           engine.apply st filler (Term.VDef (zero, [])) )
+   in
+--- a/agda-oxide/semantics/core/eval/eval_readback.ml
++++ b/agda-oxide/semantics/core/eval/eval_readback.ml
+@@ -13,4 +13,6 @@
+        Ordinary readback has no forbidden meta. *)
+     solution : int;
++    (* Insert one capture below all binders from this level up. *)
++    before : int;
+     mutable remaining : int;
+     mutable cursors : int array;
+@@ -20,7 +22,8 @@
+   }
+
+-  let create ?(solution = -1) () =
++  let create ?(solution = -1) ?(before = 0) () =
+     {
+       solution;
++      before;
+       remaining = threshold;
+       cursors = [||];
+@@ -314,9 +317,9 @@
+    reduction rules active and isolate this read from reusable openings
+    and split observations, which can outlive quotation. *)
+-and quote_line (engine : Operands.engine) st level value =
++and quote_line ?(before = 0) (engine : Operands.engine) st level value =
+   if st.Term.operand_capture <> None || Operands.rewriting_active st then
+     quote engine st level value
+   else
+-    let table = Some (Recent.create ()) in
++    let table = Some (Recent.create ~before ()) in
+     if st.call_inference <> Term.Lossy || st.scope.reading_line then
+       quote_part engine st table level value
+@@ -364,5 +367,9 @@
+       raise Exit
+   | Term.VRigid (variable, spine) ->
+-      quote_spine engine st recent level (Term.var (level - variable - 1)) spine
++      let index = level - variable - 1 in
++      let index = match recent with
++      | Some table when variable >= 0 && variable < table.Recent.before -> index + 1
++      | _ -> index in
++      quote_spine engine st recent level (Term.var index) spine
+   | Term.VFlex (meta, spine) ->
+       quote_spine engine st recent level (Term.Meta meta) spine

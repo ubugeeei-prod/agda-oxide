@@ -1,0 +1,57 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -426,8 +426,7 @@
+     List.fold_left (fun fn argument -> Term.App (fn, argument)) fn arguments
+   in
+-  (* Closures below see the [size] outer variables and then the extra
+-     values listed after them, so under [depth] binders extra [k] is
+-     [Var (depth + size + k)]. *)
+-  let extra depth k = Term.Var (depth + size + k) in
++  (* Only [line] reads the outer variables. The filler itself names
++     four captures, starting immediately after its own binders. *)
++  let extra depth k = Term.var (depth + k) in
+   let filler =
+     match domain with
+@@ -454,6 +453,5 @@
+                {
+                  Term.env =
+-                   outer
+-                   @ [
++                   [
+                        { Term.operand_raw = line };
+                        { Term.operand_raw = face };
+@@ -480,5 +478,5 @@
+           (engine.instantiate st codomain (Term.VRigid (size + 1, []))) )
+   in
+-  let #(codomain, captures) =
++  let #(codomain, captures, index) =
+     if retained_lines st then
+       let fallback _ =
+@@ -489,6 +487,6 @@
+           (Term.VLam (binder "x", codomain))
+       in
+-      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ])
+-    else #(ordinary (), [])
++      #(Term.App (extra 1 1, Term.Var 0), [ { Term.operand_raw = family } ], 1)
++    else #(ordinary (), [], size + 1)
+   in
+   let line argument body =
+@@ -496,5 +494,7 @@
+       ( binder "i",
+         {
+-          Term.env = outer @ ({ Term.operand_raw = argument } :: captures);
++          Term.env = (match captures with
++            | [] -> outer @ [{ Term.operand_raw = argument }]
++            | _ -> { Term.operand_raw = argument } :: captures);
+           Term.body = Term.App (codomain, body);
+         } )
+@@ -502,7 +502,7 @@
+   let line, start =
+     match filler with
+-    | None -> (line argument (extra 1 0), argument)
++    | None -> (line argument (Term.var index), argument)
+     | Some filler ->
+-        ( line filler (Term.App (extra 1 0, Term.Var 0)),
++        ( line filler (Term.App (Term.var index, Term.Var 0)),
+           engine.apply st filler (Term.VDef (zero, [])) )
+   in
