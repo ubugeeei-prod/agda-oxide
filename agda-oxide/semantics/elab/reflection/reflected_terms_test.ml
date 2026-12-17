@@ -2,6 +2,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should expose a stable goal head across index refinement" (fun () ->
+      let source name spine rhs =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Reflection
+data Less (n m : Nat) : Set where
+  diff : ∀ k (eq : m ≡ suc k + n) → Less n m
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) %s) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+proof : ∀ {n m} → Less n m → m ≡ %s
+proof (diff k refl) = probe
+
+|}
+          name spine rhs
+      in
+      accepts ~bare:true (source "_≡_" "_" "m");
+      rejects ~bare:true (source "Nat" "_" "m") "wrong head";
+      rejects ~bare:true (source "_≡_" "_" "suc m") "!=";
+      rejects ~bare:true (source "_≡_" "(_ ∷ _)" "m") "withheld reflection");
   it
     "should distinguish a split zero from a literal in a reflected clause \
      target" (fun () ->
