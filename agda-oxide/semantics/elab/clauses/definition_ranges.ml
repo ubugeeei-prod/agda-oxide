@@ -4,16 +4,25 @@ let mutual_block_open e waiting =
   List.exists (fun (other, _) -> not (List.mem other waiting)) e.Session.pending
 
 (* A synthetic signature shares its token with the clause. Its implicit
-   arguments can depend on the type of a later bare definition. Check the
-   whole range at group closure, before termination sees the definition. *)
+   arguments can depend on the type of a later bare definition. A later
+   proof whose type is this definition can also constrain its body.
+   Check the whole range at group closure, before termination. *)
 let inferred_mutual_body e id token mark =
+  let rec result = function
+    | Term.Def head -> head = id
+    | Term.Pi (_, _, body) | Term.App (body, _) ->
+        Term.tick e.Session.core;
+        result body
+    | _ -> false
+  in
   match e.Session.pending with
   | _ :: _ :: _ as pending ->
       Term.meta_count e.core > mark
       && List.exists
            (fun (owner, name) ->
              Term.tick e.core;
-             owner = id && name = token)
+             if owner = id then name = token
+             else result (Term.global e.core owner).Term.type_)
            pending
   | _ -> false
 

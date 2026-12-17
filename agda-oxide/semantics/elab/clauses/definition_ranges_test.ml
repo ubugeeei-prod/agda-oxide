@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check a type synonym hole with its pending proof" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source header lhs rhs =
+        Printf.sprintf
+          {|
+module M %s where
+  opaque
+    @0 Goal : Set
+    proof : Goal
+    Goal = %s ≡ suc %s
+    proof = refl
+|}
+          header lhs rhs
+      in
+      accepts ~options (source "" "suc zero" "_");
+      accepts ~options (source "(n : ℕ)" "suc n" "_");
+      rejects ~options (source "" "suc _" "_") "unsolved";
+      rejects ~options (source "(n : ℕ)" "zero" "_") "!=<");
   it "should discharge every earlier body when a mutual alias is solved"
     (fun () ->
       let block =

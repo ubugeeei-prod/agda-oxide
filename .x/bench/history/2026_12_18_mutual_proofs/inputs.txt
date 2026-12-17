@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/Converter.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Checkers/TypeCheck.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Reduce.agda
+.x/fixtures/git/agda_core/src/Agda/Core/Syntax.agda

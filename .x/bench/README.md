@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Let a pending proof constrain its type synonym](history/2026_12_18_mutual_proofs/README.md) checks four agda-core controls.
+
 [Checking the Calf sorting cores](history/2026_12_18_calf_sorting_core/README.md) brings the additional projects to 4,676 of 9,424.
 
 [Compare lambdas inside repeated rewrite arguments](history/2026_12_18_repeated_families/README.md) checks four Calf controls.
