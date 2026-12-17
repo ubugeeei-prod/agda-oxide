@@ -1,5 +1,34 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should infer a map under two calls to the same empty eliminator"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_; snd)
+data E : Set where
+rec : {A : Set} → E → A
+rec ()
+
+record Equiv (f : E → E) : Set where
+  constructor equiv
+  field inverse : E → E
+
+empty : (E → E) → (E → E) → Σ (E → E) Equiv
+empty a b = (λ x → rec (a x)) , equiv b
+
+g : E → E
+g ()
+f : E → E
+f x = rec (g x)
+lemma : Equiv f
+lemma = empty %s (λ{()}) .snd
+|}
+          argument
+      in
+      Source_cases.accepts ~bare:true (source "_");
+      Source_cases.rejects ~bare:true (source "(λ x → x)") "!=<");
   it "should reuse absence only in the same closed meta store" (fun () ->
       let st = Term.create ~max_steps:500_000 () in
       st.faces <- { Term.no_faces with path = 0 };

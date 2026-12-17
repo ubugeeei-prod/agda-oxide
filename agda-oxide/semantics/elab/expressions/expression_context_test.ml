@@ -99,7 +99,7 @@ consume : {f g : Empty → D} → Evidence f g → |}
       rejects ~bare:true (direct "evidence") "unsolved metavariable";
       rejects ~bare:true
         (direct "{f = other} {g = empty} evidence")
-        "unsolved metavariable";
+        "empty x0 !=< other x0";
       rejects ~bare:true
         (source "D → ⊤\nconsume _ _ = tt" "evidence a")
         "unsolved metavariable");

@@ -396,6 +396,30 @@ let[@inline] fixed_for_spine st blocker =
   Term.is_undefined blocker || blocker = Term.rigid
   || (blocker >= 0 && st.Term.metas.(blocker).Term.frozen)
 
+(* A split on a datatype with no constructors cannot select a body,
+   even if the scrutinee is solved later. Only follow a bounded prefix
+   of binders. Other trees keep the ordinary blocked-call rules. *)
+let empty_eliminator st id =
+  let rec empty fuel = function
+    | Term.Bind rest when fuel > 0 -> empty (fuel - 1) rest
+    | Term.Split { data; branches; _ } when Iarray.length branches = 0 ->
+        let info = Term.datatype_info st data in
+        info.defined && Array.length info.constructors = 0
+    | _ -> false
+  in
+  id >= 0
+  && (not (Term.rewrite_uninvertible st id))
+  &&
+  match Term.global st id with
+  | {
+   Term.sealed = false;
+   definition =
+     Term.Function { tree = Some tree; builtin = None; constant = None };
+   _;
+  } ->
+      empty 32 tree
+  | _ -> false
+
 (* A neutral argument can contain an index that occurs in a partially
    applied map but vanishes when we compare its images at a fresh point.
    Inspect only a visible clause with one binder left and no split. *)

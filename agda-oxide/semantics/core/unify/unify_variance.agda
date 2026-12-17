@@ -137,3 +137,17 @@ module FrozenGeneralization where
 
   take-self : ∀ {n} (xs : Vec A (m + n)) → take m xs ≡ take m xs
   take-self xs = refl
+
+-- A call to the empty eliminator stays neutral. Infer the map by
+-- comparing arguments of calls with the same head.
+module EmptyElimination where
+  data Empty : Set where
+
+  rec : {A : Set} → Empty → A
+  rec ()
+
+  data Image : (Empty → Empty) → Set where
+    image : (f : Empty → Empty) → Image (λ x → rec (f x))
+
+  recover : (f : Empty → Empty) → Image (λ x → rec (f x))
+  recover f = image _

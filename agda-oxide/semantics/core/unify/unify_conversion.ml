@@ -397,7 +397,8 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
            while [fromList] is being defined. *)
         let left_fixed = Variance.fixed_for_spine st left_blocker
         and right_fixed = Variance.fixed_for_spine st right_blocker in
-        if left_fixed && right_fixed then (
+        if (left_fixed && right_fixed) || Variance.empty_eliminator st left_id
+        then (
           if
             not
               (st.faces.hcomp >= 0 && left_blocker = Term.rigid
