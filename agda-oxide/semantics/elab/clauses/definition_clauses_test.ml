@@ -256,8 +256,10 @@ law : repeat zero ≡ |}
   it "should exhaust resources when a recursive call is demanded" (fun () ->
       let options = "{-# OPTIONS --no-termination-check #-}\n" in
       let source =
-        "loop : ℕ → ℕ\nloop n = loop (suc n)\n\
-         bad : loop zero ≡ zero\nbad = refl\n"
+        "loop : ℕ → ℕ\n\
+         loop n = loop (suc n)\n\
+         bad : loop zero ≡ zero\n\
+         bad = refl\n"
       in
       match Source_cases.check ~options source with
       | Error { Check.kind = Check.Resource; _ } -> ()

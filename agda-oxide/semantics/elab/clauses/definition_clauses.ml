@@ -83,10 +83,10 @@ let end_group (e : Session.state) =
     match group with
     | [ (id, _) ]
       when Options.projection_like e.options
-           && not
-                (Session.Ids.mem e.session.seals id
-                || Session.Ids.mem e.session.irrelevant id
-                || Session.Ids.mem e.session.not_projection_like id)
+           && (not
+                 (Session.Ids.mem e.session.seals id
+                 || Session.Ids.mem e.session.irrelevant id
+                 || Session.Ids.mem e.session.not_projection_like id))
            && (Options.termination_check e.options
               || not (Termination.consumes_recursive_field e.core id)) ->
         (Term.global e.core id).Term.projection_status <-
