@@ -215,6 +215,33 @@ let indexed_path_record (e : Session.state) expected (closure : Term.closure)
       | _ -> false)
   | _ -> false
 
+(* For [step n (λ x → …)] with a dependent index [n], the target
+   can determine the hidden carrier of [x]. Let the ordinary planner
+   compare that target before guessing how to apply [x]. *)
+let indexed_lambda (e : Session.state) (closure : Term.closure)
+    (rest : Operators.argument list) =
+  let module Operands = Head_operands in
+  match (rest, closure.body) with
+  | ( [
+        {
+          arg_visibility = Term.Explicit;
+          arg_name = None;
+          arg_binders = [];
+          arg_checker = None;
+          arg_tree = Mixfix.Leaf atom;
+        };
+      ],
+      Term.Pi
+        ( { visibility = Term.Explicit; erased = false; irrelevant = false; _ },
+          Term.Pi ({ visibility = Term.Explicit; _ }, Term.Var index, _),
+          result ) ) ->
+      index > 0
+      && e.core.call_inference = Term.Lossy
+      && e.core.faces.path >= 0
+      && Operands.written_function atom
+      && not (Term.free_in 0 result)
+  | _ -> false
+
 let absurd_later arguments =
   let module Operands = Head_operands in
   List.exists

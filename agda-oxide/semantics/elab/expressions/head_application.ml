@@ -377,7 +377,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           closure
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (map_before_proof
-           || Order.indexed_path_record e expected closure rest)
+           || Order.indexed_path_record e expected closure rest
+           || Order.indexed_lambda e closure rest)
            && binder.visibility = Term.Explicit
            && (not (binder.erased || binder.irrelevant))
            && argument.arg_visibility = Term.Explicit

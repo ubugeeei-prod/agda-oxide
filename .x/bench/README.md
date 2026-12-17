@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking indexed cohomology proofs](history/2026_12_17_cubical_indexed_lambda/README.md) adds 2 Cubical roots, bringing the verified count to 971 of 1,257.
+
 [Nested pair branches](history/2026_12_17_nested_pair_branches/README.md) checks interleaved path projections and their ordering controls.
 
 [Sharing cubical readback](history/2026_12_17_cubical_readback/README.md) cuts retired instructions through the same Woset Simulation assignment by 77.51% in the ordinary checker and 82.11% in the private EvalJIT driver.

@@ -33,6 +33,33 @@ f = wrap %d (refl , λ _ → %s)
       rejects ~bare:true ~options (source "⊤" 1 "refl") "!=<";
       rejects ~bare:true ~options (source "⊤" 0 "tt") "!=<";
       rejects ~bare:true ~options (source "⊤" 0 "_") "unsolved metavariable");
+  it "should let the result select a path after a dependent index" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source carrier index body =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0)
+
+P : Nat → Set
+P zero = Nat
+P (suc n) = I → Nat
+wrap : {A : Set} → (n : Nat) → ((x : A) → P n) → (x : A) → P n
+wrap n k x = k x
+
+test : (%s) → Nat
+test = wrap %s λ p → %s
+|}
+          carrier index body
+      in
+      let path = "zero ≡ zero" in
+      accepts ~bare:true ~options (source path "zero" "p i0");
+      accepts ~bare:true ~options (source "Nat → Nat" "zero" "p zero");
+      rejects ~bare:true ~options (source path "zero" "p zero") "Nat !=< I";
+      rejects ~bare:true ~options (source path "(suc zero)" "p i0") "!=<";
+      rejects ~bare:true ~options (source path "zero" "_")
+        "unsolved metavariable");
   it "should use the result of composition to select the constructor" (fun () ->
       let source result =
         Printf.sprintf
