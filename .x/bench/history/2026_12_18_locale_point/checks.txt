@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Locales/Point/Definition.lagda (272 definitions)

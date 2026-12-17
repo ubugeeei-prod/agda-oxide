@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/Point/Definition.lagda	272	1.07	1.05	135659520	9896853531
+cached	.x/fixtures/git/type_topology/source/Locales/Point/Definition.lagda	272	1.09	1.06	136052736	9905392392
+native	.x/fixtures/git/type_topology/source/Locales/Point/Definition.lagda	272	1.08	1.06	136544256	9905561501
+projection	.x/fixtures/git/type_topology/source/Locales/Point/Definition.lagda	272	1.24	1.22	136871936	11789708790

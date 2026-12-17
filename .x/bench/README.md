@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the definition of a locale point](history/2026_12_18_locale_point/README.md) brings the additional projects to 4,691 of 9,424.
+
 [Infer implicit universes across record fields](history/2026_12_18_field_levels/README.md) checks two TypeTopology controls.
 
 [Checking the Club type checker and entry point](history/2026_12_18_club_typecheck/README.md) brings the additional projects to 4,690 of 9,424.
