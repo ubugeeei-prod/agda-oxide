@@ -302,18 +302,16 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer =
   in
   match (operands, producer) with
   | ( Waiting
-        ( {
-            Operators.arg_tree = Mixfix.Leaf { form = Parse.Paren _; _ };
-            arg_checker = None;
-            arg_binders = [];
-            _;
-          },
+        ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
           Term.VPi ({ Term.visibility = Term.Implicit; _ }, hidden, _),
           false,
           false )
       :: _,
       Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) ->
-      shared hidden input
+      (match arg_tree with
+      | Mixfix.Leaf { form = Parse.Paren _; _ } -> true
+      | _ -> Head_operands.macro_consumer e ctx arg_tree)
+      && shared hidden input
   | ( Waiting
         ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
           Term.VPi ({ visibility = Term.Explicit; _ }, hidden, _),

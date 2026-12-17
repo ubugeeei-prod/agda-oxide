@@ -350,10 +350,39 @@ let before_macro (e : Session.state) ctx domain rest =
       macro_head e ctx atom
   | _ -> false
 
+(* In [subst P (solve R) ∘ f] the last argument to the consumer is a
+   proof macro. The producer and the type of the composition give the
+   macro its endpoints. Only inspect the direct argument of the call. *)
+let macro_consumer (e : Session.state) ctx tree =
+  let rec written (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren inner -> written inner
+    | Parse.Raw_app (_ :: arguments) -> List.exists (macro_head e ctx) arguments
+    | _ -> false
+  in
+  let argument = function
+    | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) ->
+        macro_head e ctx atom
+    | _ -> false
+  in
+  Session.Ids.length e.session.macros > 0
+  &&
+  match tree with
+  | Mixfix.Leaf atom -> written atom
+  | Mixfix.Apply (_, arguments) -> List.exists argument arguments
+  | _ -> false
+
 (* A section binds the open operand like a lambda. For example the
    eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
    both missing operands start with implicit binders. *)
 let waits (e : Session.state) (ctx : Context.t) expected = function
+  | Waiting
+      ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
+        Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, _),
+        false,
+        false )
+    when macro_consumer e ctx arg_tree ->
+      true
   | Waiting
       ( { Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ },
         domain,

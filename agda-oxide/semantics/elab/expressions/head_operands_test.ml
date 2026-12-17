@@ -88,6 +88,25 @@ module _ (step : ∀ {ℓ} {A : Set ℓ} {y z : A} (x : A) → y ≡ z → x ≡
       in
       accepts ~bare:true (source "0");
       rejects ~bare:true (source "1") "0 0 !=< PathP");
+  it "should infer both endpoints before reflecting a composed transport"
+    (fun () ->
+      let source start target =
+        path_macro
+        ^ Printf.sprintf
+            {|
+compose : {A : Set} {B : A → Set} {C : (a : A) → B a → Set} →
+    ({a : A} → (b : B a) → C a b) → (f : (a : A) → B a) → (a : A) → C a (f a)
+compose g f x = g (f x)
+
+module _ (P : Nat → Set) (f : Nat → P %s) where
+  test : Nat → P %s
+  test = compose (move P (solve tt)) f
+|}
+            start target
+      in
+      accepts ~bare:true (source "0" "0");
+      rejects ~bare:true (source "0" "1") "0 0 !=< PathP";
+      rejects ~bare:true (source "1" "0") "0 0 !=< PathP");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf
