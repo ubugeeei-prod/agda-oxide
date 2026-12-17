@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[First Cedille modules with explicit IAL imports](history/2026_12_17_cedille_ial/README.md) bring the additional projects to 4,594 of 9,424.
+
 [Iowa Agda Library after TERMINATING](history/2026_12_17_ial_termination/README.md) brings the additional projects to 4,581 of 9,424.
 
 [Cubical resizing of CW complexes](history/2026_12_17_cubical_cw_resize/README.md) adds 1 Cubical root, bringing the verified count to 1032 of 1,257.

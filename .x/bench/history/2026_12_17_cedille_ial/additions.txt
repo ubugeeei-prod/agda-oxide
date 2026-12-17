@@ -1,0 +1,13 @@
+.x/fixtures/git/cedille/src/constants.agda
+.x/fixtures/git/cedille/src/cws-types.agda
+.x/fixtures/git/cedille/src/cws.agda
+.x/fixtures/git/cedille/src/general-util.agda
+.x/fixtures/git/cedille/src/ial-datatypes.agda
+.x/fixtures/git/cedille/src/ial.agda
+.x/fixtures/git/cedille/src/instances.agda
+.x/fixtures/git/cedille/src/json.agda
+.x/fixtures/git/cedille/src/options-types.agda
+.x/fixtures/git/cedille/src/parse-tree.agda
+.x/fixtures/git/cedille/src/pretty.agda
+.x/fixtures/git/cedille/src/rtn.agda
+.x/fixtures/git/cedille/src/run.agda
