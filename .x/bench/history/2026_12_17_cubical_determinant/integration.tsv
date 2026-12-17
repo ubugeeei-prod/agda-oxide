@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Determinant/Base.agda	158	144.42	60.74	3207036928	559932026817
+cached	Cubical/Algebra/Determinant/Base.agda	158	130.32	61.26	3277045760	562315648329
+native	Cubical/Algebra/Determinant/Base.agda	158	99.61	59.24	3287744512	561939465302
+projection	Cubical/Algebra/Determinant/Base.agda	158	87.55	61.00	3096051712	576875934891

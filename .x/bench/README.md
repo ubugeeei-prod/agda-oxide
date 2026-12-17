@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Determinants over a commutative ring](history/2026_12_17_cubical_determinant/README.md) adds 1 Cubical root, bringing the verified count to 988 of 1,257.
+
 [Polynomial list endpoints](history/2026_12_17_cubical_polynomial_endpoints/README.md) adds 1 Cubical root, bringing the verified count to 987 of 1,257.
 
 [Ordered ring imports and fast integers](history/2026_12_17_cubical_ordered_rings/README.md) adds 2 Cubical roots, bringing the verified count to 986 of 1,257.
