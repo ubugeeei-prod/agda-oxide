@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Refute.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Simpl.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Simpl/Lemmas.agda

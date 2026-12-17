@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Refute.agda (6 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Simpl.agda (17 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Simpl/Lemmas.agda (40 definitions)

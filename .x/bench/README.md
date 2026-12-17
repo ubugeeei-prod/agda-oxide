@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking arithmetic simplification and refutation](history/2026_12_17_prelude_simpl/README.md) brings the additional projects to 4,615 of 9,424.
+
 [Equality goals for proof macros](history/2026_12_17_equality_macros/README.md) compares ByEq across the change.
 
 [Instance search before a reflected trial](history/2026_12_17_tactic_instances/README.md) reports both ByEq batches.
