@@ -1,0 +1,3 @@
+checked .x/fixtures/git/x86_agda/src/X86/Common.agda (151 definitions)
+checked .x/fixtures/git/x86_agda/src/X86/Compile.agda (23 definitions)
+checked .x/fixtures/git/x86_agda/src/X86/Untyped.agda (12 definitions)

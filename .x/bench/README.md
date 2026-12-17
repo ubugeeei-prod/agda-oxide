@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking derived equality in x86-agda](history/2026_12_17_nested_x86/README.md) brings the additional projects to 4,611 of 9,424.
+
 [Nested pattern lambdas](history/2026_12_17_nested_reflection/README.md) compare the ByEq tactic.
 
 [Reflected function sorts](history/2026_12_17_reflected_levels/README.md) compares six agda-prelude controls.
