@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verifying the shape view of the graded logical relation](history/2026_12_17_graded_shape_view/README.md) brings the additional projects to 4,660 of 9,424.
+
 [Checking escape from the graded logical relation](history/2026_12_17_graded_escape/README.md) brings the additional projects to 4,659 of 9,424.
 
 [Guarded proof arguments](history/2026_12_17_guarded_proofs/README.md) compares four Calf modules.

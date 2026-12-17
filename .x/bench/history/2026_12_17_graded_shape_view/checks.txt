@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/ShapeView.agda (2022 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/ShapeView.agda	2022	17.89	15.14	1553235968	126185850498
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/ShapeView.agda	2022	17.87	15.17	1550598144	126217838885
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/ShapeView.agda	2022	17.52	15.19	1550614528	126219799568
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/ShapeView.agda	2022	17.15	15.07	1534066688	125387409324
