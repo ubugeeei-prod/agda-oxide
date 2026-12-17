@@ -1,0 +1,22 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -424,8 +424,15 @@
+           engine.unify st mode level equiv equiv'
+       | Some maps ->
+-          let side = Faces.glue_operand st names level side
+-          and side' = Faces.glue_operand st names level side'
+-          and equiv = Faces.glue_operand st names level equiv
+-          and equiv' = Faces.glue_operand st names level equiv' in
++          let tag = if watch28 st then Atomic.fetch_and_add next28 1 else -1 in
++          let instrument slot input @ local =
++            exclave_
++            let at = Faces.glue_operand st names level input in
++            fun ~more map ->
++              observe28 st tag slot level map input (fun () -> at ~more map) [@nontail]
++          in
++          let side = instrument "L" side
++          and side' = instrument "R" side'
++          and equiv = instrument "E" equiv
++          and equiv' = instrument "F" equiv' in
+           let rec walk = function
+             | [] -> ()

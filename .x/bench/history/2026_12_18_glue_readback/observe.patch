@@ -1,0 +1,35 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -6,4 +6,32 @@
+ (* A system [primPOr i j u v] that is not applied to a proof: a partial
+    element of [PartialP (i ∨ j) A]. *)
++let cut28 = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "READ28")
++let next28 = Atomic.make 0
++let count28 = Atomic.make 0
++let digest28 = Atomic.make 0
++let steps28 = Atomic.make 0
++let bytes28 = Atomic.make 0
++let watch28 st = st.Term.origin = 15690 && st.solved >= 64000
++let observe28 st tag slot level map input (run @ local) =
++  if not (watch28 st) then run ()
++  else
++    let f = st.fuel and b = Gc.allocated_bytes () in
++    let result = run () in
++    let dt = f - st.fuel and db = int_of_float (Gc.allocated_bytes () -. b) in
++    let total = Atomic.fetch_and_add steps28 dt + dt in
++    let allocated = Atomic.fetch_and_add bytes28 db + db in
++    let n = Atomic.fetch_and_add count28 1 + 1 in
++    let h = Atomic.get digest28 * 65599 lxor
++      Hashtbl.hash (tag, slot, level, map, Hashtbl.hash input, Hashtbl.hash result,
++                    st.solved, st.retractions, st.depth) in
++    Atomic.set digest28 h;
++    if n <= 72 || n mod 1000 = 0 || n = cut28 || (dt > 100000 && n < 10000) then
++      Printf.eprintf "read28 %d %d %s %d %d %d %d %d %d %d %d %d %d %d %d %d %.0f %s\n%!"
++        n tag slot level h st.solved st.meta_count (List.length st.postponed)
++        st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
++        (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
++    result
++
+ let rec partial_element st id spine =
+   match spine with

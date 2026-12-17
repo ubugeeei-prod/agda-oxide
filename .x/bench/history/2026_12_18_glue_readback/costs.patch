@@ -1,0 +1,46 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -6,4 +6,22 @@
+ (* A system [primPOr i j u v] that is not applied to a proof: a partial
+    element of [PartialP (i ∨ j) A]. *)
++let lengths28 = Iarray.init 23 (fun _ -> Iarray.init 6 (fun _ -> Atomic.make 0))
++
++let bucket28 n =
++  let rec loop i = if i >= 22 || n < (1 lsl i) then i else loop (i+1) in
++  loop 0
++
++let add28 hit cost alloc =
++  let group = Iarray.get lengths28 (bucket28 cost) in
++  let base = if hit then 3 else 0 in
++  let add j v = ignore (Atomic.fetch_and_add (Iarray.get group (base+j)) v) in
++  add 0 1; add 1 cost; add 2 alloc
++
++let () = at_exit (fun () ->
++    Iarray.iteri (fun i bucket ->
++      let n j = Atomic.get (Iarray.get bucket j) in
++      Printf.eprintf "hit28 %d %d %d %d %d %d %d\n%!" i (n 0) (n 1) (n 2) (n 3) (n 4) (n 5))
++    lengths28)
++
+ let cut28 = Option.fold ~none:0 ~some:int_of_string (Sys.getenv_opt "READ28")
+ let next28 = Atomic.make 0
+@@ -436,13 +454,15 @@
+                     else
+                       match !saved with
+-                      | Some (solved, epoch, term)
++                      | Some (solved, epoch, term, cost, bytes)
+                         when solved = st.solved && epoch = st.retractions ->
+-                          Term.tick st;
++                          add28 true cost bytes; Term.tick st;
+                           term
+                       | _ ->
+-                          let before = st.fuel in
++                          let before = st.fuel and b = Gc.allocated_bytes () in
+                           let term = Eval.quote st level value in
+-                          if rest <> [] && before - st.fuel >= 4096 then
+-                            saved := Some (st.solved, st.retractions, term);
++                          if rest <> [] then (
++                            let cost = before - st.fuel and bytes = int_of_float (Gc.allocated_bytes () -. b) in
++                            add28 false cost bytes;
++                            saved := Some (st.solved, st.retractions, term, cost, bytes));
+                           term
+                   in

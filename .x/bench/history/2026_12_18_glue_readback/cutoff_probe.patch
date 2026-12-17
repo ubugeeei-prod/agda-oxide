@@ -1,0 +1,27 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -424,4 +424,5 @@
+           engine.unify st mode level equiv equiv'
+       | Some maps ->
++          let tag = if watch28 st then Atomic.fetch_and_add next28 1 else -1 in
+           let l = stack_ { contents = None } and r = stack_ { contents = None } in
+           let f = stack_ { contents = None } and g = stack_ { contents = None } in
+@@ -429,5 +430,5 @@
+             | [] -> ()
+             | map :: rest ->
+-                let at (saved @ local) value =
++                let at slot (saved @ local) value =
+                   let quote branch =
+                     if branch != value || st.operand_capture <> None
+@@ -446,8 +447,8 @@
+                           term
+                   in
+-                  Faces.glue_at st names level map value quote [@nontail]
++                  observe28 st tag slot level map value (fun () -> Faces.glue_at st names level map value quote) [@nontail]
+                 in
+-                engine.unify st mode level (at l side) (at r side');
+-                engine.unify st mode level (at f equiv) (at g equiv');
++                engine.unify st mode level (at "L" l side) (at "R" r side');
++                engine.unify st mode level (at "E" f equiv) (at "F" g equiv');
+                 walk rest
+           in

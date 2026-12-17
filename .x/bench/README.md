@@ -4,6 +4,8 @@
 
 [Compare lambdas inside repeated rewrite arguments](history/2026_12_18_repeated_families/README.md) checks four Calf controls.
 
+[Glue readback across faces](history/2026_12_18_glue_readback/README.md) measures repeated argument images, matching Woset checkpoints and remaining free-level walks.
+
 [Delay a record binder on a blocked domain](history/2026_12_18_blocked_record_domains/README.md) checks four Calf controls.
 
 [Checking the Calf sorting comparison modules](history/2026_12_18_calf_comparable/README.md) brings the additional projects to 4,674 of 9,424.

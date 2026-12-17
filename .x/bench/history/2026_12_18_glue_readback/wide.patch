@@ -1,0 +1,105 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -396,14 +396,35 @@
+           engine.unify st mode level equiv equiv'
+       | Some maps ->
+-          let side = Faces.glue_operand st names level side
+-          and side' = Faces.glue_operand st names level side'
+-          and equiv = Faces.glue_operand st names level equiv
+-          and equiv' = Faces.glue_operand st names level equiv' in
++          let multiple = match maps with _ :: _ :: _ -> true | _ -> false in
++          let operand value =
++            let saved = ref None in
++            let quote branch =
++              if (not multiple) || branch != value || st.operand_capture <> None
++                 || Eval.rewriting_active st then Eval.quote st level branch
++              else
++                match !saved with
++                | Some (solved, epoch, term) when solved = st.solved && epoch = st.retractions ->
++                    Term.tick st;
++                    term
++                | _ ->
++                    let term = Eval.quote st level value in
++                    saved := Some (st.solved, st.retractions, term);
++                    term
++            in
++            fun map ->
++              match Faces.glue_field st names level map value with
++              | This result -> result
++              | Null ->
++                  Eval.apply st
++                    (Faces.substitute st names level map value quote)
++                    (Term.VDef (Term.erased, []))
++          in
++          let side = operand side and other = operand side' in
++          let equiv = operand equiv and inverse = operand equiv' in
+           let rec walk = function
+             | [] -> ()
+             | map :: rest ->
+-                let more = rest <> [] in
+-                engine.unify st mode level (side ~more map) (side' ~more map);
+-                engine.unify st mode level (equiv ~more map) (equiv' ~more map);
++                engine.unify st mode level (side map) (other map);
++                engine.unify st mode level (equiv map) (inverse map);
+                 walk rest
+           in
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -428,51 +428,17 @@
+         (not (expensive || after_solve))
+         || st.operand_capture <> None || Eval.rewriting_active st
+-      then read value [@nontail]
++      then (read value [@nontail])
+       else
+         match projected_face st names level map value with
+-        | This projected -> read projected [@nontail]
+-        | Null when not expensive -> read value [@nontail]
++        | This projected -> (read projected [@nontail])
++        | Null when not expensive -> (read value [@nontail])
+         | Null -> (
+             let branch = face_branch st names level map value in
+             match
+-              restrict_face_operand st ~nested:false names level map branch
++              restrict_face_operand st ~nested:false names level map
++                branch
+             with
+             | Some restricted -> restricted
+-            | None -> read branch [@nontail]))
+-
+-(* Each Glue argument owns one open term for this comparison and level.
+-   Keep field selection and restriction ahead of reuse. A different
+-   branch needs its own readback. Every map supplies a fresh environment.
+-   A solve changes the count. A rollback can restore the count but changes
+-   the retraction epoch. One hit costs a tick, so skip cheaper reads. *)
+-let glue_operand st names level value @ local = exclave_
+-  let saved = stack_ { contents = None } in
+-  fun ~more map ->
+-    match glue_field st names level map value with
+-    | This result ->
+-        if not more then saved := None;
+-        result
+-    | Null ->
+-        let quote branch =
+-          if
+-            branch != value || st.operand_capture <> None
+-            || Eval.rewriting_active st
+-          then Eval.quote st level branch
+-          else
+-            match !saved with
+-            | Some (solved, epoch, term)
+-              when solved = st.solved && epoch = st.retractions ->
+-                Term.tick st;
+-                term
+-            | _ ->
+-                let before = st.fuel in
+-                let term = Eval.quote st level value in
+-                if more && before - st.fuel > 1 then
+-                  saved := Some (st.solved, st.retractions, term);
+-                term
+-        in
+-        let v = substitute st names level map value quote in
+-        if not more then saved := None;
+-        Eval.apply st v (Term.VDef (Term.erased, []))
++            | None -> (read branch [@nontail])))
+
+ (* Share the full readback across sibling maps, still evaluating it
