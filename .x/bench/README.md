@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The category of groups](history/2026_12_17_cubical_group_category/README.md) adds 1 Cubical root, bringing the verified count to 993 of 1,257.
+
 [Addition under a trivial grading](history/2026_12_17_cubical_trivial_grading/README.md) adds 1 Cubical root, bringing the verified count to 992 of 1,257.
 
 [Ordinary interval arguments](history/2026_12_17_ordinary_interval_arguments/README.md) restores a dependent record in Join.Properties and measures two controls.

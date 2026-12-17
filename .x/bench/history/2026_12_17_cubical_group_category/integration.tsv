@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Categories/Instances/Groups.agda	28	311.74	226.62	3663527936	1988268196217
+cached	Cubical/Categories/Instances/Groups.agda	28	291.34	218.47	3693592576	1987422864564
+native	Cubical/Categories/Instances/Groups.agda	28	319.22	215.28	3697688576	1988463244058
+projection	Cubical/Categories/Instances/Groups.agda	28	301.07	216.95	3720986624	1995238868333
