@@ -56,3 +56,26 @@ module RelationCarrier where
   inferred-carrier : ∀ {c d} (closure : Closure less-char c d) (eq : c ≡ d) →
     at-char closure eq ≡ carry {A = Char} {R = less-char} _≡_ less-empty closure eq
   inferred-carrier closure eq = refl
+
+-- Checking the path first determines the carrier of the missing
+-- section argument. In either position the resulting map acts on
+-- equality exactly like its explicit lambda.
+module SectionCarrier where
+  data A : Set where
+    e : A
+    _·_ : A → A → A
+
+  data B : Set where
+    e : B
+    _·_ : B → B → B
+
+  image : ∀ {X Y : Set} {x y : X} (f : X → Y) → x ≡ y → f x ≡ f y
+  image f refl = refl
+
+  before : ∀ {x y : A} (p : x ≡ y) →
+    image (_· e) p ≡ image (λ a → a · e) p
+  before refl = refl
+
+  after : ∀ {x y : A} (p : x ≡ y) →
+    image (e ·_) p ≡ image (λ a → e · a) p
+  after refl = refl

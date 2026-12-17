@@ -248,8 +248,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && family.arg_visibility = Term.Explicit
            && proof.arg_visibility = Term.Explicit
            && family.arg_name = None && proof.arg_name = None
-           && Order.has_lambda family && Order.operand proof
+           && Order.operand proof
            && (not (Order.has_lambda proof))
+           && Order.path_map e ctx family
            && Operands.unknown_domain e ctx.level domain
            (* A macro can require the images of the map to infer its goal. *)
            && (not

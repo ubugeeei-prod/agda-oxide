@@ -1,0 +1,9 @@
+root	run	build	status	wall_s	user_s	system_s	max_rss_bytes	retired_instructions
+HITs.Torus.Base	1	red20r	0	10.02	3.96	0.21	309854208	33623367084
+HITs.Torus.Base	2	maps20s	0	4.95	4.04	0.20	313360384	33547667984
+HITs.Torus.Base	3	maps20s	0	4.85	4.06	0.19	315359232	33544453424
+HITs.Torus.Base	4	red20r	0	4.73	3.98	0.19	309723136	33590383178
+Data.Nat.Properties	1	red20r	0	0.24	0.19	0.02	46350336	1384250966
+Data.Nat.Properties	2	maps20s	0	0.27	0.20	0.02	46219264	1385999664
+Data.Nat.Properties	3	maps20s	0	0.41	0.21	0.02	46415872	1381983403
+Data.Nat.Properties	4	red20r	0	0.38	0.22	0.02	46448640	1376489326

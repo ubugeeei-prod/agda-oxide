@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should use the path carrier for both sides of an overloaded section"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source section =
+        {|module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+data A : Set where
+  _·_ : A → A → A
+  e : A
+  edge : e ≡ e
+data B : Set where
+  _·_ : B → B → B
+  e : B
+
+cong : {X : Set} {Y : X → Set} {x y : X} (f : (a : X) → Y a) (p : x ≡ y)
+     → PathP (λ i → Y (p i)) (f x) (f y)
+cong f p i = f (p i)
+
+test : (e · e) ≡ (e · e)
+test = cong |}
+        ^ section ^ " edge\n"
+      in
+      accepts ~bare:true ~options (source "(_· e)");
+      accepts ~bare:true ~options (source "(e ·_)");
+      accepts ~bare:true ~options (source "(λ a → a · e)");
+      rejects ~bare:true ~options (source "(_· B.e)") "!=<";
+      rejects ~bare:true ~options (source "(_· _)") "unsolved metavariable");
   it "should infer the path carrier after checking a dependent index" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source carrier index proof =

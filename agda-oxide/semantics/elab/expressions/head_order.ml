@@ -73,6 +73,23 @@ let has_lambda (argument : Operators.argument) =
       Operands.written_function atom || Operands.clause_lambda atom
   | _ -> false
 
+(* Like a written lambda, a constructor section can need the carrier
+   of the next path before its missing argument selects a datatype. *)
+let path_map (e : Session.state) ctx (argument : Operators.argument) =
+  let rec section = function
+    | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
+        Term.tick e.core;
+        section (Operators.tree_of e ctx inner)
+    | (Mixfix.Section _ | Mixfix.Section_ends _ | Mixfix.Section_holes _) as
+      tree ->
+        overloaded e ctx ~bare:false ~synonym:false tree
+    | _ -> false
+  in
+  has_lambda argument
+  || argument.arg_binders = []
+     && argument.arg_checker = None
+     && section argument.arg_tree
+
 let has_clauses (argument : Operators.argument) =
   let module Operands = Head_operands in
   match argument with

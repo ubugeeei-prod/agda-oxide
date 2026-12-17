@@ -85,6 +85,14 @@ let constructor_argument_check ~inspect_constructors e ctx
          _;
         } ->
             Some (atom_head atom)
+        | {
+         Operators.arg_visibility = Term.Explicit;
+         arg_tree = Mixfix.Section_operand (_, slot);
+         arg_binders = [];
+         arg_checker = None;
+         _;
+        } ->
+            Some (operand_head ctx.level (Context.slot_type ctx slot))
         | { Operators.arg_visibility = Term.Explicit; _ } -> Some (-1)
         | _ -> None)
       arguments
