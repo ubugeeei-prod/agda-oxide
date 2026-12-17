@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/CW/Base.agda	53	293.67	227.93	4316626944	2145852561370
+cached	Cubical/CW/Base.agda	53	324.15	238.00	4261756928	2146803766191
+native	Cubical/CW/Base.agda	53	283.64	225.37	4248158208	2149748012566
+projection	Cubical/CW/Base.agda	53	381.74	244.72	4206739456	2160918537262

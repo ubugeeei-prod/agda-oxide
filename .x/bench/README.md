@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical CW complexes and skeleta](history/2026_12_17_cubical_cw_base/README.md) adds 1 Cubical root, bringing the verified count to 1013 of 1,257.
+
 [Cubical rational toset and pseudolattice](history/2026_12_17_cubical_rational_toset/README.md) adds 2 Cubical roots, bringing the verified count to 1012 of 1,257.
 
 [Cubical rational strict order and loset](history/2026_12_17_cubical_rational_strict_order/README.md) adds 2 Cubical roots, bringing the verified count to 1010 of 1,257.
