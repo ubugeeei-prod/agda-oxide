@@ -11,6 +11,44 @@ module Build = Operands.Build
 
 let ( <@> ) = Operands.( <@> )
 
+(* Count only the applications and lambdas on the head spine.
+   Closing a dependent Pi binds its captures this way. At exact
+   saturation the Pi binder is unchanged by all the substitutions. *)
+let[@zero_alloc] rec function_binder remaining arguments body =
+  if remaining = 0 then Null
+  else
+    match body with
+    | Term.Pi (b, _, _)
+      when arguments = 0 && b.Term.transport_levels <> Term.Unknown_levels ->
+        This b
+    | Term.App (fn, _) -> function_binder (remaining - 1) (arguments + 1) fn
+    | Term.Lam (_, body) when arguments > 0 ->
+        function_binder (remaining - 1) (arguments - 1) body
+    | _ -> Null
+
+(* The filler of a dependent pair transports along λ i → f (j ∧ i).
+   With no argument yet, a function with known levels needs only its
+   binder. Leave the original transport under the lambda so application
+   still opens the domain and codomain in the current state. *)
+let[@zero_alloc] delayed_binder st (names : Term.kan_names) family rest =
+  match (rest, family) with
+  | ( [],
+      Term.VLam
+        ( _,
+          {
+            body =
+              Term.App
+                ( Term.Var 3,
+                  Term.App (Term.App (Term.Def op, Term.Var 1), Term.Var 0) );
+            env = _ :: _ :: f :: _;
+          } ) )
+    when op >= 0 && op = names.endpoints.min && Eval_deferred.demand_enabled st
+    -> (
+      match Operands.peek_operand f with
+      | This (Term.VLam (_, c)) -> function_binder 96 0 c.body
+      | _ -> Null)
+  | _ -> Null
+
 (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
    type former at a time; decision 0607 records the rules. It is [a] where
    [φ] is [i1]. Otherwise the line [A] is opened at a fresh interval
@@ -42,15 +80,18 @@ and reduce_transport (engine : Operands.engine) st id (names : Term.kan_names)
   let face = engine.force st face in
   match Interval.interval_endpoint st face with
   | Some Term.Interval_one -> engine.apply_all st base rest
-  | _ ->
+  | _ -> (
       let source = engine.force st family in
       let family =
         Fields.projected_family st (Fields.interior_family st source)
       in
-      if can_open_family st family then
-        transport_open_line engine st id names ~level ~source ~family ~face
-          ~base ~rest arguments
-      else stuck_transport id arguments face family
+      match delayed_binder st names family rest with
+      | This b -> delay_function_transport id arguments b
+      | Null ->
+          if can_open_family st family then
+            transport_open_line engine st id names ~level ~source ~family ~face
+              ~base ~rest arguments
+          else stuck_transport id arguments face family)
 
 and can_open_family st family =
   (* A fully applied record can wait for a field projection. *)

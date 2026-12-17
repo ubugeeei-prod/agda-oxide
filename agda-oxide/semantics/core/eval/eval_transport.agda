@@ -425,3 +425,42 @@ module PointParameters (V : Set) where
 
   swapped : original 1 2 (2 ∷ 1 ∷ []) ≡ false
   swapped = refl
+
+-- A checked Pi is visible under a bounded spine of beta redexes.
+-- Applications may supply arbitrary values depending on the environment.
+-- A successful inspection does not need to evaluate any of them.
+module DelayedBinder (Value Binder : Set) where
+  data Head : Set where
+    known : Binder → Head
+    bind : Head → Head
+    apply : Head → (List Value → Value) → Head
+    other : (List Value → List Value → Maybe Binder) → Head
+
+  inspect : ℕ → Head → ℕ → Maybe Binder
+  inspect zero h n = nothing
+  inspect (suc fuel) (known b) zero = just b
+  inspect (suc fuel) (bind h) (suc n) = inspect fuel h n
+  inspect (suc fuel) (apply h x) n = inspect fuel h (suc n)
+  inspect (suc fuel) _ _ = nothing
+
+  run : Head → List Value → List Value → Maybe Binder
+  run (known b) env [] = just b
+  run (known b) env (_ ∷ _) = nothing
+  run (bind h) env [] = nothing
+  run (bind h) env (x ∷ xs) = run h (x ∷ env) xs
+  run (apply h x) env xs = run h env (x env ∷ xs)
+  run (other read) env xs = read env xs
+
+  count : List Value → ℕ
+  count [] = zero
+  count (x ∷ xs) = suc (count xs)
+
+  sound : ∀ fuel h env xs {b} → inspect fuel h (count xs) ≡ just b →
+    run h env xs ≡ just b
+  sound zero h env xs ()
+  sound (suc fuel) (known b) env [] ok = ok
+  sound (suc fuel) (known b) env (_ ∷ _) ()
+  sound (suc fuel) (bind h) env [] ()
+  sound (suc fuel) (bind h) env (x ∷ xs) = sound fuel h (x ∷ env) xs
+  sound (suc fuel) (apply h x) env xs = sound fuel h env (x env ∷ xs)
+  sound (suc fuel) (other read) env xs ()

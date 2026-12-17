@@ -36,7 +36,7 @@ let rec demand_costly st discards position = function
 (* The evaluator state admits deferred operands. In the projection mode a
    demand call bypasses the projection cache for that call only; any other
    node falls back to [apply_definition], which consults the cache. *)
-let[@inline] demand_enabled st =
+let[@inline] [@zero_alloc] demand_enabled st =
   match (st.Term.operand_capture, st.call_inference) with
   | None, Term.Unique -> not (Operands.rewriting_active st)
   | (None | Some _), (Term.Unique | Term.Marked _ | Term.Lossy) -> false
