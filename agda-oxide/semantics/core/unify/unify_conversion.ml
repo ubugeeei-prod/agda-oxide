@@ -338,11 +338,10 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
       when Interval.interval_expression st left
            || Interval.interval_expression st right ->
         Interval.unify_interval engine st mode level left right
-    (* Solve a whole path before record eta splits its fields.
-       Point constructors also determine lines, including constant
-       edges of a cube. The trial must discharge both endpoints. *)
-    | Term.VBlocked (id, blocked, _), (Term.VCon _ as rhs)
-    | (Term.VCon _ as rhs), Term.VBlocked (id, blocked, _)
+    (* Try the whole line before record eta. Literal points, like
+       constructors, must satisfy both faces of the proposed solution. *)
+    | Term.VBlocked (id, blocked, _), ((Term.VCon _ | Term.VLit _) as rhs)
+    | ((Term.VCon _ | Term.VLit _) as rhs), Term.VBlocked (id, blocked, _)
       when st.faces.path >= 0
            && Spines.path_application st id
            && Spines.can_solve mode

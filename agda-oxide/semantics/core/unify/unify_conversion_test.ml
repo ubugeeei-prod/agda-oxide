@@ -10,6 +10,46 @@ let selection, datatype_family, naturals, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, pair)
 
 let register it =
+  it "should solve a constant literal line only when both faces agree"
+    (fun () ->
+      let check swap left right expected =
+        let st = Term.create () in
+        let add name definition =
+          Term.add_global st ~name ~type_:set ~type_value:set_value definition
+        in
+        let zero = add "i0" (Term.Primitive Term.Interval_zero) in
+        let one = add "i1" (Term.Primitive Term.Interval_one) in
+        let path_elim = add "apply" (Term.Primitive Term.Path_apply) in
+        let endpoints = { Term.zero; one; min = -1; max = -1 } in
+        st.faces <-
+          { st.faces with endpoints; path_elim; path = add "PathP" Term.Axiom };
+        let n k = Term.VLit (Term.Nat k) in
+        let m = Term.fresh_meta st in
+        let line = Term.VFlex (m, []) in
+        let family =
+          eval st []
+            (Term.Lam (Term.explicit "i", Term.Def (add "N" Term.Axiom)))
+        in
+        let at =
+          Eval.apply_global st path_elim
+            [ Term.zero_level; family; n left; n right; line; variable 0 ]
+        in
+        let lhs, rhs = if swap then (n 0, at) else (at, n 0) in
+        ignore (Unify.convertible st 1 lhs rhs);
+        assert_eq ~expected:false (Term.meta_solved st m);
+        Unify.equate st 1 lhs rhs;
+        assert_eq ~expected (Term.meta_solved st m);
+        if expected then (
+          assert_eq ~expected:[] (Term.postponed st);
+          assert_eq ~expected:(n 0)
+            (Eval.force st (Eval.apply st line (variable 0))))
+      in
+      List.iter
+        (fun swap ->
+          check swap 0 0 true;
+          check swap 0 1 false;
+          check swap 1 0 false)
+        [ false; true ]);
   it "should align sealed path eta with its declared boundary" (fun () ->
       let st = Term.create () in
       let add name definition =

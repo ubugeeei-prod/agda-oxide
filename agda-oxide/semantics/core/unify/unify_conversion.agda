@@ -65,3 +65,26 @@ module Frozen where
 
   consume : (x : Indexed (builder n)) → Needed {n} x → Nat
   consume x p = zero
+
+-- A literal supplies a constant candidate. It can solve a line only
+-- at its two prescribed endpoints, in either comparison order.
+module LiteralLine where
+  data Face : Set where
+    left right : Face
+
+  constant : Nat → Face → Nat
+  constant n _ = n
+
+  boundary : Nat → Nat → Face → Nat
+  boundary a b left = a
+  boundary a b right = b
+
+  agrees : ∀ {n a b} → n ≡ a → n ≡ b →
+           (i : Face) → constant n i ≡ boundary a b i
+  agrees p q left = p
+  agrees p q right = q
+
+  same : ∀ {a b} → (n : Nat) →
+         ((i : Face) → constant n i ≡ boundary a b i) → a ≡ b
+  same {a} {b} n fits with fits left | fits right
+  ... | refl | refl = refl
