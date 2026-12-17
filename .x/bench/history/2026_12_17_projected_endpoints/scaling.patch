@@ -1,0 +1,56 @@
+--- a/agda-oxide/semantics/elab/constraints/metas_endpoint_types_test.ml
++++ b/agda-oxide/semantics/elab/constraints/metas_endpoint_types_test.ml
+@@ -2,4 +2,53 @@
+
+ let register it =
++  it "should check projected endpoint families at increasing heights"
++    (fun () ->
++      let source height =
++        Source.of_string (Printf.sprintf {|{-# OPTIONS --cubical #-}
++module Endpoint where
++
++open import Agda.Builtin.Cubical.Path using (_≡_)
++open import Agda.Builtin.Nat using (Nat; zero; suc)
++
++record Pair : Set where
++  constructor pair
++  field
++    a b : Nat
++
++data Tree : Set where
++  leaf : Nat → Tree
++  fork : Tree → Tree → Tree
++
++grow : Nat → Nat → Tree
++grow zero x = leaf x
++grow (suc n) x = fork (grow n x) (grow n x)
++
++data Box : Set where
++  wrap : Tree → Nat → Nat → Box
++
++image : Pair → Box
++image p = wrap (grow %d (Pair.a p)) (Pair.a p) (Pair.b p)
++
++postulate
++  step : {p q : Pair} → Nat → image p ≡ image q
++
++example : (x y : Pair) → image x ≡ image y
++example x y = step zero
++|} height)
++      in
++      let check (mode,eval_mode) height =
++        let input=source height in
++        let limit=100_000_000 in
++        let before=Gc.allocated_bytes () in
++        match Check.run ~eval_mode ~max_steps:limit ~path:"Endpoint.agda" input with
++        | Ok result ->
++            let bytes=Gc.allocated_bytes () -. before in
++            let steps=limit - Check.remaining_steps result in
++            Test.assert_eq ~expected:13 (Check.declarations result);
++            Printf.eprintf "scale22 %s %d %d %.0f\n%!" mode height steps bytes
++        | Error d -> Test.failf "%s" d.message
++      in
++      List.iter (fun mode -> List.iter (check mode) [0;2;4;6;8;10;12;14])
++        [ "reference",Term.Reference; "cached",Term.Cached; "projection",Term.Projection; "native",Term.Native ]);
+   it "should leave a path carrier open until its endpoint type computes"
+     (fun () ->

@@ -1,0 +1,20 @@
+--- a/agda-oxide/semantics/elab/expressions/head_application.ml
++++ b/agda-oxide/semantics/elab/expressions/head_application.ml
+@@ -565,7 +565,17 @@
+         in_order term operands type_ []
+     | result, [] ->
++        let watch22 = match result with
++           | Term.VDef (p,_) when p=e.core.faces.path && (token=14578 || token=14607) && ctx.level=10 && e.core.solved>=65240 -> true
++           | _ -> false in
++        let mark22 label =
++          let st=e.core in
++          if watch22 then Printf.eprintf "compare22 %s %d %d %d %d %d %d %d %d %.0f\n%!" label token st.solved st.meta_count st.retractions st.depth (List.length st.postponed) (Hashtbl.hash (result,expected)) st.fuel (Gc.allocated_bytes ()) in
++        mark22 "entry";
+         let inferred = Elimination.comparison_family e type_ result in
+         Metas.prepare_path_endpoints e ~first token inferred expected;
++        mark22 "prepared";
+         Sizes.subtype e ctx token inferred expected;
++        mark22 "return";
++        if watch22 && Sys.getenv_opt "WATCH22" = Some (string_of_int token) then raise (Term.Resource_exhausted Term.Steps);
+         build term operands
+     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)

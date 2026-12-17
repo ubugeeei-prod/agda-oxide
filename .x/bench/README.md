@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected path endpoints](history/2026_12_17_projected_endpoints/README.md) measures how early record expansion affects postponed equations, comparison steps and completed checks.
+
 [Checking coproduct cohomology](history/2026_12_17_cubical_coproduct/README.md) adds 1 Cubical root, bringing the verified count to 974 of 1,257.
 
 [Transporting paths and dependent records](history/2026_12_17_transport_prefix/README.md) measures field construction, closure bounds and the remaining postponed equations in Woset Simulation.

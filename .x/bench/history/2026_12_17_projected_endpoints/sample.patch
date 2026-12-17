@@ -1,0 +1,19 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -452,5 +452,16 @@
+ let restore_depth st depth = st.depth <- depth
+
++let marks22 = Atomic.make []
++let target22 = Atomic.make 49_500_000
++let () = at_exit (fun () ->
++  List.iter (fun (n,o,d,f,bt) ->
++    Printf.eprintf "sample22 %d %d %d %d\n%s%!" n o d f (Printexc.raw_backtrace_to_string bt))
++    (List.rev (Atomic.get marks22)))
++
+ let tick st =
++  if st.solved = 65296 && st.fuel <= Atomic.get target22 then (
++    let n=Atomic.get target22 in
++    Atomic.set target22 (n - 250_000);
++    Atomic.set marks22 ((n,st.origin,st.depth,st.fuel,Printexc.get_callstack 180)::Atomic.get marks22));
+   if st.fuel = 0 then (
+     Printf.eprintf "end22 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
