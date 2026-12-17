@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/MGS/SIP.lagda	701	20.26	19.97	2599321600	234115588290
+cached	.x/fixtures/git/type_topology/source/MGS/SIP.lagda	701	20.58	20.18	2597912576	234202436402
+native	.x/fixtures/git/type_topology/source/MGS/SIP.lagda	701	20.62	20.17	2598797312	234222174741
+projection	.x/fixtures/git/type_topology/source/MGS/SIP.lagda	701	20.31	19.98	2748153856	235090348329
+reference	.x/fixtures/git/type_topology/source/MGS/index.lagda	0	67.03	63.53	9736634368	725625579805
+cached	.x/fixtures/git/type_topology/source/MGS/index.lagda	0	65.07	62.38	9735651328	725699761535
+native	.x/fixtures/git/type_topology/source/MGS/index.lagda	0	65.19	62.46	9736978432	725684083009
+projection	.x/fixtures/git/type_topology/source/MGS/index.lagda	0	66.97	63.32	9700884480	725851320416

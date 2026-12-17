@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/MGS/SIP.lagda
+.x/fixtures/git/type_topology/source/MGS/index.lagda
