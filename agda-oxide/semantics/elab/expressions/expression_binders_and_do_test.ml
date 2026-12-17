@@ -1,6 +1,40 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the action type before resolving a dependent format"
+    (fun () ->
+      let source args =
+        {|open import Agda.Builtin.FromString
+open import Agda.Builtin.String
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Char
+postulate M : Set → Set
+postulate action : M ℕ
+instance
+  text : IsString String
+  text .IsString.Constraint _ = ⊤
+  text .fromString s = s
+Args : List Char → Set → Set
+Args [] A = M A
+Args (_ ∷ xs) A = ℕ → Args xs A
+record Bind (F : ⊤ → ⊤ → Set → Set) : Set₁ where
+  field _>>=_ : ∀ {A B i j k} → F i j A → (A → F j k B) → F i k B
+open Bind {{...}}
+postulate instance bindM : Bind (λ _ _ → M)
+open import Agda.Builtin.Maybe using (Maybe)
+postulate instance other : Bind (λ _ _ → Maybe)
+postulate printf : {A : Set} → (s : String) → Args (primStringToList s) A
+nested : M ⊤
+nested = do
+  x ← action
+  y ← action
+  printf "ab" |}
+        ^ args ^ "\n"
+      in
+      accepts (source "x y");
+      rejects (source "x true") "!=<";
+      rejects (source "x _") "unsolved");
   it "should apply do operands through in-scope operators" (fun () ->
       accepts
         {|

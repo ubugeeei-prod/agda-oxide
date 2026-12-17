@@ -480,6 +480,17 @@ and do_step e ctx (origin : Parse.expr) statements result =
         let spelling = Operators.binder_spelling e name in
         let binder : Parse.expr = { first = name; last = name; form = Ident } in
         let continuation ctx expected =
+          (* A bind can determine its argument type through the action's
+             monad instance. Retry those equations before the local enters
+             candidate collection with an unknown set of instance fields. *)
+          (if e.instance_obligations <> [] && Term.postponed e.core <> [] then
+             match Eval.force e.core expected with
+             | Term.VPi (_, domain, _) -> (
+                 match Eval.force e.core domain with
+                 | Term.VFlex _ | Term.VBlocked _ ->
+                     Metas.settle_pending ~defer:true e
+                 | _ -> ())
+             | _ -> ());
           let names =
             [ (name, spelling, Term.Explicit, None, false, None, None, None) ]
           in
