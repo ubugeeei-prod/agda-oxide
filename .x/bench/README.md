@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the universal globular type in agda-unimath](history/2026_12_17_universal_globular_type/README.md) brings the additional projects to 4,633 of 9,424.
+
 [Checking J and K shifts in TypeTopology](history/2026_12_17_pigeon_shifts/README.md) brings the additional projects to 4,632 of 9,424.
 
 [Quoting field aliases](history/2026_12_17_field_aliases/README.md) compares ByEq across the change.

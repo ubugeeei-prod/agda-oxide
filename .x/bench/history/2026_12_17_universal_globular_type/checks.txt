@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/globular-types/universal-globular-type.lagda.md (14 definitions)
