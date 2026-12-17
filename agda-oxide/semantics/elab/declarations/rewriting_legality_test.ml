@@ -404,6 +404,24 @@ postulate
 |}
         )
         "unsupported: a rewrite rule with this left-hand side pattern");
+  it "should distinguish different rigid heads at a postulated carrier"
+    (fun () ->
+      accepts ~options:rewriting
+        (relation
+       ^ {|
+postulate
+  A : Set
+  k : A
+  f : A → A → ℕ
+  other : (x y : A) → f x y ≡ 0
+  same : (x : A) → f x x ≡ 1
+{-# REWRITE other same #-}
+test : (x : A) → f x k ≡ 0
+test x = refl
+equal : f k k ≡ 1
+equal = refl
+|}
+        ));
   it "should refuse rules outside the fragment it decides" (fun () ->
       let refused ?(options = rewriting) body fragment =
         rejects ~options (relation ^ body) ("unsupported: " ^ fragment)

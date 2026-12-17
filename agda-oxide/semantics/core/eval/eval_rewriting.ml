@@ -175,6 +175,11 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
       Matched
   | Term.Rewrite_repeat (level, first_order) ->
       same_value engine st first_order bound.(level) value
+  | Term.Rewrite_opaque_repeat (level, carrier) ->
+      (* A later rule could expose a function or eta record. *)
+      same_value engine st
+        (Term.rewrite_rules_for st carrier = [])
+        bound.(level) value
   | Term.Rewrite_projection (level, field, projection) ->
       Term.tick st;
       let expected = engine.project st bound.(level) field projection in

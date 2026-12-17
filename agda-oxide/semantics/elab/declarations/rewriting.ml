@@ -241,19 +241,24 @@ let patterns e token ctx ~bound head_type arguments =
   let refuse feature =
     Session.unsupported e token ("a rewrite rule " ^ feature)
   in
-  (* Agda's [nonLinMatch] binds a variable at its first occurrence and
-     compares each later one with that binding. *)
+  (* Agda's [nonLinMatch] compares repeats with the first binding. *)
   let variable type_ level =
     if List.mem level !bound then
-      let first_order =
-        match type_ with
-        | Term.VDef (data, _) -> (
-            match (Term.global core data).Term.definition with
-            | Term.Datatype _ -> not (Term.eta_record core data)
-            | _ -> false)
-        | _ -> false
-      in
-      Term.Rewrite_repeat (level, first_order)
+      match type_ with
+      | Term.VDef (data, args) -> (
+          match (Term.global core data).Term.definition with
+          | Term.Datatype _ ->
+              Term.Rewrite_repeat (level, not (Term.eta_record core data))
+          | Term.Axiom
+            when args = []
+                 && Term.rewrite_rules_for core data = []
+                 &&
+                 match Eval.force core (Term.global core data).type_value with
+                 | Term.VSort (Term.VUniverse _ | Term.VOmega _) -> true
+                 | _ -> false ->
+              Term.Rewrite_opaque_repeat (level, data)
+          | _ -> Term.Rewrite_repeat (level, false))
+      | _ -> Term.Rewrite_repeat (level, false)
     else (
       bound := level :: !bound;
       Term.Rewrite_variable level)

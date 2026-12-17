@@ -106,6 +106,7 @@ type meta = {
 type rewrite_pattern =
   | Rewrite_variable of int
   | Rewrite_repeat of int * bool
+  | Rewrite_opaque_repeat of int * int
   | Rewrite_application of int * rewrite_pattern list
   | Rewrite_function of int * rewrite_pattern list
   | Rewrite_projection of int * int * int

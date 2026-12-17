@@ -311,15 +311,13 @@ witness = refl
           v p = refl\n\
           x : af a a ≡ 0\n\
           x = refl\n");
-      (* Agda decides these by the variables' types and accepts them. agx
-         does not know that distinct values of a record type or of a
-         postulated type differ, so it leaves the application stuck rather
-         than try the next rule. The last compares a field with a
-         projection. *)
+      (* A bare postulated carrier has no eta. Distinct record variables
+         and a field compared with a projection still stay undecided. *)
+      accepts ~options:rewriting (records ^ "y : af a b ≡ 1\ny = refl\n");
       rejects ~options:rewriting
         (records ^ "w : (p q : P) → pf p q ≡ 1\nw p q = refl\n")
         "!=<";
-      rejects ~options:rewriting (records ^ "y : af a b ≡ 1\ny = refl\n") "!=<";
+      rejects ~options:rewriting (records ^ "y : af a b ≡ 0\ny = refl\n") "!=<";
       rejects ~options:rewriting
         (records ^ "z : (p : P) → pf p (P.fst p , 0) ≡ 1\nz p = refl\n")
         "!=<";
