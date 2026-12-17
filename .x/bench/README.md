@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Defer recursive constants under a constructor](history/2026_12_18_recursive_constants/README.md) checks four agda-core controls.
+
 [Let a pending proof constrain its type synonym](history/2026_12_18_mutual_proofs/README.md) checks four agda-core controls.
 
 [Checking the Calf sorting cores](history/2026_12_18_calf_sorting_core/README.md) brings the additional projects to 4,676 of 9,424.

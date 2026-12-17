@@ -253,6 +253,29 @@ law : repeat zero ≡ |}
       accepts ~options (source "zero");
       rejects ~options (source "suc zero") "!=<";
       rejects (source "zero") "termination checking failed for repeat");
+  it "should observe the outer constructor of a recursive instance" (fun () ->
+      let source pragma result =
+        Printf.sprintf
+          {|
+data Fuel : Set where
+  stop : Fuel
+  more : {{Fuel}} → Fuel
+instance
+  %s
+  fuel : Fuel
+  fuel = more {{fuel}}
+take : Fuel → ℕ
+take stop = zero
+take (more {{_}}) = suc zero
+law : take fuel ≡ %s
+law = refl
+|}
+          pragma result
+      in
+      let pragma = "{-# TERMINATING #-}" in
+      accepts (source pragma "suc zero");
+      rejects (source pragma "zero") "!=<";
+      rejects (source "" "suc zero") "termination checking failed");
   it "should exhaust resources when a recursive call is demanded" (fun () ->
       let options = "{-# OPTIONS --no-termination-check #-}\n" in
       let source =
