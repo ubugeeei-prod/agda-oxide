@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ordered ring imports and fast integers](history/2026_12_17_cubical_ordered_rings/README.md) adds 2 Cubical roots, bringing the verified count to 986 of 1,257.
+
 [Reflecting paths under binary transport and congruence](history/2026_12_17_cubical_congruence/README.md) adds 2 Cubical roots, bringing the verified count to 984 of 1,257.
 
 [Endpoints of paths defined by interval clauses](history/2026_12_17_interval_clause_endpoints/README.md) compares two Cubical workloads before and after selecting the endpoint of a stuck call.
