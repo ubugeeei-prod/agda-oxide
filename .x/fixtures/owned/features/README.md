@@ -64,9 +64,9 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch46_cubical_compatible`](ch46_cubical_compatible/README.md) — Cubical compatible | 9 | 5 | 4 | 5 | 4 |  |  |  |  |  |
 | [`ch47_two_level`](ch47_two_level/README.md) — Two-Level Type Theory | 14 | 8 | 6 | 8 | 6 |  |  |  |  |  |
 | [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
-| [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 19 | 13 | 2 |  |  |  |  |
+| [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 19 | 14 | 1 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1076 | 610 | 466 | 577 | 437 | 62 |  |  |  |  |
+| **Total** | 1076 | 610 | 466 | 577 | 438 | 61 |  |  |  |  |
 
 ## Wrongly accepted (known)
 
