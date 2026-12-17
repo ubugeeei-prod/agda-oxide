@@ -1,0 +1,19 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -457,6 +457,16 @@
+     let i = if st.origin >= 0 && st.origin < 32767 then st.origin else 32767 in
+     counts.(i) <- counts.(i) + n)
++let traces38 = Atomic.make []
++let () = at_exit (fun () ->
++  List.iter (fun (origin, tick, solved, depth, bt) ->
++    Printf.eprintf "sample38 %d %d %d %d\n%s\n" origin tick solved depth
++      (Printexc.raw_backtrace_to_string bt)) (List.rev (Atomic.get traces38)))
++
+ let tick st =
+   add38 st st.scope.ticks38 1;
++  if st.scope.nesting38 = 1 && (st.origin=11452 || st.origin=11570) then (
++    let n=st.scope.ticks38.(st.origin) in
++    if n <= 1024*262147 && n mod 262147=131073 then
++      Atomic.set traces38 ((st.origin,n,st.solved,st.depth,Printexc.get_callstack 256) :: Atomic.get traces38));
+   if st.fuel = 0 then (
+     Printf.eprintf "end23 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);

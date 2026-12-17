@@ -1,0 +1,37 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -93,4 +93,22 @@
+     match st.metas.(id).solution with
+     | Some (Term.VLam (_, { Term.body = term; env = [] })) -> body 1 spine term
++    | _ -> false
++  in
++  let forwards id spine target =
++    let rec body arity args term =
++      arity<=32 && step () &&
++      match (args,term) with
++      | Term.EApp _::rest, Term.Lam (_,t) -> body (arity+1) rest t
++      | [Term.EApp _], t -> apps 0 arity t
++      | _ -> false
++    and apps i n t =
++      step () &&
++      match t with
++      | Term.App (f,Term.Var j) when i<n && j=i -> apps (i+1) n f
++      | Term.Meta m when i=n && m=target -> incr projections;true
++      | _ -> false
++    in
++    match st.metas.(id).solution with
++    | Some (Term.VLam (_, { Term.body=t;env=[] })) -> body 1 spine t
+     | _ -> false
+   in
+@@ -138,7 +156,9 @@
+     | Term.VRigid (i, s), Term.VRigid (j, t)
+     | Term.VDef (i, s), Term.VDef (j, t)
+-    | Term.VField_transport (i, s), Term.VField_transport (j, t)
+-    | Term.VFlex (i, s), Term.VFlex (j, t) ->
++    | Term.VField_transport (i, s), Term.VField_transport (j, t) ->
+         i = j && spine depth s t
++    | Term.VFlex (i, s), Term.VFlex (j, t) ->
++        (i = j || project && Unify_bodies.can_compare_copies st
++          && (forwards i s j || forwards j t i)) && spine depth s t
+     | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
+         i = j && spine depth s t && same depth x y

@@ -1,0 +1,193 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -301,4 +301,6 @@
+   mutable captures : (value * value) list array;
+   mutable body_pairs : term array;
++  mutable watch38 : bool;
++  mutable path38 : (int * int * int * int * int * int) list;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+@@ -365,5 +367,5 @@
+     flexible_scrutinee = Null;
+     captures = [||];
+-    body_pairs = [||];
++    body_pairs = [||]; watch38 = false; path38 = [];
+     lines = Array.make 4 None;
+     line_count = 0;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -229,4 +229,6 @@
+   mutable captures : (value * value) list array;
+   mutable body_pairs : term array;
++  mutable watch38 : bool;
++  mutable path38 : (int * int * int * int * int * int) list;
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -4,5 +4,5 @@
+    including arguments of unsolved metas. Bound both the walk and the
+    mask. On overflow keep the full environment. *)
+-let term_slots depth body =
++let slots38 depth budget body =
+   let rec collect depth remaining mask term =
+     if remaining <= 0 then #(0, -1)
+@@ -42,7 +42,8 @@
+       | Term.Lam _ | Term.Pi _ -> #(0, -1)
+   in
+-  let #(_, mask) = collect depth 64 0 body in
++  let #(_, mask) = collect depth budget 0 body in
+   mask
+
++let term_slots depth body = slots38 depth 64 body
+ let closure_slots body = term_slots 1 body
+
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -164,4 +164,7 @@
+       with_comparison st ~depth ~budget (fun same -> same left right) [@nontail]
+     in
++    (if scope.watch38 && before-st.fuel>=64 then
++       Printf.eprintf "syntax38 %d %d %d %d %d\n" (Bool.to_int equal)
++         (before-st.fuel) budget (Hashtbl.hash_param 20 48 left) (Hashtbl.hash_param 20 48 right));
+     if equal && before - st.fuel >= 64 then (
+       if Array.length pairs = 0 then
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -60,4 +60,17 @@
+    spine comparison nor retained evidence depends on the current solutions.
+    A different capture or a local limit leaves ordinary unification in charge. *)
++let kind38 = function
++  | Term.VRigid (_,[]) -> 1 | Term.VFlex _ -> 2 | Term.VDef (_,[]) -> 3
++  | Term.VLam _ -> 4 | Term.VPi _ -> 5 | Term.VCall _ -> 6
++  | Term.VCon _ -> 7 | Term.VRigid _ -> 8 | Term.VDef _ -> 9
++  | Term.VBlocked _ -> 10 | Term.VLevel _ -> 11 | _ -> 0
++let miss38 st code i x y =
++  let read n =
++    let mask = Eval.slots38 1 n code in
++    if mask < 0 then 2
++    else Bool.to_int (i<Sys.int_size-1 && mask land (1 lsl i)<>0)
++  in
++  st.Term.scope.path38 <- ((read 64,read 512,read 4096,i,x,y)::st.Term.scope.path38)
++
+ let matching_graph st ~project budget (pair @ local) =
+   let scope = st.Term.scope in
+@@ -189,5 +202,5 @@
+         && values depth xs ys
+     | _ -> false
+-  and cells depth xs ys =
++  and cells depth code i xs ys =
+     xs == ys
+     ||
+@@ -196,6 +209,11 @@
+         let x = Eval.force_operand st x in
+         let y = Eval.force_operand st y in
+-        step () && same depth x y && cells depth xs ys
+-    | _ -> false
++        if step () && same depth x y then cells depth code (i+1) xs ys
++        else (
++          if project && st.Term.scope.watch38 then miss38 st code i (kind38 x) (kind38 y);
++          false)
++    | _ ->
++        if project && st.Term.scope.watch38 then miss38 st code i (-1) (-1);
++        false
+   and spine depth xs ys =
+     xs == ys
+@@ -213,10 +231,14 @@
+       ~remaining:(budget - (start - st.fuel))
+       c.Term.body d.Term.body
+-    && cells depth c.env d.env
++    && cells depth c.body 0 c.env d.env
+   in
+
+   let depth = min 256 (st.max_depth - st.depth) in
+   match pair with
+-  | Captures (left, right) -> closure depth left right
++  | Captures (left, right) ->
++      let equal = closure depth left right in
++      if scope.watch38 && project && !projections>0 then
++        Printf.eprintf "proj38 %d %d %d\n" (Bool.to_int equal) (start-st.fuel) !projections;
++      equal
+   | Spines (left, right) -> spine depth left right
+
+@@ -259,4 +281,5 @@
+
+ let same_captures st left right =
++  if st.Term.scope.watch38 then st.Term.scope.path38 <- [];
+   let start = st.Term.fuel in
+   let project = Unify_bodies.can_project st in
+@@ -264,4 +287,6 @@
+     matching_graph st ~project 65_536 (stack_ Captures (left, right)) [@nontail]
+   in
++  (if st.scope.watch38 then Printf.eprintf "walk38 %d %d\n"
++      (Bool.to_int equal) (start-st.fuel));
+   if not equal then Unify_bodies.delay st ~start;
+   equal
+@@ -612,5 +637,5 @@
+   | _ -> same_field_transport engine st level left right
+
+-let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
++let unify_lambdas ?(tried=false) engine st (mode @ local) level (a : Term.binder) left
+     (b : Term.binder) right =
+   let fresh =
+@@ -618,7 +643,14 @@
+     else Term.VRigid (level, [])
+   in
+-  engine.unify st mode (level + 1)
+-    (Eval.instantiate st left fresh)
+-    (Eval.instantiate st right fresh)
++  let before = st.Term.fuel and path = st.Term.scope.path38 in
++  let r = Eval.instantiate st right fresh in
++  let l = Eval.instantiate st left fresh in
++  (if st.Term.scope.watch38 then (
++     let tag = Hashtbl.hash_param 20 48 left.body in
++     Printf.eprintf "miss38 %d %d %d" (Bool.to_int tried) (before-st.fuel) tag;
++     (if tried then List.iter (fun (a,b,c,i,x,y) ->
++       Printf.eprintf " %d%d%d,%d,%d,%d" a b c i x y) path);
++     Printf.eprintf "\n"));
++  engine.unify st mode (level + 1) l r
+
+ (* Preserve the order of [unify_spine], including its projection checks.
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -16,4 +16,5 @@
+   if not (watch28 st) then run ()
+   else
++    let () = st.Term.scope.watch38 <- false in
+     let f = st.fuel and b = Gc.allocated_bytes () in
+     let result = run () in
+@@ -31,4 +32,5 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    st.Term.scope.watch38 <- (n >= 1108 && n < 2492 && n mod 8 = 0);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result
+--- a/agda-oxide/semantics/core/unify/unify_conversion.ml
++++ b/agda-oxide/semantics/core/unify/unify_conversion.ml
+@@ -64,4 +64,5 @@
+     Term.tick st;
+     Term.enter st;
++    let tried = ref false in
+     (match (Paths.force_record st x, Paths.force_record st y) with
+     (* Structural equality of the raw captures survives a solution change.
+@@ -70,5 +71,5 @@
+       when a == b
+            && Unify_bodies.candidate st l r
+-           && Spines.same_captures st l r ->
++           && (tried := true; Spines.same_captures st l r) ->
+         ()
+     | Term.VLam (a, l), Term.VLam (b, r) -> (
+@@ -86,5 +87,5 @@
+               let before = st.fuel in
+               p.after <- before - (start - before);
+-              Spines.unify_lambdas engine st mode level a l b r;
++              Spines.unify_lambdas ~tried:!tried engine st mode level a l b r;
+               let cost = before - st.fuel in
+               if cost >= 192 then (
+@@ -93,5 +94,5 @@
+                     Array.make (Spines.lambda_buckets * Spines.lambda_ways) Null;
+                 Spines.save_lambda st p.lambdas level a l b r cost))
+-        | _ -> Spines.unify_lambdas engine st mode level a l b r)
++        | _ -> Spines.unify_lambdas ~tried:!tried engine st mode level a l b r)
+     | Term.VLam _, Term.VDef (id, spine)
+       when ProjectedSystems.partial_element st id spine ->

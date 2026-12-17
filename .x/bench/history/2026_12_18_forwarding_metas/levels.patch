@@ -1,0 +1,65 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -146,7 +146,7 @@
+         k = l && i = j && spine depth s t
+     | Term.VCon (i, xs), Term.VCon (j, ys) -> i = j && values depth xs ys
+-    | Term.VLam (p, c), Term.VLam (q, d) -> p == q && closure depth c d
++    | Term.VLam (p, c), Term.VLam (q, d) -> p == q && closure depth (This p) c d
+     | Term.VPi (p, x, c), Term.VPi (q, y, d) ->
+-        p == q && same depth x y && closure depth c d
++        p == q && same depth x y && closure depth (This p) c d
+     | Term.VSort (Term.VUniverse x), Term.VSort (Term.VUniverse y) ->
+         same depth x y
+@@ -169,5 +169,13 @@
+         && values depth xs ys
+     | _ -> false
+-  and cells depth xs ys =
++  and tail depth mask xs ys =
++    mask=0 || xs==ys ||
++    match xs,ys with
++    | x::xs,y::ys ->
++        step () && (mask land 1=0 ||
++          same depth (Eval.force_operand st x) (Eval.force_operand st y))
++        && tail depth (mask lsr 1) xs ys
++    | _ -> false
++  and cells depth binder body i xs ys =
+     xs == ys
+     ||
+@@ -176,5 +184,19 @@
+         let x = Eval.force_operand st x in
+         let y = Eval.force_operand st y in
+-        step () && same depth x y && cells depth xs ys
++        step () &&
++        (if same depth x y then cells depth binder body (i+1) xs ys
++         else project && depth>0 && Unify_bodies.can_compare_copies st
++              && (match binder with This {Term.tactic=None;_} -> true | _ -> false)
++              && step () &&
++              let left = ref 64 in
++              let slots=Term.term_reads left 1 body in
++              let live=match binder with
++                | This {Term.transport_levels=Term.Open_levels(d,r);_} when slots>=0 ->
++                    let levels = Term.term_reads left 0 d in
++                    if levels<0 then -1 else slots lor levels lor Term.term_reads left 0 r
++                | _ -> slots in
++              live>=0 && (i>=Sys.int_size-1 || live land (1 lsl i)=0)
++              && (incr projections;
++                  i>=Sys.int_size-2 || tail depth (live lsr (i+1)) xs ys))
+     | _ -> false
+   and spine depth xs ys =
+@@ -189,13 +211,13 @@
+         i = k && j = l && step () && spine depth xs ys
+     | _ -> false
+-  and closure depth (c : Term.closure) d =
++  and closure depth binder (c : Term.closure) d =
+     Unify_bodies.same_body st ~project ~depth
+       ~remaining:(budget - (start - st.fuel))
+       c.Term.body d.Term.body
+-    && cells depth c.env d.env
++    && cells depth binder c.body 0 c.env d.env
+   in
+
+   let depth = min 256 (st.max_depth - st.depth) in
+   match pair with
+-  | Captures (left, right) -> closure depth left right
++  | Captures (left, right) -> closure depth Null left right
+   | Spines (left, right) -> spine depth left right

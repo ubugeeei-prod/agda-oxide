@@ -1,0 +1,43 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -299,5 +299,5 @@
+   mutable capture_after : int;
+   mutable flexible_scrutinee : value or_null;
+-  mutable captures : (value * value) list array;
++  mutable captures : (value * value * int * int) list array;
+   mutable body_pairs : term array;
+   lines : (value * int * value) option array;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -227,5 +227,5 @@
+   mutable capture_after : int;
+   mutable flexible_scrutinee : value or_null;
+-  mutable captures : (value * value) list array;
++  mutable captures : (value * value * int * int) list array;
+   mutable body_pairs : term array;
+   lines : (value * int * value) option array;
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -119,10 +119,12 @@
+            let slot = Hashtbl.hash_param 32 32 a land 2047 in
+            let seen = scope.captures.(slot) in
+-           List.exists (fun (x, y) -> a == x && b == y) seen
++           List.exists (fun (x, y, solved, epoch) -> a == x && b == y &&
++             (solved<0 || project && solved=st.solved && epoch=st.retractions
++               && Unify_bodies.can_compare_copies st && (incr projections; true))) seen
+            ||
+            let before = st.fuel in
+            let count = !projections in
+            let equal = node (depth - 1) a b in
+-           (if equal && count = !projections && before - st.fuel >= 8 then
++           (if equal && before - st.fuel >= 8 then
+               let pairs = scope.captures.(slot) in
+               (* Repeated copies of the same graph hash alike but have
+@@ -132,5 +134,6 @@
+                 if List.length pairs < 16 then pairs else List.take 15 pairs
+               in
+-              scope.captures.(slot) <- (a, b) :: keep);
++              let solved=if count = !projections then -1 else st.solved in
++              scope.captures.(slot) <- (a, b, solved, st.retractions) :: keep);
+            equal
+   and node depth a b =

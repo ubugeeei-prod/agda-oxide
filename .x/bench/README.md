@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Cubical Woset through forwarding metas](history/2026_12_18_forwarding_metas/README.md) compares closure matching strategies and locates the remaining weak extensionality work.
+
 [Reusing checked syntax in Cubical Woset](history/2026_12_18_body_pairs/README.md) compares bounded retention policies and the cost of retrying capture checks.
 
 [Comparing copied closures](history/2026_12_18_copied_bodies/README.md) separates function transport from spine comparison and measures the cost of matching nested lambda bodies.

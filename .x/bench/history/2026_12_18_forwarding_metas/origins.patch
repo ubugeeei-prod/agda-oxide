@@ -1,0 +1,112 @@
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -306,4 +306,11 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : capture_pair list array;
++  mutable pairs38 : int;
++  mutable hits38 : int;
++  mutable forward38 : int;
++  mutable solved38 : int;
++  mutable nesting38 : int;
++  ticks38 : int array;
++  charged38 : int array;
+   mutable body_pairs : term array;
+   lines : (value * int * value) option array;
+@@ -371,4 +378,6 @@
+     flexible_scrutinee = Null;
+     captures = [||];
++    pairs38 = 0; hits38 = 0; forward38 = 0; solved38 = 0;
++    nesting38 = 0; ticks38 = Array.make 32768 0; charged38 = Array.make 32768 0;
+     body_pairs = [||];
+     lines = Array.make 4 None;
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -453,5 +453,10 @@
+ let restore_depth st depth = st.depth <- depth
+
++let add38 st counts n =
++  if st.scope.nesting38 = 1 then (
++    let i = if st.origin >= 0 && st.origin < 32767 then st.origin else 32767 in
++    counts.(i) <- counts.(i) + n)
+ let tick st =
++  add38 st st.scope.ticks38 1;
+   if st.fuel = 0 then (
+     Printf.eprintf "end23 %d %d %d %d\n%!" st.origin st.solved st.meta_count (List.length st.postponed);
+@@ -460,4 +465,5 @@
+
+ let charge st steps =
++  add38 st st.scope.charged38 steps;
+   if steps > st.fuel then (
+     st.fuel <- 0;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -232,4 +232,11 @@
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : capture_pair list array;
++  mutable pairs38 : int;
++  mutable hits38 : int;
++  mutable forward38 : int;
++  mutable solved38 : int;
++  mutable nesting38 : int;
++  ticks38 : int array;
++  charged38 : int array;
+   mutable body_pairs : term array;
+   lines : (value * int * value) option array;
+--- a/agda-oxide/semantics/core/unify/unify_bodies.ml
++++ b/agda-oxide/semantics/core/unify/unify_bodies.ml
+@@ -162,4 +162,5 @@
+ let remember st ~dependent slot a b =
+   let table = st.Term.scope.captures in
++  if dependent then st.scope.pairs38 <- st.scope.pairs38 + 1;
+   let pairs = table.(slot) in
+   let keep = if List.length pairs < 16 then pairs else List.take 15 pairs in
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -84,4 +84,5 @@
+         a == x && b == y && solved = st.solved && epoch = st.retractions
+         && dependent (after_solve ())
++        && (scope.hits38 <- scope.hits38 + 1; true)
+         || known a b rest
+   in
+@@ -126,10 +127,12 @@
+         i = j && spine depth s t
+     | Term.VFlex (i, s), Term.VFlex (j, t) ->
+-        (i = j
+-        || after_solve ()
+-           && dependent
+-                (Unify_bodies.forwards st step i s j
+-                || Unify_bodies.forwards st step j t i))
+-        && spine depth s t
++        if i = j then spine depth s t
++        else after_solve ()
++           && dependent (Unify_bodies.forwards st step i s j
++                        || Unify_bodies.forwards st step j t i)
++           && spine depth s t
++           && (scope.forward38 <- scope.forward38 + 1;
++               if st.solved = 65569 then scope.solved38 <- scope.solved38 + 1;
++               true)
+     | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
+         i = j && spine depth s t && same depth x y
+--- a/agda-oxide/semantics/elab/driver/elab_modules.ml
++++ b/agda-oxide/semantics/elab/driver/elab_modules.ml
+@@ -440,4 +440,5 @@
+ and enter_module session =
+   let core = session.Session.core in
++  core.scope.nesting38 <- core.scope.nesting38 + 1;
+   let first = Term.global_count core in
+   let view = Interface.view () in
+@@ -492,4 +493,14 @@
+   let core = session.Session.core in
+   let steps = core.max_steps - Term.remaining_steps core in
++  core.scope.nesting38 <- core.scope.nesting38 - 1;
++  if root then Array.iteri (fun i n ->
++    let m = core.scope.charged38.(i) in
++    if n+m>0 then
++      Printf.eprintf "origin38 %d %d %d %d %d\n" i
++        (if i < Lex.count tokens then Lex.line tokens i else -1)
++        n m (n+m)) core.scope.ticks38;
++  Printf.eprintf "finish38 %b %d %d %d %d %d %d %d %d %d\n%!"
++    root steps core.solved core.meta_count core.retractions (List.length core.postponed)
++    core.scope.pairs38 core.scope.hits38 core.scope.forward38 core.scope.solved38;
+   (* The importer continues with what it had left. An exhausted import does
+      not return here, so its importer fails too. *)
