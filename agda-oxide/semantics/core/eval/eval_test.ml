@@ -3,6 +3,7 @@ let describe = Test.describe
 let () =
   describe "eval" @@ fun it ->
   Eval_projection_test.register it;
+  Eval_observation_test.register it;
   Eval_operands_test.register it;
   Eval_fields_test.register it;
   Eval_compositions_test.register it;

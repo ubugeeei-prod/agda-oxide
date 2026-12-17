@@ -122,6 +122,7 @@
   eval_test
   eval_fixture_test
   eval_projection_test
+  eval_observation_test
   eval_operands_test
   eval_fields_test
   eval_compositions_test
@@ -226,6 +227,7 @@
   eval/eval_literals.agda
   eval/eval_naturals.agda
   eval/eval_natural_demand.agda
+  eval/eval_observation.agda
   eval/eval_operands.agda
   eval/eval_paths.agda
   eval/eval_primitives.agda

@@ -18,6 +18,7 @@ open import eval_bounds public using
 open import eval_fields public using
   (module CurriedProjection; module PathCoordinates; module FieldCall
   ; module ProjectedRelation; module EtaFields; module ConstructorAlias)
+open import eval_observation public using (module ObservedOperands)
 open import eval_operands public using
   (module OperandCapture; module EqualOperands; module CaseBindPrefix
   ; module ConstantPathField)
