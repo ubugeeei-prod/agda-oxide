@@ -1,0 +1,7 @@
+a99e3452b66b21eef61114c63d13e09d0b15b889d28b87fcd080c4656bd8cb35  .x/fixtures/git/agda_calf/src/Calf/Data/Bool.agda
+c0768beaee9c5d0120a53d731e66149466faf94b6ed4c578ba78521f6f3e0729  .x/fixtures/git/agda_calf/src/Calf/Data/Equality.agda
+063e63315effbc12b0bdc00b16f60208f4ce1d8dc2fde4f7a0030dbb41b5af4c  .x/fixtures/git/agda_calf/src/Calf/Data/List.agda
+3687b0c877e8a5d4dd4b92a7c3a7fc27bc087daca90d1431909961bf88d96ac0  .x/fixtures/git/agda_calf/src/Calf/Data/Maybe.agda
+75b8f235477bd14f987b80f02f0fbf109afd6d2a82e97ca6a283b3bc2e55d666  .x/fixtures/git/agda_calf/src/Calf/Data/Nat.agda
+8c0de15259bff370f87581e07b3d700bd5467a185a267ee5e5cd6745aa6c54c2  .x/fixtures/git/agda_calf/src/Calf/Data/Product.agda
+a413748f1280edb43e0db5761c3d585d33de51b8eec2b1e15c82458c78f939a1  .x/fixtures/git/agda_calf/src/Calf/Data/Sum.agda

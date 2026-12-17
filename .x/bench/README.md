@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verifying seven Calf data modules](history/2026_12_17_calf_data/README.md) brings the additional projects to 4,656 of 9,424.
+
 [Checking the Calf computation and value types](history/2026_12_17_calf_cbpv/README.md) brings the additional projects to 4,649 of 9,424.
 
 [Matching function patterns](history/2026_12_17_function_patterns/README.md) compares chapter 40 controls.

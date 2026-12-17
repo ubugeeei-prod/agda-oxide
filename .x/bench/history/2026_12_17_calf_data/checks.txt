@@ -1,0 +1,7 @@
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Bool.agda (1 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Equality.agda (5 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/List.agda (1 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Maybe.agda (1 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Nat.agda (1 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Product.agda (2 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/Sum.agda (1 definitions)

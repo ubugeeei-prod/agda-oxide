@@ -1,0 +1,7 @@
+.x/fixtures/git/agda_calf/src/Calf/Data/Bool.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Equality.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/List.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Maybe.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Nat.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Product.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/Sum.agda
