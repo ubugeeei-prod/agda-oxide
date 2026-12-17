@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking generic-syntax](history/2026_12_18_generic_syntax/README.md) compares all 60 roots with Agda 2.8.0.
+
 [Checking all 28 TypeTopology category modules](history/2026_12_18_type_topology_magma/README.md) brings the additional projects to 4,718 of 9,424.
 
 [Retrying splits on postponed local families](history/2026_12_18_local_family_splits/README.md) checks four agda-prelude controls.
