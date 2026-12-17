@@ -2,6 +2,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should check every outer branch before accepting a path field" (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source bad =
+        let body n = if n = bad then "zero" else "x" in
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record R : Set where
+  field run : Nat → Nat
+open R using (run)
+id : R
+run id x = x
+test : (n m : Nat) → id ≡ id
+run (test zero zero i) x = %s
+run (test zero (suc m) i) x = %s
+run (test (suc n) zero i) x = %s
+run (test (suc zero) (suc m) i) x = %s
+run (test (suc (suc n)) (suc m) i) x = %s
+|}
+          (body 1) (body 2) (body 3) (body 4) (body 5)
+      in
+      accepts ~options ~bare:true (source 0);
+      for branch = 1 to 5 do
+        rejects ~options ~bare:true (source branch) "at the endpoint i0"
+      done);
   it "should check each open cell after refining a natural index" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source first rest =

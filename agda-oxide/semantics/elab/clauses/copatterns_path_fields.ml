@@ -252,6 +252,66 @@ let outer_split ~complete e (ctx : Session.ctx) before auxiliary =
 let outer_natural ?(complete = false) e ctx before auxiliary =
   Option.map fst (outer_split ~complete e ctx before auxiliary)
 
+(* Two complete splits before the interval can leave a field stuck even
+   after refining its first argument. Both branches must split the next
+   binder. Only refine the first predecessor where that split is present. *)
+let paired_naturals e (ctx : Session.ctx) before auxiliary =
+  let st = e.Session.core in
+  let branch id branches =
+    snd (Option.get (Iarray.get branches (Term.constructor_info st id).ordinal))
+  in
+  let natural data slot =
+    Context.slot_bound ctx slot
+    && (not (Context.slot_binder ctx slot).Term.irrelevant)
+    &&
+    match Eval.force st (Context.slot_type ctx slot) with
+    | Term.VDef (id, []) -> id = data
+    | _ -> false
+  in
+  let skip = function Term.Bound (_, rest) -> rest | tree -> tree in
+  let complete data slot = function
+    | Term.Split { slot = k; data = d; branches; index_refinements = None }
+      when k = slot && d = data && covers_naturals e data branches ->
+        Some branches
+    | _ -> None
+  in
+  let next data size = function
+    | Term.Bind tree -> complete data size tree
+    | _ -> None
+  in
+  let rec walk count = function
+    | Term.Bind tree when count < before ->
+        Term.tick st;
+        walk (count + 1) tree
+    | Term.Split { slot; data; branches; index_refinements = None }
+      when slot < count && count < before
+           && Session.builtin e "NATURAL" = Some data
+           && covers_naturals e data branches
+           && natural data slot && natural data count -> (
+        let zero = branch st.nat_zero branches in
+        let successor = branch st.nat_suc branches in
+        let size, rest =
+          match successor with
+          | Term.Bound (_, t) -> (count + 2, t)
+          | t -> (count + 1, t)
+        in
+        match (next data count zero, next data size rest) with
+        | Some _, Some second ->
+            let depth id =
+              match complete data count (skip (branch id second)) with
+              | Some _ -> 2
+              | None -> 1
+            in
+            Some (slot, count, depth st.nat_zero, depth st.nat_suc)
+        | _ -> None)
+    | _ -> None
+  in
+  if before < 2 || auxiliary < 0 then None
+  else
+    match (Term.global st auxiliary).definition with
+    | Term.Function { tree = Some tree; _ } -> walk 0 tree
+    | _ -> None
+
 let refine_cases e (ctx : Session.ctx) slot count (check @ local) =
   if count < 1 then invalid_arg "natural split count";
   Term.charge e.Session.core (count - 1);
@@ -442,8 +502,24 @@ let check_boundary e head
                 ctx.level domain field target [@nontail]
             in
             try
-              match Session.path_type e domain with
-              | None -> (
+              let paired =
+                paired_naturals e ctx (ctx.level - later) auxiliaries.(index)
+              in
+              match (paired, Session.path_type e domain) with
+              | Some (first, second, zero, successor), _ ->
+                  refine_natural e ctx second (fun inner m ->
+                      let count =
+                        match m with Term.VLit _ -> zero | _ -> successor
+                      in
+                      refine_cases e inner first count (fun scope _ ->
+                          Unify.equate_argument e.core
+                            ~variable_type:(stack_ fun k ->
+                              Context.slot_type scope k)
+                            scope.level
+                            (Session.refresh e scope domain)
+                            (Session.refresh e scope field)
+                            (Session.refresh e scope target) [@nontail]))
+              | None, None -> (
                   match Eval.force e.core domain with
                   | Term.VDef (data, spine) -> (
                       match Session.datatype_of e data with
@@ -523,7 +599,7 @@ let check_boundary e head
                                     (ctx.level + 1) slot inner value binder
                                     input domain field target)))
                   | _ -> Unify.equate e.core ctx.level field target)
-              | Some _ -> (
+              | None, Some _ -> (
                   let compare_path (scope : Session.ctx) field target =
                     let fresh = Term.VRigid (scope.Context.level, []) in
                     Unify.equate e.core (scope.level + 1)

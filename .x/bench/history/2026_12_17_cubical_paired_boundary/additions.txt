@@ -1,0 +1,3 @@
+Cubical/ZCohomology/Groups/S2wedgeS1wedgeS1.agda
+Cubical/ZCohomology/Groups/Wedge.agda
+Cubical/ZCohomology/RingStructure/CupProduct.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Path boundaries with two natural indices](history/2026_12_17_cubical_paired_boundary/README.md) adds 3 Cubical roots, bringing the verified count to 979 of 1,257.
+
 [Recovering a tagged pair in sphere cohomology](history/2026_12_17_cubical_tagged_pair/README.md) adds 1 Cubical root, bringing the verified count to 976 of 1,257.
 
 [Instance search at matching path endpoints](history/2026_12_17_cubical_endpoint_instances/README.md) adds 1 Cubical root, bringing the verified count to 975 of 1,257.

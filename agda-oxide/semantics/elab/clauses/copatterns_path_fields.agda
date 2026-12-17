@@ -42,6 +42,17 @@ module NaturalBoundaries where
   cover (suc k) P cases (suc n) =
     cover k (λ m → P (suc m)) (Pair.later cases) n
 
+  -- In a complete grid of two splits, the second argument determines
+  -- how many predecessors of the first were distinguished. For example,
+  -- the positive corner alone may split the first predecessor again.
+  grid : ∀ a b (P : ℕ → ℕ → Set)
+       → Cases a (λ n → P n zero)
+       → ((m : ℕ) → Cases b (λ n → P n (suc m)))
+       → ∀ n m → P n m
+  grid a b P atZero atSuc n zero = cover a (λ k → P k zero) atZero n
+  grid a b P atZero atSuc n (suc m) =
+    cover b (λ k → P k (suc m)) (atSuc m) n
+
 -- A boundary compares a field whose clauses split its input one
 -- constructor at a time. Agreement on every constructor gives
 -- agreement on every input by the same split. Upstream establishes
