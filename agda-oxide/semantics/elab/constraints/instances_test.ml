@@ -2,6 +2,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should discard a local functor that contradicts a known record head"
+    (fun () ->
+      let source extra result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Primitive
+record Box (M : Set → Set) (A : Set) : Set where
+  no-eta-equality
+  field contents : M A
+record Functor {b} (F : Set → Set b) : Set (lsuc b) where
+  field map : ∀ {A B} → (A → B) → F A → F B
+open Functor {{...}}
+postulate
+  instance boxMap : ∀ {M} → Functor (Box M)
+%s
+module _ {M F : Set → Set} {{fmap : Functor F}} {E : Set}
+         (fold : F E → E) where
+  test : Box M (F E) → Box M %s
+  test s = map fold s
+|}
+          extra result
+      in
+      accepts ~bare:true (source "" "E");
+      rejects ~bare:true (source "" "Nat") "No instance";
+      rejects ~bare:true
+        (source "  instance other : ∀ {M} → Functor (Box M)" "E")
+        "candidates boxMap, other");
   it "should infer the level of a closed carrier before numeral trials"
     (fun () ->
       let source count value =

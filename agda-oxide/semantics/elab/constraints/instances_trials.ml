@@ -1,4 +1,6 @@
-let instantiate, hidden = Instances_candidates.(instantiate, hidden)
+let instantiate, hidden, overlapping, overlappable, incoherent =
+  Instances_candidates.
+    (instantiate, hidden, overlapping, overlappable, incoherent)
 
 (* Defer backtracking on an unknown argument to avoid searching recursively
    for a type that has no known head. A constructor fixes the head even if
@@ -225,19 +227,20 @@ let pending_blockers e =
     ref (Some (blockers e))
   else ref None
 
-(* A trial can ask for [M xs i = D ...] at a fresh index [i] while
-   [M xs a = t ...] still waits on the same family, with [t] a rigid
-   variable. Substitution of [a] for [i] would equate distinct heads.
-   Require the same outer variables on both sides of the application. *)
-let reject_incompatible_family st level before meta args =
-  let variable = function
-    | Term.EApp arg -> (
-        Term.tick st;
-        match Eval.force st (Eval.force_operand st arg) with
-        | Term.VRigid (v, []) -> Some v
-        | _ -> None)
-    | Term.EProj _ -> None
-  in
+let index_variable st = function
+  | Term.EApp arg -> (
+      Term.tick st;
+      match Eval.force st (Eval.force_operand st arg) with
+      | Term.VRigid (v, []) -> Some v
+      | _ -> None)
+  | Term.EProj _ -> None
+
+(* If [M xs i] is a datatype in the trial but [M xs a] must have a
+   rigid local head, substituting [a] for the fresh [i] is impossible.
+   The same holds with the two heads exchanged. *)
+let reject_incompatible_family e level before meta args ~local_head =
+  let st = e.Session.core in
+  let variable = index_variable st in
   let rec same_outer xs ys =
     match (xs, ys) with
     | [], [] -> true
@@ -247,10 +250,18 @@ let reject_incompatible_family st level before meta args =
         | _ -> false)
     | _ -> false
   in
+  let clashes = function
+    | Term.VRigid (v, _) -> (not local_head) && v >= 0 && v < level
+    | Term.VDef (id, _) when local_head && id >= 0 -> (
+        match Session.datatype_of e id with
+        | Some { defined = true; _ } -> true
+        | _ -> false)
+    | _ -> false
+  in
   let check xs left right =
-    match (Eval.force st left, Eval.force st right) with
-    | Term.VFlex (id, arg :: ys), Term.VRigid (v, _)
-      when id = meta && v >= 0 && v < level && same_outer xs ys -> (
+    match Eval.force st left with
+    | Term.VFlex (id, arg :: ys)
+      when id = meta && clashes (Eval.force st right) && same_outer xs ys -> (
         match variable arg with
         | Some a when a >= 0 && a < level -> raise Term.Mismatch
         | _ -> ())
@@ -258,10 +269,11 @@ let reject_incompatible_family st level before meta args =
   in
   match args with
   | index :: xs when variable index = Some level ->
+      let depth = if local_head then level else level + 1 in
       List.iter
         (fun (q : Term.postponed) ->
           Term.tick st;
-          if q.level = level + 1 && not q.guarded then (
+          if q.level = depth && not q.guarded then (
             check xs q.left q.right;
             check xs q.right q.left))
         before
@@ -273,13 +285,8 @@ let reject_incompatible_family st level before meta args =
    index admitting eta or a reducible family may still compare equal. *)
 let reject_escaping_index e level first before =
   let st = e.Session.core in
-  let outer = function
-    | Term.EApp argument -> (
-        Term.tick st;
-        match Eval.force st (Eval.force_operand st argument) with
-        | Term.VRigid (v, []) -> v < level
-        | _ -> false)
-    | Term.EProj _ -> false
+  let outer x =
+    match index_variable st x with Some v -> v < level | None -> false
   in
   let rec relevant n = function
     | Term.Pi (_, _, body) when n > 0 ->
@@ -304,8 +311,14 @@ let reject_escaping_index e level first before =
            && before <> [] && st.operand_capture = None -> (
         match Session.datatype_of e id with
         | Some { defined = true; _ } ->
-            reject_incompatible_family st level before meta args
+            reject_incompatible_family e level before meta args
+              ~local_head:false
         | _ -> ())
+    | Term.VFlex (meta, args), Term.VRigid (v, _)
+      when meta < first && v >= 0 && v < level
+           && depth = level + 1
+           && before <> [] && st.operand_capture = None ->
+        reject_incompatible_family e level before meta args ~local_head:true
     | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
       when meta >= first && List.for_all outer args -> (
         match Eval.force st (Eval.force_operand st last) with
@@ -580,19 +593,6 @@ let specialises e ctx (specific : Instances_candidates.instance_candidate)
   in
   let inner, target = peel ctx specific.candidate_type in
   fits e inner general target <> Unify.Different
-
-let overlapping (c : Instances_candidates.instance_candidate) =
-  match c.candidate_overlap with
-  | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent) -> true
-  | _ -> false
-
-let overlappable (c : Instances_candidates.instance_candidate) =
-  match c.candidate_overlap with
-  | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent) -> true
-  | _ -> false
-
-let incoherent (c : Instances_candidates.instance_candidate) =
-  c.candidate_overlap = Some Session.Incoherent
 
 let overlaps e ctx newer older =
   (overlapping newer || overlappable older)

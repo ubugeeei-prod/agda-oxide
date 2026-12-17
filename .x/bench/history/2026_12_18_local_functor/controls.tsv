@@ -1,0 +1,5 @@
+build	wall_s	user_s	max_rss_bytes	instructions
+twoHeads	0.38	0.35	54231040	3183958155
+localHead	1.17	0.36	54165504	3193938439
+localHead	0.38	0.36	54411264	3171861001
+twoHeads	0.39	0.36	54296576	3172099755

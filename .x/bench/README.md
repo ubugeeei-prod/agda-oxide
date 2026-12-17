@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ruling out an incompatible local functor](history/2026_12_18_local_functor/README.md) checks four agda-prelude controls.
+
 [Comparing distinct wrappers of one recursor](history/2026_12_18_blocked_wrappers/README.md) checks two Cubical controls.
 
 [Checking the globular types index](history/2026_12_18_globular_index/README.md) brings the additional projects to 4,696 of 9,424.

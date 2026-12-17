@@ -170,6 +170,19 @@ type instance_candidate = {
   candidate_overlap : Session.overlap option;
 }
 
+let overlapping (c : instance_candidate) =
+  match c.candidate_overlap with
+  | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent) -> true
+  | _ -> false
+
+let overlappable (c : instance_candidate) =
+  match c.candidate_overlap with
+  | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent) -> true
+  | _ -> false
+
+let incoherent (c : instance_candidate) =
+  c.candidate_overlap = Some Session.Incoherent
+
 let hidden (binder : Term.binder) = binder.visibility <> Term.Explicit
 
 (* Apply [term] to an argument for each hidden binder of its type. Instance
