@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking TypeTopology functor composition and natural transformations](history/2026_12_18_type_topology_functors/README.md) brings the additional projects to 4,714 of 9,424.
+
 [Keeping instance candidates for open families](history/2026_12_18_instance_families/README.md) checks four agda-prelude controls.
 
 [Checking the TypeTopology MGS subgroup proof and index](history/2026_12_18_type_topology_mgs/README.md) brings the additional projects to 4,709 of 9,424.

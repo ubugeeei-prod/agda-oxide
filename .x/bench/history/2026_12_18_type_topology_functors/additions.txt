@@ -1,0 +1,5 @@
+.x/fixtures/git/type_topology/source/Categories/Adjoint.lagda
+.x/fixtures/git/type_topology/source/Categories/Functor-Composition.lagda
+.x/fixtures/git/type_topology/source/Categories/NaturalTransformation.lagda
+.x/fixtures/git/type_topology/source/Categories/Notation/NaturalTransformation.lagda
+.x/fixtures/git/type_topology/source/Categories/Notation/index.lagda

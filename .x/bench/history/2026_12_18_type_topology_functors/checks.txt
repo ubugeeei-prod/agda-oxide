@@ -1,0 +1,5 @@
+checked .x/fixtures/git/type_topology/source/Categories/Adjoint.lagda (19 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/Functor-Composition.lagda (57 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/NaturalTransformation.lagda (136 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/Notation/NaturalTransformation.lagda (66 definitions)
+checked .x/fixtures/git/type_topology/source/Categories/Notation/index.lagda (0 definitions)
