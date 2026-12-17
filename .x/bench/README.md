@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking cohomology base points](history/2026_12_17_cubical_numeral_heads/README.md) adds 2 Cubical roots, bringing the verified count to 973 of 1,257.
+
 [Polymorphic aliases](history/2026_12_17_polymorphic_aliases/README.md) compares 512 aliases and two Cubical checks.
 
 [Checking indexed cohomology proofs](history/2026_12_17_cubical_indexed_lambda/README.md) adds 2 Cubical roots, bringing the verified count to 971 of 1,257.

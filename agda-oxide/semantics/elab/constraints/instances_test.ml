@@ -2,6 +2,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should invert the constructor computed by a numeral instance" (fun () ->
+      let source constructor goal =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.FromNat using (Number; fromNat)
+open import Agda.Builtin.Unit using (⊤)
+data Tag : Set where
+  left : Nat → Tag
+  right : Nat → Tag
+instance
+  numbers : Number Tag
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → %s n }
+point : Nat → Tag
+point zero = 0
+point (suc n) = right n
+data Witness (t : Tag) : Set where
+  witness : Witness t
+intro : (m : Nat) → Witness (point m)
+intro m = witness
+%s
+|}
+          constructor goal
+      in
+      let variable = "test : (n : Nat) → Witness (point n)\ntest n = intro _"
+      and concrete = "test : Witness (right zero)\ntest = intro _" in
+      accepts ~bare:true (source "left" variable);
+      accepts ~bare:true (source "left" concrete);
+      rejects ~bare:true (source "right" concrete) "unsolved metavariable";
+      rejects ~bare:true
+        (source "left"
+           "test : (n : Nat) → Witness (point n)\ntest n = intro zero")
+        "!=<");
   it "should expose a nested function carrier before applying its argument"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

@@ -287,6 +287,7 @@ let clause_head st slots body =
       in
       match Eval.force st (Eval.eval st env body) with
       | Term.VLit lit -> literal_head st lit
+      | Term.VCon (constructor, _) -> Head_constant constructor
       | _ -> Head_unknown)
   | head, _ -> head
 
