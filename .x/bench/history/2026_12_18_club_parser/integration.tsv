@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/stlc-typechecker/Term/Parse.agda	39	0.18	0.17	43745280	1520694717
+cached	.x/fixtures/git/club/lectures/stlc-typechecker/Term/Parse.agda	39	0.19	0.17	43745280	1521932814
+native	.x/fixtures/git/club/lectures/stlc-typechecker/Term/Parse.agda	39	0.19	0.17	43958272	1522427528
+projection	.x/fixtures/git/club/lectures/stlc-typechecker/Term/Parse.agda	39	0.19	0.18	43663360	1521837624
