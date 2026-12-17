@@ -41,7 +41,7 @@ module Quoted = struct
   (* Keep the first reads even when complex values hash alike. In a
      shared graph, successive parents can have identical hash prefixes.
      One rejected insertion keeps the just-finished child available to
-     its sibling. Face comparisons can also revisit more distant terms.
+     its sibling. Cubical readback can also revisit more distant terms.
      All entries belong to this one traversal. *)
   let max_probes = 8
   let overflow_buckets = 64
@@ -66,13 +66,14 @@ module Quoted = struct
      need not mean the same value: lookups compare identities. *)
   let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
 
-  (* A cubical line can reopen the same binder, code and environment in
-     a new lambda wrapper. Use the identity test of the line reader for
-     completed entries, keeping ordinary and captured reads unchanged. *)
+  (* Reopening a cubical application can rebuild a short prefix of
+     fresh variables. Check the same binder, code, bare levels and
+     shared tail in both tables. Never force an operand for a key. *)
   let[@inline] same table a b =
     match table.overflow with
     | Discard -> a == b
-    | Last _ | Rotate _ -> Recent.same_value a b
+    | Last _ -> Recent.same_value a b
+    | Rotate _ -> Recent.same Recent.Reopened_variables a b
 
   let find table ~hash value level =
     let mask = Array.length table.levels - 1 in
@@ -94,7 +95,9 @@ module Quoted = struct
         | Last x when x.level = level && Recent.same_value x.value value ->
             This x.term
         | Rotate recent when Array.length recent.levels > 0 ->
-            Recent.find recent (hash land (overflow_buckets - 1)) level value
+            Recent.find_matching Recent.Reopened_variables recent
+              (hash land (overflow_buckets - 1))
+              level value
         | _ -> Null)
 
   let rec add table ~hash value level term =
@@ -172,6 +175,10 @@ let[@inline always] share_read quotation level value (read @ local)
           publish table hash result;
           result)
 
+let[@inline] cubical_read st =
+  st.Term.faces.path >= 0 && st.operand_capture = None
+  && not (Operands.rewriting_active st)
+
 (* Pending metas and potential calls ignore binder tactics, matching
    their syntax walks. A match stops the
    traversal. Until then membership of this private table records
@@ -181,7 +188,9 @@ let readback_matches (engine : Operands.engine) st level query value =
     {
       retain_calls = false;
       remaining = Quoted.threshold;
-      table = Below_threshold Siblings;
+      table =
+        (if cubical_read st then Below_threshold Faces
+         else Below_threshold Siblings);
     }
   in
   let rec visit level value =
@@ -334,11 +343,7 @@ and quote_elims (engine : Operands.engine) st quotation level head spine =
 
 let quote (engine : Operands.engine) st level value =
   let table =
-    if
-      st.Term.faces.path >= 0 && st.operand_capture = None
-      && not (Operands.rewriting_active st)
-    then Below_threshold Siblings
-    else Below_threshold Primary
+    if cubical_read st then Below_threshold Faces else Below_threshold Primary
   in
   quote_shared engine st
     { retain_calls = false; remaining = Quoted.threshold; table }

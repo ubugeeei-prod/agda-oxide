@@ -4,6 +4,88 @@ let require, equal_int, raises, fail, assert_eq =
 let cells, set, add, booleans = Eval_fixture_test.(cells, set, add, booleans)
 
 let register it =
+  it "should check reopened cubical applications in both quotation tables"
+    (fun () ->
+      let binder = Term.explicit "x" in
+      let code = Term.App (Term.Var 1, Term.Var 0) in
+      let close value =
+        Term.VLam (binder, { Term.env = cells [ value ]; body = code })
+      in
+      let line i = close (Term.VRigid (i, [])) in
+      let saved = Term.Lam (binder, code) in
+      let check fill =
+        let table = Eval.Quoted.create ~policy:Faces () in
+        for i = 1 to fill do
+          Eval.Quoted.add table ~hash:0 (Term.VLit (Term.Nat i)) 2 (Term.Var i)
+        done;
+        Eval.Quoted.add table ~hash:0 (line 1) 2 saved;
+        let hit level value =
+          match Eval.Quoted.find table ~hash:0 value level with
+          | This term -> term == saved
+          | Null -> false
+        in
+        assert_eq ~expected:true (hit 2 (line 1));
+        assert_eq ~expected:false (hit 3 (line 1));
+        assert_eq ~expected:false (hit 2 (line 0));
+        assert_eq ~expected:false (hit 2 (close (Term.VFlex (1, []))));
+        assert_eq ~expected:false
+          (hit 2 (close (Term.VRigid (1, [ Term.EProj (0, 4) ]))))
+      in
+      check 0;
+      check Eval.Quoted.max_probes);
+  it "should stop matching rebuilt environments after eight bare levels"
+    (fun () ->
+      let binder = Term.explicit "x" in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let table = Eval.Quoted.create ~policy:Faces () in
+      let close n =
+        let env = cells (List.init n (fun i -> Term.VRigid (8 - i, []))) in
+        Term.VLam (binder, { Term.env; body })
+      in
+      let shared n =
+        Eval.Quoted.add table ~hash:n (close n) 9 (Term.Lam (binder, body));
+        match Eval.Quoted.find table ~hash:n (close n) 9 with
+        | This _ -> true
+        | Null -> false
+      in
+      assert_eq ~expected:true (shared 8);
+      assert_eq ~expected:false (shared 9));
+  it "should keep pending metas visible after a negative cubical read"
+    (fun () ->
+      let st = Term.create () in
+      let fn = add st "family" set Term.Axiom in
+      st.Term.faces <- { st.faces with Term.path = fn };
+      let hole = Term.fresh_meta st in
+      let binder = Term.explicit "x" in
+      let body = Term.App (Term.Var 1, Term.Var 0) in
+      let close x = Term.VLam (binder, { Term.env = cells [ x ]; body }) in
+      let apply xs =
+        Term.VDef (fn, List.map (fun x -> Term.EApp x) (cells xs))
+      in
+      let rec tree = function
+        | 0 -> Term.VRigid (0, [])
+        | n ->
+            let child = tree (n - 1) in
+            apply [ child; child ]
+      in
+      (* Predicates visit the newest operand first. Start sharing before
+         inspecting any of the three independent environments. *)
+      let input =
+        apply
+          [
+            tree 14;
+            close (Term.VRigid (0, []));
+            close (Term.VRigid (0, []));
+            close (Term.VFlex (hole, []));
+          ]
+      in
+      let pending () = Eval.readback_has_meta st 1 (( = ) hole) input in
+      assert_eq ~expected:true (pending ());
+      st.metas.(hole).Term.solution <- Some (Term.VRigid (0, []));
+      assert_eq ~expected:false (pending ());
+      st.metas.(hole).Term.solution <- None;
+      assert_eq ~expected:true (pending ());
+      equal_int ~expected:0 st.depth);
   it "should reuse a repeated binary operand only within its application"
     (fun () ->
       let st = Term.create () in

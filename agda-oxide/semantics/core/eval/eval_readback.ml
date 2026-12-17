@@ -54,8 +54,8 @@ module Recent = struct
            i >= 0 && i = j && same_variables (remaining - 1) xs ys
        | _ -> false
 
-  (* Sparse solutions and lossy transport lines can reopen the same
-     application under a fresh prefix of bare levels. Both require
+  (* Sparse solutions, lossy transport lines and cubical readback can
+     reopen an application under a fresh prefix of bare levels. Require
      the original binder, code and shared remainder of the environment.
      A variable body itself may cost less to open than a charged hit. *)
   let[@zero_alloc strict] same captures x y =
