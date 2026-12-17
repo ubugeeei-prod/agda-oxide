@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical bouquet fundamental group proof](history/2026_12_17_cubical_bouquet_fundamental_group/README.md) adds 1 Cubical root, bringing the verified count to 1030 of 1,257.
+
 [Cubical CW structure for sphere bouquet maps](history/2026_12_17_cubical_sphere_bouquet_map/README.md) adds 1 Cubical root, bringing the verified count to 1029 of 1,257.
 
 [Cubical CW structure on the empty type](history/2026_12_17_cubical_cw_empty/README.md) adds 1 Cubical root, bringing the verified count to 1028 of 1,257.

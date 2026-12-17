@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/Bouquet/FundamentalGroupProof.agda	76	281.67	223.03	3813933056	2088301467214
+cached	Cubical/HITs/Bouquet/FundamentalGroupProof.agda	76	291.57	227.39	3833921536	2087236541245
+native	Cubical/HITs/Bouquet/FundamentalGroupProof.agda	76	398.60	241.40	3795582976	2088948789603
+projection	Cubical/HITs/Bouquet/FundamentalGroupProof.agda	76	399.64	259.97	3730669568	2115640219054
