@@ -244,7 +244,10 @@ let restrict_face_operand st ~nested names level map value =
 (* A projected partial element can close over an entire binary system.
    Select the branch before quoting its field. Like [Eval.partial_union],
    pass canonical evidence even when the chosen function stays neutral.
-   Its result can still depend on the point being substituted. *)
+   Its result can still depend on the point being substituted.
+   Only the conversion scope needs to be active. Even after a solve,
+   [face_branch] decides from the current operands and map. It neither
+   reads an earlier opening nor makes one available for reuse. *)
 let projected_face st names level map value =
   match (map, value) with
   | ( [ _ ],
@@ -258,11 +261,15 @@ let projected_face st names level map value =
                   field,
                   projection );
           } ) )
-    when proof = Term.erased && st.Term.call_inference = Term.Unique -> (
+    when proof = Term.erased
+         && st.Term.call_inference = Term.Unique
+         && st.scope.opening_at >= 0
+         && (not st.scope.reading_line)
+         && st.operand_capture = None
+         && not (Eval.rewriting_active st) -> (
       match Eval.force_operand st system with
       | Term.VDef (id, _) as system
-        when id = st.faces.union && id >= 0 && id < st.global_count
-             && Eval.can_reuse_opening st -> (
+        when id = st.faces.union && id >= 0 && id < st.global_count -> (
           let head = st.globals.(id) in
           match head.definition with
           | Term.Primitive (Term.Partial_union kit)

@@ -121,6 +121,44 @@ let register it =
             ~matches:(function
               | Term.Resource_exhausted Term.Depth -> true | _ -> false)
             (fun () -> ignore (observe false))));
+  it
+    "should select a projected branch before scanning captures and after \
+     solving" (fun () ->
+      let st = Term.create ~max_depth:32 () in
+      let names, side, system, project = projected_system st in
+      let id = Term.fresh_meta st in
+      let pending = Term.VFlex (id, []) in
+      let rec deep n =
+        if n = 0 then variable 1
+        else Term.VRigid (1, Term.spine_of [ deep (n - 1) ])
+      in
+      let left = side pending (variable 0) in
+      let value = project 0 (system left (side (deep 64) (variable 0))) in
+      let map = [ (0, true) ] in
+      let observe () =
+        Eval.apply st (Unify.substitute_faces st names 2 map value) set_value
+      in
+      Eval.with_record_lines st (fun () ->
+          assert_eq ~expected:pending (observe ());
+          let zero = Term.VDef (names.zero, []) in
+          Unify.set_solution st id zero;
+          assert_eq ~expected:false (Eval.can_reuse_opening st);
+          assert_eq ~expected:zero (observe ());
+          Term.charge st 12_288;
+          assert_eq ~expected:zero (observe ());
+          assert_eq ~expected:false (Eval.can_reuse_opening st);
+          let declined () =
+            match Unify.projected_face st names 2 map value with
+            | Null -> ()
+            | This _ ->
+                fail "selected a branch while observing the original call"
+          in
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            declined;
+          st.scope.reading_line <- true;
+          declined ();
+          st.scope.reading_line <- false);
+      equal_int ~expected:0 (Term.depth st));
   it "should pass the same erased evidence to a selected neutral branch"
     (fun () ->
       let st = Term.create () in

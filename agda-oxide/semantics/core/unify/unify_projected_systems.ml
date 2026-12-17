@@ -66,14 +66,14 @@ and substitute_faces st names level map value =
         let env = Faces.face_environment names level map in
         Eval.eval st env (Eval.quote st level value)
       in
-      if
-        st.Term.operand_capture <> None
-        || Eval.rewriting_active st
-        || not (Faces.expensive_face st)
-      then read value
+      if st.Term.operand_capture <> None || Eval.rewriting_active st then
+        read value
       else
+        (* Selecting a captured union needs no graph inspection. Keep
+           the delay for traversing an arbitrary closure environment. *)
         match Faces.projected_face st names level map value with
         | This projected -> read projected
+        | Null when not (Faces.expensive_face st) -> read value
         | Null -> (
             let branch = Faces.face_branch st names level map value in
             match
