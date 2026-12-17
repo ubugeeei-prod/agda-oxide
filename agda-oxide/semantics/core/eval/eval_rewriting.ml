@@ -199,7 +199,7 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
             (Term.Rewrite_application (head, patterns))
             forced
       | Term.VLam (_, body) when Term.rewrite_rules_for st head = [] ->
-          constant_function engine st bound head patterns body
+          compare_function engine st bound head patterns body
       | _ -> Undecided)
   | Term.Rewrite_application (head, patterns) ->
       Term.tick st;
@@ -255,9 +255,9 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
       st.depth <- st.depth - 1;
       outcome
 
-(* Open only nondependent results and constant bodies. A small structural
-   check limits the work spent on this optional comparison. *)
-and constant_function (engine : Operands.engine) st bound head patterns body =
+(* Open only nondependent results. A small structural check limits the
+   work spent establishing independence. *)
+and compare_function (engine : Operands.engine) st bound head patterns body =
   let rec closed fuel = function
     | _ when fuel = 0 -> false
     | Term.Var index -> index > 0
@@ -278,30 +278,47 @@ and constant_function (engine : Operands.engine) st bound head patterns body =
         (Term.Rewrite_repeat (i, _) | Term.Rewrite_opaque_repeat (i, _)) :: rest
       ) ->
         result (engine.instantiate st c bound.(i)) rest
-    | Term.VPi (_, _, c), [] when closed 8 c.body -> (
+    | Term.VPi (binder, domain, c), [] when closed 8 c.body -> (
         match open_body c with
         | Term.VDef (id, _) when id >= 0 -> (
             match st.globals.(id).definition with
-            | Term.Datatype _ -> not (Term.eta_record st id)
-            | Term.Axiom -> true
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
+            | Term.Datatype _ when not (Term.eta_record st id) ->
+                compare_body binder domain
+            | Term.Axiom -> compare_body binder domain
+            | _ -> Undecided)
+        | _ -> Undecided)
+    | _ -> Undecided
+  and compare_body (binder : Term.binder) domain =
+    let fresh = Term.VRigid (max_int - st.depth, []) in
+    match engine.force st (engine.instantiate st body fresh) with
+    | Term.VLit _ -> Unmatched
+    | Term.VDef (id, _) when id >= 0 && id <> head && id <> Term.erased ->
+        Unmatched
+    | Term.VDef (id, Term.EApp arg :: captured)
+      when id = head && (not binder.irrelevant)
+           && List.compare_lengths captured patterns = 0 -> (
+        (* The last argument of the eta expansion is the fresh variable.
+           Only disprove equality when its type rules out eta. *)
+        match engine.force st domain with
+        | Term.VDef (data, _) when data >= 0 -> (
+            match st.globals.(data).definition with
+            | Term.Datatype _ when not (Term.eta_record st data) -> (
+                match
+                  same_value engine st true fresh
+                    (Operands.force_operand st arg)
+                with
+                | Unmatched -> Unmatched
+                | Waiting meta -> Waiting meta
+                | _ -> Undecided)
+            | _ -> Undecided)
+        | _ -> Undecided)
+    | Term.VFlex (meta, _) -> Waiting meta
+    | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
+        Waiting blocker
+    | _ -> Undecided
   in
   Term.enter st;
-  let outcome =
-    if closed 8 body.Term.body && result st.globals.(head).type_value patterns
-    then
-      match open_body body with
-      | Term.VLit _ -> Unmatched
-      | Term.VDef (id, _) when id >= 0 && id <> head && id <> Term.erased ->
-          Unmatched
-      | Term.VFlex (meta, _) -> Waiting meta
-      | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
-          Waiting blocker
-      | _ -> Undecided
-    else Undecided
-  in
+  let outcome = result st.globals.(head).type_value patterns in
   st.depth <- st.depth - 1;
   outcome
 

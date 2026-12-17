@@ -454,6 +454,42 @@ test = refl
 |}
         )
         "!=<");
+  it "should distinguish a changed argument from an eta expansion" (fun () ->
+      let source n =
+        relation
+        ^ Printf.sprintf
+            {|
+postulate
+  ret : ℕ → ℕ
+  run : ℕ → (ℕ → ℕ) → ℕ
+  beta : (n : ℕ) (f : ℕ → ℕ) → run (ret n) f ≡ f n
+  eta : (n : ℕ) → run n ret ≡ n
+{-# REWRITE beta eta #-}
+test : run (ret 1) (λ n → ret (suc n)) ≡ ret %d
+test = refl
+|}
+            n
+      in
+      accepts ~options:rewriting (source 2);
+      rejects ~options:rewriting (source 1) "!=<");
+  it "should keep an eta record argument convertible to its constructor"
+    (fun () ->
+      rejects ~options:rewriting
+        (relation
+       ^ {|
+record R : Set where
+  constructor mk
+postulate
+  ret : R → ℕ
+  run : (R → ℕ) → ℕ
+  other : (f : R → ℕ) → run f ≡ 0
+  eta : run ret ≡ 1
+{-# REWRITE other eta #-}
+test : run (λ _ → ret mk) ≡ 0
+test = refl
+|}
+        )
+        "!=<");
   it "should prune beneath a decoder only when its pattern cannot match"
     (fun () ->
       let source tag =

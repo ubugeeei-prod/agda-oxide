@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Distinguish a changed continuation argument](history/2026_12_18_continuation_arguments/README.md) checks four Calf controls.
+
 [Short free-level walks and one initial bucket](history/2026_12_18_level_visits/README.md) measures visits before sharing, Woset progress and five completed Cubical controls.
 
 [Sharing level bounds after a solve](history/2026_12_18_line_components/README.md) measures repeated subtree walks, matched Woset progress and memory costs.
