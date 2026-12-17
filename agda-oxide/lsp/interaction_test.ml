@@ -37,7 +37,7 @@ let () =
              | Json.Array (first :: second :: _) -> Json.array [ first; second ]
              | other -> other)
            (Json.member candidates "r"));
-      equal_int ~expected:Input.count
+      equal_int ~expected:(Input.count ())
         (match abbreviations with
         | Json.Object fields -> List.length fields
         | _ -> -1))

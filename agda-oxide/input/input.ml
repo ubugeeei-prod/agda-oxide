@@ -61,41 +61,48 @@ let tex =
 
 (* Decode the generated records: U+001E ends a record, and U+001F separates
    the key from each candidate. The TeX names follow, appending their
-   candidates to a key Agda already has, as Agda's inheritance does. *)
+   candidates to a key Agda already has, as Agda's inheritance does. Only
+   the editor protocol reads the table, so a check does not decode it at
+   startup. *)
 let table =
-  let generated =
-    String.split_on_char '\x1e' Input_table.records
-    |> List.filter_map (fun record ->
-           match String.split_on_char '\x1f' record with
-           | key :: (_ :: _ as candidates) -> Some (key, candidates)
-           | _ -> None)
-  in
-  let positions = Hashtbl.create 2048 in
-  let entries = ref [] in
-  let add (key, candidates) =
-    match Hashtbl.find_opt positions key with
-    | Some cell ->
-        let known = !cell in
-        cell :=
-          known @ List.filter (fun text -> not (List.mem text known)) candidates
-    | None ->
-        let cell = ref candidates in
-        Hashtbl.add positions key cell;
-        entries := (key, cell) :: !entries
-  in
-  List.iter add generated;
-  List.iter (fun (key, glyph) -> add (key, [ glyph ])) tex;
-  List.rev_map (fun (key, cell) -> (key, !cell)) !entries |> Array.of_list
+  lazy
+    (let generated =
+       String.split_on_char '\x1e' Input_table.records
+       |> List.filter_map (fun record ->
+              match String.split_on_char '\x1f' record with
+              | key :: (_ :: _ as candidates) -> Some (key, candidates)
+              | _ -> None)
+     in
+     let positions = Hashtbl.create 2048 in
+     let entries = ref [] in
+     let add (key, candidates) =
+       match Hashtbl.find_opt positions key with
+       | Some cell ->
+           let known = !cell in
+           cell :=
+             known
+             @ List.filter (fun text -> not (List.mem text known)) candidates
+       | None ->
+           let cell = ref candidates in
+           Hashtbl.add positions key cell;
+           entries := (key, cell) :: !entries
+     in
+     List.iter add generated;
+     List.iter (fun (key, glyph) -> add (key, [ glyph ])) tex;
+     List.rev_map (fun (key, cell) -> (key, !cell)) !entries |> Array.of_list)
 
-let count = Array.length table
+let count () = Array.length (Lazy.force table)
 
 (* Keys in byte order, each with its position in [table]. *)
 let sorted =
-  let order = Array.mapi (fun index (key, _) -> (key, index)) table in
-  Array.sort (fun (left, _) (right, _) -> String.compare left right) order;
-  order
+  lazy
+    (let table = Lazy.force table in
+     let order = Array.mapi (fun index (key, _) -> (key, index)) table in
+     Array.sort (fun (left, _) (right, _) -> String.compare left right) order;
+     order)
 
 let candidates key =
+  let table, sorted = (Lazy.force table, Lazy.force sorted) in
   let rec search low high =
     if low >= high then []
     else
@@ -111,7 +118,7 @@ let candidates key =
 let first key =
   match candidates key with [] -> None | first :: _ -> Some first
 
-let entries () = Array.to_list table
+let entries () = Array.to_list (Lazy.force table)
 
 let json () =
   let entries = entries () in

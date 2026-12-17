@@ -37,9 +37,9 @@ let () =
       assert_eq ~expected:None (Input.first ""));
   it "should keep each key once with at least one candidate" (fun () ->
       let entries = Input.entries () in
-      equal_int ~expected:Input.count (List.length entries);
+      equal_int ~expected:(Input.count ()) (List.length entries);
       let keys = List.sort_uniq String.compare (List.map fst entries) in
-      equal_int ~expected:Input.count (List.length keys);
+      equal_int ~expected:(Input.count ()) (List.length keys);
       List.iter
         (fun (key, candidates) ->
           require (candidates <> []) ("no candidates for " ^ key);

@@ -10,8 +10,8 @@
 val leader : string
 (** The key that starts an abbreviation, a backslash. *)
 
-val count : int
-(** The number of keys, with the TeX names. *)
+val count : unit -> int
+(** The number of keys, with the TeX names. The table is decoded on first use. *)
 
 val candidates : string -> string list
 (** The translations of a key without its leader, first the default; empty for
