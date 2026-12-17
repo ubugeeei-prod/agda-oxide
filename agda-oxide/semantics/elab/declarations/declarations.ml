@@ -286,6 +286,26 @@ and mutual e ctx (inner : Parse.declaration list) =
     | Parse.Signature _ ->
         declare_one e ctx declaration;
         None
+    | Parse.Clause
+        {
+          lhs = { form = Parse.Ident; first; last };
+          rhs = Some _;
+          where_ = None;
+          withs = [];
+          rewrites = [];
+          using_ = [];
+          with_patterns = [];
+          catchall = None;
+          _;
+        }
+      when first = last
+           && e.sealing = Session.Transparent
+           && Option.is_none (Scope.find e.scope (Session.text e first)) ->
+        (* Agda gives a bare definition an inferred signature in an old
+           mutual block. Earlier bodies can then constrain its type. *)
+        Definitions.declare_signature e ctx ~postulate:false first
+          { Parse.first; last; form = Parse.Underscore };
+        Some declaration
     | Parse.Block (Parse.Postulate, signatures)
       when List.for_all
              (fun (d : Parse.declaration) ->

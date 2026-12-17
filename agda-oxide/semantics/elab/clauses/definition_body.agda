@@ -46,3 +46,15 @@ module NestedPoint {T A : Set} (node : T → T) (step : A → A)
   nested : ∀ n x → fold (iter node n x) ≡ iter step n (fold x)
   nested zero x = refl
   nested (suc n) x = compose (point (iter node n x)) (nested n x)
+
+-- The implicit level in List Item is fixed by the later definition.
+module MutualAlias where
+  mutual
+    Items = List Item
+    Item = ℕ
+
+  first : Items
+  first = zero ∷ []
+
+  first-β : first ≡ (zero ∷ [])
+  first-β = refl

@@ -24,8 +24,8 @@
 (library
  (name definitions)
  (public_name agx-semantics.definitions)
- (modules definitions definition_clauses definition_body)
- (private_modules definition_clauses definition_body)
+ (modules definitions definition_clauses definition_body definition_ranges)
+ (private_modules definition_clauses definition_body definition_ranges)
  (libraries
   agx-mixfix
   agx-syntax.lex

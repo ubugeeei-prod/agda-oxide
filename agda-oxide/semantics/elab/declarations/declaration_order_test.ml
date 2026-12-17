@@ -131,6 +131,22 @@ example = prove (ext lemma)
       rejects
         "mutual\n  f : A\n  f = x\n  postulate A : Set\n  postulate x : A\n"
         "not in scope: A");
+  it "should infer a later mutual alias before closing earlier level arguments"
+    (fun () ->
+      let block =
+        {|
+data Box {ℓ} (A : Set ℓ) : Set ℓ where
+  box : A → Box A
+mutual
+  Boxes = Box Item
+  Item = ℕ
+witness : Boxes
+|}
+      in
+      accepts (block ^ "witness = box zero\n");
+      rejects (block ^ "witness = box true\n") "!=<";
+      rejects "mutual\n  A = B\n  B = _\n" "unsolved";
+      rejects "A = B\nB = ℕ\n" "not in scope: B");
   it "should ensure that mutual blocks declare before they define" (fun () ->
       accepts
         {|
