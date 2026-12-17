@@ -1,0 +1,18 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -427,5 +427,5 @@
+     Term.tick st;
+     let filler = Term.VLam(Term.explicit "i",{Term.env=[d;{Term.operand_raw=face};{Term.operand_raw=argument};dl];body=fb}) in
+-    let result = Term.VLam(Term.explicit "i",{Term.env={Term.operand_raw=filler}::extra;body=lb}) in
++    let result = Term.VLam(Term.explicit "i",{Term.env=extra;body=lb}) in
+     let start=engine.apply st filler (Term.VDef (names.Term.endpoints.zero,[])) in
+     engine.apply_global st id [cl;result;face;engine.apply st base start]
+@@ -574,6 +574,6 @@
+   in
+   (match slot,domain,filler,line with
+-   | This row,`Fibrant dom,Some (Term.VLam(_,{env=[d;_;_;dl];body=fb})),Term.VLam(_,{env=_::extra;body=lb})
+-      when levels<>Term.Unknown_levels && slots land 1<>0 ->
++   | This row,`Fibrant dom,Some (Term.VLam(_,{env=[d;_;_;dl];body=fb})),Term.VLam(_,{env=extra;body=lb})
++      when levels<>Term.Unknown_levels && slots land 1=0 ->
+       row:=This(id,dom,codomain_level,d,dl,fb,extra,lb)
+    | _ -> ());

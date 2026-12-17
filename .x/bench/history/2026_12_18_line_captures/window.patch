@@ -1,0 +1,66 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -211,4 +211,5 @@
+   generation : int;
+   mutable capture_after : int;
++  mutable bounds_after : int;
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -283,4 +283,5 @@
+   generation : int;
+   mutable capture_after : int;
++  mutable bounds_after : int;
+   mutable flexible_scrutinee : value or_null;
+   mutable captures : (value * value) list array;
+@@ -346,4 +347,5 @@
+     generation = Atomic.fetch_and_add generations 1 + 1;
+     capture_after = -1;
++    bounds_after = -1;
+     flexible_scrutinee = Null;
+     captures = [||];
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -67,5 +67,6 @@
+     cache.bounds_at <- st.solved;
+     (* Only large comparisons justify inspecting captured graphs. *)
+-    cache.capture_after <- st.fuel - 4096;
++    cache.bounds_after <- st.fuel - 4096;
++    cache.capture_after <- cache.bounds_after;
+     let clear () =
+       cache.depth_bound <- max outer cache.depth_bound;
+@@ -73,4 +74,5 @@
+       cache.opening_at <- -1;
+       cache.bounds_at <- -1;
++      cache.bounds_after <- -1;
+       cache.capture_after <- -1;
+       cache.flexible_scrutinee <- Null;
+@@ -138,5 +140,5 @@
+     match st.call_inference with
+     | Term.Lossy -> with_fresh_bounds st read
+-    | Term.Unique when at < 0 || st.fuel <= st.scope.capture_after ->
++    | Term.Unique when at < 0 || st.fuel <= st.scope.bounds_after ->
+         with_fresh_bounds st read
+     | Term.Unique | Term.Marked _ -> read ()
+@@ -185,5 +187,5 @@
+     count = 256 && cache.opening_at >= 0
+     && cache.opening_at < st.solved
+-    && st.fuel <= cache.capture_after
++    && st.fuel <= cache.bounds_after
+     && st.call_inference = Term.Unique
+     && st.operand_capture = None
+@@ -248,5 +250,5 @@
+   if
+     at < 0 || at = st.solved
+-    || st.fuel > st.scope.capture_after
++    || st.fuel > st.scope.bounds_after
+     || st.operand_capture <> None
+     || Operands.rewriting_active st
+@@ -286,5 +288,5 @@
+            && cache.opening_at >= 0
+            && cache.opening_at < st.solved
+-           && st.fuel <= cache.capture_after
++           && st.fuel <= cache.bounds_after
+          then remaining := 32);
+   (* Only a warm shared walk after a solve can start before visit 257.

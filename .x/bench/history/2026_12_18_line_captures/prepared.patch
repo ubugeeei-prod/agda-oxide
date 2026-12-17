@@ -1,0 +1,225 @@
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -12,4 +12,58 @@
+ let ( <@> ) = Operands.( <@> )
+
++let find_function st id names f level =
++  let rec find rows i =
++    if i = Array.length rows then Null
++    else match rows.(i) with
++      | This info when info.Term.source_line == f && info.coordinate = level
++                       && info.transport_id = id && info.kan == names -> rows.(i)
++      | _ -> find rows (i+1)
++  in
++  match st.Term.scope.function_lines with
++  | This (s,r,rows) when s=st.solved && r=st.retractions -> find rows 0
++  | _ -> Null
++
++let remember_function st entry =
++  let rows = match st.Term.scope.function_lines with
++    | This (s,r,rows) when s=st.solved && r=st.retractions -> rows
++    | _ ->
++        let rows=Array.make 4 Null in
++        st.scope.function_lines <- This (st.solved,st.retractions,rows);
++        rows in
++  Array.blit rows 0 rows 1 3;
++  rows.(0) <- This entry
++
++(* Count only the applications and lambdas on the head spine.
++   Closing a dependent Pi binds its captures this way. At exact
++   saturation the Pi binder is unchanged by all the substitutions. *)
++let rec function_binder remaining arguments body =
++  if remaining = 0 then Null
++  else
++    match body with
++    | Term.Pi (b, _, _)
++      when arguments = 0 && b.Term.transport_levels <> Term.Unknown_levels ->
++        This b
++    | Term.App (fn, _) ->
++        function_binder (remaining - 1) (arguments + 1) fn
++    | Term.Lam (_, body) when arguments > 0 ->
++        function_binder (remaining - 1) (arguments - 1) body
++    | _ -> Null
++
++(* The filler of a dependent pair transports along λ i → f (j ∧ i).
++   With no argument yet, a function with known levels needs only its
++   binder. Leave the original transport under the lambda so application
++   still opens the domain and codomain in the current state. *)
++let delayed_binder st (names : Term.kan_names) family rest =
++  match rest, family with
++  | [], Term.VLam (_, {
++      body = Term.App (Term.Var 3,
++        Term.App (Term.App (Term.Def op, Term.Var 1), Term.Var 0));
++      env = _ :: _ :: f :: _ })
++    when op >= 0 && op = names.endpoints.min && Eval_deferred.demand_enabled st ->
++      (match Operands.peek_operand f with
++       | This (Term.VLam (_, c)) -> function_binder 96 0 c.body
++       | _ -> Null)
++  | _ -> Null
++
+ (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
+    type former at a time; decision 0607 records the rules. It is [a] where
+@@ -48,8 +102,23 @@
+         Fields.projected_family st (Fields.interior_family st source)
+       in
+-      if can_open_family st family then
+-        transport_open_line engine st id names ~level ~source ~family ~face
+-          ~base ~rest arguments
+-      else stuck_transport id arguments face family
++      match delayed_binder st names family rest with
++      | This b -> delay_function_transport id arguments b
++      | Null ->
++        if can_open_family st family then
++          match family,rest with
++          | Term.VLam ({Term.tactic=None;transport_levels=(Term.Unknown_levels|Term.Closed_levels _);_},
++              {body=Term.App(Term.Var 3,Term.App(Term.App(Term.Def op,Term.Var 1),Term.Var 0));env=j::_::cell::_}),arg::more
++            when st.scope.opening_at>=0 && st.scope.opening_at<st.solved && op>=0 && op=names.endpoints.min
++              && not st.scope.reading_line && not st.scope.reading_endpoint && Eval_deferred.demand_enabled st ->
++              (match Operands.peek_operand j,Operands.peek_operand cell with
++               | This (Term.VRigid (p,[])), This (Term.VLam _ as f) ->
++                 (match find_function st id names f p with
++                  | This cached -> engine.apply_all st (Function.resume_function engine st cached face base arg) more
++                  | Null ->
++                      transport_open_line ~prepare:(This(f,p,st.solved,st.retractions)) engine st id names ~level ~source ~family ~face ~base ~rest arguments)
++               | _ -> transport_open_line engine st id names ~level ~source ~family ~face ~base ~rest arguments)
++          | _ ->
++            transport_open_line engine st id names ~level ~source ~family ~face ~base ~rest arguments
++        else stuck_transport id arguments face family
+
+ and can_open_family st family =
+@@ -69,5 +138,5 @@
+   Interval.interval_stuck id arguments [ face; reason ]
+
+-and transport_open_line (engine : Operands.engine) st id names ~level ~source
++and transport_open_line ?(prepare=Null) (engine : Operands.engine) st id names ~level ~source
+     ~family ~face ~base ~rest arguments =
+   (* No live rigid variable of [family] is at [size] or above. Quotation at
+@@ -97,9 +166,11 @@
+   | `Function (binder, _, _), [] -> delay_function_transport id arguments binder
+   | `Function (binder, domain, codomain), argument :: rest ->
+-      let result =
+-        Function.transport_function engine st id names size level
+-          binder.Term.transport_levels face base domain codomain argument
+-      in
+-      engine.apply_all st result rest
++      let levels=binder.Term.transport_levels in
++      let #(filler,result,cl,dependent)=Function.prepare_function engine st id names size level levels face domain codomain argument in
++      (match prepare,filler with
++       | This(f,p,s,r),Some(Term.VLam(_,{env=[d;_;_;dl];body})) when not dependent && levels<>Term.Unknown_levels && s=st.solved && r=st.retractions ->
++         remember_function st {Term.source_line=f;coordinate=p;transport_id=id;kan=names;domain_line=d;domain_level=dl;result_level=cl;filler_body=body;result_line=result}
++       | _ -> ());
++      engine.apply_all st (Function.apply_function engine st id names face base argument filler result cl) rest
+   | `Data (head, parameters), _ ->
+       transport_data engine st id names size head parameters ~level ~source
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -419,9 +419,9 @@
+    Along the interval, [v i] is [u]. Abstract the two checked Set levels
+    over the same fresh point. Keep the whole level for structural fallback. *)
+-and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
+-    size level levels face base
++let prepare_function (engine : Operands.engine) st id (names : Term.kan_names)
++    size level levels face
+     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
+   let outer = Operands.Identity_environment.make size in
+-  let { Term.zero; Term.max; _ } = names.Term.endpoints in
++  let { Term.max; _ } = names.Term.endpoints in
+   let binder = Term.explicit in
+   let domain_level, codomain_level =
+@@ -564,9 +564,25 @@
+           } )
+   in
++  #(filler, line, codomain_level, slots land 1 <> 0)
++
++let apply_function (engine : Operands.engine) st id (names : Term.kan_names) face base argument filler line codomain_level =
+   let start =
+     match filler with
+     | None -> argument
+-    | Some filler -> engine.apply st filler (Term.VDef (zero, []))
++    | Some filler -> engine.apply st filler (Term.VDef (names.endpoints.zero, []))
+   in
+   engine.apply_global st id
+     [ codomain_level; line; face; engine.apply st base start ]
++
++let transport_function engine st id names size level levels face base domain codomain argument =
++  let #(filler,line,cl,_) = prepare_function engine st id names size level levels face domain codomain argument in
++  apply_function engine st id names face base argument filler line cl
++
++let resume_function (engine : Operands.engine) st (info : Term.function_line) face base argument =
++  Term.tick st;
++  let binder = Term.explicit "i" in
++  let filler =
++    Term.VLam (binder,
++      { Term.env = [info.domain_line;{Term.operand_raw=face};{Term.operand_raw=argument};info.domain_level];
++        body=info.filler_body }) in
++  apply_function engine st info.transport_id info.kan face base argument (Some filler) info.result_line info.result_level
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -251,4 +251,19 @@
+ }
+
++(* The type of the first field in a pair filler can recur at the
++   same interval level with a new extent, base and argument. Keep
++   only the parts of its function transport that are fixed there. *)
++type function_line = {
++  source_line : value;
++  coordinate : int;
++  transport_id : int;
++  kan : kan_names;
++  domain_line : operand;
++  domain_level : operand;
++  result_level : value;
++  filler_body : term;
++  result_line : value;
++}
++
+ type call_read = {
+   callee : int;
+@@ -287,4 +302,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable function_lines : (int * int * function_line or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+@@ -350,4 +366,5 @@
+     lines = Array.make 4 None;
+     line_count = 0;
++    function_lines = Null;
+     bounds = None;
+     solved_bounds = Null;
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -187,4 +187,19 @@
+   mutable hits : int;
+   mutable native_hits : int;
++}
++
++(* The type of the first field in a pair filler can recur at the
++   same interval level with a new extent, base and argument. Keep
++   only the parts of its function transport that are fixed there. *)
++type function_line = {
++  source_line : value;
++  coordinate : int;
++  transport_id : int;
++  kan : kan_names;
++  domain_line : operand;
++  domain_level : operand;
++  result_level : value;
++  filler_body : term;
++  result_line : value;
+ }
+
+@@ -215,4 +230,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable function_lines : (int * int * function_line or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -78,4 +78,5 @@
+       cache.bounds <- None;
+       cache.solved_bounds <- Null;
++      cache.function_lines <- Null;
+       cache.nonvariant <- [||];
+       if cache.line_count > 0 then

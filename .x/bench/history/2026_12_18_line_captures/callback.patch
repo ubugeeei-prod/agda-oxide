@@ -1,0 +1,69 @@
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -52,7 +52,8 @@
+ (* A filler has exactly two live captures, f and the outer point j.
+    Match the checked operation and the nonempty application separately.
+    Other live binder terms would also change the fresh level. *)
+-let[@zero_alloc] filler_inputs st (names : Term.kan_names) family =
++let apply_filler (engine : Operands.engine) st id (names : Term.kan_names)
++    family face base argument rest (open_line @ local) =
+   let scope = st.Term.scope in
+   match family with
+   | Term.VLam
+@@ -76,10 +77,16 @@
+          && (not scope.reading_endpoint)
+          && Eval_deferred.demand_enabled st -> (
+       match (Operands.peek_operand j, Operands.peek_operand cell) with
+-      | This (Term.VRigid (point, [])), This (Term.VLam _ as source) ->
+-          #(This source, point)
+-      | _ -> #(Null, 0))
+-  | _ -> #(Null, 0)
++      | This (Term.VRigid (point, [])), This (Term.VLam _ as source) -> (
++          match Function.find_function st id names source point with
++          | This entry ->
++              let result =
++                Function.resume_function engine st entry face base argument
++              in
++              engine.apply_all st result rest
++          | Null -> open_line (This (source, point, st.solved, st.retractions)))
++      | _ -> open_line Null)
++  | _ -> open_line Null
+
+ (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
+    type former at a time; decision 0607 records the rules. It is [a] where
+@@ -121,27 +128,15 @@
+       | This b -> delay_function_transport id arguments b
+       | Null ->
+           if can_open_family st family then
+-            let #(capture, point) =
+-              match rest with
+-              | [] -> #(Null, 0)
+-              | _ :: _ -> filler_inputs st names family
++            let open_line prepare =
++              transport_open_line ~prepare engine st id names ~level ~source
++                ~family ~face ~base ~rest arguments
+             in
+-            match (capture, rest) with
+-            | This f, argument :: more -> (
+-                match Function.find_function st id names f point with
+-                | This entry ->
+-                    let result =
+-                      Function.resume_function engine st entry face base
+-                        argument
+-                    in
+-                    engine.apply_all st result more
+-                | Null ->
+-                    let prepare = This (f, point, st.solved, st.retractions) in
+-                    transport_open_line ~prepare engine st id names ~level
+-                      ~source ~family ~face ~base ~rest arguments)
+-            | _ ->
+-                transport_open_line engine st id names ~level ~source ~family
+-                  ~face ~base ~rest arguments
++            match rest with
++            | [] -> open_line Null
++            | argument :: more ->
++                apply_filler engine st id names family face base argument more
++                  open_line
+           else stuck_transport id arguments face family)
+
+ and can_open_family st family =

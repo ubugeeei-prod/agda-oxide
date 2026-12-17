@@ -1,0 +1,13 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -287,5 +287,9 @@
+            && cache.opening_at < st.solved
+            && st.fuel <= cache.capture_after
+-         then remaining := 32);
++         then if (match value,cache.solved_bounds with
++       | Term.VLam (_, {body=Term.App(Term.Var 3,Term.App(Term.App(Term.Def _,Term.Var 1),Term.Var 0));_}), This(s,epoch,(keys,bounds))
++         when st.solved=s && st.retractions=epoch ->
++            remaining:=0;seen:=keys;levels:=bounds;true
++       | _ -> false) then () else remaining := 32);
+   (* Only a warm shared walk after a solve can start before visit 257.
+      Give it one four-way bucket. Switch to the full table once a walk

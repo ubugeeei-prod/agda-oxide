@@ -1,0 +1,47 @@
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -15,7 +15,10 @@
+   let c = st.Term.scope in
+   match family with
+-  | Term.VLam (_,{body=Term.App(Term.Var 3,Term.App (Term.App(Term.Def _,Term.Var 1), Term.Var 0));_})
++  | Term.VLam ({Term.tactic=None;transport_levels=(Term.Unknown_levels|Term.Closed_levels _);_},
++              {body=Term.App(Term.Var 3,Term.App(Term.App(Term.Def op,Term.Var 1),Term.Var 0));env=j::_::cell::_})
+     when c.opening_at>=0 && c.opening_at<st.solved && st.fuel<=c.capture_after
+       && not c.reading_line && not c.reading_endpoint && Eval_deferred.demand_enabled st ->
++      (match Operands.peek_operand j,Operands.peek_operand cell with
++      | This (Term.VRigid (p,[])), This (Term.VLam _ as g) ->
+       let s=st.solved and r=st.retractions in
+       let rows = match c.opened35 with
+@@ -27,11 +30,12 @@
+           (match line with
+            | Term.VPi _ when s=st.solved && r=st.retractions ->
+-             Array.blit rows 0 rows 1 3;rows.(0)<-This(family,n,line)
++             Array.blit rows 0 rows 1 3;rows.(0)<-This(g,p,op,n,line)
+            | _ -> ());
+           #(n,line))
+         else match rows.(i) with
+-          | This(f,n,line) when f==family -> Term.tick st;#(n,line)
++          | This(f,q,d,n,line) when f==g && p=q && d=op -> Term.tick st;#(n,line)
+           | _ -> find (i+1)
+       in find 0
++      | _ -> engine.open_record_line st family)
+   | _ -> engine.open_record_line st family
+
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -287,5 +287,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+-  mutable opened35 : (int * int * (value * int * value) or_null array) or_null;
++  mutable opened35 : (int * int * (value * int * int * int * value) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -215,5 +215,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+-  mutable opened35 : (int * int * (value * int * value) or_null array) or_null;
++  mutable opened35 : (int * int * (value * int * int * int * value) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)

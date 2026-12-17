@@ -1,0 +1,10 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -339,5 +339,6 @@
+       | Term.VLam _ -> 2
+       | _ -> 3 in
+-    let key=16*c.rest35+4*line_tag+head in
++    let _key=16*c.rest35+4*line_tag+head in
++    let key=16*c.rest35+(if c.reading_line then 8 else 0)+(if c.reading_endpoint then 4 else 0)+(if Eval_deferred.demand_enabled st then 2 else 0)+(if c.opening_at>=0 && c.opening_at<st.solved && st.fuel<=c.capture_after then 1 else 0) in
+     let r=c.rows35.(key) in
+     let bump i n=r.(i)<-r.(i)+n in

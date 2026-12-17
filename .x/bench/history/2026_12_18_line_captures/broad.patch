@@ -1,0 +1,48 @@
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -11,4 +11,29 @@
+
+ let ( <@> ) = Operands.( <@> )
++
++let rec known35 left pending body =
++  if left = 0 then Null
++  else match body with
++    | Term.Pi (b,_,_) when pending=0 && b.Term.transport_levels<>Term.Unknown_levels -> This b
++    | Term.App (f,_) -> known35 (left-1) (pending+1) f
++    | Term.Lam (_,t) when pending>0 -> known35 (left-1) (pending-1) t
++    | _ -> Null
++
++let rec captured35 env slot =
++  match env with
++  | v::_ when slot=1 ->
++      (match Operands.peek_operand v with
++       | This (Term.VLam (_,d)) -> known35 96 0 d.body
++       | _ -> Null)
++  | _::tail when slot>1 -> captured35 tail (slot-1)
++  | _ -> Null
++
++let delayed35 st family rest =
++  match rest, family with
++  | [], Term.VLam (_, c) when Eval_deferred.demand_enabled st ->
++     (match c.body with
++      | Term.App (Term.Var n,_) when n>0 && n<=32 -> captured35 c.env n
++      | body -> known35 96 0 body)
++  | _ -> Null
+
+ (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
+@@ -48,8 +73,11 @@
+         Fields.projected_family st (Fields.interior_family st source)
+       in
+-      if can_open_family st family then
+-        transport_open_line engine st id names ~level ~source ~family ~face
+-          ~base ~rest arguments
+-      else stuck_transport id arguments face family
++      match delayed35 st family rest with
++      | This b -> delay_function_transport id arguments b
++      | Null ->
++        if can_open_family st family then
++          transport_open_line engine st id names ~level ~source ~family ~face
++            ~base ~rest arguments
++        else stuck_transport id arguments face family
+
+ and can_open_family st family =

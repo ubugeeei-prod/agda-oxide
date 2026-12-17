@@ -1,0 +1,93 @@
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -30,4 +30,5 @@
+
+ let open35 (engine: Operands.engine) st family =
++  let regular () = let #(n,v) = engine.open_record_line st family in #(n,v,Null) in
+   let c = st.Term.scope in
+   match family with
+@@ -45,15 +46,15 @@
+         if i=4 then (
+           let #(n,line)=engine.open_record_line st family in
+-          (match line with
++          match line with
+            | Term.VPi _ when s=st.solved && r=st.retractions ->
+-             Array.blit rows 0 rows 1 3;rows.(0)<-This(g,p,op,n,line)
+-           | _ -> ());
+-          #(n,line))
++             let slot=ref Null in
++             Array.blit rows 0 rows 1 3;rows.(0)<-This(g,p,op,n,line,slot);#(n,line,This slot)
++           | _ -> #(n,line,Null))
+         else match rows.(i) with
+-          | This(f,q,d,n,line) when f==g && p=q && d=op -> Term.tick st;#(n,line)
++          | This(f,q,d,n,line,slot) when f==g && p=q && d=op -> Term.tick st;#(n,line,This slot)
+           | _ -> find (i+1)
+       in find 0
+-      | _ -> engine.open_record_line st family)
+-  | _ -> engine.open_record_line st family
++      | _ -> regular ())
++  | _ -> regular ()
+
+ (* [primTransp {ℓ} A φ a] reduces as upstream [primTransHComp] does, one
+@@ -121,5 +122,5 @@
+   (* No live rigid variable of [family] is at [size] or above. Quotation at
+      [size + 1] abstracts the fresh interval variable introduced here. *)
+-  let #(size, line) = open35 engine st family in
++  let #(size, line, slot) = open35 engine st family in
+   let line = project_transported_path engine st size face line in
+   match (Function.transport_line engine st names size line, rest) with
+@@ -146,5 +147,5 @@
+   | `Function (binder, domain, codomain), argument :: rest ->
+       let result =
+-        Function.transport_function engine st id names size level
++        Function.transport_function ~slot engine st id names size level
+           binder.Term.transport_levels face base domain codomain argument
+       in
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -215,5 +215,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+-  mutable opened35 : (int * int * (value * int * int * int * value) or_null array) or_null;
++  mutable opened35 : (int * int * (value * int * int * int * value * (int * value * value * operand * operand * term * operand list * term) or_null ref) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -287,5 +287,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
+-  mutable opened35 : (int * int * (value * int * int * int * value) or_null array) or_null;
++  mutable opened35 : (int * int * (value * int * int * int * value * (int * value * value * operand * operand * term * operand list * term) or_null ref) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -419,7 +419,16 @@
+    Along the interval, [v i] is [u]. Abstract the two checked Set levels
+    over the same fresh point. Keep the whole level for structural fallback. *)
+-and transport_function (engine : Operands.engine) st id (names : Term.kan_names)
++and transport_function ?(slot=Null) (engine : Operands.engine) st id (names : Term.kan_names)
+     size level levels face base
+     (domain : [ `Fibrant of Term.value | `Interval ]) codomain argument =
++  let prepared = match slot with This row -> !row | Null -> Null in
++  match prepared,domain with
++  | This (tid,dom,cl,d,dl,fb,extra,lb), `Fibrant a when tid=id && a==dom ->
++    Term.tick st;
++    let filler = Term.VLam(Term.explicit "i",{Term.env=[d;{Term.operand_raw=face};{Term.operand_raw=argument};dl];body=fb}) in
++    let result = Term.VLam(Term.explicit "i",{Term.env={Term.operand_raw=filler}::extra;body=lb}) in
++    let start=engine.apply st filler (Term.VDef (names.Term.endpoints.zero,[])) in
++    engine.apply_global st id [cl;result;face;engine.apply st base start]
++  | _ ->
+   let outer = Operands.Identity_environment.make size in
+   let { Term.zero; Term.max; _ } = names.Term.endpoints in
+@@ -564,4 +573,9 @@
+           } )
+   in
++  (match slot,domain,filler,line with
++   | This row,`Fibrant dom,Some (Term.VLam(_,{env=[d;_;_;dl];body=fb})),Term.VLam(_,{env=_::extra;body=lb})
++      when levels<>Term.Unknown_levels && slots land 1<>0 ->
++      row:=This(id,dom,codomain_level,d,dl,fb,extra,lb)
++   | _ -> ());
+   let start =
+     match filler with

@@ -1,0 +1,165 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -215,4 +215,9 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable map35 : (int * bool) list;
++  mutable rest35 : int;
++  mutable rows35 : int array array;
++  mutable ring35 : (value * value * value * int * int * (int * bool) list * int) option array;
++  mutable next35 : int;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -287,4 +287,9 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable map35 : (int * bool) list;
++  mutable rest35 : int;
++  mutable rows35 : int array array;
++  mutable ring35 : (value * value * value * int * int * (int * bool) list * int) option array;
++  mutable next35 : int;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+@@ -350,4 +355,5 @@
+     lines = Array.make 4 None;
+     line_count = 0;
++    map35 = []; rest35 = 0; rows35 = [||]; ring35 = [||]; next35 = 0;
+     bounds = None;
+     solved_bounds = Null;
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -31,4 +31,12 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    (if n = 1108 then (
++       st.scope.rows35 <- Array.init 64 (fun _ -> Array.make 18 0);
++       st.scope.ring35 <- Array.make 64 None));
++    (if n = cut28 then Array.iteri (fun k row ->
++      if row.(0) <> 0 then (
++        Printf.eprintf "row35 %d" k;
++        Array.iter (Printf.eprintf " %d") row;
++        Printf.eprintf "\n%!")) st.scope.rows35);
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result
+@@ -438,7 +446,10 @@
+             | [] -> ()
+             | map :: rest ->
++                let outer35 = st.scope.map35 in
++                st.scope.map35 <- map;
+                 let more = rest <> [] in
+                 engine.unify st mode level (side ~more map) (side' ~more map);
+                 engine.unify st mode level (equiv ~more map) (equiv' ~more map);
++                st.scope.map35 <- outer35;
+                 walk rest
+           in
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -290,5 +290,83 @@
+         else Null
+   | _ -> Null
++
++let name35 st id =
++  if id < 0 || id >= st.Term.global_count then string_of_int id
++  else string_of_int id ^ ":" ^ st.globals.(id).Term.name
++
++let term35 st n t =
++  let left = ref n in
++  let rec show t =
++    if !left = 0 then "_" else (
++    decr left;
++    match t with
++    | Term.Var i -> "v" ^ string_of_int i
++    | Term.Def i | Term.Con i -> name35 st i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Lam (_,t) -> "L." ^ show t
++    | Term.Pi (_,d,t) -> let d=show d in "P(" ^ d ^ "," ^ show t ^ ")"
++    | Term.App (f,x) -> let f=show f in "(" ^ f ^ " " ^ show x ^ ")"
++    | Term.Proj (v,_,p) -> show v ^ "." ^ name35 st p
++    | Term.Sort _ -> "S"
++    | Term.Lit _ -> "N")
++  in show t
+
++let value35 st = function
++  | Term.VRigid (i,s) -> Printf.sprintf "r%d/%d" i (List.length s)
++  | Term.VDef (i,s) -> Printf.sprintf "d%s/%d" (name35 st i) (List.length s)
++  | Term.VCall (i,s,_) -> Printf.sprintf "c%s/%d" (name35 st i) (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "m%d/%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "k%s/%d" (name35 st i) (List.length s)
++  | Term.VBlocked (i,s,b) -> Printf.sprintf "b%s/%d@%d" (name35 st i) (List.length s) b
++  | Term.VLam (_,c) -> "L:" ^ term35 st 8 c.body
++  | Term.VPi (_,_,c) -> "P:" ^ term35 st 8 c.body
++  | Term.VField_transport (i,_) -> "F:" ^ name35 st i
++  | Term.VSort _ -> "S" | Term.VLevel _ -> "l"
++  | Term.VLit _ -> "N" | Term.VPending _ -> "?"
++
++let measure35 st family size mid cost line =
++  let c=st.Term.scope in
++  if Array.length c.rows35 <> 0 then match family with
++  | Term.VLam (_, {body=Term.App(Term.Var 3,Term.App(Term.App(Term.Def op, Term.Var 1),Term.Var 0));env=j::_::f::_})
++    when op>=0 && op<st.global_count && st.globals.(op).definition=Term.Primitive Term.Interval_min ->
++    let f=f.Term.operand_raw and j=j.Term.operand_raw in
++    let line_tag = match line with
++      | Term.VPi (b,_,_) -> if b.transport_levels=Term.Unknown_levels then 0 else 1
++      | Term.VDef _ -> 2 | _ -> 3 in
++    let head = match f with
++      | Term.VLam (_,{body=Term.Pi _;_}) -> 0
++      | Term.VLam (_,{body=Term.App _;_}) -> 1
++      | Term.VLam _ -> 2
++      | _ -> 3 in
++    let key=16*c.rest35+4*line_tag+head in
++    let r=c.rows35.(key) in
++    let bump i n=r.(i)<-r.(i)+n in
++    if r.(0)=0 then (
++      let descr = match f with Term.VLam (_,d) -> term35 st 96 d.body | _ -> value35 st f in
++      Printf.eprintf "sample35 %d %d %d %d %s %s %s\n%!" key st.solved st.retractions size (value35 st j) (value35 st line) descr);
++    bump 0 1; bump 1 cost; bump 2 (mid-st.fuel);
++    (match j with Term.VRigid (_,[]) -> bump 3 1 | _ -> ());
++    if c.map35=[] then bump 4 1;
++    let a=ref 0 and b=ref 0 and d=ref 0 and e=ref 0 and h=ref 0 in
++    for i=1 to 64 do
++      match c.ring35.((c.next35-i) land 63) with
++      | Some (fam,g,k,s,t,m,n) when s=st.solved && t=st.retractions && f==g ->
++          if !a=0 then a:=i;
++          if c.map35=m then (
++            if !b=0 then b:=i;
++            if j==k && !d=0 then d:=i;
++            if family==fam && !e=0 then e:=i;
++            if size=n && !h=0 then h:=i)
++      | _ -> ()
++    done;
++    let found i x=if !x>0 then (bump i 1;bump (i+1) cost) in
++    found 5 a;found 7 b;found 9 d;found 11 e;found 13 h;
++    if !b=1 then bump 15 1;
++    if !b>0 && !b<=4 then bump 16 1;
++    if !b>0 && !b<=16 then bump 17 1;
++    c.ring35.(c.next35 land 63)<-Some (family,f,j,st.solved,st.retractions,c.map35,size);
++    c.next35<-c.next35+1
++  | _ -> ()
++
+ (* Within one evaluation the stuck transport and its projections often
+    open the same record family. Reuse only the opened type. Each field
+@@ -308,8 +386,11 @@
+ and open_record_line (engine : Operands.engine) st family =
+   let open_line () =
++    let fuel = st.Term.fuel in
+     let size = Limits.transport_bound engine st family in
++    let mid = st.Term.fuel in
+     let line =
+       engine.force st (engine.apply st family (Term.VRigid (size, [])))
+     in
++    measure35 st family size mid (fuel-mid) line;
+     remember_line st family size line;
+     #(size, line)
+--- a/agda-oxide/semantics/core/eval/eval_transport.ml
++++ b/agda-oxide/semantics/core/eval/eval_transport.ml
+@@ -73,5 +73,8 @@
+   (* No live rigid variable of [family] is at [size] or above. Quotation at
+      [size + 1] abstracts the fresh interval variable introduced here. *)
++  let saved35 = st.Term.scope.rest35 in
++  st.scope.rest35 <- (if rest = [] then 1 else 2);
+   let #(size, line) = engine.open_record_line st family in
++  st.scope.rest35 <- saved35;
+   let line = project_transported_path engine st size face line in
+   match (Function.transport_line engine st names size line, rest) with

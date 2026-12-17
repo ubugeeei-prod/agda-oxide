@@ -1,0 +1,70 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -290,4 +290,30 @@
+         else Null
+   | _ -> Null
++
++let family_bound engine st family =
++  let c = st.Term.scope in
++  match family with
++  | Term.VLam ({Term.tactic=None;transport_levels=(Term.Unknown_levels|Term.Closed_levels _);_}, {body=Term.App(Term.Var 3,Term.App (Term.App(Term.Def _,Term.Var 1), Term.Var 0));env=i::_::f::_})
++    when c.opening_at>=0 && c.opening_at<st.solved && st.fuel<=c.capture_after
++      && Eval_deferred.demand_enabled st ->
++      (match Operands.peek_operand i, Operands.peek_operand f with
++       | This(Term.VRigid (k,[])), This(Term.VLam _ as v) ->
++         let s=st.solved and r=st.retractions in
++         let rows = match c.opened35 with
++           | This (a,b,rows) when a=s && b=r -> rows
++           | _ -> let rows=Array.make 4 Null in c.opened35<-This(s,r,rows); rows in
++         let rec find i =
++           if i=4 then (
++              let n=Limits.transport_bound engine st family in
++              Array.blit rows 0 rows 1 3;
++              rows.(0)<-This(v,k,n);
++              n)
++           else match rows.(i) with
++             | This(g,h,n) when v==g && (n>h+1 || k>=h) ->
++               Term.tick st;max n (k+1)
++             | _ -> find (i+1)
++         in find 0
++       | _ -> Limits.transport_bound engine st family)
++  | _ -> Limits.transport_bound engine st family
+
+ (* Within one evaluation the stuck transport and its projections often
+@@ -308,5 +334,5 @@
+ and open_record_line (engine : Operands.engine) st family =
+   let open_line () =
+-    let size = Limits.transport_bound engine st family in
++    let size = family_bound engine st family in
+     let line =
+       engine.force st (engine.apply st family (Term.VRigid (size, [])))
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -215,4 +215,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable opened35 : (int * int * (value * int * int) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -287,4 +287,5 @@
+   lines : (value * int * value) option array;
+   mutable line_count : int;
++  mutable opened35 : (int * int * (value * int * int) or_null array) or_null;
+   mutable bounds : (value array * int array) option;
+   (* At most one full table for the current post-solve state. *)
+@@ -350,4 +351,5 @@
+     lines = Array.make 4 None;
+     line_count = 0;
++    opened35 = Null;
+     bounds = None;
+     solved_bounds = Null;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -78,4 +78,5 @@
+       cache.bounds <- None;
+       cache.solved_bounds <- Null;
++      cache.opened35 <- Null;
+       cache.nonvariant <- [||];
+       if cache.line_count > 0 then
