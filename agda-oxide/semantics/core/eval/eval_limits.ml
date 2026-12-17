@@ -252,14 +252,29 @@ and walk_bound (engine : Operands.engine) st query value =
          remaining := 0;
          seen := keys;
          levels := bounds
-     | None -> ());
+     | None ->
+         if
+           st.call_inference = Term.Unique
+           && cache.opening_at >= 0
+           && cache.opening_at < st.solved
+           && st.fuel <= cache.capture_after
+         then remaining := 32);
+  (* Only a warm shared walk after a solve can start before visit 257.
+     Give it one four-way bucket. Switch to the full table once a walk
+     spends more than 256 steps. An enclosing miss still holds its
+     original pair and cannot publish into the replacement. *)
+  let grow_at = st.fuel - 256 in
   let start () =
     if query <> Rigid && cache.bounds_at = st.solved then (
+      let count =
+        if st.call_inference = Term.Lossy then 1024
+        else if st.fuel >= grow_at then 4
+        else 256
+      in
       let keys, bounds =
         match cache.bounds with
-        | Some pair -> pair
-        | None ->
-            let count = if st.call_inference = Term.Lossy then 1024 else 256 in
+        | Some ((keys, _) as pair) when Array.length keys >= count -> pair
+        | _ ->
             let pair =
               (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0)
             in
@@ -268,7 +283,9 @@ and walk_bound (engine : Operands.engine) st query value =
       in
       seen := keys;
       levels := bounds)
-    else seen := Array.make 256 (Term.VLit (Term.Nat 0))
+    else (
+      seen := Array.make 256 (Term.VLit (Term.Nat 0));
+      levels := [||])
   in
   let rec find keys value i stop =
     if i = stop then -1
@@ -283,7 +300,10 @@ and walk_bound (engine : Operands.engine) st query value =
         decr remaining;
         visit bound value)
       else (
-        if Array.length !seen = 0 then start ();
+        if
+          Array.length !seen = 0
+          || (Array.length !levels = 4 && st.fuel < grow_at)
+        then start ();
         if Array.length !levels <> 0 then (
           (* Forcing a retained call immediately forces its result. A
              bare transported field is different: [visit] reads its spine
@@ -306,7 +326,8 @@ and walk_bound (engine : Operands.engine) st query value =
           | _ ->
               let keys = !seen and bounds = !levels in
               let slot =
-                Hashtbl.hash value land ((Array.length keys / 4) - 1) * 4
+                if Array.length keys = 4 then 0
+                else Hashtbl.hash value land ((Array.length keys / 4) - 1) * 4
               in
               let hit = find keys value slot (slot + 4) in
               if hit >= 0 then
@@ -316,8 +337,11 @@ and walk_bound (engine : Operands.engine) st query value =
               else
                 let before = st.fuel in
                 let result = visit 0 value in
-                if st.fuel < before then
-                  push_bound keys bounds slot value result (before - st.fuel);
+                let work = before - st.fuel in
+                (* The single bucket only keeps subtrees costing at
+                   least eight steps, including the root. *)
+                if work > 0 && (Array.length keys > 4 || work >= 7) then
+                  push_bound keys bounds slot value result work;
                 Int.max bound result)
         else
           let index = Hashtbl.hash value land 255 in

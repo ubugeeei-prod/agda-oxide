@@ -7,6 +7,59 @@ let tree values = Term.VCon (Term.erased, cells values)
 let wide head = tree (head :: List.init 256 (fun _ -> variable 0))
 
 let register it =
+  it "should share a single bucket only in a warm line after a solve" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let fields n = List.init n (fun _ -> variable 5) in
+        let small = tree (fields 6) and shared = tree (fields 7) in
+        let prefix = fields 31 in
+        let containing = tree (prefix @ [ shared ]) in
+        let read cost value =
+          let before = st.fuel in
+          equal_int ~expected:6 (Eval.transport_bound st value);
+          equal_int ~expected:cost (before - st.fuel)
+        in
+        let capacity expected =
+          match st.scope.bounds with
+          | None -> equal_int ~expected 0
+          | Some (keys, bounds) ->
+              equal_int ~expected (Array.length keys);
+              equal_int ~expected (Array.length bounds)
+        in
+        Eval.with_record_lines st (fun () ->
+            Term.charge st 4096;
+            read 40 containing;
+            capacity 0;
+            Unify.set_solution st meta set_value;
+            (* The private walker keeps the original delay. *)
+            read 40 containing;
+            capacity 0;
+            Eval.with_line_bounds st (fun () ->
+                read 32 (tree prefix);
+                capacity 0;
+                read 40 containing;
+                capacity 4;
+                read 1 shared;
+                read 7 small;
+                read 7 small;
+                let before = st.fuel in
+                assert_eq ~expected:false
+                  (Eval.component_fits Eval.engine st 5 shared);
+                equal_int ~expected:1 (before - st.fuel);
+                equal_int ~expected:0 st.depth;
+                (* A parent that started in the small table cannot
+                   publish a partial result in the replacement. *)
+                read 256 (tree (fields 255));
+                capacity 4;
+                let large = tree (fields 256) in
+                read 257 large;
+                capacity 256;
+                read 257 large;
+                read 1 large);
+            capacity 0)
+      in
+      List.iter check modes);
   it "should use an opened family's bound to stop at a nested component"
     (fun () ->
       let check eval_mode =
