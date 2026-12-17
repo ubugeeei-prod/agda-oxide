@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Joined sections in Equality](history/2026_12_17_qualified_suffix/README.md) compares three existing controls.
+
 [Checking countable choice and pigeonhole programs](history/2026_12_17_pigeon_choice/README.md) brings the additional projects to 4,646 of 9,424.
 
 [Deferring a recursive field](history/2026_12_17_recursive_fields/README.md) compares ten TypeTopology controls.

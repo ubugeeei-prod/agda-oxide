@@ -530,4 +530,22 @@ sum : ℕ → ℕ → ℕ
 sum = Q.Hom[ 1 ][_,_]
 ok : sum 2 3 ≡ 6
 ok = refl
-|})
+|});
+  it "should join the closing parts of a constructor in an unopened module"
+    (fun () ->
+      let source suffix result =
+        {|
+module Q where
+  data Pair : Set where
+    ⟨_,_⟩ : ℕ → ℕ → Pair
+use : (ℕ → Q.Pair) → ℕ → Q.Pair
+use f a = f a
+test : Q.Pair
+test = use Q.⟨ zero |}
+        ^ suffix ^ " zero\nlaw : test ≡ Q.⟨ zero , " ^ result
+        ^ " ⟩\nlaw = refl\n"
+      in
+      accepts (source ",_⟩" "zero");
+      rejects (source ",_⟩" "suc zero") "!=<";
+      rejects (source "Q.,_⟩" "zero") "could not parse";
+      rejects (source ",_⟫" "zero") "could not parse")
