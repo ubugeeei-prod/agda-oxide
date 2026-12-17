@@ -1,0 +1,10 @@
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -263,5 +263,6 @@
+       | Term.VDef (id, _) as system
+         when id = st.faces.union && id >= 0 && id < st.global_count
+-             && Eval.can_reuse_opening st -> (
++             && st.scope.opening_at >= 0 && not st.scope.reading_line
++             && st.operand_capture = None && not (Eval.rewriting_active st) -> (
+           let head = st.globals.(id) in
+           match head.definition with

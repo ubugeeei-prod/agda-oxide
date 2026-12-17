@@ -1,0 +1,11 @@
+--- a/agda-oxide/semantics/core/term/term.ml
++++ b/agda-oxide/semantics/core/term/term.ml
+@@ -466,5 +466,7 @@
+
+ let enter st =
+-  if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
++  if st.depth >= st.max_depth then (
++    Printf.eprintf "depth25 %d %d %d %d\n%s\n%!" st.solved st.fuel st.depth st.origin (Printexc.raw_backtrace_to_string (Printexc.get_callstack 512));
++    raise (Resource_exhausted Depth));
+   st.depth <- st.depth + 1;
+   (* Entering a new block bounds the next 255 frames. Ordinary calls

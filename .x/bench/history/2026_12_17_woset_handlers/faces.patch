@@ -1,0 +1,55 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -6,4 +6,30 @@
+ (* A system [primPOr i j u v] that is not applied to a proof: a partial
+    element of [PartialP (i ∨ j) A]. *)
++  let represent (st : Term.t) value =
++    let name i=if i<0 || i>=st.global_count then string_of_int i else Printf.sprintf "%s#%d" st.globals.(i).name i in
++    let n=ref 150 in
++    let rec t = function
++      | _ when !n<0->"_"
++      | item->decr n;match item with
++        |Term.App(a,x)->"("^t a^" "^t x^")"|Proj(a,_,p)->t a^"."^name p
++        | Lam(_,x)->"λ"^t x|Var i->"v"^string_of_int i|Meta i->"m"^string_of_int i|Def i|Con i-> name i |_->"x"
++    in
++    let ell w=string_of_int (Hashtbl.hash w) in
++    let rec label = function
++      |Term.VCon(i,xs)->"C"^name i^" "^string_of_int (List.length xs)
++      |VDef(i,xs)->"D"^name i^" "^string_of_int (List.length xs)
++      |VBlocked(i,xs,_)->"B"^name i^" "^string_of_int (List.length xs)
++      |VField_transport(i,_)->"F"^name i
++      |VCall(i,_,x)->"A"^name i^"="^label x
++      |VPending p->"P"^name p.callee
++      |VFlex(i,_)->"m"^string_of_int i
++      |VRigid(i,_)->"r"^string_of_int i
++      |VLam _|VPi _->"lam"
++      |_->"x" in
++    match value with
++    | Term.VLam(_,c)|VPi(_,_,c)->Printf.sprintf "L %s [%s]  %s" (ell c.body) (String.concat ", " (List.mapi(fun i x->Printf.sprintf "%d=%s/%s" i (label x.Term.operand_raw) (ell x.operand_raw)) c.env)) (t c.body)
++    |v->label v
++
++
+ let rec partial_element st id spine =
+   match spine with
+@@ -63,7 +89,19 @@
+   | [] -> value
+   | _ -> (
+-      let read value =
++      let read branch =
+         let env = Faces.face_environment names level map in
+-        Eval.eval st env (Eval.quote st level value)
++        let saved=st.Term.fuel in
++        if st.solved>=65527 && st.solved<65535 then (
++        Printf.eprintf "faces25 %d %d %s %d %d %d %d %b %b %b %d %d %b\noriginal25 %s\n%!"
++         st.solved level (String.concat "," (List.map(fun(i,b)->string_of_int i ^ if b then "+" else "-")map))
++         saved st.scope.opening_at st.scope.bounds_at st.scope.capture_after (Faces.expensive_face st) (Eval.can_reuse_opening st)
++         (st.call_inference=Term.Unique) (Hashtbl.hash value) (Hashtbl.hash branch) (branch==value)
++         (represent st value);
++        if branch != value then Printf.eprintf "read25 %s\n%!" (represent st branch));
++        let body=Eval.quote st level branch in
++        let after=st.fuel in
++        let res=Eval.eval st env body in
++        if st.solved>=65527 && st.solved<65535 then Printf.eprintf "ret25 %d %d %d %d\n%!" st.solved (saved-after) (after-st.fuel) st.fuel;
++        res
+       in
+       if

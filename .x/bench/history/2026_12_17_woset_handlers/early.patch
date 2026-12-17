@@ -1,0 +1,34 @@
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -259,10 +259,10 @@
+                   projection );
+           } ) )
+-    when proof = Term.erased && st.Term.call_inference = Term.Unique -> (
++    when proof = Term.erased && st.Term.call_inference = Term.Unique
++         && st.scope.opening_at >= 0 && not st.scope.reading_line
++         && st.operand_capture = None && not (Eval.rewriting_active st) -> (
+       match Eval.force_operand st system with
+       | Term.VDef (id, _) as system
+-        when id = st.faces.union && id >= 0 && id < st.global_count
+-             && st.scope.opening_at >= 0 && not st.scope.reading_line
+-             && st.operand_capture = None && not (Eval.rewriting_active st) -> (
++        when id = st.faces.union && id >= 0 && id < st.global_count -> (
+           let head = st.globals.(id) in
+           match head.definition with
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -105,12 +105,9 @@
+         res
+       in
+-      if
+-        st.Term.operand_capture <> None
+-        || Eval.rewriting_active st
+-        || not (Faces.expensive_face st)
+-      then read value
++      if st.Term.operand_capture <> None || Eval.rewriting_active st then read value
+       else
+         match Faces.projected_face st names level map value with
+         | This projected -> read projected
++        | Null when not (Faces.expensive_face st) -> read value
+         | Null -> (
+             let branch = Faces.face_branch st names level map value in

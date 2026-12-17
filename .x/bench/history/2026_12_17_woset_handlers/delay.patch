@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -69,5 +69,5 @@
+       let expensive = Faces.expensive_face st in
+       if st.Term.operand_capture <> None || Eval.rewriting_active st
+-         || (not expensive && (st.scope.opening_at < 0 || st.scope.opening_at = st.solved || st.fuel > st.scope.capture_after + 2048))
++         || (not expensive && (st.scope.opening_at < 0 || st.scope.opening_at = st.solved || st.fuel > st.scope.capture_after + 256))
+       then read value
+       else

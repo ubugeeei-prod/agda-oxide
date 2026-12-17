@@ -1,0 +1,50 @@
+--- a/agda-oxide/semantics/core/eval/eval_readback.ml
++++ b/agda-oxide/semantics/core/eval/eval_readback.ml
+@@ -130,4 +130,29 @@
+    A projection after its applications observes the returned record. Expose
+    the field before quoting it even when more arguments follow it. *)
++  let represent (st : Term.t) value =
++    let name i=if i<0 || i>=st.global_count then string_of_int i else Printf.sprintf "%s#%d" st.globals.(i).name i in
++    let n=ref 150 in
++    let rec t = function
++      | _ when !n<0->"_"
++      | item->decr n;match item with
++        |Term.App(a,x)->"("^t a^" "^t x^")"|Proj(a,_,p)->t a^"."^name p
++        | Lam(_,x)->"λ"^t x|Var i->"v"^string_of_int i|Meta i->"m"^string_of_int i|Def i|Con i-> name i |_->"x"
++    in
++    let ell w=string_of_int (Hashtbl.hash w) in
++    let rec label = function
++      |Term.VCon(i,xs)->"C"^name i^" "^string_of_int (List.length xs)
++      |VDef(i,xs)->"D"^name i^" "^string_of_int (List.length xs)
++      |VBlocked(i,xs,_)->"B"^name i^" "^string_of_int (List.length xs)
++      |VField_transport(i,_)->"F"^name i
++      |VCall(i,_,x)->"A"^name i^"="^label x
++      |VPending p->"P"^name p.callee
++      |VFlex(i,_)->"m"^string_of_int i
++      |VRigid(i,_)->"r"^string_of_int i
++      |VLam _|VPi _->"lam"
++      |_->"x" in
++    match value with
++    | Term.VLam(_,c)|VPi(_,_,c)->Printf.sprintf "L %s [%s]  %s" (ell c.body) (String.concat ", " (List.mapi(fun i x->Printf.sprintf "%d=%s/%s" i (label x.Term.operand_raw) (ell x.operand_raw)) c.env)) (t c.body)
++    |v->label v
++
+ let rec field_result st = function
+   | Term.EProj _ :: [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ] ->
+@@ -243,4 +268,6 @@
+
+ and quote_part (engine : Operands.engine) st recent level value =
++  let previous = st.Term.fuel in
++  (try
+   Term.enter st;
+   let term =
+@@ -257,5 +284,9 @@
+   in
+   st.Term.depth <- st.depth - 1;
+-  term
++  term with exn ->
++    (match recent with
++     |Some table when table.Recent.solution>=0 && st.solved>=65469 -> Printf.eprintf "node25 %d %d %d %d %s\n%!" level previous table.solution (Hashtbl.hash value) (represent st value)
++     |_->());
++    raise exn)
+
+ and quote_node (engine : Operands.engine) st recent level value =

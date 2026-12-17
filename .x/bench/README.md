@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Woset solution handlers and projected faces](history/2026_12_17_woset_handlers/README.md) measures three completed Glue comparisons and records the remaining Simulation limit.
+
 [Natural-number specifications](history/2026_12_17_natural_specifications/README.md) are now 2 to 55 times faster than Agda 2.8.0 except `natural`, and all 331 self-hosted specifications take 5.8 s against 86.9 s.
 
 [Constructor pruning](history/2026_12_17_constructor_pruning/README.md) avoids a redundant solution read on a tensor product.

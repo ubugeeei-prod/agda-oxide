@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -353,4 +353,5 @@
+ and abstract_glue_line (engine : Operands.engine) st size =
+   if st.Term.call_inference = Term.Unique && Quotation.cubical_read st then
+-    Function.abstract_line ~quote:Quotation.quote_faces engine st size
++    Function.close_transport_line engine st size
++      (Function.abstract_line ~quote:Quotation.quote_faces engine st size)
+   else Function.abstract_line engine st size

@@ -67,11 +67,7 @@ and substitute_faces st names level map value =
         Eval.eval st env (Eval.quote st level value)
       in
       let expensive = Faces.expensive_face st in
-      (* A solve invalidates shared openings, but a projected union
-         can still select its branch from the current operands. Allow
-         this small check halfway through the initial 4,096-step delay
-         or during a shorter retry delay. Keep short comparisons on
-         ordinary readback and leave graph walks at the full threshold. *)
+      (* Only direct projection can start halfway through the warmup. *)
       let after_solve =
         st.scope.opening_at >= 0
         && st.scope.opening_at <> st.solved

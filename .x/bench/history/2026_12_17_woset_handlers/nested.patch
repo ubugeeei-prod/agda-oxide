@@ -1,0 +1,13 @@
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -108,5 +108,9 @@
+       else
+         match Faces.projected_face st names level map value with
+-        | This projected -> read projected
++        | This projected -> (
++            if st.scope.opening_at=st.solved then read projected else
++            match Faces.restrict_face_operand st ~nested:true names level map projected with
++            | Some restricted -> restricted
++            | None -> read projected)
+         | Null when not (Faces.expensive_face st) -> read value
+         | Null -> (

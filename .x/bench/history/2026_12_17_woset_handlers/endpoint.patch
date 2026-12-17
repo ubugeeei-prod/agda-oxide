@@ -1,0 +1,70 @@
+--- a/agda-oxide/semantics/core/eval/eval_rewriting.ml
++++ b/agda-oxide/semantics/core/eval/eval_rewriting.ml
+@@ -7,20 +7,25 @@
+ type rewrite_match = Matched | Unmatched | Waiting of int | Undecided
+
++(* An endpoint argument at a Pi binder is ordinary data. Stop before
++   instantiating that binder when no later argument can select a path.
++   The result type may itself project the stuck call under inspection. *)
++let rec last_endpoint zero one index last = function
++  | [] -> last
++  | Term.VDef (head, []) :: rest when head = zero || head = one ->
++      last_endpoint zero one (index + 1) index rest
++  | _ :: rest -> last_endpoint zero one (index + 1) last rest
++
+ (* An application that its definition leaves stuck, which rewrite rules for
+    its head may still reduce, as in Agda's [rewrite]: when a rule matches,
+    its right-hand side replaces the arguments it consumes. *)
+-let rec has_endpoint zero one = function
+-  | [] -> false
+-  | Term.VDef (head, []) :: _ when head = zero || head = one -> true
+-  | _ :: rest -> has_endpoint zero one rest
+-
+ let[@inline] rec stuck_run (engine : Operands.engine) st id arguments stuck =
+   let faces = st.Term.faces in
++  let last =
++    if faces.path >= 0 && id >= 0 then
++      last_endpoint faces.endpoints.zero faces.endpoints.one 0 (-1) arguments
++    else -1
++  in
+   match
+-    if
+-      faces.path >= 0 && id >= 0
+-      && has_endpoint faces.endpoints.zero faces.endpoints.one arguments
+-    then path_endpoint engine st id arguments
+-    else Null
++    if last < 0 then Null else path_endpoint engine st id last arguments
+   with
+   | This value -> value
+@@ -36,13 +41,15 @@
+    otherwise stays stuck on a later argument. Only arguments that already
+    are endpoints are considered, so other stuck calls do not read the type. *)
+-and[@inline never] path_endpoint (engine : Operands.engine) st id arguments =
++and[@inline never] path_endpoint (engine : Operands.engine) st id last arguments
++    =
+   let faces = st.Term.faces in
+   let names = faces.endpoints in
+-  let rec walk type_ = function
++  let rec walk last type_ = function
+     | [] -> Null
+     | argument :: rest -> (
+         match engine.force st type_ with
++        | Term.VPi _ when last = 0 -> Null
+         | Term.VPi (_, _, closure) ->
+-            walk (engine.instantiate st closure argument) rest
++            walk (last - 1) (engine.instantiate st closure argument) rest
+         | Term.VDef
+             (path, [ Term.EApp y; Term.EApp x; Term.EApp family; Term.EApp _ ])
+@@ -54,5 +61,5 @@
+                 This (engine.apply_all st (Operands.force_operand st y) rest)
+             | _ ->
+-                walk
++                walk (last - 1)
+                   (engine.apply st (Operands.force_operand st family) argument)
+                   rest)
+@@ -63,4 +70,4 @@
+   | Term.Function { Term.tree = Some tree; _ } when not (by_copatterns tree) ->
+       Term.tick st;
+-      walk global.Term.type_value arguments
++      walk last global.Term.type_value arguments
+   | _ -> Null
