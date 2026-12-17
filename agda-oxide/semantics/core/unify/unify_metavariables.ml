@@ -268,7 +268,7 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
     match (Term.global st id).Term.definition with
     | Term.Datatype _ -> true
     (* A rewrite rule can erase an argument once its pattern matches. *)
-    | Term.Axiom -> Unify_rewrite_patterns.rigid_application st id arguments
+    | Term.Axiom -> Unify_rigid_patterns.rigid_application st id arguments
     | _ -> false
   in
   let rigid_constructor id =

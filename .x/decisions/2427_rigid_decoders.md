@@ -17,3 +17,8 @@ tag. Replacing it with the matching tag discards the family and leaves
 an unsolved implicit argument. Both results have native regression tests.
 Calf.Data.BigO checks 80 definitions in the four evaluator modes.
 See the [measurements](../bench/history/2026_12_18_rigid_decoders/README.md).
+
+The [spine specification](../../agda-oxide/semantics/core/unify/unify_rigid_patterns.agda)
+proves that a witnessed clash survives independent substitutions at the
+two open tails. The implementation recognizes the rigid prefix. The
+specification assumes it as input.

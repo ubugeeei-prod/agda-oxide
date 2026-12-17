@@ -20,6 +20,7 @@ module LevelOrder = Unify_level_order
 module Metavariables = Unify_metavariables
 module Paths = Unify_paths
 module ProjectedSystems = Unify_projected_systems
+module RigidPatterns = Unify_rigid_patterns
 module Sorts = Unify_sorts
 module Spines = Unify_spines
 module Trials = Unify_trials

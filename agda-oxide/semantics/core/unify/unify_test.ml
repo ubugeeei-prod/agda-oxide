@@ -20,6 +20,7 @@ let () =
   Unify_conversion_test.register it;
   Unify_singletons_test.register it;
   Unify_level_order_test.register it;
+  Unify_rigid_patterns_test.register it;
   Unify_sorts_test.register it;
   Unify_paths_test.register it;
   Unify_interval_test.register it;

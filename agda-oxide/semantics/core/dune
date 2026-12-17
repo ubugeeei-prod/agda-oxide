@@ -78,7 +78,7 @@
   unify_metavariables
   unify_paths
   unify_projected_systems
-  unify_rewrite_patterns
+  unify_rigid_patterns
   unify_sorts
   unify_spines
   unify_trials
@@ -187,6 +187,7 @@
   unify_conversion_test
   unify_singletons_test
   unify_level_order_test
+  unify_rigid_patterns_test
   unify_sorts_test
   unify_paths_test
   unify_interval_test
@@ -258,6 +259,7 @@
   unify/unify_patterns.agda
   unify/unify_projected_systems.agda
   unify/unify_sizes.agda
+  unify/unify_rigid_patterns.agda
   unify/unify_sorts.agda
   unify/unify_spines.agda
   unify/unify_trials.agda
