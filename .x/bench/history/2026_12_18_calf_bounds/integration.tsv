@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf/Data/BoundedFunction.agda	75	3.82	3.74	301187072	34007266885
+cached	.x/fixtures/git/agda_calf/src/Calf/Data/BoundedFunction.agda	75	3.82	3.75	302858240	34100098512
+native	.x/fixtures/git/agda_calf/src/Calf/Data/BoundedFunction.agda	75	3.83	3.75	302825472	34102525648
+projection	.x/fixtures/git/agda_calf/src/Calf/Data/BoundedFunction.agda	75	3.80	3.73	300236800	34391105840
+reference	.x/fixtures/git/agda_calf/src/Calf/Data/IsBounded.agda	145	4.57	3.90	302333952	33962126310
+cached	.x/fixtures/git/agda_calf/src/Calf/Data/IsBounded.agda	145	4.59	3.93	304152576	34004623191
+native	.x/fixtures/git/agda_calf/src/Calf/Data/IsBounded.agda	145	4.58	3.92	301678592	34000780397
+projection	.x/fixtures/git/agda_calf/src/Calf/Data/IsBounded.agda	145	4.51	3.87	300138496	34352823918

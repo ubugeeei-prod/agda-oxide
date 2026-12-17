@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Calf/Data/BoundedFunction.agda (75 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/IsBounded.agda (145 definitions)

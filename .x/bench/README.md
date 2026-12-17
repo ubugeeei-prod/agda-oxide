@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking bounded functions and cost bounds in Calf](history/2026_12_18_calf_bounds/README.md) brings the additional projects to 4,671 of 9,424.
+
 [Comparing constant continuations](history/2026_12_18_constant_continuations/README.md) checks the Calf controls.
 
 [Comparing repeated arguments](history/2026_12_18_opaque_repeats/README.md) checks the Calf controls.
