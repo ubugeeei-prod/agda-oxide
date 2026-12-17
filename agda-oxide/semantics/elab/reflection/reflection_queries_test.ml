@@ -2,6 +2,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it
+    "should infer a split field with its written parameters and original \
+     application" (fun () ->
+      let source lhs index param =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Reflection
+data Less (n m : Nat) : Set where
+  diff : ∀ k (eq : m ≡ suc k + n) → Less n m
+
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+pattern s x = con (quote suc) (v x ∷ [])
+one : Nat
+one = 1
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) (_ ∷ _ ∷ v (%s) ∷ v (def (quote _+_) (v (s (var 1 [])) ∷ v (s (var %d [])) ∷ [])) ∷ [])) h = unify h (lit (nat 0))
+inspect _ h = typeError (strErr "unexpected field" ∷ [])
+macro
+  probe : Term → Term → TC ⊤
+  probe t h = bindTC (inferType t) (λ ty → inspect ty h)
+
+proof : ∀ {n} → Less n %s → Nat
+proof {zero} _ = 0
+proof {suc n} (diff k eq) = probe eq
+|}
+          lhs index param
+      in
+      let literal = "lit (nat 1)" in
+      accepts ~bare:true (source literal 2 "1");
+      accepts ~bare:true (source "def (quote one) []" 2 "one");
+      rejects ~bare:true (source literal 1 "1") "unexpected field";
+      rejects ~bare:true (source literal 2 "one") "unexpected field");
   it "should reflect a module parameter under local and signature binders"
     (fun () ->
       let source index =

@@ -639,7 +639,17 @@ and finish_body e p ctx (rhs : Session.rhs) =
           "this clause has no right-hand side and no absurd pattern"
     | Some expr -> (
         let leaf ctx =
-          let term = Expression.check_clause_body e ctx p node expr in
+          let outer = e.Session.clause_source in
+          e.clause_source <- This p;
+          let term =
+            match Expression.check_clause_body e ctx p node expr with
+            | value ->
+                e.clause_source <- outer;
+                value
+            | exception exn ->
+                e.clause_source <- outer;
+                raise exn
+          in
           check_boundaries e p ctx expr.first term;
           Term.Body term
         in

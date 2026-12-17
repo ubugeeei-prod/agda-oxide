@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflecting checked constructor field domains](history/2026_12_18_split_field_domains/README.md) checks four agda-prelude controls.
+
 [Resolving tactic instances before an absurd split](history/2026_12_18_tactic_absurd/README.md) checks four agda-prelude controls.
 
 [Function transport with and without a dependent result](history/2026_12_18_line_arguments/README.md) separates environment copies from unnecessary filler applications.

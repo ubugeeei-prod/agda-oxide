@@ -389,6 +389,8 @@ type session = {
      value, in which the instance is already unfolded; the termination
      checker reads the term, as Agda's clause holds it. *)
   instance_terms : (int * Term.term) Ids.t;
+  (* Original checked telescopes for reflection of constructor fields. *)
+  constructor_signatures : Term.term Ids.t;
   (* The names of metavariables that stand for generalizable variables, as
      Agda shows them: [m], or [xs.n.1] for one their types leave open. *)
   meta_names : string Ids.t;

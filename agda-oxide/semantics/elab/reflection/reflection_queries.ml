@@ -228,3 +228,130 @@ let definition (r : Values.run) ctx id =
   | Term.Primitive _ -> constructor "AGDADEFINITIONPRIMITIVE" []
   | Term.Function _ ->
       constructor "AGDADEFINITIONFUNDEF" [ Values.withheld_value r ]
+
+(* For a variable introduced by a constructor split, the checked
+   constructor telescope preserves applications that evaluation would
+   reduce. Substitute the written parameters of the split argument. *)
+let field_domain (r : Values.run) (ctx : Session.ctx) checked type_ sort =
+  let e = r.e in
+  let core = e.core in
+  let exception Unavailable in
+  let variable = function
+    | Term.VRigid (slot, [])
+      when slot >= 0 && slot < ctx.level
+           && Quotation.variable_slot core ctx.level ctx.env
+                (ctx.level - 1 - slot) ->
+        Term.var (ctx.level - 1 - slot)
+    | _ -> raise Unavailable
+  in
+  let argument slot =
+    if slot < 0 || slot >= ctx.level then raise Unavailable;
+    match Context.slot_value core ctx slot with
+    | Term.VCon (id, (_ :: _ as xs)) ->
+        List.fold_left
+          (fun t x ->
+            Term.tick core;
+            Term.App (t, variable (Eval.force_operand core x)))
+          (Term.Con id) (List.rev xs)
+    | v -> variable v
+  in
+  let rec domain args signature = function
+    | [] -> raise Unavailable
+    | (slot : Session.exposed) :: rest -> (
+        Term.tick core;
+        match signature with
+        | Term.Pi (binder, ty, body)
+          when binder.visibility = slot.exposed_visibility ->
+            if rest = [] then Quotation.substitute core args ty
+            else domain (argument slot.exposed_slot :: args) body rest
+        | _ -> raise Unavailable)
+  in
+  let rec parameter_prefix n args term =
+    if n = 0 then (term, args)
+    else
+      match term with
+      | Term.App (fn, arg) ->
+          Term.tick core;
+          parameter_prefix (n - 1) (arg :: args) fn
+      | _ -> raise Unavailable
+  in
+  (* Keep a solved literal instance as a named reference before unfolding
+     solved metas would expose its record value. *)
+  let expand head args =
+    match head with
+    | Term.Meta m -> (
+        match Session.Ids.find_opt e.session.instance_terms m with
+        | Some (count, (Term.Def _ as found)) when List.length args = count ->
+            Some found
+        | _ -> None)
+    | _ -> None
+  in
+  let rec field args consumed signature =
+    Term.tick core;
+    match (args, signature) with
+    | [], Term.Pi (_, ty, _) -> Quotation.substitute core consumed ty
+    | arg :: args, Term.Pi (_, _, body) -> field args (arg :: consumed) body
+    | _ -> raise Unavailable
+  in
+  try
+    match (e.clause_source, checked) with
+    | This ({ exposed = last :: _; _ } as p), Term.Var index
+      when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
+           && p.ctx.level <= ctx.level && last.exposed_slot >= 0
+           && last.exposed_slot < p.ctx.level -> (
+        match Context.slot_value core ctx last.exposed_slot with
+        | Term.VCon (id, fields) ->
+            (* Accept only fresh, distinct fields in telescope order. *)
+            let rec earlier upper found = function
+              | [] -> (
+                  match found with
+                  | Some args -> args
+                  | None -> raise Unavailable)
+              | x :: rest -> (
+                  Term.tick core;
+                  match Eval.force_operand core x with
+                  | Term.VRigid (v, []) when v > last.exposed_slot && v < upper
+                    ->
+                      let found =
+                        if v = ctx.level - 1 - index then
+                          Some
+                            (List.rev_map
+                               (fun x -> variable (Eval.force_operand core x))
+                               rest)
+                        else found
+                      in
+                      earlier v found rest
+                  | _ -> raise Unavailable)
+            in
+            let previous = earlier p.ctx.level None fields in
+            let info = Term.constructor_info core id in
+            let source =
+              domain [] (Term.global core p.owner).type_ (List.rev p.exposed)
+            in
+            let prefix, params = parameter_prefix info.parameters [] source in
+            (match Eval.force core (Session.eval e ctx prefix) with
+            | Term.VDef (d, []) when d = info.datatype -> ()
+            | _ -> raise Unavailable);
+            let signature =
+              match
+                Session.Ids.find_opt e.session.constructor_signatures id
+              with
+              | Some signature -> signature
+              | None -> raise Unavailable
+            in
+            let written = field (params @ previous) [] signature in
+            let written =
+              Quotation.map_variables ~expand core
+                (fun bound index -> Term.var (bound + index))
+                written
+            in
+            let written = Unify.instantiate_solved core ctx.level written in
+            if
+              Unify.convertible core ctx.level
+                (Session.eval e ctx written)
+                type_
+            then Quotation.reflect_tc_term e ctx r.kit written sort
+            else None
+        | _ -> None)
+    | _ -> None
+  with Unavailable -> None

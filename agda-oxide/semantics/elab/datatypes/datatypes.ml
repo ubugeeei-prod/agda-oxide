@@ -485,8 +485,8 @@ let data (e : Session.state) ctx token name params signature constructors =
                     linear_index_fields e id info fields type_
                   in
                   let closed = Context.close_hidden inner type_ in
-                  written :=
-                    (Context.close_hidden inner term, locals) :: !written;
+                  let signature = Context.close_hidden inner term in
+                  written := (signature, locals) :: !written;
                   let constructor =
                     Term.add_global e.core
                       ~name:(Session.qualified e spelling)
@@ -501,6 +501,9 @@ let data (e : Session.state) ctx token name params signature constructors =
                            Term.index_fields;
                          })
                   in
+                  if fields > 0 then
+                    Session.Ids.replace e.session.constructor_signatures
+                      constructor signature;
                   if e.root then
                     e.session.definitions <- e.session.definitions + 1;
                   ids := constructor :: !ids;

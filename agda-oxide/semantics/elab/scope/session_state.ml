@@ -465,6 +465,8 @@ type state = {
   (* Collect checked modules until the function's case tree is complete.
      Constructor order does not determine source scope. *)
   mutable clause_modules : (int * string option * entity Scope.t * bool) list;
+  (* Expose the written telescope only during the check of its clause body. *)
+  mutable clause_source : problem or_null;
   mutable clause_mode : clause_mode;
   (* The clause bodies already checked in their own contexts for the case
      trees being compiled, innermost first. *)

@@ -163,6 +163,7 @@ let session ?eval_mode ?max_steps ?max_depth ?(safe = false)
     Session.seals = Session.Ids.create 16;
     Session.unfoldings = Session.Ids.create 8;
     Session.instance_terms = Session.Ids.create 16;
+    Session.constructor_signatures = Session.Ids.create 16;
     Session.meta_names = Session.Ids.create 16;
     Session.instance_projections = Session.Ids.create 4;
     Session.instance_registrations = Session.Ids.create 64;
@@ -280,6 +281,8 @@ let fork_session (state : session) ~fuel ~view ~bound_generalized ~debug_trace =
     Session.seals = Session.Ids.copy state.seals;
     Session.unfoldings = Session.Ids.copy state.unfoldings;
     Session.instance_terms = Session.Ids.copy state.instance_terms;
+    Session.constructor_signatures =
+      Session.Ids.copy state.constructor_signatures;
     Session.meta_names = Session.Ids.copy state.meta_names;
     Session.instance_projections = Session.Ids.copy state.instance_projections;
     Session.instance_registrations =

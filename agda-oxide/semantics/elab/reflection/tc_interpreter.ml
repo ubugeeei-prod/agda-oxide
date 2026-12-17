@@ -65,8 +65,7 @@ let rec run (r : Values.run) ctx computation continuations =
                 (* [inferred] has checked that this is a hole from this run. *)
                 Values.withhold ~inferred_hole:true r ctx type_ sort
             | Term.VCon (id, [ index; spine ])
-              when id = r.kit.var && (not normalising)
-                   && e.parameter_domains <> [] && r.clause = None
+              when id = r.kit.var && (not normalising) && r.clause = None
                    && r.inserted = []
                    &&
                    match Values.view r (Eval.force_operand e.core spine) with
@@ -86,7 +85,12 @@ let rec run (r : Values.run) ctx computation continuations =
                       Session.quote e ctx (Values.withhold r ctx v (lazy ty)))
                     e ctx r.kit r.token operand sort
                 in
-                match Option.bind domain reflect with
+                let reflected =
+                  match domain with
+                  | Some operand -> reflect operand
+                  | None -> Queries.field_domain r ctx checked type_ sort
+                in
+                match reflected with
                 | Some term -> Session.eval e ctx term
                 | None -> Values.withhold r ctx type_ sort)
             | _ -> Queries.quote_value r ctx ~normalising type_ sort
