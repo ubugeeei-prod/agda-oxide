@@ -28,13 +28,13 @@ its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_17_deferred_calls/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_18_calf_sorting_core/README.md) | ≥4,676 / 9,424 | 49.62% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_18_calf_sorting_core/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_18_calf_sorting_core/README.md#coverage-by-project) | ≥21 / 25 | 84.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_18_calf_sorting_core/README.md#coverage-by-project) | ≥2,406 / 3,071 | 78.35% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_18_calf_sorting_core/README.md#coverage-by-project) | ≥777 / 1,035 | 75.07% |
+| [47 additional projects](.x/bench/history/2026_12_18_core_eta/README.md) | ≥4,677 / 9,424 | 49.63% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_18_core_eta/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_18_core_eta/README.md#coverage-by-project) | ≥22 / 25 | 88.00% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_18_core_eta/README.md#coverage-by-project) | ≥2,406 / 3,071 | 78.35% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_18_core_eta/README.md#coverage-by-project) | ≥777 / 1,035 | 75.07% |
 
-[10 of the 47 additional projects](.x/bench/history/2026_12_18_calf_sorting_core/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
+[10 of the 47 additional projects](.x/bench/history/2026_12_18_core_eta/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
 The total includes 129 HoTT-Agda, IAL, Cedille and x86-agda files checked with explicit source roots.
 Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one

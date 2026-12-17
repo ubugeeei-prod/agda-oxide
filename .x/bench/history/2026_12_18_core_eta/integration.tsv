@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_core/src/Agda/Core/TestEtaRecordsUnit.agda	46	0.82	0.79	76660736	6657377511
+cached	.x/fixtures/git/agda_core/src/Agda/Core/TestEtaRecordsUnit.agda	46	0.82	0.79	76480512	6656643469
+native	.x/fixtures/git/agda_core/src/Agda/Core/TestEtaRecordsUnit.agda	46	0.81	0.79	76611584	6658517651
+projection	.x/fixtures/git/agda_core/src/Agda/Core/TestEtaRecordsUnit.agda	46	0.81	0.79	76906496	6672288851

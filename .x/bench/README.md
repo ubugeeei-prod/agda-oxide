@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the agda-core unit record test](history/2026_12_18_core_eta/README.md) brings the additional projects to 4,677 of 9,424.
+
 [Defer recursive constants under a constructor](history/2026_12_18_recursive_constants/README.md) checks four agda-core controls.
 
 [Let a pending proof constrain its type synonym](history/2026_12_18_mutual_proofs/README.md) checks four agda-core controls.
