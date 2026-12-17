@@ -47,14 +47,16 @@ same files with `--double-check`.
 
 We also broke the specifications on purpose. ag2o accepted none of the 8,306
 mutants that Agda rejects, and its four evaluators always agreed. Checking the
-331 specifications from source took 15.3 s of CPU time with ag2o and 86.9 s
-with Agda. The natural-number specifications are the exception: 12.8 s against
-8.9 s.
+331 specifications from source took 5.8 s of CPU time with ag2o and 86.9 s
+with Agda. The natural-number specifications took 3.1 s against 8.9 s; one of
+them, `natural`, is still within a factor of two of Agda.
 
 This shows that ag2o accepts its own specifications as Agda does. It does not
 show that the OCaml implementation refines them. The
 [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_16_self_hosted_specifications/README.md)
-gives the method, the mutation results, the timings and the data.
+gives the method, the mutation results, the timings and the data, and a
+[later run](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_17_natural_specifications/README.md)
+the current timings.
 
 ## Roadmap {#roadmap}
 

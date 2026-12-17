@@ -63,11 +63,12 @@ Ag2O accepted none.
 
 | Checking 331 specifications from source | Agda 2.8.0 | Ag2O |
 | --- | ---: | ---: |
-| CPU time, sum of per-file medians | 86.9 s | 15.3 s |
-| `lib/natural` and `lib/nat128` only (7 files) | 8.9 s | 12.8 s |
+| CPU time, sum of per-file medians | 86.9 s | 5.8 s |
+| `lib/natural` and `lib/nat128` only (7 files) | 8.9 s | 3.1 s |
 
 This shows agreement with Agda, not that the OCaml implementation refines the specifications.
-[Method, mutants, timings and data](.x/bench/history/2026_12_16_self_hosted_specifications/README.md)
+[Method, mutants, timings and data](.x/bench/history/2026_12_16_self_hosted_specifications/README.md);
+[current timings](.x/bench/history/2026_12_17_natural_specifications/README.md)
 
 ## Performance
 
