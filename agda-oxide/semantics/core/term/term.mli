@@ -203,6 +203,7 @@ type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
+  mutable reading_endpoint : bool;
   mutable undeferred : int;
   generation : int;
   mutable capture_after : int;

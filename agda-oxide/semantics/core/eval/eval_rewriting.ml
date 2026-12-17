@@ -71,9 +71,19 @@ and[@inline never] path_endpoint (engine : Operands.engine) st id arguments =
   match global.Term.definition with
   | Term.Function { Term.tree = Some tree; _ }
     when may_select names.zero names.one global.type_ arguments
-         && not (by_copatterns tree) ->
+         && (not st.scope.reading_endpoint)
+         && not (by_copatterns tree) -> (
+      (* Evaluating the type can meet other stuck calls at endpoints,
+         including calls of this definition. Those stay stuck. *)
       Term.tick st;
-      walk global.Term.type_value arguments
+      st.scope.reading_endpoint <- true;
+      match walk global.Term.type_value arguments with
+      | result ->
+          st.scope.reading_endpoint <- false;
+          result
+      | exception error ->
+          st.scope.reading_endpoint <- false;
+          raise error)
   | _ -> Null
 
 (* A call of a definition by copatterns waits for a projection. Checking

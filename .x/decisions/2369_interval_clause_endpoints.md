@@ -30,3 +30,11 @@ Its dependent UnivariateList.Properties next fails at 79:3, which
 matches on a higher inductive type in an unsupported form.
 
 [`reduceIApply`]: https://github.com/agda/agda/blob/v2.8.0/src/full/Agda/TypeChecking/Reduce.hs
+
+## Re-entrancy
+
+Reading the type evaluates its codomains, and that evaluation can meet
+other stuck calls at endpoints, including calls of the same definition.
+Cubical.HITs.Join.Properties then recursed until the depth budget was
+exhausted. A flag in the evaluation scope now keeps calls stuck while a
+type is being read for an endpoint.

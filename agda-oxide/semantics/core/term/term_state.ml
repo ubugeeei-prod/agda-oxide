@@ -273,6 +273,9 @@ type evaluation_scope = {
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
+  (* A stuck call is reading a definition's type for a path endpoint.
+     Calls stuck while that type evaluates do not read their own. *)
+  mutable reading_endpoint : bool;
   mutable undeferred : int;
   generation : int;
   mutable capture_after : int;
@@ -333,6 +336,7 @@ let evaluation_scope () =
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;
+    reading_endpoint = false;
     undeferred = -1;
     generation = Atomic.fetch_and_add generations 1 + 1;
     capture_after = -1;
