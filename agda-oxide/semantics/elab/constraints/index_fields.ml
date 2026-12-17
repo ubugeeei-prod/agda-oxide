@@ -331,7 +331,7 @@ let reindexed_relation (e : Session.state) ctx slot later expected value =
   | _ -> false
 
 (* A nested field may be fixed by an earlier sibling, a reindexed
-   relation or a constructor with no fields. Keep both record telescopes
+   relation or a constructor. Keep both record telescopes
    available for renewal. *)
 let nested_eta_refinement (e : Session.state) ctx ~domain slot
     (later, later_projection) (field, inner_projection) replacement =
@@ -373,6 +373,15 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
          | Term.VLam _ when field = 0 && later = 1 ->
              reindexed_relation e ctx slot later expected replacement
          | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
+         | Term.VCon (id, fields) ->
+             (* As for one projection: the fresh fields must not depend
+                on the record through their types. *)
+             constructor_fits_field e ctx expected id fields
+             &&
+             let term = Eval.quote e.core ctx.level replacement in
+             not
+               (Session.term_has_meta e term
+               || depends_through_types e ctx slot term)
          | _ -> false)
       && Metas.usable_index_solution ~expected e ctx slot replacement
     then

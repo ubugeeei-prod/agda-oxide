@@ -409,6 +409,43 @@ bad () refl
       in
       accepts (nested "⊥");
       rejects (nested "ℕ") "not absurd");
+  it "should refine a projected record field with a constructor that has fields"
+    (fun () ->
+      (* Agda 2.8.0 accepts each case and rejects the last body. *)
+      let source =
+        {|open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+data Tm : Set where
+  rfl : Tm
+  ne : Tm → Tm
+data Id : Tm → Set where
+  rflₙ : Id rfl
+  neₙ : (t : Tm) → Id (ne t)
+data View : (t : Tm) → Id t → Set where
+  rfl₌ : View rfl rflₙ
+  ne₌ : (t : Tm) → View (ne t) (neₙ t)
+data Tag : Tm → Set where
+  rflv : Tag rfl
+  nev : (t : Tm) → Tag (ne t)
+P : Set
+P = Σ Tm (λ t → Σ (Id t) (λ _ → Tm))
+Q : Set
+Q = Σ Tm (λ _ → Σ Tm (λ _ → Tm))
+view : (p : P) → View (fst p) (fst (snd p)) → Tm
+view (t , rest) = λ where
+  rfl₌ → rfl
+  (ne₌ u) → u
+nested : (q : Q) → Tag (fst (snd q)) → Σ Tm (λ x → x ≡ fst (snd q))
+nested q rflv = rfl , refl
+nested q (nev t) = ne t , refl
+|}
+      in
+      accepts source;
+      rejects
+        (source
+       ^ "bad : (q : Q) → Tag (fst (snd q)) → fst (snd q) ≡ rfl\n\
+          bad q rflv = refl\n\
+          bad q (nev t) = refl\n")
+        "!=<");
   it "should report a resource limit when the next record needs a deeper split"
     (fun () ->
       let boxes =

@@ -339,8 +339,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           solve_nested slot later parent 0 inner value
       | ( Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]),
-          ((Term.VCon (_, []) | Term.VLam _) as value) )
-      | ( ((Term.VCon (_, []) | Term.VLam _) as value),
+          ((Term.VCon _ | Term.VLam _) as value) )
+      | ( ((Term.VCon _ | Term.VLam _) as value),
           Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->
@@ -381,8 +381,15 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           (Term.VCon (id, []) as value) )
       | ( (Term.VCon (id, []) as value),
           Term.VRigid (x, [ Term.EProj (0, projection) ]) )
-        when x >= flexible ->
-          solve_first x projection id value
+        when x >= flexible -> (
+          (* Only a constructor of an unindexed datatype is closed. An
+             indexed one is checked like any other replacement. *)
+          match
+            Session.datatype_of e (Session.constructor_of e id).Term.datatype
+          with
+          | Some { Term.record = false; Term.indices = 0; _ } ->
+              solve_first x projection id value
+          | _ -> solve_projection x 0 projection value)
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           (( Term.VBlocked _ | Term.VLit _ | Term.VDef _ | Term.VCon _
            | Term.VRigid (_, Term.EApp _ :: _) ) as value) )
