@@ -13,24 +13,6 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 
 [Documentation](https://ag2o.dev/docs/) · [Playground](https://ag2o.dev/playground/) · [CLI](agda-oxide/bin/README.md) · [Roadmap](agda-oxide/roadmap.md) · [Benchmarks](.x/bench/README.md)
 
-## Editors
-
-`ag2o editor setup` installs the bundled clients for the editors it finds,
-offline. It backs up each configuration file it touches and records its
-changes, so `update` and `uninstall` revert only what setup added.
-
-```sh
-ag2o editor setup            # every editor found on this machine
-ag2o editor setup --dry-run  # show each change without writing
-ag2o editor doctor           # check the server, editor versions and setup
-ag2o editor update           # after upgrading ag2o
-```
-
-[Editor setup](agda-oxide/editors/README.md#editor-setup) ·
-[Neovim](agda-oxide/editors/neovim/README.md) ·
-[Emacs](agda-oxide/editors/emacs/README.md) ·
-[Protocol](agda-oxide/lsp/interaction_protocol.md)
-
 ## Package coverage
 
 <a name="pinned-package-coverage"></a>
@@ -103,6 +85,14 @@ Median CPU seconds to check a module and its imports from source
 Both checkers accept all five. Fresh checks only; reusing Agda interfaces changes the picture substantially.
 [Commands, raw samples and limitations](.x/bench/history/2026_12_15_fresh_sources/README.md)
 · [Library lookup costs](.x/bench/history/2026_12_15_library_directory_reads/README.md)
+
+## Editors
+
+`ag2o editor setup` connects every editor it finds to this `ag2o`, offline and reversibly.
+[Editor setup](agda-oxide/editors/README.md#editor-setup) ·
+[Neovim](agda-oxide/editors/neovim/README.md) ·
+[Emacs](agda-oxide/editors/emacs/README.md) ·
+[Protocol](agda-oxide/lsp/interaction_protocol.md)
 
 ## Community
 
