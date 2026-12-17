@@ -1,0 +1,4 @@
+f62da1aa5a7d35ff666fb84b685f7eb280a546ac2296650828b1bb4b972896d5  .x/fixtures/git/agda_calf/src/Calf.agda
+5c1a68871a4e8da702c7e2e4115573a24d1bd16311efcb7fbdb5209dfacdde2f  .x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda
+701569bfc0ccb01ab90f73f8d304890c6a30b9beb7b3de9107a192932ef53b30  .x/fixtures/git/agda_calf/src/Calf/Phase.agda
+9e88f561a0cf52e3560e0002ddc9e3024c69c5327df361ceb13b228b85c06dc5  .x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda

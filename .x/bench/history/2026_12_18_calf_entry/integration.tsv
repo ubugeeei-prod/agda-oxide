@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Calf.agda	66	3.83	3.74	301252608	33995728188
+cached	.x/fixtures/git/agda_calf/src/Calf.agda	66	3.83	3.76	301334528	33963373735
+native	.x/fixtures/git/agda_calf/src/Calf.agda	66	3.86	3.78	301301760	33956059626
+projection	.x/fixtures/git/agda_calf/src/Calf.agda	66	3.84	3.75	300859392	34304799704
+reference	.x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda	172	3.86	3.78	301252608	33902413589
+cached	.x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda	172	3.87	3.78	301629440	33960256650
+native	.x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda	172	3.85	3.78	301711360	33952923254
+projection	.x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda	172	3.83	3.75	300089344	34302609097
+reference	.x/fixtures/git/agda_calf/src/Calf/Phase.agda	0	3.82	3.76	302497792	33844279485
+cached	.x/fixtures/git/agda_calf/src/Calf/Phase.agda	0	3.85	3.76	302874624	33913567935
+native	.x/fixtures/git/agda_calf/src/Calf/Phase.agda	0	3.84	3.77	303087616	33905216127
+projection	.x/fixtures/git/agda_calf/src/Calf/Phase.agda	0	3.81	3.74	299286528	34275852133
+reference	.x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda	27	3.83	3.75	301006848	33894001688
+cached	.x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda	27	3.83	3.76	301400064	33942669611
+native	.x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda	27	3.85	3.76	301875200	33950717106
+projection	.x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda	27	3.81	3.74	299761664	34285052731

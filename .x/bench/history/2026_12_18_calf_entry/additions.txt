@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_calf/src/Calf.agda
+.x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda
+.x/fixtures/git/agda_calf/src/Calf/Phase.agda
+.x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda

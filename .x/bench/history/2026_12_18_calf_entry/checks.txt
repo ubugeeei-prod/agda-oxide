@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_calf/src/Calf.agda (66 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Data/IsBoundedG.agda (172 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Phase.agda (0 definitions)
+checked .x/fixtures/git/agda_calf/src/Calf/Phase/Noninterference.agda (27 definitions)
