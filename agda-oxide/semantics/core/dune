@@ -81,6 +81,7 @@
   unify_rigid_patterns
   unify_sorts
   unify_spines
+  unify_bodies
   unify_trials
   unify_variance)
  (libraries agx-semantics.term agx-semantics.eval agx-semantics.rename)
@@ -175,6 +176,7 @@
   unify_trials_test
   unify_projection_pruning_test
   unify_spines_test
+  unify_bodies_test
   unify_narrowing_test
   unify_metavariables_test
   unify_retry_test
@@ -264,6 +266,7 @@
   unify/unify_rigid_patterns.agda
   unify/unify_sorts.agda
   unify/unify_spines.agda
+  unify/unify_bodies.agda
   unify/unify_trials.agda
   unify/unify_variance.agda
   print/print.agda))

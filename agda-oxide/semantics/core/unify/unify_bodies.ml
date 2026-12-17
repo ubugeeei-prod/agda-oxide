@@ -1,0 +1,151 @@
+(* A sufficient test for identical syntax under the same substitution.
+   Projection names, binder quantities, tactics and transport levels are
+   observable here. One tick covers at most four applications and their
+   immediate leaves. Only exact pairs of previously checked nodes can
+   hit the private table. A miss still needs ordinary conversion. *)
+let with_comparison st ~depth ~budget
+    (check : ((Term.term -> Term.term -> bool) @ local -> bool) @ local) =
+  let fuel = st.Term.fuel in
+  let buckets = 8192 and ways = 8 in
+  let table = ref [||] in
+  let rec term d a b =
+    if a == b then true
+    else
+      match (a, b) with
+      | Term.Var a, Term.Var b
+      | Term.Def a, Term.Def b
+      | Term.Con a, Term.Con b
+      | Term.Meta a, Term.Meta b ->
+          a = b
+      | _ ->
+          if d = 0 || fuel - st.fuel >= budget then false
+          else (
+            Term.tick st;
+            let start = st.fuel in
+            let large =
+              fuel - start > 4096
+              &&
+              match a with
+              | Term.App (Term.App _, _) | Term.Lam _ | Term.Pi _ -> true
+              | _ -> false
+            in
+            let key =
+              if large then Hashtbl.hash_param 6 24 a land (buckets - 1) else 0
+            in
+            let next = key * ways in
+            let rec hit i =
+              if i = ways then false
+              else
+                match !table.(next + i) with
+                | None -> false
+                | Some (x, y) -> (x == a && y == b) || hit (i + 1)
+            in
+            if large && Array.length !table > 0 && hit 0 then true
+            else
+              let result =
+                match (a, b) with
+                | ( Term.App (Term.App (Term.App (Term.App (f, i), j), x), a),
+                    Term.App (Term.App (Term.App (Term.App (g, k), l), y), b) )
+                  ->
+                    term (d - 1) f g
+                    && term (d - 1) i k
+                    && term (d - 1) j l
+                    && term (d - 1) x y
+                    && term (d - 1) a b
+                | Term.App (Term.App (f, x), a), Term.App (Term.App (g, y), b)
+                  ->
+                    term (d - 1) f g && term (d - 1) x y && term (d - 1) a b
+                | Term.App (f, a), Term.App (g, b) ->
+                    term (d - 1) f g && term (d - 1) a b
+                | Term.Proj (a, i, p), Term.Proj (b, j, q) ->
+                    i = j && p = q && term (d - 1) a b
+                | Term.Lam (x, a), Term.Lam (y, b) ->
+                    binder (d - 1) x y && term (d - 1) a b
+                | Term.Pi (x, t, a), Term.Pi (y, u, b) ->
+                    binder (d - 1) x y && term (d - 1) t u && term (d - 1) a b
+                | Term.Sort (Term.Universe a), Term.Sort (Term.Universe b)
+                | Term.Sort (Term.Proposition a), Term.Sort (Term.Proposition b)
+                | Term.Sort (Term.Strict a), Term.Sort (Term.Strict b) ->
+                    term (d - 1) a b
+                | Term.Sort (Term.Omega x), Term.Sort (Term.Omega y)
+                | ( Term.Sort (Term.Proposition_omega x),
+                    Term.Sort (Term.Proposition_omega y) )
+                | ( Term.Sort (Term.Strict_omega x),
+                    Term.Sort (Term.Strict_omega y) ) ->
+                    x = y
+                | ( Term.Sort Term.Interval_universe,
+                    Term.Sort Term.Interval_universe )
+                | Term.Sort Term.Size_universe, Term.Sort Term.Size_universe
+                | Term.Sort Term.Level_universe, Term.Sort Term.Level_universe
+                  ->
+                    true
+                | Term.Lit a, Term.Lit b -> Term.equal_literals a b
+                | _ -> false
+              in
+              if result && large && start - st.fuel > 8 then (
+                if Array.length !table = 0 then
+                  table := Array.make (buckets * ways) None;
+                Array.blit !table next !table (next + 1) (ways - 1);
+                !table.(next) <- Some (a, b));
+              result)
+  and binder d a b =
+    a == b
+    || a.Term.visibility = b.Term.visibility
+       && a.irrelevant = b.irrelevant
+       && a.erased = b.erased
+       && (match (a.tactic, b.tactic) with
+          | None, None -> true
+          | Some a, Some b -> term d a b
+          | _ -> false)
+       &&
+       match (a.transport_levels, b.transport_levels) with
+       | Term.Unknown_levels, Term.Unknown_levels -> true
+       | Term.Closed_levels (a, b), Term.Closed_levels (c, e) -> a = c && b = e
+       | Term.Open_levels (a, b), Term.Open_levels (c, e) ->
+           term d a c && term d b e
+       | _ -> false
+  in
+  check (stack_ fun x y -> term depth x y) [@nontail]
+
+let[@inline] can_project st =
+  st.Term.call_inference = Term.Unique
+  && st.scope.flexible_scrutinee = Null
+  && not st.scope.reading_line
+
+(* After a solve, repeated readbacks produce separate syntax for the
+   same closure. The caller must still check the captured values. Keep
+   the cheap physical identity test available in every comparison. *)
+let[@inline] can_compare_copies st =
+  let scope = st.Term.scope in
+  scope.opening_at >= 0
+  && scope.opening_at < st.solved
+  && can_project st
+  && (not scope.reading_endpoint)
+  && st.operand_capture = None
+  && not (Eval.rewriting_active st)
+
+let[@inline] candidate st (l : Term.closure) (r : Term.closure) =
+  st.Term.fuel <= st.scope.capture_after
+  && st.scope.opening_at >= 0
+  &&
+  if l.body == r.body then
+    st.operand_capture = None && not (Eval.rewriting_active st)
+  else can_compare_copies st
+
+(* A failed comparison can now spend more than the normal retry delay
+   on syntax alone. Wait for at least that much other work before the
+   next attempt. Keep the delay elsewhere unchanged. *)
+let delay st ~start =
+  let steps =
+    if can_compare_copies st then max 256 (start - st.fuel) else 256
+  in
+  st.scope.capture_after <- st.fuel - steps
+
+(* Share the graph walk's remaining depth and step budget. A single
+   code comparison stops before the large syntax table would be needed. *)
+let same_body st ~project ~depth ~remaining left right =
+  left == right
+  || project && depth > 0 && remaining > 0 && can_compare_copies st
+     && (with_comparison st ~depth ~budget:(min 4096 remaining) (fun same ->
+             same left right)
+        [@nontail])

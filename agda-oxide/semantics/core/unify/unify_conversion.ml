@@ -67,10 +67,8 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     (* Structural equality of the raw captures survives a solution change.
        Keep evaluated openings and completed reads tied to their solutions. *)
     | Term.VLam (a, l), Term.VLam (b, r)
-      when a == b && l.Term.body == r.Term.body
-           && st.fuel <= st.scope.capture_after
-           && st.scope.opening_at >= 0 && st.operand_capture = None
-           && (not (Eval.rewriting_active st))
+      when a == b
+           && Unify_bodies.candidate st l r
            && Spines.same_captures st l r ->
         ()
     | Term.VLam (a, l), Term.VLam (b, r) -> (

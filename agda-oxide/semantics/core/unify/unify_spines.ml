@@ -189,7 +189,10 @@ let matching_graph st ~project budget (pair @ local) =
         i = k && j = l && step () && spine depth xs ys
     | _ -> false
   and closure depth (c : Term.closure) d =
-    c.Term.body == d.Term.body && cells depth c.env d.env
+    Unify_bodies.same_body st ~project ~depth
+      ~remaining:(budget - (start - st.fuel))
+      c.Term.body d.Term.body
+    && cells depth c.env d.env
   in
 
   let depth = min 256 (st.max_depth - st.depth) in
@@ -235,15 +238,12 @@ let probe_spines st (mode @ local) left right =
         false
 
 let same_captures st left right =
-  let project =
-    st.Term.call_inference = Term.Unique
-    && st.scope.flexible_scrutinee = Null
-    && not st.scope.reading_line
-  in
+  let start = st.Term.fuel in
+  let project = Unify_bodies.can_project st in
   let equal =
     matching_graph st ~project 65_536 (stack_ Captures (left, right)) [@nontail]
   in
-  if not equal then st.Term.scope.capture_after <- st.fuel - 256;
+  if not equal then Unify_bodies.delay st ~start;
   equal
 
 (* A completed lambda inspection is evidence for this ordered pair only.

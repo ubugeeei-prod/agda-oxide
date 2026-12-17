@@ -7,6 +7,7 @@ let () =
   Unify_trials_test.register it;
   Unify_projection_pruning_test.register it;
   Unify_spines_test.register it;
+  Unify_bodies_test.register it;
   Unify_narrowing_test.register it;
   Unify_metavariables_test.register it;
   Unify_retry_test.register it;

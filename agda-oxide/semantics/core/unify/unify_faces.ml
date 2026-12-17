@@ -525,17 +525,9 @@ let compare_faces st names level maps left right (compare @ local) =
   in
   each maps [@nontail]
 
-(* A projected transport can keep a very large quoted family. Compare
-   its syntax before opening both sides recursively. This is only a
-   sufficient test for reflexivity. Check the complete rigid substitution,
-   projection names, binder quantities and the terms on binders. For nested
-   projections whose substitutions differ, read both bodies at the same
-   fresh point, so no result crosses environments or solution states.
-
-   One tick covers at most four applications and their immediate leaves.
-   Only successful pairs of identical syntax objects can hit the local
-   table. A hash collision, an unsupported shape or a failed comparison
-   leaves the ordinary conversion in charge. *)
+(* Check the entire rigid substitution before comparing quoted syntax.
+   For nested projections, retry with both bodies read at the same fresh
+   point. Both attempts share one syntax table and step budget. *)
 let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
   let rec env l r =
     match (l, r) with
@@ -547,117 +539,18 @@ let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
     | [], [] -> true
     | _ -> false
   in
-  let fuel = st.Term.fuel in
-  let buckets = 8192 and ways = 8 in
-  let table = ref [||] in
-  let rec term d a b =
-    if a == b then true
-    else
-      match (a, b) with
-      | Term.Var a, Term.Var b
-      | Term.Def a, Term.Def b
-      | Term.Con a, Term.Con b
-      | Term.Meta a, Term.Meta b ->
-          a = b
-      | _ ->
-          if d = 0 || fuel - st.fuel >= 8_388_608 then false
-          else (
-            Term.tick st;
-            let start = st.fuel in
-            let large =
-              fuel - start > 4096
-              &&
-              match a with
-              | Term.App (Term.App _, _) | Term.Lam _ | Term.Pi _ -> true
-              | _ -> false
-            in
-            let key =
-              if large then Hashtbl.hash_param 6 24 a land (buckets - 1) else 0
-            in
-            let next = key * ways in
-            let rec hit i =
-              if i = ways then false
-              else
-                match !table.(next + i) with
-                | None -> false
-                | Some (x, y) -> (x == a && y == b) || hit (i + 1)
-            in
-            if large && Array.length !table > 0 && hit 0 then true
-            else
-              let result =
-                match (a, b) with
-                | ( Term.App (Term.App (Term.App (Term.App (f, i), j), x), a),
-                    Term.App (Term.App (Term.App (Term.App (g, k), l), y), b) )
-                  ->
-                    term (d - 1) f g
-                    && term (d - 1) i k
-                    && term (d - 1) j l
-                    && term (d - 1) x y
-                    && term (d - 1) a b
-                | Term.App (Term.App (f, x), a), Term.App (Term.App (g, y), b)
-                  ->
-                    term (d - 1) f g && term (d - 1) x y && term (d - 1) a b
-                | Term.App (f, a), Term.App (g, b) ->
-                    term (d - 1) f g && term (d - 1) a b
-                | Term.Proj (a, i, p), Term.Proj (b, j, q) ->
-                    i = j && p = q && term (d - 1) a b
-                | Term.Lam (x, a), Term.Lam (y, b) ->
-                    binder (d - 1) x y && term (d - 1) a b
-                | Term.Pi (x, t, a), Term.Pi (y, u, b) ->
-                    binder (d - 1) x y && term (d - 1) t u && term (d - 1) a b
-                | Term.Sort (Term.Universe a), Term.Sort (Term.Universe b)
-                | Term.Sort (Term.Proposition a), Term.Sort (Term.Proposition b)
-                | Term.Sort (Term.Strict a), Term.Sort (Term.Strict b) ->
-                    term (d - 1) a b
-                | Term.Sort (Term.Omega x), Term.Sort (Term.Omega y)
-                | ( Term.Sort (Term.Proposition_omega x),
-                    Term.Sort (Term.Proposition_omega y) )
-                | ( Term.Sort (Term.Strict_omega x),
-                    Term.Sort (Term.Strict_omega y) ) ->
-                    x = y
-                | ( Term.Sort Term.Interval_universe,
-                    Term.Sort Term.Interval_universe )
-                | Term.Sort Term.Size_universe, Term.Sort Term.Size_universe
-                | Term.Sort Term.Level_universe, Term.Sort Term.Level_universe
-                  ->
-                    true
-                | Term.Lit a, Term.Lit b -> Term.equal_literals a b
-                | _ -> false
-              in
-              if result && large && start - st.fuel > 8 then (
-                if Array.length !table = 0 then
-                  table := Array.make (buckets * ways) None;
-                Array.blit !table next !table (next + 1) (ways - 1);
-                !table.(next) <- Some (a, b));
-              result)
-  and binder d a b =
-    a == b
-    || a.Term.visibility = b.Term.visibility
-       && a.irrelevant = b.irrelevant
-       && a.erased = b.erased
-       && (match (a.tactic, b.tactic) with
-          | None, None -> true
-          | Some a, Some b -> term d a b
-          | _ -> false)
-       &&
-       match (a.transport_levels, b.transport_levels) with
-       | Term.Unknown_levels, Term.Unknown_levels -> true
-       | Term.Closed_levels (a, b), Term.Closed_levels (c, e) -> a = c && b = e
-       | Term.Open_levels (a, b), Term.Open_levels (c, e) ->
-           term d a c && term d b e
-       | _ -> false
-  in
   let depth = min 256 (st.max_depth - st.depth) in
-  if
-    env
-      (Eval.observed_fields st l.Term.env)
-      (Eval.observed_fields st r.Term.env)
-    && term depth l.body r.body
-  then true
-  else if nested then
-    let quote c =
-      Eval.quote_line st (level + 1)
-        (Eval.instantiate st c (Term.VRigid (level, [])))
-    in
-    term depth (quote l) (quote r)
-  else false
+  Unify_bodies.with_comparison st ~depth ~budget:8_388_608 (fun same ->
+      if
+        env
+          (Eval.observed_fields st l.Term.env)
+          (Eval.observed_fields st r.Term.env)
+        && same l.body r.body
+      then true
+      else if nested then
+        let quote c =
+          Eval.quote_line st (level + 1)
+            (Eval.instantiate st c (Term.VRigid (level, [])))
+        in
+        same (quote l) (quote r)
+      else false)

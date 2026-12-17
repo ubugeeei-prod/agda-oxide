@@ -1,0 +1,218 @@
+let require, equal_int, assert_eq, raises =
+  Test.(require, equal_int, assert_eq, raises)
+
+let cells, variable, eval, set_value =
+  Unify_fixture_test.(cells, variable, eval, set_value)
+
+let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]
+let close body values = { Term.body; env = cells values }
+
+let rec apply_many n head =
+  if n = 0 then head else apply_many (n - 1) (Term.App (head, Term.Var 0))
+
+let register it =
+  it "should discharge copied bodies inside a captured lambda after a solve"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let binder = Term.explicit "x" in
+        let id =
+          Unify_fixture_test.function_of st "id"
+            (Term.Pi (binder, Unify_fixture_test.set, Unify_fixture_test.set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let rec copies n body =
+          if n = 0 then body else copies (n - 1) (Term.App (Term.Def id, body))
+        in
+        let make slot =
+          let code = copies 32 (Term.Var 1) in
+          let inner = close code [ variable slot ] in
+          let body = apply_many 1 (Term.Var 1) in
+          close body [ Term.VLam (binder, inner) ]
+        in
+        let left = make 0 and right = make 0 and other = make 1 in
+        require (left.body != right.body) "expected separate readbacks";
+        let compare r =
+          Unify.convertible st 2
+            (Term.VLam (binder, left))
+            (Term.VLam (binder, r))
+        in
+        Eval.with_record_lines st (fun () ->
+            Term.charge st 4096;
+            require (not (Unify.same_captures st left right)) "no solve yet";
+            let before = st.fuel in
+            require (compare right) "ordinary opening differed";
+            let ordinary = before - st.fuel in
+            Unify.set_solution st meta set_value;
+            Term.charge st 256;
+            let before = st.fuel in
+            require (compare right) "copied code differed";
+            require (before - st.fuel < ordinary) "opened nested bodies";
+            require (not (compare other)) "ignored a live capture";
+            require
+              (not (Unify.matching_captures st 512 left right))
+              "weakened the stored read key");
+        require (not (Unify.same_captures st left right)) "escaped the scope";
+        equal_int ~expected:0 st.depth
+      in
+      List.iter check modes);
+  it "should compare the projection, binder and level annotations in copies"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let p = Term.explicit "x" in
+      let binder i =
+        {
+          p with
+          Term.tactic = Some (Term.Var 0);
+          transport_levels = Term.Open_levels (Term.Var 0, Term.Var i);
+        }
+      in
+      let code b i projection =
+        close
+          (Term.Pi (b, Term.Var 0, Term.Proj (Term.Var 0, i, projection)))
+          []
+      in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          let base = binder 0 in
+          let left = code base 1 3 in
+          let compare right = Unify.same_captures st left right in
+          require (compare (code (binder 0) 1 3)) "missed equal annotations";
+          let decline right = require (not (compare right)) "ignored syntax" in
+          decline (code base 0 3);
+          decline (code base 1 4);
+          List.iter
+            (fun b -> decline (code b 1 3))
+            [
+              binder 1;
+              { base with visibility = Term.Implicit };
+              { base with irrelevant = true };
+              { base with erased = true };
+              { base with tactic = None };
+              { base with tactic = Some (Term.Def 0) };
+              { base with transport_levels = Term.Unknown_levels };
+              { base with transport_levels = Term.Closed_levels (0, 0) };
+            ];
+          let applied n id = close (apply_many n (Term.Def id)) [] in
+          List.iter
+            (fun n ->
+              require
+                (not (Unify.same_captures st (applied n 1) (applied n 2)))
+                "ignored the head of an application")
+            [ 1; 2; 3; 4; 5; 8 ]));
+  it "should keep copied syntax out of capture, rewriting and dependent reads"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let body () = close (apply_many 4 (Term.Var 0)) [] in
+      let left = body () and right = body () in
+      let compare () = Unify.same_captures st left right in
+      let decline () = require (not (compare ())) "unexpected shortcut" in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          require (compare ()) "missing direct comparison";
+          st.scope.reading_line <- true;
+          decline ();
+          st.scope.reading_line <- false;
+          st.scope.reading_endpoint <- true;
+          decline ();
+          st.scope.reading_endpoint <- false;
+          st.scope.flexible_scrutinee <- This (variable 0);
+          decline ();
+          st.scope.flexible_scrutinee <- Null;
+          Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+            decline;
+          st.call_inference <- Term.Lossy;
+          decline ();
+          st.call_inference <- Term.Marked Term.Inference_ids.empty;
+          decline ();
+          st.call_inference <- Term.Unique;
+          st.rewriting <-
+            { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
+          decline ()));
+  it "should solve a different capture through the ordinary conversion"
+    (fun () ->
+      let st = Term.create () in
+      let gate = Term.fresh_meta st and unknown = Term.fresh_meta st in
+      let p = Term.explicit "x" in
+      let wrap v =
+        Term.VLam (p, close (Term.Var (Sys.opaque_identity 1)) [ v ])
+      in
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 4096;
+          Unify.set_solution st gate set_value;
+          Unify.equate st 0 (wrap (Term.VFlex (unknown, []))) (wrap set_value);
+          assert_eq ~expected:(Some set_value) st.metas.(unknown).solution;
+          assert_eq ~expected:[] st.postponed));
+  it "should discard a solved projection inside copied code on rollback"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let p = Term.explicit "x" in
+      let wrap v =
+        let rec nest n value =
+          if n = 0 then value
+          else nest (n - 1) (Term.VRigid (0, Term.spine_of [ value ]))
+        in
+        close (apply_many 4 (Term.Var 1)) [ nest 64 v ]
+      in
+      let flex =
+        wrap (Term.VFlex (meta, Term.spine_of [ variable 1; variable 2 ]))
+      in
+      let x = wrap (variable 1) and y = wrap (variable 2) in
+      Eval.with_record_lines st (fun () ->
+          let run i equal different =
+            let trial =
+              Unify.trial ~commit:false st (fun () ->
+                  let solution =
+                    eval st [] (Term.Lam (p, Term.Lam (p, Term.Var i)))
+                  in
+                  Unify.set_solution st meta solution;
+                  require
+                    (Unify.same_captures st flex equal)
+                    "missing projection";
+                  require
+                    (not (Unify.same_captures st flex different))
+                    "wrong projection")
+            in
+            assert_eq ~expected:Unify.Fits trial;
+            assert_eq ~expected:None st.metas.(meta).solution;
+            require (not (Unify.same_captures st flex equal)) "escaped rollback"
+          in
+          run 1 x y;
+          run 0 y x));
+  it
+    "should stop at the shared depth and syntax budgets and propagate \
+     exhaustion" (fun () ->
+      let st = Term.create ~max_depth:32 () in
+      let meta = Term.fresh_meta st in
+      let rec tree n =
+        if n = 0 then Term.Var 0
+        else
+          let child = tree (n - 1) in
+          Term.App (child, child)
+      in
+      let pair n = (close (tree n) [], close (tree n) []) in
+      let compare (a, b) = Unify.same_captures st a b in
+      Eval.with_record_lines st (fun () ->
+          Unify.set_solution st meta set_value;
+          let deep = pair 20 in
+          let before = st.fuel in
+          require (not (compare deep)) "exceeded the syntax limit";
+          equal_int ~expected:4096 (before - st.fuel);
+          equal_int ~expected:(st.fuel - 4096) st.scope.capture_after;
+          let small = pair 6 in
+          require (compare small) "small syntax declined";
+          st.depth <- 31;
+          require (not (compare small)) "examined a deep child";
+          equal_int ~expected:(st.fuel - 256) st.scope.capture_after;
+          st.depth <- 0;
+          st.fuel <- 1;
+          raises ~expected:"steps"
+            ~matches:(function
+              | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+            (fun () -> ignore (compare small)));
+      equal_int ~expected:0 st.depth;
+      assert_eq ~expected:[||] st.scope.captures)
