@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the open phase in Calf](history/2026_12_18_calf_open/README.md) brings the additional projects to 4,661 of 9,424.
+
 [Pruning before proof eta](history/2026_12_18_proof_eta/README.md) compares four Calf modules.
 
 [Verifying the shape view of the graded logical relation](history/2026_12_17_graded_shape_view/README.md) brings the additional projects to 4,660 of 9,424.

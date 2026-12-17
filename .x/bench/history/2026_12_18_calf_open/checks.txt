@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_calf/src/Calf/Phase/Open.agda (59 definitions)
