@@ -3,6 +3,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head application" @@ fun it ->
+  it "should infer the arguments of addition through a dependent pair path"
+    (fun () ->
+      let source ?(lossy = true) args =
+        let options =
+          if lossy then "{-# OPTIONS --safe --cubical --lossy-unification #-}\n"
+          else "{-# OPTIONS --safe --cubical #-}\n"
+        in
+        options
+        ^ Printf.sprintf
+            {|
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+assoc : ∀ m n o → m + (n + o) ≡ (m + n) + o
+assoc zero n o i = n + o
+assoc (suc m) n o i = suc (assoc m n o i)
+
+pair : ∀ {A : Set} {B : A → Set} {x y : Σ A B}
+     → Σ (fst x ≡ fst y) (λ p → PathP (λ i → B (p i)) (snd x) (snd y))
+     → x ≡ y
+pair (p , q) i = p i , q i
+
+test : ∀ a b c → _≡_ {A = Σ Nat (λ _ → Nat)} ((a + (b + c)) , 0) (((a + b) + c) , 0)
+test a b c = pair (assoc %s , (λ i → zero))
+|}
+            args
+      in
+      accepts ~bare:true (source "_ _ _");
+      accepts ~bare:true (source ~lossy:false "a b c");
+      rejects ~bare:true (source "b a c") "!=<";
+      rejects ~bare:true (source ~lossy:false "_ _ _") "unsolved metavariable");
   it
     "should infer endpoints through application before checking an inverse \
      field" (fun () ->

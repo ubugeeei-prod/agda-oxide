@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferring projected calls in UnivariatePolyHIT](history/2026_12_17_projected_calls/README.md) adds 1 Cubical root, bringing the verified count to 991 of 1,257.
+
 [List polynomials over a commutative ring](history/2026_12_17_cubical_list_polynomials/README.md) adds 1 Cubical root, bringing the verified count to 990 of 1,257.
 
 [Interval columns in lifted termination checks](history/2026_12_17_cubical_interval_columns/README.md) adds 1 Cubical root, bringing the verified count to 989 of 1,257.

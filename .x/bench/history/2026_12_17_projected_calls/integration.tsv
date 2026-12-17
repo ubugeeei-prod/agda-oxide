@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Polynomials/UnivariatePolyHIT.agda	51	48.51	36.48	2328461312	307306501340
+cached	Cubical/Algebra/CommRing/Polynomials/UnivariatePolyHIT.agda	51	42.96	35.26	2342207488	307287141077
+native	Cubical/Algebra/CommRing/Polynomials/UnivariatePolyHIT.agda	51	41.84	35.40	2341175296	307302545481
+projection	Cubical/Algebra/CommRing/Polynomials/UnivariatePolyHIT.agda	51	45.56	35.90	2300133376	307841656716

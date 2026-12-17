@@ -506,12 +506,36 @@ let infer_call st id left right =
       | _ -> false)
   | _ -> false
 
+(* A field projected before its record was solved still carries the
+   projection's name. Expose the solved field once, without forcing away
+   the call whose arguments can determine a blocked index. *)
+let projected_call st id blocker field original =
+  match field with
+  | Term.VFlex (meta, Term.EProj _ :: _)
+    when blocker >= 0
+         && st.Term.call_inference = Term.Lossy
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && Term.meta_solved st meta -> (
+      match Eval.expose_solution st field with
+      | Term.VCall (head, _, _) as call when head = id -> call
+      | _ -> original)
+  | _ -> original
+
 (* In lossy mode a wrapper can retain its own name after reducing to
    the same blocked function as the other call. Expose that common head
    only for a trial against a rigid application. The caller retains
    both original calls for fallback. *)
 let aligned_calls st left right =
   match (left, right) with
+  | ( Term.VCall (f, _, Term.VBlocked (id, Term.EApp _ :: _, blocker)),
+      Term.VCall (g, _, (Term.VFlex _ as field)) )
+    when f <> g && f = id ->
+      #(left, projected_call st id blocker field right)
+  | ( Term.VCall (g, _, (Term.VFlex _ as field)),
+      Term.VCall (f, _, Term.VBlocked (id, Term.EApp _ :: _, blocker)) )
+    when f <> g && f = id ->
+      #(projected_call st id blocker field left, right)
   | ( Term.VCall (f, _, (Term.VBlocked (id, Term.EApp _ :: _, x) as a)),
       Term.VCall (g, _, (Term.VBlocked (other, Term.EApp _ :: _, y) as b)) )
     when f <> g && id = other && id >= 0
