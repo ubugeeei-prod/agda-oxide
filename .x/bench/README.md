@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refresh pattern lambda captures after a nested split](history/2026_12_18_refined_captures/README.md) checks four Club controls.
+
 [Shared identity environments](history/2026_12_18_identity_environments/README.md) measures transport construction, skipped cells and Woset progress under a fixed budget.
 
 [Checking the Club parser](history/2026_12_18_club_parser/README.md) brings the additional projects to 4,688 of 9,424.

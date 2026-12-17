@@ -290,9 +290,20 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                       obligation.constructor_type)
         in
         Term.set_origin e.core obligation.constructor_token;
+        let value = Session.eval e ctx term in
+        (* A nested split can refine a variable in an earlier index.
+           The helper captures the whole context, but the placeholder
+           takes only accessible slots. Read the captures in the final
+           branch context before solving the placeholder. *)
+        let value =
+          match lambda.form with
+          | Parse.Ext_lambda _ when List.exists not ctx.bound ->
+              Context.refresh e.core ctx value
+          | _ -> value
+        in
         match
           Unify.equate e.core ctx.Context.level
-            obligation.constructor_placeholder (Session.eval e ctx term)
+            obligation.constructor_placeholder value
         with
         | () -> true
         | exception Term.Mismatch ->

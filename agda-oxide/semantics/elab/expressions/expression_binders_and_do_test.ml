@@ -35,6 +35,36 @@ nested = do
       accepts (source "x y");
       rejects (source "x true") "!=<";
       rejects (source "x _") "unsolved");
+  it "should refresh earlier indices for a nested pattern continuation"
+    (fun () ->
+      let source result =
+        {|open import Agda.Builtin.Unit
+open import Agda.Builtin.Maybe using (Maybe)
+postulate M : Set → Set
+record Bind (F : ⊤ → ⊤ → Set → Set) : Set₁ where
+  field _>>=_ : ∀ {A B i j k} → F i j A → (A → F j k B) → F i k B
+open Bind {{...}}
+postulate instance bindM : Bind (λ _ _ → M)
+postulate instance other : Bind (λ _ _ → Maybe)
+postulate erase : ℕ → ℕ
+data Box : ℕ → Set where
+  box : (n : ℕ) → Box (erase n)
+postulate
+  action : (n : ℕ) → M (Box n)
+  eq : (x y : ℕ) → M (x ≡ y)
+  done : {A : Set} → M A
+nested : (a b : ℕ) → M ℕ
+nested a b = do
+  box (suc x) ← action a
+    where box zero → done
+  box y ← action b
+  refl ← eq x y
+  |}
+        ^ result ^ "\n"
+      in
+      accepts (source "done");
+      rejects (source "action b") "!=<";
+      rejects (source "_") "unsolved");
   it "should apply do operands through in-scope operators" (fun () ->
       accepts
         {|
