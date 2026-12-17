@@ -1,0 +1,41 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -25,4 +25,9 @@
+      its independent captures, so opening it can still see the split.
+      Keep ordinary line quotation for the level and for every miss. *)
++  if st.solved = 65243 && st.depth <= 10 then (
++    match arg with
++    | Term.VDef(head,spine) ->
++      Printf.eprintf "field20 %d %d %d %d %d %d %b %b\n%!" st.fuel st.origin st.depth size head (List.length spine) (head=st.faces.path) (st.call_inference=Term.Unique)
++    | _ -> ());
+   let argument =
+     match arg with
+@@ -118,5 +123,8 @@
+       let body = read 0 value in
+       Term.VLam (binder, { Term.env = Build.environment captures; body })
+-    with Unsupported -> ordinary value
++    with Unsupported ->
++      if st.solved = 65243 && st.depth <= 24 then
++        Printf.eprintf "miss20 %d %d %d %d %d\n%!" st.fuel st.depth size !remaining captures.count;
++      ordinary value
+
+ (* A join may contain repeated copies of either endpoint of the transport
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -148,4 +148,10 @@
+       base
+   in
++  if st.solved = 65243 && st.depth <= 24 then (
++    let shape = match a with
++      | Term.VPi (_,_,c) -> Printf.sprintf "pi%d/%d" (List.length c.env) (Limits.closure_slots c.body)
++      | Term.VDef (i,_) -> Printf.sprintf "d%d" i
++      | _ -> "other" in
++    Printf.eprintf "universe20 %d %d %d %d %s %b %b %b\n%!" st.fuel st.origin st.depth size shape (st.call_inference=Term.Unique) (st.operand_capture=None) (Operands.rewriting_active st));
+   let target = engine.apply_global st id [ levels; line a; zero; source ] in
+   Interval.transport_side engine st names id ~reverse:false
+@@ -432,4 +438,4 @@
+   let result = glue_centre engine st kit transported final in
+   report "finish" result;
+-  if focus then raise (Term.Resource_exhausted Term.Steps);
++  ();
+   result

@@ -1,0 +1,15 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -21,6 +21,11 @@
+         } )
+   in
++  let argument =
++    if st.Term.faces.path>=0 && Deferred.demand_enabled st then
++      close_transport_line engine st size line arg
++    else line arg
++  in
+   engine.apply_global st id
+-    [ line level; line arg; face; Operands.force_operand st field ]
++    [ line level; argument; face; Operands.force_operand st field ]
+
+ (* Abstract the fresh point of a line once for all its components. *)

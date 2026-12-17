@@ -1,0 +1,27 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -13,4 +13,5 @@
+         { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
+   in
++  let start = st.fuel in
+   let line value =
+     Term.VLam
+@@ -21,6 +22,17 @@
+         } )
+   in
++  let argument = line arg in
++  if st.solved=65243 && start - st.fuel >= 12000 then (
++    let v = function
++      | Term.VDef (i,sp) -> Printf.sprintf "d%d/%d" i (List.length sp)
++      | Term.VFlex (i,sp) -> Printf.sprintf "f%d/%d" i (List.length sp)
++      | Term.VRigid (i,sp) -> Printf.sprintf "r%d/%d" i (List.length sp)
++      | Term.VLam _ -> "lam" |Term.VPi _ -> "pi" | _ -> "?" in
++    let vals = match arg with
++      | Term.VDef (_,sp) -> List.map(function Term.EApp a -> v a.Term.operand_raw | _ -> "p") sp
++      | _ -> [] in
++    Printf.eprintf "arg20 %d %d %d %d %d %s %s\n%!" start (start-st.fuel) st.origin st.depth size (v arg) (String.concat " " vals));
+   engine.apply_global st id
+-    [ line level; line arg; face; Operands.force_operand st field ]
++    [ line level; argument; face; Operands.force_operand st field ]
+
+ (* Abstract the fresh point of a line once for all its components. *)

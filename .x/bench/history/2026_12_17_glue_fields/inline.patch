@@ -1,0 +1,234 @@
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -128,4 +128,117 @@
+       branches system
+   | _ -> #(Null, Null, [])
++
++(* A quoted Glue side can expose the entire split as syntax. A literal
++   pair needs only the field under observation. Keep this rule local to
++   checked, visible record constructors and their declared projections. *)
++let pair_component st field projection = function
++  | Term.Lam (_, Term.App (Term.App (Term.Con mk, first), second))
++    when (field = 0 || field = 1)
++         && mk >= 0 && mk < st.Term.global_count && mk <> st.nat_suc
++         && not st.globals.(mk).sealed -> (
++      match st.globals.(mk).definition with
++      | Term.Constructor { Term.datatype; fields = 2; _ } -> (
++          let owner = Term.global st datatype in
++          match owner.definition with
++          | Term.Datatype info
++            when (not owner.sealed) && info.record && info.defined
++                 && Array.length info.projections = 2
++                 && info.projections.(field) = projection
++                 && not (Term.irrelevant_field info field) ->
++              This (if field = 0 then first else second)
++          | _ -> Null)
++      | _ -> Null)
++  | _ -> Null
++
++(* The first capture is i. Check the exact (~ i, i) prefix and the
++   interval kit before choosing a branch at the assigned endpoint. *)
++let complementary_faces st names = function
++  | Term.App
++      ( Term.App
++          ( Term.App (Term.Def union, Term.Def level),
++            Term.App (Term.Def neg, Term.Var 1) ),
++        Term.Var 1 )
++    when level = Term.erased
++         && union = st.Term.faces.union
++         && union >= 0 && union < st.global_count && neg >= 0
++         && neg < st.global_count -> (
++      let head = st.globals.(union) and inverse = st.globals.(neg) in
++      (not (head.sealed || inverse.sealed))
++      &&
++      match (head.definition, inverse.definition) with
++      | ( Term.Primitive (Term.Partial_union u),
++          Term.Primitive (Term.Interval_negation n) ) ->
++          u = names && n = names && names.zero >= 0
++          && names.zero < st.global_count
++          && names.one >= 0
++          && names.one < st.global_count
++          && st.globals.(names.zero).definition
++             = Term.Primitive Term.Interval_zero
++          && st.globals.(names.one).definition
++             = Term.Primitive Term.Interval_one
++      | _ -> false)
++  | _ -> false
++
++(* Both the partial element and its selected branch bind a proof
++   before the coordinate. Neither binder can be removed from the
++   environment of the projected field. *)
++let endpoint_component (engine : Operands.engine) st tail erased point term =
++  let evidence = { Term.operand_raw = erased } in
++  engine.eval st
++    (evidence :: evidence :: { Term.operand_raw = point } :: tail)
++    term
++
++(* For a split already in the lambda body, rebind its first capture
++   at each endpoint. Keep the guard bounded and do not force operands.
++   A reversed coordinate exchanges both the branch and its value. *)
++let inline_endpoints st (names : Term.kan_names) size snd equiv =
++  let rec cells count = function
++    | [] -> count
++    | c :: cs when count <= 48 -> (
++        match Operands.peek_operand c with
++        | This (Term.VRigid (k, [])) when k >= 0 && k < size ->
++            cells (count + 1) cs
++        | _ -> 0)
++    | _ -> 0
++  in
++  let miss () = #(Null, Null, [], false, 0) in
++  match equiv with
++  | Term.VLam
++      ( _,
++        {
++          Term.env = point :: tail;
++          body =
++            Term.Proj
++              ( Term.App
++                  ( Term.App (Term.App (Term.App (faces, _), left), right),
++                    Term.Def proof ),
++                1,
++                projection );
++        } )
++    when size >= 0 && proof = Term.erased && projection = snd
++         && complementary_faces st names.endpoints faces -> (
++      let direction =
++        match Operands.peek_operand point with
++        | This (Term.VRigid (k, [])) when k = size -> This false
++        | This (Term.VDef (i, [ Term.EApp v ]))
++          when i = names.negation && i >= 0 && i < st.global_count -> (
++            match (Operands.peek_operand v, st.globals.(i).definition) with
++            | ( This (Term.VRigid (k, [])),
++                Term.Primitive (Term.Interval_negation n) )
++              when k = size
++                   && (not st.globals.(i).sealed)
++                   && n = names.endpoints ->
++                This true
++            | _ -> Null)
++        | _ -> Null
++      in
++      match
++        (direction, pair_component st 1 snd left, pair_component st 1 snd right)
++      with
++      | This flip, This l, This r ->
++          let n = cells 1 tail in
++          if n = 0 then miss () else #(This l, This r, tail, flip, n)
++      | _ -> miss ())
++  | _ -> miss ()
+
+ (* In Agda's [doHCompUKanOp], the endpoint-only system has empty
+@@ -401,9 +514,24 @@
+             let transported = forward levels types (select left zero) in
+             #(transported, select right one)
+-        | _ ->
+-            let #(levels, types, line) = base_lines () in
+-            let equivalences = line equiv in
+-            let transported = forward levels types (at equivalences zero) in
+-            #(transported, at equivalences one))
++        | _ -> (
++            match inline_endpoints st names size kit.snd equiv with
++            | #(This left, This right, tail, flip, cells) ->
++                Term.charge st cells;
++                let #(levels, types, _) = base_lines () in
++                let select term point =
++                  Term.tick st;
++                  endpoint_component engine st tail erased point term
++                in
++                let initial =
++                  if flip then select right one else select left zero
++                in
++                let transported = forward levels types initial in
++                #( transported,
++                   if flip then select left zero else select right one )
++            | _ ->
++                let #(levels, types, line) = base_lines () in
++                let equivalences = line equiv in
++                let transported = forward levels types (at equivalences zero) in
++                #(transported, at equivalences one)))
+     | _ ->
+         let #(levels, types, line) = base_lines () in
+--- a/agda-oxide/semantics/core/unify/unify_faces.ml
++++ b/agda-oxide/semantics/core/unify/unify_faces.ml
+@@ -286,56 +286,5 @@
+ let expensive_face st =
+   st.Term.scope.opening_at >= 0 && st.fuel <= st.scope.capture_after - 8192
+-
+-(* A quoted Glue side can expose the entire split as syntax. A literal
+-   pair needs only the field under observation. Keep this rule local to
+-   checked, visible record constructors and their declared projections. *)
+-let pair_component st field projection = function
+-  | Term.Lam (_, Term.App (Term.App (Term.Con mk, first), second))
+-    when (field = 0 || field = 1)
+-         && mk >= 0 && mk < st.Term.global_count && mk <> st.nat_suc
+-         && not st.globals.(mk).sealed -> (
+-      match st.globals.(mk).definition with
+-      | Term.Constructor { Term.datatype; fields = 2; _ } -> (
+-          let owner = Term.global st datatype in
+-          match owner.definition with
+-          | Term.Datatype info
+-            when (not owner.sealed) && info.record && info.defined
+-                 && Array.length info.projections = 2
+-                 && info.projections.(field) = projection
+-                 && not (Term.irrelevant_field info field) ->
+-              This (if field = 0 then first else second)
+-          | _ -> Null)
+-      | _ -> Null)
+-  | _ -> Null
+
+-(* The first capture is i. Check the exact (~ i, i) prefix and the
+-   interval kit before choosing a branch at the assigned endpoint. *)
+-let complementary_faces st names = function
+-  | Term.App
+-      ( Term.App
+-          ( Term.App (Term.Def union, Term.Def level),
+-            Term.App (Term.Def neg, Term.Var 1) ),
+-        Term.Var 1 )
+-    when level = Term.erased
+-         && union = st.Term.faces.union
+-         && union >= 0 && union < st.global_count && neg >= 0
+-         && neg < st.global_count -> (
+-      let head = st.globals.(union) and inverse = st.globals.(neg) in
+-      (not (head.sealed || inverse.sealed))
+-      &&
+-      match (head.definition, inverse.definition) with
+-      | ( Term.Primitive (Term.Partial_union u),
+-          Term.Primitive (Term.Interval_negation n) ) ->
+-          u = names && n = names && names.zero >= 0
+-          && names.zero < st.global_count
+-          && names.one >= 0
+-          && names.one < st.global_count
+-          && st.globals.(names.zero).definition
+-             = Term.Primitive Term.Interval_zero
+-          && st.globals.(names.one).definition
+-             = Term.Primitive Term.Interval_one
+-      | _ -> false)
+-  | _ -> false
+-
+ (* Slot zero will be replaced. Mark any other slot that might contain
+    the assigned variable. Only inspect the selected syntax when at
+@@ -376,7 +325,8 @@
+          && st.Term.call_inference = Term.Unique
+          && expensive_face st && Eval.can_reuse_opening st
+-         && complementary_faces st names faces -> (
++         && Eval.Glue.complementary_faces st names faces -> (
+       match
+-        pair_component st field projection (if point then right else left)
++        Eval.Glue.pair_component st field projection
++          (if point then right else left)
+       with
+       | Null -> Null
+@@ -392,11 +342,6 @@
+             in
+             let evidence = Term.VDef (Term.erased, []) in
+-            (* The branch proof and the outer proof precede the captures. *)
+             This
+-              (Eval.eval st
+-                 ({ Term.operand_raw = evidence }
+-                 :: { Term.operand_raw = evidence }
+-                 :: { Term.operand_raw = endpoint }
+-                 :: tail)
+-                 term)))
++              (Eval.Glue.endpoint_component Eval.engine st tail evidence
++                 endpoint term)))
+   | _ -> Null

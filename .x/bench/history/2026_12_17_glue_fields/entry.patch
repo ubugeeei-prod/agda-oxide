@@ -1,0 +1,8 @@
+--- a/agda-oxide/semantics/core/eval/eval_glue.ml
++++ b/agda-oxide/semantics/core/eval/eval_glue.ml
+@@ -432,4 +432,4 @@
+   let result = glue_centre engine st kit transported final in
+   report "finish" result;
+-  if focus && Atomic.get Quotation.reached20 <> [] then raise (Term.Resource_exhausted Term.Steps);
++  if focus then raise (Term.Resource_exhausted Term.Steps);
+   result
