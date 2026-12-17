@@ -1,0 +1,149 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -205,4 +205,12 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable enabled34 : bool;
++  mutable line34 : int;
++  mutable pass34 : int;
++  mutable active34 : int;
++  mutable overlap34 : int;
++  mutable keys34 : (value * int * int * int) option array;
++  mutable recent34 : value option array;
++  mutable data34 : int array array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -275,4 +275,12 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
++  mutable enabled34 : bool;
++  mutable line34 : int;
++  mutable pass34 : int;
++  mutable active34 : int;
++  mutable overlap34 : int;
++  mutable keys34 : (value * int * int * int) option array;
++  mutable recent34 : value option array;
++  mutable data34 : int array array;
+   mutable bounds_at : int;
+   mutable reading_line : bool;
+@@ -338,4 +346,6 @@
+     retained_at = -1;
+     opening_at = -1;
++    enabled34 = false; line34 = 0; pass34 = 0; active34 = 0; overlap34 = 0;
++    keys34 = [||]; recent34 = [||]; data34 = [||];
+     bounds_at = -1;
+     reading_line = false;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -107,4 +107,5 @@
+   let saved = scope.bounds in
+   scope.bounds_at <- st.solved;
++  if scope.enabled34 then scope.line34 <- scope.line34 + 1;
+   scope.bounds <- None;
+   let restore () =
+@@ -294,4 +295,5 @@
+   in
+   let rec go bound value =
++    let fuel34 = st.Term.fuel and saved34 = cache.overlap34 in
+     Term.tick st;
+     Term.enter st;
+@@ -352,4 +354,16 @@
+             result)
+     in
++    (if cache.active34 > 0 && fuel34 - st.fuel >= 64 then (
++      let slot = (Hashtbl.hash value land 4095) * 8 in
++      let rec find i =
++        if i < slot + 8 then match cache.keys34.(i) with
++        | Some (v,p,solved,epoch) when v == value ->
++            if p <> cache.active34 && st.solved=solved && st.retractions=epoch
++            then cache.overlap34 <- saved34 + fuel34 - st.fuel - 1
++        | _ -> find (i+1)
++      in
++      find slot;
++      Array.blit cache.keys34 slot cache.keys34 (slot+1) 7;
++      cache.keys34.(slot) <- Some(value,cache.active34,st.solved,st.retractions)));
+     st.depth <- st.depth - 1;
+     bound
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -22,4 +22,19 @@
+     let allocated = Atomic.fetch_and_add bytes28 db + db in
+     let n = Atomic.fetch_and_add count28 1 + 1 in
++    (if n=1108 then (
++      let c = st.Term.scope in
++      c.keys34 <- Array.make 32768 None;
++      c.recent34 <- Array.make 64 None;
++      c.data34 <- Array.init 64 (fun _ -> Array.make 16 0);
++      c.enabled34 <- true));
++    (if n=1108 || n=1800 || n=2492 then (
++      let c = st.Term.scope in
++      Printf.eprintf "census34 %d %d %d %d %d %d %d %d %d\n%!" n c.generation
++        c.opening_at c.bounds_at st.solved st.retractions c.pass34 c.line34 c.line_count;
++      Array.iteri (fun i r ->
++        if r.(0) <> 0 then (
++          Printf.eprintf "rows34 %d %d" n i;
++          Array.iter (Printf.eprintf " %d") r;
++          Printf.eprintf "\n%!")) c.data34));
+     let h = Atomic.get digest28 * 65599 lxor
+       Hashtbl.hash (tag, slot, level, map, Hashtbl.hash input, Hashtbl.hash result,
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -230,9 +230,50 @@
+
+ and open_record_line (engine : Operands.engine) st family =
++  let c = st.Term.scope in
+   let open_line () =
++    let track = c.enabled34 && c.active34=0 in
++    let f = st.fuel in
++    let state = if c.bounds_at <> st.solved then 0 else match c.bounds with
++      | None -> 1 | Some (k,_) when Array.length k <= 4 -> 2 | _ -> 3 in
++    (if track then (
++      c.pass34 <- c.pass34 + 1;
++      c.active34 <- c.pass34;
++      c.overlap34 <- 0));
+     let size = Limits.transport_bound engine st family in
++    if track then c.active34 <- 0;
++    let cost = f - st.fuel and before = st.fuel and common = c.overlap34 in
+     let line =
+       engine.force st (engine.apply st family (Term.VRigid (size, [])))
+     in
++    (if track then (
++      let tag = match line with
++        | Term.VDef (id,_) when id>=0 && id<st.global_count ->
++            (match st.globals.(id).definition with
++             | Term.Datatype {Term.record=true;_} -> 0 | _ -> 1)
++        | Term.VPi _ -> 2 | _ -> 3 in
++      let mode = if Limits.can_reuse_opening st then 0 else
++        if c.opening_at>=0 && c.opening_at<>st.solved then 1 else 2 in
++      let row = c.data34.(mode*16 + state*4 + tag) in
++      let add i n = row.(i) <- row.(i)+n in
++      add 0 1; add 1 cost; add 2 (before-st.fuel); add 3 common;
++      let same_fields a b = match a,b with
++        | Term.VLam (_,x),Term.VLam (_,y) when x.body==y.body ->
++            if x.env==y.env then 2 else 1
++        | _ -> 0 in
++      let exact = ref 0 and alias = ref 0 in
++      for i=0 to 63 do
++        match c.recent34.((c.pass34 - i - 1) land 63) with
++        | None -> ()
++        | Some v when v == family -> if !exact=0 then exact:=i+1
++        | Some v -> alias:=max !alias (same_fields v family)
++      done;
++      c.recent34.(c.pass34 land 63) <- Some family;
++      (if !exact>0 then (
++        add 4 1;add 5 cost;
++        if !exact<=4 then (add 6 1;add 7 cost))
++      else if !alias=2 then (add 8 1;add 9 cost)
++      else if !alias=1 then (add 10 1;add 11 cost));
++      if cost>=256 then (add 12 1; add 13 cost);
++      (match family with Term.VLam _ -> add 14 1;add 15 cost | _ -> ())));
+     remember_line st family size line;
+     #(size, line)
+@@ -245,4 +286,5 @@
+         match cache.Term.lines.(i) with
+         | Some (original, size, line) when original == family ->
++            (if c.enabled34 then c.data34.(63).(0) <- c.data34.(63).(0) + 1);
+             Term.tick st;
+             #(size, line)

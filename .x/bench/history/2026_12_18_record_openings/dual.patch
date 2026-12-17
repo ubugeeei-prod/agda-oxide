@@ -1,0 +1,68 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -216,4 +216,6 @@
+   mutable line_count : int;
+   mutable bounds : (value array * int array) option;
++  (* At most one full table for the current post-solve state. *)
++  mutable solved_bounds : (int * int * (value array * int array)) or_null;
+   mutable nonvariant : (int * tree * int) option array;
+   mutable depth_bound : int;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -288,4 +288,6 @@
+   mutable line_count : int;
+   mutable bounds : (value array * int array) option;
++  (* At most one full table for the current post-solve state. *)
++  mutable solved_bounds : (int * int * (value array * int array)) or_null;
+   mutable nonvariant : (int * tree * int) option array;
+   mutable depth_bound : int;
+@@ -349,4 +351,5 @@
+     line_count = 0;
+     bounds = None;
++    solved_bounds = Null;
+     nonvariant = [||];
+     depth_bound = 255;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -77,4 +77,5 @@
+       cache.captures <- [||];
+       cache.bounds <- None;
++      cache.solved_bounds <- Null;
+       cache.nonvariant <- [||];
+       if cache.line_count > 0 then
+@@ -172,4 +173,26 @@
+   bounds.(start) <- (if costly then lnot level else level)
+
++(* A solve disables the comparison's entry table. Preserve the delay and
++   the private four-slot bucket on each line. Only a full table can pass
++   to a later line in the very same solution state. A trial can restore
++   an earlier solve count and then assign the meta differently. *)
++let line_table st count =
++  let cache = st.Term.scope in
++  let fresh () =
++    (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0)
++  in
++  if count = 256 && cache.opening_at >= 0 && cache.opening_at < st.solved
++     && st.fuel <= cache.capture_after && st.call_inference = Term.Unique
++     && st.operand_capture = None && not (Operands.rewriting_active st)
++  then
++    match cache.solved_bounds with
++    | This (solved, epoch, pair)
++      when solved = st.solved && epoch = st.retractions -> pair
++    | _ ->
++        let pair = fresh () in
++        cache.solved_bounds <- This (st.solved, st.retractions, pair);
++        pair
++  else fresh ()
++
+ (* A single query describes both liveness and the answer needed.
+    Keep the two common maximum queries allocation-free. *)
+@@ -276,7 +299,5 @@
+         | Some ((keys, _) as pair) when Array.length keys >= count -> pair
+         | _ ->
+-            let pair =
+-              (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0)
+-            in
++            let pair = line_table st count in
+             cache.bounds <- Some pair;
+             pair

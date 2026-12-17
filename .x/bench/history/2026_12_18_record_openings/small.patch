@@ -1,0 +1,9 @@
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -276,5 +276,5 @@
+         match cache.bounds with
+         | Some ((keys, _) as pair) when Array.length keys >= count -> pair
+-        | _ when count=256 && cache.opening_at>=0 && cache.opening_at<st.solved
++        | _ when count=4 && cache.opening_at>=0 && cache.opening_at<st.solved
+                  && st.call_inference=Term.Unique && st.operand_capture=None
+                  && not (Operands.rewriting_active st) ->

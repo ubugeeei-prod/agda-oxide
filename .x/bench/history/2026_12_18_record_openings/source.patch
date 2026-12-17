@@ -1,0 +1,62 @@
+--- a/agda-oxide/semantics/core/eval/eval_function.ml
++++ b/agda-oxide/semantics/core/eval/eval_function.ml
+@@ -48,5 +48,5 @@
+ let line_arguments = 20
+
+-let rec transport_field (engine : Operands.engine) st id size face level arg
++let rec transport_field ?(source=Null) (engine : Operands.engine) st id size face level arg
+     field =
+   Term.charge st size;
+@@ -65,4 +65,7 @@
+      of a function. The level still uses ordinary quotation. *)
+   let argument =
++    match source with
++    | This value -> value
++    | Null ->
+     match arg with
+     | Term.VDef (p, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -214,4 +214,34 @@
+   | _ -> family
+
++let original_parameter st family record field arg =
++  let rec at id pos index = function
++    | Term.App (fn, body) when index >= pos ->
++        if index=pos then (
++          let rec check n = function
++          | Term.Def i when n=0 && i=id -> true
++          | Term.App (f,_) when n>0 -> check (n-1) f
++          | _ -> false in
++          if check pos fn then This body else Null)
++        else at id pos (index-1) fn
++    | _ -> Null in
++  let rec applied id n = function
++    | Term.Def h -> h=id && Function.applied_record st id n
++    | Term.App (f,_) when n<20 -> applied id (n+1) f
++    | _ -> false in
++  match family,record,arg with
++  | Term.VLam (binder,c),Term.VDef (head,_),Term.VDef (inner,params)
++    when st.Term.call_inference=Term.Unique && st.operand_capture=None &&
++         not (Operands.rewriting_active st) && Operands.Identity_environment.is_shared c.env
++         && Function.record_spine st inner 20 params ->
++      (match st.globals.(head).definition with
++       | Term.Datatype info when info.parameters<=20 ->
++           (match info.transport_parameters.(field) with
++            | Term.Type_parameter pos -> (match at head pos (info.parameters-1) c.body with
++               | This body when applied inner 0 body -> This (Term.VLam (binder,{c with Term.body}))
++               | _ -> Null)
++            | _ -> Null)
++       | _ -> Null)
++  | _ -> Null
++
+ (* Within one evaluation the stuck transport and its projections often
+    open the same record family. Reuse only the opened type. Each field
+@@ -327,5 +357,6 @@
+           | Some (index, name) -> engine.project st base index name
+         in
+-        Function.transport_field engine st id size face level arg
++        let source = match parent with None -> original_parameter st family record field arg | _ -> Null in
++        Function.transport_field ~source engine st id size face level arg
+           { Term.operand_raw = engine.project st base field projection }
+     | _ -> stuck ()

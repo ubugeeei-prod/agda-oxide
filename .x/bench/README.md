@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projecting nested record parameters](history/2026_12_18_record_openings/README.md) measures work saved across Cubical Woset comparisons and checks five completed controls.
+
 [Checking generic-syntax](history/2026_12_18_generic_syntax/README.md) compares all 60 roots with Agda 2.8.0.
 
 [Checking all 28 TypeTopology category modules](history/2026_12_18_type_topology_magma/README.md) brings the additional projects to 4,718 of 9,424.

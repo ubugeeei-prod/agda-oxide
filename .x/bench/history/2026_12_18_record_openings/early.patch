@@ -1,0 +1,72 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -212,6 +212,59 @@
+           | _ -> family)
+       | _ -> family)
+   | _ -> family
++
++let direct_parameter (engine : Operands.engine) st id family face base field projection =
++  let rec record n = function
++    | Term.App (f,_) when n<Function.line_arguments -> record (n+1) f
++    | Term.Def h when Function.applied_record st h n -> h
++    | _ -> -1 in
++  let rec preceding = function
++    | Term.App (f,Term.Var i) when i>0 && i<=64 -> preceding f
++    | Term.Def _ -> true
++    | _ -> false in
++  let rec select n = function
++    | Term.App (f,arg) when n=0 && record 0 arg>=0 && preceding f -> This(f,arg)
++    | Term.App (f,_) when n>0 -> select (n-1) f
++    | _ -> Null in
++  match family with
++  | Term.VLam (p,c) when st.Term.call_inference=Term.Unique && st.operand_capture=None &&
++    not (Operands.rewriting_active st) && Operands.Identity_environment.is_shared c.env ->
++    let h=record 0 c.body in
++    if h<0 then Null else (
++    let info=Term.datatype_info st h in
++    if not info.eta || field>=Array.length info.transport_parameters ||
++       info.projections.(field)<>projection then Null else
++    match info.transport_parameters.(field) with
++    | Term.Type_parameter pos -> (
++        match select (info.parameters-pos-1) c.body with
++        | Null -> Null
++        | This(prefix,body) ->
++           let size=Limits.transport_bound engine st family in
++           let rec types = function
++             | Term.Def _ -> st.globals.(h).type_value
++             | Term.App (f, Term.Var n) ->
++                let ty=types f in
++                Term.tick st;
++                (match engine.force st ty with
++                 | Term.VPi (_,_,b) -> engine.instantiate st b (Operands.read_cell st c.env (n-1))
++                 | _ -> Term.VDef(Term.erased,[]))
++             | _ -> assert false in
++           let ty=types prefix in
++           Term.tick st;
++           (match engine.force st ty with
++            | Term.VPi (_,domain,_) -> (
++                match engine.force st domain with
++                | Term.VSort (Term.VUniverse level) ->
++                    let line = Term.VLam(p,{c with Term.body}) in
++                    let arg = engine.project st base field projection in
++                    Term.charge st size;
++                    let height=Term.VLam(Term.explicit "i",{Term.env=Operands.Identity_environment.make size;
++                                body=Readback.quote_line engine st (size+1) level}) in
++                    This(engine.apply_global st id [height;line;face;arg])
++                | _ -> Null)
++            | _ -> Null))
++    | _ -> Null)
++  | _ -> Null
+
+ (* Within one evaluation the stuck transport and its projections often
+    open the same record family. Reuse only the opened type. Each field
+@@ -306,7 +359,8 @@
+ and project_transport (engine : Operands.engine) st ~defer id spine family face
+     base field projection =
+   Limits.with_line_bounds st (fun () ->
+-      project_transport_line engine st ~defer id spine family face base field
++      let direct = match spine with Term.EProj _ :: _ -> Null | _ -> direct_parameter engine st id family face base field projection in
++      match direct with This v -> v | Null -> project_transport_line engine st ~defer id spine family face base field
+         projection)
+
+ and project_transport_line (engine : Operands.engine) st ~defer id spine family

@@ -1,0 +1,83 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -205,6 +205,9 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
+   mutable bounds_at : int;
++  mutable recent_solved : int;
++  mutable recent_epoch : int;
++  mutable recent_bounds : (value array * int array) option;
+   mutable reading_line : bool;
+   mutable reading_endpoint : bool;
+   mutable undeferred : int;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -275,6 +275,9 @@
+   mutable retained_at : int;
+   mutable opening_at : int;
+   mutable bounds_at : int;
++  mutable recent_solved : int;
++  mutable recent_epoch : int;
++  mutable recent_bounds : (value array * int array) option;
+   mutable reading_line : bool;
+   (* A stuck call is reading a definition's type for a path endpoint.
+      Calls stuck while that type evaluates do not read their own. *)
+@@ -338,6 +341,9 @@
+     retained_at = -1;
+     opening_at = -1;
+     bounds_at = -1;
++    recent_solved = -1;
++    recent_epoch = -1;
++    recent_bounds = None;
+     reading_line = false;
+     reading_endpoint = false;
+     undeferred = -1;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -76,6 +76,7 @@
+       cache.flexible_scrutinee <- Null;
+       cache.captures <- [||];
+       cache.bounds <- None;
++      cache.recent_bounds <- None;
+       cache.nonvariant <- [||];
+       if cache.line_count > 0 then
+         Array.fill cache.lines 0
+@@ -101,18 +102,26 @@
+
+ (* Isolate the bounds of a read-only operation. Never enable line
+    openings or other observations here. *)
+-let with_fresh_bounds st (read @ local) =
++let with_fresh_bounds ?(carry=false) st (read @ local) =
+   let scope = st.Term.scope in
+   let at = scope.bounds_at in
+   let saved = scope.bounds in
+-  scope.bounds_at <- st.solved;
+-  scope.bounds <- None;
++  let solved = st.solved and epoch = st.retractions in
++  scope.bounds_at <- solved;
++  scope.bounds <-
++    (if carry && scope.recent_solved = solved && scope.recent_epoch = epoch
++     then scope.recent_bounds else None);
++  if carry then scope.recent_bounds <- None;
+   let restore () =
+     scope.bounds_at <- at;
+     scope.bounds <- saved
+   in
+   match read () with
+   | result ->
++      (if carry && solved = st.solved && epoch = st.retractions then (
++        scope.recent_solved <- solved;
++        scope.recent_epoch <- epoch;
++        scope.recent_bounds <- scope.bounds));
+       restore ();
+       result
+   | exception error ->
+@@ -137,7 +146,7 @@
+     match st.call_inference with
+     | Term.Lossy -> with_fresh_bounds st read
+     | Term.Unique when at < 0 || st.fuel <= st.scope.capture_after ->
+-        with_fresh_bounds st read
++        with_fresh_bounds ~carry:(st.scope.opening_at>=0 && st.scope.opening_at<st.solved) st read
+     | Term.Unique | Term.Marked _ -> read ()
+
+ (* Each four-way bucket has two queues growing from opposite ends. A

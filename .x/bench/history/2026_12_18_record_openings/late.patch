@@ -1,0 +1,53 @@
+--- a/agda-oxide/semantics/core/term/term.mli
++++ b/agda-oxide/semantics/core/term/term.mli
+@@ -206,4 +206,7 @@
+   mutable opening_at : int;
+   mutable bounds_at : int;
++  mutable recent_solved : int;
++  mutable recent_epoch : int;
++  mutable recent_bounds : (value array * int array) option;
+   mutable reading_line : bool;
+   mutable reading_endpoint : bool;
+--- a/agda-oxide/semantics/core/term/term_state.ml
++++ b/agda-oxide/semantics/core/term/term_state.ml
+@@ -276,4 +276,7 @@
+   mutable opening_at : int;
+   mutable bounds_at : int;
++  mutable recent_solved : int;
++  mutable recent_epoch : int;
++  mutable recent_bounds : (value array * int array) option;
+   mutable reading_line : bool;
+   (* A stuck call is reading a definition's type for a path endpoint.
+@@ -339,4 +342,7 @@
+     opening_at = -1;
+     bounds_at = -1;
++    recent_solved = -1;
++    recent_epoch = -1;
++    recent_bounds = None;
+     reading_line = false;
+     reading_endpoint = false;
+--- a/agda-oxide/semantics/core/eval/eval_limits.ml
++++ b/agda-oxide/semantics/core/eval/eval_limits.ml
+@@ -77,4 +77,5 @@
+       cache.captures <- [||];
+       cache.bounds <- None;
++      cache.recent_bounds <- None;
+       cache.nonvariant <- [||];
+       if cache.line_count > 0 then
+@@ -275,4 +276,16 @@
+         match cache.bounds with
+         | Some ((keys, _) as pair) when Array.length keys >= count -> pair
++        | _ when count=256 && cache.opening_at>=0 && cache.opening_at<st.solved
++                 && st.call_inference=Term.Unique && st.operand_capture=None
++                 && not (Operands.rewriting_active st) ->
++            (match cache.recent_bounds with
++            | Some pair when cache.recent_solved=st.solved && cache.recent_epoch=st.retractions ->
++                cache.bounds <- cache.recent_bounds; pair
++            | _ ->
++                let pair = (Array.make count (Term.VLit (Term.Nat 0)), Array.make count 0) in
++                cache.recent_bounds <- Some pair;
++                cache.recent_solved <- st.solved;
++                cache.recent_epoch <- st.retractions;
++                cache.bounds <- cache.recent_bounds; pair)
+         | _ ->
+             let pair =

@@ -1,0 +1,94 @@
+--- a/agda-oxide/semantics/core/eval/eval_fields.ml
++++ b/agda-oxide/semantics/core/eval/eval_fields.ml
+@@ -290,4 +290,71 @@
+         else Null
+   | _ -> Null
++
++let name34 st id =
++  if id < 0 || id >= st.Term.global_count then string_of_int id
++  else string_of_int id ^ ":" ^ st.globals.(id).Term.name
++
++let term34 st n t =
++  let left = ref n in
++  let rec show t =
++    if !left = 0 then "_" else (
++    decr left;
++    match t with
++    | Term.Var i -> "v" ^ string_of_int i
++    | Term.Def i | Term.Con i -> name34 st i
++    | Term.Meta i -> "m" ^ string_of_int i
++    | Term.Lam (_,t) -> "L." ^ show t
++    | Term.Pi (_,d,t) -> let d=show d in "P(" ^ d ^ "," ^ show t ^ ")"
++    | Term.App (f,x) -> let f=show f in "(" ^ f ^ " " ^ show x ^ ")"
++    | Term.Proj (v,_,p) -> show v ^ "." ^ name34 st p
++    | Term.Sort _ -> "S"
++    | Term.Lit _ -> "N")
++  in show t
++
++let value34 st = function
++  | Term.VRigid (i,s) -> Printf.sprintf "r%d/%d" i (List.length s)
++  | Term.VDef (i,s) -> Printf.sprintf "d%s/%d" (name34 st i) (List.length s)
++  | Term.VCall (i,s,_) -> Printf.sprintf "c%s/%d" (name34 st i) (List.length s)
++  | Term.VFlex (i,s) -> Printf.sprintf "m%d/%d" i (List.length s)
++  | Term.VCon (i,s) -> Printf.sprintf "k%s/%d" (name34 st i) (List.length s)
++  | Term.VBlocked (i,s,b) -> Printf.sprintf "b%s/%d@%d" (name34 st i) (List.length s) b
++  | Term.VLam (_,c) -> "L:" ^ term34 st 8 c.body
++  | Term.VPi (_,_,c) -> "P:" ^ term34 st 8 c.body
++  | Term.VField_transport (i,_) -> "F:" ^ name34 st i
++  | Term.VSort _ -> "S" | Term.VLevel _ -> "l"
++  | Term.VLit _ -> "N" | Term.VPending _ -> "?"
++
++let bins34 = Iarray.init 8192 (fun _ -> Iarray.init 9 (fun _ -> Atomic.make 0))
++let record34 st family line size fuel mid =
++  if st.Term.origin=15690 && st.solved=65569 && fuel<=708609327 && fuel>471792993 then
++    match family with
++    | Term.VLam (_,c) ->
++        let key = Hashtbl.hash_param 40 80 c.body + 1 in
++        let rec add pos left =
++          let row = Iarray.get bins34 pos in
++          let get i = Iarray.get row i in
++          if Atomic.get (get 0)=key || Atomic.compare_and_set (get 0) 0 key || left=0 then (
++            let bump i x=Atomic.fetch_and_add (get i) x in
++            let cost=fuel-mid in
++            if bump 1 1=0 then (
++              let rec env n = function
++                | _ when n<=0 -> "..."
++                | [] -> ""
++                | cell :: rest -> value34 st cell.Term.operand_raw ^ ";" ^env (n-1) rest in
++              Printf.eprintf "shape34 %d %d %d %d %d %d %s | %s | %s\n%!" key cost size st.depth (Limits.closure_slots c.body) (List.length c.env)
++                (term34 st 30 c.body) (env 5 c.env) (value34 st line));
++            ignore(bump 2 cost); ignore(bump 3 (mid-st.fuel));
++            if Operands.Identity_environment.is_shared c.env then (ignore(bump 4 1);ignore(bump 5 cost));
++            if cost>32 then (ignore(bump 6 1);ignore(bump 7 cost));
++            if Atomic.get(get 0)<>key then ignore (bump 8 1)
++          ) else add ((pos+1) land 8191) (left-1)
++        in add (key land 8191) 24
++    | _ -> ()
++let dump34 () =
++  Iarray.iter (fun row ->
++      if Atomic.get (Iarray.get row 1) > 0 then (
++        Printf.eprintf "bin34";
++        Iarray.iter (fun x -> Printf.eprintf " %d" (Atomic.get x)) row;
++        Printf.eprintf "\n%!")) bins34
+
+ (* Within one evaluation the stuck transport and its projections often
+@@ -308,8 +375,11 @@
+ and open_record_line (engine : Operands.engine) st family =
+   let open_line () =
++    let fuel = st.Term.fuel in
+     let size = Limits.transport_bound engine st family in
++    let mid = st.Term.fuel in
+     let line =
+       engine.force st (engine.apply st family (Term.VRigid (size, [])))
+     in
++    record34 st family line size fuel mid;
+     remember_line st family size line;
+     #(size, line)
+--- a/agda-oxide/semantics/core/unify/unify_projected_systems.ml
++++ b/agda-oxide/semantics/core/unify/unify_projected_systems.ml
+@@ -31,4 +31,5 @@
+         st.retractions st.depth dt db total allocated f st.fuel (Gc.allocated_bytes ())
+         (String.concat "," (List.map (fun (k,v)->string_of_int k^(if v then "+" else "-")) map));
++    if n = cut28 then Eval.Fields.dump34 ();
+     if n = cut28 then raise (Term.Resource_exhausted Term.Steps);
+     result
