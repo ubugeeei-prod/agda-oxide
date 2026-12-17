@@ -153,7 +153,11 @@ let create e group =
   let rec clause_mentions fuel count found term =
     let found =
       if
-        core.faces.path >= 0
+        (* A previously trusted constant can contain an infinite tail.
+           The raw scan still follows solutions that can mention this
+           group, without normalizing earlier closed definitions. *)
+        (core.faces.path >= 0
+        || Session.Ids.length e.session.assumed_terminating > 0)
         && core.operand_capture = None
         && not (Eval.rewriting_active core)
       then Terms.clause_members core first_member functions count found term

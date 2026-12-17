@@ -493,6 +493,19 @@ let unfolds_without_matching st id =
   | Term.Function { Term.tree = Some tree; _ } -> plain tree
   | _ -> false
 
+(* A constant defined as a constructor of itself cannot project an
+   argument. Keep the recursive tail available as a deferred call. *)
+let returns_recursive_field core id =
+  match (Term.global core id).Term.definition with
+  | Term.Function
+      {
+        builtin = None;
+        tree = Some (Term.Body (Term.App (Term.Con _, Term.Def tail)));
+        _;
+      } ->
+      tail = id
+  | _ -> false
+
 (* Without inference from calls, retain only an unfolded function,
    function type or applied neutral, whose comparison can grow with the
    definition. Variables, projections and constructors stay visible to

@@ -274,6 +274,15 @@ law = refl
       in
       let pragma = "{-# TERMINATING #-}" in
       accepts (source pragma "suc zero");
+      let proof endpoint =
+        source pragma "suc zero" ^ "\nGoal : Set\nproof : Goal\nGoal = fuel ≡ "
+        ^ endpoint ^ "\nproof = refl\n"
+      in
+      accepts (proof "_");
+      rejects (proof "stop") "!=<";
+      rejects
+        (proof "_" ^ "loop : ℕ → ℕ\nloop n = loop n\n")
+        "termination checking failed";
       rejects (source pragma "zero") "!=<";
       rejects (source "" "suc zero") "termination checking failed");
   it "should exhaust resources when a recursive call is demanded" (fun () ->

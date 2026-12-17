@@ -224,6 +224,12 @@ let rec field_result st = function
 (* Keep the unevaluated literal prefix for readback. Constructor
    consumers use [force] and expose one successor at a time. *)
 and force_for_quote (engine : Operands.engine) st = function
+  | Term.VCall (id, [], Term.VPending _)
+    when Operands.returns_recursive_field st id ->
+      (* The closed constructor tail already has a finite name.
+         Demanding the constructor still uses [force]. *)
+      Term.tick st;
+      Term.VDef (id, [])
   | Term.VField_transport (_, spine) as value when field_result st spine ->
       engine.force st value
   | (Term.VField_transport _ | Term.VDef _) as value -> value

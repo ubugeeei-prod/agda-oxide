@@ -211,6 +211,12 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
        type of a composite map. Preserve a call that still fits. Otherwise
        check the entire reduced result against the same inverse, including
        the indices of a pointwise equality and both map applications. *)
+    | Term.VCall (id, [], Term.VPending _)
+      when Eval.returns_recursive_field st id ->
+        (* The closed definition contains just a constructor and its own
+           name. Opening it would copy the same tail without end. *)
+        Term.tick st;
+        Term.Def id
     | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
         (* No argument is inferred from this call. Rename its unfolded
            value as before, unless that exceeds a small budget; then keep
