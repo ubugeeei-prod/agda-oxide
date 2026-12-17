@@ -1,0 +1,9 @@
+Cubical/Algebra/CommAlgebra/Kernel.agda
+Cubical/Algebra/CommRing/Instances/QuoQRationals.agda
+Cubical/Algebra/CommRing/Instances/Rationals.agda
+Cubical/Algebra/Field/Instances/QuoQRationals.agda
+Cubical/Algebra/Field/Instances/Rationals.agda
+Cubical/Data/Rationals/MoreRationals/QuoQ.agda
+Cubical/Data/Rationals/MoreRationals/QuoQ/Extras.agda
+Cubical/Homotopy/Serre/ConnectedCovers/TruncationLevelFacts.agda
+Cubical/Homotopy/Serre/HomotopyGroups.agda

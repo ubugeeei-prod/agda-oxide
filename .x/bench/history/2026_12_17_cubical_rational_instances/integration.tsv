@@ -1,0 +1,10 @@
+module	result	wall_seconds
+Cubical/Algebra/CommAlgebra/Kernel.agda	checked 1	14.21
+Cubical/Algebra/CommRing/Instances/QuoQRationals.agda	checked 10	17.51
+Cubical/Algebra/CommRing/Instances/Rationals.agda	checked 10	17.61
+Cubical/Algebra/Field/Instances/QuoQRationals.agda	checked 82	-
+Cubical/Algebra/Field/Instances/Rationals.agda	checked 50	-
+Cubical/Data/Rationals/MoreRationals/QuoQ.agda	checked 0	17.57
+Cubical/Data/Rationals/MoreRationals/QuoQ/Extras.agda	checked 6	20.06
+Cubical/Homotopy/Serre/ConnectedCovers/TruncationLevelFacts.agda	checked 23	12.77
+Cubical/Homotopy/Serre/HomotopyGroups.agda	checked 11	12.92

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Cubical rational instances and Serre homotopy groups](.x/bench/history/2026_12_17_cubical_rational_instances/README.md) adds 9 Cubical roots, bringing the verified count to 1,023 of 1,257.
+
 [Cubical ordered commutative ring of rationals](history/2026_12_17_cubical_ordered_rationals/README.md) adds 1 Cubical root, bringing the verified count to 1014 of 1,257.
 
 [Cubical CW complexes and skeleta](history/2026_12_17_cubical_cw_base/README.md) adds 1 Cubical root, bringing the verified count to 1013 of 1,257.
