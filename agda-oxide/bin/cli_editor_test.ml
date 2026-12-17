@@ -78,6 +78,7 @@ let has session fragment =
   require (Test.contains text fragment) ("missing " ^ fragment ^ " in\n" ^ text)
 
 let package = "/p/.local/share/nvim/site/pack/ag2o/start/ag2o"
+let macos = Editor_assets.system = "macosx"
 
 let () =
   describe "ag2o editor" @@ fun it ->
@@ -162,7 +163,11 @@ let () =
             script;
           require (Test.contains contents "\"/bin/ag2o\", \"lsp\"") contents;
           Test.equal_string
-            ~expected:"/p/.local/share/ag2o/editors/neovim.manifest" manifest;
+            ~expected:
+              (if macos then
+                 "/p/Library/Application Support/ag2o/editors/neovim.manifest"
+               else "/p/.local/share/ag2o/editors/neovim.manifest")
+            manifest;
           require (Test.contains record "server\t/bin/ag2o\n") record
       | _ -> Test.fail "wrote no script and manifest");
       require
@@ -185,7 +190,10 @@ let () =
       equal_int ~expected:0 status;
       has session "+ create /p/.vscode/extensions/ag2o.agda-oxide-";
       has session "/out/extension.cjs";
-      has session "+ create /p/.config/Code/User/settings.json");
+      has session
+        (if macos then
+           "+ create /p/Library/Application Support/Code/User/settings.json"
+         else "+ create /p/.config/Code/User/settings.json"));
   it "should report every editor's state" (fun () ->
       let status, session = editor [ "status"; "--prefix"; "/p" ] in
       equal_int ~expected:0 status;
