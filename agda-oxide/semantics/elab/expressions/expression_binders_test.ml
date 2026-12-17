@@ -273,4 +273,32 @@ e = pair {_} 1 2
       accepts (shadowed "g (suc z)");
       rejects
         "h : ℕ → ℕ\nh y = let k : ℕ → ℕ\n          k z = k z\n      in k y\n"
-        "not in scope: k")
+        "not in scope: k");
+  it "should infer a proof domain from the use of a quantified variable"
+    (fun () ->
+      let options = "{-# OPTIONS --prop #-}\n" in
+      let source goal =
+        {|
+postulate
+  A : Prop
+  B : Set
+  f g : A → B
+  ext : (|} ^ goal
+        ^ ") → f ≡ g\n"
+      in
+      accepts ~options (source "∀ x → f x ≡ g x");
+      accepts ~options (source "∀ (x : _) → f x ≡ g x");
+      accepts ~options (source "∀ (x y : _) → f x ≡ g y");
+      rejects ~options (source "∀ x → f x ≡ x") "A !=< B";
+      rejects ~options (source "∀ x → B") "unsolved metavariable");
+  it "should preserve the irrelevance of an inferred proof argument" (fun () ->
+      accepts ~options:"{-# OPTIONS --prop #-}\n"
+        {|
+postulate
+  A : Prop
+  B : Set
+  f g : A → B
+  agree : ∀ x → f x ≡ g x
+test : (x : A) → f x ≡ g x
+test = agree
+|})

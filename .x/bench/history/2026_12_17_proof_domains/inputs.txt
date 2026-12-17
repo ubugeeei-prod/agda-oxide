@@ -1,0 +1,9 @@
+.x/fixtures/git/agda_calf/src/Algebra/Cost.agda
+.x/fixtures/git/agda_calf/src/Algebra/Cost/Bundles.agda
+.x/fixtures/git/agda_calf/src/Algebra/Cost/Instances.agda
+.x/fixtures/git/agda_calf/src/Algebra/Cost/Structures.agda
+.x/fixtures/git/agda_calf/src/Data/Interval.agda
+.x/fixtures/git/agda_calf/src/Data/Interval/Base.agda
+.x/fixtures/git/agda_calf/src/Data/Nat/Log2.agda
+.x/fixtures/git/agda_calf/src/Data/Nat/PredExp2.agda
+.x/fixtures/git/agda_calf/src/Data/Nat/Square.agda

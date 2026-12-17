@@ -441,10 +441,10 @@ and pi_type rules ?(shared = None) e ctx names body =
               | Some (previous, (domain, sort)) when previous == annotation ->
                   (Session.quote e ctx domain, sort, domain)
               (* One written hole covers the whole group. As with an omitted
-                 domain, its sort may be LevelUniv or IUniv. Recover the
+                 domain, its sort may be Prop, LevelUniv or IUniv. Recover the
                  sort after checking the codomain below. *)
               | _
-                when (e.core.level_universe
+                when (Options.prop e.options || e.core.level_universe
                      || Options.cubical e.options <> `None)
                      && annotation.Parse.form = Parse.Underscore ->
                   Term.set_origin e.core annotation.first;
@@ -457,11 +457,11 @@ and pi_type rules ?(shared = None) e ctx names body =
             if visibility = Term.Instance then
               instance_domain e ctx annotation domain;
             (term, sort, domain, share_annotation annotation (domain, sort) rest)
-        | None when e.core.level_universe || Options.cubical e.options <> `None
-          ->
+        | None
+          when Options.prop e.options || e.core.level_universe
+               || Options.cubical e.options <> `None ->
             (* A use of the binder in the codomain can determine its domain
-               to be Level or the interval, whose sorts are outside the Set
-               hierarchy. *)
+               to be a proposition, Level or the interval. *)
             let term = Session.fresh_meta e ctx in
             (term, None, Session.eval e ctx term, None)
         | None ->
@@ -501,6 +501,7 @@ and pi_type rules ?(shared = None) e ctx names body =
             Binders.scoped_pattern e inner pattern domain (fun inner ->
                 pi_type rules ~shared e inner rest body)
       in
+      let inferred = Option.is_none domain_sort in
       let domain_sort =
         match domain_sort with
         | Some sort -> sort
@@ -515,6 +516,13 @@ and pi_type rules ?(shared = None) e ctx names body =
                 Metas.expect_meta_type ~binder:true e ctx name domain
                   (Term.VSort sort);
                 sort)
+      in
+      let binder =
+        if
+          inferred && Options.prop e.options
+          && Session.proposition_domain e ctx domain_sort domain
+        then { binder with Term.irrelevant = true }
+        else binder
       in
       let binder =
         function_binder e ctx.Context.level 0 binder domain_sort codomain_sort
