@@ -24,7 +24,7 @@ its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100.00% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_17_cubical_cw_empty/README.md) | ≥1,028 / 1,257 | 81.78% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_17_cubical_sphere_bouquet_map/README.md) | ≥1,029 / 1,257 | 81.86% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_17_deferred_calls/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |

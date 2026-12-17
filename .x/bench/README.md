@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical CW structure for sphere bouquet maps](history/2026_12_17_cubical_sphere_bouquet_map/README.md) adds 1 Cubical root, bringing the verified count to 1029 of 1,257.
+
 [Cubical CW structure on the empty type](history/2026_12_17_cubical_cw_empty/README.md) adds 1 Cubical root, bringing the verified count to 1028 of 1,257.
 
 [Cubical CW structure on the unit type](history/2026_12_17_cubical_cw_unit/README.md) adds 1 Cubical root, bringing the verified count to 1027 of 1,257.

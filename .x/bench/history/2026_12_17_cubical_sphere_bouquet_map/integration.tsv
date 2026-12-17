@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/CW/Instances/SphereBouquetMap.agda	43	403.43	257.39	4212621312	2157336650601
+cached	Cubical/CW/Instances/SphereBouquetMap.agda	43	273.91	224.14	4187258880	2153547884418
+native	Cubical/CW/Instances/SphereBouquetMap.agda	43	487.04	285.11	4207968256	2179738794250
+projection	Cubical/CW/Instances/SphereBouquetMap.agda	43	289.11	227.93	4251222016	2161900745150

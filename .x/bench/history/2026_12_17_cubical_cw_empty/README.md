@@ -8,7 +8,7 @@ Earlier entries retain their original evidence.
 Release 9efa54690 checked all 58 definitions in
 `Cubical.CW.Instances.Empty` in reference, cached, native and
 projection modes. The [empty eliminator check](../../../decisions/2389_empty_eliminators.md)
-preserves the target family while checking the impossible branch.
+compares arguments of calls stuck on a constructorless split.
 
 Each [measurement](integration.tsv) used a fresh release process on an
 Apple M5 Pro, with the pinned OxCaml toolchain. Run from the Cubical root
