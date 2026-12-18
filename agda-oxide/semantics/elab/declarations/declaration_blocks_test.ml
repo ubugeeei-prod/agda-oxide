@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_instances ~without_k it =
+  it "should respect reflected visibility inside an instance block" (fun () ->
+      let source visibility result =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using (Arg; arg; arg-info; instance′; visible; modality; relevant; quantity-ω; bindTC; quoteTC; declareDef; defineFun; clause; lit; nat)
+wrap : {A : Set} → A → Arg A
+wrap = arg (arg-info |}
+        ^ visibility
+        ^ {| (modality relevant quantity-ω))
+instance
+  unquoteDecl generated = bindTC (quoteTC Nat) λ t →
+    bindTC (declareDef (wrap generated) t) λ _ →
+    defineFun generated (clause [] [] (lit (nat 7)) ∷ [])
+choose : {{n : Nat}} → Nat
+choose {{n}} = n
+ok : choose ≡ |}
+        ^ result ^ {|
+ok = refl
+|}
+      in
+      accepts ~bare:true (source "instance′" "7");
+      rejects ~bare:true (source "instance′" "8") "!=<";
+      rejects ~bare:true (source "visible" "7") "No instance of type");
   it "should register overlap pragmas without unfolding opaque instances"
     (fun () ->
       let source pragma =

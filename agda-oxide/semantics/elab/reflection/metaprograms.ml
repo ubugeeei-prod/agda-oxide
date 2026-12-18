@@ -385,5 +385,9 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
       check_generated r generation);
   List.iter
     (fun (id, name_token) ->
-      Declarations.bind_name ~at_signature:false e ctx id name_token)
+      Declarations.bind_name ~at_signature:false e ctx id name_token;
+      (* The reflected argument info decides instance visibility even
+         inside an instance block. Its declarations are already handled. *)
+      if e.instance_block = Some e.nesting then
+        e.instance_declared <- id :: e.instance_declared)
     (List.rev generation.scoped)

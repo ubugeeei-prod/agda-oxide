@@ -437,7 +437,8 @@ type state = {
      nesting. A signature there registers its instance at once, as Agda's
      does, so that later definitions of the block can use it. *)
   mutable instance_block : int option;
-  (* The instances registered that way, so that none is registered twice. *)
+  (* Names whose instance visibility is already handled, including
+     reflected definitions that explicitly chose ordinary visibility. *)
   mutable instance_declared : int list;
   (* The terms that unquote put in its holes, by metavariable: the hole, the
      term, and the size of its context. The core keeps a solution as a

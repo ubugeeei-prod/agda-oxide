@@ -348,6 +348,7 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
       match declaration.decl with
       | Parse.Signature _ | Parse.Clause _ | Parse.Open _ | Parse.Import _ -> ()
       | Parse.Module _ when not local -> ()
+      | Parse.Unquote { kind = Parse.Unquote_decl; _ } when not local -> ()
       (* Sealing controls reduction. Signatures still register instances
          at the enclosing nesting level, including during unfolding. *)
       | Parse.Block (Parse.Opaque, body)
