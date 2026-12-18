@@ -1,0 +1,6 @@
+checked .x/fixtures/git/miller/Syntax.agda (96 definitions)
+checked .x/fixtures/git/miller/Syntax/NbE/Properties.agda (155 definitions)
+checked .x/fixtures/git/miller/Syntax/No-Cycle.agda (10 definitions)
+checked .x/fixtures/git/miller/Syntax/OneHoleContext.agda (24 definitions)
+checked .x/fixtures/git/miller/Syntax/Sub.agda (32 definitions)
+checked .x/fixtures/git/miller/Unification/OccursCheck.agda (9 definitions)

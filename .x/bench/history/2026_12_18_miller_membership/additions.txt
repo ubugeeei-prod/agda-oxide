@@ -1,0 +1,6 @@
+.x/fixtures/git/miller/Syntax.agda
+.x/fixtures/git/miller/Syntax/NbE/Properties.agda
+.x/fixtures/git/miller/Syntax/No-Cycle.agda
+.x/fixtures/git/miller/Syntax/OneHoleContext.agda
+.x/fixtures/git/miller/Syntax/Sub.agda
+.x/fixtures/git/miller/Unification/OccursCheck.agda
