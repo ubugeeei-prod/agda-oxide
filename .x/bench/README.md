@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the NonCumulative ascribed soundness import](history/2026_12_18_ascribed_soundness_complete/README.md) brings the additional projects to 4,900 of 9,424.
+
 [Checking MLTT consequences and the complete MLTT import](history/2026_12_18_mltt_consequences/README.md) brings the additional projects to 4,899 of 9,424.
 
 [Checking dependent functions in NonCumulative soundness](history/2026_12_18_nested_record_soundness/README.md) brings the additional projects to 4,897 of 9,424.

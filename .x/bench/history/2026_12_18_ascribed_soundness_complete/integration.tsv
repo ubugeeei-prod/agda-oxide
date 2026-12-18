@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness.agda	265	22.22	22.02	1302724608	376271746062
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness.agda	265	21.53	21.25	1284128768	376297791564
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness.agda	265	22.72	22.28	1283620864	376341875845
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness.agda	265	20.84	20.64	1286127616	376379076571
