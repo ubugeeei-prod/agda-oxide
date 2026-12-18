@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/DivMod.agda	29	1.03	1.01	98091008	13633833146
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/DivMod.agda	29	1.03	1.01	98156544	13671743631
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/DivMod.agda	29	1.01	0.98	98140160	13672668341
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/DivMod.agda	29	1.02	1.00	98811904	14096986184

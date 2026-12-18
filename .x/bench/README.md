@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking agda-prelude division with remainder](history/2026_12_18_prelude_divmod/README.md) brings the additional projects to 4,720 of 9,424.
+
 [Reflecting captured let annotations](history/2026_12_18_lifted_let_goal/README.md) compares four agda-prelude modules.
 
 [Preserving proof heads across refined operands](history/2026_12_18_refined_proof_operands/README.md) compares four agda-prelude modules.
