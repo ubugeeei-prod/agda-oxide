@@ -334,7 +334,7 @@ let reduced_path (r : Values.run) ctx value =
         (Values.need r.e r.token "PATHP")
         [ level; family; left; right ]
 
-let reduced_head (r : Values.run) ctx value =
+let reduced_head (r : Values.run) ctx checked value type_ =
   let e = r.e in
   match reduced_path r ctx value with
   | Some _ as result -> result
@@ -349,8 +349,23 @@ let reduced_head (r : Values.run) ctx value =
                  && List.for_all
                       (function Term.EApp _ -> true | _ -> false)
                       spine
-                 && Term.rewrite_rules_for e.core id = [] ->
-              reduced_type r ctx id (Session.arguments_of_spine e spine)
+                 && Term.rewrite_rules_for e.core id = [] -> (
+              (* A fully applied datatype is already in weak head form.
+                 Preserve its checked arguments when the input is explicit. *)
+              let original =
+                Option.bind checked (fun term ->
+                    match Term.spine_view [] term with
+                    | Term.Def head, args
+                      when head = id && List.length args = parameters + indices
+                      ->
+                        Quotation.reflect_tc_term ~operand:true e ctx r.kit term
+                          type_
+                    | _ -> None)
+              in
+              match original with
+              | Some term -> Some (Session.eval e ctx term)
+              | None ->
+                  reduced_type r ctx id (Session.arguments_of_spine e spine))
           | _ -> None)
       | _ -> None)
 

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keeping checked arguments during datatype reduction](history/2026_12_18_weak_head_arguments/README.md) compares four agda-prelude modules.
+
 [Checking divisibility properties and the greatest common divisor](history/2026_12_18_prelude_gcd/README.md) brings the additional projects to 4,726 of 9,424.
 
 [Quoting a named instance with numeric fields](history/2026_12_18_quoted_instance_name/README.md) compares four agda-prelude modules.

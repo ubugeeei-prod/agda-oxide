@@ -122,6 +122,7 @@ let rec run (r : Values.run) ctx computation continuations =
           let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
           (* Both operations infer the reflected expression. Leave
              trailing hidden binders available to the reducer. *)
+          let source = term in
           let term = Terms.unreflect ~infer:true r ctx term type_ in
           (* A withheld type can have a representable normal form. Check
              for stand-ins after unquoting it in the caller's context. *)
@@ -132,7 +133,10 @@ let rec run (r : Values.run) ctx computation continuations =
           let result =
             match
               if operation = "AGDATCMREDUCE" then
-                Declarations.reduced_head r ctx value
+                let checked =
+                  if Queries.can_reflect r source then Some term else None
+                in
+                Declarations.reduced_head r ctx checked value (lazy type_)
               else None
             with
             | Some head -> head
