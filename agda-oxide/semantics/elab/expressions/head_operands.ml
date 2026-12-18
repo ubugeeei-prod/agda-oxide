@@ -449,6 +449,18 @@ let equality_goal e domain =
   | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
   | _ -> false
 
+(* A tactic proving an indexed relation can need the shared index
+   determined by another argument of the same application. *)
+let indexed_proof e domain =
+  equality_goal e domain
+  ||
+  match Eval.force e.Session.core domain with
+  | Term.VDef (id, Term.EApp _ :: Term.EApp _ :: _) when id <> Term.erased -> (
+      match (Term.global e.core id).definition with
+      | Term.Datatype _ -> true
+      | _ -> false)
+  | _ -> false
+
 (* A section binds the open operand like a lambda. For example the
    eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
    both missing operands start with implicit binders. *)
@@ -489,7 +501,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
         domain,
         _,
         _ )
-    when macro_head e ctx head && equality_goal e domain ->
+    when macro_head e ctx head && indexed_proof e domain ->
       true
   | Constrained _ | Erased_instance _ -> true
   | Waiting
@@ -529,7 +541,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
          needs the hidden domain too. Its result may determine ?A as
          an eta record before the body compares x and y. *)
-      (macro_head e ctx atom && equality_goal e domain)
+      (macro_head e ctx atom && indexed_proof e domain)
       || written_function atom
          && (unknown_domain e ctx.level domain
             ||

@@ -2,6 +2,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should learn a shared relation index from a later equality proof"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+data Rel (a : Nat) : Nat → Set where
+  same : Rel a a
+inspect : Term → Term → TC ⊤
+inspect (def (quote Rel) (_ ∷ _ ∷ [])) h = unify h (con (quote same) [])
+inspect _ h = typeError (strErr "wrong goal" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+join : ∀ {a b c} → Rel a b → b ≡ c → Rel a c
+join r refl = r
+test : ∀ n → Rel n %s
+test n = join probe refl
+|}
+          target
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "!=");
   it "should retain the proof head of a nested rewrite helper" (fun () ->
       let source head spine =
         Printf.sprintf
