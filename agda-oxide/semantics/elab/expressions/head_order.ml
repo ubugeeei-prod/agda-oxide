@@ -465,3 +465,89 @@ let equality_indices (e : Session.state) expected (binder : Term.binder)
   match Eval.force e.core expected with
   | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
   | _ -> false
+
+let independent_path (e : Session.state) (ctx : Context.t) binder domain
+    (closure : Term.closure) input =
+  let path =
+    Eval.eval e.core
+      ({ Term.operand_raw = Term.VRigid (ctx.level, []) } :: closure.env)
+      input
+  in
+  match Session.path_type e path with
+  | Some (_, line, _, _) ->
+      (returns_type e ctx.level domain || supplies_domain e ctx domain line)
+      && not
+           (Term.free_in 0 input
+           && Session.mentions e
+                (Session.bind e ctx "" binder domain)
+                ctx.level path)
+  | None -> false
+
+(* The proof in [subst (λ f → f _ _ r) eq p] can reveal hidden
+   parameters of f before its first written argument is checked. *)
+let equality_motive (e : Session.state) (ctx : Context.t) domain closure family
+    proof =
+  let module Operands = Head_operands in
+  let fresh slot operand =
+    match Eval.force e.core (Eval.force_operand e.core operand) with
+    | Term.VRigid (level, []) -> level = slot
+    | _ -> false
+  in
+  let rec endpoints slot value =
+    match Eval.force e.core value with
+    | Term.VPi
+        ( {
+            visibility = Term.Implicit;
+            irrelevant = false;
+            erased = false;
+            tactic = None;
+            _;
+          },
+          _,
+          body )
+      when slot < ctx.level + 3 ->
+        endpoints (slot + 1)
+          (Eval.instantiate e.core body (Term.VRigid (slot, [])))
+    | Term.VPi
+        ( { visibility = Term.Explicit; irrelevant = false; erased = false; _ },
+          input,
+          _ )
+      when slot = ctx.level + 3 -> (
+        match Eval.force e.core input with
+        | Term.VDef (id, Term.EApp y :: Term.EApp x :: _) ->
+            Session.builtin e "EQUALITY" = Some id
+            && fresh (slot - 2) x
+            && fresh (slot - 1) y
+        | _ -> false)
+    | _ -> false
+  in
+  has_lambda family
+  && Operands.needs_hidden_domain ~partial:true e family.arg_tree domain
+  && (not (has_lambda proof))
+  && operand proof
+  && (not (Operands.macro_operand e ctx proof))
+  && returns_type e ctx.level domain
+  && endpoints (ctx.level + 1)
+       (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
+
+let transport (e : Session.state) ctx token domain closure family proof
+    (checked @ local) =
+  let origin = Operators.tree_token e family.Operators.arg_tree in
+  let placeholder = Session.eval e ctx (Metas.typed_meta e ctx origin domain) in
+  let endpoint type_ =
+    match Eval.force e.core type_ with
+    | Term.VPi (binder, input, body) when binder.visibility = Term.Implicit ->
+        Term.set_origin e.core token;
+        let arg = Metas.omitted_meta e ctx token binder body input in
+        (arg, Eval.instantiate e.core body (Session.eval e ctx arg))
+    | _ -> raise (Term.Internal "missing equality endpoint")
+  in
+  let x, next = endpoint (Eval.instantiate e.core closure placeholder) in
+  let y, next = endpoint next in
+  match Eval.force e.core next with
+  | Term.VPi (binder, input, body) when binder.visibility = Term.Explicit ->
+      let q = checked (Waiting (proof, input, false, false)) in
+      let motive = checked (Constrained (family, domain, placeholder)) in
+      let result = Eval.instantiate e.core body (Session.eval e ctx q) in
+      (motive, x, y, q, result)
+  | _ -> raise (Term.Internal "missing equality argument")

@@ -3,6 +3,24 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it
+    "should infer hidden function parameters from the equality before \
+     substitution" (fun () ->
+      let source argument =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+postulate
+  subst : {A : Set₁} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+  R : Nat → Nat → Set
+  F : Nat → {x y : Nat} → Nat → Nat → R x y → Set
+  law : ∀ i j → (λ {x y} → F i {x} {y}) ≡ F j
+test : ∀ i j a (r : R a a) → F i a a r → F j a a r
+test i j a r p = subst (λ f → f _ _ r) (law i j) |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true (source "p");
+      rejects ~bare:true (source "r") "!=<");
   it "should infer an applied fold's accumulator from its lambda seed"
     (fun () ->
       let source body =

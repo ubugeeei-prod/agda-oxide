@@ -224,6 +224,18 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
     match (Eval.force e.core type_, arguments) with
+    | Term.VPi (binder, domain, closure), family :: proof :: rest
+      when binder.visibility = Term.Explicit
+           && (not (binder.irrelevant || binder.erased))
+           && family.arg_visibility = Term.Explicit
+           && proof.arg_visibility = Term.Explicit
+           && family.arg_name = None && proof.arg_name = None
+           && Order.equality_motive e ctx domain closure family proof ->
+        let motive, x, y, q, result =
+          Order.transport e ctx token domain closure family proof checked
+        in
+        plan term applied_family defer_functions result rest
+          (Ready q :: Ready y :: Ready x :: Ready motive :: operands)
     | ( Term.VPi
           ( binder,
             domain,
@@ -246,23 +258,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && (not
                  (Operands.macro_operand e ctx proof
                  && Option.is_some (Session.path_type e expected)))
-           &&
-           let path =
-             Eval.eval e.core
-               ({ Term.operand_raw = Term.VRigid (ctx.level, []) }
-               :: closure.env)
-               input
-           in
-           match Session.path_type e path with
-           | Some (_, line, _, _) ->
-               (Order.returns_type e ctx.level domain
-               || Order.supplies_domain e ctx domain line)
-               && not
-                    (Term.free_in 0 input
-                    && Session.mentions e
-                         (Session.bind e ctx "" binder domain)
-                         ctx.level path)
-           | None -> false ->
+           && Order.independent_path e ctx binder domain closure input ->
         (* In [subst (λ p → ...) q], the path [q] can determine whether
            [p i] is interval application. Its domain is independent of
            the family. Check it first, but apply in source order. *)
