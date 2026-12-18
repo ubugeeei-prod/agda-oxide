@@ -29,6 +29,8 @@ let rec argument_heads st (heads @ local) arity pattern spine @ local =
       let argument = Eval.force_operand st argument in
       Term.tick st;
       match Eval.force st argument with
+      | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
+          Unsupported_argument
       | Term.VRigid (variable, eliminations) ->
           let pattern =
             pattern && eliminations = [] && not (contains st variable heads)
@@ -428,11 +430,8 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
         engine.unify st Spines.Solve (level + 1) hole image
     | None -> engine.postpone st Spines.Solve level left right)
 
-(* If every argument is headed by a rigid variable, a solution cannot
-   inspect one with a pattern match. Drop arguments whose head is absent
-   from the right-hand side. With [?g f y y = f y] and
-   [?g f y (to x) = f (to x)], the latter drops the second argument; the
-   former then becomes a pattern and solves the restricted metavariable. *)
+(* Drop unused rigid heads to recover a pattern. For [(f y).field x] the
+   result may mention [f] without mentioning [x], so inspect both. *)
 and prune st level meta spine value =
   if not st.Term.metas.(meta).Term.frozen then
     match argument_heads st [] 0 true spine with
@@ -605,6 +604,8 @@ and prune_neutral_arguments st level meta spine value =
                 | _ -> Null
               in
               result eliminations
+          | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
+              This (not (rigid_outside st level mentioned argument))
           | Term.VRigid (head, _) -> This (contains st head mentioned)
           | Term.VBlocked (head, _, blocker)
             when (blocker = Term.rigid && clause_neutral st head)

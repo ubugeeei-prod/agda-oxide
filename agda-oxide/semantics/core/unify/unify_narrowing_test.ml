@@ -418,6 +418,33 @@ let register it =
       check ~protected:true false;
       check ~ordinary:true ~protected:true false;
       check ~ordinary:true ~protected:true true);
+  it "should prune an applied field only when a rigid input is absent"
+    (fun () ->
+      let st = Term.create () in
+      let b = Term.explicit "x" in
+      let fn = Term.Pi (b, set, set) in
+      let record, _ =
+        Unify_fixture_test.record_fixture st ~name:"Maps" ~parameters:0 set
+          (fun id -> Term.Pi (b, fn, Term.Def id))
+          [ ("map", false, fun id -> Term.Pi (b, Term.Def id, fn)) ]
+      in
+      let field = (Term.datatype_info st record).Term.projections.(0) in
+      let app value = Term.EApp { Term.operand_raw = value } in
+      let map x =
+        Term.VRigid (0, [ app x; Term.EProj (0, field); app (variable 2) ])
+      in
+      let x = variable 1 and y = variable 2 in
+      let meta = Term.fresh_meta st in
+      let spine = [ app (map x); app y; app (variable 0) ] in
+      Unify.Metavariables.prune st 3 meta spine (map x);
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      let hole = Term.VFlex (meta, spine) in
+      Unify.equate st 3 hole (map y);
+      require (Unify.retry st = None) "the projected input remained blocked";
+      assert_eq ~expected:[] (Term.postponed st);
+      require
+        (Unify.convertible st 3 hole (map y))
+        "the solution lost its receiver");
   it "should prune beside a rigid application and solve the remaining equations"
     (fun () ->
       let st = Term.create () in
