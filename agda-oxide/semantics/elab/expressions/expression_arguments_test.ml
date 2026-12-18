@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check overloaded operands of a transported relation" (fun () ->
+      let source index =
+        {|open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.Equality using (_≡_)
+data D : Set where
+  Π : Nat → Nat → D
+data T : Set where
+  Π : Nat → T
+postulate
+  subst : {A : Set₁} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+  R S : Nat → D → D → Set
+  law : ∀ k → R k ≡ S k
+_≈_∈_ : {A : Set} → A → A → (A → A → Set) → Set
+a ≈ b ∈ P = P a b
+test : ∀ i j k → R k (Π i j) (Π j (j + i)) → S k (Π i j) (Π j (j + i))
+test i j k p = subst (Π _ _ ≈ Π |}
+        ^ index ^ {| (j + _) ∈_) (law _) p
+|}
+      in
+      accepts ~bare:true (source "_");
+      rejects ~bare:true (source "i") "!=< R k");
   it "should keep shared endpoint calls when applying a path to a point"
     (fun () ->
       let source =
