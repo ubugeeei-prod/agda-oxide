@@ -70,8 +70,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
         && named notation candidates
     | Atom _ | Qualified_opening _ | Opening _ | Joined _ -> false
   in
-  (* Is it that part written with the hole on [side] left open? *)
-  let opening_is position side (notation : notation) index =
+  let opening_is ~qualified position side (notation : notation) index =
     position < count
     &&
     match tokens.(position) with
@@ -82,7 +81,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     | Opening (found, _, spelling, candidates) ->
         same_side found side
         && spelling = notation.parts.(index)
-        && named notation candidates
+        && ((qualified && index > 0) || named notation candidates)
     | Atom _ | Part _ | Qualified_part _ | Joined _ -> false
   in
   let longest_first candidates =
@@ -114,7 +113,8 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           longest_first
             (List.filter
                (fun notation ->
-                 select notation && opening_is position side notation 0)
+                 select notation
+                 && opening_is ~qualified:false position side notation 0)
                candidates)
       | Atom _ | Part _ | Qualified_part _ | Joined _ -> []
   in
@@ -428,7 +428,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
       else if
         index + 1 = Array.length notation.parts
         && notation.trailing
-        && opening_is position After notation index
+        && opening_is ~qualified position After notation index
       then (arguments, position + 1, true)
       else fail position)
     else
@@ -441,7 +441,8 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           parts ~qualified notation (index + 1) (next + 1)
             (argument :: arguments)
         else if
-          last && notation.trailing && opening_is next After notation index
+          last && notation.trailing
+          && opening_is ~qualified next After notation index
         then (argument :: arguments, next + 1, true)
         else fail next
       in

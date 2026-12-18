@@ -345,13 +345,15 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
                     (* A qualified head supplies the notation. Empty candidates
                        prevent the suffix from starting an application. *)
                     let pieces = String.split_on_char '_' name in
-                    if
-                      List.for_all
-                        (fun part ->
+                    let rec suffix = function
+                      | [] | [ "" ] -> true
+                      | part :: rest ->
                           Term.tick e.core;
-                          part <> "" && Session.Spellings.mem part tails)
-                        pieces
-                    then Mixfix.Joined (atom, pieces, [])
+                          part <> ""
+                          && Session.Spellings.mem part tails
+                          && suffix rest
+                    in
+                    if suffix pieces then Mixfix.Joined (atom, pieces, [])
                     else Mixfix.Atom atom
                 | None -> Mixfix.Atom atom))
         | notations -> Mixfix.Part (atom, name, notations))

@@ -2,6 +2,20 @@ let equal_int, failf = Test.(equal_int, failf)
 let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let register it =
+  it "should open the last hole of a qualified joined suffix" (fun () ->
+      let source ending =
+        {|
+module Test where
+open import Agda.Builtin.Nat using (Nat; zero)
+module G where
+  postulate ⟦_⟧_⊢_®_ : Nat → Nat → Nat → Nat → Set
+
+test : Nat → Nat → Nat → Set
+test = G.⟦ zero |}
+        ^ ending ^ "\n"
+      in
+      accepts ~bare:true (source "⟧_⊢_®_");
+      rejects ~bare:true (source "⟧_®_⊢_") "could not parse");
   it "should recover an operator sharing a constructor name from a joined tail"
     (fun () ->
       let source =

@@ -4,6 +4,19 @@ let show, resolve = Mixfix_fixture_test.(show, resolve)
 
 let () =
   describe "joined mixfix parts" @@ fun it ->
+  it "should take the trailing opening from the qualified operator" (fun () ->
+      let op =
+        Option.get (Mixfix.notation "if_then_else_" Mixfix.default_fixity)
+      in
+      let suffix = Mixfix.Joined ("then_else_", [ "then"; "else"; "" ], []) in
+      let resolve head = Mixfix.resolve [| head; Mixfix.Atom "x"; suffix |] in
+      (match resolve (Mixfix.Qualified_part ("Q.if", "if", [ op ])) with
+      | Ok tree ->
+          equal_string ~expected:"<within 1,2 if_then_else_ x>" (show tree)
+      | Error _ -> fail "qualified suffix was rejected");
+      match resolve (Mixfix.Part ("if", "if", [ op ])) with
+      | Error _ -> ()
+      | Ok _ -> fail "an unqualified head accepted invisible delimiters");
   it "should ensure that two parts joined leave the hole between them open"
     (fun () ->
       equal_string ~expected:"<within 1 ⟨_,_⟩ a>" (resolve "⟨ a ,_⟩");
