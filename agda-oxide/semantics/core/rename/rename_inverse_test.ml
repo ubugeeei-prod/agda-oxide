@@ -67,7 +67,18 @@ let register it =
         (fun () -> ignore (solve second (Term.VDef (data, spine [ owner ]))));
       st.depth <- 0;
       assert_eq ~expected:None (solve first closed);
-      assert_eq ~expected:None (solve second owner);
+      let projection i id = Term.VRigid (0, [ Term.EProj (i, id) ]) in
+      assert_eq
+        ~expected:(Some (1, Term.Proj (Term.Var 0, 1, second)))
+        (solve second (projection 1 second));
+      let escapes value =
+        Test.raises ~expected:"Exit"
+          ~matches:(function Exit -> true | _ -> false)
+          (fun () -> ignore (solve second value));
+        st.depth <- 0
+      in
+      escapes owner;
+      escapes (projection 0 first);
       record.irrelevant.(0) <- true;
       assert_eq ~expected:None (solve second closed));
   it "should read a distinct field without reusing the projected argument"
