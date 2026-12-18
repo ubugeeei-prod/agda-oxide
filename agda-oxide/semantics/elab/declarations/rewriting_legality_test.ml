@@ -493,9 +493,10 @@ test = refl
       rejects ~options:rewriting (source 1) "!=<");
   it "should keep an eta record argument convertible to its constructor"
     (fun () ->
-      rejects ~options:rewriting
-        (relation
-       ^ {|
+      let source n =
+        relation
+        ^ Printf.sprintf
+            {|
 record R : Set where
   constructor mk
 postulate
@@ -504,11 +505,13 @@ postulate
   other : (f : R → ℕ) → run f ≡ 0
   eta : run ret ≡ 1
 {-# REWRITE other eta #-}
-test : run (λ _ → ret mk) ≡ 0
+test : run (λ _ → ret mk) ≡ %d
 test = refl
 |}
-        )
-        "!=<");
+            n
+      in
+      accepts ~options:rewriting (source 1);
+      rejects ~options:rewriting (source 0) "!=<");
   it "should prune beneath a decoder only when its pattern cannot match"
     (fun () ->
       let source tag =

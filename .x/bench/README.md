@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Singleton continuations in Calf](history/2026_12_19_singleton_continuations/README.md) brings the additional projects to 5,083 of 9,424.
+
 [Checking the natural number eliminator in Equality](history/2026_12_19_equality_nat_eliminator/README.md) brings the additional projects to 5,081 of 9,424.
 
 [Rigid continuations in Calf](history/2026_12_19_rigid_continuations/README.md) brings the additional projects to 5,080 of 9,424.

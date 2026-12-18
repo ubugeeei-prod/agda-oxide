@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Examples/Decalf/Nondeterminism.agda	483	5.35	5.10	323960832	35422489533
+cached	.x/fixtures/git/agda_calf/src/Examples/Decalf/Nondeterminism.agda	483	4.71	4.55	324780032	35488882450
+native	.x/fixtures/git/agda_calf/src/Examples/Decalf/Nondeterminism.agda	483	4.55	4.44	325451776	35478167607
+projection	.x/fixtures/git/agda_calf/src/Examples/Decalf/Nondeterminism.agda	483	5.11	4.83	325156864	35842190421
+reference	.x/fixtures/git/agda_calf/src/Examples/Id.agda	124	5.55	5.08	306200576	34114268492
+cached	.x/fixtures/git/agda_calf/src/Examples/Id.agda	124	4.80	4.57	307183616	34194916481
+native	.x/fixtures/git/agda_calf/src/Examples/Id.agda	124	4.56	4.42	307773440	34207188073
+projection	.x/fixtures/git/agda_calf/src/Examples/Id.agda	124	5.66	5.04	305954816	34495289577

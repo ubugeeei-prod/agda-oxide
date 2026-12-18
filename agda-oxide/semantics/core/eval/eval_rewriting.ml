@@ -321,11 +321,16 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
     | Term.VDef (id, Term.EApp arg :: captured)
       when id = head && (not binder.irrelevant)
            && List.compare_lengths captured patterns = 0 -> (
-        (* The last argument of the eta expansion is the fresh variable.
-           Only disprove equality when its type rules out eta. *)
+        (* An empty eta record makes the final argument unique. The
+           preceding arguments must still match the captured values. *)
         match engine.force st domain with
         | Term.VDef (data, _) when data >= 0 -> (
             match st.globals.(data).definition with
+            | Term.Datatype { defined = true; projections = [||]; _ }
+              when Term.eta_record st data ->
+                match_rewrite engine st bound
+                  (Term.Rewrite_application (head, patterns))
+                  (Term.VDef (id, captured))
             | Term.Datatype _ when not (Term.eta_record st data) -> (
                 match
                   same_value engine st true fresh

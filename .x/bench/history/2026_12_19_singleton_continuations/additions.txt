@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_calf/src/Examples/Decalf/Nondeterminism.agda
+.x/fixtures/git/agda_calf/src/Examples/Id.agda
