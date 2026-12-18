@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Bool.agda (645 definitions)
+checked .x/fixtures/git/equality/src/Omniscience.agda (716 definitions)

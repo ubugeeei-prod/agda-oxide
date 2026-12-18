@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Bool.agda
+.x/fixtures/git/equality/src/Omniscience.agda

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Bool.agda	645	2.24	2.10	366166016	32397333810
+reference	.x/fixtures/git/equality/src/Omniscience.agda	716	2.75	2.69	373358592	32274034977
+cached	.x/fixtures/git/equality/src/Bool.agda	645	2.50	2.34	367050752	32387185965
+cached	.x/fixtures/git/equality/src/Omniscience.agda	716	2.55	2.48	372654080	32291066873
+native	.x/fixtures/git/equality/src/Bool.agda	645	2.10	2.06	366133248	32354673789
+native	.x/fixtures/git/equality/src/Omniscience.agda	716	2.18	2.13	371671040	32277244944
+projection	.x/fixtures/git/equality/src/Bool.agda	645	2.12	2.04	354697216	32281732603
+projection	.x/fixtures/git/equality/src/Omniscience.agda	716	2.12	2.08	369147904	32246727550
