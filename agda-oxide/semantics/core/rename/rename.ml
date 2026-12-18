@@ -507,6 +507,27 @@ let sibling_field ~projection st meta level spine value @ local =
   match spine with
   | Term.EApp last :: prefix -> (
       match Eval.force st (Eval.force_operand st last) with
+      | Term.VCon _
+        when st.operand_capture = None && not (Eval.rewriting_active st) -> (
+          match value with
+          | Term.VRigid (source, (Term.EProj _ :: _ as fields))
+            when List.for_all
+                   (function
+                     | Term.EProj _ ->
+                         Term.tick st;
+                         true
+                     | _ -> false)
+                   fields -> (
+              match independent_projection st source spine with
+              | Some (arity, index) ->
+                  let body =
+                    rename st meta arity level
+                      [ (source, arity - 1 - index) ]
+                      value
+                  in
+                  exclave_ Some { arity; body }
+              | None -> None)
+          | _ -> None)
       | Term.VRigid (owner, [ Term.EProj (field, first) ]) -> (
           match Eval.force st value with
           | Term.VRigid (source, result) when source = owner -> (

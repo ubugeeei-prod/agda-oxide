@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a projection independent of a rebuilt eta argument"
+    (fun () ->
+      let source body fields =
+        {|
+record Pair : Set₁ where
+  constructor _,_
+  field
+    fst snd : Set
+open Pair using (fst; snd)
+postulate
+  pick : (F : Set → Pair → Set) (x : Set) (q : Pair) → F x q
+example : (p q : Pair) (f : Set → Set) → fst p
+example p q f = pick (λ _ _ → |}
+        ^ body ^ ") (f (fst p)) (" ^ fields ^ ")\n"
+      in
+      accepts ~bare:true (source "_" "fst q , snd q");
+      rejects ~bare:true (source "_" "fst p , snd p") "unsolved metavariable";
+      rejects ~bare:true (source "snd p" "fst q , snd q") "!=<");
   it "should infer a projected environment under inverted constructors"
     (fun () ->
       let source second =

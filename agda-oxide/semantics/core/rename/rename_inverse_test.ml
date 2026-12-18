@@ -37,6 +37,49 @@ let pair st =
   (record, constructor, first, second)
 
 let register it =
+  it "should recover a projected parameter beside a rebuilt dependent pair"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let info, constructor, first, second = pair st in
+      let field = Term.EProj (0, first) and rest = Term.EProj (1, second) in
+      let owner = Term.VRigid (0, []) and other = Term.VRigid (1, []) in
+      let target = Term.VRigid (0, [ field; rest ]) in
+      let rebuild x y = Term.VCon (constructor, cells [ y; x ]) in
+      let nested x = Term.VRigid (1, [ x; rest ]) in
+      let right = rebuild (nested field) (nested rest) in
+      let left = Term.VRigid (1, [ field ]) in
+      let fn =
+        Eval.eval st (cells [ other ])
+          (Term.Lam
+             ( Term.explicit "z",
+               Term.App (Term.Proj (Term.Var 1, 0, first), Term.Var 0) ))
+      in
+      let proof = Term.VRigid (2, spine [ owner ]) in
+      let solve ?(arg = proof) ?(x = left) y =
+        match
+          Rename.sibling_field
+            ~projection:(fun _ -> None)
+            st meta 3
+            (spine [ owner; other; fn; arg; rebuild x y ])
+            target
+        with
+        | Some { arity; body } -> Some (arity, body)
+        | None -> None
+      in
+      assert_eq
+        ~expected:
+          (Some (5, Term.Proj (Term.Proj (Term.Var 4, 1, second), 0, first)))
+        (solve right);
+      assert_eq ~expected:None (solve ~arg:owner right);
+      assert_eq ~expected:None (solve ~arg:(Term.VFlex (meta, [])) right);
+      assert_eq ~expected:None (solve ~x:(Term.VRigid (0, [ field ])) right);
+      assert_eq ~expected:None (solve (rebuild (nested rest) (nested field)));
+      info.irrelevant.(0) <- true;
+      assert_eq ~expected:None (solve right);
+      info.irrelevant.(0) <- false;
+      info.eta <- false;
+      assert_eq ~expected:None (solve right));
   it "should infer a closed type after one field becomes a neutral call"
     (fun () ->
       let st = Term.create () in

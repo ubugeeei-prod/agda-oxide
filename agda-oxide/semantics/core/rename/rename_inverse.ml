@@ -148,6 +148,66 @@ let pattern_argument st argument =
       | _ -> value)
   | value -> value
 
+(* An argument may rebuild a nested eta pair from the projections of a
+   single variable. Recover only a complete expansion, so dropping that
+   variable does not hide a different receiver or a matchable field. *)
+let expanded_receiver st value =
+  let rec same xs ys =
+    match (xs, ys) with
+    | [], [] -> true
+    | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys ->
+        Term.tick st;
+        i = j && p = q && same xs ys
+    | _ -> false
+  in
+  let rec receiver budget value =
+    Term.tick st;
+    match Eval.force st value with
+    | Term.VRigid (source, spine) -> Some (source, spine)
+    | Term.VCon (id, [ right; left ]) when budget > 0 -> (
+        let info =
+          Term.datatype_info st (Term.constructor_info st id).datatype
+        in
+        match info.projections with
+        | [| fst; snd |]
+          when info.defined && info.record && info.eta
+               && not
+                    (Term.irrelevant_field info 0
+                    || Term.irrelevant_field info 1) -> (
+            match
+              ( receiver (budget - 1) (Eval.force_operand st left),
+                receiver (budget - 1) (Eval.force_operand st right) )
+            with
+            | ( Some (x, Term.EProj (0, p) :: xs),
+                Some (y, Term.EProj (1, q) :: ys) )
+              when x = y && p = fst && q = snd && same xs ys ->
+                Some (x, xs)
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  receiver 8 value
+
+(* Only the unique bare argument can supply the result projection.
+   Other rigid heads may be applied, as in ordinary neutral pruning. *)
+let independent_projection st source spine =
+  let rec find width slot = function
+    | [] when slot >= 0 -> Some (width, slot)
+    | Term.EApp arg :: rest -> (
+        Term.tick st;
+        match pattern_argument st (Eval.force_operand st arg) with
+        | Term.VRigid (i, []) when i = source && slot < 0 ->
+            find (width + 1) width rest
+        | Term.VRigid (i, _) when i <> source -> find (width + 1) slot rest
+        | Term.VCon _ as value -> (
+            match expanded_receiver st value with
+            | Some (i, _) when i <> source -> find (width + 1) slot rest
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  find 0 (-1) spine
+
 (* The positions of the arguments of a metavariable, when they make a
    pattern: how many there are, and the key of each with its position. *)
 let rec invert_spine st target spine = exclave_
