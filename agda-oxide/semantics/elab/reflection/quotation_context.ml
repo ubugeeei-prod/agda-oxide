@@ -212,15 +212,22 @@ let rec instantiate ~read_back e token level env term =
       | _, _ when not read_back ->
           Session.unsupported e token
             "quoteTC of a solution without recorded syntax"
-      | value, _ ->
-          let solution = Eval.quote e.core level value in
-          (* agx's value of [suc zero] is the literal [1]: the form of a
+      | value, _ -> (
+          match Session.Ids.find_opt e.session.instance_terms meta with
+          | Some (count, (Term.Def _ as found))
+            when List.length arguments = count
+                 && Unify.convertible e.core level value
+                      (Eval.eval e.core env found) ->
+              instantiate ~read_back e token level env found
+          | _ ->
+              let solution = Eval.quote e.core level value in
+              (* agx's value of [suc zero] is the literal [1]: the form of a
              number cannot be read back. *)
-          if mentions_number solution then
-            Session.unsupported e token
-              "quoteTerm of a solved metavariable whose solution holds a \
-               natural number";
-          instantiate ~read_back e token level env solution)
+              if mentions_number solution then
+                Session.unsupported e token
+                  "quoteTerm of a solved metavariable whose solution holds a \
+                   natural number";
+              instantiate ~read_back e token level env solution))
   | Term.Def id when (not read_back) && Session.Ids.mem e.session.fields id ->
       (* [defined] leaves out the parameters of a projection. Their
          solutions have no observable syntax in this quotation. *)

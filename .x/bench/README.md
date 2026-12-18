@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quoting a named instance with numeric fields](history/2026_12_18_quoted_instance_name/README.md) compares four agda-prelude modules.
+
 [Constraining a proof passed through dependent application](history/2026_12_18_dependent_relation_goal/README.md) compares four agda-prelude modules.
 
 [Checking agda-prelude binary search](history/2026_12_18_prelude_binary_search/README.md) brings the additional projects to 4,723 of 9,424.
