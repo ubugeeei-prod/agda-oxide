@@ -1,6 +1,21 @@
 (* Agda's [eligibleForProjectionLike] requires a datatype, record or
    postulate applied to exactly the preceding arguments in order. *)
 let projection_like_candidate (e : Session.state) id =
+  let global = Term.global e.core id in
+  (* A projection can only inspect its principal argument. Before
+     the first split, consecutive binds preserve the telescope slots. *)
+  let rec first_split = function
+    | Term.Bind next ->
+        Term.tick e.core;
+        first_split next
+    | Term.Split { slot; _ } | Term.Split_literal { slot; _ } -> Some slot
+    | _ -> None
+  in
+  let split =
+    match global.definition with
+    | Term.Function { tree = Some tree; _ } -> first_split tree
+    | _ -> None
+  in
   let rec principal count index = function
     | Term.App (fn, Term.Var i) when index < count && index = i ->
         Term.tick e.core;
@@ -13,12 +28,15 @@ let projection_like_candidate (e : Session.state) id =
   in
   let rec candidate count = function
     | Term.Pi (_, domain, body) ->
-        (count > 0 && principal count 0 domain) || candidate (count + 1) body
+        count > 0
+        && Option.fold ~none:true ~some:(( = ) count) split
+        && principal count 0 domain
+        || candidate (count + 1) body
     | _ -> false
   in
   Options.projection_like e.Session.options
   && (not (Session.Ids.mem e.session.not_projection_like id))
-  && candidate 0 (Term.global e.core id).Term.type_
+  && candidate 0 global.type_
 
 (* Eta expansion leaves the head neutral when the case tree needs to
    inspect precisely the fresh argument. A split on a captured value
