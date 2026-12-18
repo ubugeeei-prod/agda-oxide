@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check a record once a later argument selects the family branch"
+    (fun () ->
+      let source field index =
+        {|
+data K : Set where
+  rel arr : K
+record R : Set where
+  field to : K
+F : K → Set
+F rel = R
+F arr = K → K
+data Tag (k : K) : Set where
+  tag : Tag k
+postulate
+  run : {k : K} → F k → Tag k → K
+test : K
+test = run (record { to = |}
+        ^ field ^ " }) (tag {" ^ index ^ "})\n"
+      in
+      accepts (source "rel" "rel");
+      rejects (source "rel" "arr") "is not a record type";
+      rejects (source "K" "rel") "Set !=< K");
   it "should check explicit instance arguments" (fun () ->
       accepts
         {|

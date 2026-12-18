@@ -10,6 +10,9 @@ let leading_variable, path_boundary =
 let rec record_expression (rules : Expression_context.checker) e ctx
     (expr : Parse.expr) fields modules expected =
   match expected with
+  | Term.VBlocked (_, _, blocker) when blocker >= 0 ->
+      (* A later operand can select the record by fixing a family index. *)
+      postpone_record e ctx expr expected
   | Term.VFlex _ -> (
       match Heads.records_with_fields e fields with
       | _ :: _ :: _ -> postpone_record e ctx expr expected
