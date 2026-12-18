@@ -175,6 +175,24 @@ private variable
       accepts ~bare:true ~options (source ^ "  t : Tree A\n  m : Maybe A\n");
       rejects ~bare:true ~options (source ^ "  t : _\n")
         "CantGeneralizeOverSorts");
+  it "should check both generalized level parameters of a record" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source =
+        {|open import Agda.Primitive using (Level; lsuc; _⊔_)
+record Family (i j : Level) : Set (lsuc (i ⊔ j)) where
+  field
+    X : Set i
+    Y : X → Set j
+private variable
+  u v : Level
+|}
+      in
+      accepts ~bare:true ~options (source ^ "  f : Family u v\n");
+      rejects ~bare:true ~options (source ^ "  f : _\n")
+        "CantGeneralizeOverSorts");
   it "should infer the carrier of a reflexivity witness under warning errors"
     (fun () ->
       let options =

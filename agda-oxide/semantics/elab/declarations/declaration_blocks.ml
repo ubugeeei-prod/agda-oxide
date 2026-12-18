@@ -219,13 +219,20 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   (* A result such as B in [f : A → B] can be several binders away
      from its declaration. Check that exact binder in the elaborated
      telescope. The written arrow need not mention the level of B. *)
-  let rec carrier level = function
-    | Term.Pi (_, Term.Sort (Term.Universe (Term.Var _)), _) when level = 0 ->
-        true
+  let rec declared matches level = function
+    | Term.Pi (_, domain, _) when level = 0 -> matches domain
     | Term.Pi (_, _, body) when level > 0 ->
         Term.tick e.Session.core;
-        carrier (level - 1) body
+        declared matches (level - 1) body
     | _ -> false
+  in
+  let carrier =
+    declared (function
+      | Term.Sort (Term.Universe (Term.Var _)) -> true
+      | _ -> false)
+  in
+  let level_parameter =
+    declared (function Term.Def id -> id = Term.level_type | _ -> false)
   in
   let rec explicit depth = function
     | Term.Def id -> id = Term.level_type
@@ -247,6 +254,17 @@ let explicit_level_sort e (type_ : Parse.expr) term =
                     Term.Sort (Term.Universe (Term.Var 0)),
                     Term.Sort (Term.Universe (Term.Var 1)) ) ) ) ->
             level = Term.level_type && carrier (depth - a - 1) term
+        (* For [R u v] the record signature determines the result sort.
+           Check both arguments against the generalized telescope. *)
+        | ( Term.Datatype
+              { defined = true; record = true; parameters = 2; indices = 0; _ },
+            Term.Pi
+              ( _,
+                Term.Def first,
+                Term.Pi (_, Term.Def second, Term.Sort (Term.Universe _)) ) ) ->
+            first = Term.level_type && second = Term.level_type
+            && level_parameter (depth - u - 1) term
+            && level_parameter (depth - a - 1) term
         | _ -> false)
     (* In [∀ a → R a a] both arguments of R determine the same
        carrier. Check the generalized relation and the inferred domain
