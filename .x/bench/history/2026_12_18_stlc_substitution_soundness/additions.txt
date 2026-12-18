@@ -1,0 +1,2 @@
+.x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda
+.x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking STLC substitution soundness](history/2026_12_18_stlc_substitution_soundness/README.md) brings the additional projects to 4,895 of 9,424.
+
 [Checking the STLC substitution rules](history/2026_12_18_stlc_semantics_rules/README.md) brings the additional projects to 4,893 of 9,424.
 
 [Checking strict substitution in T](history/2026_12_18_strict_substitution/README.md) brings the additional projects to 4,892 of 9,424.

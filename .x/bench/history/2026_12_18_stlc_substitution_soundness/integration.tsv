@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda	49	4.56	4.29	508248064	42233148368
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda	257	1.34	1.24	223444992	11214099532
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda	49	3.39	3.27	506413056	42218967921
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda	257	1.52	1.40	223674368	11222687807
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda	49	3.14	3.06	504905728	42184573534
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda	257	1.23	1.17	223215616	11203212699
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda	49	3.12	3.03	519602176	41987564138
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda	257	1.10	1.04	224149504	11242845771

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/README.agda (49 definitions)
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/Soundness.agda (257 definitions)
