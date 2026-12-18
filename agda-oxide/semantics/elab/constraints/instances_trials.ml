@@ -126,7 +126,7 @@ let constructor_blockers e =
       (fun (obligation : Session.constructor_obligation) ->
         Term.tick e.core;
         if direct_overload obligation then
-          match Eval.force e.core obligation.constructor_type with
+          match Metas.constructor_target e obligation with
           | Term.VFlex (meta, _) -> Some (meta, obligation)
           | _ -> None
         else None)
@@ -140,7 +140,7 @@ let reject_wrong_constructor_heads e constructors =
     (fun (meta, (obligation : Session.constructor_obligation)) ->
       Term.tick e.Session.core;
       if Term.meta_solved e.core meta then
-        match Eval.force e.core obligation.constructor_type with
+        match Metas.constructor_target e obligation with
         | Term.VDef (data, _) when data >= 0 -> (
             match (Term.global e.core data).Term.definition with
             (* A rigid primitive or postulate cannot own a data constructor.

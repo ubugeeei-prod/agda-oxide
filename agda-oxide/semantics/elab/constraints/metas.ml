@@ -67,6 +67,20 @@ let remember_completed_group (e : Session.state) =
     st.scope.completed_globals <- Term.global_count st;
     st.scope.completed_metas <- Term.meta_count st)
 
+(* For a partially applied constructor the discriminating meta belongs
+   to the result. Open each domain with a fresh rigid variable so a trial
+   can inspect that result without committing a constructor choice. *)
+let constructor_target e (obligation : Session.constructor_obligation) =
+  let rec target level type_ =
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (_, _, closure) ->
+        Term.tick e.core;
+        target (level + 1)
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+    | head -> head
+  in
+  target obligation.constructor_ctx.level obligation.constructor_type
+
 let settle_constructors e =
   match e.Session.constructor_obligations with
   | [] -> false
