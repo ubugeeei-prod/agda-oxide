@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking MLTT Pi and the fundamental theorem](history/2026_12_18_mltt_dependent_pair/README.md) brings the additional projects to 4,855 of 9,424.
+
 [Checking STLC substitution semantics](history/2026_12_18_stlc_substitution_section/README.md) brings the additional projects to 4,853 of 9,424.
 
 [Checking joined sections in Mint, NonCumulative and Unbox](history/2026_12_18_joined_semantic_sections/README.md) brings the additional projects to 4,852 of 9,424.
