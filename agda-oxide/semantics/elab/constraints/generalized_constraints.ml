@@ -93,6 +93,24 @@ let partition (e : Session.state) (ctx : Session.ctx) ~dependency variables =
           && (Session.Ids.mem constrained m || Session.Ids.mem levels m))
         variables
 
+(* When only levels remain, give postponed equations a chance to
+   determine them before searching for a generalized instance.
+   A candidate cannot choose a level for the enclosing parameter. *)
+let wait_for_levels (e : Session.state) mark held =
+  held <> []
+  && e.constructor_obligations = []
+  && List.exists
+       (fun goal ->
+         Term.tick e.core;
+         goal.Session.instance_deferred && goal.instance_relevant
+         && Metas.instance_meta goal >= mark)
+       e.instance_obligations
+  && List.for_all
+       (fun (_, _, ty) ->
+         Term.tick e.core;
+         match ty with Term.VDef (id, []) -> id = Term.level_type | _ -> false)
+       held
+
 (* Retry can identify a hidden level with an earlier implicit level.
    Inherit the representative before widening open holes over the
    carrier. Otherwise the carrier's own sort can depend on itself. *)

@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should bind the carrier level before selecting a function notation"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical --erasure #-}\n" in
+      let source instance carrier =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Cubical.Equiv using (isEquiv; equiv-proof)
+data Empty : Set where
+record Neg {a b} (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  field
+    neg : (X : A) → B
+open Neg ⦃ ... ⦄ using (neg)
+instance
+  arrow : %s
+  arrow .Neg.neg X = X → Empty
+private variable
+  u : Level
+  X : %s
+test : {f : neg X} → isEquiv f
+test .equiv-proof ()
+|}
+          instance carrier
+      in
+      accepts ~bare:true ~options (source "∀ {u} → Neg (Set u) (Set u)" "Set u");
+      accepts ~bare:true ~options (source "Neg Set Set" "Set");
+      rejects ~bare:true ~options
+        (source "Neg Set Set" "Set u")
+        "No instance of type Neg");
   it "should use the projected sort of an assigned family domain" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source domain body =

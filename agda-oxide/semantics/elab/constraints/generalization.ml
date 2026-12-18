@@ -121,10 +121,17 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
          Their applications can determine the remaining indices before those
          metavariables are moved into the generalized telescope. *)
       List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) variables;
-      if Term.postponed e.core <> [] then
-        Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
+      let pending = Term.postponed e.core <> [] in
+      let wait =
+        pending && Generalized_constraints.wait_for_levels e g.mark held
+      in
+      let retry () =
+        Metas.finish_declaration ~defer:true e (Term.meta_count e.core)
+      in
+      if wait then Metas.retry_equations e else if pending then retry ();
       let held = Generalized_constraints.remaining e ctx g held in
       List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) held;
+      if wait then retry ();
       (* A written family P must remain a parameter. In [p : P a]
          compared with [f x], solving [P] to [λ _ → f.P x] would
          silently replace a family by one fixed fibre. Inspect only a
