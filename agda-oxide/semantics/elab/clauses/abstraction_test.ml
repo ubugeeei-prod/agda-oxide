@@ -68,6 +68,29 @@ select n = helper n
   ... | suc predecessor = predecessor
 |}
         "cannot with on a variable bound outside this definition");
+  it "should transport a captured argument to a global application" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+postulate
+  P : Nat → Set
+  f : Nat → Nat
+  lemma : ∀ x → f x ≡ x
+  consume : ∀ n → P n → P n
+
+theorem : ∀ x → P (f x) → P x
+theorem x p = local p
+  where
+  local : P (f x) → P x
+|}
+      in
+      accepts ~bare:true (source ^ "  local q rewrite lemma x = consume x p\n");
+      rejects ~bare:true (source ^ "  local q = consume x p\n") "!=<";
+      rejects ~bare:true
+        (source ^ "  local q rewrite lemma x = consume (suc x) p\n")
+        "!=<");
   it "should transport a captured proof through a local rewrite" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source branch =

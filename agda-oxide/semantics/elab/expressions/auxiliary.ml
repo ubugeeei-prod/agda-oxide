@@ -61,7 +61,22 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                 else None
             | _ -> None
           in
-          let capture =
+          (* A global callee cannot consume the old enclosing context
+             through hidden section arguments. A sibling definition can,
+             so keep its captures in their original positions. *)
+          let argument_capture (expr : Parse.expr) =
+            match expr.form with
+            | Parse.Raw_app ({ form = Ident; first; last } :: arguments)
+              when first = last -> (
+                let name = Session.text e first in
+                match Scope.find e.scope name with
+                | Some { entity = Session.Global { prefix = 0; _ }; _ }
+                  when Context.lookup ctx name < 0 ->
+                    List.filter_map returned_capture arguments
+                | _ -> [])
+            | _ -> []
+          in
+          let capture, arguments =
             match
               ( rhs.rewrites,
                 rhs.node.withs,
@@ -69,12 +84,23 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                 rhs.node.where_,
                 rhs.node.body )
             with
-            | [], [], [], None, Some expr when not reflexive ->
-                returned_capture expr
-            | _ -> None
+            | [], [], [], None, Some expr when not reflexive -> (
+                match returned_capture expr with
+                | Some _ as found -> (found, [])
+                | None -> (None, argument_capture expr))
+            | [], [], [], Some (Parse.Local_where declarations), Some expr
+              when (not reflexive)
+                   && List.for_all
+                        (function
+                          | { Parse.decl = Open { arguments = []; _ }; _ } ->
+                              true
+                          | _ -> false)
+                        declarations ->
+                (None, argument_capture expr)
+            | _ -> (None, [])
           in
-          Abstraction.abstract ~inline_count ?capture e p ctx token [ item ]
-            (fun of_parent _ equation_slots value_slots _ ->
+          Abstraction.abstract ~inline_count ?capture ~arguments e p ctx token
+            [ item ] (fun of_parent _ equation_slots value_slots _ ->
               let refl =
                 match Session.builtin e "REFL" with
                 | Some refl -> refl

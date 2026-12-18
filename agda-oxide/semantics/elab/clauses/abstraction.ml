@@ -72,8 +72,9 @@ let equality_type e token =
    variables, and move the rest of the clause into an auxiliary function
    [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
    parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
-    (p : Session.problem) ctx token (items : item list) rows =
+let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
+    (e : Session.state) (p : Session.problem) ctx token (items : item list) rows
+    =
   let core = e.core in
   let size = ctx.Context.level in
   let replace = replace e and same_shifted = same_shifted e in
@@ -150,22 +151,27 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
             [| level; right; quote_here (Session.eval e ctx proof) |])
       items
   in
-  (* A returned proof from an enclosing clause can be passed to the helper
-     at its rewritten type. Keep the enclosing context itself at its
-     original positions and types. *)
+  (* Transport one referenced proof through a fresh helper argument.
+     Unaffected arguments keep their original positions and types. *)
+  let transport ((level, _) as capture) =
+    Term.tick core;
+    let type_ = quote_here (Context.slot_type ctx level) in
+    let marker = Term.Var (-1) in
+    let replaced =
+      replace needles.(0) marker 0
+        (replace equation_terms.(0).(2) marker 0 type_)
+    in
+    if same_shifted 0 0 type_ replaced then None
+    else (
+      types.(level) <- type_;
+      Some capture)
+  in
   let capture =
-    match (capture, items) with
-    | Some (level, _), [| { item_equation = Rewrite_equation _; _ } |] ->
-        let type_ = quote_here (Context.slot_type ctx level) in
-        let marker = Term.Var (-1) in
-        let replaced =
-          replace needles.(0) marker 0
-            (replace equation_terms.(0).(2) marker 0 type_)
-        in
-        if same_shifted 0 0 type_ replaced then None
-        else (
-          types.(level) <- type_;
-          capture)
+    match items with
+    | [| { item_equation = Rewrite_equation _; _ } |] -> (
+        match capture with
+        | Some proof -> transport proof
+        | None -> List.find_map transport arguments)
     | _ -> None
   in
   let bound =
