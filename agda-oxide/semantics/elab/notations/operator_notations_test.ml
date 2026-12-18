@@ -2,6 +2,22 @@ let equal_int, failf = Test.(equal_int, failf)
 let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let register it =
+  it "should recover a longer section starting with a complete name" (fun () ->
+      let source result =
+        {|
+⟦_⟧ : ℕ → ℕ
+⟦ n ⟧ = suc n
+⟦_⟧_↘_ : ℕ → ℕ → ℕ → ℕ
+⟦ n ⟧ m ↘ k = n + m + k
+short : ⟦_⟧ 2 ≡ 3
+short = refl
+partial : ℕ → ℕ
+partial = ⟦_⟧ 2 ↘ 3
+law : partial 4 ≡ |}
+        ^ result ^ "\nlaw = refl\n"
+      in
+      accepts (source "9");
+      rejects (source "8") "!=<");
   it "should open the last hole of a qualified joined suffix" (fun () ->
       let source ending =
         {|

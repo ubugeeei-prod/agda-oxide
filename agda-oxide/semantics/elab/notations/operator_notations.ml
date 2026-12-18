@@ -161,44 +161,6 @@ let joined ~qualified scope (lookup @ local) name =
       | notations -> Some (pieces, notations))
   | _ -> None
 
-(* Insert references to the binders for the open holes. Their origin is only
-   for diagnostics. The spelling remains available to the written operands. *)
-let section_ends_operands level left right arguments =
-  Mixfix.Section_operand (left, level)
-  :: (arguments @ [ Mixfix.Section_operand (right, level + 1) ])
-
-let section_operands level side origin arguments =
-  let local = Mixfix.Section_operand (origin, level) in
-  let hole =
-    match side with
-    | Mixfix.Before -> 0
-    | Mixfix.After -> List.length arguments
-    | Mixfix.Within hole -> hole
-  in
-  let rec insert index = function
-    | rest when index = hole -> local :: rest
-    | argument :: rest -> argument :: insert (index + 1) rest
-    | [] -> [ local ]
-  in
-  insert 0 arguments
-
-(* Bind the first of several open holes: the section that remains has the
-   inserted operand in place of that hole. *)
-let section_first_hole level name origin holes arguments =
-  match holes with
-  | first :: rest ->
-      let arguments =
-        section_operands level (Mixfix.Within first) origin arguments
-      in
-      let rest =
-        match rest with
-        | [ last ] ->
-            Mixfix.Section (Mixfix.Within last, name, origin, arguments)
-        | rest -> Mixfix.Section_holes (name, origin, rest, arguments)
-      in
-      rest
-  | [] -> raise (Term.Internal "a section without open holes")
-
 let qualified_operator (expr : Parse.expr) =
   expr.first <> expr.last && match expr.form with Ident -> true | _ -> false
 
@@ -399,7 +361,7 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
 (* A token that is a name in scope and also a part of an operator in scope
    can be read either way: with [+] a constructor and [_+_] an operator,
    [a + b] is the operator applied or [a] applied to [+] and [b]. *)
-let dual ~constructors ~tails e ctx (atom : Parse.expr) =
+let dual ~recover ~constructors ~tails e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last ->
       let name = Session.text e atom.first in
@@ -414,7 +376,26 @@ let dual ~constructors ~tails e ctx (atom : Parse.expr) =
              <> []
            else
              Scope.notations e.scope name <> []
-             || (e.field_notations <> [] && notations_of e ctx name <> []))
+             || (e.field_notations <> [] && notations_of e ctx name <> [])
+             || recover && String.contains name '_'
+                &&
+                match
+                  joined ~qualified:false e.scope (notations_of e ctx) name
+                with
+                | None -> false
+                | Some (pieces, ops) ->
+                    (* ⟦_⟧ may open ⟦_⟧ x ↘ y when ↘ was stranded. *)
+                    let written = Session.Spellings.of_list pieces in
+                    List.exists
+                      (fun (op : Mixfix.notation) ->
+                        Term.tick e.core;
+                        Array.exists
+                          (fun part ->
+                            Term.tick e.core;
+                            (not (Session.Spellings.mem part written))
+                            && Session.Spellings.mem part tails)
+                          op.parts)
+                      ops)
   | Parse.Ident -> (
       match Session.qualifier e atom with
       | None -> false
@@ -425,8 +406,9 @@ let dual ~constructors ~tails e ctx (atom : Parse.expr) =
   | _ -> false
 
 (* Other readings take some tokens as name parts instead of atoms. *)
-let (readings @ portable) ?(tails = Session.Spellings.of_list [])
-    ?(constructors = false) ~sections e ctx (atoms : Parse.expr list) =
+let (readings @ portable) ?(recover = false)
+    ?(tails = Session.Spellings.of_list []) ?(constructors = false) ~sections e
+    ctx (atoms : Parse.expr list) =
   let parse parts =
     List.map (classify ~parts ~constructors ~tails ~sections e ctx) atoms
     |> Array.of_list |> Mixfix.resolve |> Result.to_option
@@ -443,13 +425,13 @@ let (readings @ portable) ?(tails = Session.Spellings.of_list [])
         if parts = [] && required = [] then None else parse (required @ parts))
       (subsets optional)
   in
-  match List.filter (dual ~constructors ~tails e ctx) atoms with
+  match List.filter (dual ~recover ~constructors ~tails e ctx) atoms with
   | [] -> []
   | duals when List.length duals <= 4 -> tries [] duals
   | _ when constructors -> raise (Term.Resource_exhausted Term.Steps)
   | duals -> (
       let classify_choice atom =
-        let shared = dual ~constructors:false ~tails e ctx atom in
+        let shared = dual ~recover ~constructors:false ~tails e ctx atom in
         let parts = if shared then [ atom ] else [] in
         (classify ~parts ~tails ~sections e ctx atom, shared)
       in
@@ -638,7 +620,10 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
       in
       match
         if Session.Spellings.is_empty tails then []
-        else readings ~tails ~constructors ~sections e ctx atoms
+        else
+          readings
+            ~recover:(sections && not constructors)
+            ~tails ~constructors ~sections e ctx atoms
       with
       | [ tree ] -> tree
       | [] ->

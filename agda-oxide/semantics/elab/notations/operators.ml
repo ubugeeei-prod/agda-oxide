@@ -2,6 +2,44 @@
 
 include Operator_notations
 
+(* Insert references to the binders for the open holes. Their origin is only
+   for diagnostics. The spelling remains available to the written operands. *)
+let section_ends_operands level left right arguments =
+  Mixfix.Section_operand (left, level)
+  :: (arguments @ [ Mixfix.Section_operand (right, level + 1) ])
+
+let section_operands level side origin arguments =
+  let local = Mixfix.Section_operand (origin, level) in
+  let hole =
+    match side with
+    | Mixfix.Before -> 0
+    | Mixfix.After -> List.length arguments
+    | Mixfix.Within hole -> hole
+  in
+  let rec insert index = function
+    | rest when index = hole -> local :: rest
+    | argument :: rest -> argument :: insert (index + 1) rest
+    | [] -> [ local ]
+  in
+  insert 0 arguments
+
+(* Bind the first of several open holes: the section that remains has the
+   inserted operand in place of that hole. *)
+let section_first_hole level name origin holes arguments =
+  match holes with
+  | first :: rest ->
+      let arguments =
+        section_operands level (Mixfix.Within first) origin arguments
+      in
+      let rest =
+        match rest with
+        | [ last ] ->
+            Mixfix.Section (Mixfix.Within last, name, origin, arguments)
+        | rest -> Mixfix.Section_holes (name, origin, rest, arguments)
+      in
+      rest
+  | [] -> raise (Term.Internal "a section without open holes")
+
 let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
   let module Notation = Operator_notations in
   match expr.form with
