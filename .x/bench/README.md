@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Explicit pattern aliases in Cubical Mini](history/2026_12_19_explicit_pattern_aliases/README.md) brings the additional projects to 5,002 of 9,424.
+
 [Quantities in record methods](history/2026_12_19_method_quantities/README.md) records the next blocker in Cubical Mini's vector interface.
 
 [Generalized datatype carriers in Cubical Mini](history/2026_12_19_datatype_carriers/README.md) brings the additional projects to 5,000 of 9,424.

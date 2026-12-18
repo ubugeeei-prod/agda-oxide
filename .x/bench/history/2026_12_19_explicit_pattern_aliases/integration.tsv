@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Reflection/Term.agda	17	2.45	1.64	134168576	17627056557
+cached	.x/fixtures/git/cubical_mini/src/Data/Reflection/Term.agda	17	1.67	1.64	134234112	17629676269
+native	.x/fixtures/git/cubical_mini/src/Data/Reflection/Term.agda	17	1.70	1.66	134217728	17637885343
+projection	.x/fixtures/git/cubical_mini/src/Data/Reflection/Term.agda	17	1.72	1.67	135462912	17710713322
+reference	.x/fixtures/git/cubical_mini/src/Meta/Reflection/Neutral.agda	18	1.69	1.65	132349952	17567274462
+cached	.x/fixtures/git/cubical_mini/src/Meta/Reflection/Neutral.agda	18	1.68	1.64	132956160	17570924286
+native	.x/fixtures/git/cubical_mini/src/Meta/Reflection/Neutral.agda	18	1.69	1.65	133185536	17575442076
+projection	.x/fixtures/git/cubical_mini/src/Meta/Reflection/Neutral.agda	18	1.69	1.65	132055040	17791154844

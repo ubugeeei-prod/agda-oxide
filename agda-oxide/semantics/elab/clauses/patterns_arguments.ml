@@ -67,8 +67,17 @@ let rec pattern_of e ctx (expr : Parse.expr) =
           raise (Term.Internal "a generated pattern outside its declaration"))
   | Parse.Absurd -> Session.P_absurd expr.first
   | Parse.Dot inner -> Session.P_dot inner
-  | Parse.As (name, inner) ->
-      Session.P_as (Session.text e name, name, pattern_of e ctx inner)
+  | Parse.As (name, inner) -> (
+      let binder = { expr with form = Parse.Ident; last = name } in
+      let ignored kind =
+        Session.warn e name AsPatternShadowsConstructorOrPatternSynonym
+          ("Name bound in @-pattern ignored because it shadows a " ^ kind);
+        pattern_of e ctx inner
+      in
+      match Session.pattern_entity e name (Session.find_entity e binder) with
+      | Some (Session.Constructors _) -> ignored "constructor"
+      | Some (Session.Synonym _) -> ignored "pattern synonym"
+      | _ -> Session.P_as (Session.text e name, name, pattern_of e ctx inner))
   | Parse.Ident -> (
       match
         Session.pattern_entity e expr.first (Session.find_entity e expr)

@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should distinguish an as-pattern from a shadowed constructor or synonym"
+    (fun () ->
+      let source name expected =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+pattern z = zero
+copy : Nat → Nat
+copy zero = zero
+copy %s@(suc n) = %s
+valid : copy 1 ≡ %d
+valid = refl
+|}
+          name name expected
+      in
+      let options = "{-# OPTIONS --safe -Werror #-}\n" in
+      accepts ~bare:true ~options (source "whole" 1);
+      List.iter
+        (fun name ->
+          rejects ~bare:true ~options (source name 0)
+            "AsPatternShadowsConstructorOrPatternSynonym";
+          accepts ~bare:true (source name 0);
+          rejects ~bare:true (source name 1) "0 ≡ 0 !=< 0 ≡ 1")
+        [ "zero"; "z" ]);
   it "should check private record patterns against the scrutinee's type"
     (fun () ->
       let source extra field =

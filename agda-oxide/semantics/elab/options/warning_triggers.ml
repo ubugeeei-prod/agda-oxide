@@ -225,6 +225,18 @@ let checked_positions tokens declarations relevance_attributes =
   in
   let with_separators (clause : Parse.clause) =
     (match clause.lhs.form with
+    | Raw_app (_ :: arguments) ->
+        (* A parsed explicit as-pattern is not an attribute. The
+           pattern checker resolves the name in the clause's scope. *)
+        List.iter
+          (fun (argument : Parse.expr) ->
+            match argument.form with
+            | As (name, { form = Paren _; first; _ }) ->
+                for token = name + 1 to first - 1 do
+                  if Lex.kind tokens token = Lex.At then mark token
+                done
+            | _ -> ())
+          arguments
     | Ellipsis ->
         List.iter
           (fun (pattern : Parse.expr) -> separator (pattern.first - 1))
