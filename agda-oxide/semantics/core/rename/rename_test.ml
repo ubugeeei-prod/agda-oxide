@@ -75,6 +75,46 @@ let () =
       assert_eq ~expected:0 (Term.depth st);
       escapes (fun () -> rename (variable 0));
       mismatch (fun () -> rename (Term.VFlex (meta, []))));
+  it "should recheck a blocked application and its pair argument after pruning"
+    (fun () ->
+      let st = Term.create () in
+      st.Term.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let _, pair, first, second = Rename_inverse_test.pair st in
+      let head =
+        Term.add_global st ~name:"opaque"
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set_value Term.Axiom
+      in
+      let rename field =
+        let call result = Term.VCall (17, spine [ variable 0 ], result) in
+        let application =
+          call
+            (Term.VRigid
+               ( 1,
+                 spine [ field ]
+                 @ [ Term.EProj (0, first); Term.EProj (1, second) ] ))
+        in
+        let record =
+          call (Term.VCon (pair, cells [ application; variable 1 ]))
+        in
+        let image =
+          Term.VBlocked (head, spine [ record ], Term.undefined head)
+        in
+        Rename.rename st meta 2 3 [ (1, 0); (2, 1) ] (call image)
+      in
+      let application =
+        Term.App
+          (Term.Proj (Term.Proj (Term.Var 1, 1, second), 0, first), Term.Var 0)
+      in
+      let fields =
+        Term.App (Term.App (Term.Con pair, Term.Var 1), application)
+      in
+      assert_eq
+        ~expected:(Term.App (Term.Def head, fields))
+        (rename (variable 2));
+      escapes (fun () -> rename (variable 0));
+      escapes (fun () -> rename (Term.VFlex (meta, []))));
   it "should reopen only a scoped composition after a lossy call escapes"
     (fun () ->
       let st = Term.create () in

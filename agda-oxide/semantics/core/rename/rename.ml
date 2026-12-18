@@ -279,6 +279,27 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             | (Term.VRigid _ | Term.VDef _)
               when match inverse with Eta_pair _ -> true | _ -> false ->
                 true
+            (* A section call may retain a parameter absent from the
+               image of an abstract operation, a pair or an applied
+               field. Recheck the entire image in the pruned context. *)
+            | Term.VBlocked (head, Term.EApp _ :: _, blocker)
+              when head >= 0 && blocker = Term.undefined head ->
+                true
+            | Term.VRigid (_, Term.EApp _ :: rest) ->
+                let rec projected = function
+                  | [ Term.EProj _ ] -> true
+                  | (Term.EApp _ | Term.EProj _) :: args ->
+                      Term.tick st;
+                      projected args
+                  | _ -> false
+                in
+                projected rest
+            | Term.VCon (id, [ _; _ ])
+              when id >= 0
+                   && id < Term.global_count st
+                   && Term.eta_record st (Term.constructor_info st id).datatype
+              ->
+                true
             | Term.VCon (id, _) -> (
                 match inverse with
                 | Eta_pair (_, _, pair) -> id = pair
