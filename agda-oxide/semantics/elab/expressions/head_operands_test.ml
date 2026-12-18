@@ -3,6 +3,20 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it "should keep a written implicit binder when comparing dependent functions"
+    (fun () ->
+      let source binder other =
+        {|
+open import Agda.Builtin.Equality using (_≡_)
+Example : {A : Set} {B : A → Set} (f g : {x : A} → B x) → Set
+Example f g = (λ {|}
+        ^ binder ^ "} → f {x}) ≡ " ^ other ^ "\n"
+      in
+      accepts ~bare:true (source "@ω x" "g");
+      accepts ~bare:true (source "x" "g");
+      accepts ~bare:true (source "x" "(λ {x} → g {x})");
+      rejects ~bare:true (source "@ω x" "(λ x → g {x})") "a lambda cannot have";
+      rejects ~bare:true (source "@ω x" "Set") "!=<");
   let path_macro =
     {|{-# OPTIONS --safe --cubical #-}
 module test where

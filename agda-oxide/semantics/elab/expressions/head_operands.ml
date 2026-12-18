@@ -461,10 +461,48 @@ let indexed_proof e domain =
       | _ -> false)
   | _ -> false
 
+(* In a relation on functions, a written implicit binder fixes the
+   visibility of the shared carrier. Waiting for a bare function on
+   the other side would insert its hidden argument first. *)
+let rec implicit_function (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Paren inner -> implicit_function inner
+  | Parse.Lambda
+      ( {
+          visibility = Implicit;
+          pattern = None;
+          names = [ _ ];
+          type_ = None;
+          irrelevant = false;
+          erasure;
+          tactic = None;
+          _;
+        }
+        :: _,
+        _ ) ->
+      not (Parse.is_erased erasure)
+  | _ -> false
+
 (* A section binds the open operand like a lambda. For example the
    eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
    both missing operands start with implicit binders. *)
 let waits (e : Session.state) (ctx : Context.t) expected = function
+  | Waiting
+      ( {
+          Operators.arg_tree = Mixfix.Leaf atom;
+          arg_checker = None;
+          arg_binders = [];
+          _;
+        },
+        domain,
+        false,
+        false )
+    when implicit_function atom
+         &&
+         match (Eval.force e.core domain, Eval.force e.core expected) with
+         | Term.VFlex _, Term.VSort _ -> true
+         | _ -> false ->
+      false
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
         Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, _),
