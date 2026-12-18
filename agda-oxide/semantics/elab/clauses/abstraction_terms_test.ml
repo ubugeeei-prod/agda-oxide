@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should transport both indices before a later rewrite uses the proof"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+postulate
+  f : Nat → Nat
+  P : Nat → Nat → Set
+  law : ∀ n → f n ≡ zero
+  use : P zero zero → ∀ a → a ≡ zero
+
+test : ∀ n m a → P (f %s) (f m) → a ≡ zero
+test n m a p = helper
+  where
+    helper : a ≡ zero
+    helper rewrite law n | law m | use p a = refl
+|}
+          index
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "!=< P 0 0");
   it "should rewrite through a function argument expanded inside a lambda"
     (fun () ->
       let source application =

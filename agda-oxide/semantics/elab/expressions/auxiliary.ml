@@ -145,6 +145,17 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                 (None, argument_capture expr)
             | _ -> (None, [])
           in
+          (* A later equation can consume a proof indexed by more than
+             one earlier endpoint. Start transporting it at the first
+             rewrite that changes its type. *)
+          let arguments =
+            if reflexive || p.flexible = 0 then arguments
+            else
+              List.fold_left
+                (fun found next ->
+                  enclosing_arguments e ctx p.flexible next found)
+                arguments rhs.rewrites
+          in
           Abstraction.abstract ~inline_count ?capture ~arguments e p ctx token
             [ item ] (fun of_parent _ equation_slots value_slots _ ->
               let refl =
