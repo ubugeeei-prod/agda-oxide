@@ -2,6 +2,60 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should use the predicate before splitting a with-function argument"
+    (fun () ->
+      let source family body =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+|}
+        ^ family
+        ^ {|
+neg : Set → Set
+neg X = X → ⊤
+data D (P : Nat → Set) : Set where
+  pack : (k : Nat) → neg (P k) → D P
+|}
+        ^ body
+      in
+      let fixed = "alias : Nat → Set\nalias n = n ≡ n\n" in
+      let applied =
+        {|
+postulate see : Nat → D (λ k → alias k)
+test : Nat → ⊤
+test n with see n
+... | pack k f = f probe
+|}
+      in
+      accepts ~bare:true (source fixed applied);
+      rejects ~bare:true
+        (source "alias : Nat → Set\nalias n = n ≡ suc n\n" applied)
+        "!=<";
+      rejects ~bare:true
+        (source
+           {|
+alias : Nat → Nat → Set
+alias zero k = k ≡ k
+alias (suc n) k = k ≡ k
+|}
+           {|
+postulate see : (n : Nat) → D (λ k → alias n k)
+test : Nat → ⊤
+test n with see n
+test zero | pack k f = f probe
+test (suc _) | pack k f = f refl
+|})
+        "withheld reflection");
   it "should discharge trial instances without catching a delayed mismatch"
     (fun () ->
       let source n action expected =

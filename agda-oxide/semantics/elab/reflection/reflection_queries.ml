@@ -376,6 +376,95 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | _ -> None)
     | _ -> None
   in
+  (* Fields come last first. Only fresh, distinct variables in telescope
+     order identify a field unambiguously. *)
+  let earlier_fields last upper slot fields =
+    let rec earlier upper found = function
+      | [] -> ( match found with Some xs -> xs | None -> raise Unavailable)
+      | x :: rest -> (
+          Term.tick core;
+          match Eval.force_operand core x with
+          | Term.VRigid (v, []) when v > last && v < upper ->
+              earlier v (if v = slot then Some rest else found) rest
+          | _ -> raise Unavailable)
+    in
+    earlier upper None fields
+  in
+  (* A pattern can alias a function stored in a constructor. Use the
+     predicate from the generated telescope before any later split. *)
+  let pattern_domain (p : Session.problem) index =
+    let rec binder n term =
+      Term.tick core;
+      match term with
+      | Term.Pi (_, ty, _) when n = 0 -> ty
+      | Term.Pi (_, _, body) when n > 0 -> binder (n - 1) body
+      | _ -> raise Unavailable
+    in
+    (* A transparent arrow wrapper may put its last parameter directly
+       in domain position. Never unfold an arbitrary field type here. *)
+    let rec arrow args tree =
+      Term.tick core;
+      match (args, tree) with
+      | _ :: rest, Term.Bind body -> arrow rest body
+      | [], Term.Body (Term.Pi (b, Term.Var 0, _))
+        when b.visibility = Term.Explicit ->
+          ()
+      | _ -> raise Unavailable
+    in
+    if p.ctx.level > ctx.level then raise Unavailable;
+    let last =
+      match p.exposed with
+      | s :: _ when s.exposed_slot >= 0 && s.exposed_slot < p.ctx.level ->
+          s.exposed_slot
+      | _ -> raise Unavailable
+    in
+    let slot =
+      match Context.slot_value core ctx (ctx.level - 1 - index) with
+      | Term.VRigid (v, []) when v > last && v < p.ctx.level -> v
+      | _ -> raise Unavailable
+    in
+    let id, fields =
+      match Context.slot_value core ctx last with
+      | Term.VCon (id, fields) -> (id, fields)
+      | _ -> raise Unavailable
+    in
+    let previous = earlier_fields last p.ctx.level slot fields in
+    let info = Term.constructor_info core id in
+    let position = info.parameters + List.length previous in
+    let signature =
+      match Session.Ids.find_opt e.session.constructor_signatures id with
+      | Some ty -> ty
+      | None -> raise Unavailable
+    in
+    let domain =
+      match binder position signature with
+      | Term.Pi (b, ty, _) when b.visibility = Term.Explicit -> ty
+      | term -> (
+          match Term.spine_view [] term with
+          | Term.Def wrapper, args when wrapper <> Term.erased -> (
+              match (Term.global core wrapper).definition with
+              | Term.Function { tree = Some tree; _ } -> (
+                  match List.rev args with
+                  | arg :: _ ->
+                      arrow args tree;
+                      arg
+                  | [] -> raise Unavailable)
+              | _ -> raise Unavailable)
+          | _ -> raise Unavailable)
+    in
+    match
+      ( Term.spine_view [] domain,
+        Term.spine_view [] (binder last (Term.global core p.owner).type_) )
+    with
+    | (Term.Var i, [ _ ]), (Term.Def data, params)
+      when data = info.datatype
+           && i >= position - info.parameters
+           && i < position -> (
+        match List.nth_opt params (position - 1 - i) with
+        | Some (Term.Lam (_, body)) -> fixed_head body []
+        | _ -> None)
+    | _ -> None
+  in
   let direct ?(initial = false) target =
     match Term.spine_view [] checked with
     | Term.Meta m, _ -> (
@@ -446,6 +535,11 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                 parameter_domain
                   (ctx.level - 1 - index)
                   (Term.global core p.owner).type_
+            | This p
+              when p.flexible = 0 && p.owner >= 0 && p.boundaries = []
+                   && Session.Ids.mem e.with_parents p.owner
+                   && index >= 0 && index < ctx.level ->
+                pattern_domain p index
             | _ -> None)
         | Term.Def id, args when id <> Term.erased -> (
             let signature = (Term.global core id).type_ in
@@ -511,29 +605,12 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
            && last.exposed_slot < p.ctx.level -> (
         match Context.slot_value core ctx last.exposed_slot with
         | Term.VCon (id, fields) ->
-            (* Accept only fresh, distinct fields in telescope order. *)
-            let rec earlier upper found = function
-              | [] -> (
-                  match found with
-                  | Some args -> args
-                  | None -> raise Unavailable)
-              | x :: rest -> (
-                  Term.tick core;
-                  match Eval.force_operand core x with
-                  | Term.VRigid (v, []) when v > last.exposed_slot && v < upper
-                    ->
-                      let found =
-                        if v = ctx.level - 1 - index then
-                          Some
-                            (List.rev_map
-                               (fun x -> variable (Eval.force_operand core x))
-                               rest)
-                        else found
-                      in
-                      earlier v found rest
-                  | _ -> raise Unavailable)
+            let previous =
+              earlier_fields last.exposed_slot p.ctx.level
+                (ctx.level - 1 - index)
+                fields
+              |> List.rev_map (fun x -> variable (Eval.force_operand core x))
             in
-            let previous = earlier p.ctx.level None fields in
             let info = Term.constructor_info core id in
             let source =
               domain ~result:false [] (Term.global core p.owner).type_
