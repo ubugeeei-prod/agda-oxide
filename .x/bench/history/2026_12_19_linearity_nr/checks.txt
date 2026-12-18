@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/Nr.agda (1403 definitions)

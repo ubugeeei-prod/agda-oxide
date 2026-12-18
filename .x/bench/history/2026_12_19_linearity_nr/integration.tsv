@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/Nr.agda	1403	550.17	533.26	50057609216
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/Nr.agda	1403	550.01	534.59	50772508672
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/Nr.agda	1403	551.56	535.11	50978504704
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Bad/Nr.agda	1403	551.26	534.73	49127047168
