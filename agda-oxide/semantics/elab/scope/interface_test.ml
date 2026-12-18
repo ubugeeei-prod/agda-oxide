@@ -23,6 +23,16 @@ let () =
     assert_eq ~show:(Option.fold ~none:"none" ~some:string_of_int)
   in
 
+  it "should exclude only earlier imports from a local declaration position"
+    (fun () ->
+      let view = Interface.view () and core = Term.create () in
+      Interface.imported_globals view ~first:0 ~limit:13;
+      Interface.imported_globals view ~first:15 ~limit:18;
+      Interface.imported_globals view ~first:18 ~limit:21;
+      assert_eq ~expected:0 (Interface.local_ordinal core view 13);
+      assert_eq ~expected:1 (Interface.local_ordinal core view 14);
+      assert_eq ~expected:2 (Interface.local_ordinal core view 21));
+
   it "should keep what a module did in the order it happened" (fun () ->
       let loaded = Interface.view () in
       let nat =

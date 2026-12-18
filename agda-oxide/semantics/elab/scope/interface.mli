@@ -68,6 +68,9 @@ val fork : 'scope view -> 'scope view
 val imported_globals : 'scope view -> first:int -> limit:int -> unit
 (** The global ids allocated by a nested module check, excluding [limit]. *)
 
+val local_ordinal : Term.t -> 'scope view -> int -> int
+(** Position of an owned global among the definitions of its source module. *)
+
 val inference_marks : 'scope view -> Term.Inference_ids.t
 
 val mark_for_inference :

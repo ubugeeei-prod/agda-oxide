@@ -217,7 +217,7 @@ type overlap =
   | Overlappable
   | Overlapping
   | Overlaps
-  | Incoherent
+  | Incoherent of int
   | Field_overlap
 
 (* The library file that owns a module, as the caller found it. Its [flags]

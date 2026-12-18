@@ -172,16 +172,19 @@ type instance_candidate = {
 
 let overlapping (c : instance_candidate) =
   match c.candidate_overlap with
-  | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent) -> true
+  | Some (Session.Overlapping | Session.Overlaps | Session.Incoherent _) -> true
   | _ -> false
 
 let overlappable (c : instance_candidate) =
   match c.candidate_overlap with
-  | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent) -> true
+  | Some (Session.Overlappable | Session.Overlaps | Session.Incoherent _) ->
+      true
   | _ -> false
 
 let incoherent (c : instance_candidate) =
-  c.candidate_overlap = Some Session.Incoherent
+  match c.candidate_overlap with
+  | Some (Session.Incoherent _) -> true
+  | _ -> false
 
 let hidden (binder : Term.binder) = binder.visibility <> Term.Explicit
 

@@ -228,6 +228,13 @@ let imported_globals view ~first ~limit =
       | (start, stop) :: rest when stop = first -> (start, limit) :: rest
       | ranges -> (first, limit) :: ranges)
 
+let local_ordinal core view id =
+  List.fold_left
+    (fun ordinal (first, limit) ->
+      Term.tick core;
+      if limit <= id then ordinal - (limit - first) else ordinal)
+    id view.imported_ranges
+
 let inference_marks view = view.inference_marks
 
 let mark_definition core ~loaded view id event =

@@ -602,7 +602,27 @@ let insert_overlapping ~overlaps ~overlapping ~tick candidates =
 let resolve_overlap e ctx ~settled candidates =
   let module Candidates = Instances_candidates in
   match candidates with
-  | first :: _ when List.for_all incoherent candidates -> [ first ]
+  | first :: rest when List.for_all incoherent candidates ->
+      (* Agda enumerates global names by their module-local identifiers.
+         Preserve local evidence and the existing order on ties. *)
+      let earlier (a : Candidates.instance_candidate)
+          (b : Candidates.instance_candidate) =
+        Term.tick e.Session.core;
+        match
+          ( a.candidate_global,
+            b.candidate_global,
+            a.candidate_overlap,
+            b.candidate_overlap )
+        with
+        | ( Some _,
+            Some _,
+            Some (Session.Incoherent i),
+            Some (Session.Incoherent j) )
+          when j < i ->
+            b
+        | _ -> a
+      in
+      [ List.fold_left earlier first rest ]
   | first :: _
     when List.for_all
            (fun (c : Candidates.instance_candidate) ->

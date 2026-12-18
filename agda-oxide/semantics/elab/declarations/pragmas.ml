@@ -585,12 +585,14 @@ let pragma e (ctx : Context.t) token =
   | ("FOREIGN" | "DISPLAY") :: _ -> ()
   | (("OVERLAPPABLE" | "OVERLAPPING" | "OVERLAPS" | "INCOHERENT") as word)
     :: names ->
-      let mode : Session.overlap =
+      let mode id : Session.overlap =
         match word with
         | "OVERLAPPABLE" -> Session.Overlappable
         | "OVERLAPPING" -> Session.Overlapping
         | "OVERLAPS" -> Session.Overlaps
-        | _ -> Session.Incoherent
+        | _ ->
+            Session.Incoherent
+              (Interface.local_ordinal e.core e.session.view id)
       in
       List.iter
         (fun name ->
@@ -606,7 +608,7 @@ let pragma e (ctx : Context.t) token =
               if own && Instances.is_instance e id then
                 if Session.Ids.mem e.session.overlap id then
                   Session.fail e token ("duplicate overlap pragma for " ^ name)
-                else Session.Ids.replace e.session.overlap id mode
+                else Session.Ids.replace e.session.overlap id (mode id)
               else Session.undecided e token UselessPragma
           | Some { entity = Session.Constructors _; _ } ->
               Session.warn e token UselessPragma
