@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should infer both indices before running a delayed transport proof"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+transport : (P : Nat → Set) {x y : Nat} → x ≡ y → P x → P y
+transport P refl p = p
+NonZero : Nat → Set
+NonZero zero = Nat
+NonZero (suc n) = ⊤
+test : ∀ n → NonZero n → NonZero %s
+test n nz = transport NonZero probe nz
+|}
+          target
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(n + n)") "!=");
   it "should recover a projected result after refining its index" (fun () ->
       let source head spine =
         Printf.sprintf

@@ -77,7 +77,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         let argument =
           match entry.checked with
           | This term -> term
-          | Null -> checked entry.operand
+          | Null ->
+              Operands.check_delayed check checked e ctx term entry.operand
         in
         finish (Term.App (term, argument)) entry.rest
   in
@@ -536,7 +537,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           e ctx token result expected;
         term
     | Term.VBlocked (family, _, blocker), []
-      when blocker >= 0 && Order.supplies_indices e family blocker operands ->
+      when blocker >= 0 && Order.supplies_indices e ctx family blocker operands
+      ->
         in_order term operands type_ []
     | Term.VBlocked (_, _, blocker), []
       when blocker >= 0

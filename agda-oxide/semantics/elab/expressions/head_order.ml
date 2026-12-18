@@ -9,15 +9,16 @@ let operand (argument : Operators.argument) =
 (* In [lift p a : F ?n], the proof [p : R ?m ?n] can determine
    both the type [F ?m] of [a] and the hidden arguments of the result.
    Check that proof before trying to match the still blocked result. *)
-let supplies_indices (e : Session.state) family target = function
+let supplies_indices (e : Session.state) ctx family target = function
   | Waiting
       ( { arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
         domain,
         false,
         false )
-    :: Waiting (_, relation, false, false)
+    :: Waiting (proof, relation, false, false)
     :: earlier
-    when List.for_all (function Ready _ -> true | _ -> false) earlier -> (
+    when List.for_all (function Ready _ -> true | _ -> false) earlier
+         && not (Head_operands.macro_operand e ctx proof) -> (
       match Eval.force e.core domain with
       | Term.VBlocked (id, _, source) when family = id && source >= 0 -> (
           let index operand expected =

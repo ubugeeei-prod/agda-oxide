@@ -372,6 +372,13 @@ let check_operand check (e : Session.state) ctx fn arg domain =
       (fun () -> check e ctx arg domain))
   else check e ctx arg domain
 
+(* A delayed proof can inspect its domain once the preceding operands
+   are available and both endpoints have been constrained. *)
+let check_delayed check checked e ctx term = function
+  | Waiting (argument, domain, false, false) ->
+      check_operand check e ctx term argument domain
+  | operand -> checked operand
+
 let check_waiting check e ctx term arguments arg domain =
   match (term, arguments) with
   | Term.Var _, [ only ] when only == arg ->

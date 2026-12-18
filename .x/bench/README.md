@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferring indices before a transport tactic](history/2026_12_18_delayed_transport/README.md) compares four agda-prelude modules.
+
 [Preserving a projected clause goal](history/2026_12_18_projection_goal/README.md) compares four agda-prelude modules.
 
 [Reflecting a local proof domain under with](history/2026_12_18_with_operand_goal/README.md) compares four agda-prelude modules.
