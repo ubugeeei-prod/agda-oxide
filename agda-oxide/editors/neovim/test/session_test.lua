@@ -54,6 +54,31 @@ H.describe("ag2o client session", function(it)
     H.assert_eq("agda", vim.filetype.match({ filename = "A.lagda.md" }))
   end)
 
+  it("should discard a late infoview reply after wiping its source", function()
+    local replied, drawn = false, false
+    local stub = Stub.new(Stub.ag2o_capabilities(), {
+      ["ag2o/goals"] = function()
+        return { version = 0, goals = {} }
+      end,
+      ["ag2o/infoview"] = function()
+        replied = true
+        return { version = 0, diagnostics = {}, messages = {} }
+      end,
+    })
+    local buffer = open_buffer(stub)
+    replied = false
+    Infoview.update(buffer, function()
+      drawn = true
+    end)
+    vim.api.nvim_buf_delete(buffer, { force = true })
+    H.wait_for(function()
+      return replied
+    end, "the late infoview reply")
+    H.assert_true(Infoview.source() ~= buffer)
+    H.assert_true(not drawn)
+    close_all()
+  end)
+
   it("should decorate goals with their types and follow the cursor in the infoview", function()
     local stub = Stub.new(Stub.ag2o_capabilities(), {
       ["ag2o/goals"] = function()

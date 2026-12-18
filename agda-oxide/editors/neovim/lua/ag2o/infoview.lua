@@ -274,8 +274,18 @@ function M.update(buffer, done)
     table.insert(view.waiting, done)
   end
   local previous_goal = view.state.goal
-  local function apply(reply)
+  local function current()
     if generation ~= view.generation then
+      return false
+    end
+    if not vim.api.nvim_buf_is_valid(buffer) then
+      view.waiting = {}
+      return false
+    end
+    return true
+  end
+  local function apply(reply)
+    if not current() then
       return
     end
     local waiting = view.waiting
@@ -314,6 +324,9 @@ function M.update(buffer, done)
     local params = { textDocument = Client.document(buffer), position = position }
     Client.request(client, "ag2o/infoview", params, function(err, result)
       if err or type(result) ~= "table" then
+        if not current() then
+          return
+        end
         return fallback(buffer, client, position, apply)
       end
       apply(result)
