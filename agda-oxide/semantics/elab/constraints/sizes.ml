@@ -606,6 +606,10 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
                     cannot_solve e c "no size solves it")
               solution;
             constrained := ids @ !constrained;
+            (* A comparison between flexible sizes can leave both endpoints
+               open. Default them together only if the whole cluster is due.
+               A pending signature may still constrain an older endpoint. *)
+            let default = default || List.for_all due ids in
             if default || Option.is_some signature then (
               (* A meta from an uncastable comparison still has its original
                  spine. It was absent from the solver, but can default to ∞

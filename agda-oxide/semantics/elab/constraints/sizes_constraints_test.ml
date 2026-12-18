@@ -53,6 +53,31 @@ div (suc n) m = suc (div (minus n m) m)
       rejects ~options:sized
         "open import Agda.Builtin.Size\ndata D : SizeUniv where\n"
         "does not admit data");
+  it "should default a complete size cluster beside a pending signature"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+postulate get : {i : Size} {j : Size< i} → ℕ
+mutual
+  f : ℕ
+  g : ∀ {i} → Size< i → ℕ
+  f = get
+  g _ = zero
+|}
+      in
+      accepts ~options:sized source;
+      rejects ~options:sized
+        {|
+open import Agda.Builtin.Size
+postulate get : {i : Size} {j : Size< i} → ℕ
+mutual
+  f : (i : Size) → ℕ
+  g : ∀ {i} → Size< i → ℕ
+  f i = get {i}
+  g _ = zero
+|}
+        "Cannot solve size constraints");
   it "should default sizes from comparisons in sibling field contexts"
     (fun () ->
       accepts ~options:sized

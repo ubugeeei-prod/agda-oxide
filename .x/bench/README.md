@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking M-types in Equality](history/2026_12_19_equality_m/README.md) brings the additional projects to 4,952 of 9,424.
+
 [Delayed prefix projections](history/2026_12_19_prefix_projections/README.md) retains the PS-Lenses postfix result.
 
 [Checking simple queues in Equality](history/2026_12_19_equality_queue_simple/README.md) brings the additional projects to 4,951 of 9,424.
