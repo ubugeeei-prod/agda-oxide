@@ -205,9 +205,10 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                   declarations
           in
           let retain_records =
-            (not reflexive) && rhs.node.withs = [] && rhs.rewrites = []
-            && List.compare_length_with rhs.node.rewrites 1 = 0
-            && splits rhs.node.where_
+            if reflexive || rhs.node.withs <> [] || not (splits rhs.node.where_)
+            then `None
+            else if List.compare_length_with rhs.node.rewrites 1 = 0 then `All
+            else `Nested
           in
           Abstraction.abstract ~retain_records ~inline_count ?capture ~arguments
             e p ctx token [ item ]

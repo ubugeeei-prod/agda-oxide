@@ -298,6 +298,22 @@ let anonymous_record (e : Session.state) (ctx : Context.t) level =
       Term.eta_record e.core (Term.constructor_info e.core ctor).datatype
   | _ -> false
 
+let nested_record e (ctx : Context.t) level =
+  anonymous_record e ctx level
+  &&
+  match Eval.force e.core (Context.slot_value e.core ctx level) with
+  | Term.VCon (_, args) ->
+      List.exists
+        (fun arg ->
+          Term.tick e.core;
+          match Eval.force e.core (Eval.force_operand e.core arg) with
+          | Term.VCon (ctor, _ :: _) ->
+              Term.eta_record e.core
+                (Term.constructor_info e.core ctor).datatype
+          | _ -> false)
+        args
+  | _ -> false
+
 (* A local helper can refine an enclosing slot to a term that mentions
    a new pattern variable. Its value and the types depending on it must
    follow that variable when a nested abstraction permutes the slots. *)

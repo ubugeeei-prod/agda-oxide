@@ -68,11 +68,9 @@ let equality_type e token =
       Session.fail e token
         "this needs the EQUALITY builtin (import Agda.Builtin.Equality)"
 
-(* Abstract the items out of the goal and of the types of the clause's own
-   variables, and move the rest of the clause into an auxiliary function
-   [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
-   parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(retain_records = false) ?(inline_count = 0) ?(captures = [])
+(* Abstract the clause's own variables and goal into [aux Δ₁ w… Δ₂].
+   [rows] builds clauses from the parent-to-auxiliary slot map. *)
+let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     ?capture ?(arguments = []) (e : Session.state) (p : Session.problem) ctx
     token (items : item list) rows =
   let core = e.core in
@@ -98,6 +96,11 @@ let abstract ?(retain_records = false) ?(inline_count = 0) ?(captures = [])
   let items = Array.of_list items in
   let quote_here value = Eval.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
+  let retain_records =
+    retain_records = `All
+    || retain_records = `Nested
+       && List.exists (Abstraction_terms.nested_record e ctx) own
+  in
   let is_bound level =
     List.nth ctx.bound (size - 1 - level)
     || retain_records && level >= prefix

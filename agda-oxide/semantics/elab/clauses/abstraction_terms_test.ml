@@ -121,8 +121,9 @@ test a b c x y z p q r v = helper
       rejects ~bare:true (source "x") "!=< P x y z");
   it "should transport a rewritten record captured by a nested with-function"
     (fun () ->
-      let source family =
-        {|
+      let source extra rewrite family =
+        Printf.sprintf
+          {|
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_; refl)
 record Box (P : Nat → Set) : Set where
@@ -134,14 +135,12 @@ data View : Nat → Set where
 postulate K : Nat → Nat → Set
 record Pack (n : Nat) : Set where
   field wrapped : Box (K n)
-module M (k : Nat) (B : Nat → Set) (eq : K k ≡ B) where
+module M (k : Nat) (B : Nat → Set) (eq : K k ≡ B)%s where
   test : Pack k → Nat
   test box with box
-  ... | record { wrapped = record { index = n ; proof = p } } rewrite eq = outer zero
+  ... | record { wrapped = record { index = n ; proof = p } } rewrite eq%s = outer zero
     where
-      checked : |}
-        ^ family
-        ^ {| n
+      checked : %s n
       checked = p
       f : Nat → Nat
       f m with m
@@ -151,9 +150,14 @@ module M (k : Nat) (B : Nat → Set) (eq : K k ≡ B) where
       outer i with view (f i)
       ... | view j = j
 |}
+          extra rewrite family
       in
-      accepts ~bare:true (source "B");
-      rejects ~bare:true (source "K k") "B n !=< K k n");
+      let single = source "" "" in
+      accepts ~bare:true (single "B");
+      rejects ~bare:true (single "K k") "B n !=< K k n";
+      let chain = source " (C : Nat → Set) (eq′ : B ≡ C)" " | eq′" in
+      accepts ~bare:true (chain "C");
+      rejects ~bare:true (chain "K k") "C n !=< K k n");
   it "should retain the rewritten proof in a nested with clause unless shadowed"
     (fun () ->
       let source pattern =
