@@ -1,0 +1,6 @@
+checked .x/fixtures/git/mech_type_theories/src/Mint/Completeness/Box.agda (390 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/LogRel.agda (148 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Properties/NoFunExt/LogRel.agda (74 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Unbox/GluingProps.agda (225 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Unbox/README.agda (156 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Unbox/Soundness.agda (191 definitions)
