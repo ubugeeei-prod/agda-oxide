@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Modulo.agda	21	1.01	0.99	97878016	13841714807
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Modulo.agda	21	1.03	1.01	97861632	13878289942
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Modulo.agda	21	1.03	1.01	97861632	13878791225
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Modulo.agda	21	1.18	1.14	97255424	14255129348
