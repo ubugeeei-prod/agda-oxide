@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Pi.agda	399	21.40	21.20	1271447552	368847839345
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Fundamental.agda	29	21.26	21.06	1308884992	376213089432
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Pi.agda	399	20.74	20.42	1256439808	368864014109
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Fundamental.agda	29	22.02	21.69	1303232512	376361040780
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Pi.agda	399	21.44	21.09	1256521728	368837679720
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Fundamental.agda	29	22.18	21.83	1303707648	376371624650
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Pi.agda	399	25.70	24.71	1251278848	369184391787
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Fundamental.agda	29	27.46	26.21	1282146304	376633775977

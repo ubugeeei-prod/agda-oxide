@@ -1,0 +1,2 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Pi.agda (399 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Fundamental.agda (29 definitions)
