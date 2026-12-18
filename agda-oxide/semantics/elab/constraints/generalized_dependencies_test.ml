@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep the outer family when mapping a generalized dependent pair"
+    (fun () ->
+      accepts
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+variable
+  A B : Set
+  p : A
+flip : {C : A → B → Set} → ((x : A) (y : B) → C x y) → ((y : B) (x : A) → C x y)
+flip f x y = f y x
+map : {P : A → Set} {Q : B → Set} (f : A → B) → (∀ {x} → P x → Q (f x)) → Σ A P → Σ B Q
+map f g (x , y) = f x , g y
+swap : {P : A → B → Set} {Q : A → B → (∀ x y → P x y) → Set} →
+  Σ (∀ x y → P x y) (λ f → ∀ x y → Q x y f) →
+  Σ (∀ y x → P x y) (λ f → ∀ y x → Q x y (flip f))
+swap (f , g) = flip f , flip g
+law : swap p ≡ map flip flip p
+law = refl
+use : {P : A → B → Set} {Q : A → B → (∀ x y → P x y) → Set}
+  (p : Σ (∀ x y → P x y) (λ f → ∀ x y → Q x y f)) →
+  swap p ≡ map flip flip p
+use {A} {B} {P} {Q} p = law {A} {B} {P} {Q} {p}
+|});
   it
     "should retain an erased record index after resolving its instance receiver"
     (fun () ->

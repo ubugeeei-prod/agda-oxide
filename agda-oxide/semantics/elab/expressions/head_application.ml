@@ -560,7 +560,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         Metas.settle_path_instances e result expected;
         let inferred = Elimination.comparison_family e type_ result in
         Metas.prepare_path_endpoints e ~first token inferred expected;
-        Sizes.subtype e ctx token inferred expected;
+        Order.check_result e ctx token term inferred expected;
         build term operands
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when binder.visibility = Term.Explicit

@@ -1,5 +1,21 @@
 include Head_operands.Plan
 
+(* When a generalized variable is used again, preserve the family from
+   its first use. A later map may have introduced holes under an implicit
+   lambda. Prefer solving those to moving the family under that binder. *)
+let check_result (e : Session.state) ctx token term inferred expected =
+  match e.generalizing with
+  | Some { created = (id, _, _) :: _; _ }
+    when match Term.spine_view [] term with
+         | Term.Meta head, _ -> head = id
+         | _ -> false ->
+      let saved = e.core.signature_mark in
+      e.core.signature_mark <- id + 1;
+      Fun.protect
+        ~finally:(fun () -> e.core.signature_mark <- saved)
+        (fun () -> Sizes.subtype e ctx token inferred expected)
+  | _ -> Sizes.subtype e ctx token inferred expected
+
 (* [r .π] is a projection, not an operand. *)
 let operand (argument : Operators.argument) =
   match argument.arg_tree with
