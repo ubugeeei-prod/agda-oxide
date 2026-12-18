@@ -1,0 +1,14 @@
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Contexts.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Cumulativity.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Fundamental.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Nat.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Pi.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Properties/LogRel.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Properties/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Realizability.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Terms.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/ToSyntax.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Universe.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/LogRel.agda
