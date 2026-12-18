@@ -185,11 +185,26 @@ let checked_positions tokens declarations relevance_attributes =
   (* A single parsed quantity on a signature binder or a field is
      neither an as-pattern nor an ignored or unknown attribute. *)
   let quantity (annotation : Parse.erasure) = mark annotation.at in
+  let as_pattern name first =
+    for token = name + 1 to first - 1 do
+      if Lex.kind tokens token = Lex.At then mark token
+    done
+  in
   let rec parameter (binding : Parse.binding) =
     match binding with
     | { type_ = domain; pattern = None; tactic = None; erasure; _ } ->
         Option.iter quantity erasure;
         Option.iter signature domain
+    | {
+     names = [ name ];
+     type_ = Some _;
+     pattern = Some { form = Paren _; first; _ };
+     tactic = None;
+     _;
+    } ->
+        (* The parser separated the name from its record pattern. Only
+           the separating at-sign belongs to this binding. *)
+        as_pattern name first
     | _ -> ()
   and signature (type_ : Parse.expr) =
     match type_.form with
@@ -231,10 +246,7 @@ let checked_positions tokens declarations relevance_attributes =
         List.iter
           (fun (argument : Parse.expr) ->
             match argument.form with
-            | As (name, { form = Paren _; first; _ }) ->
-                for token = name + 1 to first - 1 do
-                  if Lex.kind tokens token = Lex.At then mark token
-                done
+            | As (name, { form = Paren _; first; _ }) -> as_pattern name first
             | _ -> ())
           arguments
     | Ellipsis ->

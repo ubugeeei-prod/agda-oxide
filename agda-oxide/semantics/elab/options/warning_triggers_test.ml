@@ -141,6 +141,15 @@ let () =
             (record name))
         [ "inductive"; "coinductive" ]);
 
+  it "should mark only the outer at-sign of a typed pattern binder" (fun () ->
+      let check binder =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\ntake : {" ^ binder ^ " : Box} → Nat\n")
+      in
+      assert_eq ~expected:None (check "a@(box n) b@(box m)");
+      assert_eq
+        ~expected:(Some ("MisplacedAttributes", "@"))
+        (check "a@(box (b@(box m)))"));
   it "should check quantities and named absurd patterns in nested blocks"
     (fun () ->
       let check flag body =
