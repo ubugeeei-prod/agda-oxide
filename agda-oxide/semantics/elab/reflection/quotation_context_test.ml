@@ -80,6 +80,63 @@ r8 = refl
 |})
 
 let register it =
+  it "should quote a predecessor inferred by matching a natural literal"
+    (fun () ->
+      let source predecessor =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection
+postulate
+  At : Nat → Set
+  use : {n : Nat} → At (suc n) → Nat
+  p : At 2
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+pattern h x = arg (arg-info hidden (modality relevant quantity-ω)) x
+test : quoteTerm (use p) ≡ def (quote use) (h (%s) ∷ v (def (quote p) []) ∷ [])
+test = refl
+|}
+          predecessor
+      in
+      accepts ~bare:true (source "lit (nat 1)");
+      rejects ~bare:true
+        (source "con (quote suc) (v (con (quote zero) []) ∷ [])")
+        "!=<");
+  it "should preserve constructor syntax from a lifted let instance" (fun () ->
+      let source number =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection
+record Box : Set where
+  constructor box
+  field n : Nat
+read : {A : Set} → ⦃ b : Box ⦄ → A → Nat
+read ⦃ b ⦄ _ = Box.n b
+open import Agda.Builtin.Unit using (⊤)
+macro
+  keep : Term → Term → TC ⊤
+  keep t h = bindTC (quoteTC t) (unify h)
+quoted : Nat → Term
+quoted n =
+  let instance b : Box
+               b = box (suc zero)
+  in keep (read n)
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+pattern h x = arg (arg-info hidden (modality relevant quantity-ω)) x
+pattern i x = arg (arg-info instance′ (modality relevant quantity-ω)) x
+check : quoted zero ≡ def (quote read) (h (def (quote Nat) []) ∷ i (con (quote box) (v (%s) ∷ [])) ∷ v (var 0 []) ∷ [])
+check = refl
+|}
+          number
+      in
+      accepts ~bare:true
+        (source "con (quote suc) (v (con (quote zero) []) ∷ [])");
+      rejects ~bare:true (source "lit (nat 1)") "!=<");
   it "should use a hidden record parameter to quote the applied field's binders"
     (fun () ->
       let source binder =

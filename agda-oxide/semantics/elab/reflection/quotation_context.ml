@@ -255,11 +255,33 @@ let rec instantiate ~read_back e token level env term =
                  && Unify.convertible e.core level value
                       (Eval.eval e.core env found) ->
               instantiate ~read_back e token level env found
+          | Some (count, (Term.App _ as found))
+            when List.length arguments = count
+                 && (not (mentions_number found))
+                 &&
+                 match Term.spine_view [] found with
+                 | Term.Def id, _ -> Session.Ids.mem e.session.let_values id
+                 | _ -> false ->
+              let body = substitute e.core (List.rev arguments) found in
+              if
+                Unify.convertible e.core level value (Eval.eval e.core env body)
+              then instantiate ~read_back e token level env body
+              else
+                Session.unsupported e token
+                  "quoteTerm of a moved local instance"
           | _ ->
               let solution = Eval.quote e.core level value in
               (* agx's value of [suc zero] is the literal [1]: the form of a
              number cannot be read back. *)
-              if mentions_number solution then
+              if
+                mentions_number solution
+                && not
+                     (e.core.metas.(meta).literal_predecessor
+                     &&
+                     match solution with
+                     | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> true
+                     | _ -> false)
+              then
                 Session.unsupported e token
                   "quoteTerm of a solved metavariable whose solution holds a \
                    natural number";

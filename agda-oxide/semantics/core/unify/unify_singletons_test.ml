@@ -365,6 +365,22 @@ let register it =
       equal_int ~expected:0 (Term.depth st);
       mismatch (fun () -> compare ~carrier:1 ~index:1);
       mismatch (fun () -> compare ~carrier:1 ~index:0));
+  it "should retract the literal syntax of a trial predecessor" (fun () ->
+      let st = Term.create () in
+      let _, _, suc = naturals st in
+      let id = Term.fresh_meta st in
+      let hole = Term.VFlex (id, []) in
+      let successor = Term.VCon (suc, [ { Term.operand_raw = hole } ]) in
+      let two = Term.VLit (Term.Nat 2) in
+      let remembered () = st.metas.(id).literal_predecessor in
+      assert_eq ~expected:Unify.Fits
+        (Unify.trial ~commit:false st (fun () ->
+             Unify.equate st 0 successor two;
+             assert_eq ~expected:true (remembered ())));
+      assert_eq ~expected:false (remembered ());
+      assert_eq ~expected:false (Term.meta_solved st id);
+      Unify.equate st 0 two successor;
+      assert_eq ~expected:true (remembered ()));
   it "should compare natural literals with zero and successor constructors"
     (fun () ->
       let st = Term.create () in

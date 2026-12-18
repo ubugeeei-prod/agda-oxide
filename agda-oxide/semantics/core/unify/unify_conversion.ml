@@ -20,6 +20,23 @@ let eta_argument st (mode @ local) level (binder : Term.binder) other rhs =
     | _ -> ());
     Term.VDef (Term.erased, []))
 
+let open_predecessor st = function
+  | Term.VFlex (meta, spine)
+    when (not (Term.meta_solved st meta))
+         && List.for_all
+              (function
+                | Term.EApp { operand_raw = Term.VRigid (_, []); _ } ->
+                    Term.tick st;
+                    true
+                | _ -> false)
+              spine ->
+      meta
+  | _ -> -1
+
+let remember_predecessor st meta =
+  if meta >= 0 && Term.meta_solved st meta then
+    st.metas.(meta).literal_predecessor <- true
+
 let rec unify (engine : Spines.engine) st (mode @ local) level left right =
   (* A failed trial restores its assignments. Reuse the exposed solutions
      for ordinary forcing only. Postpone the original equation. *)
@@ -159,15 +176,19 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
         Term.VCon (constructor, [ argument ]) )
       when constructor = st.nat_suc ->
         let argument = Eval.force_operand st argument in
+        let meta = open_predecessor st argument in
         unify engine st mode level
           (Injectivity.literal_predecessor st number argument)
-          argument
+          argument;
+        remember_predecessor st meta
     | ( Term.VCon (constructor, [ argument ]),
         Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number) )
       when constructor = st.nat_suc ->
         let argument = Eval.force_operand st argument in
+        let meta = open_predecessor st argument in
         unify engine st mode level argument
-          (Injectivity.literal_predecessor st number argument)
+          (Injectivity.literal_predecessor st number argument);
+        remember_predecessor st meta
     | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
         Term.VCon (constructor, []) )
     | ( Term.VCon (constructor, []),

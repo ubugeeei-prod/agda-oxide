@@ -124,6 +124,9 @@ type meta = {
   (* An underscore checked in an irrelevant position can use evidence from
      the other side of a conversion. *)
   mutable irrelevant_goal : bool;
+  (* Inverting a natural literal through successor determines the
+     syntax of the predecessor as well as its value. *)
+  mutable literal_predecessor : bool;
   (* A level that can default to zero if nothing requires a larger value.
      Its arity gives the number of variables over which zero is closed. *)
   mutable default_level_arity : int;
@@ -512,6 +515,7 @@ let dummy_meta () =
     frozen = false;
     kept = false;
     irrelevant_goal = false;
+    literal_predecessor = false;
     default_level_arity = -1;
   }
 
@@ -528,7 +532,12 @@ let release_instances st =
 let withhold_definitions st = st.retractions <- st.retractions + 1
 
 let retract st trail ~count =
-  List.iter (fun (meta, previous) -> st.metas.(meta).solution <- previous) trail;
+  List.iter
+    (fun (meta, previous) ->
+      let cell = st.metas.(meta) in
+      cell.solution <- previous;
+      if Option.is_none previous then cell.literal_predecessor <- false)
+    trail;
   if trail <> [] || st.meta_count > count then (
     st.retractions <- st.retractions + 1;
     if st.meta_count > count then

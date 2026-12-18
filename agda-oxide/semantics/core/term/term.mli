@@ -100,6 +100,7 @@ type meta = {
   mutable frozen : bool;
   mutable kept : bool;
   mutable irrelevant_goal : bool;
+  mutable literal_predecessor : bool;
   mutable default_level_arity : int;
 }
 

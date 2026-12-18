@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Literal predecessors in Agda Prelude](history/2026_12_19_literal_predecessors/README.md) records inferred numeric syntax, rollback and a 130-file Prelude replay.
+
 [Linear or affine nr example](history/2026_12_19_linear_or_affine_nr/README.md) brings the additional projects to 5,074 of 9,424.
 
 [Captured tactic goals in Agda Prelude](history/2026_12_19_captured_goals/README.md) brings the additional projects to 5,073 of 9,424.
