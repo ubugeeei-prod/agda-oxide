@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Mint soundness for universes](history/2026_12_18_mint_universe_checked/README.md) brings the additional projects to 4,914 of 9,424.
+
 [Checking four further Mint soundness modules](history/2026_12_18_mint_soundness_dependencies/README.md) brings the additional projects to 4,913 of 9,424.
 
 [Checking Mint substitution properties](history/2026_12_18_mint_substitution_properties/README.md) brings the additional projects to 4,909 of 9,424.
