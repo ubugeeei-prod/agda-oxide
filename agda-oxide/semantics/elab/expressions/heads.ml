@@ -5,6 +5,18 @@ include Head_records
 
 let check_operand = Head_operands.check_operand
 
+(* A postponed projection retains only ordinary record fields. *)
+let plain_projections (e : Session.state) candidates =
+  List.for_all
+    (function
+      | Session.Global { id; _ } ->
+          Session.Ids.mem e.session.fields id
+          && not
+               (Session.Ids.mem e.session.irrelevant id
+               || Session.Ids.mem e.session.erased id)
+      | _ -> false)
+    candidates
+
 (* A visible identifier gives a type head without checking its expression.
    Use only rigid datatype heads as evidence against a candidate. In
    particular, a result that depends on a constructor parameter may stay

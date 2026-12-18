@@ -162,6 +162,59 @@ f r = r .π
 g : B → Bool
 g r = r .π
 |});
+  it "should wait for a later use to fix an overloaded prefix receiver"
+    (fun () ->
+      let source =
+        {|
+record Count : Set where
+  constructor count
+  field key : ℕ
+record Flag : Set where
+  constructor flag
+  field key : Bool
+open Count
+open Flag
+data Tag : Set where
+  pack : Count → Tag
+  mark : Flag → Tag
+|}
+      in
+      accepts
+        (source
+       ^ {|
+data Witness : Tag → Set where
+  first : ∀ {x} → key x ≡ zero → Witness (pack x)
+  second : ∀ {x} → key x ≡ true → Witness (mark x)
+example : Witness (pack (count zero))
+example = first refl
+|}
+        );
+      rejects
+        (source ^ "postulate missing : ∀ {x} → key x ≡ zero\n")
+        "the type of its principal argument is not yet known";
+      rejects
+        (source
+       ^ {|
+data Broken : Tag → Set where
+  bad : ∀ {x} → key x ≡ true → Broken (pack x)
+|}
+        )
+        "Nat !=< Bool");
+  it "should insert trailing hidden arguments after resolving a field"
+    (fun () ->
+      accepts ~options:"{-# OPTIONS --sized-types #-}\n"
+        {|
+open import Agda.Builtin.Size
+record R (i : Size) : Set where
+  field force : {j : Size< i} → ℕ
+record S : Set where
+  field force : ℕ
+open R
+open S
+postulate
+  use : ℕ → R ∞ → Set
+  test : ∀ {x} → use (force x) x
+|});
   it "should wait for a later use to fix an overloaded postfix receiver"
     (fun () ->
       let source =

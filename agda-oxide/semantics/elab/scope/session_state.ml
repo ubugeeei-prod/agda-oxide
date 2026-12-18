@@ -230,6 +230,7 @@ and constructor_operands =
       projection_receiver_type : Term.value;
       projection_candidates : entity list;
       projection_last : int;
+      projection_checked : bool;
       projection_erasing : int;
       projection_compile_time : int;
     }

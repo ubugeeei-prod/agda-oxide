@@ -147,26 +147,39 @@ and projection_head rules e ctx token candidates arguments expected =
       let principal_token = Operators.tree_token e principal.arg_tree in
       let term, type_ = infer_tree rules e ctx principal.arg_tree in
       let term, type_ = Heads.insert_implicit e ctx term type_ in
-      let record = Heads.principal_record e ctx token type_ in
-      let chosen = Heads.projection_for_record e token candidates record in
-      let fn, domain = projection chosen in
-      match
-        Heads.instance_projection ~check:rules.check_argument e ctx token chosen
-          domain term type_ before
-      with
-      | Some (term, type_) -> (term, type_, after)
-      | None ->
-          let checked =
-            {
-              principal with
-              Operators.arg_checker =
-                Some
-                  (fun ctx expected ->
-                    Sizes.subtype e ctx principal_token type_ expected;
-                    term);
-            }
+      match (type_, expected) with
+      | Term.VFlex _, Some expected
+        when before = [] && after = [] && Heads.plain_projections e candidates
+        ->
+          (* A later occurrence can still fix the principal's record.
+             Retain the expected type for trailing hidden arguments. *)
+          let field = { Parse.first = token; last = token; form = Ident } in
+          let term, type_ =
+            Expression_arguments.postpone_projection ~expected e ctx field
+              candidates term type_
           in
-          (fn, domain, before @ (checked :: after)))
+          (term, type_, [])
+      | _ -> (
+          let record = Heads.principal_record e ctx token type_ in
+          let chosen = Heads.projection_for_record e token candidates record in
+          let fn, domain = projection chosen in
+          match
+            Heads.instance_projection ~check:rules.check_argument e ctx token
+              chosen domain term type_ before
+          with
+          | Some (term, type_) -> (term, type_, after)
+          | None ->
+              let checked =
+                {
+                  principal with
+                  Operators.arg_checker =
+                    Some
+                      (fun ctx expected ->
+                        Sizes.subtype e ctx principal_token type_ expected;
+                        term);
+                }
+              in
+              (fn, domain, before @ (checked :: after))))
 
 and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     (tree : Parse.expr Mixfix.tree) expected =

@@ -335,6 +335,7 @@ and resolve_constructor rules e obligation =
         projection_receiver_type;
         projection_candidates;
         projection_last;
+        projection_checked;
         projection_erasing;
         projection_compile_time;
       } -> (
@@ -359,7 +360,15 @@ and resolve_constructor rules e obligation =
                 Arguments.select_postfix_projection rules e ctx field
                   projection_candidates projection_receiver type_
               in
-              Session.unify e ctx token type_ obligation.constructor_type;
+              let term =
+                if projection_checked then
+                  Heads.check_application ~check:rules.check_argument
+                    ~apply:rules.apply_arguments e ctx token term type_ []
+                    obligation.constructor_type
+                else (
+                  Session.unify e ctx token type_ obligation.constructor_type;
+                  term)
+              in
               Term.set_origin e.core token;
               match
                 Unify.equate e.core ctx.Context.level

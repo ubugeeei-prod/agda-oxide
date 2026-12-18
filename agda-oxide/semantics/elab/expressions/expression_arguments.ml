@@ -304,10 +304,14 @@ and select_postfix_projection (rules : Expression_context.checker) e ctx
       | _ -> raise (Term.Internal "an overloaded projection names a definition")
       )
 
-and postpone_projection e ctx (field : Parse.expr) candidates receiver
+and postpone_projection ?expected e ctx (field : Parse.expr) candidates receiver
     receiver_type =
   Term.set_origin e.Session.core field.first;
-  let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+  let type_ =
+    match expected with
+    | Some type_ -> type_
+    | None -> Session.eval e ctx (Session.fresh_meta e ctx)
+  in
   let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx field.first type_ in
   e.constructor_obligations <-
@@ -325,6 +329,7 @@ and postpone_projection e ctx (field : Parse.expr) candidates receiver
             projection_receiver_type = receiver_type;
             projection_candidates = candidates;
             projection_last = field.last;
+            projection_checked = Option.is_some expected;
             projection_erasing = e.erasing;
             projection_compile_time = e.compile_time;
           };
@@ -356,16 +361,7 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
       let candidates = Option.get (Session.overloaded_field e ctx field) in
       let term, type_ =
         match type_ with
-        | Term.VFlex _
-          when List.for_all
-                 (function
-                   | Session.Global { id; _ } ->
-                       Session.Ids.mem e.Session.session.fields id
-                       && not
-                            (Session.Ids.mem e.session.irrelevant id
-                            || Session.Ids.mem e.session.erased id)
-                   | _ -> false)
-                 candidates ->
+        | Term.VFlex _ when Heads.plain_projections e candidates ->
             postpone_projection e ctx field candidates term type_
         | _ -> select_postfix_projection rules e ctx field candidates term type_
       in
