@@ -96,6 +96,17 @@ and same_atom (engine : Operands.engine) st left right =
     ->
       Term.tick st;
       false
+  | Term.VRigid (x, _), Term.VRigid (y, _) when x <> y ->
+      Term.tick st;
+      false
+  | Term.VFlex (x, _), Term.VFlex (y, _)
+    when x <> y && not (Term.meta_solved st x || Term.meta_solved st y) ->
+      Term.tick st;
+      false
+  | (Term.VFlex (x, _), Term.VRigid _ | Term.VRigid _, Term.VFlex (x, _))
+    when not (Term.meta_solved st x) ->
+      Term.tick st;
+      false
   | _ ->
       Term.equal_terms
         (Readback.quote engine st Term.unknown_level left)

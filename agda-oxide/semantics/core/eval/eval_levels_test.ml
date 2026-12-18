@@ -93,6 +93,28 @@ let register it =
           require (atom == b) "the previous atom representative was replaced";
           require (rest == tail) "the unchanged suffix was rebuilt"
       | _ -> fail "a raised atom changed the order or shape");
+  it "should distinguish applied level heads before reading their arguments"
+    (fun () ->
+      let st = Term.create () in
+      let m = Term.fresh_meta st and n = Term.fresh_meta st in
+      let arg = Term.VRigid (2, []) in
+      let spine = [ Term.EApp { Term.operand_raw = arg } ] in
+      let x = Term.VRigid (0, spine) and y = Term.VRigid (1, spine) in
+      let a = Term.VFlex (m, spine) and b = Term.VFlex (n, spine) in
+      let before = Term.remaining_steps st in
+      List.iter
+        (fun (l, r) -> assert_eq ~expected:false (Eval.same_atom st l r))
+        [ (x, y); (a, b); (x, a); (b, y) ];
+      assert_eq ~expected:4 (before - Term.remaining_steps st);
+      let different =
+        [ Term.EApp { Term.operand_raw = Term.VRigid (3, []) } ]
+      in
+      assert_eq ~expected:false
+        (Eval.same_atom st a (Term.VFlex (m, different)));
+      st.Term.metas.(m).Term.solution <- Some (Term.VRigid (0, []));
+      assert_eq ~expected:true (Eval.same_atom st a x);
+      st.Term.metas.(n).Term.solution <- Some (Term.VRigid (0, []));
+      assert_eq ~expected:true (Eval.same_atom st a b));
   it "should charge level comparison when atom identity does not settle it"
     (fun () ->
       let st = Term.create ~max_steps:0 () in
