@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Mint soundness realizability](history/2026_12_18_mint_realizability_checked/README.md) brings the additional projects to 4,902 of 9,424.
+
 [Checking NonCumulative ascribed consequences](history/2026_12_18_ascribed_consequences_ledger/README.md) brings the additional projects to 4,901 of 9,424.
 
 [Checking the NonCumulative ascribed soundness import](history/2026_12_18_ascribed_soundness_complete/README.md) brings the additional projects to 4,900 of 9,424.
