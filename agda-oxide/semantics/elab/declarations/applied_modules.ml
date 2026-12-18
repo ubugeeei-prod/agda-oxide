@@ -434,9 +434,22 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                  before the record value, and all but the last slot when
                  that slot is the record value. Any other copy takes the
                  context as it is bound. *)
+              (* A later opening may use lossy inference even if the
+                 exporting module does not. Keep calls such as [holds P]
+                 in a hidden argument's scope when specializing at variables.
+                 Otherwise retain in-scope calls during lossy readback. *)
+              let hidden_member =
+                match (site, contents.telescope, type_) with
+                | ( None,
+                    Some _,
+                    Term.VPi ({ visibility = Term.Implicit; _ }, _, _) ) ->
+                    true
+                | _ -> false
+              in
               let substitutions =
                 match (written_arguments, site) with
                 | None, Some _ -> Lazy.force projected
+                | None, None when hidden_member -> Lazy.force projected
                 (* Retaining the whole local builder in ordinary members
                    duplicates work. Reserve it for projections with a
                    constructed index, where quoting expands that index. *)
@@ -463,6 +476,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                         (Term.global e.core member).Term.type_)
                 with
                 | Some type_ -> type_
+                | None when hidden_member ->
+                    Eval.quote_signature e.core ctx.level type_
                 | None -> Session.quote e ctx type_
               in
               let as_bound = Context.close ctx type_ in

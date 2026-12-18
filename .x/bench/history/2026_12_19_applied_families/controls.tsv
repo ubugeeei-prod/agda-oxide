@@ -1,0 +1,9 @@
+build	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+base	.x/fixtures/git/type_topology/source/Locales/SIP/FrameSIP.lagda	368	1.31	1.27	151224320	11581285641
+candidate	.x/fixtures/git/type_topology/source/Locales/SIP/FrameSIP.lagda	368	1.29	1.25	151322624	11270833078
+candidate	.x/fixtures/git/type_topology/source/Locales/SIP/FrameSIP.lagda	368	1.27	1.23	152190976	11271092784
+base	.x/fixtures/git/type_topology/source/Locales/SIP/FrameSIP.lagda	368	1.29	1.26	151846912	11567227423
+base	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.34	1.30	149258240	12048254308
+candidate	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.32	1.29	148340736	11766974575
+candidate	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.32	1.28	148455424	11760138506
+base	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.37	1.33	149356544	12053780089

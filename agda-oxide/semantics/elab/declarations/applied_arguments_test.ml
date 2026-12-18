@@ -1,6 +1,41 @@
 let accepts, prelude, rejects = Source_cases.(accepts, prelude, rejects)
 
 let register it =
+  it "should retain a family call across two module applications" (fun () ->
+      let library =
+        {|{-# OPTIONS --safe --without-K #-}
+module Library where
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+Ω = Σ Set (λ _ → Nat)
+holds : Ω → Set
+holds (P , _) = P
+module Section (A : Set) where
+  rec : {P : Ω} → (A → holds P) → A → holds P
+  rec f x = f x
+module Export (B : Set) where
+  open Section B public
+|}
+      in
+      let modules = [ ("Library", library) ] in
+      let source options argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K %s #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Library
+open Export Nat
+example : (Q : Ω) → (Nat → holds Q) → Nat → holds Q
+example Q f x = rec %s f x
+|}
+          options argument
+      in
+      let lossy = "--lossy-unification" in
+      accepts ~bare:true ~modules (source lossy "");
+      accepts ~bare:true ~modules (source "" "{Q}");
+      rejects ~bare:true ~modules (source "" "") "unsolved metavariable";
+      rejects ~bare:true ~modules (source lossy "{Nat , zero}") "!=<");
   it
     "should keep remaining parent arguments explicit when opening a copied \
      record" (fun () ->

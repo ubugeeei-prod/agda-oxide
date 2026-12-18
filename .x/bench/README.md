@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferring hidden arguments through applied modules](history/2026_12_19_applied_families/README.md) brings the additional projects to 4,923 of 9,424.
+
 [Checking descent data for equivalence types over pushouts](history/2026_12_19_pushout_descent/README.md) brings the additional projects to 4,921 of 9,424.
 
 [Checking homeomorphisms and lattice isomorphisms](history/2026_12_19_locale_isomorphisms/README.md) brings the additional projects to 4,920 of 9,424.

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	399	2.17	1.31	161873920	12249434203
+cached	.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	399	1.35	1.31	161497088	12243336600
+native	.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	399	1.34	1.31	161595392	12242807190
+projection	.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	399	1.51	1.48	166313984	14093041886
+reference	.x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda	398	1.62	1.21	148815872	11300131722
+cached	.x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda	398	1.24	1.21	149356544	11273419536
+native	.x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda	398	1.24	1.21	148815872	11273784880
+projection	.x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda	398	1.42	1.39	151240704	13252996158

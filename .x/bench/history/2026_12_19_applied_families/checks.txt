@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+checked .x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda (398 definitions)

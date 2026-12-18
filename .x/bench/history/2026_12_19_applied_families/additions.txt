@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda
+.x/fixtures/git/type_topology/source/Locales/Point/Properties.lagda
