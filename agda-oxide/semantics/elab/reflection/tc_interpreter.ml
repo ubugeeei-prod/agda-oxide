@@ -52,8 +52,10 @@ let rec run (r : Values.run) ctx computation continuations =
       | Some "AGDATCMGETCONTEXT", [] ->
           proceed r ctx (Session.eval e ctx (context r ctx)) continuations
       | Some "AGDATCMINFERTYPE", [ term ] ->
-          let normalising = !(r.normalising) && Queries.can_reflect r term in
           let checked, type_ = Queries.inferred r ctx term in
+          (* Rechecking an opaque argument can yield an independent type.
+             Only its normal form is requested here. *)
+          let normalising = !(r.normalising) && Queries.can_reflect r type_ in
           let sort = lazy (Queries.sort_of r ctx type_) in
           let result =
             match Values.view r term with

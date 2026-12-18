@@ -287,15 +287,20 @@ and skip e count type_ =
   | type_ -> ([], type_)
 
 (* [quoteTerm term] for a [term] of type [type_] checked in [ctx]. *)
-let quote_term e ctx token term type_ =
+let quote_term ?withhold e ctx token term type_ =
   let kit = kit e token ~outer:ctx.Context.level in
-  let term =
-    eta_contract e (instantiate ~read_back:true e token ctx.level ctx.env term)
-  in
-  let reflected =
+  let quote source =
     reflect e kit ctx.level ctx.env
       (List.map Option.some ctx.types)
-      term (Some type_)
+      (eta_contract e source) (Some type_)
+  in
+  let reflected =
+    match withhold with
+    | None -> quote (instantiate ~read_back:true e token ctx.level ctx.env term)
+    | Some withhold -> (
+        match macro_source e token ctx.level ctx.env term with
+        | Some source -> quote source
+        | None -> withhold ())
   in
   (reflected, Term.VDef (kit.term_type, []))
 

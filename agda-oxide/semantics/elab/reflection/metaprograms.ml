@@ -118,6 +118,7 @@ let unquote e ctx token tactic expected =
    [quote aᵢ], and others are as written. [expected] is the type of the
    result when no arguments are left. *)
 let macro e ctx token entity trees expected =
+  let r = start e ctx token in
   let id, prefix =
     match entity with
     | Session.Global { id; prefix; _ } -> (id, min prefix ctx.Context.level)
@@ -161,7 +162,13 @@ let macro e ctx token entity trees expected =
                   && e.obligations <> []
                 then Metas.settle_pending ~defer:true e;
                 let reflected, reflected_type =
-                  Quotation.quote_term e ctx token term type_
+                  Quotation.quote_term
+                    ~withhold:(fun () ->
+                      Session.quote e ctx
+                        (Reflection_values.withhold r ctx
+                           (Session.eval e ctx term)
+                           (lazy type_)))
+                    e ctx token term type_
                 in
                 Session.unify e ctx token reflected_type expected;
                 reflected);
@@ -237,7 +244,6 @@ let macro e ctx token entity trees expected =
       ~apply:Expression.apply_arguments e ctx token head head_type arguments
       (Session.eval e ctx (Quotation.tactic_type e token))
   in
-  let r = start e ctx token in
   match (expected, rest) with
   | Some expected, [] ->
       (* An equality endpoint may depend on a postponed family equation or

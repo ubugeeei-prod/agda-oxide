@@ -202,6 +202,8 @@ let let_body e token id arguments =
   | Term.Function { Term.tree = Some tree; _ } -> apply [] tree arguments
   | _ -> Session.unsupported e token "quotation of an unavailable let"
 
+type readback = Saved_only | Read_back | Macro_argument of bool ref
+
 (* Solved metavariables are replaced by their solutions, applied to their
    arguments. An unsolved one has no reflection yet: Agda waits for it, and
    agx refuses the quotation. *)
@@ -245,7 +247,7 @@ let rec instantiate ~read_back e token level env term =
                   (Eval.eval e.core env solution) ->
           (* The term that unquote gave the hole, as Agda solves it. *)
           instantiate ~read_back e token level env solution
-      | _, _ when not read_back ->
+      | _, _ when read_back = Saved_only ->
           Session.unsupported e token
             "quoteTC of a solution without recorded syntax"
       | value, _ -> (
@@ -273,20 +275,24 @@ let rec instantiate ~read_back e token level env term =
               let solution = Eval.quote e.core level value in
               (* agx's value of [suc zero] is the literal [1]: the form of a
              number cannot be read back. *)
-              if
-                mentions_number solution
-                && not
-                     (e.core.metas.(meta).literal_predecessor
-                     &&
-                     match solution with
-                     | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> true
-                     | _ -> false)
-              then
-                Session.unsupported e token
-                  "quoteTerm of a solved metavariable whose solution holds a \
-                   natural number";
+              (if
+                 mentions_number solution
+                 && not
+                      (e.core.metas.(meta).literal_predecessor
+                      &&
+                      match solution with
+                      | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> true
+                      | _ -> false)
+               then
+                 match read_back with
+                 | Macro_argument unavailable -> unavailable := true
+                 | Saved_only | Read_back ->
+                     Session.unsupported e token
+                       "quoteTerm of a solved metavariable whose solution \
+                        holds a natural number");
               instantiate ~read_back e token level env solution))
-  | Term.Def id when (not read_back) && Session.Ids.mem e.session.fields id ->
+  | Term.Def id
+    when read_back = Saved_only && Session.Ids.mem e.session.fields id ->
       (* [defined] leaves out the parameters of a projection. Their
          solutions have no observable syntax in this quotation. *)
       let record, _ = Session.Ids.find e.session.fields id in
@@ -322,6 +328,18 @@ and under ~read_back e token level env body =
   instantiate ~read_back e token (level + 1)
     ({ Term.operand_raw = Term.VRigid (level, []) } :: env)
     body
+
+(* Finish visiting the whole argument even when its syntax must be
+   withheld. A later unsolved hole still blocks the quotation. *)
+let macro_source e token level env term =
+  let unavailable = ref false in
+  let source =
+    instantiate ~read_back:(Macro_argument unavailable) e token level env term
+  in
+  if !unavailable then None else Some source
+
+let instantiate ~read_back =
+  instantiate ~read_back:(if read_back then Read_back else Saved_only)
 
 (* Whether de Bruijn index [index] occurs in [term]. *)
 let rec occurs index = function

@@ -2,6 +2,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should normalize an inferred type without exposing a numeric argument"
+    (fun () ->
+      let source operation result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (true)
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit using (⊤)
+postulate
+  At : Nat → Set
+  use : {n : Nat} → At n → At (suc zero)
+  p : At 0
+macro
+  see : Term → Term → TC ⊤
+  see t h = bindTC (%s) λ a → bindTC (quoteTC a) (unify h)
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+test : see (use p) ≡ def (quote At) (v (%s) ∷ [])
+test = refl
+|}
+          operation result
+      in
+      let normalized = "withNormalisation true (inferType t)" in
+      accepts ~bare:true (source normalized "lit (nat 1)");
+      rejects ~bare:true (source normalized "lit (nat 2)") "!=<";
+      rejects ~bare:true
+        (source "returnTC t" "lit (nat 1)")
+        "quoteTC of a value that holds a withheld term");
   it "should reflect an operand's field alias at the original variable index"
     (fun () ->
       let source index =
