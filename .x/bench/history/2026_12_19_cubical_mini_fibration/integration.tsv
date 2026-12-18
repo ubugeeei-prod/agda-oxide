@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Functions/Fibration.agda	35	1.01	0.99	134316032	14858043732
+cached	.x/fixtures/git/cubical_mini/src/Functions/Fibration.agda	35	1.00	0.98	133906432	14871357026
+native	.x/fixtures/git/cubical_mini/src/Functions/Fibration.agda	35	1.00	0.99	133955584	14864205451
+projection	.x/fixtures/git/cubical_mini/src/Functions/Fibration.agda	35	1.03	1.01	133742592	14947328780

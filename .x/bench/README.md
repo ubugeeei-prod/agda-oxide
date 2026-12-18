@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking fibrations in Cubical Mini](history/2026_12_19_cubical_mini_fibration/README.md) brings the additional projects to 5,092 of 9,424.
+
 [Nonterminating local functions in Mint](history/2026_12_19_local_nontermination/README.md) brings the additional projects to 5,091 of 9,424.
 
 [Mixed record parameters](history/2026_12_19_mixed_record_instances/README.md) restore Mint.Soundness.LogRel in four modes.
