@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflecting captured let annotations](history/2026_12_18_lifted_let_goal/README.md) compares four agda-prelude modules.
+
 [Preserving proof heads across refined operands](history/2026_12_18_refined_proof_operands/README.md) compares four agda-prelude modules.
 
 [Resolving instances in proof indices](history/2026_12_18_proof_index_instance/README.md) compares four agda-prelude modules.

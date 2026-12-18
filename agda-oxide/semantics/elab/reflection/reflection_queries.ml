@@ -330,23 +330,31 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | _ -> None)
     | _ -> None
   in
-  let direct ?(operand = false) target =
+  let direct ?(initial = false) target =
     match Term.spine_view [] checked with
     | Term.Meta m, _ -> (
         match Session.Generated.find_opt m !(r.holes) with
         | Some (_, ty, env) ->
             env == ctx.env
             && (ty == target
-               || operand && env == r.origin.env
+               || initial && env == r.origin.env
                   && m = fst (Session.Generated.min_binding !(r.holes))
                   && Unify.convertible core ctx.level ty target)
         | _ -> false)
     | _ -> false
   in
+  let clause_goal (p : Session.problem) (row : Session.row) =
+    p.owner >= 0 && p.boundaries = [] && p.ctx.level = ctx.level
+    && r.origin.env == ctx.env
+    &&
+    match row.rhs.node.body with
+    | Some expr -> expr.first = r.token
+    | None -> false
+  in
   try
     match (e.operand_goal, e.clause_source, checked) with
     | Some (token, fn, target), _, _
-      when token = r.token && direct ~operand:true target -> (
+      when token = r.token && direct ~initial:true target -> (
         let rec field_at ?(projection = false) n signature =
           Term.tick core;
           match signature with
@@ -416,12 +424,21 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               (field_at (info.parameters + List.length args))
         | _ -> None)
     | _, This ({ rows = row :: _; _ } as p), _
-      when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
-           && p.ctx.level = ctx.level && r.origin.env == ctx.env
-           && (match row.rhs.node.body with
-              | Some expr -> expr.first = r.token
-              | None -> false)
-           && direct p.target -> (
+      when e.shadowing && p.flexible > 0 && p.flexible = ctx.level
+           && p.exposed = [] && clause_goal p row
+           && direct ~initial:true p.target ->
+        (* A parameterless local binding is lifted over the whole context.
+           Its checked annotation follows the captured slots. *)
+        let rec local_result n signature =
+          Term.tick core;
+          match signature with
+          | Term.Pi (_, _, body) when n > 0 -> local_result (n - 1) body
+          | _ when n = 0 -> fixed_head ~projection:true signature []
+          | _ -> None
+        in
+        local_result p.flexible (Term.global core p.owner).type_
+    | _, This ({ rows = row :: _; _ } as p), _
+      when p.flexible = 0 && clause_goal p row && direct p.target -> (
         let signature = (Term.global core p.owner).type_ in
         let exposed = List.rev p.exposed in
         match domain ~result:true [] signature exposed with

@@ -2,6 +2,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should expose the projected annotation of a captured let binding"
+    (fun () ->
+      let source head spine =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+record Order : Set₁ where
+  field rel : Nat → Nat → Set
+open Order {{...}} using (rel)
+instance
+  order : Order
+  order = record { rel = _≡_ }
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) %s) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+test : ∀ n → n ≡ n
+test n =
+  let p : rel n n
+      p = probe
+  in p
+|}
+          head spine
+      in
+      accepts ~bare:true (source "Order.rel" "_");
+      rejects ~bare:true (source "_≡_" "_") "wrong head";
+      rejects ~bare:true (source "Order.rel" "(_ ∷ _)") "withheld reflection");
   it "should retain only the proof head when an earlier index was refined"
     (fun () ->
       let source head spine pattern other =
