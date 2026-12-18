@@ -277,7 +277,7 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
         | Some ({ Term.defined = true; _ } as info)
           when (info.record && info.eta)
                || (not info.record) && info.indices = 0
-                  && Metas_checks.projected_field e covered value ->
+                  && Metas_checks.untyped_field e covered value ->
             let type_ =
               ref
                 (List.fold_left (Session.instantiate_pi e)
@@ -296,7 +296,15 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
                     in
                     if
                       info.record
-                      || Metas_checks.projected_field e covered field
+                      || Metas_checks.untyped_field e covered field
+                         &&
+                         match Eval.force e.core field with
+                         | Term.VFlex (meta, _) -> (
+                             match Eval.force e.core domain with
+                             | Term.VPi _ -> true
+                             | _ -> Metas_checks.projected e meta)
+                         | Term.VCon _ -> true
+                         | _ -> false
                     then adopt mode field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))

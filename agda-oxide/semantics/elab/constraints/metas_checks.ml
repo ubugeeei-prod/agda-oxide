@@ -284,9 +284,9 @@ let projected (e : Session.state) meta =
     (Term.postponed e.core)
 
 (* Clause inversion can put an untyped function metavariable beneath
-   several data constructors. Look only for a projected field that
-   lacks its own obligation. Bound the search on shared values. *)
-let projected_field (e : Session.state) covered value =
+   several data constructors. Its first projection can appear on a
+   later equation retry. Bound the search on shared values. *)
+let untyped_field (e : Session.state) covered value =
   Term.postponed e.core <> []
   &&
   let remaining = ref 32 in
@@ -299,7 +299,6 @@ let projected_field (e : Session.state) covered value =
         && List.for_all
              (function Term.EApp _ -> true | Term.EProj _ -> false)
              spine
-        && projected e meta
     | Term.VCon (_, fields) -> scan fields
     | _ -> false
   and scan = function
