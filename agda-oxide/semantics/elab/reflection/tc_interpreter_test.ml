@@ -2,6 +2,67 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should retain only the proof head when an earlier index was refined"
+    (fun () ->
+      let source head spine pattern other =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+data Proof : Nat → Set where
+  ok : Proof zero
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) %s) h = unify h (con (quote ok) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+supply : (n : Nat) → Proof n → Nat
+supply n p = n
+test : Nat → Nat
+test n@%s = supply n probe
+test %s = zero
+|}
+          head spine pattern other
+      in
+      accepts ~bare:true (source "Proof" "_" "zero" "(suc _)");
+      rejects ~bare:true (source "Proof" "_" "(suc _)" "zero") "!=";
+      rejects ~bare:true (source "Nat" "_" "zero" "(suc _)") "wrong head";
+      rejects ~bare:true
+        (source "Proof" "(_ ∷ _)" "zero" "(suc _)")
+        "withheld reflection");
+  it "should recover the next proof domain of a function field after with"
+    (fun () ->
+      let source head =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+data Step : Set where
+  step : ((n : Nat) → n ≡ n → Nat) → Step
+test : Step → Nat → Nat
+test s n with n
+test (step f) n | zero = f n probe
+test (step f) n | suc k = f k probe
+|}
+          head
+      in
+      accepts ~bare:true (source "_≡_");
+      rejects ~bare:true (source "Nat") "wrong head");
   it "should resolve an earlier instance before reflecting a proof index"
     (fun () ->
       let source value =

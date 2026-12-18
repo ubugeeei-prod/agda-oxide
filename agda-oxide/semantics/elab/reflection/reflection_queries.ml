@@ -347,14 +347,30 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     match (e.operand_goal, e.clause_source, checked) with
     | Some (token, fn, target), _, _
       when token = r.token && direct ~operand:true target -> (
-        let rec field_at n signature =
+        let rec field_at ?(projection = false) n signature =
           Term.tick core;
           match signature with
-          | Term.Pi (_, domain, _) when n = 0 -> fixed_head domain []
-          | Term.Pi (_, _, body) -> field_at (n - 1) body
+          | Term.Pi (_, domain, _) when n = 0 ->
+              fixed_head ~projection domain []
+          | Term.Pi (_, _, body) -> field_at ~projection (n - 1) body
           | _ -> None
         in
         match Term.spine_view [] fn with
+        | Term.Var index, [ _ ] -> (
+            (* A function field in a generated with clause can already have
+               a specialized domain in its checked closure. *)
+            match e.clause_source with
+            | This p
+              when p.flexible = 0 && p.owner >= 0
+                   && Session.Ids.mem e.with_parents p.owner
+                   && index >= 0 && index < ctx.level -> (
+                let slot = ctx.level - 1 - index in
+                match Eval.force core (Context.slot_type ctx slot) with
+                | Term.VPi (_, _, { body = Term.Pi (binder, domain, _); _ })
+                  when binder.visibility = Term.Explicit ->
+                    fixed_head domain []
+                | _ -> None)
+            | _ -> None)
         | Term.Var index, [] -> (
             (* The generated telescope is in slot order, unlike the source
                patterns after moving the with argument before a parameter. *)
@@ -377,18 +393,22 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                   (ctx.level - 1 - index)
                   (Term.global core p.owner).type_
             | _ -> None)
-        | Term.Def id, args when id <> Term.erased ->
+        | Term.Def id, args when id <> Term.erased -> (
             let signature = (Term.global core id).type_ in
             let domain = field args [] signature in
-            let checked =
+            let depth = Term.depth core in
+            match
               Quotation.map_variables core
                 (fun bound index ->
                   if not (Quotation.variable_slot core ctx.level ctx.env index)
                   then raise Unavailable;
                   Term.var (bound + index))
                 domain
-            in
-            reflect checked
+            with
+            | checked -> reflect checked
+            | exception Unavailable ->
+                Term.restore_depth core depth;
+                field_at ~projection:true (List.length args) signature)
         | Term.Con id, args ->
             let info = Term.constructor_info core id in
             Option.bind
