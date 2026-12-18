@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Interface.agda (18 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Base.agda (9 definitions)

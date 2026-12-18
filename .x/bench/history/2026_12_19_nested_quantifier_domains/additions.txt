@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Interface.agda

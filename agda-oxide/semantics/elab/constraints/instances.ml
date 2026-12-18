@@ -530,7 +530,20 @@ let resolve_projection (e : Session.state) meta spine =
   &&
   match resolve_candidate e meta (fun _ -> true) with
   | `Resolved -> true
-  | `Waiting -> level_projection ~projection:true e meta
+  | `Waiting -> (
+      level_projection ~projection:true e meta
+      ||
+      (* An inner quantifier can determine the outer carrier. *)
+      match spine with
+      | Term.EApp arg :: Term.EProj _ :: _ -> (
+          match Eval.force e.core (Eval.force_operand e.core arg) with
+          | Term.VFlex (inner, elims)
+            when inner > meta && projected e elims
+                 && resolve_candidate e inner (fun _ -> true) = `Resolved ->
+              Metas.retry_equations e;
+              Term.meta_solved e.core meta || resolve_blocker e meta
+          | _ -> false)
+      | _ -> false)
   | `Other -> false
 
 (* The domain of the next binder can distinguish witnesses which

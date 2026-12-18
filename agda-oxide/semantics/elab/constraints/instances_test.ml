@@ -264,9 +264,8 @@ intro m = witness
   it "should expose a nested function carrier before applying its argument"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source value result =
-        Printf.sprintf
-          {|open import Agda.Primitive using (Level; Setω; _⊔_)
+      let notation =
+        {|open import Agda.Primitive using (Level; Setω; _⊔_)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 record Underlying {ℓ} (T : Set ℓ) : Setω where
   field
@@ -291,15 +290,33 @@ instance
   other : ⦃ u : Underlying A ⦄ → Underlying (Σ A B)
   other ⦃ u ⦄ .level = Underlying.level u
   other .carrier (x , y) = carrier x
-law : {X : Set a} {Y : X → Set b} {Z : (x : X) → Y x → Set c} →
+|}
+      in
+      let source value result =
+        notation
+        ^ Printf.sprintf
+            {|law : {X : Set a} {Y : X → Set b} {Z : (x : X) → Y x → Set c} →
       pi (pi X Y) (λ f → pi X (λ x → Z x %s)) → X → X
 law h x = %s
 |}
-          value result
+            value result
       in
       accepts ~bare:true ~options (source "(f x)" "x");
       rejects ~bare:true ~options (source "x" "x") "!=<";
-      rejects ~bare:true ~options (source "(f x)" "_") "unsolved metavariable");
+      rejects ~bare:true ~options (source "(f x)" "_") "unsolved metavariable";
+      let motive value =
+        notation
+        ^ Printf.sprintf
+            {|open import Agda.Builtin.Nat using (Nat; zero)
+record R (F : Nat → Set) : Setω where
+  field
+    z : F zero
+    elim : {w : Level} → pi (pi Nat (λ n → F n → Set w)) (λ P → P zero %s)
+|}
+            value
+      in
+      accepts ~bare:true ~options (motive "z");
+      rejects ~bare:true ~options (motive "zero") "!=<");
   it "should compare a solved instance premise with the searched witness"
     (fun () ->
       let source choices index =
