@@ -287,6 +287,21 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     ] )
                 when owner = ctx.level - 1 - index ->
                   Term.App (fn, Term.Proj (variable, 1, projection))
+              (* A defined call on a rigid index also fixes the first
+                 field. Leave calls blocked on a meta for later solving. *)
+              | Term.VCon
+                  ( constructor,
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (owner, [ Term.EProj (1, projection) ]);
+                      };
+                      { Term.operand_raw = Term.VBlocked (_, _, blocker) };
+                    ] )
+                when owner = ctx.level - 1 - index
+                     && blocker = Term.rigid
+                     && eta_pair core constructor projection ->
+                  Term.App (fn, Term.Proj (variable, 1, projection))
               (* A split can fix both first fields of a nested pair, as
                  in [(rflₙ , (rflₙ , p.snd.snd))]. Only the innermost
                  second projection remains free. *)
