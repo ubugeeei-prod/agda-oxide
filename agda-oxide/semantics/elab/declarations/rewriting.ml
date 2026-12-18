@@ -101,28 +101,6 @@ let bind_relation e token name =
 
 exception Ignored
 
-(* Agda's [eligibleForProjectionLike] requires a datatype, record or
-   postulate applied to exactly the preceding arguments in order. *)
-let projection_like_candidate (e : Session.state) id =
-  let rec principal count index = function
-    | Term.App (fn, Term.Var i) when index < count && index = i ->
-        Term.tick e.core;
-        principal count (index + 1) fn
-    | Term.Def head when index = count && head >= 0 -> (
-        match (Term.global e.core head).Term.definition with
-        | Term.Datatype _ | Term.Axiom -> true
-        | _ -> false)
-    | _ -> false
-  in
-  let rec candidate count = function
-    | Term.Pi (_, domain, body) ->
-        (count > 0 && principal count 0 domain) || candidate (count + 1) body
-    | _ -> false
-  in
-  Options.projection_like e.Session.options
-  && (not (Session.Ids.mem e.session.not_projection_like id))
-  && candidate 0 (Term.global e.core id).Term.type_
-
 (* Agda's [instantiateFull]: a solved metavariable applied to arguments is
    replaced by its solution, with the application reduced. *)
 let rec instantiate_metas e depth term =
@@ -289,7 +267,7 @@ let patterns e token ctx ~bound head_type arguments =
     | _, Term.VRigid (level, []) -> variable type_ level
     | Term.VPi _, Term.VDef (id, spine)
       when id >= 0
-           && (Term.global core id).Term.definition = Term.Axiom
+           && Rewriting_heads.function_pattern core id spine
            && Term.rewrite_rules_for core id = []
            && List.for_all
                 (function Term.EApp _ -> true | Term.EProj _ -> false)
@@ -460,7 +438,7 @@ let check_rule e token written id =
               || Session.copied_from e.session head >= 0
             then
               Session.unsupported e token "a rewrite rule whose head is inlined";
-            if projection_like_candidate e head then
+            if Rewriting_heads.projection_like_candidate e head then
               Session.unsupported e token
                 "a rewrite rule whose head may be projection-like";
             (head, None)

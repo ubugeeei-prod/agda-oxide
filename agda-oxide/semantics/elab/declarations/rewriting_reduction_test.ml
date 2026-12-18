@@ -4,6 +4,31 @@ let rewriting, relation, fatal_rejects =
   Rewriting_sources_test.(rewriting, relation, fatal_rejects)
 
 let register it =
+  it "should match a partial function splitting on its next argument" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Equality.Rewrite
+
+cons : Nat → (Nat → Nat) → Nat → Nat
+cons x xs zero = x
+cons x xs (suc i) = xs i
+
+postulate
+  read : (Nat → Nat) → Nat
+  first : ∀ x xs → read (cons x xs) ≡ x
+{-# REWRITE first #-}
+
+test : ∀ x xs → read (cons x xs) ≡ x
+test x xs = refl
+|}
+      in
+      accepts ~bare:true ~options:rewriting source;
+      rejects ~bare:true ~options:rewriting
+        (source
+       ^ "wrong : ∀ x xs → read (cons x xs) ≡ suc x\nwrong x xs = refl\n")
+        "!=<");
   it "should admit a rule whose function domain uses a type alias" (fun () ->
       accepts ~bare:true ~options:rewriting
         {|
