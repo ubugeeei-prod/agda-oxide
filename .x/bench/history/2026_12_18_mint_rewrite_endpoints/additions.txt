@@ -1,0 +1,6 @@
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Equiv.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Restricted.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Statics/Equiv.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Statics/Presup.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Statics/Properties.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Statics/Properties/Ops.agda

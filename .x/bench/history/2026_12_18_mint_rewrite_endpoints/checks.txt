@@ -1,0 +1,6 @@
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Equiv.agda (12 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Restricted.agda (34 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Statics/Equiv.agda (28 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Statics/Presup.agda (89 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Statics/Properties.agda (232 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Statics/Properties/Ops.agda (105 definitions)

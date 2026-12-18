@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Mint substitutions and presupposition](history/2026_12_18_mint_rewrite_endpoints/README.md) brings the additional projects to 4,787 of 9,424.
+
 [Checking presupposition and weakening](history/2026_12_18_mech_presupposition/README.md) brings the additional projects to 4,781 of 9,424.
 
 [Checking eighteen more static judgments](history/2026_12_18_mech_static_rewrites/README.md) brings the additional projects to 4,775 of 9,424.
