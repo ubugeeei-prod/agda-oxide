@@ -15,3 +15,9 @@ rule on a function with a later split. The pinned module still stops at
 line 133, now on the higher-order pattern inside the rule.
 
 See the [control measurements](../bench/history/2026_12_18_rewrite_principal_split/README.md).
+
+The combined check caught the missing companion specification for the
+new compilation unit. The colocated model proves that plain binders
+preserve the first split slot, that a known split of a candidate uses
+the principal slot, and that the next slot follows all captured slots.
+It does not model the full evaluator or prove eta conversion.
