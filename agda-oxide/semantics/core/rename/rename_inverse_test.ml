@@ -37,6 +37,38 @@ let pair st =
   (record, constructor, first, second)
 
 let register it =
+  it "should read a distinct field without reusing the projected argument"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let owner = Term.VRigid (0, []) and other = Term.VRigid (1, []) in
+      let field = Term.EProj (0, 12) in
+      let projected = Term.VRigid (0, [ field ]) in
+      let solve result =
+        match
+          Rename.rename_pattern st meta 2
+            (spine [ owner; other; projected ])
+            result
+        with
+        | Some { arity; body } -> Some (arity, body)
+        | None -> None
+      in
+      let call argument =
+        Term.VRigid
+          ( 0,
+            Term.EApp { Term.operand_raw = argument } :: [ Term.EProj (1, 13) ]
+          )
+      in
+      assert_eq
+        ~expected:
+          (Some (3, Term.App (Term.Proj (Term.Var 2, 1, 13), Term.Var 1)))
+        (solve (call other));
+      assert_eq ~expected:None (solve projected);
+      List.iter
+        (fun arg ->
+          Rename_fixture_test.escapes (fun () ->
+              snd (Option.get (solve (call arg)))))
+        [ owner; projected ]);
   it "should invert only exact eta projections on independent receivers"
     (fun () ->
       let st = Term.create () in
