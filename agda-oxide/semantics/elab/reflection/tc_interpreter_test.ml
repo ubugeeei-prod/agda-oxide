@@ -2,6 +2,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should preserve a shared endpoint inferred from the following proof"
+    (fun () ->
+      let source arguments =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType; reduce; arg)
+
+id : Nat → Nat
+id n = n
+step : (x : Nat) → {y z : Nat} → y ≡ z → x ≡ y → x ≡ z
+step x refl refl = refl
+stop : (x : Nat) → x ≡ x
+stop x = refl
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) (_ ∷ _ ∷ _ ∷ arg _ (def (quote id) _) ∷ [])) h =
+  unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong endpoint" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+test : ∀ n → n ≡ n
+test n = step n %s probe
+|}
+          arguments
+      in
+      accepts ~bare:true (source "(stop (id n))");
+      rejects ~bare:true (source "(stop n)") "wrong endpoint";
+      rejects ~bare:true (source "{y = n} (stop (id n))") "wrong endpoint");
   it "should quote a named instance without unfolding its numeric field"
     (fun () ->
       let source name =

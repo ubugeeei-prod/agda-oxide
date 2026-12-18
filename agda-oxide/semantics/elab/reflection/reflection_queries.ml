@@ -288,10 +288,56 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | _ -> None)
     | _ -> None
   in
+  (* In [… {y z} → y ≡ z → x ≡ y → …], the continuation can supply
+     the syntax of y. Its index moves from 1 to 2 under the proof binder.
+     A written y retains precedence over the continuation. *)
+  let shared_endpoint consumed previous expected domain =
+    let equality term =
+      match Term.spine_view [] term with
+      | Term.Def id, [ _; _; left; right ]
+        when Session.builtin e "EQUALITY" = Some id ->
+          (left, right)
+      | _ -> raise Unavailable
+    in
+    let rec result signature given = function
+      | [] -> Quotation.substitute core given signature
+      | arg :: args -> (
+          Term.tick core;
+          match signature with
+          | Term.Pi (_, _, body) -> result body (arg :: given) args
+          | _ -> raise Unavailable)
+    in
+    match (consumed, Term.spine_view [] previous) with
+    | last :: endpoint :: rest, (Term.Def id, (_ :: _ as args))
+      when id <> Term.erased -> (
+        try
+          match
+            ( equality expected,
+              snd (equality domain),
+              Term.spine_view [] endpoint )
+          with
+          | (Term.Var 1, Term.Var 0), Term.Var 2, (Term.Meta m, _)
+            when Term.meta_solved core m ->
+              let written, _ =
+                equality (result (Term.global core id).type_ [] args)
+              in
+              if
+                Unify.convertible core ctx.level
+                  (Session.eval e ctx endpoint)
+                  (Session.eval e ctx written)
+              then last :: written :: rest
+              else consumed
+          | _ -> consumed
+        with Unavailable -> consumed)
+    | _ -> consumed
+  in
   let rec field args consumed signature =
     Term.tick core;
     match (args, signature) with
     | [], Term.Pi (_, ty, _) -> Quotation.substitute core consumed ty
+    | [ previous ], Term.Pi (_, expected, Term.Pi (_, ty, _)) ->
+        let consumed = shared_endpoint consumed previous expected ty in
+        Quotation.substitute core (previous :: consumed) ty
     | arg :: args, Term.Pi (_, _, body) -> field args (arg :: consumed) body
     | _ -> raise Unavailable
   in
