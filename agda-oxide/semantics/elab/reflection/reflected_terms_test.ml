@@ -4,7 +4,7 @@ let header, run = Metaprograms_sources_test.(header, run)
 let register it =
   it "should infer both indices before running a delayed transport proof"
     (fun () ->
-      let source target =
+      let source parameters target =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
@@ -19,7 +19,7 @@ inspect _ h = typeError (strErr "wrong head" ∷ [])
 macro
   probe : Term → TC ⊤
   probe h = bindTC (inferType h) (λ ty → inspect ty h)
-transport : (P : Nat → Set) {x y : Nat} → x ≡ y → P x → P y
+transport : %s → x ≡ y → P x → P y
 transport P refl p = p
 NonZero : Nat → Set
 NonZero zero = Nat
@@ -27,10 +27,16 @@ NonZero (suc n) = ⊤
 test : ∀ n → NonZero n → NonZero %s
 test n nz = transport NonZero probe nz
 |}
-          target
+          parameters target
       in
-      accepts ~bare:true (source "n");
-      rejects ~bare:true (source "(n + n)") "!=");
+      List.iter
+        (fun parameters ->
+          accepts ~bare:true (source parameters "n");
+          rejects ~bare:true (source parameters "(n + n)") "!=")
+        [
+          "(P : Nat → Set) {x y : Nat}";
+          "∀ {a b} {A : Set a} (P : A → Set b) {x y : A}";
+        ]);
   it "should recover a projected result after refining its index" (fun () ->
       let source head spine =
         Printf.sprintf

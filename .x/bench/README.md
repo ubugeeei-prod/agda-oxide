@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resolving universe arguments before proof reflection](history/2026_12_18_transport_universes/README.md) compares four agda-prelude modules.
+
 [Inferring indices before a transport tactic](history/2026_12_18_delayed_transport/README.md) compares four agda-prelude modules.
 
 [Preserving a projected clause goal](history/2026_12_18_projection_goal/README.md) compares four agda-prelude modules.

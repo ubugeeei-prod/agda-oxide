@@ -243,7 +243,9 @@ let macro e ctx token entity trees expected =
          project from an instance whose carrier a later operand fixed.
          Resolve those constraints before the macro reflects the goal. *)
       if
-        (e.instance_obligations <> [] || Term.postponed e.core <> [])
+        (e.instance_obligations <> []
+        || Term.postponed e.core <> []
+        || (e.operand_goal <> None && e.obligations <> []))
         && e.core.solution_trail = None
         && e.core.operand_capture = None
         && (not (Eval.rewriting_active e.core))
@@ -254,6 +256,8 @@ let macro e ctx token entity trees expected =
            | _ -> false)
       then
         if Term.postponed e.core <> [] then Metas.settle_pending ~defer:false e
+        else if e.operand_goal <> None && e.obligations <> [] then
+          Metas.settle_pending ~defer:true e
         else ignore (Metas.settle_instances e);
       let hole = Metas.typed_meta e ctx token expected in
       run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole expected;
