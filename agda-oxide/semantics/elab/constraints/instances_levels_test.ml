@@ -1,6 +1,58 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the sort of a predicate in a pointwise instance" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source level =
+        {|open import Agda.Primitive using (Level; Setω; _⊔_)
+record Op {a b c} (A : Set a) (B : Set b) (C : Set c) : Setω where
+  field _⇒_ : A → B → C
+open Op ⦃ ... ⦄
+private variable
+  a b c x : Level
+instance
+  base : Op (Set a) (Set b) (Set (a ⊔ b))
+  base ._⇒_ A B = A → B
+  point : {A : Set a} {B : Set b} {C : Set c} {X : Set x} ⦃ op : Op A B C ⦄ →
+          Op (X → A) (X → B) (X → C)
+  point ._⇒_ f g x = f x ⇒ g x
+postulate
+  P : {A : Set a} {B : Set b} → (A → B → Set c) → Set (a ⊔ b ⊔ c)
+  test : {A : Set a} {B : Set b} (R S : A → B → Set c) → P |}
+        ^ level ^ {| (R ⇒ S) → Set
+|}
+      in
+      accepts ~options ~bare:true (source "");
+      rejects ~options ~bare:true
+        (source "{c = Agda.Primitive.lsuc c}")
+        "unsolved constraint");
+  it "should let later composition premises determine an open join" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let law output =
+        {|open import Agda.Primitive using (Level; _⊔_; Setω)
+record Comp {a b c i j k} {A : Set a} {B : Set b} {C : Set c}
+            (X : A → B → Set i) (Y : B → C → Set j) (Z : A → C → Set k) : Setω where
+  no-eta-equality
+record Assoc {a b c d i j k u v w} {A : Set a} {B : Set b} {C : Set c} {D : Set d}
+             (X : A → B → Set i) (Y : B → C → Set j) (Z : C → D → Set k)
+             (U : A → C → Set u) (V : B → D → Set v) (W : A → D → Set w)
+             ⦃ xy : Comp X Y U ⦄ ⦃ yz : Comp Y Z V ⦄
+             ⦃ xv : Comp X V W ⦄ ⦃ uz : Comp U Z W ⦄ : Setω where
+private variable
+  a b c d i j k : Level
+instance
+  comp : Comp {A = Set a} {B = Set b} {C = Set c}
+    (λ A B → A → B → Set i) (λ B C → B → C → Set j)
+    (λ A C → A → C → Set (i ⊔ b ⊔ j))
+  comp = record {}
+law : Assoc {A = Set a} {B = Set b} {C = Set c} {D = Set d}
+  (λ A B → A → B → Set i) (λ B C → B → C → Set j) (λ C D → C → D → Set k) _ _ |}
+        ^ output ^ {|
+law = record {}
+|}
+      in
+      accepts ~options ~bare:true (law "_");
+      rejects ~options ~bare:true (law "(λ A D → A → D → Set i)") "No instance");
   it "should keep the level of a generalized type rigid during projection"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

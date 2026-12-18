@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Universe constraints in variadic composition](history/2026_12_19_variadic_levels/README.md) compares open joins and predicate carriers on Cubical Mini.
+
 [Imported projection displays in Cubical Mini](history/2026_12_19_imported_displays/README.md) brings the additional projects to 5,066 of 9,424.
 
 [Function parameters in Cubical Mini](history/2026_12_19_function_parameters/README.md) brings the additional projects to 5,065 of 9,424.

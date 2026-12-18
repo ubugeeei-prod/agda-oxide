@@ -212,20 +212,8 @@ let instantiate e ctx ~fresh candidate =
   go candidate.candidate_term candidate.candidate_type
     candidate.candidate_parameters []
 
-let open_family st level = function
-  | Term.EApp operand -> (
-      match Eval.force st (Eval.force_operand st operand) with
-      | Term.VFlex (m, args) ->
-          List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
-      | Term.VSort (Term.VUniverse u) -> (
-          match Eval.force st u with
-          | Term.VFlex (m, args) when not (Term.meta_frozen st m) ->
-              List.compare_length_with args level < 0
-          | _ -> false)
-      | _ -> false)
-  | Term.EProj _ -> false
-
-let infer_class_level = Instances_levels.infer_class_level
+let open_family, infer_class_level =
+  Instances_levels.(open_family, infer_class_level)
 
 (* A pending equality can already show that a lambda parameter is a
    function. Its type then supplies no instance fields. Compare only

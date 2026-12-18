@@ -324,31 +324,7 @@ let reject_escaping_index e level first before =
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
 
-(* A function carrier reveals its domain and codomain even when its sort
-   exposes only the join of their levels. Use only known small sorts of
-   rigid arguments to constrain the candidate's fresh levels. A cumulative
-   universe would give a bound instead of an equality. *)
-let infer_carrier_level e ctx (argument, level) =
-  Term.tick e.Session.core;
-  let carrier = Eval.force e.core (Session.eval e ctx argument) in
-  let rigid =
-    match carrier with
-    | Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, [])
-      ->
-        true
-    | Term.VDef (id, _) when id >= 0 -> (
-        (* A datatype application can itself live at a join, as in
-           [(A ⊎ B) → Set ℓ]. Read its instantiated result sort. *)
-        match (Term.global e.core id).definition with
-        | Term.Datatype { defined = true; _ } -> true
-        | _ -> false)
-    | _ -> false
-  in
-  if rigid then
-    match Session.type_of e ctx carrier with
-    | Some (Term.VSort (Term.VUniverse actual)) ->
-        Unify.equate e.core ctx.level level actual
-    | _ -> ()
+let infer_carrier_level = Instances_levels.infer_carrier_level
 
 (* The initial level join of a class can wait for the parameters of
    a later argument. Once those parameters have been solved, retry only

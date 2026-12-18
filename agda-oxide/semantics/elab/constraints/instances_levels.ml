@@ -73,6 +73,68 @@ let freeze (e : Session.state) ~projection (g : Session.generalization) =
     && Options.cubical e.options <> `None
     && family_parameters e g
 
+(* In a chain of instances, an earlier choice can leave a level
+   variable inside a join. The following premises determine it. *)
+let open_family st level = function
+  | Term.EApp operand -> (
+      match Eval.force st (Eval.force_operand st operand) with
+      | Term.VFlex (m, args) ->
+          List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
+      | Term.VLevel (_, atoms) ->
+          List.exists
+            (fun (atom, _) ->
+              Term.tick st;
+              match Eval.force st atom with
+              | Term.VFlex (m, []) -> not (Term.meta_frozen st m)
+              | _ -> false)
+            atoms
+      | Term.VSort (Term.VUniverse u) -> (
+          match Eval.force st u with
+          | Term.VFlex (m, args) when not (Term.meta_frozen st m) ->
+              List.compare_length_with args level < 0
+          | _ -> false)
+      | _ -> false)
+  | Term.EProj _ -> false
+
+(* A function carrier reveals its domain and codomain even when its sort
+   exposes only the join of their levels. Use only known small sorts of
+   rigid arguments to constrain the candidate's fresh levels. A cumulative
+   universe would give a bound instead of an equality. *)
+let infer_carrier_level e ctx (argument, level) =
+  Term.tick e.Session.core;
+  let carrier = Eval.force e.core (Session.eval e ctx argument) in
+  let rigid =
+    match carrier with
+    | Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) -> (
+        (* The element of a pointwise notation can itself be a
+           predicate. Its sort includes both the domain and Set. *)
+        match Eval.force e.core domain with
+        | Term.VRigid (_, []) -> (
+            match
+              Eval.force e.core
+                (Eval.instantiate e.core body
+                   (Term.VRigid (ctx.Context.level, [])))
+            with
+            | Term.VSort (Term.VUniverse _) -> true
+            | _ -> false)
+        | _ -> false)
+    | Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, [])
+      ->
+        true
+    | Term.VDef (id, _) when id >= 0 -> (
+        (* A datatype application can itself live at a join, as in
+           [(A ⊎ B) → Set ℓ]. Read its instantiated result sort. *)
+        match (Term.global e.core id).definition with
+        | Term.Datatype { defined = true; _ } -> true
+        | _ -> false)
+    | _ -> false
+  in
+  if rigid then
+    match Session.type_of e ctx carrier with
+    | Some (Term.VSort (Term.VUniverse actual)) ->
+        Unify.equate e.core ctx.level level actual
+    | _ -> ()
+
 (* A closed datatype can fix its level before any candidate trial. *)
 let infer_class_level e ctx target =
   let st = e.Session.core in
