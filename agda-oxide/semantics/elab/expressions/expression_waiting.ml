@@ -467,7 +467,7 @@ and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
           (waits_for_telescope ~record_patterns:true e ctx expected))
        clauses
 
-and postpone_lambda e ctx (expr : Parse.expr) expected =
+and postpone_lambda ?tree e ctx (expr : Parse.expr) expected =
   Term.set_origin e.Session.core expr.first;
   let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx expr.first expected in
@@ -483,6 +483,7 @@ and postpone_lambda e ctx (expr : Parse.expr) expected =
         Session.Postponed_lambda
           {
             lambda = expr;
+            lambda_tree = tree;
             lambda_scope = e.scope;
             lambda_fixities = e.fixities;
             lambda_notations = e.field_notations;
@@ -492,6 +493,27 @@ and postpone_lambda e ctx (expr : Parse.expr) expected =
     }
     :: e.constructor_obligations;
   term
+
+(* A nested action can need instance fields from the implicit
+   parameter of a dependent map. Its domain can be fixed by the
+   result of the surrounding application. *)
+let waits_for_map (e : Session.state) ctx expected =
+  match Eval.force e.core expected with
+  | Term.VPi ({ visibility = Term.Implicit; _ }, domain, body) -> (
+      match Eval.force e.core domain with
+      | Term.VFlex _ -> (
+          let x = Term.VRigid (ctx.Context.level, []) in
+          match Eval.force e.core (Eval.instantiate e.core body x) with
+          | Term.VPi ({ visibility = Term.Explicit; _ }, input, _) -> (
+              match Eval.force e.core input with
+              | Term.VFlex
+                  (_, Term.EApp { operand_raw = Term.VRigid (slot, []); _ } :: _)
+                ->
+                  slot = ctx.level
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
 
 (* In [λ f → take (f {_})], a later operand can supply the type of f.
    Wait for its telescope before inserting any further hidden arguments.

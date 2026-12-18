@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Variadic.agda	48	1.82	1.75	135528448	16952132733
+cached	.x/fixtures/git/cubical_mini/src/Meta/Variadic.agda	48	2.01	1.89	135397376	16973435748
+native	.x/fixtures/git/cubical_mini/src/Meta/Variadic.agda	48	1.78	1.71	135708672	16969965257
+projection	.x/fixtures/git/cubical_mini/src/Meta/Variadic.agda	48	1.92	1.83	135512064	17020345214

@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check nested actions after learning the hidden index of a map"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source carrier =
+        {|open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+Arr : Bool → Set → Set → Set
+Arr true A B = A → B
+Arr false A B = (@0 _ : A) → B
+record Like (m : Bool) (F A B : Set) : Set where
+  infixr 0 _#_
+  field _#_ : F → Arr m A B
+open Like ⦃ ... ⦄
+instance
+  normal : {A B : Set} → Like true (A → B) A B
+  normal ._#_ f = f
+second : {A : Set} {B C : A → Set} → ({x : A} → B x → C x) → Σ A B → Σ A C
+second f (x , y) = x , f y
+P : Set
+P = Σ Bool (λ _ → Σ Nat (λ _ → Nat))
+step : |}
+        ^ carrier ^ " → " ^ carrier
+        ^ {|
+step n = n
+test : P → P
+test = second # second # step
+|}
+      in
+      accepts ~options ~bare:true (source "Nat");
+      rejects ~options ~bare:true (source "Bool") "!=<");
   it "should infer a leading section's action from a later function" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source arg =

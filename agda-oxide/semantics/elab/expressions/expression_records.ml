@@ -197,6 +197,7 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
   | Session.Postponed_lambda
       {
         lambda;
+        lambda_tree;
         lambda_scope;
         lambda_fixities;
         lambda_notations;
@@ -261,7 +262,10 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
                 waits_for_lambda_domain e ctx lambda obligation.constructor_type
             | Parse.Raw_app _ | Parse.Ident ->
-                Expression_waiting.waits_for_hidden_head e ctx lambda
+                Option.is_some lambda_tree
+                && Expression_waiting.waits_for_map e ctx
+                     obligation.constructor_type
+                || Expression_waiting.waits_for_hidden_head e ctx lambda
                 || Expression_context.waits_for_section ~leading:true e
                      obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
@@ -296,7 +300,9 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                     (* Replay the original section directly, including
                        when a forced retry still has a flexible domain. *)
                     rules.check_tree e ctx
-                      (Operators.tree_of e ctx lambda)
+                      (match lambda_tree with
+                      | Some tree -> tree
+                      | None -> Operators.tree_of e ctx lambda)
                       obligation.constructor_type
                 | _ ->
                     e.hooks.extended_lambda e ctx lambda

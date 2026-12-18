@@ -191,6 +191,11 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
   let module Arguments = Expression_arguments in
   match tree with
+  | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; _ ])
+    when as_operand
+         && Options.cubical e.options <> `None
+         && Expression_waiting.waits_for_map e ctx expected ->
+      Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Quote; _ } as keyword), [ tactic ])
     when Session.text e keyword.first = "unquote"
          &&

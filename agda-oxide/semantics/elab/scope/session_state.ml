@@ -216,6 +216,7 @@ and constructor_operands =
      be found waits here as well, as Agda postpones it. *)
   | Postponed_lambda of {
       lambda : Parse.expr;
+      lambda_tree : Parse.expr Mixfix.tree option;
       lambda_scope : entity Scope.t;
       lambda_fixities : Mixfix.fixity Names.t;
       lambda_notations : (Term.term Lazy.t list * Mixfix.notation) list;
