@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer projected endpoints before checking their common image"
+    (fun () ->
+      let source field codomain =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+record E (A B : Set) : Set where
+  field to : A → B
+forward : {A B : Set} → E A B → A → B
+forward = E.to
+open E
+postulate
+  eqE : {A B : Set} (e : E A B) {x y : A} → E (to e x ≡ to e y) (x ≡ y)
+r : {A : Set} (x : A) → x ≡ x
+r x = refl
+law : E Bool %s → true ≡ false
+law e = %s (eqE e) (r _)
+|}
+          codomain field
+      in
+      List.iter
+        (fun field ->
+          accepts (source field "⊤");
+          rejects (source field "Bool") "!=<")
+        [ "to"; "forward" ]);
   it
     "should infer hidden function parameters from the equality before \
      substitution" (fun () ->

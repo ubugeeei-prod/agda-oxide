@@ -177,6 +177,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
      that do not wait are checked, then the result is compared, then those
      that waited for it. *)
   let result_between term operands type_ =
+    Order.projection_target e ctx operands type_ expected;
     let prepared = prepare operands in
     let hole = Term.Def Term.erased in
     let applied = Elimination.check_implicit e ctx token hole type_ expected in
