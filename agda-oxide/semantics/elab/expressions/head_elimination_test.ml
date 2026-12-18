@@ -3,6 +3,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should resolve enclosing instances on copied constructors" (fun () ->
+      let source =
+        {|
+module Test where
+open import Agda.Builtin.Nat using (Nat; zero)
+
+module Inner (A : Set) where
+  data D : Set where
+    mk : A → D
+
+record R (V : Set) : Set where
+  field val : V
+module Via {V : Set} {{r : R V}} where
+  open Inner Nat public
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|
+example : {V : Set} {{r : R V}} → Via.D
+example = Via.mk zero
+written : {V : Set} {{r : R V}} → Via.D
+written {{r}} = Via.mk {{r}} zero
+|}
+        );
+      rejects ~bare:true
+        (source ^ "missing : Inner.D Nat\nmissing = Via.mk zero\n")
+        "No instance");
   it "should reject a later index that contradicts a solved alias" (fun () ->
       let source last =
         {|

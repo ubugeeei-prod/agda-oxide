@@ -127,12 +127,8 @@ let insert_implicit e ctx term type_ =
   in
   (term, type_)
 
-(* The parameters that the module application which copied [id], written at
-   [token], fixes: those of its copy of the constructor's datatype. The copy
-   still takes the parameters of the module that holds it, under that
-   module's names, as Agda's copy of the constructor does. Hidden
-   [arguments] written for them are checked by [check] in order, and the
-   others are returned. *)
+(* A copied constructor still takes its enclosing module's parameters.
+   Check written arguments in order and search for omitted instances. *)
 let written_parameters ?check e ctx token id
     (arguments : Operators.argument list) =
   let module Names = Head_names in
@@ -157,17 +153,20 @@ let written_parameters ?check e ctx token id
               | Term.VPi (binder, domain, closure) ->
                   let argument, arguments =
                     match (check, arguments) with
-                    | ( Some check,
-                        ({
-                           Operators.arg_visibility = Term.Implicit;
-                           arg_name;
-                           _;
-                         } as argument)
-                        :: rest )
-                      when match arg_name with
-                           | None -> true
-                           | Some name -> String.equal name binder.Term.name ->
+                    | Some check, argument :: rest
+                      when (argument.arg_visibility
+                           =
+                           if binder.visibility = Term.Instance then
+                             Term.Instance
+                           else Term.Implicit)
+                           && Option.fold ~none:true
+                                ~some:(String.equal binder.name)
+                                argument.arg_name ->
                         (check e ctx argument domain, rest)
+                    | _ when binder.visibility = Term.Instance ->
+                        ( Instances.resolve_binder e ctx (Term.origin e.core)
+                            binder domain,
+                          arguments )
                     | _ ->
                         ( Metas.omitted_meta e ctx (Term.origin e.core) binder
                             closure domain,
