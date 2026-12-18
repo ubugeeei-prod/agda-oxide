@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Box.agda	402	8.92	8.65	583811072	103135171249
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Box.agda	402	8.20	8.10	583106560	103160154265
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Box.agda	402	8.18	8.08	583106560	103127732715
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Box.agda	402	8.26	8.16	585449472	103409134415

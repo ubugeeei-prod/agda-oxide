@@ -1,0 +1,1 @@
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Box.agda (402 definitions)
