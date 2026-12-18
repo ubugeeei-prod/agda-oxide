@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve displays through the imported record that owns a field"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let modules =
+        [
+          ( "Actions",
+            {|module Actions where
+record Choice (A : Set) : Set where
+  field _<|>_ : A → A → A
+        fail : A
+|}
+          );
+        ]
+      in
+      let display opening arg =
+        "open import Actions\nopen Choice " ^ opening ^ " public\n"
+        ^ "{-# DISPLAY Choice._<|>_ _ m = _<|>_ " ^ arg ^ " #-}\n"
+        ^ "{-# DISPLAY Choice.fail _ = fail #-}\n"
+      in
+      accepts ~options ~modules ~bare:true (display "⦃ ... ⦄" "m");
+      rejects ~options ~modules ~bare:true
+        (display "⦃ ... ⦄" "x")
+        "UselessPragma";
+      rejects ~options ~modules ~bare:true (display "" "m") "UselessPragma");
   it "should check a field display hiding indices before a mixfix helper"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Effect.agda	37	1.69	1.64	132169728	16450766220
+cached	.x/fixtures/git/cubical_mini/src/Meta/Effect.agda	37	1.81	1.74	132317184	16464165458
+native	.x/fixtures/git/cubical_mini/src/Meta/Effect.agda	37	1.77	1.72	132202496	16456939270
+projection	.x/fixtures/git/cubical_mini/src/Meta/Effect.agda	37	1.62	1.59	130793472	16572041193

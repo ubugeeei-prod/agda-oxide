@@ -104,7 +104,16 @@ let field_display ~helper e body head =
     let member = global scope field and copy = global e.scope field in
     let original = Term.global e.core member in
     require (copy <> member && Session.copied_from e.session member < 0);
-    require (String.equal original.name (Session.qualified e head));
+    let local = String.equal original.name (Session.qualified e head) in
+    require
+      (local
+      ||
+      match Session.Ids.find_opt e.session.fields member with
+      | Some (record, _) ->
+          record = global e.scope owner
+          && String.equal original.name
+               ((Term.global e.core record).name ^ "." ^ field)
+      | None -> false);
     (match Session.Ids.find_opt e.session.field_origins copy with
     | Some (origin, _) ->
         require (origin = member && Session.Ids.mem e.session.fields member)
@@ -147,6 +156,7 @@ let field_display ~helper e body head =
     in
     let resolved = Mixfix.resolve (Array.of_list (List.map classify rhs)) in
     if hidden > 0 then (
+      require local;
       (* Count only written explicit arguments, including the receiver.
          The helper must print the one remaining variable exactly once. *)
       let rec arity n = function
