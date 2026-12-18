@@ -28,13 +28,13 @@ its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_17_deferred_calls/README.md) | ≥485 / 502 | 96.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_18_prelude_divides/README.md) | ≥4,722 / 9,424 | 50.11% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_18_prelude_divides/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_18_prelude_divides/README.md#coverage-by-project) | 25 / 25 | 100.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_18_prelude_divides/README.md#coverage-by-project) | ≥2,408 / 3,071 | 78.41% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_18_prelude_divides/README.md#coverage-by-project) | ≥793 / 1,035 | 76.62% |
+| [47 additional projects](.x/bench/history/2026_12_18_prelude_binary_search/README.md) | ≥4,723 / 9,424 | 50.12% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_18_prelude_binary_search/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_18_prelude_binary_search/README.md#coverage-by-project) | 25 / 25 | 100.00% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_18_prelude_binary_search/README.md#coverage-by-project) | ≥2,408 / 3,071 | 78.41% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_18_prelude_binary_search/README.md#coverage-by-project) | ≥793 / 1,035 | 76.62% |
 
-[11 of the 47 additional projects](.x/bench/history/2026_12_18_prelude_divides/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
+[11 of the 47 additional projects](.x/bench/history/2026_12_18_prelude_binary_search/README.md#coverage-by-project) reach 100%, including stdlib-classes (98/98) and PLFA (26/26).
 The total includes 129 HoTT-Agda, IAL, Cedille and x86-agda files checked with explicit source roots.
 Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one

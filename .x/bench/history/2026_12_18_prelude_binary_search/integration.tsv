@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/BinarySearch.agda	32	1.11	1.08	99401728	14837626361
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/BinarySearch.agda	32	1.12	1.10	99368960	14878473124
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/BinarySearch.agda	32	1.09	1.07	99368960	14877893917
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/BinarySearch.agda	32	1.11	1.09	101482496	15338642021

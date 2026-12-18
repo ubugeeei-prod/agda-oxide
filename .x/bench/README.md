@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking agda-prelude binary search](history/2026_12_18_prelude_binary_search/README.md) brings the additional projects to 4,723 of 9,424.
+
 [Inferring a shared index before a relation tactic](history/2026_12_18_shared_relation_index/README.md) compares four agda-prelude modules.
 
 [Checking agda-prelude divisibility](history/2026_12_18_prelude_divides/README.md) brings the additional projects to 4,722 of 9,424.
