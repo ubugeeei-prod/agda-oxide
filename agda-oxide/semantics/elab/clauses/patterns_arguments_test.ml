@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check private record patterns against the scrutinee's type"
+    (fun () ->
+      let source extra field =
+        {|module Test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+module M where
+  private
+    record R : Set where
+      constructor mk
+      field num : Nat
+  make : Nat → R
+  make = mk
+|}
+        ^ extra ^ {|
+read : Nat → Nat
+read n with M.make n
+... | record { |}
+        ^ field ^ {| = k } = k
+ok : read zero ≡ zero
+ok = refl
+|}
+      in
+      let other = "record Other : Set where\n  field num : Nat\n" in
+      accepts ~bare:true (source "" "num");
+      accepts ~bare:true (source other "num");
+      rejects ~bare:true (source "" "bad") "not a field of this record";
+      rejects ~bare:true (source "" "num = k ; num") "duplicate record field");
   it "should restore constructor argument order from a pattern notation"
     (fun () ->
       let declarations =

@@ -219,7 +219,22 @@ let rec normalize (e : Session.state) (p : Session.problem) bounds =
                    | ( Some row,
                        ( Session.P_con (ids, arguments, token)
                        | Session.P_forced (ids, arguments, token) ) ) ->
-                       if List.exists (Int.equal constructor) ids then (
+                       let matches =
+                         if List.exists (Int.equal constructor) ids then true
+                         else if Lex.matches e.tokens token "record" then
+                           match Session.datatype_of e info.datatype with
+                           | Some { Term.record = true; defined = true; _ }
+                             when not
+                                    (Session.Ids.mem e.session.unmatchable
+                                       info.datatype) ->
+                               true
+                           | _ when ids = [] ->
+                               Session.fail e token
+                                 "no record in scope has the written fields"
+                           | _ -> false
+                         else false
+                       in
+                       if matches then (
                          Session.note_global e token constructor;
                          Session.warn_overloaded_constructor e token ids
                            constructor;

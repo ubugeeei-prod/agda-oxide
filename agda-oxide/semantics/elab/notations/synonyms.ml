@@ -172,6 +172,8 @@ let validate e token (synonym : Session.synonym) =
             (Printf.sprintf "the parameter %s is used twice" name);
         seen := name :: !seen
     | Session.P_wild | Session.P_literal _ | Session.P_absurd _ -> ()
+    | Session.P_con ([], _, origin) ->
+        Session.fail e origin "no record in scope has the written fields"
     | Session.P_con (_, arguments, _) ->
         List.iter
           (fun (argument : Session.arg_pattern) ->

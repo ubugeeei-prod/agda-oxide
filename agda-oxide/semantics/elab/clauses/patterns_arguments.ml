@@ -159,8 +159,8 @@ and record_pattern (e : Session.state) ctx (expr : Parse.expr) fields =
       []
       (Heads.records_with_fields e fields)
   in
-  if constructors = [] then
-    Session.fail e expr.first "no record in scope has the written fields";
+  (* A private record can escape through the type of a public function.
+     An empty candidate list leaves the choice to the scrutinee's type. *)
   (* With one candidate record, its projections name the written fields. *)
   (match (Session.navigating e, constructors) with
   | true, [ constructor ] -> (
