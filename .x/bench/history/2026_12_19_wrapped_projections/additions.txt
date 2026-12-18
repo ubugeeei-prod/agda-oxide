@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime.agda
+.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime/Properties.agda

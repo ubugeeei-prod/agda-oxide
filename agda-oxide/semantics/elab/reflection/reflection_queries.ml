@@ -547,7 +547,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                 let rec remaining args ty =
                   Term.tick core;
                   match (args, ty) with
-                  | [], _ -> fixed_head (wrapped_domain ty) []
+                  | [], _ -> fixed_head ~projection:true (wrapped_domain ty) []
                   | _ :: rest, Term.Pi (_, _, body) -> remaining rest body
                   | _ -> None
                 in

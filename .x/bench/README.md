@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projection goals under transparent arrows](history/2026_12_19_wrapped_projections/README.md) brings the additional projects to 5,076 of 9,424.
+
 [Normalized types of opaque arguments](history/2026_12_19_opaque_arguments/README.md) checks inferred types without exposing lost number syntax.
 
 [Literal predecessors in Agda Prelude](history/2026_12_19_literal_predecessors/README.md) records inferred numeric syntax, rollback and a 130-file Prelude replay.

@@ -2,6 +2,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should preserve a projection in the domain of a transparent arrow"
+    (fun () ->
+      let source name =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+record Order (A : Set) : Set₁ where
+  field rel : A → A → Set
+open Order {{...}}
+instance
+  ord : Order Nat
+  ord .rel a b = a ≡ b
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+Wrapper : Set → Set
+Wrapper A = A → ⊤
+consume : (n : Nat) → Wrapper (rel n n)
+consume n eq = tt
+test : Nat → ⊤
+test n = consume n probe
+|}
+          name
+      in
+      accepts ~bare:true (source "Order.rel");
+      rejects ~bare:true (source "_≡_") "wrong head");
   it "should normalize an inferred type without exposing a numeric argument"
     (fun () ->
       let source operation result =
