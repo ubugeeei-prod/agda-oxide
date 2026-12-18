@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should count generated slots before adding pattern fields" (fun () ->
+      let source head endpoint =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote |}
+        ^ head
+        ^ {|) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+data Tag (n : Nat) : Set where
+  tag : Nat → Tag n
+postulate choose : (n : Nat) → Tag n
+test : ∀ {n} → (n ≡ n → ⊤) → n ≡ |}
+        ^ endpoint ^ {|
+test {n} f with choose n
+test f | tag k = probe
+|}
+      in
+      accepts ~bare:true (source "_≡_" "n");
+      rejects ~bare:true (source "_≡_" "suc n") "!=<";
+      rejects ~bare:true (source "Nat" "n") "wrong head");
   it "should use the predicate before splitting a with-function argument"
     (fun () ->
       let source family body =

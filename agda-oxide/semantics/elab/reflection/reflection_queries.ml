@@ -585,9 +585,27 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         else
           let exposed = List.rev p.exposed in
           let generated () =
-            if Session.Ids.mem e.with_parents p.owner then
-              lifted ctx.level signature
-            else None
+            if not (Session.Ids.mem e.with_parents p.owner) then None
+            else
+              match lifted ctx.level signature with
+              | Some _ as result -> result
+              | None ->
+                  (* Splitting a parameter adds fields and pattern aliases
+                     to the context, but not to the generated telescope.
+                     Only count a complete permutation of its slots. *)
+                  let count = List.length exposed in
+                  if count >= ctx.level then None
+                  else (
+                    Term.charge core count;
+                    let seen = Array.make count false in
+                    List.iter
+                      (fun (parameter : Session.exposed) ->
+                        let slot = parameter.exposed_slot in
+                        if slot < 0 || slot >= count || seen.(slot) then
+                          raise Unavailable;
+                        seen.(slot) <- true)
+                      exposed;
+                    lifted count signature)
           in
           match domain ~result:true [] signature exposed with
           | written -> (
