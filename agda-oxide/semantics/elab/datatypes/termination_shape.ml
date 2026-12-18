@@ -429,16 +429,23 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
           (Eval.project core value index field)
           (Context.drop width arguments)
     | _ -> opaque
+  and applications = function
+    | [] -> true
+    | Term.EApp _ :: rest ->
+        Term.tick core;
+        applications rest
+    | Term.EProj _ :: _ -> false
   and projected env record field projection ~canonical arguments =
     match Eval.force core (shape env record) with
     | Term.VCon _ as value when arguments = [] ->
         Eval.project core value field projection
-    | Term.VRigid (_, []) as value
-      when canonical
-           ||
-           match canonical_projection projection with
-           | Some (_, index) -> index = field
-           | None -> false ->
+    | Term.VRigid (_, spine) as value
+      when applications spine
+           && (canonical
+              ||
+              match canonical_projection projection with
+              | Some (_, index) -> index = field
+              | None -> false) ->
         (* Keep the projection and any applications on the rigid receiver.
            They never supply a decrease of their own. Do not apply a field
            selected from a constructor, which could compute an arbitrary call. *)

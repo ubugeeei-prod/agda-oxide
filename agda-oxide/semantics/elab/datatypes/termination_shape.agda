@@ -84,3 +84,19 @@ module PathField (I : Set) (i0 i1 : I) where
   descends : ∀ f g p left right i →
     depth (p i) i < depth (node f g p left right) i
   descends f g p left right i = <-base
+
+-- Selecting a branch via an applied variable and an inductive projection
+-- preserves the strict step supplied by the enclosing node.
+module ProjectedBranch where
+  open import Agda.Builtin.Sigma using (Σ; snd)
+
+  data Tree : Set where
+    leaf : Tree
+    node : (ℕ → Σ ℕ (λ _ → ℕ → Tree)) → Tree
+
+  depth : Tree → ℕ → ℕ → ℕ
+  depth leaf i j = zero
+  depth (node f) i j = suc (depth (snd (f i) j) i j)
+
+  descends : ∀ f i j → depth (snd (f i) j) i j < depth (node f) i j
+  descends f i j = <-base

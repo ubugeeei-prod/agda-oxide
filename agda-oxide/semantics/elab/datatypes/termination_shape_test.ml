@@ -3,6 +3,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination argument shapes" @@ fun it ->
+  it "should preserve descent through a projection of an applied variable"
+    (fun () ->
+      accepts ~bare:true
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; snd)
+
+data D : Set where
+  leaf : D
+  node : (Nat → Σ Nat (λ _ → Nat → D)) → D
+
+depth : D → Nat
+depth leaf = zero
+depth (node f) = suc (depth (snd (f zero) zero))
+|};
+      rejects ~bare:true
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+record F : Set where
+  inductive
+  field next : Nat → F
+bad : (Nat → F) → Nat
+bad f = bad (F.next (f zero))
+|}
+        "termination checking failed");
   it "should keep the receiver of a locally opened projection" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(receiver = "b") call =
