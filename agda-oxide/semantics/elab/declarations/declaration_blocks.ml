@@ -232,6 +232,20 @@ let explicit_level_sort e (type_ : Parse.expr) term =
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
     | Term.Var index -> carrier (depth - index - 1) term
+    (* In [∀ a → R a a] both arguments of R determine the same
+       carrier. Check the generalized relation and the inferred domain
+       together, accounting for the binder added by each Pi. *)
+    | Term.Pi
+        ( _,
+          Term.Pi
+            ( _,
+              Term.Var x,
+              Term.Pi (_, Term.Var y, Term.Sort (Term.Universe (Term.Var _))) ),
+          Term.Pi
+            ( _,
+              Term.Var a,
+              Term.App (Term.App (Term.Var 1, Term.Var 0), Term.Var 0) ) ) ->
+        y = x + 1 && a = y && carrier (depth - x - 1) term
     (* A homogeneous path has a rigid level, carrier and endpoints. *)
     | Term.App
         ( Term.App
@@ -256,13 +270,14 @@ let explicit_level_sort e (type_ : Parse.expr) term =
         explicit (depth + 1) body
     | _ -> false
   in
-  let named (binder : Parse.binding) =
+  let named ?(inferred = false) (binder : Parse.binding) =
     binder.visibility = Parse.Explicit
     && (not binder.irrelevant) && binder.erasure = None && binder.pattern = None
     && binder.tactic = None && binder.local = None
     &&
     match (binder.names, binder.type_) with
     | [ _ ], Some { form = Ident; _ } -> true
+    | [ _ ], None -> inferred
     | _ -> false
   in
   let rec written (expr : Parse.expr) =
@@ -275,6 +290,8 @@ let explicit_level_sort e (type_ : Parse.expr) term =
       ->
         true
     | Arrow ({ form = Ident; _ }, body) -> written body
+    | Pi ([ binder ], ({ form = Raw_app [ _; _; _ ]; _ } as body)) ->
+        named ~inferred:true binder && written body
     | Pi ([ binder ], { form = Arrow (domain, body); _ }) when named binder -> (
         match domain.form with
         | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ] -> written body

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflexivity carriers in Cubical Mini](history/2026_12_19_reflexivity_carriers/README.md) brings the additional projects to 4,996 of 9,424.
+
 [Singleton overlap in Cubical Mini](history/2026_12_19_singleton_overlap/README.md) brings the additional projects to 4,966 of 9,424.
 
 [Reversed lines at applied rigid types](history/2026_12_19_reversed_family_applications/README.md) records a smaller reproducer for Cubical Mini's J-refl.

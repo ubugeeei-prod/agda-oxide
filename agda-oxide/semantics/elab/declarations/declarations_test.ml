@@ -156,6 +156,24 @@ instance
     (x ∷ xs) → suc (go xs)
 |});
   Declaration_blocks_test.register_instances ~without_k it;
+  it "should infer the carrier of a reflexivity witness under warning errors"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source signature =
+        {|open import Agda.Primitive using (Level)
+private variable
+  u v : Level
+  A : Set u
+  R : A → A → Set v
+  r : |}
+        ^ signature ^ "\n"
+      in
+      accepts ~bare:true ~options (source "∀ a → R a a");
+      accepts ~bare:true ~options (source "(a : A) → R a a");
+      rejects ~bare:true ~options (source "∀ a → _") "CantGeneralizeOverSorts");
   it "should abstract a matched clause module in pattern order" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source body args =
