@@ -560,7 +560,8 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
             (Array.to_list value_slots)))
     @ original
   in
-  (* Names bound by [in] or an inline pattern stay in nested with-clauses. *)
+  (* Nested with-clauses also need the refined slot of each proof
+     transported by a rewrite, ahead of the original enclosing slot. *)
   let inherited =
     List.concat
       (List.mapi
@@ -574,7 +575,12 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
                    Session.token = binder;
                  };
                ]
-           | Plain | Rewrite_equation _ -> [])
+           | Rewrite_equation _ ->
+               List.map
+                 (fun (level, name) ->
+                   { Session.name; slot = of_parent.(level); token })
+                 transported
+           | Plain -> [])
          (Array.to_list items))
     @ List.map
         (fun (binding : Session.binding) ->

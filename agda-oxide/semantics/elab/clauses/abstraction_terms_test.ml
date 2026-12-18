@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain the rewritten proof in a nested with clause unless shadowed"
+    (fun () ->
+      let source pattern =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+postulate
+  f : Nat → Nat
+  P : Nat → Set
+  law : ∀ n → f n ≡ zero
+  tag : P zero → Nat
+  use : P zero → ∀ a → a ≡ zero
+
+test : ∀ n a → P (f n) → a ≡ zero
+test n a p = helper
+  where
+    helper : a ≡ zero
+    helper rewrite law n with tag p
+    ... | %s rewrite use p a = refl
+|}
+          pattern
+      in
+      accepts ~bare:true (source "_");
+      rejects ~bare:true (source "p") "Nat !=< P 0");
   it "should transport both indices before a later rewrite uses the proof"
     (fun () ->
       let source index =
