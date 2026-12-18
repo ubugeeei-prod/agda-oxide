@@ -466,6 +466,32 @@ use f x y = y
       accepts ~bare:true (source (same ^ other));
       rejects ~bare:true (source same) "No instance of type Arrow";
       rejects ~bare:true (source (point ^ other)) "Resolve instance argument");
+  it "should recover the level of a datatype used as a function domain"
+    (fun () ->
+      let source parameters =
+        {|open import Agda.Primitive using (Level; _⊔_)
+data Pair {a b} (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  pair : A → B → Pair A B
+record Arrow {a} (A : Set a) : Set a where
+  field app : A → A
+open Arrow ⦃ ... ⦄ using (app)
+instance
+  point : ∀ |}
+        ^ parameters
+        ^ {| → Arrow (A → B)
+  point .Arrow.app f = f
+variable
+  u v w : Level
+  X : Set u
+  Y : Set v
+use : (f : Pair X Y → Set w) → (x : Pair X Y) → app f x → f x
+use f x y = y
+|}
+      in
+      accepts ~bare:true (source "{a b} {A : Set a} {B : Set b}");
+      rejects ~bare:true
+        (source "{a} {A B : Set a}")
+        "No instance of type Arrow");
   it "should compare a class relation at its function type" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \

@@ -330,14 +330,25 @@ let reject_escaping_index e level first before =
    universe would give a bound instead of an equality. *)
 let infer_carrier_level e ctx (argument, level) =
   Term.tick e.Session.core;
-  match Eval.force e.core (Session.eval e ctx argument) with
-  | (Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, []))
-    as carrier -> (
-      match Session.type_of e ctx carrier with
-      | Some (Term.VSort (Term.VUniverse actual)) ->
-          Unify.equate e.core ctx.level level actual
-      | _ -> ())
-  | _ -> ()
+  let carrier = Eval.force e.core (Session.eval e ctx argument) in
+  let rigid =
+    match carrier with
+    | Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, [])
+      ->
+        true
+    | Term.VDef (id, _) when id >= 0 -> (
+        (* A datatype application can itself live at a join, as in
+           [(A ⊎ B) → Set ℓ]. Read its instantiated result sort. *)
+        match (Term.global e.core id).definition with
+        | Term.Datatype { defined = true; _ } -> true
+        | _ -> false)
+    | _ -> false
+  in
+  if rigid then
+    match Session.type_of e ctx carrier with
+    | Some (Term.VSort (Term.VUniverse actual)) ->
+        Unify.equate e.core ctx.level level actual
+    | _ -> ()
 
 (* The initial level join of a class can wait for the parameters of
    a later argument. Once those parameters have been solved, retry only

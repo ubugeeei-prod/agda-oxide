@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Datatype domain levels in Cubical Mini](history/2026_12_19_datatype_domain_levels/README.md) brings the additional projects to 5,008 of 9,424.
+
 [Record level parameters in Cubical Mini](history/2026_12_19_record_level_parameters/README.md) checks generalized applications before instance search.
 
 [Projected level maxima in Cubical Mini](history/2026_12_19_projected_level_maxima/README.md) brings the additional projects to 5,007 of 9,424.
