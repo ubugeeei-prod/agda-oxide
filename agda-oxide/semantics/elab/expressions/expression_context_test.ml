@@ -40,6 +40,7 @@ record Action (m : Mode) : Set where
   no-eta-equality
   field run : Nat → Run m
 open Action ⦃ ... ⦄ using (run)
+open Action ⦃ ... ⦄ using () renaming (run to _#_)
 |}
         ^ evidence
         ^ {|map : {A : Set} → (A → zero ≡ zero) → A → zero ≡ zero
@@ -47,7 +48,7 @@ map h = h
 outer : {A B : Set} → (A → B) → A → B
 outer h = h
 test : zero ≡ zero
-test = outer (λ f → map λ x → run f |}
+test = outer (λ f → map |}
         ^ argument ^ ") zero " ^ operand ^ "\n"
       in
       let action =
@@ -56,14 +57,19 @@ test = outer (λ f → map λ x → run f |}
   action .Action.run n x _ = zero
 |}
       in
-      accepts ~bare:true ~options (source action "x");
-      rejects ~bare:true ~options (source action "_") "unsolved metavariable";
-      rejects ~bare:true ~options (source "" "x") "No instance of type";
+      let duplicate =
+        action ^ "  other : Action use\n  other .Action.run n x _ = zero\n"
+      in
+      List.iter
+        (fun operand ->
+          accepts ~bare:true ~options (source action operand);
+          rejects ~bare:true ~options (source "" operand) "No instance of type";
+          rejects ~bare:true ~options (source duplicate operand)
+            "candidates action, other")
+        [ "λ x → run f x"; "(f #_)" ];
       rejects ~bare:true ~options
-        (source
-           (action ^ "  other : Action use\n  other .Action.run n x _ = zero\n")
-           "x")
-        "candidates action, other";
+        (source action "λ x → run f _")
+        "unsolved metavariable";
       let box =
         {|record Box : Set where
   constructor box
@@ -73,7 +79,7 @@ test = outer (λ f → map λ x → run f |}
 |}
       in
       rejects ~bare:true ~options
-        (source ~operand:"(box zero)" (action ^ box) "(Box.get x)")
+        (source ~operand:"(box zero)" (action ^ box) "λ x → run f (Box.get x)")
         "candidates x .method, action");
   it "should retain the hidden binder of a named proof over an empty domain"
     (fun () ->

@@ -433,6 +433,20 @@ let projected_carrier (e : Session.state) type_ =
       | _ -> false)
   | _ -> false
 
+let pointwise_path (e : Session.state) (ctx : Context.t) codomain =
+  let point = Term.VRigid (ctx.level, []) in
+  Option.is_some (Session.path_type e (Eval.instantiate e.core codomain point))
+
+(* A section [f #_] introduces the same binder as [λ x → f # x].
+   Instance lookup can depend on fields of its still unknown domain. *)
+let waits_for_pointwise_section (e : Session.state) (ctx : Context.t) expected =
+  match Eval.force e.core expected with
+  | Term.VPi ({ visibility = Term.Explicit; _ }, domain, codomain) -> (
+      match Eval.force e.core domain with
+      | Term.VFlex _ -> pointwise_path e ctx codomain
+      | _ -> false)
+  | _ -> false
+
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path
    argument can supply it. Do not delay ordinary record families whose
@@ -508,11 +522,7 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
                     instance fields. A later operand can determine its
                     domain before the body needs to search for them. *)
                  match body.form with
-                 | Parse.Raw_app _ ->
-                     let x = Term.VRigid (ctx.Context.level, []) in
-                     Option.is_some
-                       (Session.path_type e
-                          (Eval.instantiate e.core codomain x))
+                 | Parse.Raw_app _ -> pointwise_path e ctx codomain
                  | _ -> false)
              | _ -> false)
          | _ -> false ->

@@ -257,6 +257,9 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                         obligation.constructor_type
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
                 waits_for_lambda_domain e ctx lambda obligation.constructor_type
+            | Parse.Raw_app _ | Parse.Ident ->
+                Expression_context.waits_for_pointwise_section e ctx
+                  obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&
@@ -285,6 +288,12 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                     Binders.check_lambda rules e ctx lambda.first
                       (Operators.lambda_names e bindings)
                       body obligation.constructor_type
+                | Parse.Raw_app _ | Parse.Ident ->
+                    (* Replay the original section directly, including
+                       when a forced retry still has a flexible domain. *)
+                    rules.check_tree e ctx
+                      (Operators.tree_of e ctx lambda)
+                      obligation.constructor_type
                 | _ ->
                     e.hooks.extended_lambda e ctx lambda
                       obligation.constructor_type)

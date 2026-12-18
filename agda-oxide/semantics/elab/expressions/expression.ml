@@ -190,10 +190,16 @@ and check e ctx (expr : Parse.expr) expected =
           | Parse.Record_update (original, fields) ->
               Records.check_record_update rules e ctx expr original fields
                 reduced
-          | Parse.Ident | Parse.Raw_app _ ->
-              check_tree e ctx
-                (Operators.tree_of e ctx expr)
-                (Heads.comparison_family e expected reduced)
+          | Parse.Ident | Parse.Raw_app _ -> (
+              let tree = Operators.tree_of e ctx expr in
+              let family = Heads.comparison_family e expected reduced in
+              match tree with
+              | Mixfix.Section (Mixfix.After, _, _, _)
+                when Options.cubical e.options <> `None
+                     && Expression_context.waits_for_pointwise_section e ctx
+                          reduced ->
+                  postpone_lambda e ctx expr family
+              | _ -> check_tree e ctx tree family)
           | _ ->
               let term, inferred = infer e ctx expr in
               Heads.check_implicit e ctx expr.first term inferred reduced))
