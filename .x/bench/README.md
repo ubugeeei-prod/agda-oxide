@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking chapter 17 of HoTT-Intro](history/2026_12_18_univalence_universe_bounds/README.md) brings the additional projects to 4,916 of 9,424.
+
 [Checking Mint box soundness](history/2026_12_18_mint_box_checked/README.md) brings the additional projects to 4,915 of 9,424.
 
 [Checking Mint soundness for universes](history/2026_12_18_mint_universe_checked/README.md) brings the additional projects to 4,914 of 9,424.

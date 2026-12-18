@@ -1,0 +1,1 @@
+checked .x/fixtures/git/hott_intro_agda/book/17-univalence.agda (246 definitions)

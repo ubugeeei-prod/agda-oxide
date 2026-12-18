@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/17-univalence.agda	246	5.89	4.00	303284224	39466812736
+cached	.x/fixtures/git/hott_intro_agda/book/17-univalence.agda	246	3.94	3.65	306003968	39521635822
+native	.x/fixtures/git/hott_intro_agda/book/17-univalence.agda	246	3.21	3.01	299941888	39500861128
+projection	.x/fixtures/git/hott_intro_agda/book/17-univalence.agda	246	2.98	2.87	284737536	39603381921
