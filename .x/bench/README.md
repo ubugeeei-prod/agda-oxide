@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking accessibility with erased type arguments](history/2026_12_19_equality_accessibility/README.md) brings the additional projects to 4,932 of 9,424.
+
 [Checking indexed record literals in Equality](history/2026_12_19_equality_indexed_records/README.md) brings the additional projects to 4,930 of 9,424.
 
 [Checking Equality's function universe and four dependents](history/2026_12_19_equality_function_universe/README.md) brings the additional projects to 4,928 of 9,424.

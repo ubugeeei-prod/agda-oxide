@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Accessibility.agda (684 definitions)
+checked .x/fixtures/git/equality/src/Accessibility/Erased-matches.agda (25 definitions)

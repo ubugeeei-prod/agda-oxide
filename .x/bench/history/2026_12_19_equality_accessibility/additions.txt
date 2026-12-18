@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Accessibility.agda
+.x/fixtures/git/equality/src/Accessibility/Erased-matches.agda

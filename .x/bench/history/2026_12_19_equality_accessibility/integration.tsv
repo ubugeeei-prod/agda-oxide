@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Accessibility.agda	684	3.70	2.63	375848960	32310093079
+reference	.x/fixtures/git/equality/src/Accessibility/Erased-matches.agda	25	2.06	2.01	374571008	32234364747
+cached	.x/fixtures/git/equality/src/Accessibility.agda	684	2.09	2.05	374816768	32292313812
+cached	.x/fixtures/git/equality/src/Accessibility/Erased-matches.agda	25	2.07	2.01	374685696	32243277886
+native	.x/fixtures/git/equality/src/Accessibility.agda	684	2.12	2.08	374964224	32290344518
+native	.x/fixtures/git/equality/src/Accessibility/Erased-matches.agda	25	2.05	1.99	374685696	32243027873
+projection	.x/fixtures/git/equality/src/Accessibility.agda	684	2.09	2.04	365133824	32194872864
+projection	.x/fixtures/git/equality/src/Accessibility/Erased-matches.agda	25	2.06	2.01	365936640	32261312027
