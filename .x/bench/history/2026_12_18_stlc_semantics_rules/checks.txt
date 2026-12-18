@@ -1,0 +1,1 @@
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Rules.agda (1035 definitions)

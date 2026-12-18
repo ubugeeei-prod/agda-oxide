@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Rules.agda	1035	3.85	3.76	485261312	40512996433
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Rules.agda	1035	3.87	3.75	481837056	40548781221
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Rules.agda	1035	3.41	3.33	483262464	40529458369
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Rules.agda	1035	3.31	3.23	508313600	40254804371
