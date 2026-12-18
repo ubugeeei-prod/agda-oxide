@@ -166,6 +166,18 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
     | _ -> true
   in
   let opens_closed = Delimiters.opens_closed tokens in
+  let check_suffix stop next =
+    if next < count && not (stops stop next) then
+      match tokens.(next) with
+      | Part (_, spelling, candidates)
+        when List.for_all
+               (fun (op : notation) ->
+                 spend ();
+                 not (op.leading && op.parts.(0) = spelling))
+               candidates ->
+          fail next
+      | _ -> ()
+  in
   let level (notation : notation) = notation.fixity.level in
   (* In [begin a = b by p], the tighter [_=_] in the operand of
      [begin_] would strand [by]. Leave [=] for the enclosing level's
@@ -475,16 +487,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
          unless an enclosing hole or an infix can consume that part. *)
       let prefix attempt () =
         let tree, _, next = attempt () in
-        (if next < count && not (stops stop next) then
-           match tokens.(next) with
-           | Part (_, spelling, candidates)
-             when List.for_all
-                    (fun (op : notation) ->
-                      spend ();
-                      not (op.leading && op.parts.(0) = spelling))
-                    candidates ->
-               fail next
-           | _ -> ());
+        check_suffix stop next;
         (tree, next)
       in
       first_success position (List.map prefix prefixes @ [ tighter ])
@@ -521,13 +524,14 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           (tree, infinity, next)
       | Part _ | Qualified_part _ | Qualified_opening _ | Opening _ | Joined _
         -> (
-          match closed position with
-          | head, next ->
-              let tree, next = application ~stop head next in
-              (tree, infinity, next)
-          | exception No_parse ->
-              first_success position
-                (prefix_forms ~stop (fun found -> found > floor) position))
+          try
+            let head, next = closed position in
+            let tree, next = application ~stop head next in
+            check_suffix stop next;
+            (tree, infinity, next)
+          with No_parse ->
+            first_success position
+              (prefix_forms ~stop (fun found -> found > floor) position))
   (* An operator with no outer hole, or with its outer holes left open: an
      atom of an application. *)
   and closed position =
