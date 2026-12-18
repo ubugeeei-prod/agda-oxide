@@ -4,6 +4,35 @@ let sized, naturals, streams, postulated, thunks, invariant =
   Sizes_sources_test.(sized, naturals, streams, postulated, thunks, invariant)
 
 let register it =
+  it "should compare projected sizes by conversion" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+record Box : Set where
+  field size : Size
+open Box
+record Stream (i : Size) : Set where
+  coinductive
+  field
+    force : {j : Size< i} → Stream j
+open Stream
+|}
+      in
+      accepts ~options:sized
+        (source
+       ^ {|
+project : (b : Box) → Stream (size b) → Stream (size b)
+project b x = x
+|}
+        );
+      rejects ~options:sized
+        (source
+       ^ {|
+project : (b c : Box) → Stream (size b) → Stream (size c)
+project b c x = x
+|}
+        )
+        "Cannot solve size constraints");
   it "should compare sized types under a strictly positive parameter" (fun () ->
       let source =
         {|

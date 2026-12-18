@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sealed signature sizes](history/2026_12_19_sealed_signature_sizes/README.md) restores M in the Equality replay.
+
 [Checking colists in Equality](history/2026_12_19_equality_colist/README.md) brings the additional projects to 4,954 of 9,424.
 
 [Generalized size bounds](history/2026_12_19_generalized_size_bounds/README.md) records the cost of rechecking generalized arguments.

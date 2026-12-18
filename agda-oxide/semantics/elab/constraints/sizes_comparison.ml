@@ -252,6 +252,9 @@ and compare_views e ctx token ~assign cmp left right =
   | Eq, Variable _, Infinite -> raise Term.Mismatch
   | _, Infinite, Variable _ -> raise Term.Mismatch
   | _, Infinite, _ -> continue ()
+  (* Projections are outside the size graph. Reflexivity still holds
+     when their values agree without assigning metavariables. *)
+  | Leq, Other u, Other v when Unify.convertible e.core ctx.level u v -> ()
   | Leq, Variable (i, n), Variable (j, m) when i = j ->
       if n > m then raise Term.Mismatch
   | Leq, Variable (i, n), Variable (_, _) -> (
@@ -279,6 +282,25 @@ and give_up e ctx token ~assign left right =
       Session.size_token = token;
     }
     :: !(e.size_constraints)
+
+(* A sealed local signature cannot wait for its body. Keep comparisons
+   from the enclosing declaration pending until it has all its bounds.
+   If a nested solver rebuilt the list, the boundary is no longer known. *)
+let with_signature_constraints (e : Session.state) pending solve =
+  let constraints = e.size_constraints in
+  let rec take acc rest =
+    if rest == pending then (
+      constraints := List.rev acc;
+      Fun.protect solve ~finally:(fun () ->
+          constraints := List.rev_append (List.rev !constraints) pending))
+    else
+      match rest with
+      | [] -> ()
+      | c :: rest ->
+          Term.tick e.core;
+          take (c :: acc) rest
+  in
+  if pending = [] then solve () else take [] !constraints
 
 (* Polarities ([Agda.TypeChecking.Polarity]). Infer size parameters from
    occurrences in constructors and the first size index by [sizePolarity].

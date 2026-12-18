@@ -538,7 +538,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
   let check_size_postulate =
     postulate && ctx.Context.level > 0 && Sizes.active e
   in
-  let fresh_sizes = !(e.size_constraints) = [] in
+  let pending_sizes = !(e.size_constraints) in
   let term, sort, _ =
     let outer = e.core.Term.signature_mark in
     if e.defer_local_types && sealing <> Session.Transparent && not postulate
@@ -559,13 +559,15 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
         else Generalization.signature ~sorts:check_size_postulate e ctx type_)
   in
   if not postulate then (
-    (* Patterns must see the sizes inferred from the whole signature.
-       Local definitions can still learn bounds from their enclosing body. *)
+    (* A sealed local signature must be complete before its body. *)
     if
-      fresh_sizes && e.nesting = 0
-      && !(e.size_constraints) <> []
+      ((pending_sizes = [] && e.nesting = 0)
+      || (sealing <> Session.Transparent && not e.shadowing))
+      && !(e.size_constraints) != pending_sizes
       && Term.postponed e.core = []
-    then Sizes.solve ~signature:mark e ~default:false;
+    then
+      Sizes.with_signature_constraints e pending_sizes (fun () ->
+          Sizes.solve ~signature:mark e ~default:false);
     Sizes.default_signature e mark);
   (* A clause can determine its local assumptions as well as its own
      signature. The enclosing check owns their metavariable range.

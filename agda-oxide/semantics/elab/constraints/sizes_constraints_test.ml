@@ -4,6 +4,40 @@ let sized, naturals, streams, postulated, thunks, invariant =
   Sizes_sources_test.(sized, naturals, streams, postulated, thunks, invariant)
 
 let register it =
+  it "should solve a sealed local signature beside pending size comparisons"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+open import Agda.Builtin.Equality
+record Stream (i : Size) : Set where
+  coinductive
+  field
+    force : {j : Size< i} → Stream j
+open Stream
+opaque
+  test : {i : Size} (x : Stream i) → Set
+  test {i} x = T
+    where
+    T : Set
+    T = ∀ {j : Size< i} → x .force {j} ≡ x .force
+|}
+      in
+      accepts ~options:sized
+        (source
+       ^ {|
+    equal : ∀ {j : Size< i} → x .force {j} ≡ x .force
+    equal = refl
+|}
+        );
+      rejects ~options:sized
+        (source
+       ^ {|
+    equal : ∀ {j : Size< i} → x .force {j} ≡ x .force {i}
+    equal = refl
+|}
+        )
+        "Size< i");
   it "should relate sizes as the size constraint model does" (fun () ->
       (* [SizeConstraints] in unify.agda (decision 0527): ∞ < ∞ holds,
          i < ↑ i holds, and i < i does not, since a size variable may be
