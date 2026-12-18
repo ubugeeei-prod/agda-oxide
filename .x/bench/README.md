@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Miller substitutions](history/2026_12_18_miller_substitutions/README.md) brings the additional projects to 4,738 of 9,424.
+
 [Checking Miller injections and metavariable renamings](history/2026_12_18_miller_injections/README.md) brings the additional projects to 4,737 of 9,424.
 
 [Checking Miller membership eliminators](history/2026_12_18_miller_membership/README.md) brings the additional projects to 4,735 of 9,424.
