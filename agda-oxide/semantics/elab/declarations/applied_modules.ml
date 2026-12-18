@@ -220,13 +220,9 @@ let instance_application e namespace (ctx : Session.ctx) token
                 Session.Ids.replace e.session.field_origins copy
                   (origin, ctx.level + position - consumed)
             | None -> ());
-            Session.Global
-              {
-                id = copy;
-                prefix = ctx.level;
-                parameters = 0;
-                reexported = false;
-              }
+            Session.global_entity copy ctx.level 0
+        | Session.Constructors uses ->
+            instance_constructors e prefix count (entity depth name) uses
         | Session.Erased_alias member ->
             Session.erase_alias (entity depth name member)
         | Session.Notation notation ->

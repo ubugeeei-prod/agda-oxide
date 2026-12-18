@@ -104,6 +104,26 @@ let restore_receiver e (scope : Session.entity Scope.t) =
       | _ -> entry)
     ~modules:(fun _ inner -> inner)
 
+(* A reexported constructor refers to a specialised datatype. Opening
+   its enclosing module with {{...}} changes the last module binder
+   there too. Keep the number of arguments the constructor must insert. *)
+let instance_constructors (e : Session.state) prefix count copy uses =
+  let adapt use =
+    match use.Session.fixed with
+    | Some (Session.Global { prefix = owner; parameters; _ } as fixed)
+      when owner = prefix && parameters >= count -> (
+        match copy fixed with
+        | Session.Global target ->
+            if e.root then e.session.definitions <- e.session.definitions - 1;
+            {
+              use with
+              Session.fixed = Some (Session.Global { target with parameters });
+            }
+        | _ -> raise (Term.Internal "instance datatype copy"))
+    | _ -> use
+  in
+  Session.Constructors (List.map adapt uses)
+
 let application_section e ctx contents filtered =
   let signature (witness, prefix, count) =
     let head, head_type = Session.section_reference e ctx witness prefix in

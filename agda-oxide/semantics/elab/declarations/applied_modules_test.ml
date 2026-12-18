@@ -4,6 +4,33 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should carry an instance receiver to reexported constructors" (fun () ->
+      let source =
+        {|
+module Test where
+open import Agda.Builtin.Nat using (Nat; zero)
+
+module Inner (A : Set) where
+  data D : Set where
+    mk : A → D
+
+record R (V : Set) : Set₁ where
+  field
+    val : V
+  open Inner Nat public
+  field
+    stored : D
+open R {{...}}
+|}
+      in
+      Source_cases.accepts ~bare:true
+        (source ^ {|
+example : {V : Set} {{r : R V}} → D
+example = mk zero
+|});
+      Source_cases.rejects ~bare:true
+        (source ^ "missing : Inner.D Nat\nmissing = mk zero\n")
+        "No instance");
   it "should compute let-open fields in a public abstract signature" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let source carrier =
