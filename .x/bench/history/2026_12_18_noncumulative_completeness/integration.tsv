@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness.agda	240	5.36	5.26	679165952	81771417292
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Consequences.agda	282	5.80	5.71	697679872	88427360476
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Fundamental.agda	67	5.27	5.18	667549696	81431356330
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	3.92	3.86	490340352	67499781352
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness.agda	240	5.34	5.25	678821888	81774355857
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Consequences.agda	282	5.72	5.63	699531264	88497817342
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Fundamental.agda	67	5.22	5.13	669171712	81432071094
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	3.92	3.85	490323968	67485561739
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness.agda	240	5.26	5.18	678903808	81764138234
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Consequences.agda	282	5.80	5.71	699580416	88493091807
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Fundamental.agda	67	5.33	5.24	669286400	81440033798
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	4.08	4.01	490340352	67495061552
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness.agda	240	5.55	5.43	673562624	81853241503
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Consequences.agda	282	5.82	5.70	691306496	88575726411
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Fundamental.agda	67	10.96	7.65	664977408	81609612767
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.41	5.08	484950016	67646172329

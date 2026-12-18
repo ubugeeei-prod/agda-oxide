@@ -1,0 +1,4 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness.agda (240 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Consequences.agda (282 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Fundamental.agda (67 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda (377 definitions)

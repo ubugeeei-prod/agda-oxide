@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking NonCumulative completeness](history/2026_12_18_noncumulative_completeness/README.md) brings the additional projects to 4,876 of 9,424.
+
 [Checking MLTT soundness and Mint logical relations](history/2026_12_18_mltt_soundness/README.md) brings the additional projects to 4,872 of 9,424.
 
 [Checking MLTT completeness and Mint Pi](history/2026_12_18_mltt_completeness/README.md) brings the additional projects to 4,858 of 9,424.
