@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should transport enclosing evidence through an inversion before rewriting"
+    (fun () ->
+      let source index name =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+postulate
+  act : Nat → Nat
+  P : Nat → Set
+  law : ∀ n → n ≡ zero
+  use : P zero → Nat
+
+test : ∀ a → P (act %s) → Nat
+test a p = helper
+  where
+    helper : Nat
+    helper with %s ← act a rewrite law %s = use p
+|}
+          index name name
+      in
+      accepts ~bare:true (source "a" "n");
+      rejects ~bare:true (source "(suc a)" "n") "!=< P 0";
+      rejects ~bare:true (source "a" "p") "Nat !=< P 0");
   it "should return distinct free levels in reverse order of first use"
     (fun () ->
       let bound = Term.explicit "x" in

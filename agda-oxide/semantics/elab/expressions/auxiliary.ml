@@ -447,8 +447,18 @@ let with_ e p ctx (rhs : Session.rhs) =
           withs = rest;
         }
       in
-      Abstraction.abstract ~inline_count ~captures e p ctx node.token items
-        (fun of_parent inherited _ slots _ ->
+      (* A following rewrite acts on the inverted value. Carry enclosing
+         arguments at the refined type, excluding names bound here. *)
+      let arguments =
+        if rest <> [] || rewrites = [] || p.flexible = 0 then []
+        else
+          let bound = Session.Spellings.of_list (List.map fst inline_names) in
+          List.filter
+            (fun (_, name) -> not (Session.Spellings.mem name bound))
+            (with_arguments e ctx p.flexible [ continuation ])
+      in
+      Abstraction.abstract ~inline_count ~captures ~arguments e p ctx node.token
+        items (fun of_parent inherited _ slots _ ->
           let bindings = ref inherited in
           List.iteri
             (fun index name ->
