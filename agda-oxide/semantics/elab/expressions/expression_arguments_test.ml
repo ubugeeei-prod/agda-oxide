@@ -22,6 +22,29 @@ test i j k p = subst (Π _ _ ≈ Π |}
       in
       accepts ~bare:true (source "_");
       rejects ~bare:true (source "i") "!=< R k");
+  it "should check the shared constructor index across an equality chain"
+    (fun () ->
+      let source index =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data D : Set where
+  mk : Nat → D
+data E : Set where
+  mk : Nat → E
+chain : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+chain refl p = p
+via : ∀ {A : Set} {x y z : A} → x ≡ z → x ≡ y → y ≡ z
+via p refl = p
+same : ∀ {A : Set} (x : A) → x ≡ x
+same x = refl
+example : (n : Nat) → _≡_ {A = D} (mk n) (mk n)
+example n = chain (same (mk _)) (via (same (mk |}
+        ^ index ^ ")) refl)\n"
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "constructor conflicts");
   it "should keep shared endpoint calls when applying a path to a point"
     (fun () ->
       let source =

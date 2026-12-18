@@ -458,7 +458,8 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
             let empty_implicit =
               empty_implicit_operand e ctx argument domain ~first_meta value
             in
-            if rest <> [] then Expression_context.retry_operands e solved domain;
+            if rest <> [] then
+              Expression_context.retry_operands e solved domain closure;
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
             let argument_value =

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda (776 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda (377 definitions)

@@ -1,0 +1,9 @@
+build	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+base	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.78	5.63	498909184	67776124914
+candidate	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.74	5.61	498991104	67782781485
+candidate	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.78	5.64	499138560	67797790765
+base	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.76	5.63	499056640	67787823945
+base	.x/fixtures/git/graded_type_theory/Definition/Untyped/Properties.agda	721	3.06	2.97	378667008	29227098368
+candidate	.x/fixtures/git/graded_type_theory/Definition/Untyped/Properties.agda	721	3.06	2.98	379256832	29225863799
+candidate	.x/fixtures/git/graded_type_theory/Definition/Untyped/Properties.agda	721	3.06	2.97	379043840	29230068029
+base	.x/fixtures/git/graded_type_theory/Definition/Untyped/Properties.agda	721	3.08	2.99	379142144	29245525512

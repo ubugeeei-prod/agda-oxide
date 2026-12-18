@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda	776	4.84	4.14	625639424	40480061763
+cached	.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda	776	4.26	4.15	625704960	40474636994
+native	.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda	776	4.33	4.20	625459200	40482765355
+projection	.x/fixtures/git/graded_type_theory/Definition/Untyped/Erased.agda	776	4.30	4.17	625098752	40537220150
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.85	5.59	499138560	67759131996
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.73	5.61	496812032	67755003193
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.73	5.61	496828416	67779118322
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Completeness/Pi.agda	377	5.72	5.60	491831296	67816872047

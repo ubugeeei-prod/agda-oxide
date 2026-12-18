@@ -608,12 +608,17 @@ let retry_path_action (e : Session.state) term blocker =
          || Instances.resolve_index e term blocker)
   | _ -> false
 
-(* An equality proof can fix the carrier of overloaded constructors
-   inside a section. Resolve them before checking the transported value. *)
-let retry_operands (e : Session.state) solved domain =
+(* An equality proof can fix overloaded constructors in a transport
+   motive. Only retry before a family argument [P x] in [P x → Q y].
+   In an equality chain the next proof can still constrain the endpoints. *)
+let retry_operands (e : Session.state) solved domain (closure : Term.closure) =
   if e.constructor_obligations <> [] && Term.solved_count e.core <> solved then
-    match Eval.force e.core domain with
-    | Term.VDef (id, _) when Session.builtin e "EQUALITY" = Some id ->
+    match closure.body with
+    | Term.Pi
+        (_, Term.App (Term.Var _, Term.Var _), Term.App (Term.Var _, Term.Var _))
+      when match Eval.force e.core domain with
+           | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+           | _ -> false ->
         ignore (Metas.settle_constructors e)
     | _ -> ()
 
