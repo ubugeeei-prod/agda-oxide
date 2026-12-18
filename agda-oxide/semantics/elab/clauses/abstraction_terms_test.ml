@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should rewrite through the ordered projections of one eta record"
+    (fun () ->
+      let source eta lhs rhs =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set where
+  %s
+  constructor pair
+  field
+    a b : Nat
+open R using (a; b)
+
+postulate
+  f : R → Nat
+  lemma : (r : R) → f %s ≡ zero
+
+test : (r s : R) → Nat → f %s ≡ zero
+test r s rewrite lemma r = λ _ → refl
+|}
+          eta lhs rhs
+      in
+      let expanded = "(pair (a r) (b r))" in
+      accepts ~bare:true (source "" "r" expanded);
+      accepts ~bare:true (source "" expanded "r");
+      List.iter
+        (fun attempt -> rejects ~bare:true attempt "!=<")
+        [
+          source "no-eta-equality" "r" expanded;
+          source "" "r" "(pair (b r) (a r))";
+          source "" "r" "(pair (a r) (b s))";
+        ]);
   let not = "not : Bool → Bool\nnot true = false\nnot false = true\n" in
   it "should ensure that the goal is generalized over the value" (fun () ->
       accepts

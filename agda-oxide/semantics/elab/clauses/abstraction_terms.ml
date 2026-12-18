@@ -52,9 +52,32 @@ let eta_head term =
   in
   binders 0 term
 
+(* Match only a complete eta expansion of a single variable. Start
+   with the final projection to identify the record, then walk back
+   through the fields in order without allocating a spine. *)
+let eta_variable (e : Session.state) slot last projection term =
+  match Session.Ids.find_opt e.session.fields projection with
+  | Some (data, index) when last = index && Term.eta_record e.core data ->
+      let info = Term.datatype_info e.core data in
+      let rec check i term =
+        Term.tick e.core;
+        match term with
+        | Term.App (fn, Term.Proj (Term.Var source, field, id)) ->
+            i >= 0 && source = slot && field = i
+            && info.projections.(i) = id
+            && check (i - 1) fn
+        | Term.Con id ->
+            i = -1 && (Term.constructor_info e.core id).Term.datatype = data
+        | _ -> false
+      in
+      info.defined
+      && last + 1 = Array.length info.projections
+      && check last term
+  | _ -> false
+
 (* Is [term], found under [depth] more binders, the same as [needle]?
    Placeholders are negative indices and are never shifted. *)
-let rec same_shifted depth inner term needle =
+let rec same_shifted e depth inner term needle =
   match (term, needle) with
   (* Irrelevant arguments agree whatever their evidence, as in conversion. *)
   | ( (Term.Def left | Term.App (Term.Def left, _)),
@@ -63,31 +86,41 @@ let rec same_shifted depth inner term needle =
       true
   | Term.Var left, Term.Var right ->
       if right < 0 || right < inner then left = right else left = right + depth
+  | Term.Var left, Term.App (_, Term.Proj (Term.Var right, field, projection))
+    ->
+      right >= 0
+      && (left = if right < inner then right else right + depth)
+      && eta_variable e right field projection needle
+  | Term.App (_, Term.Proj (Term.Var left, field, projection)), Term.Var right
+    ->
+      right >= 0
+      && (left = if right < inner then right else right + depth)
+      && eta_variable e left field projection term
   | Term.Def left, Term.Def right
   | Term.Con left, Term.Con right
   | Term.Meta left, Term.Meta right ->
       left = right
   | Term.Lit left, Term.Lit right -> Term.equal_literals left right
   | Term.Lam (_, left), Term.Lam (_, right) ->
-      same_shifted depth (inner + 1) left right
+      same_shifted e depth (inner + 1) left right
   | Term.Lam _, _ -> (
-      try same_shifted depth inner (eta_head term) needle with Exit -> false)
+      try same_shifted e depth inner (eta_head term) needle with Exit -> false)
   | _, Term.Lam _ -> (
-      try same_shifted depth inner term (eta_head needle) with Exit -> false)
+      try same_shifted e depth inner term (eta_head needle) with Exit -> false)
   | ( Term.Pi (left_binder, left_domain, left),
       Term.Pi (right_binder, right_domain, right) ) ->
       left_binder.Term.visibility = right_binder.Term.visibility
-      && same_shifted depth inner left_domain right_domain
-      && same_shifted depth (inner + 1) left right
+      && same_shifted e depth inner left_domain right_domain
+      && same_shifted e depth (inner + 1) left right
   | Term.App (left_fn, left), Term.App (right_fn, right) ->
-      same_shifted depth inner left_fn right_fn
-      && same_shifted depth inner left right
+      same_shifted e depth inner left_fn right_fn
+      && same_shifted e depth inner left right
   | Term.Proj (left, left_field, _), Term.Proj (right, right_field, _) ->
-      left_field = right_field && same_shifted depth inner left right
+      left_field = right_field && same_shifted e depth inner left right
   | Term.Sort (Term.Universe left), Term.Sort (Term.Universe right)
   | Term.Sort (Term.Proposition left), Term.Sort (Term.Proposition right)
   | Term.Sort (Term.Strict left), Term.Sort (Term.Strict right) ->
-      same_shifted depth inner left right
+      same_shifted e depth inner left right
   | Term.Sort (Term.Omega left), Term.Sort (Term.Omega right)
   | Term.Sort (Term.Strict_omega left), Term.Sort (Term.Strict_omega right)
   | ( Term.Sort (Term.Proposition_omega left),
@@ -99,8 +132,8 @@ let rec same_shifted depth inner term needle =
   | Term.Sort Term.Size_universe, Term.Sort Term.Size_universe -> true
   | _ -> false
 
-let rec replace needle placeholder depth term =
-  if same_shifted depth 0 term needle then placeholder
+let rec replace e needle placeholder depth term =
+  if same_shifted e depth 0 term needle then placeholder
   else
     match term with
     | Term.Var _ | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
@@ -109,24 +142,24 @@ let rec replace needle placeholder depth term =
         | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
         term
     | Term.Lam (binder, body) ->
-        Term.Lam (binder, replace needle placeholder (depth + 1) body)
+        Term.Lam (binder, replace e needle placeholder (depth + 1) body)
     | Term.Pi (binder, domain, body) ->
         Term.Pi
-          ( Term.map_binder_terms (replace needle placeholder depth) binder,
-            replace needle placeholder depth domain,
-            replace needle placeholder (depth + 1) body )
+          ( Term.map_binder_terms (replace e needle placeholder depth) binder,
+            replace e needle placeholder depth domain,
+            replace e needle placeholder (depth + 1) body )
     | Term.App (fn, argument) ->
         Term.App
-          ( replace needle placeholder depth fn,
-            replace needle placeholder depth argument )
+          ( replace e needle placeholder depth fn,
+            replace e needle placeholder depth argument )
     | Term.Proj (record, field, projection) ->
-        Term.Proj (replace needle placeholder depth record, field, projection)
+        Term.Proj (replace e needle placeholder depth record, field, projection)
     | Term.Sort (Term.Universe level) ->
-        Term.Sort (Term.Universe (replace needle placeholder depth level))
+        Term.Sort (Term.Universe (replace e needle placeholder depth level))
     | Term.Sort (Term.Proposition level) ->
-        Term.Sort (Term.Proposition (replace needle placeholder depth level))
+        Term.Sort (Term.Proposition (replace e needle placeholder depth level))
     | Term.Sort (Term.Strict level) ->
-        Term.Sort (Term.Strict (replace needle placeholder depth level))
+        Term.Sort (Term.Strict (replace e needle placeholder depth level))
 
 (* Move a term over the parent context (with placeholders) to a position at
    level [base] of the auxiliary telescope. *)

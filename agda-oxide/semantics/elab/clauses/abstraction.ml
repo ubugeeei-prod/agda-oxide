@@ -76,6 +76,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture (e : Session.state)
     (p : Session.problem) ctx token (items : item list) rows =
   let core = e.core in
   let size = ctx.Context.level in
+  let replace = replace e and same_shifted = same_shifted e in
   (* An irrelevant projection makes the parent's variables available
      here. The generated with-function can use that evidence, but its
      patterns must introduce new variables at their own relevance. *)
