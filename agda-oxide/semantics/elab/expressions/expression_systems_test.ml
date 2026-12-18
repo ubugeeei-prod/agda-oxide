@@ -1,6 +1,21 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer an opaque line argument through path eta" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source last =
+        {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true; false)
+opaque
+  line : Bool → true ≡ true
+  line b i = true
+reveal : {b : Bool} → (λ i → line b i) ≡ line b
+reveal {b} j i = line b i
+test : line true ≡ line |}
+        ^ last ^ "\ntest = reveal\n"
+      in
+      accepts ~bare:true ~options (source "true");
+      rejects ~bare:true ~options (source "false") "!=<");
   it "should retry a partial pair only at its face after checking the path"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

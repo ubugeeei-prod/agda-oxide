@@ -9,34 +9,6 @@ module Spines = Unify_spines
 module Trials = Unify_trials
 module Variance = Unify_variance
 
-(* Path eta inserts an ordinary application on one side of the
-   comparison. A sealed path stays blocked in both representations.
-   Check the declared family and both endpoints without opening it. *)
-let sealed_path_eta (engine : Spines.engine) st level line fn spine blocker =
-  match (line, spine) with
-  | ( Term.EApp i :: Term.EApp path :: ([ _; _; _; _ ] as faces),
-      Term.EApp j :: prefix )
-    when blocker = Term.undefined fn
-         && Metavariables.sealed_blocker st fn blocker -> (
-      match
-        ( Paths.force_path_operand st i,
-          Paths.force_path_operand st j,
-          Paths.force_path_operand st path )
-      with
-      | ( Term.VRigid (x, []),
-          Term.VRigid (y, []),
-          Term.VBlocked (head, args, reason) )
-        when x = level - 1
-             && y = x && head = fn && reason = blocker
-             && engine.same_spine st level args prefix -> (
-          match Spines.applied_type st (Term.global st fn) prefix with
-          | Term.VDef (p, actual) when p = st.faces.path ->
-              engine.same_spine st level actual faces
-          | _ -> false
-          | exception Term.Mismatch -> false)
-      | _ -> false)
-  | _ -> false
-
 (* Prune repeated variables before eta adds an erased argument. *)
 let eta_argument st (mode @ local) level (binder : Term.binder) other rhs =
   if not binder.irrelevant then Term.VRigid (level, [])
@@ -358,9 +330,9 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
            && st.faces.path_elim >= 0
            && Spines.path_application st st.faces.path_elim
            && (a = st.faces.path_elim
-               && sealed_path_eta engine st level xs b ys x
+               && Faces.sealed_path_eta engine mode st level xs b ys x
               || b = st.faces.path_elim
-                 && sealed_path_eta engine st level ys a xs y) ->
+                 && Faces.sealed_path_eta engine mode st level ys a xs y) ->
         ()
     (* A path can be the constant line at a call stuck on a variable,
        or the image of a path whose recursive clauses are still pending. *)

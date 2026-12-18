@@ -9,6 +9,24 @@ open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 
+-- A sealed line can only be observed through its declared endpoints
+-- and its action at a point. The prefix equality is an input here.
+module SealedLine {A I B : Set} (i0 i1 : I) (line : A → I → B) where
+  record Observation (a : A) (left right : B) (body : I → B) : Set where
+    field
+      start : line a i0 ≡ left
+      end : line a i1 ≡ right
+      point : (i : I) → line a i ≡ body i
+
+  align : ∀ {a b left right} → a ≡ b →
+          line b i0 ≡ left → line b i1 ≡ right →
+          Observation a left right (λ i → line b i)
+  align refl first last = record
+    { start = first
+    ; end = last
+    ; point = λ i → refl
+    }
+
 -- During an interval of stable solutions the same open readback can be
 -- evaluated at every face. Each map still supplies its own endpoints.
 -- The runtime must establish stability again after a successful solve.

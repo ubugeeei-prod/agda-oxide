@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Size.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda

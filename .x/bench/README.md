@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Arguments of sealed paths in Cubical Mini](history/2026_12_19_sealed_path_arguments/README.md) brings the additional projects to 4,962 of 9,424.
+
 [Cubical Mini fibrewise equivalences](history/2026_12_19_fibrewise/README.md) brings the additional projects to 4,958 of 9,424.
 
 [Result levels of generalized families](history/2026_12_19_family_result_levels/README.md) records the 80-file Cubical Mini replay.

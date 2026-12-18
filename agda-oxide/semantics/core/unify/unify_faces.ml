@@ -554,3 +554,50 @@ let same_transport_line st level ~nested (l : Term.closure) (r : Term.closure) =
         in
         same (quote l) (quote r)
       else false)
+
+(* Path eta inserts an ordinary application on one side of the
+   comparison. A sealed path stays blocked in both representations.
+   Check the declared family and both endpoints without opening it. *)
+let sealed_path_eta (engine : Unify_spines.engine) (mode @ local) st level line
+    fn spine blocker =
+  match (line, spine) with
+  | ( Term.EApp i :: Term.EApp path :: ([ _; _; _; _ ] as faces),
+      Term.EApp j :: prefix )
+    when blocker = Term.undefined fn
+         && Unify_metavariables.sealed_blocker st fn blocker -> (
+      match
+        ( Unify_paths.force_path_operand st i,
+          Unify_paths.force_path_operand st j,
+          Unify_paths.force_path_operand st path )
+      with
+      | ( Term.VRigid (x, []),
+          Term.VRigid (y, []),
+          Term.VBlocked (head, args, reason) )
+        when x = level - 1 && y = x && head = fn && reason = blocker -> (
+          let boundary () =
+            match Unify_spines.applied_type st (Term.global st fn) prefix with
+            | Term.VDef (p, actual) when p = st.faces.path -> actual
+            | _ -> raise Term.Mismatch
+          in
+          if engine.same_spine st level args prefix then
+            match boundary () with
+            | actual -> engine.same_spine st level actual faces
+            | exception Term.Mismatch -> false
+          else
+            (* Level joins can still wait on the enclosing application.
+               Keep their equations with the solutions, or undo both if
+               the inferred arguments violate the declared boundary. *)
+            Unify_spines.can_solve mode
+            && st.operand_capture = None
+            && (not (Eval.rewriting_active st))
+            &&
+            try
+              Unify_trials.undo_on_error st (fun () ->
+                  engine.unify_stuck_spines st Unify_spines.Solve level fn args
+                    prefix;
+                  engine.unify_spine st Unify_spines.Solve level (boundary ())
+                    faces;
+                  true)
+            with Term.Mismatch -> false)
+      | _ -> false)
+  | _ -> false

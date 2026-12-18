@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda (13 definitions)
+checked .x/fixtures/git/cubical_mini/src/Foundations/Size.agda (0 definitions)

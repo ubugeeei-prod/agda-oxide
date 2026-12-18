@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda	3	1.88	1.09	109969408	11931050426
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda	3	1.11	1.08	110034944	11909383282
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda	3	1.10	1.08	109953024	11905202820
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Reasoning.agda	3	1.11	1.09	111378432	12021808774
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda	0	1.50	1.48	136560640	16155277620
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda	0	1.53	1.49	136642560	16166829633
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda	0	2.68	1.77	136970240	16178175730
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv.agda	0	1.54	1.50	133562368	16264010480
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda	13	1.59	1.54	133742592	16704526115
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda	13	1.59	1.54	133660672	16706013371
+native	.x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda	13	1.61	1.55	133578752	16710050918
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Size/Closure.agda	13	1.61	1.56	135512064	16811177349
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Size.agda	0	1.62	1.56	136675328	16678930121
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Size.agda	0	1.60	1.54	136577024	16686014645
+native	.x/fixtures/git/cubical_mini/src/Foundations/Size.agda	0	1.59	1.54	136495104	16684901064
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Size.agda	0	1.59	1.54	133840896	16779257804

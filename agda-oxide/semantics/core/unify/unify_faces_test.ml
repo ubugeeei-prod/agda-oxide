@@ -4,6 +4,51 @@ let cells, set, set_value, variable =
   Unify_fixture_test.(cells, set, set_value, variable)
 
 let register it =
+  it "should solve a sealed path argument only after checking both faces"
+    (fun () ->
+      let st = Term.create () in
+      let add name definition =
+        Term.add_global st ~name ~type_:set ~type_value:set_value definition
+      in
+      let path = add "PathP" Term.Axiom in
+      let apply = add "apply" (Term.Primitive Term.Path_apply) in
+      st.faces <- { st.faces with path; path_elim = apply };
+      let x = Term.VDef (add "X" Term.Axiom, []) in
+      let y = Term.VDef (add "Y" Term.Axiom, []) in
+      let family = Term.Lam (Term.explicit "i", set) in
+      let type_ =
+        Term.Pi
+          ( Term.explicit "a",
+            set,
+            List.fold_left
+              (fun f a -> Term.App (f, a))
+              (Term.Def path)
+              [ Term.Def Term.level_zero; family; Term.Var 0; Term.Var 0 ] )
+      in
+      let fn =
+        Term.add_global st ~name:"line" ~type_
+          ~type_value:(Unify_fixture_test.eval st [] type_)
+          (Term.Function { tree = None; builtin = None; constant = None })
+      in
+      (Term.global st fn).sealed <- true;
+      let reason = Term.undefined fn and i = variable 0 in
+      let meta = Term.fresh_meta st in
+      let hole = Term.VFlex (meta, []) in
+      let line = Term.VBlocked (fn, Term.spine_of [ hole ], reason) in
+      let expanded = Term.VBlocked (fn, Term.spine_of [ x; i ], reason) in
+      let at left right =
+        let base = Unify_fixture_test.eval st [] family in
+        Term.VBlocked
+          ( apply,
+            Term.spine_of [ Term.zero_level; base; left; right; line; i ],
+            reason )
+      in
+      assert_eq ~expected:false (Unify.convertible st 1 expanded (at x x));
+      assert_eq ~expected:false (Unify.try_equate st 1 (at y x) expanded);
+      assert_eq ~expected:false (Unify.try_equate st 1 expanded (at x y));
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      assert_eq ~expected:true (Unify.try_equate st 1 expanded (at x x));
+      assert_eq ~expected:x (Eval.force st hole));
   let setup st =
     let add name prim =
       Term.add_global st ~name ~type_:set ~type_value:set_value
