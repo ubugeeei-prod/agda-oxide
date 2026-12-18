@@ -478,15 +478,28 @@ type solution = { arity : int; body : Term.term @@ global }
 
 (* In [?m Γ r (r.x) = r.y args], only r supplies the distinct field y.
    Forbid every further use of r while reading the arguments. *)
-let sibling_field st meta level spine value @ local =
+let sibling_field ~projection st meta level spine value @ local =
   match spine with
   | Term.EApp last :: prefix -> (
       match Eval.force st (Eval.force_operand st last) with
-      | Term.VRigid (owner, [ Term.EProj (field, _) ]) -> (
+      | Term.VRigid (owner, [ Term.EProj (field, first) ]) -> (
           match Eval.force st value with
           | Term.VRigid (source, result) when source = owner -> (
               let rec distinct = function
-                | [ Term.EProj (index, _) ] -> index <> field
+                | [ Term.EApp _; Term.EProj (index, second) ]
+                  when index <> field -> (
+                    match projection first with
+                    | Some (data, slot)
+                      when slot = field && Term.eta_record st data ->
+                        let info = Term.datatype_info st data in
+                        let owns i id =
+                          i >= 0
+                          && i < Array.length info.Term.projections
+                          && info.projections.(i) = id
+                          && not (Term.irrelevant_field info i)
+                        in
+                        info.defined && owns field first && owns index second
+                    | _ -> false)
                 | _ :: rest ->
                     Term.tick st;
                     distinct rest
@@ -529,7 +542,7 @@ let rename_pattern st meta level spine value @ local =
       | _ -> Null
     in
     match invert_spine st target spine with
-    | None -> exclave_ sibling_field st meta level spine value
+    | None -> None
     | Some (arity, map) ->
         let body = rename st meta arity level map value in
         exclave_ Some { arity; body }

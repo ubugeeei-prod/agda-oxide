@@ -42,11 +42,17 @@ let register it =
       let st = Term.create () in
       let meta = Term.fresh_meta st in
       let owner = Term.VRigid (0, []) and other = Term.VRigid (1, []) in
-      let field = Term.EProj (0, 12) in
+      let record, constructor, first, second = pair st in
+      let projection id =
+        if id = first then
+          Some ((Term.constructor_info st constructor).datatype, 0)
+        else None
+      in
+      let field = Term.EProj (0, first) in
       let projected = Term.VRigid (0, [ field ]) in
       let solve result =
         match
-          Rename.rename_pattern st meta 2
+          Rename.sibling_field ~projection st meta 2
             (spine [ owner; other; projected ])
             result
         with
@@ -56,19 +62,24 @@ let register it =
       let call argument =
         Term.VRigid
           ( 0,
-            Term.EApp { Term.operand_raw = argument } :: [ Term.EProj (1, 13) ]
-          )
+            Term.EApp { Term.operand_raw = argument }
+            :: [ Term.EProj (1, second) ] )
       in
       assert_eq
         ~expected:
-          (Some (3, Term.App (Term.Proj (Term.Var 2, 1, 13), Term.Var 1)))
+          (Some (3, Term.App (Term.Proj (Term.Var 2, 1, second), Term.Var 1)))
         (solve (call other));
       assert_eq ~expected:None (solve projected);
       List.iter
         (fun arg ->
           Rename_fixture_test.escapes (fun () ->
               snd (Option.get (solve (call arg)))))
-        [ owner; projected ]);
+        [ owner; projected ];
+      record.irrelevant.(1) <- true;
+      assert_eq ~expected:None (solve (call other));
+      record.irrelevant.(1) <- false;
+      record.eta <- false;
+      assert_eq ~expected:None (solve (call other)));
   it "should invert only exact eta projections on independent receivers"
     (fun () ->
       let st = Term.create () in

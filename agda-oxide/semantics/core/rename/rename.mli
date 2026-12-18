@@ -58,3 +58,14 @@ val rename_pattern :
   Term.t -> int -> int -> Term.spine -> Term.value -> solution option @ local
 (** Rename a supported pattern. The inverse is reclaimed before this call
     returns. The returned term can be retained. *)
+
+val sibling_field :
+  projection:(int -> (int * int) option) ->
+  Term.t ->
+  int ->
+  int ->
+  Term.spine ->
+  Term.value ->
+  solution option @ local
+(** Invert an applied sibling of an eta projection during the final retry. As
+    for [rename_pattern], escaping variables raise [Exit]. *)

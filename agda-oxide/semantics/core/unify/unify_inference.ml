@@ -500,8 +500,6 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
   let candidate same level meta spine value =
     if st.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
-      (* [reconstruct_pair] and the arms below look through operands of
-         both. *)
       let spine = Eval.observed_spine st spine in
       let value = Eval.observed st value in
       match (spine, value) with
@@ -528,10 +526,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
       | _, Term.VRigid (source, (_ :: _ as elims)) -> (
           (match elims with
           | Term.EApp _ :: _ ->
-              (* In [?F Γ (?x Γ) = (r i).op (?G Γ z)], the two
-                 applications on the left have precisely the same scope.
-                 Prune the rigid arguments on the right using that scope.
-                 Assignment still needs the entire original spine. *)
+              (* [?F Γ (?x Γ)] shares Γ for pruning rigid arguments on
+                 the right. Assignment still needs the original spine. *)
               (match spine with
               | Term.EApp arg :: rest
                 when Rename.full_context (level - 1) rest
@@ -548,6 +544,11 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
               || Metavariables.restrict_datatype_arguments ~projection st level
                    meta spine value
           | _ -> false)
+          || (match
+                Rename.sibling_field ~projection st meta level spine value
+              with
+             | Some { arity; body } -> Metavariables.install st meta arity body
+             | None -> false)
           || prune_field level meta spine source value
           ||
           match elims with
