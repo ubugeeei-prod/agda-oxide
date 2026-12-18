@@ -456,3 +456,21 @@ and postpone_lambda e ctx (expr : Parse.expr) expected =
     }
     :: e.constructor_obligations;
   term
+
+(* In [λ f → take (f {_})], a later operand can supply the type of f.
+   Wait for its telescope before inserting any further hidden arguments.
+   A forced retry goes straight through the normal application checker. *)
+let waits_for_hidden_head (e : Session.state) ctx (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Raw_app
+      [
+        { form = Parse.Ident; first; _ };
+        { form = Parse.Braces { form = Parse.Underscore; _ }; _ };
+      ] -> (
+      let index = Context.lookup ctx (Session.text e first) in
+      index >= 0
+      &&
+      match Eval.force e.core (List.nth ctx.types index) with
+      | Term.VFlex _ -> true
+      | _ -> false)
+  | _ -> false

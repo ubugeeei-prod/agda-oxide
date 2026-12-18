@@ -190,6 +190,9 @@ and check e ctx (expr : Parse.expr) expected =
           | Parse.Record_update (original, fields) ->
               Records.check_record_update rules e ctx expr original fields
                 reduced
+          | Parse.Raw_app _
+            when Expression_waiting.waits_for_hidden_head e ctx expr ->
+              postpone_lambda e ctx expr reduced
           | Parse.Ident | Parse.Raw_app _ -> (
               let tree = Operators.tree_of e ctx expr in
               let family = Heads.comparison_family e expected reduced in

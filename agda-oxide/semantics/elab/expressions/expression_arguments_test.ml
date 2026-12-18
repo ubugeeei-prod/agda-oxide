@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should insert trailing hidden arguments once a local head has a type"
+    (fun () ->
+      let prefix =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+S : Set → Set
+S A = {x y : A} → (p q : x ≡ y) → p ≡ q
+postulate
+  C : Set
+  c : C
+  take : S C → C
+  run : {X : Set} → (X → C) → (X → C) → C
+|}
+      in
+      accepts
+        (prefix
+       ^ {|
+test : C
+test = run (λ f → take (f {_})) (λ (s : S C) → take s)
+same : test ≡ run (λ (f : S C) → take f) (λ (s : S C) → take s)
+same = refl
+|}
+        );
+      rejects
+        (prefix
+       ^ {|
+test : C
+test = run (λ f → take (f {_})) (λ (s : C → C) → s c)
+
+|})
+        "unexpected hidden argument");
   it "should invert a blocked family only for a unique function result"
     (fun () ->
       let source ?(input = "A") other use =

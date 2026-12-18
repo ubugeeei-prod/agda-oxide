@@ -258,8 +258,9 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
             | Parse.Lambda _ when Options.cubical e.options <> `None ->
                 waits_for_lambda_domain e ctx lambda obligation.constructor_type
             | Parse.Raw_app _ | Parse.Ident ->
-                Expression_context.waits_for_pointwise_section e ctx
-                  obligation.constructor_type
+                Expression_waiting.waits_for_hidden_head e ctx lambda
+                || Expression_context.waits_for_pointwise_section e ctx
+                     obligation.constructor_type
             | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&
