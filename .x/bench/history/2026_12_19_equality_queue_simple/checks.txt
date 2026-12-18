@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Queue/Simple.agda (278 definitions)
+checked .x/fixtures/git/equality/src/Queue/Simple/Instances.agda (248 definitions)

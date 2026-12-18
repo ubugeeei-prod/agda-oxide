@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking simple queues in Equality](history/2026_12_19_equality_queue_simple/README.md) brings the additional projects to 4,951 of 9,424.
+
 [Checking monad transformers in Equality](history/2026_12_19_equality_foreign_fields/README.md) brings the additional projects to 4,949 of 9,424.
 
 [Checking the reflection monad in Equality](history/2026_12_19_equality_tc_monad/README.md) brings the additional projects to 4,943 of 9,424.

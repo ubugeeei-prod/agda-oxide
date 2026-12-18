@@ -9,7 +9,7 @@ let rec synonym_term ~apply ~check e ctx (place : Parse.expr Mixfix.tree)
   | Session.P_con (ids, arguments, _) ->
       Heads.check_constructor ~apply ~check e ctx token
         ~use:(Session.Synonym_use reference) ids
-        (synonym_operands ~apply ~check e place ~reference given arguments)
+        (synonym_operands ~apply ~check e place ~reference given ids arguments)
         expected
   | Session.P_var (name, _) -> (
       match List.assoc_opt name given with
@@ -28,8 +28,26 @@ let rec synonym_term ~apply ~check e ctx (place : Parse.expr Mixfix.tree)
       Session.fail e token
         "this pattern synonym cannot be used in an expression"
 
-and synonym_operands ~apply ~check e place ~reference given
+and synonym_operands ~apply ~check e place ~reference given ids
     (arguments : Session.arg_pattern list) =
+  (* A record pattern names even hidden fields explicitly. Restore the
+     constructor telescope before applying the synonym as a term. *)
+  let arguments =
+    match ids with
+    | [ id ] when List.exists Patterns.by_field arguments ->
+        let binders = Patterns.field_binders e id in
+        List.map2
+          (fun (binder : Term.binder) pattern ->
+            {
+              Session.visibility = binder.visibility;
+              argument = Some binder.name;
+              pattern;
+              origin = reference;
+            })
+          binders
+          (Patterns.align_fields e binders arguments)
+    | _ -> arguments
+  in
   List.map
     (fun (argument : Session.arg_pattern) ->
       {
@@ -144,8 +162,8 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
          && Option.is_none (Heads.constructor_result_head e ctx.level expected)
          && Option.is_none
               (Heads.constructor_from_arguments e ctx ids
-                 (synonym_operands ~apply ~check e place ~reference given fields))
-    ->
+                 (synonym_operands ~apply ~check e place ~reference given ids
+                    fields)) ->
       (* The result family of a dependent application can be fixed by
          the next argument. Keep the written synonym before eta expansion
          introduces callbacks for its missing parameters. A constructor
@@ -161,9 +179,9 @@ let infer_synonym ~apply ~check e ctx place ~reference
     (synonym : Session.synonym) arguments =
   let token = Operators.tree_token e place in
   match (aligned e place synonym arguments, synonym.Session.stands_for) with
-  | (given, []), Session.P_con ([ id ], operands, _) ->
+  | (given, []), Session.P_con (([ id ] as ids), operands, _) ->
       let operands =
-        synonym_operands ~apply ~check e place ~reference given operands
+        synonym_operands ~apply ~check e place ~reference given ids operands
       in
       let type_, operands =
         Heads.constructor_fields ~check e ctx id [] operands

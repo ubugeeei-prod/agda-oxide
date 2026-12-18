@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "synonym_terms" @@ fun it ->
+  it
+    "should check named fields in telescope order with their declared \
+     visibility" (fun () ->
+      let source =
+        {|
+record Box : Set where
+  constructor box
+  field
+    x y : ℕ
+    {same} : x ≡ y
+
+pattern both i j p = record { same = p ; y = j ; x = i }
+value : Box
+|}
+      in
+      accepts
+        (source
+       ^ {|
+value = both zero zero refl
+proof : Box.same value ≡ refl
+proof = refl
+|}
+        );
+      rejects (source ^ "value = both zero (suc zero) refl\n") "!=<");
   it "should let a dependent application determine a synonym's constructor"
     (fun () ->
       let source other =

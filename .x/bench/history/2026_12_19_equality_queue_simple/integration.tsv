@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Queue/Simple.agda	278	4.56	4.42	457474048	45403350034
+cached	.x/fixtures/git/equality/src/Queue/Simple.agda	278	4.53	4.40	457392128	45421054029
+native	.x/fixtures/git/equality/src/Queue/Simple.agda	278	4.54	4.41	457326592	45425211184
+projection	.x/fixtures/git/equality/src/Queue/Simple.agda	278	4.51	4.38	454475776	45317513746
+reference	.x/fixtures/git/equality/src/Queue/Simple/Instances.agda	248	4.65	4.50	465371136	45918212012
+cached	.x/fixtures/git/equality/src/Queue/Simple/Instances.agda	248	4.67	4.50	465731584	45958362644
+native	.x/fixtures/git/equality/src/Queue/Simple/Instances.agda	248	4.65	4.48	466862080	45918658460
+projection	.x/fixtures/git/equality/src/Queue/Simple/Instances.agda	248	4.60	4.47	461094912	45943400697
