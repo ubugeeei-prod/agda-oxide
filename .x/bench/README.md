@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Mint substitution properties](history/2026_12_18_mint_substitution_properties/README.md) brings the additional projects to 4,909 of 9,424.
+
 The [52-project inventory at 49b2304f2](history/2026_12_18_pinned_inventory_refresh/README.md) records 6,865 successes across 12,343 pinned paths.
 
 [Checking both unascribed normalization proofs and the NonCumulative import](history/2026_12_18_unascribed_nbe_complete/README.md) brings the additional projects to 4,908 of 9,424.

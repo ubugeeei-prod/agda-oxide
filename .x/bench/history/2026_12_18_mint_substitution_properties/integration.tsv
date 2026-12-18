@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/Substitutions.agda	542	10.00	9.73	587186176	101500349213
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/Substitutions.agda	542	8.17	8.07	585564160	101470895988
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/Substitutions.agda	542	8.71	8.40	585711616	101504039606
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/Substitutions.agda	542	8.72	8.61	594673664	101788294809
