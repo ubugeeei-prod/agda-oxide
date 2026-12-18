@@ -1,0 +1,5 @@
+5e16fbabae8dba4414ba3b90def1ca1d4a64eb4110133af969a9db6febe18b12  .x/fixtures/git/abstract_binding_trees/src/Syntax.agda
+f1cac0ffbb5ed97f7c32603202cae430ad530bba27a0af9340880b96beda2ce5  .x/fixtures/git/abstract_binding_trees/src/WellScoped.agda
+924dcdf595a76085ff28ce31af8bd47ba4ae1043c14b2b9837312f8d16360b6a  .x/fixtures/git/abstract_binding_trees/src/examples/Arith.agda
+fbd3c3c35a0c6736d5b9f117d76f9d7fb45dabac2cacb7a34a4c894a052902b1  .x/fixtures/git/abstract_binding_trees/src/examples/BlogTypeSafetyTwoEasy.lagda.md
+660d6497fe4596e64343615ef7fef786070cc6198b0bf05c2fc9bc0d9e05da4e  .x/fixtures/git/abstract_binding_trees/src/examples/Lambda.agda

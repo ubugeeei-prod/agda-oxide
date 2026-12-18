@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking WellScoped and its clients](history/2026_12_18_abt_well_scoped/README.md) brings the additional projects to 4,757 of 9,424.
+
 [Checking MapPreserve and SubstPreserve](history/2026_12_18_abt_preservation/README.md) brings the additional projects to 4,752 of 9,424.
 
 [Checking substitution and folding in Abstract Binding Trees](history/2026_12_18_abt_substitution/README.md) brings the additional projects to 4,750 of 9,424.

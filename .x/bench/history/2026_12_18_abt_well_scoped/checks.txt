@@ -1,0 +1,5 @@
+checked .x/fixtures/git/abstract_binding_trees/src/Syntax.agda (136 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/WellScoped.agda (115 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/examples/Arith.agda (92 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/examples/BlogTypeSafetyTwoEasy.lagda.md (164 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/examples/Lambda.agda (47 definitions)

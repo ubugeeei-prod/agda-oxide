@@ -1,0 +1,5 @@
+.x/fixtures/git/abstract_binding_trees/src/Syntax.agda
+.x/fixtures/git/abstract_binding_trees/src/WellScoped.agda
+.x/fixtures/git/abstract_binding_trees/src/examples/Arith.agda
+.x/fixtures/git/abstract_binding_trees/src/examples/BlogTypeSafetyTwoEasy.lagda.md
+.x/fixtures/git/abstract_binding_trees/src/examples/Lambda.agda
