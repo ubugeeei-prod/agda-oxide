@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reject a conflicting datatype head at a known family argument"
+    (fun () ->
+      let prefix =
+        {|
+record Raw (M : Set → Set) : Set₁ where
+  field
+    pure : ∀ {A} → A → M A
+open Raw ⦃ … ⦄
+postulate
+  T : Set → Set
+  A : Set
+module _ (Z : Set) where
+  record Id (X : Set) : Set where
+    field val : X
+  instance
+    postulate
+      bad : Raw Id
+|}
+      in
+      let global names =
+        prefix ^ "      " ^ names
+        ^ {| : Raw T
+  test : A → T A
+  test x = pure x
+|}
+      in
+      accepts ~bare:true (global "good");
+      accepts ~bare:true
+        (prefix
+       ^ {|
+  test : {M : Set → Set} → ⦃ good : Raw M ⦄ → {A : Set} → A → M A
+  test x = pure x
+|}
+        );
+      rejects ~bare:true (global "good another") "Resolve instance argument");
   it "should resolve earlier projected domains before applying a nested carrier"
     (fun () ->
       let source arg =

@@ -202,11 +202,14 @@ let index_variable st = function
       | _ -> None)
   | Term.EProj _ -> None
 
-(* If [M xs i] is a datatype in the trial but [M xs a] must have a
-   rigid local head, substituting [a] for the fresh [i] is impossible.
-   The same holds with the two heads exchanged. *)
-let reject_incompatible_family e level before meta args ~local_head =
+(* A trial that forces [M xs i] to have a datatype head at a fresh
+   index [i] also fixes that head at any [M xs a] with the same outer
+   variables. Compare older equations in the original context as well
+   as under one binder. A local head can still reduce after substitution,
+   so keep its comparison restricted to variable indices. *)
+let reject_incompatible_family e level before meta args ~datatype =
   let st = e.Session.core in
+  let local_head = Option.is_none datatype in
   let variable = index_variable st in
   let rec same_outer xs ys =
     match (xs, ys) with
@@ -219,6 +222,11 @@ let reject_incompatible_family e level before meta args ~local_head =
   in
   let clashes = function
     | Term.VRigid (v, _) -> (not local_head) && v >= 0 && v < level
+    | Term.VDef (id, _) when id >= 0 && (not local_head) && datatype <> Some id
+      -> (
+        match (Term.global st id).definition with
+        | Term.Datatype { defined = true; _ } | Term.Axiom -> true
+        | _ -> false)
     | Term.VDef (id, _) when local_head && id >= 0 -> (
         match Session.datatype_of e id with
         | Some { defined = true; _ } -> true
@@ -229,18 +237,23 @@ let reject_incompatible_family e level before meta args ~local_head =
     match Eval.force st left with
     | Term.VFlex (id, arg :: ys)
       when id = meta && clashes (Eval.force st right) && same_outer xs ys -> (
-        match variable arg with
-        | Some a when a >= 0 && a < level -> raise Term.Mismatch
-        | _ -> ())
+        match arg with
+        | Term.EApp _ when not local_head -> raise Term.Mismatch
+        | _ -> (
+            match variable arg with
+            | Some a when a >= 0 && a < level -> raise Term.Mismatch
+            | _ -> ()))
     | _ -> ()
   in
   match args with
   | index :: xs when variable index = Some level ->
-      let depth = if local_head then level else level + 1 in
       List.iter
         (fun (q : Term.postponed) ->
           Term.tick st;
-          if q.level = depth && not q.guarded then (
+          if
+            (q.level = level || ((not local_head) && q.level = level + 1))
+            && not q.guarded
+          then (
             check xs q.left q.right;
             check xs q.right q.left))
         before
@@ -279,13 +292,13 @@ let reject_escaping_index e level first before =
         match Session.datatype_of e id with
         | Some { defined = true; _ } ->
             reject_incompatible_family e level before meta args
-              ~local_head:false
+              ~datatype:(Some id)
         | _ -> ())
     | Term.VFlex (meta, args), Term.VRigid (v, _)
       when meta < first && v >= 0 && v < level
            && depth = level + 1
            && before <> [] && st.operand_capture = None ->
-        reject_incompatible_family e level before meta args ~local_head:true
+        reject_incompatible_family e level before meta args ~datatype:None
     | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
       when meta >= first && List.for_all outer args -> (
         match Eval.force st (Eval.force_operand st last) with
