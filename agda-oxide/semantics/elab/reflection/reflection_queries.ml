@@ -561,7 +561,17 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             let info = Term.constructor_info core id in
             Option.bind
               (Session.Ids.find_opt e.session.constructor_signatures id)
-              (field_at (info.parameters + List.length args))
+              (fun signature ->
+                match
+                  ( field_at (info.parameters + List.length args) signature,
+                    args,
+                    e.clause_source )
+                with
+                | None, [], This p when p.ctx.level = ctx.level ->
+                    Option.bind
+                      (Values.generated_parameter e p info target signature)
+                      (fun term -> fixed_head term [])
+                | result, _, _ -> result)
         | _ -> None)
     | _, This ({ rows = row :: _; _ } as p), _
       when clause_goal p row
@@ -590,22 +600,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               match lifted ctx.level signature with
               | Some _ as result -> result
               | None ->
-                  (* Splitting a parameter adds fields and pattern aliases
-                     to the context, but not to the generated telescope.
-                     Only count a complete permutation of its slots. *)
-                  let count = List.length exposed in
-                  if count >= ctx.level then None
-                  else (
-                    Term.charge core count;
-                    let seen = Array.make count false in
-                    List.iter
-                      (fun (parameter : Session.exposed) ->
-                        let slot = parameter.exposed_slot in
-                        if slot < 0 || slot >= count || seen.(slot) then
-                          raise Unavailable;
-                        seen.(slot) <- true)
-                      exposed;
-                    lifted count signature)
+                  Option.bind (Values.generated_result e p) (fun term ->
+                      fixed_head term [])
           in
           match domain ~result:true [] signature exposed with
           | written -> (

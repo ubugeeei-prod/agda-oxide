@@ -418,3 +418,62 @@ let text_of r value =
   match view r value with
   | Term.VLit (Term.Text (bytes, start)) -> Term.text_contents bytes start
   | value -> non_canonical r ~value "string"
+
+(* Splitting a parameter can add fields and pattern aliases to the
+   context. Use the original generated result only when the exposed
+   slots describe a complete permutation of the telescope. *)
+let generated_result e (p : Session.problem) =
+  let core = e.Session.core in
+  if
+    p.owner < 0 || p.flexible <> 0 || p.boundaries <> []
+    || not (Session.Ids.mem e.with_parents p.owner)
+  then None
+  else
+    let count = List.length p.exposed in
+    Term.charge core count;
+    let seen = Array.make count false in
+    let covers (parameter : Session.exposed) =
+      let slot = parameter.exposed_slot in
+      if slot < 0 || slot >= count || seen.(slot) then false
+      else (
+        seen.(slot) <- true;
+        true)
+    in
+    let rec result n term =
+      Term.tick core;
+      match term with
+      | Term.Pi (_, _, body) when n > 0 -> result (n - 1) body
+      | _ when n = 0 -> Some term
+      | _ -> None
+    in
+    if count <= p.ctx.level && List.for_all covers p.exposed then
+      result count (Term.global core p.owner).type_
+    else None
+
+(* A field whose domain is a parameter of the enclosing datatype
+   inherits the syntax of that argument. Check that the actual domain
+   is the same value supplied by the clause target. *)
+let generated_parameter e (p : Session.problem) (info : Term.constructor) target
+    signature =
+  let core = e.Session.core in
+  let rec field n term =
+    Term.tick core;
+    match term with
+    | Term.Pi (_, _, body) when n > 0 -> field (n - 1) body
+    | Term.Pi (b, Term.Var i, _)
+      when n = 0 && i >= 0 && i < info.parameters
+           && b.visibility = Term.Explicit -> (
+        let pos = info.parameters - 1 - i in
+        match Eval.force core p.target with
+        | Term.VDef (d, spine) when d = info.datatype -> (
+            match List.nth_opt (Session.arguments_of_spine e spine) pos with
+            | Some value when value == target ->
+                Option.bind (generated_result e p) (fun written ->
+                    match Term.spine_view [] written with
+                    | Term.Def id, args when id = d -> List.nth_opt args pos
+                    | _ -> None)
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  field info.parameters signature
