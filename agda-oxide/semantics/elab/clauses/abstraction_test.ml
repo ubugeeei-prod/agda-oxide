@@ -55,6 +55,23 @@ test n rewrite step (v |}
       in
       accepts ~bare:true (source "zero");
       rejects ~bare:true (source "n") "!=<");
+  it "should shadow names across inline patterns but not within one" (fun () ->
+      let source patterns =
+        {|
+data Pair : Set where
+  pair : ℕ → ℕ → Pair
+choose : ℕ → ℕ
+choose n with |}
+        ^ patterns ^ {| = k
+result : choose 0 ≡ 2
+result = refl
+|}
+      in
+      accepts (source "pair k _ ← pair n n | k ← suc (suc n)");
+      rejects
+        (source "pair k k ← pair n n | k ← suc (suc n)")
+        "repeated pattern variable: k";
+      rejects (source "k ← suc n | k ← suc k") "not in scope: k");
   it "should infer a local with-function result from its branches" (fun () ->
       let select branches =
         {|open import Agda.Builtin.Nat using (_==_)

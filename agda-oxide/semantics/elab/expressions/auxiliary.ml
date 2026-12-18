@@ -232,6 +232,46 @@ let rec inline_names e names pattern =
     ->
       names
 
+(* The scrutinees share the parent scope. Each inversion binds its own
+   pattern variables, with later bindings taking precedence in the body.
+   Keep every split and dot check even when its name is shadowed. *)
+let scope_inversions e patterns =
+  let module Names = Session.Spellings in
+  let later = ref (Names.of_list []) in
+  let scope pattern =
+    let seen = ref (Names.of_list []) in
+    let visible name token =
+      if Names.mem name !seen then
+        Session.fail e token ("repeated pattern variable: " ^ name);
+      seen := Names.add name !seen;
+      not (Names.mem name !later)
+    in
+    let rec visit pattern =
+      Term.tick e.Session.core;
+      match pattern with
+      | Session.P_var (name, token) ->
+          if visible name token then pattern else Session.P_wild
+      | Session.P_as (name, token, inner) ->
+          if visible name token then Session.P_as (name, token, visit inner)
+          else visit inner
+      | Session.P_con (ids, args, token) ->
+          Session.P_con (ids, List.map argument args, token)
+      | Session.P_forced (ids, args, token) ->
+          Session.P_forced (ids, List.map argument args, token)
+      | Session.P_wild | Session.P_literal _ | Session.P_dot _
+      | Session.P_absurd _ ->
+          pattern
+    and argument (arg : Session.arg_pattern) =
+      { arg with pattern = visit arg.pattern }
+    in
+    let pattern = visit pattern in
+    later := Names.union !seen !later;
+    pattern
+  in
+  match patterns with
+  | [] | [ _ ] -> patterns
+  | _ -> List.rev_map scope (List.rev patterns)
+
 let closed_head core value =
   match Eval.force core value with Term.VDef (_, []) -> true | _ -> false
 
@@ -341,6 +381,7 @@ let with_ e p ctx (rhs : Session.rhs) =
         group [ first ] [ Patterns.pattern_of e ctx written ] rest
       in
       let items = List.map (with_item e ctx ~prefix:p.Session.flexible) items in
+      let patterns = scope_inversions e patterns in
       let inline_count = List.length patterns in
       let inline_names =
         if rest = [] && rewrites = [] then []
