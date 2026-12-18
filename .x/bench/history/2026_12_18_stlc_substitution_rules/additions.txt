@@ -1,0 +1,3 @@
+.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda
+.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda
+.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda

@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda	0	0.84	0.80	186744832	8969292900
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda	244	0.81	0.77	184827904	8767637214
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda	92	0.81	0.77	188153856	8740409291
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda	0	0.83	0.80	186810368	8951275296
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda	244	0.82	0.78	184532992	8772944923
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda	92	0.81	0.77	188022784	8747830869
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda	0	0.83	0.79	186761216	8956089109
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda	244	0.81	0.78	184516608	8771534156
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda	92	0.81	0.77	188137472	8748101845
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda	0	0.84	0.80	185679872	8952915086
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda	244	0.79	0.75	183353344	8771073435
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda	92	0.78	0.74	188661760	8811212165

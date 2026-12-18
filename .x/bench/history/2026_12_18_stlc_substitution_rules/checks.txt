@@ -1,0 +1,3 @@
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties.agda (0 definitions)
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Ops.agda (244 definitions)
+checked .x/fixtures/git/mech_type_theories/src/STLCSubst/Statics/Properties/Rules.agda (92 definitions)

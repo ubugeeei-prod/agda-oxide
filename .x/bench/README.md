@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking STLC substitution operations and rules](history/2026_12_18_stlc_substitution_rules/README.md) brings the additional projects to 4,816 of 9,424.
+
 [Checking semantic domains and logical relations](history/2026_12_18_projected_semantics/README.md) brings the additional projects to 4,813 of 9,424.
 
 [Checking ascribed substitutions and weakening](history/2026_12_18_ascribed_inline_patterns/README.md) brings the additional projects to 4,791 of 9,424.
