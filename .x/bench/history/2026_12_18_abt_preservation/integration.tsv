@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/abstract_binding_trees/src/MapPreserve.agda	69	1.34	1.17	199426048	10035190462
+reference	.x/fixtures/git/abstract_binding_trees/src/SubstPreserve.agda	167	1.34	1.21	200622080	10076270886
+cached	.x/fixtures/git/abstract_binding_trees/src/MapPreserve.agda	69	1.34	1.20	199409664	10027254098
+cached	.x/fixtures/git/abstract_binding_trees/src/SubstPreserve.agda	167	1.41	1.24	200671232	10104712258
+native	.x/fixtures/git/abstract_binding_trees/src/MapPreserve.agda	69	1.32	1.17	199655424	10057163567
+native	.x/fixtures/git/abstract_binding_trees/src/SubstPreserve.agda	167	1.26	1.11	201064448	10097498023
+projection	.x/fixtures/git/abstract_binding_trees/src/MapPreserve.agda	69	1.05	0.96	199229440	10028723970
+projection	.x/fixtures/git/abstract_binding_trees/src/SubstPreserve.agda	167	0.96	0.90	200163328	10025080447

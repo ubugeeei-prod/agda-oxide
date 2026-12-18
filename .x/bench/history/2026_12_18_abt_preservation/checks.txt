@@ -1,0 +1,2 @@
+checked .x/fixtures/git/abstract_binding_trees/src/MapPreserve.agda (69 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/SubstPreserve.agda (167 definitions)
