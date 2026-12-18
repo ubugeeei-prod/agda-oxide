@@ -22,6 +22,7 @@ type comparison =
       mutable spine_shift : int;
       mutable after : int;
       mutable lambdas : lambda_read or_null array;
+      mutable weakened : Unify_weakening.read or_null;
     }
 
 (* Direct Glue reductions shorten repeated inspections. Admit a completed
@@ -37,6 +38,7 @@ let[@inline] inspect st @ local =
         spine_shift = 0;
         after = st.fuel - 4096;
         lambdas = [||];
+        weakened = Null;
       }
   else Read
 
@@ -599,7 +601,7 @@ let congruent engine st (mode @ local) level left right =
       equal
   | _ -> same_field_transport engine st level left right
 
-let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
+let open_lambdas engine st (mode @ local) level (a : Term.binder) left
     (b : Term.binder) right =
   let fresh =
     if a.Term.irrelevant && b.Term.irrelevant then Term.VDef (Term.erased, [])
@@ -608,6 +610,27 @@ let unify_lambdas engine st (mode @ local) level (a : Term.binder) left
   engine.unify st mode (level + 1)
     (Eval.instantiate st left fresh)
     (Eval.instantiate st right fresh)
+
+(* A readback of a pair can be compared first under an extra point,
+   then against exactly the same function outside that binder. *)
+let unify_lambdas engine st (mode @ local) level a (l : Term.closure) b
+    (r : Term.closure) =
+  let inspect ~right pair fn =
+    match mode with
+    | Inspect p when (not p.replay) && Unify_weakening.enabled st ->
+        Unify_weakening.inspect st level ~right a b pair fn p.weakened
+          ~remember:(fun entry -> p.weakened <- entry)
+          (fun () ->
+            open_lambdas engine st mode level a l b r;
+            p.replay) [@nontail]
+    | _ -> open_lambdas engine st mode level a l b r
+  in
+  match (l.body, r.body) with
+  | Term.App (Term.App (Term.Con _, _), _), Term.App (_, Term.Lam _) ->
+      inspect ~right:false l r [@nontail]
+  | Term.App (_, Term.Lam _), Term.App (Term.App (Term.Con _, _), _) ->
+      inspect ~right:true r l [@nontail]
+  | _ -> open_lambdas engine st mode level a l b r
 
 let unify_eta engine st (mode @ local) level constructor fields other
     constructor_left =

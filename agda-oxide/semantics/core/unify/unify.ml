@@ -26,6 +26,7 @@ module Spines = Unify_spines
 module Transport = Unify_transport
 module Trials = Unify_trials
 module Variance = Unify_variance
+module Weakening = Unify_weakening
 
 (* The shared conversion operations retain no term state. *)
 let rec engine : Spines.engine @ portable =
