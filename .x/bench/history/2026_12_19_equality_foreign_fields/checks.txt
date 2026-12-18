@@ -1,0 +1,6 @@
+checked .x/fixtures/git/equality/src/Maybe.agda (270 definitions)
+checked .x/fixtures/git/equality/src/Monad/State.agda (249 definitions)
+checked .x/fixtures/git/equality/src/Monad/Reader.agda (240 definitions)
+checked .x/fixtures/git/equality/src/Tactic/By.agda (383 definitions)
+checked .x/fixtures/git/equality/src/Queue.agda (697 definitions)
+checked .x/fixtures/git/equality/src/Tactic/By/Parametrised.agda (322 definitions)

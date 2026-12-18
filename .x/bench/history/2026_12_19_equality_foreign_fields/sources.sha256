@@ -1,0 +1,6 @@
+84a3d2e0b7704aa2efa4e43af59d54becfc02e86c4b7e7392b47e155f6bfa0d2  .x/fixtures/git/equality/src/Maybe.agda
+b2fa62c01f52d05d9b6d02d978da274c1fbe4994fd131a5d8737641b18cfa12a  .x/fixtures/git/equality/src/Monad/State.agda
+dd99e8dc443490b467f903c0264fe30cb5278126f1caf0ac823ff69d2dd14c1b  .x/fixtures/git/equality/src/Monad/Reader.agda
+ec9f8fa7e8558cfa5b49d2337b22e47b37eff27f646546e03dec9cc9d38ad803  .x/fixtures/git/equality/src/Tactic/By.agda
+3cc51afd1410ce5b8edc8c7a672011781a5177c3a0263d0b806dedf8f05d4f81  .x/fixtures/git/equality/src/Queue.agda
+576ed8adaf8cd2c08eacd6d62c6ee95bbadf1639cf51ccc0ee33387589a7c0da  .x/fixtures/git/equality/src/Tactic/By/Parametrised.agda

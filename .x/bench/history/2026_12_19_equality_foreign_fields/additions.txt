@@ -1,0 +1,6 @@
+.x/fixtures/git/equality/src/Maybe.agda
+.x/fixtures/git/equality/src/Monad/State.agda
+.x/fixtures/git/equality/src/Monad/Reader.agda
+.x/fixtures/git/equality/src/Tactic/By.agda
+.x/fixtures/git/equality/src/Queue.agda
+.x/fixtures/git/equality/src/Tactic/By/Parametrised.agda
