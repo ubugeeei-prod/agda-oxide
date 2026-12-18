@@ -237,6 +237,7 @@
   heads
   head_application
   head_elimination
+  head_instance_order
   head_names
   head_operands
   head_order
@@ -244,6 +245,7 @@
  (private_modules
   head_application
   head_elimination
+  head_instance_order
   head_names
   head_operands
   head_order

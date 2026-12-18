@@ -14,6 +14,7 @@ include Head_operands.Plan
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
   let module Order = Head_order in
+  let module InstanceOrder = Head_instance_order in
   let module Operands = Head_operands in
   let module Elimination = Head_elimination in
   let checked operand =
@@ -173,9 +174,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     let term, type_ = apply e ctx token (build term operands) type_ arguments in
     Elimination.check_implicit e ctx token term type_ expected
   in
-  (* Every argument was set aside and the result is not rigid: the arguments
-     that do not wait are checked, then the result is compared, then those
-     that waited for it. *)
+  (* Compare a flexible result between the ready and delayed operands. *)
   let result_between term operands type_ =
     Order.projection_target e ctx operands type_ expected;
     let prepared = prepare operands in
@@ -498,20 +497,21 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
              (Session.eval e ctx (Term.App (Term.Def Term.erased, evidence))))
           arguments
           (Erased_instance (token, binder, domain, evidence) :: operands)
+    | Term.VPi ({ visibility = Term.Instance; _ }, _, _), [ first; last ]
+      when InstanceOrder.applied_pattern e first last -> (
+        let term, next =
+          apply e ctx token (build term operands) type_ [ first ]
+        in
+        match InstanceOrder.independent e ctx term next with
+        | Some (domain, result) ->
+            plan term applied_family defer_functions result []
+              [ Waiting (last, domain, false, false) ]
+        | None -> in_order term [] next [ last ])
     | ( Term.VPi (binder, domain, closure),
         ({ Operators.arg_visibility = Term.Explicit; _ } as argument) :: rest )
       when binder.visibility = Term.Instance
            && (not binder.irrelevant)
-           && (Order.has_clauses argument
-              ||
-              match rest with
-              | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ]
-                ->
-                  true
-              | _ -> false) ->
-        (* Keep planning after instance insertion. The result can determine
-           the family of a pattern lambda or the monad of a do continuation
-           before checking a use of its bound variable. *)
+           && InstanceOrder.continue e expected argument rest ->
         let term, next =
           Elimination.insert_instance e ctx
             (Operators.tree_token e argument.arg_tree)
