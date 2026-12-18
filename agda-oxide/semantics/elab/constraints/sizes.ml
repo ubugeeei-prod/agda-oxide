@@ -630,7 +630,13 @@ let solve ?signature ?(due = fun _ -> false) e ~default =
               List.iter (fun (c, _, _) -> check_solved e c) members
             else List.iter (fun (c, _, _) -> retry e c) members;
             List.iter (fun (c, _, _) -> retry e c) uncastable)
-      (List.rev !clusters);
+      (* A copattern's local size hypothesis may refer to an earlier
+         cluster. Merging a later comparison into that cluster moves it
+         in the list. Restore creation order by its oldest member. *)
+      (let oldest = function [] -> max_int | id :: _ -> id in
+       List.stable_sort
+         (fun (a, _) (b, _) -> Int.compare (oldest a) (oldest b))
+         (List.rev !clusters));
     (* Constraints outside the solver's format are compared again. *)
     List.iter (function c, None -> retry e c | _, Some _ -> ()) converted;
     List.iter

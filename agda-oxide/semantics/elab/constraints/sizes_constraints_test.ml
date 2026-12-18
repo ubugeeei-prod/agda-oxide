@@ -53,6 +53,28 @@ div (suc n) m = suc (div (minus n m) m)
       rejects ~options:sized
         "open import Agda.Builtin.Size\ndata D : SizeUniv where\n"
         "does not admit data");
+  it "should use the enclosing result to bound a copattern clause" (fun () ->
+      let chain result =
+        {|
+open import Agda.Builtin.Size
+mutual
+  data R (i : Size) (x y : ℕ) : Set where
+    step : Delay i x y → R i x y
+  record Delay (i : Size) (x y : ℕ) : Set where
+    coinductive
+    field force : {j : Size< i} → R j x y
+open Delay
+postulate
+  chain : ∀ {i} m {n o} → R i n o → R i m n → R i m o
+  done : ∀ {i} x → R i x x
+f : ∀ {i x} → R i x x → R |}
+        ^ result
+        ^ {| x x
+f {x = x} (step p) = chain x (done x) (step λ { .force → f (force p) })
+|}
+      in
+      accepts ~options:sized (chain "i");
+      rejects ~options:sized (chain "∞") "Cannot solve size constraints");
   it "should default a complete size cluster beside a pending signature"
     (fun () ->
       let source =

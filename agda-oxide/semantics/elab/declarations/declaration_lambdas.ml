@@ -394,7 +394,26 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
               lhs ))
           clauses
       in
-      Definitions.define_group ~allow_named:false e ctx id name expr.first mine;
+      (* A size bound on a copattern can still depend on the enclosing
+         application's result. Its declaration owns the helper's metas. *)
+      let defer_metas =
+        !(e.size_constraints) <> []
+        &&
+        match Eval.force e.core expected with
+        | Term.VDef (_, spine) ->
+            List.exists
+              (function
+                | Term.EApp arg -> (
+                    Term.tick e.core;
+                    match Eval.force e.core (Eval.force_operand e.core arg) with
+                    | Term.VFlex (meta, _) -> Sizes.constrained e meta
+                    | _ -> false)
+                | Term.EProj _ -> false)
+              spine
+        | _ -> false
+      in
+      Definitions.define_group ~allow_named:false ~defer_metas e ctx id name
+        expr.first mine;
       fst (Session.global_reference e ctx id ctx.Context.level)
   | _ -> (
       let node patterns body =

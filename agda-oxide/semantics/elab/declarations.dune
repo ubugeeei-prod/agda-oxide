@@ -311,6 +311,7 @@
  (libraries
   agx-semantics.declaration_warnings
   agx-mixfix
+  agx-semantics.sizes
   agx-syntax.lex
   agx-syntax.parse
   agx-semantics.term

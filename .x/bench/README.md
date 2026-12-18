@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Copattern size bounds](history/2026_12_19_copattern_size_bounds/README.md) preserves all 34 sized codata results.
+
 [Checking M-types in Equality](history/2026_12_19_equality_m/README.md) brings the additional projects to 4,952 of 9,424.
 
 [Delayed prefix projections](history/2026_12_19_prefix_projections/README.md) retains the PS-Lenses postfix result.
