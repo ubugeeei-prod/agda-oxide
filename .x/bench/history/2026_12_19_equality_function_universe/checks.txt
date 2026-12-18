@@ -1,0 +1,5 @@
+checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+checked .x/fixtures/git/equality/src/Pullback.agda (674 definitions)
+checked .x/fixtures/git/equality/src/Vec/Dependent.agda (456 definitions)
+checked .x/fixtures/git/equality/src/Bi-invertibility.agda (654 definitions)
+checked .x/fixtures/git/equality/src/Function-universe/Size.agda (556 definitions)

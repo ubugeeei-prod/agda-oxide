@@ -1,0 +1,5 @@
+.x/fixtures/git/equality/src/Function-universe.agda
+.x/fixtures/git/equality/src/Pullback.agda
+.x/fixtures/git/equality/src/Vec/Dependent.agda
+.x/fixtures/git/equality/src/Bi-invertibility.agda
+.x/fixtures/git/equality/src/Function-universe/Size.agda
