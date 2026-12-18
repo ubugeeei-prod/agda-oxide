@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking agda-prelude natural number properties](history/2026_12_18_prelude_nat_properties/README.md) brings the additional projects to 4,719 of 9,424.
+
 [Resolving universe arguments before proof reflection](history/2026_12_18_transport_universes/README.md) compares four agda-prelude modules.
 
 [Inferring indices before a transport tactic](history/2026_12_18_delayed_transport/README.md) compares four agda-prelude modules.

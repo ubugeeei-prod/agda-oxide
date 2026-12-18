@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Properties.agda	22	0.98	0.95	91521024	10830413541
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Properties.agda	22	1.07	1.03	91389952	10861412591
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Properties.agda	22	1.25	1.16	91717632	10862737524
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Properties.agda	22	1.00	0.97	92897280	11101184881

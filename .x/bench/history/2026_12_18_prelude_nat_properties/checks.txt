@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_prelude/src/Numeric/Nat/Properties.agda (22 definitions)
