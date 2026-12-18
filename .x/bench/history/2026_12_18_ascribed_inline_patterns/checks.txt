@@ -1,0 +1,4 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Weakening.agda (13 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Inversion.agda (37 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Properties.agda (156 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Simpl.agda (16 definitions)

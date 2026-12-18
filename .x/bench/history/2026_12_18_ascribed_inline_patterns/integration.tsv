@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Weakening.agda	13	1.22	1.17	213434368	15896576096
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Inversion.agda	37	1.25	1.20	213336064	15840220230
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Properties.agda	156	1.36	1.31	212140032	15774514698
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Simpl.agda	16	1.49	1.43	212942848	15867725034
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Weakening.agda	13	1.52	1.47	213450752	15900877518
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Inversion.agda	37	1.47	1.42	213303296	15866355992
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Properties.agda	156	1.40	1.35	212369408	15781047600
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Simpl.agda	16	1.42	1.37	212189184	15867241057
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Weakening.agda	13	1.51	1.46	213483520	15913650349
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Inversion.agda	37	1.68	1.60	213729280	15873847820
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Properties.agda	156	1.94	1.81	212828160	15826789373
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Simpl.agda	16	1.86	1.77	212729856	15878364873
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Weakening.agda	13	1.74	1.66	217743360	15602227571
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Inversion.agda	37	1.66	1.59	212631552	15880160091
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Properties.agda	156	1.58	1.51	211992576	15727080377
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Simpl.agda	16	1.59	1.52	216039424	15561649337
