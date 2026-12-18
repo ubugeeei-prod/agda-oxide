@@ -438,6 +438,8 @@
   agx-source-cases
   agx-semantics.check
   agx-semantics.instances
+  agx-semantics.term
+  agx-semantics.unify
   agx-test))
 
 (test

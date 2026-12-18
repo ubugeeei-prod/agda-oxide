@@ -225,39 +225,34 @@ let open_family st level = function
       | _ -> false)
   | Term.EProj _ -> false
 
-(* A closed datatype can fix its level before any candidate trial. *)
-let infer_class_level e ctx target =
-  let st = e.Session.core in
-  let constrain level carrier =
-    match Eval.force st (Eval.force_operand st level) with
-    | Term.VFlex (meta, _) as level when not (Term.meta_frozen st meta) -> (
-        match Eval.force st (Eval.force_operand st carrier) with
-        | Term.VDef (id, []) when id >= 0 -> (
-            match Term.global st id with
-            | {
-             definition = Term.Datatype _;
-             type_value =
-               Term.VSort (Term.VUniverse (Term.VLevel (_, []) as actual));
-             _;
-            } ->
-                ignore (Unify.try_equate st ctx.Context.level level actual)
-            | _ -> ())
-        | _ -> ())
-    | _ -> ()
+let infer_class_level = Instances_levels.infer_class_level
+
+(* A pending equality can already show that a lambda parameter is a
+   function. Its type then supplies no instance fields. Compare only
+   the same application to bare variables in the same scope. *)
+let function_parameter st level meta args =
+  let rec same xs ys =
+    Term.tick st;
+    match (xs, ys) with
+    | [], [] -> true
+    | ( Term.EApp { operand_raw = Term.VRigid (x, []) } :: xs,
+        Term.EApp { operand_raw = Term.VRigid (y, []) } :: ys ) ->
+        x = y && same xs ys
+    | _ -> false
   in
-  match target with
-  | Term.VDef (head, [ Term.EApp carrier; Term.EApp level ])
-    when head >= 0 && st.postponed <> [] && st.operand_capture = None
-         && Options.cubical e.options <> `None
-         && not (Options.cumulativity e.options || Eval.rewriting_active st)
-    -> (
-      match (Term.global st head).type_ with
-      | Term.Pi
-          (_, Term.Def l, Term.Pi (_, Term.Sort (Term.Universe (Term.Var 0)), _))
-        when l = Term.level_type ->
-          constrain level carrier
-      | _ -> ())
-  | _ -> ()
+  st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  && List.exists
+       (fun (q : Term.postponed) ->
+         Term.tick st;
+         (not q.guarded) && q.level = level
+         &&
+         match (Eval.force st q.left, Eval.force st q.right) with
+         | Term.VFlex (m, other), Term.VPi _ | Term.VPi _, Term.VFlex (m, other)
+           ->
+             m = meta && same args other
+         | _ -> false)
+       st.postponed
 
 (* The class a type ends in, under its hidden binders. *)
 let class_of e start type_ =
@@ -433,6 +428,11 @@ let collect (e : Session.state) ctx ~relevant head =
     Term.tick e.core;
     match Eval.force e.core type_ with
     | Term.VFlex (meta, _) when bound meta -> ()
+    | Term.VFlex (meta, args)
+      when depth = 0
+           && Options.cubical e.options <> `None
+           && function_parameter e.core ctx.level meta args ->
+        ()
     | Term.VFlex _ -> waiting := true
     | Term.VDef (record, spine) when depth < 16 -> (
         match Session.datatype_of e record with

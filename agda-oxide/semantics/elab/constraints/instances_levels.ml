@@ -72,3 +72,37 @@ let freeze (e : Session.state) ~projection (g : Session.generalization) =
     projection && g.outer.level = 0
     && Options.cubical e.options <> `None
     && family_parameters e g
+
+(* A closed datatype can fix its level before any candidate trial. *)
+let infer_class_level e ctx target =
+  let st = e.Session.core in
+  let constrain level carrier =
+    match Eval.force st (Eval.force_operand st level) with
+    | Term.VFlex (meta, _) as level when not (Term.meta_frozen st meta) -> (
+        match Eval.force st (Eval.force_operand st carrier) with
+        | Term.VDef (id, []) when id >= 0 -> (
+            match Term.global st id with
+            | {
+             definition = Term.Datatype _;
+             type_value =
+               Term.VSort (Term.VUniverse (Term.VLevel (_, []) as actual));
+             _;
+            } ->
+                ignore (Unify.try_equate st ctx.Context.level level actual)
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  match target with
+  | Term.VDef (head, [ Term.EApp carrier; Term.EApp level ])
+    when head >= 0 && st.postponed <> [] && st.operand_capture = None
+         && Options.cubical e.options <> `None
+         && not (Options.cumulativity e.options || Eval.rewriting_active st)
+    -> (
+      match (Term.global st head).type_ with
+      | Term.Pi
+          (_, Term.Def l, Term.Pi (_, Term.Sort (Term.Universe (Term.Var 0)), _))
+        when l = Term.level_type ->
+          constrain level carrier
+      | _ -> ())
+  | _ -> ()

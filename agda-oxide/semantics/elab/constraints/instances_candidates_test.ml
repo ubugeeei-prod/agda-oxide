@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should exclude fields only for a matching function constraint" (fun () ->
+      let st = Term.create () and var i = Term.VRigid (i, []) in
+      let m = Term.fresh_meta st and other = Term.fresh_meta st in
+      let args = Term.spine_of [ var 0 ] in
+      let flex = Term.VFlex (m, args) in
+      let pi =
+        Term.VPi (Term.explicit "x", var 0, { env = []; body = Term.Var 0 })
+      in
+      Unify.postpone st Unify.Solve 2 flex pi;
+      let q = List.hd st.postponed in
+      let check expected level id args =
+        Test.assert_eq ~expected (Instances.function_parameter st level id args)
+      in
+      check true 2 m args;
+      check false 3 m args;
+      check false 2 other args;
+      check false 2 m (Term.spine_of [ var 1 ]);
+      st.postponed <- [ { q with left = pi; right = flex } ];
+      check true 2 m args;
+      st.postponed <- [ { q with guarded = true } ];
+      check false 2 m args;
+      st.postponed <- [ { q with right = var 0 } ];
+      check false 2 m args);
   it "should exclude ordinary composition when a path depends on its input"
     (fun () ->
       let source instance =

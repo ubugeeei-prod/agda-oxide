@@ -1,0 +1,15 @@
+ab5c9900dc73d7bdf570857afce0965f0989baf546a44b0957b39db033d83317  .x/fixtures/git/cubical_mini/src/Data/Dec/Instances/Alternative.agda
+0f8f6fb7a76be384d1282a2380436c1fcd344c936cd532d977125d94ca6b311f  .x/fixtures/git/cubical_mini/src/Data/HVec/Base.agda
+422489390498becb8b36c486ab0e0f9a27cd7f21e486ae9d99bd067f25a479b4  .x/fixtures/git/cubical_mini/src/Data/List/Instances/Alt.agda
+29336c910a25a14a2ddd9dd96829fe316c9052bddb08d329c5ead934cdc339ef  .x/fixtures/git/cubical_mini/src/Data/List/Instances/Foldable.agda
+3eb609e28f5fa389bcc5d1d6efde2483c873cc0085d07c6f7b2015829524049f  .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Alt.agda
+7eea23d5560e4d5e014edd135ffc623c9d4f940699a30de24e918ddf3a58666d  .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Foldable.agda
+21a0abc28094264fffaf593056f55c497a7a9145e227a5ae0ce1383f51615a8d  .x/fixtures/git/cubical_mini/src/Data/Reflects/Instances/Alternative.agda
+8fc1dbc07e436844cbfc26fa9d3c83ad40234aa13dc57324197c207ec616da9b  .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Alt.agda
+670cf9f26185574f786a35e021c344c6f62321046e851ad75c8685114606d504  .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Foldable.agda
+aa23c4b993f9e79b4f9f43540f18dcfdd9b10cbd2fd6648ab6f398f0f59db912  .x/fixtures/git/cubical_mini/src/Data/Vec/Instances/Foldable.agda
+aaa469d282ddd582ef81e2eb3505fb41f3d2ed5587d9a2735876e850af6ae9dd  .x/fixtures/git/cubical_mini/src/Meta/Effect/Alt.agda
+8a5e207c8fdaf6c78dea155327138f544657e3d6bb9bab19841ba265c8cfa4f8  .x/fixtures/git/cubical_mini/src/Meta/Effect/Alternative.agda
+c17bd40cb670a59b796ea22be7d111ef2fca87fbc38ba7dfe828091132fc884d  .x/fixtures/git/cubical_mini/src/Meta/Effect/Bind.agda
+4271b43cd15c1f3d5b41b76d750d8f28432481699b472865e25bf0a1a7fb1561  .x/fixtures/git/cubical_mini/src/Meta/Effect/Bind/Lawful.agda
+4431b96d3c4e3eb77942c9198cf5b840a6ecabb830e88176f3cc645985143c9c  .x/fixtures/git/cubical_mini/src/Meta/Effect/Foldable.agda
