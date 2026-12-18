@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Half-adjoint equivalences in Cubical Mini](history/2026_12_19_cubical_mini_half_adjoint/README.md) brings the additional projects to 5,093 of 9,424.
+
 [Checking fibrations in Cubical Mini](history/2026_12_19_cubical_mini_fibration/README.md) brings the additional projects to 5,092 of 9,424.
 
 [Nonterminating local functions in Mint](history/2026_12_19_local_nontermination/README.md) brings the additional projects to 5,091 of 9,424.

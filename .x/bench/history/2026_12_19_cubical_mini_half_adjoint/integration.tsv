@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Functions/Equiv/HalfAdjoint.agda	22	2.88	2.83	431472640	43061761643
+cached	.x/fixtures/git/cubical_mini/src/Functions/Equiv/HalfAdjoint.agda	22	2.94	2.90	431865856	43425387112
+native	.x/fixtures/git/cubical_mini/src/Functions/Equiv/HalfAdjoint.agda	22	2.88	2.84	431865856	43426206631
+projection	.x/fixtures/git/cubical_mini/src/Functions/Equiv/HalfAdjoint.agda	22	2.91	2.86	431128576	43707941651
