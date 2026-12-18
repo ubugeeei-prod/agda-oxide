@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Path.agda (10 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Properties.agda (47 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Base.agda (75 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Base.agda (30 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/FromNat.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/FromProduct.agda (3 definitions)

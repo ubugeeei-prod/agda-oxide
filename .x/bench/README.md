@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking natural number order and finite numbers in Cubical Mini](history/2026_12_19_cubical_mini_nat_order/README.md) brings the additional projects to 5,089 of 9,424.
+
 [Singleton continuations in Calf](history/2026_12_19_singleton_continuations/README.md) brings the additional projects to 5,083 of 9,424.
 
 [Checking the natural number eliminator in Equality](history/2026_12_19_equality_nat_eliminator/README.md) brings the additional projects to 5,081 of 9,424.

@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Nat/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/FromProduct.agda
