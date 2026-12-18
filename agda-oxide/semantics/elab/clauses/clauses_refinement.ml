@@ -494,3 +494,73 @@ let absurd_shadowing e ctx (row : Session.row) token =
          (fun (argument : Session.arg_pattern) -> binds argument.pattern)
          row.rest
   then Session.undecided e token PatternShadowsConstructor
+
+(* A clause ending in () can still block coverage on a hidden index.
+   Agda retains a constructor inferred for that index when one of its
+   fields binds a variable. A closed index is only a dot pattern. *)
+let absurd_index (e : Session.state) (p : Session.problem) slot =
+  let exception Skip in
+  try
+    let index =
+      match Eval.force e.core (Context.slot_type p.ctx slot) with
+      | Term.VDef (data, Term.EApp arg :: _) when data >= 0 -> (
+          match (Session.datatype_of e data, Eval.force_operand e.core arg) with
+          | Some { Term.indices; _ }, Term.VRigid (i, [])
+            when indices > 0 && i >= p.flexible && i < slot ->
+              i
+          | _ -> raise Skip)
+      | _ -> raise Skip
+    in
+    let binder = Context.slot_binder p.ctx index in
+    if
+      binder.visibility <> Term.Implicit
+      || binder.erased || binder.irrelevant
+      || not (Context.slot_bound p.ctx index)
+    then raise Skip;
+    (match Eval.force e.core (Context.slot_type p.ctx index) with
+    | Term.VDef (id, _) when id >= 0 -> (
+        match Session.datatype_of e id with
+        | Some { Term.record = false; indices = 0; defined = true; _ } -> ()
+        | _ -> raise Skip)
+    | _ -> raise Skip);
+    let cases =
+      match Indices.constructor_cases e p slot with
+      | Some (_, cases) -> cases
+      | None -> raise Skip
+    in
+    let inferred (row : Session.row) =
+      Term.tick e.core;
+      if row.rhs.node.body <> None || row.rhs.node.children <> [] then
+        raise Skip;
+      match row.active with
+      | [ (Session.P_con (ids, [], _), s) ] when s = slot -> (
+          let found = ref None in
+          Array.iter
+            (fun (id, _, result) ->
+              Term.tick e.core;
+              if List.mem id ids then
+                match result with
+                | Indices.Refined (ctx, _) when Option.is_none !found ->
+                    found := Patterns.canonical e ctx index
+                | _ -> raise Skip)
+            cases;
+          match !found with Some shape -> shape | None -> raise Skip)
+      | _ -> raise Skip
+    in
+    let first, later =
+      match p.rows with
+      | first :: (_ :: _ as later) -> (first, later)
+      | _ -> raise Skip
+    in
+    let head, fields = inferred first in
+    let fresh arg =
+      Term.tick e.core;
+      match Eval.force_operand e.core arg with
+      | Term.VRigid (i, []) -> i >= p.ctx.level
+      | _ -> false
+    in
+    if not (List.exists fresh fields) then raise Skip;
+    let heads = List.map (fun row -> fst (inferred row)) later in
+    if List.mem head heads then raise Skip;
+    Some (index, head :: heads)
+  with Skip -> None

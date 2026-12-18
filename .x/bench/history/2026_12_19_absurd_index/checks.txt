@@ -1,0 +1,1 @@
+checked .x/fixtures/git/club/lectures/logical-relation/src/GoedelsT-SKK.agda (59 definitions)

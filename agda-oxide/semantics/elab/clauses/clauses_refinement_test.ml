@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should try a hidden constructor index that binds a fresh field" (fun () ->
+      let source extra =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+data T : Set where
+  leaf : Nat → T
+  app : T → T → T
+data V : T → Set where
+  base : ∀ {n} → V (leaf n)
+  one : ∀ {n x} → V (app (leaf n) x)
+  two : ∀ {n x y} → V (app (app (leaf n) x) y)
+data Step : T → Set where
+|}
+        ^ extra
+        ^ {|
+  more : ∀ {x y} → Step x → Step (app x y)
+data Empty : Set where
+normal : ∀ {t} → V t → Step t → Empty
+normal base ()
+normal two (more (more ()))
+|}
+      in
+      accepts ~bare:true (source "");
+      rejects ~bare:true
+        (source "  fire : ∀ {n x} → Step (app (leaf n) x)")
+        "incomplete pattern matching";
+      rejects ~bare:true
+        {|
+data T : Set where
+  leaf : T
+  app : T → T → T
+data V : T → Set where
+  base : V leaf
+  one : ∀ {x} → V (app leaf x)
+  two : ∀ {x y} → V (app (app leaf x) y)
+data Step : T → Set where
+  more : ∀ {x y} → Step x → Step (app x y)
+data Empty : Set where
+normal : ∀ {t} → V t → Step t → Empty
+normal base ()
+normal two (more (more ()))
+|}
+        "incomplete pattern matching");
   it "should split a constructor field identified with a captured index"
     (fun () ->
       let source last =

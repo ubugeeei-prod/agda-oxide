@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/logical-relation/src/GoedelsT-SKK.agda	59	0.83	0.04	30998528	422368891
+cached	.x/fixtures/git/club/lectures/logical-relation/src/GoedelsT-SKK.agda	59	0.05	0.04	31047680	399979078
+native	.x/fixtures/git/club/lectures/logical-relation/src/GoedelsT-SKK.agda	59	0.05	0.04	31047680	398953407
+projection	.x/fixtures/git/club/lectures/logical-relation/src/GoedelsT-SKK.agda	59	0.05	0.04	31145984	400584143

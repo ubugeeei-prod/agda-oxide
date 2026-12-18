@@ -223,10 +223,41 @@ and compile_normal ~before_index (e : Session.state) p row =
                           raise
                             (Undecided_split
                                (token, "the dotted constructor is not forced")))
-                  | Session.P_con _ ->
-                      split ~compile ~source:slot e p row
-                        (projection_source e p variable)
-                        false token
+                  | Session.P_con _ -> (
+                      let inferred =
+                        match (row.rest, p.rows) with
+                        | ( [ { Session.pattern = Session.P_absurd _; _ } ],
+                            _ :: _ :: _ )
+                          when variable = slot
+                               && Indices.direct_argument p slot
+                               && not (precomputed_cover e p slot) ->
+                            Clauses_refinement.absurd_index e p slot
+                        | _ -> None
+                      in
+                      match inferred with
+                      | None ->
+                          split ~compile ~source:slot e p row
+                            (projection_source e p variable)
+                            false token
+                      | Some (index, heads) ->
+                          (* Splitting preserves row order. Discard exactly
+                             the clauses whose inferred head conflicts. *)
+                          let branch ?before_index e (p : Session.problem) =
+                            let rows =
+                              match Patterns.canonical e p.ctx index with
+                              | None -> p.rows
+                              | Some (head, _) ->
+                                  List.fold_left2
+                                    (fun acc row expected ->
+                                      Term.tick e.Session.core;
+                                      if head = expected then row :: acc
+                                      else acc)
+                                    [] p.rows heads
+                                  |> List.rev
+                            in
+                            compile ?before_index e { p with rows }
+                          in
+                          split ~compile:branch e p row index false token)
                   | _ -> split ~compile e p row variable absurd token
                 with
                 | tree -> tree
