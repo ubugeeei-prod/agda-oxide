@@ -383,13 +383,18 @@ let inherit_local_levels (e : Session.state) mark =
         let distance = ctx.Context.level - outer.level in
         let found =
           match (other.obligation_meta, other.obligation_type) with
-          | Term.VFlex (id, _), Term.VSort (Term.VUniverse known)
+          | Term.VFlex (id, _), expected
             when id < mark && distance >= 0 && distance <= 16
                  && Context.drop distance ctx.env == outer.env
-                 && Context.drop distance ctx.types == outer.types
-                 && Unify.convertible st ctx.level solution
-                      other.obligation_meta ->
-              Unify.try_equate st ctx.level level known
+                 && Context.drop distance ctx.types == outer.types -> (
+              match expected with
+              | Term.VSort (Term.VUniverse known) ->
+                  Unify.convertible st ctx.level solution other.obligation_meta
+                  && Unify.try_equate st ctx.level level known
+              | Term.VPi _ when Term.meta_solved st id ->
+                  Metas_checks.family_level e ctx solution level
+                    other.obligation_meta expected
+              | _ -> false)
           | _ -> false
         in
         if not found then find ctx solution level (budget - 1) rest

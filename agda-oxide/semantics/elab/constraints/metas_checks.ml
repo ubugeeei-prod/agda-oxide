@@ -322,6 +322,36 @@ let may_refine_solution e = function
       | _ -> true)
   | _ -> true
 
+(* A local map can return a function into a family which is still
+   waiting for its argument. The earlier family obligation already
+   supplies the codomain sort. Compare both applications under the
+   same fresh variable before using the ordinary function sort rule. *)
+let family_level e ctx solution level family signature =
+  let st = e.Session.core and n = ctx.Context.level in
+  match (Eval.force st solution, Eval.force st signature) with
+  | Term.VPi (binder, domain, body), Term.VPi (parameter, input, range)
+    when binder.visibility = Term.Explicit
+         && parameter.visibility = Term.Explicit
+         && (not
+               (binder.erased || binder.irrelevant || parameter.erased
+              || parameter.irrelevant))
+         && Unify.convertible st n domain input -> (
+      let x = Term.VRigid (n, []) in
+      match
+        ( Eval.force st (Eval.instantiate st range x),
+          Session.type_of e ctx domain )
+      with
+      | ( Term.VSort (Term.VUniverse _ as codomain),
+          Some (Term.VSort (Term.VUniverse _ as domain)) )
+        when Unify.convertible st (n + 1)
+               (Eval.instantiate st body x)
+               (Eval.apply st family x) -> (
+          match Unify.pi_sort st n domain codomain with
+          | Term.VUniverse known -> Unify.try_equate st n level known
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =

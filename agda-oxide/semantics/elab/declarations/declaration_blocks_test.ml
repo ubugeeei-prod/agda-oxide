@@ -489,6 +489,38 @@ test = record { maps = equiv ; law = check }
       rejects ~bare:true
         (source ~binders:"{z} f" "opaque")
         "Missing type signature for opaque definition check.");
+  it "should share a dependent function level below a sealed binder" (fun () ->
+      let source block binder proof =
+        {|
+open import Agda.Builtin.Equality using (_≡_)
+record Maps (A B : Set) : Set where
+  field
+    to : A → B
+    from : B → A
+record Iso (A B : Set) : Set where
+  field
+    maps : Maps A B
+    law : ∀ x → Maps.to maps (Maps.from maps x) ≡ x
+postulate
+  lift : {A : Set} {B : A → Set} (g : A → A) →
+         ((x : A) → B (g x)) → Maps A ((x : A) → B x)
+  witness : {A B : Set} (m : Maps A B) → ∀ x → Maps.to m (Maps.from m x) ≡ x
+test : {A : Set} {B : A → Set} (g : A → A) →
+       ((x : A) → B (g x)) → Iso A ((x : A) → B x)
+test g t = record { maps = equiv ; law = check }
+  where
+  equiv = lift g t
+  |}
+        ^ block ^ "\n    check : ∀ " ^ binder
+        ^ " → Maps.to equiv (Maps.from equiv f) ≡ f\n    check f = " ^ proof
+        ^ "\n"
+      in
+      accepts ~bare:true (source "opaque" "f" "witness equiv f");
+      accepts ~bare:true (source "abstract" "f" "witness equiv f");
+      rejects ~bare:true
+        (source "opaque" "{z} f" "witness equiv f")
+        "Missing type signature for opaque definition check.";
+      rejects ~bare:true (source "opaque" "f" "_") "unsolved metavariable");
   it "should read a generalized carrier's sort in a refined opaque clause"
     (fun () ->
       let source universe signature clause =
