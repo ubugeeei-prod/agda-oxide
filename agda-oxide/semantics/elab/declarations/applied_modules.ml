@@ -634,6 +634,10 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           | _ -> None
         (* One copy of a datatype serves its name and its constructors. *)
         and shared owner depth name = function
+          | Session.Global { id; parameters; reexported = false; _ } as original
+            when depth > 0 && parameters > 0
+                 && Copies.foreign_field e contents owner id ->
+              original
           | Session.Global { id; prefix; parameters; reexported = true } as
             original
             when depth > 0 && parameters = count -> (

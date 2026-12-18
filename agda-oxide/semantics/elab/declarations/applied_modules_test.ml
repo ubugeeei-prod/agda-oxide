@@ -61,6 +61,23 @@ hidden r m = refl
 |}
         )
         "!=<");
+  it "should preserve a foreign record parameter under a public open" (fun () ->
+      let source result =
+        {|
+module Base where
+  record R (A : Set) : Set where
+    field get : A
+module Outer (B : Set) where
+  open Base public
+module Inner (X Y : Set) where
+  open Outer X
+  use : R Y → |}
+        ^ result ^ {|
+  use = R.get
+|}
+      in
+      Source_cases.accepts (source "Y");
+      Source_cases.rejects (source "X") "!=<");
   it "should recover a re-exported record's own receiver" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let source receiver name =

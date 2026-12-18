@@ -155,6 +155,19 @@ let application_section e ctx contents filtered =
       | None -> (None, filtered)
       | Some section -> (Some (signature section), restore_receiver e filtered))
 
+(* Opening a parameterless module can pass its nested record module
+   on unchanged. Only a record declared under the applied section
+   shares that section's parameters. *)
+let foreign_field (e : Session.state) (contents : Session.entity Scope.t)
+    (owner : Session.entity Scope.t) member =
+  match (contents.telescope, Session.Ids.find_opt e.session.fields member) with
+  | Some { sections = section :: _; _ }, Some (record, _)
+    when (Term.global e.core record).name = owner.identity -> (
+      match Session.Ids.find_opt e.session.datatype_sections record with
+      | Some declared -> not (List.mem_assoc section declared)
+      | None -> false)
+  | _ -> false
+
 (* A public open keeps a foreign record's arguments out of the enclosing
    module's telescope. Restore them after the enclosing parameters,
    including any that a partial application still has to supply.
