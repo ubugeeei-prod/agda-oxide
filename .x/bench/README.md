@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the reflection monad in Equality](history/2026_12_19_equality_tc_monad/README.md) brings the additional projects to 4,943 of 9,424.
+
 [Checking iterated equality](history/2026_12_19_equality_iterated/README.md) brings the additional projects to 4,942 of 9,424.
 
 [Checking monad laws and lists in Equality](history/2026_12_19_equality_monad_and_lists/README.md) brings the additional projects to 4,941 of 9,424.

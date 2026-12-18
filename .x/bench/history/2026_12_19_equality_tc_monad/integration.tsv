@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/TC-monad.agda	272	4.53	2.85	388235264	32788480986
+cached	.x/fixtures/git/equality/src/TC-monad.agda	272	2.28	2.22	387186688	32771532718
+native	.x/fixtures/git/equality/src/TC-monad.agda	272	2.66	2.61	386908160	32766212664
+projection	.x/fixtures/git/equality/src/TC-monad.agda	272	2.16	2.10	358924288	32671291379

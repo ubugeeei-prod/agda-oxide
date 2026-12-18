@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/TC-monad.agda (272 definitions)
