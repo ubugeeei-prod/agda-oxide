@@ -156,6 +156,25 @@ instance
     (x ∷ xs) → suc (go xs)
 |});
   Declaration_blocks_test.register_instances ~without_k it;
+  it "should recognize a datatype at the generalized level of its parameter"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source =
+        {|open import Agda.Primitive using (Level)
+open import Agda.Builtin.Maybe using (Maybe)
+data Tree {u} (A : Set u) : Set u where
+  leaf : A → Tree A
+private variable
+  u : Level
+  A : Set u
+|}
+      in
+      accepts ~bare:true ~options (source ^ "  t : Tree A\n  m : Maybe A\n");
+      rejects ~bare:true ~options (source ^ "  t : _\n")
+        "CantGeneralizeOverSorts");
   it "should infer the carrier of a reflexivity witness under warning errors"
     (fun () ->
       let options =

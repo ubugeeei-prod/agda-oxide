@@ -232,6 +232,22 @@ let explicit_level_sort e (type_ : Parse.expr) term =
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
     | Term.Var index -> carrier (depth - index - 1) term
+    (* A completed datatype with type [{u : Level} → Set u → Set u]
+       fixes the sort of [D A] at the level of the carrier A. *)
+    | Term.App (Term.App (Term.Def id, Term.Var u), Term.Var a)
+      when id >= 0 && id < e.core.global_count && u > a && u < depth -> (
+        let d = Term.global e.core id in
+        match (d.definition, d.type_) with
+        | ( Term.Datatype { defined = true; parameters = 2; indices = 0; _ },
+            Term.Pi
+              ( _,
+                Term.Def level,
+                Term.Pi
+                  ( _,
+                    Term.Sort (Term.Universe (Term.Var 0)),
+                    Term.Sort (Term.Universe (Term.Var 1)) ) ) ) ->
+            level = Term.level_type && carrier (depth - a - 1) term
+        | _ -> false)
     (* In [∀ a → R a a] both arguments of R determine the same
        carrier. Check the generalized relation and the inferred domain
        together, accounting for the binder added by each Pi. *)

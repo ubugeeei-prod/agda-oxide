@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda	3	1.68	1.64	131383296	17553232491
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda	3	1.68	1.64	131809280	17564817932
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda	3	1.67	1.63	131448832	17561510016
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda	3	1.67	1.63	133890048	17640284374
+reference	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda	9	1.67	1.64	134266880	17544424289
+cached	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda	9	1.69	1.65	134414336	17542095869
+native	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda	9	1.70	1.65	134479872	17542494839
+projection	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda	9	1.67	1.64	133677056	17634306919
+reference	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda	4	1.70	1.65	137084928	17501790494
+cached	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda	4	1.66	1.62	137019392	17508417153
+native	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda	4	1.66	1.62	136822784	17508930979
+projection	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda	4	1.68	1.64	131743744	17657849550
+reference	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda	6	1.67	1.63	137134080	17502155044
+cached	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda	6	1.67	1.63	136888320	17510857687
+native	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda	6	1.67	1.63	136855552	17511713576
+projection	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda	6	1.68	1.63	133152768	17649279431

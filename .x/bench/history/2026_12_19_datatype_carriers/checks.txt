@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Maybe/Operations.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Base.agda (9 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Append.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Membership.agda (6 definitions)
