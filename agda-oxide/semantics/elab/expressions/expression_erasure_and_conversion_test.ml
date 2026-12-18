@@ -1,6 +1,19 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check early type operands at their declared quantities" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source second =
+        {|
+postulate
+  app : (@0 A : Set) (|} ^ second
+        ^ {|B : Set) → (A → B) → A → B
+test : (@0 R : Set) → R → R
+test R = app R R (λ x → x)
+|}
+      in
+      accepts ~options (source "@0 ");
+      rejects ~options (source "") "[VariableIsErased]");
   it "should resolve local interval applications from a later operand"
     (fun () ->
       let context path =

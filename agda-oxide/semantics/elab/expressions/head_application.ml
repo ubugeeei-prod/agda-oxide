@@ -575,7 +575,10 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         (* A type or family that occurs in the result must be checked first.
            The resulting type can then guide the remaining proofs. *)
         let term = build term operands in
-        let argument = check e ctx argument domain in
+        let argument =
+          Session.erased_position e binder.erased (fun () ->
+              check e ctx argument domain)
+        in
         let result =
           Eval.instantiate e.core closure (Session.eval e ctx argument)
         in
