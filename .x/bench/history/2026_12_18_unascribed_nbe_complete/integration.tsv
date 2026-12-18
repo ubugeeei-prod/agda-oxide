@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Completeness.agda	132	251.44	138.43	1832370176	1197254000041
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda	131	251.95	138.36	1838678016	1198328112782
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/README.agda	57	252.47	138.22	1848770560	1198198937512
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Completeness.agda	132	177.05	125.86	1855750144	1196592078392
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda	131	176.95	126.13	1861369856	1196474962396
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/README.agda	57	175.95	125.56	1870610432	1197130328218
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Completeness.agda	132	102.43	101.36	1854963712	1195355961667
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda	131	101.58	100.52	1861337088	1195273685129
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/README.agda	57	102.62	101.51	1897152512	1195585810706
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Completeness.agda	132	112.41	109.30	1853227008	1197374126396
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda	131	112.49	109.35	1840152576	1197356871134
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/README.agda	57	112.90	109.73	1847640064	1196545010074

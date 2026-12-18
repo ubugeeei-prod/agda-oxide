@@ -1,0 +1,3 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Completeness.agda (132 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda (131 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/README.agda (57 definitions)
