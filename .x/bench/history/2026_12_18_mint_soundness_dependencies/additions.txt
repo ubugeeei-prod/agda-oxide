@@ -1,0 +1,4 @@
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda

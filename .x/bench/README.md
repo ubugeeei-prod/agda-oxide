@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking four further Mint soundness modules](history/2026_12_18_mint_soundness_dependencies/README.md) brings the additional projects to 4,913 of 9,424.
+
 [Checking Mint substitution properties](history/2026_12_18_mint_substitution_properties/README.md) brings the additional projects to 4,909 of 9,424.
 
 The [52-project inventory at 49b2304f2](history/2026_12_18_pinned_inventory_refresh/README.md) records 6,865 successes across 12,343 pinned paths.

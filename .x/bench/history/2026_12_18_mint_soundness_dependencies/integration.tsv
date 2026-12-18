@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda	40	8.18	8.09	578502656	101372127589
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda	418	11.30	9.93	705495040	104971460523
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda	327	8.66	8.55	586252288	101684878327
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda	303	9.63	9.27	589414400	101643745270
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda	40	8.66	8.36	589103104	101534729817
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda	418	8.45	8.34	706691072	104799400038
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda	327	8.28	8.17	586153984	101714384952
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda	303	8.20	8.09	588398592	101513552367
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda	40	8.61	8.50	589742080	101541205884
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda	418	8.53	8.42	706674688	104811707355
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda	327	16.19	9.44	588300288	101793659560
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda	303	8.11	8.01	588152832	101510690342
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda	40	8.19	8.08	583188480	101834700973
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda	418	8.43	8.31	757170176	104842699209
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda	327	9.78	9.36	586825728	102012292738
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda	303	8.13	8.02	582074368	101594005319

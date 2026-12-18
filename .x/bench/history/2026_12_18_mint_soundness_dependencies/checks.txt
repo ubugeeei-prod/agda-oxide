@@ -1,0 +1,4 @@
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Contexts.agda (40 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Substitutions.agda (418 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Terms.agda (327 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/ToSyntax.agda (303 definitions)
