@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking iterated equality](history/2026_12_19_equality_iterated/README.md) brings the additional projects to 4,942 of 9,424.
+
 [Checking monad laws and lists in Equality](history/2026_12_19_equality_monad_and_lists/README.md) brings the additional projects to 4,941 of 9,424.
 
 [Checking indexed containers in Equality](history/2026_12_19_equality_indexed_containers/README.md) brings the additional projects to 4,933 of 9,424.

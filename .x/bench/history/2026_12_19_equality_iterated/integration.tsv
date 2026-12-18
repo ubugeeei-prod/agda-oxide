@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/For-iterated-equality.agda	905	3.29	3.20	493797376	45802191957
+cached	.x/fixtures/git/equality/src/For-iterated-equality.agda	905	3.30	3.21	493682688	45826630656
+native	.x/fixtures/git/equality/src/For-iterated-equality.agda	905	3.26	3.16	493813760	45825992542
+projection	.x/fixtures/git/equality/src/For-iterated-equality.agda	905	3.27	3.18	464928768	46080488593

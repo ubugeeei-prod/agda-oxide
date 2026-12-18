@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/For-iterated-equality.agda (905 definitions)
