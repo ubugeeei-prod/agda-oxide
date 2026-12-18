@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should solve a pruned function body only at an empty eta record"
+    (fun () ->
+      let source declaration =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool)
+|}
+        ^ declaration
+        ^ {|
+data U : Set where
+  u : U
+unblock : (x : U) (P : U → Set) → P u → P x
+unblock u _ p = p
+postulate
+  make : {A B : Set} (f : A → B) (g : B → A) →
+         (∀ x → f (g x) ≡ x) → (∀ x → g (f x) ≡ x) → A → B
+test : U → U → R
+test x = make _ (λ _ → x) (λ _ → refl) (λ { u → unblock x (_≡ u) refl })
+|}
+      in
+      accepts ~bare:true (source "record R : Set where\n  constructor r");
+      let blocked decl =
+        rejects ~bare:true (source decl) "unsolved metavariable"
+      in
+      blocked "record R : Set where\n  no-eta-equality\n  constructor r";
+      blocked "record R : Set where\n  field bit : Bool";
+      blocked "data R : Set where\n  r : R");
   it "should infer a projection independent of a rebuilt eta argument"
     (fun () ->
       let source body fields =

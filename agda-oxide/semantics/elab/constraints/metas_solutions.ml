@@ -23,7 +23,8 @@ let rigid_carrier core closure =
    function type its body can be examined under the bound variable: that is
    how [λ x → B x] tells the level of [B]. [false] when nothing could be
    read. *)
-let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
+let rec conform ?(owner = -1) ?(unused_domain_sort = false) e ctx token solution
+    expected =
   match Eval.force e.Session.core solution with
   | Term.VLam _ as solution -> (
       match Eval.force e.core expected with
@@ -61,7 +62,7 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
             true maps
       | Term.VPi (binder, domain, closure) ->
           let variable = Term.VRigid (ctx.Context.level, []) in
-          conform e
+          conform ~owner e
             (Session.bind e ctx "" binder domain)
             token
             (Eval.apply e.core solution variable)
@@ -83,6 +84,9 @@ let rec conform ?(unused_domain_sort = false) e ctx token solution expected =
                 true)
               else false
           | None -> false))
+  | Term.VFlex (found, _) as value
+    when Metas_checks.solve_pruned_body e ctx owner found value expected ->
+      true
   | _ when Option.is_some (Sizes.size_type e expected) ->
       (* A size has a size type; the bound of [Size< u] is a size
          constraint ([Sizes.bounded_meta]). *)
@@ -343,28 +347,7 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
   | _ -> ());
   !added
 
-(* Pruning replaces a metavariable with one that uses fewer variables.
-   Its type can become known later. For an empty eta record the unique
-   constructor needs no new fields in the smaller context. *)
-let pruned_unit e original found type_ =
-  Term.meta_birth e.Session.core found = original
-  && (not (Session.Ids.mem e.session.kept_types original))
-  &&
-  match Eval.force e.core type_ with
-  | Term.VDef (data, _) -> (
-      match Session.datatype_of e data with
-      | Some
-          {
-            Term.record = true;
-            Term.defined = true;
-            Term.eta = true;
-            Term.constructors = [| id |];
-            _;
-          } ->
-          (Session.constructor_of e id).Term.fields = 0
-      | _ -> false)
-  | _ -> false
-
+let pruned_unit = Metas_checks.pruned_unit
 let solution_has_meta = Metas_checks.solution_has_meta
 
 (* A local sealed signature may reuse an inferred carrier from an
@@ -498,6 +481,10 @@ let settle_obligations (e : Session.state) =
               if
                 (not
                    (conform
+                      ~owner:
+                        (match obligation.obligation_meta with
+                        | Term.VFlex (id, _) -> id
+                        | _ -> -1)
                       ~unused_domain_sort:obligation.obligation_unused_sort e
                       obligation.obligation_ctx obligation.obligation_token
                       solution obligation.obligation_type))

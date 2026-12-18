@@ -406,6 +406,41 @@ let function_clause (e : Session.state) ctx blocker family =
       match index spine with Some arg -> probe arg | None -> false)
   | _ -> false
 
+(* Pruning replaces a metavariable with one that uses fewer variables.
+   Its type can become known later. For an empty eta record the unique
+   constructor needs no new fields in the smaller context. *)
+let pruned_unit e original found type_ =
+  Term.meta_birth e.Session.core found = original
+  && (not (Session.Ids.mem e.session.kept_types original))
+  &&
+  match Eval.force e.core type_ with
+  | Term.VDef (data, _) -> (
+      match Session.datatype_of e data with
+      | Some
+          {
+            Term.record = true;
+            Term.defined = true;
+            Term.eta = true;
+            Term.constructors = [| id |];
+            _;
+          } ->
+          (Session.constructor_of e id).Term.fields = 0
+      | _ -> false)
+  | _ -> false
+
+(* Pruning under a lambda can leave its body as a fresh hole with
+   the original birth. Only a fieldless eta record has a canonical
+   constructor that needs no new obligations in the smaller scope. *)
+let solve_pruned_body e ctx original found value expected =
+  original >= 0 && original <> found
+  && (not (Term.meta_frozen e.Session.core found))
+  && pruned_unit e original found expected
+  &&
+  match Unify.singleton_term e.core ctx.Context.level expected with
+  | Some term ->
+      Unify.try_equate e.core ctx.level value (Session.eval e ctx term)
+  | None -> false
+
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
 let solution_has_meta e level solution =
