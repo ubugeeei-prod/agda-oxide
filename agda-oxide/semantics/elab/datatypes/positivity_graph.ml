@@ -60,6 +60,7 @@ type edge = {
 (* The occurrence graph of one block. Node keys are [(id, -1)] for a
    definition and [(id, i)] for its argument [i]. *)
 type graph = {
+  solving : bool;
   members : (int, unit) Hashtbl.t;
   nodes : (int * int, int) Hashtbl.t;
   mutable keys : (int * int) array;
@@ -243,10 +244,11 @@ let iter_definition e id (on_term @ local) =
   | Some (_, tree) -> walk tree [@nontail]
   | None -> ()
 
-let graph ?(first_open = 0) e members =
+let graph ?(first_open = 0) ?(solving = false) e members =
   let table = Hashtbl.create 16 in
   List.iter (fun id -> Hashtbl.replace table id ()) members;
   {
+    solving;
     members = table;
     first_open;
     nodes = Hashtbl.create 64;

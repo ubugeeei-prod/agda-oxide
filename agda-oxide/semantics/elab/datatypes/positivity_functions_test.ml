@@ -3,6 +3,57 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "function positivity" @@ fun it ->
+  it "should close a dependency cycle through an inferred argument" (fun () ->
+      (* The implicit type passed to unbox is G n X. Its back edge to F
+       must participate in the same occurrence calculation. *)
+      let input result =
+        Source.of_string
+          (Printf.sprintf
+             {|module Demo where
+data Nat : Set where
+  zero : Nat
+  suc : Nat → Nat
+data Box (X : Set) : Set₁ where
+  box : Box X
+
+unbox : {X : Set} → Box X → Set
+unbox {X} _ = X
+
+mutual
+  F : Nat → Set → Set
+  F zero X = X
+  F (suc n) X = unbox (step n X)
+  G : Nat → Set → Set
+  G zero X = %s
+  G (suc n) X = F n X
+  postulate step : (n : Nat) (X : Set) → Box (G n X)
+
+data D : Set
+W : Set
+data D where
+  c : W → D
+W = F (suc (suc zero)) D
+|}
+             result)
+      in
+      let positive = input "X" and negative = input "X → Nat" in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps = Check.run ~eval_mode ~max_steps in
+          let checked = Result.get_ok (check 9_000 positive) in
+          let steps = 9_000 - Check.remaining_steps checked in
+          ignore (Result.get_ok (check steps positive));
+          assert_eq ~expected:Check.Resource
+            (Result.get_error (check (steps - 1) positive)).kind;
+          let diagnostic = Result.get_error (check 9_000 negative) in
+          assert_eq ~expected:Check.Typing diagnostic.kind;
+          assert_eq
+            ~expected:
+              "D is not strictly positive, because it occurs in the second \
+               argument of F in the definition of W, which occurs in the type \
+               of the constructor c in the definition of D"
+            diagnostic.message)
+        Term.[ Reference; Cached; Native; Projection ]);
   it "should name each position as upstream does" (fun () ->
       (* Each message is pinned Agda 2.8.0's, without the final period. *)
       let guarded = "{-# OPTIONS --guardedness #-}\n" in

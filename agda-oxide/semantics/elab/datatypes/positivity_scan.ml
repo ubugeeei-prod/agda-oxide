@@ -48,11 +48,13 @@ let missing_clause_binders e (g : Graph.graph) head args =
       | _ -> 0)
   | _ -> 0
 
+exception Dependency of int
+
 (* How argument [i] of [id] occurs in it, for a definition outside the
    block being scanned. Like upstream, a projection keeps its record value
    strictly positive, and anything without known occurrences, such as a postulate or an abstract definition
    outside its scope, uses them in arbitrary ways. *)
-let rec argument_occurrence e id i =
+let rec argument_occurrence e solving id i =
   let global = Term.global e.Session.core id in
   if global.Term.sealed then Session.Mixed
   else if global.definition = Term.Primitive Term.Path_apply then
@@ -76,6 +78,7 @@ let rec argument_occurrence e id i =
       match stored () with
       | Some occurrences -> Some occurrences
       | None when Graph.analysable e id ->
+          if solving then raise_notrace (Dependency id);
           analyse e id;
           stored ()
       | None -> None
@@ -84,16 +87,16 @@ let rec argument_occurrence e id i =
     | Some occurrences when i < Array.length occurrences -> occurrences.(i)
     | _ -> Session.Mixed
 
-and resolve e (at : Graph.at) =
+and resolve e solving (at : Graph.at) =
   List.fold_left
     (fun occurrence (id, i) ->
       match occurrence with
       | Session.Unused -> Session.Unused
-      | _ -> Graph.times occurrence (argument_occurrence e id i))
+      | _ -> Graph.times occurrence (argument_occurrence e solving id i))
     at.known at.unresolved
 
 and emit e (g : Graph.graph) source at =
-  match resolve e at with
+  match resolve e g.solving at with
   | Session.Unused -> ()
   | label -> (
       let key = (source, at.target) in
@@ -374,7 +377,7 @@ and scan_function e g id tree =
    connected component of the functions they mention, and store the
    occurrences of their arguments. *)
 and solve e members =
-  let g = Graph.graph e members in
+  let g = Graph.graph ~solving:true e members in
   List.iter
     (fun id ->
       Option.iter
@@ -426,20 +429,34 @@ and analyse e root =
         else (
           if Hashtbl.mem on_stack next then lower id (Hashtbl.find index next);
           run frames)
-    | (id, []) :: frames ->
-        (if Hashtbl.find low id = Hashtbl.find index id then
-           let rec pop acc =
-             match !stack with
-             | member :: rest ->
-                 stack := rest;
-                 Hashtbl.remove on_stack member;
-                 if member = id then member :: acc else pop (member :: acc)
-             | [] -> acc
-           in
-           solve e (pop []));
-        (match frames with
-        | (parent, _) :: _ -> lower parent (Hashtbl.find low id)
-        | [] -> ());
-        run frames
+    | (id, []) :: frames -> (
+        let finish () =
+          match frames with
+          | (parent, _) :: _ -> lower parent (Hashtbl.find low id)
+          | [] -> ()
+        in
+        if Hashtbl.find low id <> Hashtbl.find index id then (
+          finish ();
+          run frames)
+        else
+          (* A solved metavariable can expose a call absent from the
+             written dependency graph. Keep this component on the stack
+             until the scan succeeds, so a newly found back edge joins
+             the same component instead of starting another analysis. *)
+          let rec component acc = function
+            | member :: rest ->
+                Term.tick e.core;
+                let acc = member :: acc in
+                if member = id then (acc, rest) else component acc rest
+            | [] -> raise (Term.Internal "missing positivity component")
+          in
+          let members, rest = component [] !stack in
+          match solve e members with
+          | () ->
+              stack := rest;
+              List.iter (Hashtbl.remove on_stack) members;
+              finish ();
+              run frames
+          | exception Dependency next -> run ((id, [ next ]) :: frames))
   in
   run (visit root [])
