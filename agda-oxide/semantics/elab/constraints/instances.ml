@@ -67,7 +67,7 @@ let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
    frozen metavariables, so a comparison that waits on one is a mismatch, as
    it is in Agda against the bound variable. *)
 and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
-  (* The clause can determine a family applied beyond its context.
+  (* A later goal may fix an applied family or an outer result level.
      Nested goals can also contain fresh variables from a candidate. *)
   let bound =
     bound

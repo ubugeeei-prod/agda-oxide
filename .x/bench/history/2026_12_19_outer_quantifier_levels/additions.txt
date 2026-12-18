@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Data/Vec.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/FromProduct.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Instances/Map.agda

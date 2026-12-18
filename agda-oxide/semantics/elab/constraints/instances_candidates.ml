@@ -197,9 +197,7 @@ let instantiate e ctx ~fresh candidate =
           else fresh binder domain
         in
         let term = if parameters > 0 then term else Term.App (term, argument) in
-        (* Matching the result can solve a premise before search begins.
-           Retain its original flexible head so search can check the
-           inferred witness even if the obligation is postponed. *)
+        (* Keep the original flexible head to check inferred premises. *)
         let value = Session.eval e ctx argument in
         let instances =
           if binder.visibility = Term.Instance then
@@ -219,12 +217,15 @@ let open_family st level = function
       match Eval.force st (Eval.force_operand st operand) with
       | Term.VFlex (m, args) ->
           List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
+      | Term.VSort (Term.VUniverse u) -> (
+          match Eval.force st u with
+          | Term.VFlex (m, args) when not (Term.meta_frozen st m) ->
+              List.compare_length_with args level < 0
+          | _ -> false)
       | _ -> false)
   | Term.EProj _ -> false
 
-(* For a class taking a level and a carrier in Set at that level,
-   the sort of a closed datatype fixes the level without any candidate.
-   Solve it before a trial has to inspect unrelated pending equations. *)
+(* A closed datatype can fix its level before any candidate trial. *)
 let infer_class_level e ctx target =
   let st = e.Session.core in
   let constrain level carrier =

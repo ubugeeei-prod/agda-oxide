@@ -334,6 +334,22 @@ record R (V : ∀{ℓ} → Set ℓ → Nat → Set ℓ) : Setω where
       accepts ~bare:true ~options (source "v w" "n");
       accepts ~bare:true ~options (source "w v" "n");
       rejects ~bare:true ~options (source "v w" "zero") "!=<");
+  it "should let an inner quantifier determine the outer result level"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source index =
+        notation
+        ^ Printf.sprintf
+            {|open import Agda.Builtin.Nat using (Nat; zero)
+law : {X : Set a} (V : Nat → Set a) (P : (n : Nat) → V n → Set b)
+    → pi Nat (λ n → pi X (λ x → pi (V n) (λ xs → P %s xs → P n xs)))
+    → Nat
+law _ _ _ = zero
+|}
+            index
+      in
+      accepts ~bare:true ~options (source "n");
+      rejects ~bare:true ~options (source "zero") "!=<");
   it "should compare a solved instance premise with the searched witness"
     (fun () ->
       let source choices index =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Outer quantifier levels in Cubical Mini](history/2026_12_19_outer_quantifier_levels/README.md) brings the additional projects to 5,031 of 9,424.
+
 [Indexed projection displays in Cubical Mini](history/2026_12_19_indexed_projection_displays/README.md) brings the additional projects to 5,026 of 9,424.
 
 [Quantified field sorts in Cubical Mini](history/2026_12_19_quantified_field_sorts/README.md) brings the additional projects to 5,021 of 9,424.
