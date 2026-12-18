@@ -134,6 +134,11 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name head_instances_test)
+ (modules head_instances_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name head_order_test)
  (modules head_order_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
