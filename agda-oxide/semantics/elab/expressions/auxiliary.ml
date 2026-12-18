@@ -353,6 +353,38 @@ let project_tag e (p : Session.problem) ctx children items =
       | _ -> unchanged)
   | _ -> unchanged
 
+(* A single branch can use enclosing evidence directly or inside calls.
+   Keep the implicit context of every enclosing callee in its original
+   slots. Pattern aliases such as a pair's second field can also be used. *)
+let with_arguments e (ctx : Context.t) prefix children =
+  let rec visit lower (expr : Parse.expr) found =
+    Term.tick e.Session.core;
+    match expr.form with
+    | Parse.Paren inner -> visit lower inner found
+    | Parse.Ident when expr.first = expr.last ->
+        let name = Session.text e expr.first in
+        let index = Context.lookup ctx name in
+        let slot = ctx.level - 1 - index in
+        if index >= 0 && slot >= lower && slot < prefix then
+          (slot, name) :: found
+        else found
+    | Parse.Raw_app ({ form = Ident; first; last } :: args) when first = last
+      -> (
+        let name = Session.text e first in
+        match Scope.find e.scope name with
+        | Some { entity = Session.Global { prefix = used; _ }; _ }
+          when used < prefix && Context.lookup ctx name < 0 ->
+            List.fold_left
+              (fun acc arg -> visit (max lower used) arg acc)
+              found args
+        | _ -> found)
+    | _ -> found
+  in
+  match children with
+  | [ { Session.body = Some expr; where_ = None; _ } ] when prefix > 0 ->
+      visit 0 expr []
+  | _ -> []
+
 let with_ e p ctx (rhs : Session.rhs) =
   let node = rhs.Session.node in
   node.Session.used <- true;
@@ -450,7 +482,8 @@ let with_ e p ctx (rhs : Session.rhs) =
         | Some (Parse.Named_where _) | None -> infer ~prefix:p.flexible ctx
       in
       let items, patterns_for = project_tag e p ctx node.children items in
-      Abstraction.abstract ~captures e p ctx node.token items
+      let arguments = with_arguments e ctx p.flexible node.children in
+      Abstraction.abstract ~captures ~arguments e p ctx node.token items
         (fun _ inherited _ _ exposed ->
           List.map
             (fun (child : Session.node) ->

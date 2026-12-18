@@ -116,6 +116,35 @@ select n = helper n
   ... | suc predecessor = predecessor
 |}
         "cannot with on a variable bound outside this definition");
+  it "should transport both enclosing proofs into a local with branch"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+record R : Set where
+  constructor box
+  field idx : Nat
+postulate mk : Nat → R
+
+module M (P : Nat → Set) where
+  keep : ∀ n → P n → P n
+  keep n p = p
+  combine : ∀ n → P n → P n → P n
+  combine n x y = x
+
+  use : (a : Σ Nat (λ n → P (R.idx (mk n)))) →
+        P (R.idx (mk (Σ.fst a))) → P (R.idx (mk (Σ.fst a)))
+  use (n , p) q = helper
+    where
+    helper : P (R.idx (mk n))
+    helper with mk n
+    ... | box k = combine k (keep |}
+        ^ index ^ " p) q\n"
+      in
+      accepts ~bare:true (source "k");
+      rejects ~bare:true (source "(suc k)") "!=<");
   it "should transport a captured argument to a global application" (fun () ->
       let source =
         {|

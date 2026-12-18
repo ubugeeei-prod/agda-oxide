@@ -151,34 +151,37 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
             [| level; right; quote_here (Session.eval e ctx proof) |])
       items
   in
-  (* Transport one referenced proof through a fresh helper argument.
+  (* Transport referenced proofs through fresh helper arguments.
      Unaffected arguments keep their original positions and types. *)
   let transport ((level, _) as capture) =
     Term.tick core;
     let type_ = quote_here (Context.slot_type ctx level) in
     let marker = Term.Var (-1) in
     let replaced =
-      replace needles.(0) marker 0
-        (replace equation_terms.(0).(2) marker 0 type_)
+      match items.(0).item_equation with
+      | Rewrite_equation _ ->
+          replace needles.(0) marker 0
+            (replace equation_terms.(0).(2) marker 0 type_)
+      | Plain | Bound_equation _ ->
+          Array.fold_left
+            (fun term needle -> replace needle marker 0 term)
+            type_ needles
     in
     if same_shifted 0 0 type_ replaced then None
     else (
       types.(level) <- type_;
       Some capture)
   in
-  let capture =
+  let transported =
     match items with
-    | [| { item_equation = Rewrite_equation _; _ } |] -> (
-        match capture with
-        | Some proof -> transport proof
-        | None -> List.find_map transport arguments)
-    | _ -> None
+    | [| { item_equation = Rewrite_equation _; _ } |] ->
+        Option.to_list
+          (match capture with
+          | Some proof -> transport proof
+          | None -> List.find_map transport arguments)
+    | _ -> List.filter_map transport (List.sort_uniq compare arguments)
   in
-  let bound =
-    match capture with
-    | Some (level, _) -> level :: own_bound
-    | None -> own_bound
-  in
+  let bound = List.rev_append (List.map fst transported) own_bound in
   (* The variables the abstracted values depend on come first. *)
   let dependencies level =
     List.filter
@@ -216,18 +219,8 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
   let first =
     sort (List.filter (fun level -> List.mem level !needed) own_bound)
   in
-  let capture =
-    match capture with
-    | Some (level, _) when List.mem level !needed -> None
-    | _ -> capture
-  in
-  let later =
-    List.filter (fun level -> not (List.mem level !needed)) own_bound
-  in
-  let second =
-    sort
-      (match capture with Some (level, _) -> level :: later | None -> later)
-  in
+  let later = List.filter (fun level -> not (List.mem level !needed)) bound in
+  let second = sort later in
   (* Apply later arguments before abstraction. In [f i x with P x]
      the endpoint [P] must become [P x] for the split to refine it. *)
   let faces =
@@ -435,9 +428,13 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
     | Term.VPi (binder, domain, closure) ->
         let variable = Term.VRigid (!inner.Context.level, []) in
         let name =
-          match capture with
-          | Some (level, name) when of_parent.(level) = slot -> name
-          | _ -> ""
+          match
+            List.find_opt
+              (fun (level, _) -> of_parent.(level) = slot)
+              transported
+          with
+          | Some (_, name) -> name
+          | None -> ""
         in
         inner := Session.bind e !inner name binder domain;
         type_ := Eval.instantiate core closure variable
