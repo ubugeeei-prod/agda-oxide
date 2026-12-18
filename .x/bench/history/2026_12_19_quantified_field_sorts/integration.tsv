@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda	12	1.67	1.64	137756672	17576558070
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda	12	1.67	1.63	137674752	17589024021
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda	12	1.65	1.62	137641984	17590489223
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda	12	1.68	1.65	133906432	17731019325
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda	12	1.68	1.64	137658368	17603501776
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda	12	1.67	1.63	137740288	17609229181
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda	12	1.67	1.64	137707520	17609770838
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda	12	1.68	1.65	130842624	17777060974
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda	0	1.68	1.64	137871360	17605908312
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda	0	1.67	1.64	138084352	17613167791
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda	0	1.67	1.64	137953280	17612667277
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda	0	1.68	1.64	134037504	17749582931
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda	3	1.80	1.70	134332416	18035558362
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda	3	1.74	1.69	134365184	18044745543
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda	3	1.73	1.68	134397952	18042946490
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda	3	1.76	1.71	134397952	18363679182

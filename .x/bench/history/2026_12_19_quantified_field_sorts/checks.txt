@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda (12 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda (12 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda (3 definitions)

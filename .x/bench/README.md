@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quantified field sorts in Cubical Mini](history/2026_12_19_quantified_field_sorts/README.md) brings the additional projects to 5,021 of 9,424.
+
 [Empty indexed fields in Cubical Mini](history/2026_12_19_empty_indexed_fields/README.md) brings the additional projects to 5,017 of 9,424.
 
 [Forced with-clause arguments in Cubical Mini](history/2026_12_19_forced_with_arguments/README.md) brings the additional projects to 5,011 of 9,424.

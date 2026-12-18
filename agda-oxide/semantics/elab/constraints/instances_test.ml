@@ -261,11 +261,8 @@ intro m = witness
         (source "left"
            "test : (n : Nat) → Witness (point n)\ntest n = intro zero")
         "!=<");
-  it "should expose a nested function carrier before applying its argument"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let notation =
-        {|open import Agda.Primitive using (Level; Setω; _⊔_)
+  let notation =
+    {|open import Agda.Primitive using (Level; Setω; _⊔_)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 record Underlying {ℓ} (T : Set ℓ) : Setω where
   field
@@ -291,7 +288,10 @@ instance
   other ⦃ u ⦄ .level = Underlying.level u
   other .carrier (x , y) = carrier x
 |}
-      in
+  in
+  it "should expose a nested function carrier before applying its argument"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source value result =
         notation
         ^ Printf.sprintf
@@ -317,6 +317,23 @@ record R (F : Nat → Set) : Setω where
       in
       accepts ~bare:true ~options (motive "z");
       rejects ~bare:true ~options (motive "zero") "!=<");
+  it "should infer a quantified field sort in either level order" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source levels index =
+        notation
+        ^ Printf.sprintf
+            {|open import Agda.Builtin.Nat using (Nat; zero)
+record R (V : ∀{ℓ} → Set ℓ → Nat → Set ℓ) : Setω where
+  field
+    z : ∀ {v} {A : Set v} → V A zero
+    elim : {%s : Level} → pi (Set v) (λ A → pi (pi Nat (λ n → V A n → Set w))
+           (λ P → pi (P zero z) (λ _ → pi Nat (λ n → pi (V A n) (λ xs → P %s xs)))))
+|}
+            levels index
+      in
+      accepts ~bare:true ~options (source "v w" "n");
+      accepts ~bare:true ~options (source "w v" "n");
+      rejects ~bare:true ~options (source "v w" "zero") "!=<");
   it "should compare a solved instance premise with the searched witness"
     (fun () ->
       let source choices index =

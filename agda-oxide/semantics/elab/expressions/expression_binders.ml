@@ -504,6 +504,17 @@ and pi_type rules ?(shared = None) e ctx names body =
             Binders.scoped_pattern e inner pattern domain (fun inner ->
                 pi_type rules ~shared e inner rest body)
       in
+      (* Pending equations from a nested quantifier can expose a rigid
+         occurrence of this level. Replay them before strengthening
+         would move the result level out of the binder's scope. *)
+      if
+        (not e.sorts_unused)
+        && Term.postponed e.core <> []
+        && (match Eval.force e.core domain with
+           | Term.VDef (id, []) -> id = Term.level_type
+           | _ -> false)
+        && Session.open_codomain_level e ctx codomain_sort
+      then Metas.settle_pending ~defer:true e;
       let inferred = Option.is_none domain_sort in
       let domain_sort =
         match domain_sort with

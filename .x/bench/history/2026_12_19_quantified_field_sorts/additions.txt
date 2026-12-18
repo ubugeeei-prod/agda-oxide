@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Map.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Interface.agda
