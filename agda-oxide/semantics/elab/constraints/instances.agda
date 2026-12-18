@@ -217,7 +217,7 @@ module FixedGoal where
 
   record Choice (A : Set) : Set where
     field chosen : Bool
-  open Choice ⦃ ... ⦄
+  open Choice ⦃ ... ⦄ using (chosen)
 
   instance
     fallback : ∀ {n} → Choice (family n)
