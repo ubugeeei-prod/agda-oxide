@@ -318,6 +318,24 @@ and apply_resuming resume (engine : Operands.engine) (st : Term.t) fn argument =
       match force engine st fn with
       | Term.VFlex (meta, spine) ->
           Term.VFlex (meta, Term.EApp { Term.operand_raw = argument } :: spine)
+      | Term.VBlocked (id, spine, blocker)
+        when Term.is_undefined blocker
+             && Term.undefined_function blocker = id
+             && Operands.rewriting_active st
+             && Term.rewrite_rules_for st id <> []
+             && List.for_all
+                  (function
+                    | Term.EApp _ ->
+                        Term.tick st;
+                        true
+                    | Term.EProj _ -> false)
+                  spine ->
+          (* Even with the function body withheld, the next argument
+             can saturate a public rewrite rule for its head. *)
+          let spine = Term.EApp { Term.operand_raw = argument } :: spine in
+          Rewriting.rewrite engine st id
+            (Operands.arguments_of st spine)
+            (Term.VBlocked (id, spine, blocker))
       | Term.VBlocked (id, spine, blocker) ->
           Term.VBlocked
             (id, Term.EApp { Term.operand_raw = argument } :: spine, blocker)

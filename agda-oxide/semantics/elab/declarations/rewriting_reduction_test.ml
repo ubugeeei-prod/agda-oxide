@@ -42,11 +42,18 @@ abstract
 {-# REWRITE rule #-}
 test : ∀ n → f (suc n) ≡ suc n
 test n = refl
+run : (Nat → Nat) → Nat → Nat
+run g x = g x
+resumed : ∀ n → run f (suc n) ≡ suc n
+resumed n = refl
 |}
       in
       accepts ~bare:true ~options:rewriting source;
       rejects ~bare:true ~options:rewriting
         (source ^ "hidden : f zero ≡ zero\nhidden = refl\n")
+        "!=<";
+      rejects ~bare:true ~options:rewriting
+        (source ^ "hidden : run f zero ≡ zero\nhidden = refl\n")
         "!=<");
   it "should reduce a fully applied linear constructor head" (fun () ->
       accepts ~options:rewriting
