@@ -1,0 +1,10 @@
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Contexts.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Nat.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Properties/Bundle.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Properties/LogRel.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Properties/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Realizability.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Terms.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/ToSyntax.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Soundness/Universe.agda
