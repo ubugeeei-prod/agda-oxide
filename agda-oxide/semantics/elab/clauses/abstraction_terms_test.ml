@@ -134,6 +134,25 @@ test ρ a rewrite law ρ = refl
       in
       accepts ~bare:true (source "(suc n)");
       rejects ~bare:true (source "(suc (suc n))") "!=<");
+  it "should compare a partial function that splits before its final argument"
+    (fun () ->
+      let source n =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+repeat : (Nat → Nat) → Nat → Nat → Nat
+repeat f zero x = x
+repeat f (suc n) x = f (repeat f n x)
+postulate
+  F : (Nat → Nat) → Nat
+  law : F (λ x → x) ≡ zero
+test : F (repeat suc |}
+        ^ n ^ {|) ≡ zero
+test rewrite law = refl
+|}
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "(suc zero)") "!=<");
   it "should compare partial arguments on a fresh variable before rewriting"
     (fun () ->
       let source offset =

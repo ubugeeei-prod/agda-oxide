@@ -116,8 +116,19 @@ let same_partial core left right =
           | Term.Bind next -> n = 0 || binds (n - 1) next
           | _ -> false
         in
-        match (Term.global core id).Term.definition with
-        | Term.Function { tree = Some tree; _ } -> binds count tree
+        (* A split can precede the last binder, as in [repeat f zero x].
+           Check the remaining function domain in the declaration too. *)
+        let rec domain n = function
+          | Term.Pi (binder, _, body) ->
+              Term.tick core;
+              if n = 0 then not (binder.irrelevant || binder.erased)
+              else domain (n - 1) body
+          | _ -> false
+        in
+        let global = Term.global core id in
+        match global.Term.definition with
+        | Term.Function { tree = Some tree; _ } ->
+            binds count tree || domain count global.type_
         | _ -> false)
     | _ -> false
   in
