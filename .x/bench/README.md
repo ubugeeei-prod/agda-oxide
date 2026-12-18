@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking STLC substitution semantics](history/2026_12_18_stlc_substitution_section/README.md) brings the additional projects to 4,853 of 9,424.
+
 [Checking joined sections in Mint, NonCumulative and Unbox](history/2026_12_18_joined_semantic_sections/README.md) brings the additional projects to 4,852 of 9,424.
 
 [Checking Nat completeness and substitution semantics](history/2026_12_18_nat_completeness/README.md) brings the additional projects to 4,846 of 9,424.

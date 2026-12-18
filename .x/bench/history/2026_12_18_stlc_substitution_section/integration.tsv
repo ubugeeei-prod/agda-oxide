@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Substitutions.agda	178	1.63	1.07	193232896	9212746271
+cached	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Substitutions.agda	178	1.19	1.06	192348160	9203267402
+native	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Substitutions.agda	178	1.36	1.14	193134592	9208197663
+projection	.x/fixtures/git/mech_type_theories/src/STLCSubst/Semantics/Substitutions.agda	178	1.09	1.04	192823296	9230362662
