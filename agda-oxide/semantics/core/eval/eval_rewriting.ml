@@ -294,6 +294,30 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
     | Term.VLit _ -> Unmatched
     | Term.VDef (id, _) when id >= 0 && id <> head && id <> Term.erased ->
         Unmatched
+    | Term.VBlocked (id, [ Term.EApp arg ], blocker)
+      when blocker = Term.rigid && id >= 0 && id <> head
+           && Term.rewrite_rules_for st id = [] -> (
+        (* A case split stuck on a local, or on an operation stuck
+           on locals, cannot expose the postulate. *)
+        let local_arg = function
+          | Term.EApp x -> (
+              Term.tick st;
+              match Operands.force_operand st x with
+              | Term.VRigid (_, []) -> true
+              | _ -> false)
+          | Term.EProj _ -> false
+        in
+        match (st.globals.(id).definition, Operands.force_operand st arg) with
+        | Term.Function { tree = Some _; builtin = None; _ }, Term.VRigid (_, [])
+          ->
+            Unmatched
+        | ( Term.Function { tree = Some _; builtin = None; _ },
+            Term.VBlocked (op, (_ :: _ as args), k) )
+          when k = Term.rigid && op >= 0
+               && Term.rewrite_rules_for st op = []
+               && List.for_all local_arg args ->
+            Unmatched
+        | _ -> Undecided)
     | Term.VDef (id, Term.EApp arg :: captured)
       when id = head && (not binder.irrelevant)
            && List.compare_lengths captured patterns = 0 -> (

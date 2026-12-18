@@ -424,6 +424,25 @@ equal = refl
         ));
   it "should fall through for a constant continuation at a rigid result"
     (fun () ->
+      let source result =
+        relation
+        ^ {|
+postulate
+  ret : ℕ → ℕ
+  run : ℕ → (ℕ → ℕ) → ℕ
+  beta : (n : ℕ) (f : ℕ → ℕ) → run (ret n) f ≡ f n
+  eta : (n : ℕ) → run n ret ≡ n
+{-# REWRITE beta eta #-}
+branch : ℕ → ℕ
+branch zero = ret zero
+branch (suc n) = n
+direct : (n : ℕ) → run (ret 1) (λ _ → branch n) ≡ branch n
+direct n = refl
+test : (m n : ℕ) → run (ret 1) (λ _ → branch (m + n)) ≡ |}
+        ^ result ^ "\ntest m n = refl\n"
+      in
+      accepts ~options:rewriting (source "branch (m + n)");
+      rejects ~options:rewriting (source "ret 1") "!=<";
       accepts ~options:rewriting
         (relation
        ^ {|

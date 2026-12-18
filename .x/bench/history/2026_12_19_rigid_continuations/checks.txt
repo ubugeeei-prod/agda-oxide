@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Decalf/ProbabilisticChoice.agda (148 definitions)

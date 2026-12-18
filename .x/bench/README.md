@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rigid continuations in Calf](history/2026_12_19_rigid_continuations/README.md) brings the additional projects to 5,080 of 9,424.
+
 [Linearity nr example](history/2026_12_19_linearity_nr/README.md) brings the additional projects to 5,079 of 9,424.
 
 [Independent submodules in Calf](history/2026_12_19_independent_submodules/README.md) records a false reflexivity regression and 38 accepted paths.
