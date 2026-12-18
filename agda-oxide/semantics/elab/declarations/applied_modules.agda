@@ -102,15 +102,15 @@ module FiberLaw (f : Family) (x : Family.A f) where
 -- A variable reexported through a module application keeps its
 -- declaring field type, even after the field goes out of scope.
 module FieldVariable (f : Family) where
-  open Family f
+  open Family f using (A)
   variable
     point : A
 
 module ThroughFamily (f : Family) where
-  open FieldVariable f public
+  open FieldVariable f public using (point)
 
 module NaturalPoints where
-  open ThroughFamily (record { A = ℕ })
+  open ThroughFamily (record { A = ℕ }) using (point)
 
   witness : point ≡ point
   witness = refl
@@ -177,7 +177,7 @@ module Sibling where
     value = n
 
 module Exporter (m : ℕ) where
-  open Sibling public
+  open Sibling public using (module At)
   own : ℕ
   own = m
 
