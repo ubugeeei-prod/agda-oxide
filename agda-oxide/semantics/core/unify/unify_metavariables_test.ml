@@ -22,11 +22,16 @@ let register it =
           List.iter
             (fun point ->
               let line = Term.VFlex (meta, Term.spine_of [ x; y; point ]) in
-              assert_eq ~expected:target (Eval.force st line))
+              assert_eq ~expected:(Eval.quote st 4 target)
+                (Eval.quote st 4 line))
             [ zero; one; i ]
       in
       check [ x; y; reversed ] x true;
       check [ x; y; reversed ] y true;
+      let family z = Eval.apply st y (Eval.apply st x z) in
+      check [ x; y; reversed ] (family x) true;
+      check [ x; y; reversed ] (family i) false;
+      check [ x; y; reversed ] (family (variable 2)) false;
       check [ x; y; reversed ] i false;
       check [ x; y; reversed ] (variable 2) false;
       check [ x; y; zero ] y false;

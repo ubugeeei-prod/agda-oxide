@@ -92,10 +92,10 @@ let project_kept_argument st meta spine = function
 
 (* On a fresh interval i, [F Γ (~ i) = A] determines a constant line
    when A depends only on the prefix Γ. Leave i out of the inverse,
-   including in the level, family and endpoints of a path type. *)
+   including in arguments of a rigid head or components of a path type. *)
 let constant_reversed_line st level meta spine value =
   let eligible = function
-    | Term.VRigid (_, []) -> true
+    | Term.VRigid _ -> true
     | Term.VDef (p, [ _; _; _; _ ]) -> p >= 0 && p = st.Term.faces.path
     | _ -> false
   in

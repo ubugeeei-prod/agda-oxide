@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reversed lines at applied rigid types](history/2026_12_19_reversed_family_applications/README.md) records a smaller reproducer for Cubical Mini's J-refl.
+
 [Generalized notation levels in Cubical Mini](history/2026_12_19_generalized_notation_levels/README.md) brings the additional projects to 4,965 of 9,424.
 
 [Erased parameters in Cubical Mini](history/2026_12_19_erased_parameter_types/README.md) brings the additional projects to 4,964 of 9,424.
