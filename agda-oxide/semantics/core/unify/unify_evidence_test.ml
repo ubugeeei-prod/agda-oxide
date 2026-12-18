@@ -13,6 +13,30 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should prune a projected function only when its receiver is independent"
+    (fun () ->
+      let st = Term.create () in
+      let check receiver argument expected =
+        let meta = Term.fresh_meta st in
+        let call = Term.App (Term.Var 1, receiver) in
+        let body = Term.App (Term.Proj (call, 0, 13), argument) in
+        let fn =
+          eval st
+            [ variable 1; variable 0 ]
+            (Term.Lam (Term.explicit "x", body))
+        in
+        let spine =
+          [
+            Term.EApp { Term.operand_raw = fn };
+            Term.EApp { Term.operand_raw = variable 0 };
+          ]
+        in
+        Unify.Metavariables.prune st 2 meta spine (variable 0);
+        assert_eq ~expected (Term.meta_solved st meta)
+      in
+      check (Term.Var 2) (Term.Var 0) true;
+      check (Term.Var 0) (Term.Var 0) false;
+      check (Term.Var 2) (Term.Var 2) false);
   it "should prune an eta-expanded family only with an independent prefix"
     (fun () ->
       let st = Term.create () in

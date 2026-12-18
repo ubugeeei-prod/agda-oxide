@@ -14,7 +14,7 @@ let eta_prefix st level value =
     | Term.EProj _ :: _ -> false
   in
   let rec drop scope spine =
-    if scope = level then if older spine then Some spine else None
+    if scope = level then Some spine
     else
       match spine with
       | Term.EApp operand :: rest -> (
@@ -29,13 +29,23 @@ let eta_prefix st level value =
         Term.tick st;
         let result = Eval.instantiate st body (Term.VRigid (scope, [])) in
         peel (scope + 1) (Eval.force st result)
+    (* In [fun x -> (r args).f x], the receiver itself may use x.
+       Inspect the whole prefix before moving it outside the lambda. *)
+    | Term.VRigid (head, spine) when head < level -> (
+        match drop scope spine with
+        | Some (Term.EProj _ :: _ as rest) ->
+            let prefix = Term.VRigid (head, rest) in
+            if Term.free_in_prefix (scope - level) (Eval.quote st scope prefix)
+            then value
+            else prefix
+        | _ -> value)
     | Term.VDef (head, spine) -> (
         match drop scope spine with
-        | Some rest -> Term.VDef (head, rest)
-        | None -> value)
+        | Some rest when older rest -> Term.VDef (head, rest)
+        | _ -> value)
     | Term.VBlocked (head, spine, blocker) when blocker = Term.rigid -> (
         match drop scope spine with
-        | Some rest -> (
+        | Some rest when older rest -> (
             let arguments =
               List.rev_map
                 (function
@@ -48,7 +58,7 @@ let eta_prefix st level value =
               when head = id && reason = Term.rigid ->
                 prefix
             | _ -> value)
-        | None -> value)
+        | _ -> value)
     | _ -> value
   in
   peel level value
