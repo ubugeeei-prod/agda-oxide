@@ -1,7 +1,13 @@
 let free_levels size term =
+  (* Each level belongs to this telescope. Mark its first occurrence in
+     constant time while keeping the dependency traversal order. *)
+  let seen = Bytes.make size '\000' in
   let found = ref [] in
   Context.iter_free_levels size
-    (fun level -> if not (List.mem level !found) then found := level :: !found)
+    (fun level ->
+      if Bytes.get seen level = '\000' then (
+        Bytes.set seen level '\001';
+        found := level :: !found))
     term;
   !found
 

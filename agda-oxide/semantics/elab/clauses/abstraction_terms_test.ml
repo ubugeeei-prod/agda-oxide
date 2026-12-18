@@ -1,6 +1,17 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should return distinct free levels in reverse order of first use"
+    (fun () ->
+      let bound = Term.explicit "x" in
+      let body =
+        Term.Lam
+          (bound, Term.App (Term.Var 0, Term.App (Term.Var 1, Term.Var 3)))
+      in
+      let term = Term.App (Term.Var 2, Term.App (body, Term.Var 1)) in
+      Test.assert_eq ~expected:[ 1; 2; 0 ] (Abstraction.free_levels 3 term);
+      Test.assert_eq ~expected:[]
+        (Abstraction.free_levels 0 (Term.Lam (bound, Term.Var 0))));
   it "should compare partial arguments on a fresh variable before rewriting"
     (fun () ->
       let source offset =

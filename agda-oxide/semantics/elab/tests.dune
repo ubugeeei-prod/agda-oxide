@@ -383,7 +383,12 @@
 (test
  (name abstraction_test)
  (modules abstraction_test abstraction_terms_test)
- (libraries agx-source-cases agx-semantics.check agx-test))
+ (libraries
+  agx-source-cases
+  agx-semantics.abstraction
+  agx-semantics.check
+  agx-semantics.term
+  agx-test))
 
 (test
  (name with_relevance_test)
