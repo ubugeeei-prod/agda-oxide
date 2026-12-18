@@ -52,6 +52,39 @@ let () =
       Test.assert_eq
         ~expected:[ "standard_library"; "cubical" ]
         (List.map (fun (fixture : Manifest.fixture) -> fixture.name) selected));
+  it "should honor the manifest rewriting flag with either library policy"
+    (fun () ->
+      let manifest =
+        In_channel.with_open_bin "../fixtures/manifest.json"
+          In_channel.input_all
+        |> Manifest.parse |> Result.get_ok
+      in
+      let fixture name = List.hd (Corpus.select manifest [ name ]) in
+      let arguments ~libraries name =
+        Corpus.checker_arguments ~libraries (fixture name)
+      in
+      Test.assert_eq
+        ~expected:
+          [
+            "check";
+            "--diagnostics";
+            "compact";
+            "--rewriting";
+            "--include";
+            ".x/fixtures/git/cart_cube/agda";
+          ]
+        (arguments ~libraries:true "cart_cube");
+      let explicit = arguments ~libraries:false "hott_agda" in
+      require
+        (List.mem "--no-libraries" explicit && List.mem "--rewriting" explicit)
+        "lost an explicit root option";
+      require
+        (not (List.mem "--without-K" explicit))
+        "forwarded an unsupported flag";
+      require
+        (not
+           (List.mem "--rewriting" (arguments ~libraries:true "type_topology")))
+        "enabled rewriting for a project with --no-rewriting");
   (* Fixture repositories and their reports, for the cases below. *)
   let write path content =
     Out_channel.with_open_bin path (fun channel ->

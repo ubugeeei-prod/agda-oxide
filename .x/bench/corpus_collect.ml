@@ -114,6 +114,17 @@ let checkout ~libraries (fixture : Manifest.fixture) =
   then failwith ("fixture has changes: " ^ fixture.name);
   check_ignored_inputs ~libraries query fixture.name
 
+(* Rewriting is infective. The root importing a library that enables it
+   must opt in too, including when library discovery is disabled. Do not
+   forward arbitrary Agda options to the Ag2O command line. *)
+let checker_arguments ~libraries (fixture : Manifest.fixture) =
+  [ "check"; "--diagnostics"; "compact" ]
+  @ (if libraries then [] else [ "--no-libraries" ])
+  @ (if List.mem "--rewriting" fixture.flags then [ "--rewriting" ] else [])
+  @ List.concat_map
+      (fun path -> [ "--include"; path ])
+      fixture.coverage_includes
+
 (* Each file is checked with the options of the library file that owns it, as
    Agda checks it, unless [libraries] is off. *)
 let prepare ~libraries (fixtures : Manifest.fixture list)
@@ -158,14 +169,7 @@ let prepare ~libraries (fixtures : Manifest.fixture list)
           |> tracked_sources fixture
         in
         if files = [] then failwith ("no tracked Agda files: " ^ fixture.name);
-        let arguments =
-          [ "check"; "--diagnostics"; "compact" ]
-          @ (if libraries then [] else [ "--no-libraries" ])
-          @ List.concat_map
-              (fun path -> [ "--include"; path ])
-              fixture.coverage_includes
-        in
-        (fixture, files, arguments))
+        (fixture, files, checker_arguments ~libraries fixture))
       selected
   in
   (checkouts, plans)
