@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inherit a pair's carriers together with their universe levels"
+    (fun () ->
+      let source arguments =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+open import Agda.Primitive
+variable
+  a c d : Level
+  A B : Set a
+  p : A
+flip : {C : A → B → Set c} → ((x : A) (y : B) → C x y) → ((y : B) (x : A) → C x y)
+flip f x y = f y x
+map : {P : A → Set c} {Q : B → Set d} (f : A → B) → (∀ {x} → P x → Q (f x)) → Σ A P → Σ B Q
+map f g (x , y) = f x , g y
+swap : {P : A → B → Set c} {Q : A → B → (∀ x y → P x y) → Set d} →
+  Σ (∀ x y → P x y) (λ f → ∀ x y → Q x y f) →
+  Σ (∀ y x → P x y) (λ f → ∀ y x → Q x y (flip f))
+swap (f , g) = flip f , flip g
+law : swap p ≡ map flip flip p
+law = refl
+use : ∀ {a b c d} {A : Set a} {B : Set b} {P : A → B → Set c}
+  {Q : A → B → (∀ x y → P x y) → Set d}
+  (p : Σ (∀ x y → P x y) (λ f → ∀ x y → Q x y f)) →
+  swap p ≡ map flip flip p
+use {a} {b} {c} {d} {A} {B} {P} {Q} p = law %s {P} {Q} {p}
+|}
+          arguments
+      in
+      accepts (source "{a} {A} {b} {B} {c} {d}");
+      rejects (source "{a} {b} {c} {d} {A} {B}") "Level !=< Set");
   it "should bind the carrier level before selecting a function notation"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical --erasure #-}\n" in

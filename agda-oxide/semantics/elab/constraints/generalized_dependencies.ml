@@ -154,10 +154,7 @@ let open_level e (outer : Session.ctx) mark obligation =
         | _ -> None)
   | _ -> None
 
-let rec spine term arguments =
-  match term with
-  | Term.App (fn, argument) -> spine fn (argument :: arguments)
-  | head -> (head, arguments)
+let spine term arguments = Term.spine_view arguments term
 
 (* Put variables for the metavariables [metas], the first outermost, into a
    term that moves under one new binder for each of them. A metavariable is
@@ -589,7 +586,11 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
               not
                 (mentions_inner (level - ctx.level) 0
                    (Eval.quote e.core level obligation.obligation_type))
-            then Some (List.length spine, obligation.obligation_type)
+            then (
+              if level > ctx.level then
+                Metas.link_outer_sort e ctx g.token meta spine
+                  obligation.obligation_type;
+              Some (List.length spine, obligation.obligation_type))
             else None
         | _ -> None)
       e.obligations
@@ -647,12 +648,19 @@ let check_written_variables e ~constructor (g : Session.generalization) =
 
 let inherit_open_metas e (ctx : Session.ctx) (g : Session.generalization) =
   let created = g.created in
+  (* Let a solved carrier introduce its parameters in creation order
+     before collecting any remaining levels from their joins. *)
+  let levels, others =
+    List.partition
+      (function _, _, Term.VDef (id, []) -> id = Term.level_type | _ -> false)
+      (List.rev created)
+  in
   List.iter
     (fun (meta, name, _) ->
       if Term.meta_solved e.Session.core meta then
         inherit_dependencies e ctx g name
           (open_metas e (zonk e ctx (Context.meta_term ctx meta))))
-    (List.rev g.created);
+    (others @ levels);
   (* Knowing the inherited codomain's sort can now determine the level
      of the whole function type. Do this before freezing the variables. *)
   if g.created != created then Metas.settle e

@@ -12,6 +12,32 @@ let fresh_universe_level e ctx =
   | _ -> ());
   level
 
+(* A type pruned to the outer context may have been checked under a
+   hidden binder as well. Match its universe with the outer assignment
+   before both levels become independent generalized arguments. *)
+let link_outer_sort (e : Session.state) (ctx : Session.ctx) token meta args
+    type_ =
+  match Eval.force e.core type_ with
+  | Term.VSort (Term.VUniverse _) as sort
+    when (not (Options.cumulativity e.options))
+         && Rename.full_context ctx.level (Eval.observed_spine e.core args) ->
+      List.iter
+        (fun (o : Session.obligation) ->
+          Term.tick e.core;
+          if o.obligation_ctx.level = ctx.level then
+            match Eval.force e.core o.obligation_meta with
+            | Term.VFlex (h, spine)
+              when h = meta
+                   && Rename.full_context ctx.level
+                        (Eval.observed_spine e.core spine) -> (
+                match Eval.force e.core o.obligation_type with
+                | Term.VSort (Term.VUniverse _) as outer ->
+                    Session.unify e ctx token sort outer
+                | _ -> ())
+            | _ -> ())
+        e.obligations
+  | _ -> ()
+
 (* A metavariable inserted for an argument of a known type. Once it is solved,
    the type of its solution must agree with that type; this is what determines
    universe levels such as the [a] in [{A : Set a}]. *)
