@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/LogRel.agda	160	2.88	1.97	277381120	18674467835
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/LogRel.agda	160	2.04	1.97	277168128	18638376474
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/LogRel.agda	160	2.05	1.98	277151744	18622482766
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/LogRel.agda	160	2.70	2.12	276070400	18677572020
+reference	.x/fixtures/git/equality/src/Container/Indexed.agda	630	3.52	3.05	378732544	33031506556
+cached	.x/fixtures/git/equality/src/Container/Indexed.agda	630	3.09	3.03	377454592	33009519442
+native	.x/fixtures/git/equality/src/Container/Indexed.agda	630	3.84	3.24	378863616	33015683180
+projection	.x/fixtures/git/equality/src/Container/Indexed.agda	630	2.99	2.94	353959936	32917058255

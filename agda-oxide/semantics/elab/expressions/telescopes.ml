@@ -24,17 +24,18 @@ let is_level e (ctx : Session.ctx) index =
       | _ -> false)
   | _ -> false
 
+let dependencies e ctx variable =
+  Generalization.in_source e variable (fun origin ->
+      let captured = Generalization.captured_context origin variable ctx in
+      List.rev
+        (Generalization.generalized origin captured []
+           variable.Session.variable_type []))
+
 let rec bind_generalized e (ctx : Context.t) aliases bound index =
   if List.exists (fun (other, _) -> Int.equal other index) !bound then ctx
   else
     let variable = e.Session.session.generalizables.(index) in
-    let dependencies =
-      Generalization.in_source e variable (fun origin ->
-          let captured = Generalization.captured_context origin variable ctx in
-          List.rev
-            (Generalization.generalized origin captured []
-               variable.Session.variable_type []))
-    in
+    let dependencies = dependencies e ctx variable in
     (* Even a level explicitly mentioned earlier in the telescope is
        instantiated afresh when it occurs in a variable's type. *)
     let own, shared =
@@ -325,6 +326,19 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
     | Parse.Ident -> false
     | _ -> true
   in
+  (* A mixed record telescope may still have to infer the carrier of a
+     generalized variable. Bind closed named domains directly instead.
+     Instance goals waiting for an untyped parameter then keep the same
+     context as the fields that will determine its type. *)
+  let infer_mixed =
+    lazy
+      (Option.is_some signature
+      && List.exists
+           (fun ((index, _) as entry) ->
+             needs_inference entry
+             || dependencies e ctx e.session.generalizables.(index) <> [])
+           found)
+  in
   match (found, params) with
   | [], _ -> bind_group ctx None params
   | _, { names = token :: _; _ } :: _
@@ -333,7 +347,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
          && List.for_all
               (fun (binding : Parse.binding) ->
                 binding.local = None && binding.pattern = None
-                && (binding.type_ <> None || Option.is_some signature))
+                && (binding.type_ <> None || Lazy.force infer_mixed))
               params ->
       (* A parameter such as [Reflexive R] can equate the types of the
          arguments of [R] before they become module parameters. *)

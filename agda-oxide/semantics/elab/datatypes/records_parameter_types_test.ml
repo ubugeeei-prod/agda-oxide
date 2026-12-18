@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain instance goals until fields determine a record parameter"
+    (fun () ->
+      let source endpoint =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record M (A B : Set) : Set where
+  field act : A → B → A
+open M {{...}}
+instance
+  n : M Nat Nat
+  n = record { act = λ a _ → a }
+variable
+  a x : Nat
+postulate E : ∀ {i : Nat} → i ≡ zero → Set
+record R t (p : ∀ j → act a j ≡ zero) : Set where
+  field f : E (p x) → t ≡ x
+probe : R {zero} zero (λ _ → refl) → E {zero} refl → zero ≡ |}
+        ^ endpoint ^ "\nprobe r = R.f r {zero}\n"
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "1") "!=<");
   it "should infer record levels across mixed parameter annotations" (fun () ->
       let source carrier =
         {|

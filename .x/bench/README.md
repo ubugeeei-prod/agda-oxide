@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Mixed record parameters](history/2026_12_19_mixed_record_instances/README.md) restore Mint.Soundness.LogRel in four modes.
+
 [Coverage of absurd clauses with hidden indices](history/2026_12_19_absurd_index/README.md) brings the additional projects to 5,090 of 9,424.
 
 [Checking natural number order and finite numbers in Cubical Mini](history/2026_12_19_cubical_mini_nat_order/README.md) brings the additional projects to 5,089 of 9,424.
