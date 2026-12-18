@@ -1,0 +1,2 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Soundness.agda (994 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Consequences.agda (177 definitions)

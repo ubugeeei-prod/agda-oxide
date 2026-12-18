@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Soundness.agda	994	152.29	117.48	1863270400	1188028744722
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Consequences.agda	177	151.60	117.24	1860583424	1189513314572
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Soundness.agda	994	129.55	106.77	1870036992	1187295655000
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Consequences.agda	177	128.09	105.41	1865072640	1188262177827
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Soundness.agda	994	192.82	123.26	1870266368	1188572426283
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Consequences.agda	177	192.10	123.06	1869856768	1189508483065
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Soundness.agda	994	231.68	137.50	1865039872	1191211199950
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/Equivalence/Consequences.agda	177	232.07	137.48	1866563584	1191904354471

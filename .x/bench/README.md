@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking NonCumulative unascribed equivalence](history/2026_12_18_unascribed_equivalence_checks/README.md) brings the additional projects to 4,905 of 9,424.
+
 [Checking Mint soundness cumulativity](history/2026_12_18_mint_cumulativity_checked/README.md) brings the additional projects to 4,903 of 9,424.
 
 [Checking Mint soundness realizability](history/2026_12_18_mint_realizability_checked/README.md) brings the additional projects to 4,902 of 9,424.
