@@ -75,7 +75,9 @@ and check e ctx (expr : Parse.expr) expected =
          &&
          match Eval.force e.core expected with
          | Term.VFlex _ -> true
-         | _ -> waits_for_lambda_domain e ctx expr expected ->
+         | reduced ->
+             Expression_waiting.waits_for_endpoint e expr reduced
+             || waits_for_lambda_domain e ctx expr expected ->
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
       postpone_lambda e ctx expr expected

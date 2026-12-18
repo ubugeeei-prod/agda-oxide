@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a pair of binders at an unknown family endpoint"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical using (I; i0; i1)
+Apply : Bool → Set
+Apply true = Bool → Bool
+Apply false = Bool
+record Act (m : Bool) : Set where
+  field act : Bool → Apply m
+open Act ⦃ ... ⦄
+instance
+  point : Act true
+  point .act x y = x
+open import Agda.Builtin.Nat
+H : Nat → Set → Set
+H zero X = Bool
+H (suc zero) X = Bool
+H (suc (suc n)) X = (x y : X) → H (suc n) (x ≡ y)
+postulate choose : {F : I → Set} (h : Nat) → H (suc h) (F i1) → (x : F i0) (y : F i1) → H h (PathP F x y)
+postulate wrap : (n : Nat) (X : Set) → Bool → H (suc n) X
+test : (n : Nat) → H (suc (suc n)) Bool
+|}
+      in
+      let action value =
+        source ^ "test n = choose (suc n) λ x y → wrap n (x ≡ y) (act true "
+        ^ value ^ ")\n"
+      in
+      accepts ~bare:true ~options (action "false");
+      rejects ~bare:true ~options (action "zero") "Nat !=< Bool");
   it "should infer a unique function index from an explicit lambda" (fun () ->
       let source other body =
         {|

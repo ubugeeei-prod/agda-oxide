@@ -1,3 +1,39 @@
+(* A path result can determine the family F in a proof on two
+   elements of F i1. Instance lookup in its body must see the fields
+   of the actual domain. *)
+let waits_for_endpoint (e : Session.state) (expr : Parse.expr) expected =
+  match expr.form with
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            type_ = None;
+            pattern = None;
+            names = [ _ ];
+            _;
+          };
+          {
+            visibility = Explicit;
+            type_ = None;
+            pattern = None;
+            names = [ _ ];
+            _;
+          };
+        ],
+        { form = Parse.Raw_app _; _ } ) -> (
+      match expected with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, domain, _) -> (
+          match Eval.force e.core domain with
+          | Term.VFlex (_, Term.EApp arg :: _) -> (
+              match
+                Eval.interval_view e.core (Eval.force_operand e.core arg)
+              with
+              | Eval.Interval_endpoint _ -> true
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 let explicit_operand a =
   a.Operators.arg_visibility = Term.Explicit
   && a.arg_name = None && a.arg_checker = None && a.arg_binders = []
