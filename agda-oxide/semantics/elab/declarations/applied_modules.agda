@@ -169,3 +169,20 @@ reexport-total = refl
 
 reexport-local : Reexported.local ≡ 9
 reexport-local = refl
+
+-- A sibling submodule does not bind the exporter's parameter.
+module Sibling where
+  module At (n : ℕ) where
+    value : ℕ
+    value = n
+
+module Exporter (m : ℕ) where
+  open Sibling public
+  own : ℕ
+  own = m
+
+module Via = Exporter 1
+module Selected = Via.At 2
+
+independent : Selected.value ≡ 2
+independent = refl

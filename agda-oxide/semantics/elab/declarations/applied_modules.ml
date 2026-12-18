@@ -41,21 +41,6 @@ let register_copy e ~member ~copy ~prefix ~consumed ~(last_variable @ local) =
           Term.No_projection
       | _ -> Term.Projection_candidate)
 
-let copy_in_scope ~section entity contents =
-  let rec scope depth (contents : Session.entity Scope.t) =
-    Scope.rebind contents
-      ~names:(fun name (entry : Session.entity Scope.entry) ->
-        let target = entity contents depth name entry.entity in
-        if target == entry.entity then entry
-        else { entry with entity = target; quoted = [] })
-      ~modules:(fun _ inner -> scope (depth + 1) inner)
-    |> section
-  in
-  scope 0 contents
-
-let copy_scope ?(section = Fun.id) entity contents =
-  copy_in_scope ~section (fun _ -> entity) contents
-
 let section_parameters (ctx : Session.ctx) (telescope : Scope.telescope) =
   let prefix = min telescope.prefix ctx.Context.level in
   (prefix, telescope.prefix + telescope.arity - prefix)
@@ -661,4 +646,6 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           | other -> entity depth name other
         in
         let section = copy_sections e ctx contents ~prefix values in
-        copy_in_scope ~section shared filtered
+        copy_in_scope ~section
+          ~independent:(Copies.independent_section e contents)
+          shared filtered

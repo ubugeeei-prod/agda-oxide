@@ -225,6 +225,42 @@ let field_variable e (ctx : Session.ctx) (contents : Session.entity Scope.t)
       | _ -> original)
   | _ -> original
 
+(* A public open may export a parameterized submodule declared elsewhere.
+   Its members still take that submodule's arguments. A shared enclosing
+   section with parameters must still be specialized. *)
+let independent_section e (parent : Session.entity Scope.t)
+    (child : Session.entity Scope.t) =
+  match (parent.telescope, child.telescope) with
+  | Some { sections = section :: _; arity; _ }, Some nested
+    when arity > 0 && nested.arity > 0 && not (List.mem section nested.sections)
+    -> (
+      match
+        Hashtbl.find_opt e.Session.session.module_sections parent.identity
+      with
+      | Some declared ->
+          not
+            (List.exists
+               (fun (id, level) -> level > 0 && List.mem id nested.sections)
+               declared)
+      | None -> false)
+  | _ -> false
+
+let copy_in_scope ?(independent = fun _ -> false) ~section entity contents =
+  let rec scope depth (contents : Session.entity Scope.t) =
+    Scope.rebind contents
+      ~names:(fun name (entry : Session.entity Scope.entry) ->
+        let target = entity contents depth name entry.entity in
+        if target == entry.entity then entry
+        else { entry with entity = target; quoted = [] })
+      ~modules:(fun _ inner ->
+        if independent inner then inner else scope (depth + 1) inner)
+    |> section
+  in
+  scope 0 contents
+
+let copy_scope ?(section = Fun.id) entity contents =
+  copy_in_scope ~section (fun _ -> entity) contents
+
 (* The entity by which [contents] or one of its modules names [id]. *)
 let rec member_of (contents : Session.entity Scope.t) id =
   let found =

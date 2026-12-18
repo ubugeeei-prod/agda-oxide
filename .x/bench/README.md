@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Independent submodules in Calf](history/2026_12_19_independent_submodules/README.md) records a false reflexivity regression and 38 accepted paths.
+
 [Checking path-split equivalences in Equality](history/2026_12_19_equality_path_split/README.md) brings the additional projects to 5,078 of 9,424.
 
 [Reexported variables in Calf](history/2026_12_19_reexported_variables/README.md) checks field specialization and replays the 38 accepted paths.

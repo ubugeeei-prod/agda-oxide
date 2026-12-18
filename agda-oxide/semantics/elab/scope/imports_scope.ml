@@ -157,7 +157,11 @@ let foreign ~(from : Session.entity Scope.t) scope =
             Some (parameters = 0)
         | _ -> found)
   in
-  if applied = Some true then
+  if
+    applied = Some true
+    || applied = None
+       && match from.telescope with Some { arity = 0; _ } -> true | _ -> false
+  then
     Scope.rebind scope
       ~names:(fun _ (entry : Session.entity Scope.entry) ->
         { entry with entity = entity entry.entity })
