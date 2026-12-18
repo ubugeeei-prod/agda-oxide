@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should rewrite through a function argument expanded inside a lambda"
+    (fun () ->
+      let source application =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+Op = Nat → Nat → Nat
+F = Nat → Op → Nat
+postulate
+  f g : F
+  act : F → Nat
+  law : (λ n → f (suc n)) ≡ g
+
+test : act (λ n h → f (suc n) (λ x y → %s)) ≡ act g
+test rewrite law = refl
+|}
+          application
+      in
+      accepts ~bare:true (source "h x y");
+      rejects ~bare:true (source "h y x") "!=<";
+      rejects ~bare:true (source "h x x") "!=<";
+      rejects ~bare:true (source "h n y") "!=<");
   it "should transport enclosing evidence through an inversion before rewriting"
     (fun () ->
       let source index name =

@@ -41,12 +41,33 @@ let rec lower count depth = function
 (* [λ x y → f x y] and [f] can occur in two quotations of the same
    expression. Peel binders and their matching applications in one pass
    before lowering the head. *)
-let eta_head term =
+let eta_head core term =
+  (* A function argument can itself quote as [λ a b → x a b].
+     Check its full spine and the shifted index of x without substitution. *)
+  let expanded index term =
+    let rec arguments count i term =
+      Term.tick core;
+      match term with
+      | Term.App (fn, Term.Var j) when i < count && i = j ->
+          arguments count (i + 1) fn
+      | Term.Var x -> i = count && x = index + count
+      | _ -> false
+    in
+    let rec binders count = function
+      | Term.Lam (binder, body) when not binder.Term.irrelevant ->
+          Term.tick core;
+          binders (count + 1) body
+      | body -> arguments count 0 body
+    in
+    binders 0 term
+  in
   let rec arguments count index term =
     if index = count then lower count 0 term
     else
       match term with
       | Term.App (fn, Term.Var argument) when argument = index ->
+          arguments count (index + 1) fn
+      | Term.App (fn, (Term.Lam _ as arg)) when expanded index arg ->
           arguments count (index + 1) fn
       | _ -> raise Exit
   in
@@ -159,9 +180,11 @@ let rec same_shifted e depth inner term needle =
   | Term.Lam (_, left), Term.Lam (_, right) ->
       same_shifted e depth (inner + 1) left right
   | Term.Lam _, _ -> (
-      try same_shifted e depth inner (eta_head term) needle with Exit -> false)
+      try same_shifted e depth inner (eta_head e.core term) needle
+      with Exit -> false)
   | _, Term.Lam _ -> (
-      try same_shifted e depth inner term (eta_head needle) with Exit -> false)
+      try same_shifted e depth inner term (eta_head e.core needle)
+      with Exit -> false)
   | ( Term.Pi (left_binder, left_domain, left),
       Term.Pi (right_binder, right_domain, right) ) ->
       left_binder.Term.visibility = right_binder.Term.visibility
