@@ -505,4 +505,8 @@ let sized e token builtin name bind =
   in
   if e.root then e.session.definitions <- e.session.definitions + 1;
   bind builtin id;
+  (match builtin with
+  | "SIZESUC" -> core.size_suc <- id
+  | "SIZEINF" -> core.size_inf <- id
+  | _ -> ());
   Session.declare e name (Session.global_entity id 0 0)

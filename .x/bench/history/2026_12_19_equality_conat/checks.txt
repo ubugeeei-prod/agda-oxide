@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Conat.agda (821 definitions)

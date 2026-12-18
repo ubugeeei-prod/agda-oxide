@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Conat.agda	821	3.83	2.96	355041280	32670836419
+cached	.x/fixtures/git/equality/src/Conat.agda	821	3.05	2.98	355090432	32685671008
+native	.x/fixtures/git/equality/src/Conat.agda	821	3.06	2.99	354959360	32685405448
+projection	.x/fixtures/git/equality/src/Conat.agda	821	3.01	2.93	364314624	32538712888

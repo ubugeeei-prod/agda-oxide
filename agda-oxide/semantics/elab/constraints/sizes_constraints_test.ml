@@ -53,6 +53,27 @@ div (suc n) m = suc (div (minus n m) m)
       rejects ~options:sized
         "open import Agda.Builtin.Size\ndata D : SizeUniv where\n"
         "does not admit data");
+  it "should compare successors of infinity under a neutral application"
+    (fun () ->
+      let source = {|
+open import Agda.Builtin.Size
+postulate f : Size → ℕ
+|} in
+      accepts ~options:sized
+        (source
+       ^ {|
+left : f (↑ ∞) ≡ f ∞
+left = refl
+right : f ∞ ≡ f (↑ (↑ ∞))
+right = refl
+|}
+        );
+      rejects ~options:sized
+        (source ^ {|
+bad : (i : Size) → f (↑ i) ≡ f ∞
+bad i = refl
+|})
+        "!=<");
   it "should use the enclosing result to bound a copattern clause" (fun () ->
       let chain result =
         {|

@@ -215,6 +215,8 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       origin = 0;
       nat_zero = -1;
       nat_suc = -1;
+      size_suc = -1;
+      size_inf = -1;
       bool_true = -1;
       bool_false = -1;
       level_universe = false;
@@ -327,6 +329,8 @@ let fork st ~fuel =
     origin = st.origin;
     nat_zero = st.nat_zero;
     nat_suc = st.nat_suc;
+    size_suc = st.size_suc;
+    size_inf = st.size_inf;
     bool_true = st.bool_true;
     bool_false = st.bool_false;
     level_universe = st.level_universe;
@@ -343,13 +347,6 @@ let fork st ~fuel =
     max_inversion_depth = st.max_inversion_depth;
     demand_depth = 0;
   }
-
-let bind_naturals st ~zero ~suc =
-  st.nat_zero <- zero;
-  st.nat_suc <- suc
-
-let bind_boolean st ~value id =
-  if value then st.bool_true <- id else st.bool_false <- id
 
 let add_rewrite_rule st rule =
   let count = st.rewrite_rule_count in

@@ -442,6 +442,8 @@ type t = {
   mutable origin : int;
   mutable nat_zero : int;
   mutable nat_suc : int;
+  mutable size_suc : int;
+  mutable size_inf : int;
   mutable bool_true : int;
   mutable bool_false : int;
   mutable level_universe : bool;
@@ -532,6 +534,13 @@ let retract st trail ~count =
     if st.meta_count > count then
       Array.fill st.metas count (st.meta_count - count) (dummy_meta ()));
   st.meta_count <- count
+
+let bind_naturals st ~zero ~suc =
+  st.nat_zero <- zero;
+  st.nat_suc <- suc
+
+let bind_boolean st ~value id =
+  if value then st.bool_true <- id else st.bool_false <- id
 
 (* Small de Bruijn indices are shared: quotation and metavariable terms build
    them constantly, and terms are immutable. *)

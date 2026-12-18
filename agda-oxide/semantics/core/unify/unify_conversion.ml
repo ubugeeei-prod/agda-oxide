@@ -491,6 +491,10 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
       when st.faces.path >= 0
            && ProjectedSystems.glue_eta engine st mode level id spine other ->
         ()
+    | Term.VDef (i, []), Term.VDef (s, (_ :: _ as args))
+    | Term.VDef (s, (_ :: _ as args)), Term.VDef (i, [])
+      when i >= 0 && i = st.size_inf && Spines.infinite_size st s args ->
+        ()
     | Term.VDef (left, left_spine), Term.VDef (right, right_spine) ->
         if left <> right then
           if Spines.path_application st left || Spines.path_application st right
@@ -507,9 +511,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
           if engine.compare_partial_spine st mode level left_spine right_spine
           then ()
           else
-            (* Upstream compares terms of a function type by eta, so a
-               partial application unfolds once both sides are applied; its
-               arguments are not compared one by one. *)
+            (* Apply both sides before comparing partial functions by eta. *)
             let fresh = Term.VRigid (level, []) in
             unify engine st mode (level + 1)
               (Eval.apply st (Term.VDef (left, left_spine)) fresh)

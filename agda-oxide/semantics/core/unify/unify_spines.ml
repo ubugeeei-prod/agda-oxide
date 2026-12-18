@@ -1,3 +1,14 @@
+(* Recognize closed successors of infinity without solving an open size. *)
+let rec infinite_size st id spine =
+  Term.tick st;
+  match spine with
+  | [] -> id >= 0 && id = st.Term.size_inf
+  | [ Term.EApp arg ] when id >= 0 && id = st.size_suc -> (
+      match Eval.force st (Eval.force_operand st arg) with
+      | Term.VDef (id, spine) -> infinite_size st id spine
+      | _ -> false)
+  | _ -> false
+
 type lambda_read = {
   cost : int;
   mutable holds : int;

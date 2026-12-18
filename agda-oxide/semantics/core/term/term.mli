@@ -317,6 +317,8 @@ type t = {
   mutable origin : int;
   mutable nat_zero : int;
   mutable nat_suc : int;
+  mutable size_suc : int;
+  mutable size_inf : int;
   mutable bool_true : int;
   mutable bool_false : int;
   mutable level_universe : bool;
