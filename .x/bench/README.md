@@ -2,6 +2,10 @@
 
 [Retaining transport comparisons](history/2026_12_18_transport_windows/README.md) measures field reuse, reachable graphs and the cost of short and long queues in Cubical.
 
+[Checking coprimality reflection](history/2026_12_18_prelude_coprime_reflect/README.md) brings the additional projects to 4,729 of 9,424.
+
+The agda-prelude controls cover [generated instances](history/2026_12_18_instance_unquote/README.md), [forwarded relations](history/2026_12_18_forwarded_relation/README.md), [returned arrows](history/2026_12_18_arrow_proof_domain/README.md), [constructor parameters](history/2026_12_18_generated_parameter/README.md) and [pattern slots](history/2026_12_18_with_pattern_slots/README.md).
+
 [Checking integer square roots](history/2026_12_18_prelude_sqrt/README.md) brings the additional projects to 4,728 of 9,424.
 
 [Resolving overloaded constructors](history/2026_12_18_with_constructor/README.md) and [recovering pattern predicates](history/2026_12_18_pattern_predicate/README.md) each compare four agda-prelude modules.

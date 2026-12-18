@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Reflect.agda	29	2.29	2.09	99008512	18059959157
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Reflect.agda	29	2.61	2.21	99155968	18107995352
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Reflect.agda	29	1.91	1.71	98861056	18085931839
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Reflect.agda	29	1.86	1.72	99991552	18716637551
