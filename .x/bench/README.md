@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Mint and Unbox semantics](history/2026_12_18_mint_unbox_semantics/README.md) brings the additional projects to 4,839 of 9,424.
+
 [Checking semantic partial equivalence relations and completeness](history/2026_12_18_semantic_per_evidence/README.md) brings the additional projects to 4,827 of 9,424.
 
 [Checking STLC substitution operations and rules](history/2026_12_18_stlc_substitution_rules/README.md) brings the additional projects to 4,816 of 9,424.

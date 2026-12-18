@@ -1,0 +1,12 @@
+.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Contexts.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Substitutions.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Terms.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Universe.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Semantics/Properties/Domain.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Semantics/Properties/Evaluation.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Semantics/Properties/PER.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Semantics/Realizability.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/Mt.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Properties/NoFunExt/Mt.agda
+.x/fixtures/git/mech_type_theories/src/Unbox/PER.agda
+.x/fixtures/git/mech_type_theories/src/Unbox/SemanticProps.agda
