@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should infer witnesses through a projected datatype notation" (fun () ->
+      let source second =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+record PairNotation : Set₁ where
+  field pair : (A : Set) → (A → Set) → Set
+open PairNotation ⦃ ... ⦄
+instance
+  pairs : PairNotation
+  pairs .pair A = Σ A
+H : Nat → Set → Set
+H 0 A = pair A (λ _ → A)
+H (suc n) A = A → A
+record Witness (n : Nat) (A : Set) : Set where
+  no-eta-equality
+  field run : H n A
+open Witness
+ev : {A : Set} (n : Nat) ⦃ x : Witness n A ⦄ → H n A
+ev n ⦃ x ⦄ = run x
+postulate join : {A B : Set} (n : Nat) → H n A → H n B → H n (Σ A (λ _ → B))
+test : {n : Nat} {A B : Set} → ⦃ a : Witness n A ⦄ → %sWitness n (Σ A (λ _ → B))
+test .run = join _ (ev _) (ev _)
+|}
+          second
+      in
+      accepts ~bare:true (source "⦃ b : Witness n B ⦄ → ");
+      rejects ~bare:true (source "") "No instance of type Witness");
   it "should retain blocked maps until a clause determines the family"
     (fun () ->
       let source extra proof =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected datatype heads](history/2026_12_19_projected_datatypes/README.md) records the 77-file Cubical Mini replay.
+
 [Sections in dependent pairs](history/2026_12_19_pair_sections/README.md) records the Cubical Mini replay.
 
 [Cubical endpoint binders](history/2026_12_19_endpoint_binders/README.md) preserves the 77 Cubical Mini results.

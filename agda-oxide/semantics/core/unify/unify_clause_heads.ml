@@ -275,9 +275,49 @@ let projects_numeral st prefix =
       && numeral_projection st converter
   | _ -> false
 
+(* A projected method such as dependent pair notation can hide a
+   datatype. Follow at most one public alias and a short telescope. *)
+let projects_method st body =
+  let rec head = function
+    | Term.App (fn, _) ->
+        Term.tick st;
+        head fn
+    | term -> term
+  in
+  let rec projects depth aliases = function
+    | Term.Bind rest when depth > 0 ->
+        Term.tick st;
+        projects (depth - 1) aliases rest
+    | Term.Body (Term.Proj (Term.Var _, _, _)) -> true
+    | Term.Body term when aliases > 0 -> (
+        match head term with
+        | Term.Def id -> method_head depth (aliases - 1) id
+        | _ -> false)
+    | _ -> false
+  and method_head depth aliases id =
+    id >= 0
+    &&
+    match Term.global st id with
+    | {
+     Term.sealed = false;
+     definition = Term.Function { tree = Some tree; builtin = None; _ };
+     _;
+    } ->
+        projects depth aliases tree
+    | _ -> false
+  in
+  st.Term.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  &&
+  match head body with
+  | Term.Def id -> method_head 16 1 id
+  | Term.Proj _ -> true
+  | _ -> false
+
 let clause_head st slots body =
   match (body_head st slots body [], body) with
-  | Head_unknown, Term.App (prefix, _) when projects_numeral st prefix -> (
+  | Head_unknown, Term.App (prefix, _)
+    when projects_numeral st prefix || projects_method st body -> (
       let env =
         List.mapi
           (fun index _ ->
@@ -286,8 +326,14 @@ let clause_head st slots body =
           slots
       in
       match Eval.force st (Eval.eval st env body) with
-      | Term.VLit lit -> literal_head st lit
-      | Term.VCon (constructor, _) -> Head_constant constructor
+      | Term.VLit lit when projects_numeral st prefix -> literal_head st lit
+      | Term.VCon (constructor, _) when projects_numeral st prefix ->
+          Head_constant constructor
+      | Term.VDef (id, _) when id >= 0 && not (Term.global st id).Term.sealed
+        -> (
+          match (Term.global st id).Term.definition with
+          | Term.Datatype _ -> Head_constant id
+          | _ -> Head_unknown)
       | _ -> Head_unknown)
   | head, _ -> head
 
