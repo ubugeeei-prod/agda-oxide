@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Leading operator sections in Cubical Mini](history/2026_12_19_leading_sections/README.md) brings the additional projects to 5,050 of 9,424.
+
 [Dependent path domains in Cubical Mini](history/2026_12_19_escaping_path_domains/README.md) brings the additional projects to 5,033 of 9,424.
 
 [Outer quantifier levels in Cubical Mini](history/2026_12_19_outer_quantifier_levels/README.md) brings the additional projects to 5,031 of 9,424.

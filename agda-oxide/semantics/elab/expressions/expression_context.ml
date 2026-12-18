@@ -442,10 +442,12 @@ let pointwise_path_or_pair (e : Session.state) (ctx : Context.t) codomain =
   | Term.VDef (id, _) -> Session.builtin e "SIGMA" = Some id
   | _ -> false
 
-(* A section [f #_] introduces the same binder as [λ x → f # x].
-   Instance lookup can depend on fields of its still unknown domain. *)
-let waits_for_section (e : Session.state) expected =
+(* Instance lookup in [f #_] or [_# x] can require the binder's type.
+   In [pure (_# x)] even the function type can be unknown until a
+   later argument fixes the input of the surrounding application. *)
+let waits_for_section ~leading (e : Session.state) expected =
   match Eval.force e.core expected with
+  | Term.VFlex _ -> leading
   | Term.VPi ({ visibility = Term.Explicit; _ }, domain, _) -> (
       match Eval.force e.core domain with Term.VFlex _ -> true | _ -> false)
   | _ -> false

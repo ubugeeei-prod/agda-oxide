@@ -1,0 +1,17 @@
+b83c92af5d8872e37161a7ee3f9d0ab9b9e5878c50aff28d7ecc73ad68d9d443  .x/fixtures/git/cubical_mini/src/Data/Dec/Instances/Monoidal.agda
+4637cae7c4fdc360a7019248f3b0c4ad99188bd75d254bf48629f34165903307  .x/fixtures/git/cubical_mini/src/Data/List/Instances/Traversable.agda
+b3d96e4a4ad723504f57144557c56fc4bc9e63db91c9a2bae29773def53c82fc  .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Traversable.agda
+9879653cbf1d63075556badc360b5d438806e81cce8e1e45db42e6daea2bb5fd  .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Traversable.agda
+f3879865b67ec67f8e15858ea41ee5de4b9b11b6218845a11d16e1798de3baa5  .x/fixtures/git/cubical_mini/src/Data/Reflects/Instances/Monoidal.agda
+e187a7bd573aea26a9fee2d587f63d63c8ae93596f292b810770cc20b955ada0  .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Traversable.agda
+36095001e38dae6ed33d5816a116cd6026a7ae96b4fd053ea7adcb52f54d70b9  .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Idiom.agda
+e61258678fc3dacaaee331d32066d71c22ed41918b54259b95b5bd3df01444e2  .x/fixtures/git/cubical_mini/src/Data/Vec/Ergonomic/Instances/Traversable.agda
+4e8feaee0ee94daa59641573750728aa0a02464d0d1da304709259aa264a5c83  .x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Traversable.agda
+a861bf1f9400e439365f472fd2cbca4108c32e976f7547dd3e70372c41e035d4  .x/fixtures/git/cubical_mini/src/Data/Vec/Instances/Idiom.agda
+02abfd675a2cd6b10afc4b2e9ae3c0762851c509215d351a76697558196e1ecd  .x/fixtures/git/cubical_mini/src/Data/Vec/Instances/Traversable.agda
+0154740c54cd3539ccf43240b6e1b9e50b488b8f2aa40294ebece7fbcfef8670  .x/fixtures/git/cubical_mini/src/Meta/Effect/Bind/Base.agda
+a2aed3c5629e86037e6d6d1de04230c87d7fef9b45cec4fdda503aad905cd666  .x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom.agda
+d587b7c5eaa9e15eb179f43c7b9d969abdb25b488a786d8786883bdba085bf3c  .x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom/Lawful.agda
+b79c836f6662c8179946ba110c7c1a77170ca3f88d8c4a39c37e918c44dcc419  .x/fixtures/git/cubical_mini/src/Meta/Effect/Monoidal.agda
+c6f6d5bd2f38d89650f81ee2f8a3d4288a2c309e1cceac254db6a53c9138ffd9  .x/fixtures/git/cubical_mini/src/Meta/Effect/Traversable.agda
+a869d21d8699c0f245e8bd005f472d0f75dbd4d910891bef6858012ba2829727  .x/fixtures/git/cubical_mini/src/Meta/Effect/Traversable/Lawful.agda

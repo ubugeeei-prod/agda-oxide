@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a leading section's action from a later function" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source arg =
+        {|open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true; false)
+Arr : Bool → Set → Set → Set
+Arr true A B = A → B
+Arr false A B = (@0 _ : A) → B
+record Like (m : Bool) (F A B : Set) : Set where
+  field _#_ : F → Arr m A B
+open Like ⦃ ... ⦄
+instance
+  normal : {A B : Set} → Like true (A → B) A B
+  normal ._#_ f = f
+  erased : {A B : Set} → Like false (@0 A → B) A B
+  erased ._#_ f = f
+record Effect : Set₁ where
+  field M : Set → Set
+record Idiom (E : Effect) : Set₁ where
+  open Effect E
+  field pure : {A : Set} → A → M A
+        ap : {A B : Set} → M (A → B) → M A → M B
+open Idiom ⦃ ... ⦄
+module _ (E : Effect) ⦃ m : Idiom E ⦄ where
+  open Effect E
+  apply : M (Nat → Nat) → M Nat
+  apply u = ap (pure (_# |}
+        ^ arg ^ ")) u\n"
+      in
+      accepts ~options ~bare:true (source "zero");
+      rejects ~options ~bare:true (source "true") "No instance of type");
   it "should wait for the binder before resolving a grouped numeral" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
       let source body =
