@@ -1,6 +1,8 @@
 # Work, allocation and timing measurements
 
-[Checking the extended Euclidean algorithm](history/2026_12_18_prelude_extended_gcd/README.md) brings the additional projects to 4,727 of 9,424.
+[Checking integer square roots](history/2026_12_18_prelude_sqrt/README.md) brings the additional projects to 4,728 of 9,424.
+
+[Resolving overloaded constructors](history/2026_12_18_with_constructor/README.md) and [recovering pattern predicates](history/2026_12_18_pattern_predicate/README.md) each compare four agda-prelude modules.
 
 [Solving instance constraints inside reflection trials](history/2026_12_18_branch_instances/README.md) compares four agda-prelude modules.
 

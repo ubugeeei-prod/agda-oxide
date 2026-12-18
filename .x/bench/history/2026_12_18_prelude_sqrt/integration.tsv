@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Sqrt.agda	12	5.63	1.96	97746944	15461109363
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Sqrt.agda	12	6.13	1.97	97714176	15512240423
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Sqrt.agda	12	3.02	1.96	97845248	15500022998
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Sqrt.agda	12	4.15	1.99	98304000	15979350039
