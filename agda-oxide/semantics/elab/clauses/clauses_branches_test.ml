@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should recheck a missing case after a use determines a local index"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+data R : Nat → Nat → Set where
+  base : R zero zero
+  step : ∀ {n m} → R n m → R (suc n) (suc m)
+data T : Nat → Set where
+  z : T zero
+  s : ∀ {m} → T m → T (suc m)
+drop : Nat → Nat → Nat
+drop zero m = m
+drop (suc n) zero = zero
+drop (suc n) (suc m) = drop n m
+P : Nat → Set
+P m = ∀ {n} i → R n (drop i m) → T n → Nat
+f : ∀ m → P m → P |}
+        ^ index
+        ^ {|
+f m ih = helper
+  where
+    helper : P _
+    helper zero (step r) (s t) = zero
+    helper (suc i) r t = zero
+|}
+      in
+      accepts ~bare:true (source "(suc m)");
+      rejects ~bare:true (source "m") "incomplete pattern matching");
   it
     "should infer a clause before coverage decides unrelated indexed \
      constructors" (fun () ->

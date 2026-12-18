@@ -76,10 +76,25 @@ and cover_missing (e : Session.state) p (patterns : Session.arg_pattern list) =
                 (Context.slot_value e.core p.ctx exposed.Session.exposed_slot))
             p.exposed
         in
-        Session.fail e p.owner_token
-          ("incomplete pattern matching: no clause covers "
+        let message =
+          "incomplete pattern matching: no clause covers "
           ^ String.concat " "
-              (List.map (fun text -> "(" ^ text ^ ")") arguments))
+              (List.map (fun text -> "(" ^ text ^ ")") arguments)
+        in
+        (* A where helper's use can still determine an index that makes
+           this telescope empty. Retry the entire split in that case. *)
+        if
+          e.defer_local_types
+          && Option.is_some e.postponed_definitions
+          && List.exists
+               (fun exposed ->
+                 let slot = exposed.Session.exposed_slot in
+                 Context.slot_bound p.ctx slot
+                 && Session.term_has_meta e
+                      (Session.quote e p.ctx (Context.slot_type p.ctx slot)))
+               p.exposed
+        then raise (Stuck_split (p.owner_token, message))
+        else Session.fail e p.owner_token message
       in
       match Eval.force e.core p.target with
       | Term.VPi (binder, domain, closure) ->
