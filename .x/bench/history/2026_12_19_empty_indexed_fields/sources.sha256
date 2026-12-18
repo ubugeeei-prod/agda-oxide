@@ -1,0 +1,6 @@
+481cbb932d7a6edb0c7e4cd8c12ff048797e686a675e256f2915640656a74c20  .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Base.agda
+0712e073ef828d7207b2692388df6ab5a0d3ca225ac0d25d98190a66b050d3a4  .x/fixtures/git/cubical_mini/src/Data/Float/Instances/FromNat.agda
+3be329535d2775e6e89cb7bd452b0e2f208b6271ae67721ab8710aca8a2634e8  .x/fixtures/git/cubical_mini/src/Data/Int/Instances/FromNat.agda
+847b06ed419117fc667a7985e4f65291afbf4618165ea63d58d854d283b1538e  .x/fixtures/git/cubical_mini/src/Data/Nat/Instances/FromNat.agda
+37d6abce5c5139bc2a53c0b56c4967733b6d3f7182fc25228ac7e1a19d883f40  .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/FromNat.agda
+c913f8324baac8c0b60b007ef4ba74ff36feff81dcaecfdcf63f910b48eccfb3  .x/fixtures/git/cubical_mini/src/Meta/Literals/FromNat.agda

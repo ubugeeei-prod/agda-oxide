@@ -461,6 +461,7 @@ let checked_positions tokens declarations relevance_attributes =
           | _ -> ()
         in
         List.iter pattern atoms
+    | Data { signature = Some type_; _ } -> signature type_
     | Record { params; body; _ } ->
         List.iter parameter params;
         Option.iter record body

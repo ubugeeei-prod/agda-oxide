@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Empty indexed fields in Cubical Mini](history/2026_12_19_empty_indexed_fields/README.md) brings the additional projects to 5,017 of 9,424.
+
 [Forced with-clause arguments in Cubical Mini](history/2026_12_19_forced_with_arguments/README.md) brings the additional projects to 5,011 of 9,424.
 
 [Nested quantifier domains in Cubical Mini](history/2026_12_19_nested_quantifier_domains/README.md) brings the additional projects to 5,010 of 9,424.

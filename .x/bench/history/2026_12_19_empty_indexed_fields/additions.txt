@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Float/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Data/Int/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Meta/Literals/FromNat.agda

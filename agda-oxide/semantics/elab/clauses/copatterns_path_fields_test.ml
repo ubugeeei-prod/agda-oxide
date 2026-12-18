@@ -543,6 +543,31 @@ e : constant ≡ (0 , false)
 e = refl
 |}
         ));
+  it "should refute a missing field only at impossible indices" (fun () ->
+      let options extra =
+        "{-# OPTIONS --safe --erasure --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch " ^ extra ^ " #-}\n"
+      in
+      let source domain =
+        {|open import Agda.Builtin.Nat using (Nat; zero; suc)
+private variable @0 n : Nat
+data Fin : @0 Nat → Set where
+  fz : Fin (suc n)
+  fs : Fin n → Fin (suc n)
+record R : Set where
+  field
+    value : Nat
+    missing : |}
+        ^ domain ^ " → Nat\nr : R\nr .R.value = zero\n"
+      in
+      let check = options ""
+      and missing = "no clause defines the field missing" in
+      accepts ~bare:true ~options:check (source "Fin zero");
+      rejects ~bare:true ~options:check (source "Fin (suc zero)") missing;
+      rejects ~bare:true ~options:check (source "(k : Nat) → Fin k") missing;
+      rejects ~bare:true
+        ~options:(options "--no-infer-absurd-clauses")
+        (source "Fin zero") missing);
   it "should ensure that a missing field is covered by an empty argument"
     (fun () ->
       (* Every value of [Lift ⊥] holds a [⊥], so [f] and [g] need no

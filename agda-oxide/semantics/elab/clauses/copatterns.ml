@@ -12,6 +12,67 @@
 
 include Copatterns_path_fields
 
+(* A missing field can take an indexed input such as Fin zero. Only
+   exclude the input if every constructor contradicts its indices.
+   An undecided split still needs a clause. *)
+let empty_input e ctx domain =
+  let slot = ctx.Context.level in
+  match refutation e (slot + 1) slot domain with
+  | Some _ as tree -> tree
+  | None -> (
+      match Eval.force e.Session.core domain with
+      | Term.VDef (id, _)
+        when match Session.datatype_of e id with
+             | Some { defined = true; indices; _ } -> indices > 0
+             | None | Some _ -> false -> (
+          match Indices.cases_of_type e ctx ~flexible:0 domain with
+          | Some (data, cases)
+            when Array.for_all
+                   (function _, _, Indices.Excluded -> true | _ -> false)
+                   cases ->
+              Some
+                (Term.Split
+                   {
+                     slot;
+                     data;
+                     branches = Iarray.init (Array.length cases) (fun _ -> None);
+                     index_refinements = None;
+                   })
+          | _ -> None)
+      | _ -> None)
+
+(* Define each field that no clause gave by an absurd split on one of its
+   arguments, or report it as missing. *)
+let refute_missing e head missing =
+  List.iter
+    (fun (auxiliary, message, infer) ->
+      let rec open_ ctx type_ =
+        match Eval.force e.Session.core type_ with
+        | Term.VPi (binder, domain, closure) -> (
+            match empty_input e ctx domain with
+            | Some tree -> Some (Term.Bind tree)
+            | None ->
+                Option.map
+                  (fun tree -> Term.Bind tree)
+                  (open_
+                     (Session.bind e ctx "" binder domain)
+                     (Eval.instantiate e.core closure
+                        (Term.VRigid (ctx.level, [])))))
+        | _ -> None
+      in
+      match infer with
+      | Some infer -> Session.install e auxiliary (infer ())
+      | None when not (Options.infer_absurd_clauses e.options) ->
+          Session.fail e head message
+      | None -> (
+          match
+            open_ (Context.empty ())
+              (Term.global e.core auxiliary).Term.type_value
+          with
+          | Some tree -> Session.install e auxiliary tree
+          | None -> Session.fail e head message))
+    missing
+
 let projected, branch_fields, nested_branches, mixed_branches =
   Copatterns_mixed_heads.
     (projected, branch_fields, nested_branches, mixed_branches)

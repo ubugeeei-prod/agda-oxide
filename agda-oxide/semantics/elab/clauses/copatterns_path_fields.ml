@@ -630,31 +630,3 @@ let check_boundary e head
     compare info auxiliaries parameters actual expected
   in
   List.iter check [ ("IZERO", left); ("IONE", right) ]
-
-(* Define each field that no clause gave by an absurd split on one of its
-   arguments, or report it as missing. *)
-let refute_missing e head missing =
-  List.iter
-    (fun (auxiliary, message, infer) ->
-      let rec open_ size type_ =
-        match Eval.force e.Session.core type_ with
-        | Term.VPi (_, domain, closure) -> (
-            match refutation e (size + 1) size domain with
-            | Some tree -> Some (Term.Bind tree)
-            | None ->
-                Option.map
-                  (fun tree -> Term.Bind tree)
-                  (open_ (size + 1)
-                     (Eval.instantiate e.core closure (Term.VRigid (size, []))))
-            )
-        | _ -> None
-      in
-      match infer with
-      | Some infer -> Session.install e auxiliary (infer ())
-      | None when not (Options.infer_absurd_clauses e.options) ->
-          Session.fail e head message
-      | None -> (
-          match open_ 0 (Term.global e.core auxiliary).Term.type_value with
-          | Some tree -> Session.install e auxiliary tree
-          | None -> Session.fail e head message))
-    missing
