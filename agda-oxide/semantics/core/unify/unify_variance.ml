@@ -13,6 +13,13 @@ let eta_prefix st level value =
         | _ -> false)
     | Term.EProj _ :: _ -> false
   in
+  let rec projected = function
+    | Term.EProj _ :: _ -> true
+    | Term.EApp _ :: rest ->
+        Term.tick st;
+        projected rest
+    | [] -> false
+  in
   let rec drop scope spine =
     if scope = level then Some spine
     else
@@ -29,11 +36,11 @@ let eta_prefix st level value =
         Term.tick st;
         let result = Eval.instantiate st body (Term.VRigid (scope, [])) in
         peel (scope + 1) (Eval.force st result)
-    (* In [fun x -> (r args).f x], the receiver itself may use x.
+    (* In [fun x -> (r args).f i x], the receiver or i may use x.
        Inspect the whole prefix before moving it outside the lambda. *)
     | Term.VRigid (head, spine) when head < level -> (
         match drop scope spine with
-        | Some (Term.EProj _ :: _ as rest) ->
+        | Some rest when projected rest ->
             let prefix = Term.VRigid (head, rest) in
             if Term.free_in_prefix (scope - level) (Eval.quote st scope prefix)
             then value
