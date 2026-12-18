@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/T/README.agda	0	1.28	1.23	197246976	11141743287
+reference	.x/fixtures/git/mech_type_theories/src/T/Strict.agda	144	1.17	1.12	183205888	9135811057
+cached	.x/fixtures/git/mech_type_theories/src/T/README.agda	0	1.32	1.27	196902912	11110210964
+cached	.x/fixtures/git/mech_type_theories/src/T/Strict.agda	144	1.08	1.03	183025664	9132188106
+native	.x/fixtures/git/mech_type_theories/src/T/README.agda	0	1.27	1.23	197279744	11105355318
+native	.x/fixtures/git/mech_type_theories/src/T/Strict.agda	144	1.10	1.06	183189504	9133180759
+projection	.x/fixtures/git/mech_type_theories/src/T/README.agda	0	1.17	1.13	198131712	11136420780
+projection	.x/fixtures/git/mech_type_theories/src/T/Strict.agda	144	1.02	0.98	183795712	9160123700

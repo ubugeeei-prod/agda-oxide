@@ -1,0 +1,2 @@
+checked .x/fixtures/git/mech_type_theories/src/T/README.agda (0 definitions)
+checked .x/fixtures/git/mech_type_theories/src/T/Strict.agda (144 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking strict substitution in T](history/2026_12_18_strict_substitution/README.md) brings the additional projects to 4,892 of 9,424.
+
 [Checking ten NonCumulative soundness modules](history/2026_12_18_noncumulative_soundness/README.md) brings the additional projects to 4,890 of 9,424.
 
 [Checking Mint completeness](history/2026_12_18_mint_completeness/README.md) brings the additional projects to 4,880 of 9,424.
