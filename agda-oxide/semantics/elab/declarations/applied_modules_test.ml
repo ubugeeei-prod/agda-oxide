@@ -4,6 +4,36 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should compute let-open fields in a public abstract signature" (fun () ->
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let source carrier =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set₁ where
+  field
+    E : Set
+    F : Set
+    e : E → E
+
+abstract
+  test : (r : R) → let open R r in (m : E) → Σ %s (λ u → e m ≡ e u)
+  test r m = m , refl
+
+|}
+          carrier
+      in
+      accepts ~bare:true (source "E");
+      rejects ~bare:true (source "F") "r .F !=< r .E";
+      rejects ~bare:true
+        (source "E"
+       ^ {|
+hidden : (r : R) (m : R.E r) → test r m ≡ (m , refl)
+hidden r m = refl
+|}
+        )
+        "!=<");
   it "should recover a re-exported record's own receiver" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let source receiver name =

@@ -1,3 +1,18 @@
+(* A field opened by [let open R r in …] is still a projection in
+   an abstract signature. Only the forwarding definition is local to
+   the let. Keep the original field's unfolding permissions. *)
+let add_applied_copy (e : Session.state) namespace site name closed =
+  if
+    e.shadowing
+    && e.sealing = Session.Sealing_abstract
+    && namespace = None && Option.is_some site
+  then (
+    e.sealing <- Session.Transparent;
+    Fun.protect
+      ~finally:(fun () -> e.sealing <- Session.Sealing_abstract)
+      (fun () -> Session.add_closed_function e name closed))
+  else Session.add_closed_function e name closed
+
 (* The definitions of a module that take its parameters, and the smallest
    number of parameters any of them still takes: the module's own. A module
    that holds only modules, as one with a [Lax] and a [Strong] part, takes
