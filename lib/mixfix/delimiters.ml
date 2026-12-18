@@ -1,5 +1,35 @@
 (* Name parts that one operator awaits and another can begin. *)
 
+let stranded ~spend = function
+  | Notation.Part (_, spelling, candidates) ->
+      List.for_all
+        (fun (op : Notation.notation) ->
+          spend ();
+          not (op.leading && op.parts.(0) = spelling))
+        candidates
+  | _ -> false
+
+(* A closed application can leave the closing delimiter of a surrounding
+   expression. Retry it as a prefix only if that prefix could actually
+   consume the stranded part. *)
+let prefix_tail ~spend tokens start next =
+  match (tokens.(start), tokens.(next)) with
+  | ( ( Notation.Part (_, first, candidates)
+      | Notation.Qualified_part (_, first, candidates) ),
+      Notation.Part (_, part, _) ) ->
+      List.exists
+        (fun (op : Notation.notation) ->
+          spend ();
+          let rec later i =
+            i < Array.length op.parts
+            &&
+            (spend ();
+             op.parts.(i) = part || later (i + 1))
+          in
+          (not op.leading) && op.trailing && op.parts.(0) = first && later 1)
+        candidates
+  | _ -> false
+
 (* A delimiter that also begins an operator without a leading hole, as the
    second bar of [∣ g ∣ x ∣ ∣] does. *)
 let opens_closed (tokens : 'atom Notation.token array) position =

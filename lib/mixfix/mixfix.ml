@@ -167,16 +167,11 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
   in
   let opens_closed = Delimiters.opens_closed tokens in
   let check_suffix stop next =
-    if next < count && not (stops stop next) then
-      match tokens.(next) with
-      | Part (_, spelling, candidates)
-        when List.for_all
-               (fun (op : notation) ->
-                 spend ();
-                 not (op.leading && op.parts.(0) = spelling))
-               candidates ->
-          fail next
-      | _ -> ()
+    if
+      next < count
+      && (not (stops stop next))
+      && Delimiters.stranded ~spend tokens.(next)
+    then fail next
   in
   let level (notation : notation) = notation.fixity.level in
   (* In [begin a = b by p], the tighter [_=_] in the operand of
@@ -528,7 +523,9 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           try
             let head, next = closed position in
             let tree, next = application ~stop head next in
-            check_suffix stop next;
+            if
+              next < count && Delimiters.prefix_tail ~spend tokens position next
+            then check_suffix stop next;
             (tree, infinity, next)
           with No_parse ->
             first_success position

@@ -3,6 +3,19 @@ let resolve, tokens = Mixfix_fixture_test.(resolve, tokens)
 
 let () =
   describe "mixfix delimiters" @@ fun it ->
+  it "should preserve an outer closing bar after a nested product" (fun () ->
+      let input = "∣ f ∣ a ∣ * ∣ b ∣ ∣" in
+      let expected = "[∣_∣ [_*_ (f [∣_∣ a]) [∣_∣ b]]]" in
+      equal_string ~expected (resolve input);
+      let prefix = Option.get (Mixfix.notation "∣_" Mixfix.default_fixity) in
+      let add = function
+        | Mixfix.Part (atom, "∣", ops) -> Mixfix.Part (atom, "∣", prefix :: ops)
+        | token -> token
+      in
+      let parts = Array.map add (tokens (String.split_on_char ' ' input)) in
+      match Mixfix.resolve parts with
+      | Ok tree -> equal_string ~expected (Mixfix_fixture_test.show tree)
+      | Error _ -> Test.fail "a prefix took the closing bar");
   it "should retry a prefix when a closed application strands a delimiter"
     (fun () ->
       equal_string ~expected:"[⟦_⟧_≈⟦_⟧_∈_ a b c d e]"
