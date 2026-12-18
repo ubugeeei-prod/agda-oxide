@@ -82,6 +82,7 @@ type run = {
   origin : Session.ctx;
   inserted : int list;
   generation : generation Lazy.t;
+  owns_trials : bool;
   catching : int ref;
   clause : clause_scope option;
 }

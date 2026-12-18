@@ -69,6 +69,9 @@ type run = {
   inserted : int list;
   (* Most tactics never declare a name. *)
   generation : generation Lazy.t;
+  (* A surrounding unification trial could undo a successful TC action
+     without restoring its evidence table. *)
+  owns_trials : bool;
   (* How many reversible TC computations are running, whose effects a failure
      undoes. *)
   catching : int ref;
@@ -107,7 +110,8 @@ let checkpoint r =
     done;
     (* A later fresh meta may reuse a discarded sort's index. *)
     for i = first to !limit - 1 do
-      Session.Ids.remove e.session.open_sorts i
+      Session.Ids.remove e.session.open_sorts i;
+      Session.Ids.remove e.session.instance_terms i
     done;
     e.obligations <- obligations;
     e.constructor_obligations <- constructors;

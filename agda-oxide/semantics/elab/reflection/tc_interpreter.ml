@@ -523,6 +523,41 @@ and settle_new (r : Values.run) earlier constructors =
       e.constructor_obligations <- e.constructor_obligations @ constructors)
     (fun () -> ignore (Metas.settle_constructors e))
 
+(* Retry only the instance goals introduced by this branch. A delayed
+   instance mismatch must not turn into a successful fallback. *)
+and settle_branch_instances (r : Values.run) first earlier =
+  let e = r.e in
+  let rec collect acc = function
+    | (goal : Session.instance_obligation) :: rest
+      when goal.instance_token = r.token
+           && goal.instance_path == e.path
+           && Metas.instance_meta goal >= first ->
+        Term.tick e.core;
+        collect (goal :: acc) rest
+    | tail when tail == earlier ->
+        e.instance_obligations <- [];
+        Fun.protect ~finally:(fun () ->
+            e.instance_obligations <- e.instance_obligations @ earlier)
+        @@ fun () ->
+        let attempt = Instances.attempt ~record_from:first in
+        List.iter
+          (fun goal ->
+            if not (Instances.run_obligation attempt e ~final:false goal) then
+              e.instance_obligations <- goal :: e.instance_obligations)
+          acc
+    | _ -> ()
+  in
+  let unresolved () =
+    Session.unsupported e r.token
+      "catchTC of a computation that leaves constraints"
+  in
+  try
+    collect [] e.instance_obligations;
+    match Unify.retry e.core with None -> () | Some _ -> unresolved ()
+  with
+  | Term.Mismatch -> unresolved ()
+  | Session.Error d when Declarations.recoverable d -> unresolved ()
+
 (* [catchTC first handler]: the effects of a failed [first] are undone, as
    Agda restores its state. Unguarded level equations can follow the
    computation. Other unresolved constraints still prevent a commit. *)
@@ -537,6 +572,8 @@ and catch (r : Values.run) ctx first handler =
   let saved = if !(r.catching) = 0 then [] else outer in
   let obligations = e.obligations
   and constructor_obligations = e.constructor_obligations in
+  let previous_instances = e.instance_obligations in
+  let mark = Term.meta_count e.core in
   let within, restore = Values.checkpoint r in
   match
     Unify.trial ~commit:true r.e.core (fun () ->
@@ -561,6 +598,10 @@ and catch (r : Values.run) ctx first handler =
           match Unify.retry e.core with
           | Some _ -> raise Term.Mismatch
           | None ->
+              if
+                r.owns_trials && e.core.postponed <> []
+                && e.instance_obligations != previous_instances
+              then settle_branch_instances r mark previous_instances;
               (* A bound such as [a = a ⊔ b] can be settled by a later
                  [unify]. Preserve the exact queue tail required by the
                  trial, then return the bounds to its caller on success. *)

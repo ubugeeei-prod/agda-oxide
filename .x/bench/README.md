@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solving instance constraints inside reflection trials](history/2026_12_18_branch_instances/README.md) compares four agda-prelude modules.
+
 [Preserving an inferred equality endpoint](history/2026_12_18_inferred_chain_endpoint/README.md) compares four agda-prelude modules.
 
 [Keeping checked arguments during datatype reduction](history/2026_12_18_weak_head_arguments/README.md) compares four agda-prelude modules.

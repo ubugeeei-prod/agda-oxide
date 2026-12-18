@@ -268,7 +268,7 @@ and require ?(bound = false) ?(deferred = false) e ctx token ~depth ~relevant
     || not (attempt e ~final:false obligation)
   then e.instance_obligations <- obligation :: e.instance_obligations
 
-and attempt e ~final obligation =
+and attempt ?(record_from = max_int) e ~final obligation =
   if
     (not final)
     && ((obligation.Session.instance_deferred && e.Session.generalizing <> None)
@@ -276,7 +276,7 @@ and attempt e ~final obligation =
   then (
     obligation.instance_reason <- "generalization is not finished";
     false)
-  else attempt_now e ~final obligation
+  else search_obligation ~record_from e ~final obligation
 
 (* Agda searches only once the generalizable variables of a signature are
    bound: a goal that mentions one waits, so that no candidate can solve
@@ -341,13 +341,10 @@ and over_bound (e : Session.state) ctx term =
   in
   (count, go 0 0 term)
 
-and attempt_now e ~final obligation =
+and search_obligation ~record_from e ~final obligation =
   let ctx = obligation.Session.instance_ctx in
-  (* A metavariable that unification has solved is still searched for, and
-     the solution must be what the search finds, as Agda's [findInstance]
-     compares them. That holds for an irrelevant goal too, whose solution
-     conversion may have taken from a checked witness; only proofs of a
-     proposition are equal regardless. *)
+  (* Agda's findInstance compares even a solved meta with the witness,
+     including irrelevant goals. Proofs of propositions are equal. *)
   let unsolved () =
     match
       ( Eval.force e.Session.core obligation.instance_meta,
@@ -379,11 +376,11 @@ and attempt_now e ~final obligation =
                  (Session.show e ctx obligation.instance_meta)
                  (Session.show e ctx found)
                  (Session.show e ctx obligation.instance_goal)));
-      (* Keep the term for the termination checker, unless a trial may still
-         undo the assignment. *)
+      (* Only a checkpoint that retracts new evidence may record inside a trial. *)
       (match obligation.instance_meta with
       | Term.VFlex (meta, _)
-        when assigned && Option.is_none e.core.solution_trail ->
+        when assigned
+             && (meta >= record_from || Option.is_none e.core.solution_trail) ->
           Session.Ids.replace e.session.instance_terms meta
             (over_bound e ctx term)
       | _ -> ());
@@ -417,8 +414,11 @@ let run_obligation attempt e ~final obligation =
   e.instance_obligations <- origin.instance_obligations;
   solved
 
+let attempt_now e ~final goal =
+  search_obligation ~record_from:max_int e ~final goal
+
 let resolve_obligation e ~final obligation =
-  run_obligation attempt e ~final obligation
+  run_obligation (attempt ~record_from:max_int) e ~final obligation
 
 (* An intermediate result type can compute its next binder from a field
    of an instance, for example an overloaded numeral used as an index.
