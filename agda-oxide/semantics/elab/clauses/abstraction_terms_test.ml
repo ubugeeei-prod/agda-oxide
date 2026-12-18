@@ -1,6 +1,63 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reindex a partially refined record used by a nested rewrite"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+postulate
+  f : Nat → Nat
+  P : Nat → Set
+  use : ∀ k → P (f k) → Nat
+  law : ∀ n → f n ≡ n
+record R : Set where
+  field
+    idx : Nat
+    val : P idx
+data W (m : Nat) : Set where
+  w : ∀ n (k : Nat) → m ≡ f n → P (f k) → W m
+postulate wit : ∀ m → W m
+test : R → Nat
+test r = helper
+  where
+    open R r using (idx; val)
+    helper : Nat
+    helper with wit idx
+    ... | w n k refl q rewrite law k = use |}
+        ^ index ^ " val\n"
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "k") "P (f n) !=< P (f k)");
+  it "should keep a refined outer index when a rewrite moves the other index"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+postulate
+  f : Nat → Nat
+  P : Nat → Set
+  use : ∀ k → P (f k) → Nat
+  law : ∀ n → f n ≡ n
+record R (m : Nat) : Set where
+  field
+    val : P m
+data W (m : Nat) : Set where
+  w : ∀ n (k : Nat) → m ≡ f n → P (f k) → W m
+postulate wit : ∀ m → W m
+test : ∀ m → R m → Nat
+test m r = helper
+  where
+    open R r using (val)
+    helper : Nat
+    helper with wit m
+    ... | w n k refl q rewrite law k = use |}
+        ^ index ^ " val\n"
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "k") "P (f n) !=< P (f k)");
   it "should transport both the next equation argument and the result"
     (fun () ->
       accepts ~bare:true

@@ -297,3 +297,49 @@ let anonymous_record (e : Session.state) (ctx : Context.t) level =
   | Term.VCon (ctor, _ :: _) ->
       Term.eta_record e.core (Term.constructor_info e.core ctor).datatype
   | _ -> false
+
+(* A local helper can refine an enclosing slot to a term that mentions
+   a new pattern variable. Its value and the types depending on it must
+   follow that variable when a nested abstraction permutes the slots. *)
+let outer_context core (ctx : Context.t) prefix positions =
+  let outer = Context.truncate ctx prefix in
+  let size = ctx.level in
+  let moved level =
+    level >= prefix && positions.(level) >= 0 && positions.(level) <> level
+  in
+  let rec changes level =
+    level < size && (moved level || changes (level + 1))
+  in
+  if not (changes prefix) then outer
+  else
+    let env =
+      lazy
+        (List.init size (fun index ->
+             let level = size - 1 - index in
+             let slot = if moved level then positions.(level) else level in
+             { Term.operand_raw = Term.VRigid (slot, []) }))
+    in
+    let shift value =
+      let term = Eval.quote_signature core size value in
+      let needed = ref false in
+      Context.iter_free_levels size
+        (fun level -> if moved level then needed := true)
+        term;
+      if !needed then Eval.eval core (Lazy.force env) term else value
+    in
+    let adjusted =
+      List.map
+        (fun cell ->
+          (* Partial record refinements can remain bound so that their
+             surviving projections still have a receiver. *)
+          match cell.Term.operand_raw with
+          | Term.VRigid (slot, []) when slot < prefix -> cell
+          | _ ->
+              let before = Eval.force_operand core cell in
+              let after = shift before in
+              if before == after then cell else { Term.operand_raw = after })
+        outer.env
+    in
+    if Lazy.is_val env then
+      { outer with env = adjusted; types = List.map shift outer.types }
+    else outer

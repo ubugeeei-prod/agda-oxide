@@ -380,7 +380,7 @@ let abstract ?(retain_records = false) ?(inline_count = 0) ?(captures = [])
         Term.Pi (binder, move slot type_, body))
       entries (move total !target)
   in
-  let outer = Context.truncate ctx prefix in
+  let outer = Abstraction_terms.outer_context core ctx prefix of_parent in
   let ill_formed reason =
     Session.fail e token
       ("the type of the generated with-function is not well-formed: " ^ reason)
