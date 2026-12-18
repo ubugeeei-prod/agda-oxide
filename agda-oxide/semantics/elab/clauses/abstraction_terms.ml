@@ -80,6 +80,7 @@ let eta_variable (e : Session.state) slot last projection term =
    applications, where the common head supplies the same domain. *)
 let same_partial core left right =
   let rec partial count = function
+    | Term.Lam (binder, _) when count = 0 -> not binder.Term.irrelevant
     | Term.App (fn, _) ->
         Term.tick core;
         partial (count + 1) fn
@@ -93,7 +94,12 @@ let same_partial core left right =
         | _ -> false)
     | _ -> false
   in
-  if not (partial 0 left && partial 0 right) then false
+  let comparable =
+    match (left, right) with
+    | Term.Lam _, Term.Lam _ -> false
+    | _ -> partial 0 left && partial 0 right
+  in
+  if not comparable then false
   else
     let size = ref 0 in
     let rec ready term =

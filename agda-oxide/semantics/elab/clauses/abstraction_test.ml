@@ -3,6 +3,26 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "abstraction" @@ fun it ->
+  it "should compare a partial definition with a lambda in a rewrite" (fun () ->
+      let source body =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+step : (Nat → Nat) → Nat → Nat
+step f n = f (suc n)
+
+postulate
+  F : (Nat → Nat) → Nat
+  lemma : ∀ f → F (step f) ≡ zero
+
+test : ∀ (f : Nat → Nat) → F (λ n → f |}
+        ^ body ^ {|) ≡ zero
+test f rewrite lemma f = refl
+|}
+      in
+      accepts ~bare:true (source "(suc n)");
+      rejects ~bare:true (source "(suc (suc n))") "!=<");
   it "should resolve overloaded constructors before abstracting the goal"
     (fun () ->
       let source index =
