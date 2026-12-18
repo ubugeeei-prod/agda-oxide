@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a later operand to determine a constructor index"
+    (fun () ->
+      let source result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data At : Nat → Nat → Set where
+  here : {n : Nat} → At (suc n) zero
+  there : {m n : Nat} → At m n → At (suc m) (suc n)
+
+Rel : Nat → Set
+Rel m = ∀ {n} → At m n → Nat
+postulate
+  Family : Nat → Set
+  use : {m : Nat} → Rel m → Family m → Nat
+
+test : ∀ {k} → Family (suc k) → Nat
+test xs = (use (λ { {._} here → %s ; {n} (there p) → n })) xs
+|}
+          result
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "Set") "Set₁ !=< Nat");
   it "should infer a pattern lambda's path field from the final argument"
     (fun () ->
       let source endpoint term =

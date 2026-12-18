@@ -264,6 +264,9 @@ and waits_for_telescope ?(record_patterns = false) (e : Session.state) ctx
               match Session.datatype_of e data with
               | Some { Term.record = true; defined = true; _ } ->
                   Session.term_has_meta e (Eval.quote e.core level value)
+              | Some { defined = true; indices; _ }
+                when flexible_index e indices spine ->
+                  true
               | _ ->
                   e.instance_postponing > 0
                   && e.instance_obligations <> []
@@ -301,6 +304,17 @@ and waits_for_telescope ?(record_patterns = false) (e : Session.state) ctx
     | _ -> false
   in
   domain ctx.Context.level expected
+
+(* In [(use (λ { here → … })) xs], xs can supply the missing list
+   index of membership. The reversed spine ends with the parameters,
+   which do not determine whether a constructor applies. *)
+and flexible_index (e : Session.state) n = function
+  | Term.EApp arg :: rest when n > 0 -> (
+      Term.tick e.core;
+      match Eval.force e.core (Eval.force_operand e.core arg) with
+      | Term.VFlex _ -> true
+      | _ -> flexible_index e (n - 1) rest)
+  | _ -> false
 
 and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
     expected =
