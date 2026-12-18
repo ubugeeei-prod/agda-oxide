@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resolving instances in proof indices](history/2026_12_18_proof_index_instance/README.md) compares four agda-prelude modules.
+
 [Inferring the shared endpoint of a mapped proof](history/2026_12_18_mapped_proof_endpoint/README.md) compares four agda-prelude modules.
 
 [Checking agda-prelude natural number properties](history/2026_12_18_prelude_nat_properties/README.md) brings the additional projects to 4,719 of 9,424.

@@ -2,6 +2,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should resolve an earlier instance before reflecting a proof index"
+    (fun () ->
+      let source value =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+record Source : Set where
+  field value : Nat
+open Source {{...}} using (value)
+instance
+  source : Source
+  source = record { value = %s }
+data Proof : Nat → Set where
+  ok : Proof zero
+inspect : Term → Term → TC ⊤
+inspect (def (quote Proof) (_ ∷ [])) h = unify h (con (quote ok) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+supply : (n : Nat) → Proof n → Nat
+supply n p = n
+test : Nat
+test = supply value probe
+|}
+          value
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "suc zero") "!=");
   it "should resolve a reflected instance before testing equality in catchTC"
     (fun () ->
       let source ?(outer = false) n =

@@ -249,7 +249,8 @@ let macro e ctx token entity trees expected =
         && e.core.solution_trail = None
         && e.core.operand_capture = None
         && (not (Eval.rewriting_active e.core))
-        && (Option.is_some (Session.path_type e expected)
+        && (Option.is_some e.operand_goal
+           || Option.is_some (Session.path_type e expected)
            ||
            match Eval.force e.core expected with
            | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
