@@ -467,6 +467,8 @@ type state = {
   mutable clause_modules : (int * string option * entity Scope.t * bool) list;
   (* Expose the written telescope only during the check of its clause body. *)
   mutable clause_source : problem or_null;
+  (* A direct tactic operand and the partial application that expects it. *)
+  mutable operand_goal : (int * Term.term * Term.value) option;
   mutable clause_mode : clause_mode;
   (* The clause bodies already checked in their own contexts for the case
      trees being compiled, innermost first. *)

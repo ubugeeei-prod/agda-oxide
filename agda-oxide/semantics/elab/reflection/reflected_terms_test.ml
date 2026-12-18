@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should expose the checked datatype head of a constructor field" (fun () ->
+      let source head spine value =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+data Box (n : Nat) : Set where
+  pack : (m : Nat) → n ≡ m → Box n
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) %s) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+
+test : ∀ n → Box n
+test n = pack %s probe
+|}
+          head spine value
+      in
+      accepts ~bare:true (source "_≡_" "_" "n");
+      rejects ~bare:true (source "Nat" "_" "n") "wrong head";
+      rejects ~bare:true (source "_≡_" "_" "(suc n)") "!=";
+      rejects ~bare:true (source "_≡_" "(_ ∷ _)" "n") "withheld reflection");
   it "should expose a stable goal head across index refinement" (fun () ->
       let source name spine rhs =
         Printf.sprintf

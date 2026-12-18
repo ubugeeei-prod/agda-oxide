@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflecting a constructor field goal](history/2026_12_18_field_goal_head/README.md) compares four agda-prelude modules.
+
 [Sharing transport base inspections](history/2026_12_18_transport_bases/README.md) measures repeated Cubical Woset comparisons and the memory cost of retaining their inputs.
 
 [Reusing completed path comparisons](history/2026_12_18_path_retries/README.md) measures repeated weak extensionality checks at different argument depths.

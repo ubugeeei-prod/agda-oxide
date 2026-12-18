@@ -172,6 +172,7 @@ and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
       Session.quoted_patterns = None;
       Session.parameter_domains = [];
       clause_source = Null;
+      operand_goal = None;
       Session.with_parents = Session.Ids.create 8;
       Session.point_split = None;
       Session.obligations = [];

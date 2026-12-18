@@ -3,6 +3,20 @@ include Head_elimination
 include Head_application
 include Head_records
 
+let check_operand check (e : Session.state) ctx fn token arg domain =
+  (* A direct proof macro can inspect its own domain before unification.
+     Retain the application only during this argument check. *)
+  if
+    Session.Ids.length e.session.macros > 0
+    && Head_operands.macro_operand e ctx arg
+  then (
+    let previous = e.operand_goal in
+    e.operand_goal <- Some (token, fn, domain);
+    Fun.protect
+      ~finally:(fun () -> e.operand_goal <- previous)
+      (fun () -> check e ctx arg domain))
+  else check e ctx arg domain
+
 (* A visible identifier gives a type head without checking its expression.
    Use only rigid datatype heads as evidence against a candidate. In
    particular, a result that depends on a constructor parameter may stay

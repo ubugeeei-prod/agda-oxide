@@ -306,21 +306,57 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
       Quotation.reflect_tc_term e ctx r.kit written sort
     else None
   in
+  let rec fixed_head signature slots =
+    Term.tick core;
+    match (signature, slots) with
+    | Term.Pi (binder, _, body), (slot : Session.exposed) :: rest
+      when binder.visibility = slot.exposed_visibility ->
+        fixed_head body rest
+    | _, [] -> (
+        match (Term.spine_view [] signature, Eval.force core type_) with
+        | (Term.Def id, _ :: _), Term.VDef (actual, _)
+          when id = actual && id <> Term.erased -> (
+            match (Term.global core id).definition with
+            | Term.Datatype _ ->
+                let name = Term.Lit (Term.Name (Term.Defined_name id)) in
+                let args = Session.quote e ctx (Values.withheld_value r) in
+                Some (Term.App (Term.App (Term.Con r.kit.def, name), args))
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  let direct target =
+    match Term.spine_view [] checked with
+    | Term.Meta m, _ -> (
+        match Session.Generated.find_opt m !(r.holes) with
+        | Some (_, ty, env) -> env == ctx.env && ty == target
+        | _ -> false)
+    | _ -> false
+  in
   try
-    match (e.clause_source, checked) with
-    | This ({ rows = row :: _; _ } as p), _
+    match (e.operand_goal, e.clause_source, checked) with
+    | Some (token, fn, target), _, _ when token = r.token && direct target -> (
+        let rec field_at n signature =
+          Term.tick core;
+          match signature with
+          | Term.Pi (_, domain, _) when n = 0 -> fixed_head domain []
+          | Term.Pi (_, _, body) -> field_at (n - 1) body
+          | _ -> None
+        in
+        match Term.spine_view [] fn with
+        | Term.Con id, args ->
+            let info = Term.constructor_info core id in
+            Option.bind
+              (Session.Ids.find_opt e.session.constructor_signatures id)
+              (field_at (info.parameters + List.length args))
+        | _ -> None)
+    | _, This ({ rows = row :: _; _ } as p), _
       when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
            && p.ctx.level = ctx.level && r.origin.env == ctx.env
            && (match row.rhs.node.body with
               | Some expr -> expr.first = r.token
               | None -> false)
-           &&
-           match Term.spine_view [] checked with
-           | Term.Meta m, _ -> (
-               match Session.Generated.find_opt m !(r.holes) with
-               | Some (_, target, env) -> env == ctx.env && target == p.target
-               | _ -> false)
-           | _ -> false -> (
+           && direct p.target -> (
         let signature = (Term.global core p.owner).type_ in
         let exposed = List.rev p.exposed in
         match domain ~result:true [] signature exposed with
@@ -331,34 +367,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | exception Unavailable ->
             (* A refined index can hide the syntax of the arguments without
                changing a fixed datatype head. Keep the entire spine opaque. *)
-            let rec fixed_head signature slots =
-              Term.tick core;
-              match (signature, slots) with
-              | Term.Pi (binder, _, body), (slot : Session.exposed) :: rest
-                when binder.visibility = slot.exposed_visibility ->
-                  fixed_head body rest
-              | _, [] -> (
-                  match
-                    (Term.spine_view [] signature, Eval.force core type_)
-                  with
-                  | (Term.Def id, _ :: _), Term.VDef (actual, _)
-                    when id = actual && id <> Term.erased -> (
-                      match (Term.global core id).definition with
-                      | Term.Datatype _ ->
-                          let name =
-                            Term.Lit (Term.Name (Term.Defined_name id))
-                          in
-                          let args =
-                            Session.quote e ctx (Values.withheld_value r)
-                          in
-                          Some
-                            (Term.App (Term.App (Term.Con r.kit.def, name), args))
-                      | _ -> None)
-                  | _ -> None)
-              | _ -> None
-            in
             fixed_head signature exposed)
-    | This ({ exposed = last :: _; _ } as p), Term.Var index
+    | _, This ({ exposed = last :: _; _ } as p), Term.Var index
       when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
            && p.ctx.level <= ctx.level && last.exposed_slot >= 0
            && last.exposed_slot < p.ctx.level -> (
