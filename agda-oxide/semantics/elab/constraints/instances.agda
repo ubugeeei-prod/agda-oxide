@@ -205,3 +205,27 @@ module IndexedProjection where
   select-β : {F X Y : Set} → ⦃ c : Class true F X ⦄ → ⦃ d : Class true F Y ⦄ →
              (f : F) (x : X) → select ⦃ c ⦄ ⦃ d ⦄ f x ≡ Class.apply c f x
   select-β _ _ = refl
+
+-- A candidate may wait on its own index while the requested type is fixed.
+module FixedGoal where
+  data X : Set where
+    x : X
+
+  family : ℕ → Set
+  family 0 = X → X
+  family (suc _) = ℕ → ℕ
+
+  record Choice (A : Set) : Set where
+    field chosen : Bool
+  open Choice ⦃ ... ⦄
+
+  instance
+    fallback : ∀ {n} → Choice (family n)
+    fallback .Choice.chosen = false
+    {-# INCOHERENT fallback #-}
+
+    exact : Choice ({_ : X} → X)
+    exact .Choice.chosen = true
+
+  selected : chosen {A = {_ : X} → X} ≡ true
+  selected = refl

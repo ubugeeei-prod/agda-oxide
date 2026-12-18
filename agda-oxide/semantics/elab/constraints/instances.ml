@@ -148,7 +148,17 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   in
   let checked = distinct checked in
   let settled = List.for_all (fun (_, trial) -> trial = Unify.Fits) checked in
-  let survivors = resolve_overlap e ctx ~settled (List.map fst checked) in
+  let remaining = List.map fst checked in
+  (* Agda's checkCandidateForMeta permits overlap when no blocker occurs
+     in the goal. With a meta-free goal this holds even if a candidate's
+     private arguments still wait. Commit must still check the winner. *)
+  let overlap =
+    settled
+    || List.compare_length_with remaining 1 > 0
+       && List.exists incoherent remaining
+       && not (exists_meta (fun _ -> true) (Eval.quote e.core ctx.level goal))
+  in
+  let survivors = resolve_overlap e ctx ~settled:overlap remaining in
   (* Agda's [dropSameCandidates]: candidates after the first that give the
      same solution, or are incoherent, are dropped while they last. *)
   let survivors =

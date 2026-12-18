@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Fibrewise.agda	34	0.73	0.71	71352320	7115745582
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Fibrewise.agda	34	0.73	0.71	71335936	7114138525
+native	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Fibrewise.agda	34	0.73	0.70	71335936	7114739236
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Equiv/Fibrewise.agda	34	0.73	0.70	71417856	7149119359

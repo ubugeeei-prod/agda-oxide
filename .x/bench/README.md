@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini fibrewise equivalences](history/2026_12_19_fibrewise/README.md) brings the additional projects to 4,958 of 9,424.
+
 [Result levels of generalized families](history/2026_12_19_family_result_levels/README.md) records the 80-file Cubical Mini replay.
 
 [Cubical Mini h-level closure](history/2026_12_19_cubical_mini_closure/README.md) brings the additional projects to 4,957 of 9,424.

@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should rank incoherent candidates with private blockers for a fixed goal"
+    (fun () ->
+      let source pragma expected =
+        {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data X : Set where
+  x : X
+data Y : Set where
+  y : Y
+F : Nat → Set
+F zero = X → X
+F (suc _) = Y → Y
+record C (A : Set) : Set where
+  field tag : Nat
+open C ⦃ ... ⦄
+instance
+  alt : ∀ {n} → C (F n)
+  alt .C.tag = 0
+|}
+        ^ pragma
+        ^ {|  concrete : C ({_ : X} → X)
+  concrete .C.tag = 1
+get : Nat
+get = tag {A = {_ : X} → X}
+chosen : get ≡ |}
+        ^ expected ^ "\nchosen = refl\n"
+      in
+      let incoherent = "  {-# INCOHERENT alt #-}\n" in
+      accepts ~bare:true (source incoherent "1");
+      rejects ~bare:true (source "" "1") "candidates alt, concrete";
+      rejects ~bare:true (source incoherent "0") "1 ≡ 1 !=< 1 ≡ 0");
   it "should keep the level of a generalized type rigid during projection"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
