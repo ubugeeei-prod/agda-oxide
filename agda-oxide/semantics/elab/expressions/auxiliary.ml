@@ -1,3 +1,32 @@
+(* A branch or scrutinee can use enclosing evidence directly or inside calls.
+   Keep the implicit context of every enclosing callee in its original
+   slots. Pattern aliases such as a pair's second field can also be used. *)
+let enclosing_arguments e (ctx : Context.t) prefix expr found =
+  let rec visit lower (expr : Parse.expr) found =
+    Term.tick e.Session.core;
+    match expr.form with
+    | Parse.Paren inner -> visit lower inner found
+    | Parse.Ident when expr.first = expr.last ->
+        let name = Session.text e expr.first in
+        let index = Context.lookup ctx name in
+        let slot = ctx.level - 1 - index in
+        if index >= 0 && slot >= lower && slot < prefix then
+          (slot, name) :: found
+        else found
+    | Parse.Raw_app ({ form = Ident; first; last } :: args) when first = last
+      -> (
+        let name = Session.text e first in
+        match Scope.find e.scope name with
+        | Some { entity = Session.Global { prefix = used; _ }; _ }
+          when used < prefix && Context.lookup ctx name < 0 ->
+            List.fold_left
+              (fun acc arg -> visit (max lower used) arg acc)
+              found args
+        | _ -> found)
+    | _ -> found
+  in
+  visit 0 expr found
+
 let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
     (rhs : Session.rhs) =
   let token = equation.first in
@@ -85,6 +114,19 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                 rhs.node.where_,
                 rhs.node.body )
             with
+            | _, (_ :: _ as items), [], None, None
+              when p.flexible > 0 && not reflexive ->
+                let arguments =
+                  List.fold_left
+                    (fun found (item : Parse.with_expr) ->
+                      match item.expression.form with
+                      | Parse.Raw_app _ when item.inversion = None ->
+                          enclosing_arguments e ctx p.flexible item.expression
+                            found
+                      | _ -> found)
+                    [] items
+                in
+                (None, arguments)
             | [], [], [], None, Some expr when not reflexive -> (
                 match returned_capture expr with
                 | Some _ as found -> (found, [])
@@ -353,36 +395,10 @@ let project_tag e (p : Session.problem) ctx children items =
       | _ -> unchanged)
   | _ -> unchanged
 
-(* A single branch can use enclosing evidence directly or inside calls.
-   Keep the implicit context of every enclosing callee in its original
-   slots. Pattern aliases such as a pair's second field can also be used. *)
-let with_arguments e (ctx : Context.t) prefix children =
-  let rec visit lower (expr : Parse.expr) found =
-    Term.tick e.Session.core;
-    match expr.form with
-    | Parse.Paren inner -> visit lower inner found
-    | Parse.Ident when expr.first = expr.last ->
-        let name = Session.text e expr.first in
-        let index = Context.lookup ctx name in
-        let slot = ctx.level - 1 - index in
-        if index >= 0 && slot >= lower && slot < prefix then
-          (slot, name) :: found
-        else found
-    | Parse.Raw_app ({ form = Ident; first; last } :: args) when first = last
-      -> (
-        let name = Session.text e first in
-        match Scope.find e.scope name with
-        | Some { entity = Session.Global { prefix = used; _ }; _ }
-          when used < prefix && Context.lookup ctx name < 0 ->
-            List.fold_left
-              (fun acc arg -> visit (max lower used) arg acc)
-              found args
-        | _ -> found)
-    | _ -> found
-  in
+let with_arguments e ctx prefix children =
   match children with
   | [ { Session.body = Some expr; where_ = None; _ } ] when prefix > 0 ->
-      visit 0 expr []
+      enclosing_arguments e ctx prefix expr []
   | _ -> []
 
 let with_ e p ctx (rhs : Session.rhs) =

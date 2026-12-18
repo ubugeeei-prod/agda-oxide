@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "abstraction" @@ fun it ->
+  it "should transport a proof into the scrutinee following a local rewrite"
+    (fun () ->
+      let source clause =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_)
+
+postulate
+  f : Nat → Nat
+  law : ∀ n → f n ≡ n
+  P : Nat → Set
+  consume : ∀ n → P n → Nat
+
+test : ∀ n → P (f n) → Nat
+test n p = helper
+  where
+  helper : Nat
+  helper |}
+        ^ clause ^ "\n  ... | k = k\n"
+      in
+      accepts ~bare:true (source "rewrite law n with consume n p");
+      rejects ~bare:true (source "with consume n p") "!=<";
+      rejects ~bare:true (source "rewrite law n with consume (suc n) p") "!=<");
   it "should compare a partial definition with a lambda in a rewrite" (fun () ->
       let source body =
         {|
