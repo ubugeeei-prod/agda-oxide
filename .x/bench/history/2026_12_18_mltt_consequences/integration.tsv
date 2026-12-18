@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/MLTT/Consequences.agda	368	12.21	12.06	1124417536	153525795436
+reference	.x/fixtures/git/mech_type_theories/src/MLTT/README.agda	33	12.26	12.12	1137852416	153817610091
+cached	.x/fixtures/git/mech_type_theories/src/MLTT/Consequences.agda	368	12.03	11.89	1124007936	153565716294
+cached	.x/fixtures/git/mech_type_theories/src/MLTT/README.agda	33	12.13	11.98	1133150208	153936084071
+native	.x/fixtures/git/mech_type_theories/src/MLTT/Consequences.agda	368	27.83	14.57	1127235584	153809104389
+native	.x/fixtures/git/mech_type_theories/src/MLTT/README.agda	33	28.07	14.79	1136754688	154158660864
+projection	.x/fixtures/git/mech_type_theories/src/MLTT/Consequences.agda	368	14.34	14.12	1156743168	153238814548
+projection	.x/fixtures/git/mech_type_theories/src/MLTT/README.agda	33	14.31	14.09	1117569024	153579892504
