@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Nat/Eliminator.agda (658 definitions)

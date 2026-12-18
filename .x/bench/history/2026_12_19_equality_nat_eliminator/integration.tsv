@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Nat/Eliminator.agda	658	5.62	3.07	377094144	32462827551
+cached	.x/fixtures/git/equality/src/Nat/Eliminator.agda	658	2.30	2.25	376045568	32436732760
+native	.x/fixtures/git/equality/src/Nat/Eliminator.agda	658	2.67	2.62	376733696	32435553864
+projection	.x/fixtures/git/equality/src/Nat/Eliminator.agda	658	2.37	2.33	353091584	32356076401
