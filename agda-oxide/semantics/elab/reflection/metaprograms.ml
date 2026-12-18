@@ -154,6 +154,11 @@ let macro e ctx token entity trees expected =
             Some
               (fun ctx expected ->
                 let term, type_ = Expression.infer_tree e ctx tree in
+                if
+                  e.core.solution_trail = None
+                  && e.core.operand_capture = None
+                  && e.obligations <> []
+                then Metas.settle_pending ~defer:true e;
                 let reflected, reflected_type =
                   Quotation.quote_term e ctx token term type_
                 in

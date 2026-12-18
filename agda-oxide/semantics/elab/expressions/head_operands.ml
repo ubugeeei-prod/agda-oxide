@@ -341,7 +341,7 @@ let macro_head (e : Session.state) ctx atom =
 
 let macro_operand e ctx = function
   | {
-      Operators.arg_tree = Mixfix.Leaf atom;
+      Operators.arg_tree = Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _);
       arg_checker = None;
       arg_binders = [];
       arg_visibility = Term.Explicit;

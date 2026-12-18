@@ -18,7 +18,7 @@ let check_operand check (e : Session.state) ctx fn arg domain =
     in
     let token =
       match arg.arg_tree with
-      | Mixfix.Leaf atom -> first atom
+      | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) -> first atom
       | tree -> Operators.tree_token e tree
     in
     let previous = e.operand_goal in

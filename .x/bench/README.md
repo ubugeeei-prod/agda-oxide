@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quoting a nested proof macro](history/2026_12_18_nested_macro_operands/README.md) compares four agda-prelude modules.
+
 [Reflecting the applied function domain](history/2026_12_18_operand_domain/README.md) compares four agda-prelude modules.
 
 [Reflecting a constructor field goal](history/2026_12_18_field_goal_head/README.md) compares four agda-prelude modules.

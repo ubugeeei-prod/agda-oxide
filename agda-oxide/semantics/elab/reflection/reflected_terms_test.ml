@@ -55,7 +55,22 @@ ok : test ≡ zero
 ok = refl
 |}
       in
-      accepts ~bare:true source;
+      let infix rhs =
+        source
+        ^ {|
+macro
+  applied : Term → Term → TC ⊤
+  applied t h = bindTC (inferType h) (λ ty → inspect ty h)
+infixr -20 _$_
+_$_ : ∀ {a b} {A : Set a} {B : A → Set b} → (∀ x → B x) → ∀ x → B x
+f $ x = f x
+erase : ∀ {x y : Nat} → x ≡ y → x ≡ y
+erase p = p
+goal : zero ≡ |}
+        ^ rhs ^ "\ngoal = erase $ applied zero\n"
+      in
+      accepts ~bare:true (infix "zero");
+      rejects ~bare:true (infix "suc zero") "!=";
       rejects ~bare:true (source ^ "bad : test ≡ suc zero\nbad = refl\n") "!=");
   it "should expose a stable goal head across index refinement" (fun () ->
       let source name spine rhs =
