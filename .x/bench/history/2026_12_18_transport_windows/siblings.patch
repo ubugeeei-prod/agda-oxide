@@ -1,0 +1,38 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -1,2 +1,29 @@
++let graph41 st a b x y =
++  let size a = Obj.reachable_words (Obj.repr a) in
++  let tag = function
++    | Term.VLam (_, c) -> Printf.sprintf "L%d/%d" (List.length c.env) (size c.body)
++    | Term.VPi (_, _, c) -> Printf.sprintf "P%d/%d" (List.length c.env) (size c.body)
++    | Term.VCon (i, _) -> Printf.sprintf "C%d" i
++    | Term.VDef (i, _) -> Printf.sprintf "D%d" i
++    | Term.VField_transport (i, _) -> Printf.sprintf "T%d" i
++    | Term.VCall (i, _, _) -> Printf.sprintf "A%d" i
++    | Term.VRigid (i, _) -> Printf.sprintf "R%d" i
++    | Term.VFlex (i, _) -> Printf.sprintf "F%d" i
++    | Term.VBlocked (i, _, k) -> Printf.sprintf "B%d/%d" i k
++    | Term.VPending _ -> "Pending" | _ -> "Other"
++  in
++  let node x =
++    let v = Eval.force_operand st x in
++    Printf.sprintf "%s:%d" (tag v) (size v)
++  in
++  let dump a b =
++    let f x = Eval.force_operand st x in
++    let spine = match f a with
++      | Term.VBlocked (_, s, _) -> List.map (function Term.EApp v -> (if f v == f b then "*" else "") ^ node v | Term.EProj _ -> ".") s
++      | _ -> [] in
++    let env = match f b with
++      | Term.VLam (_,c) -> List.map node c.env | _ -> [] in
++    Printf.eprintf "graph41 %d %s %s %d [%s] [%s]\n" st.fuel (node a) (node b) (size (a,b)) (String.concat "," spine) (String.concat "," env)
++  in dump a b; dump x y
+ module Faces = Unify_faces
+ module Spines = Unify_spines
+@@ -87,4 +114,5 @@
+         and pending = st.postponed in
+         engine.unify st mode level left right;
++        if before - st.fuel >= admission && st.origin = 11452 && st.solved=64654 then graph41 st a b x y;
+         if
+           before - st.fuel >= admission

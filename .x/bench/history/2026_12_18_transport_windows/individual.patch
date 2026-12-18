@@ -1,0 +1,65 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -56,25 +56,15 @@
+   find entries
+
+-(* A fresh readback can close a field over the entire local context.
+-   Limit the two direct environments before retaining their enclosing
+-   constructor. Its reachable graph can still be large. *)
+-let compact cell =
+-  match Eval.peek_operand cell with
+-  | Null | This (Term.VPending _) -> false
+-  | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
++
++let compact = function
++  | Term.VPending _ -> false
++  | Term.VLam (_, c) | Term.VPi (_, _, c) ->
+       List.compare_length_with c.Term.env 16 <= 0
+-  | This _ -> true
++  | _ -> true
+
+-(* Only a completed read independent of both solving and argument depth
+-   can discharge another inspection. Never transfer an earlier inspector's
+-   replay flag. Enclosing and nested reads keep their own requests. *)
+-let compare_base (engine : Spines.engine) st (mode @ local) level projections
+-    left right =
+-  match (mode, st.Term.scope.transport_reads, left, right) with
+-  | ( Spines.Inspect p,
+-      This entries,
+-      Term.VCon (i, [ a; b ]),
+-      Term.VCon (j, [ x; y ]) )
+-    when i = j && projections = 0 && (not p.replay)
++let compare_field (engine : Spines.engine) st (mode @ local) level left right =
++  match (mode, st.Term.scope.transport_reads) with
++  | Spines.Inspect p, This entries
++    when (not p.replay) && left != right
+          && st.call_inference = Term.Unique
+          && Eval.can_reuse_opening st
+@@ -92,6 +82,6 @@
+           && reads = st.scope.argument_reads
+           && epoch = st.retractions && count = st.meta_count
+-          && pending == st.postponed && Eval.can_reuse_opening st && compact a
+-          && compact b && compact x && compact y
++          && pending == st.postponed && Eval.can_reuse_opening st && compact left
++          && compact right
+         then
+           let entry =
+@@ -117,4 +107,18 @@
+   | _ -> engine.unify st mode level left right
+
++let compare_base (engine : Spines.engine) st (mode @ local) level projections
++    left right =
++  match (mode, st.Term.scope.transport_reads, left, right) with
++  | ( Spines.Inspect p, This _, Term.VCon (i, [ a; b ]),
++      Term.VCon (j, [ x; y ]) )
++    when i = j && projections = 0 && (not p.replay)
++         && (not st.rewriting.constructor_heads) && left != right ->
++      Term.tick st;
++      Term.enter st;
++      compare_field engine st mode level (Eval.force_operand st b) (Eval.force_operand st y);
++      compare_field engine st mode level (Eval.force_operand st a) (Eval.force_operand st x);
++      st.depth <- st.depth - 1
++  | _ -> engine.unify st mode level left right
++
+ (* Preserve the order of [unify_spine], including its projection checks.
+    Recheck the universe, family and face before consulting a base read.

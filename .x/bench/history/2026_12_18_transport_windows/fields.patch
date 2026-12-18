@@ -1,0 +1,42 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -1,2 +1,10 @@
++let shape41 x =
++  match Eval.peek_operand x with
++  | This (Term.VLam (_, c)) -> List.length c.env
++  | This (Term.VPi (_, _, c)) -> 1000+List.length c.env
++  | This (Term.VCon _) -> -2 | This (Term.VDef _) -> -3
++  | This (Term.VCall _) -> -4 | This (Term.VRigid _) -> -5
++  | This (Term.VFlex _) -> -6 | This (Term.VBlocked _) -> -7
++  | This (Term.VPending _) -> -8 | Null -> -9 | _ -> -1
+ module Faces = Unify_faces
+ module Spines = Unify_spines
+@@ -86,5 +94,27 @@
+         and count = st.meta_count
+         and pending = st.postponed in
+-        engine.unify st mode level left right;
++        (if left != right then (
++          Term.tick st;
++          Term.enter st;
++          let field n l r =
++            let start = st.fuel and reads = st.scope.argument_reads in
++            let _, sub, _ = st.scope.phases40 in
++            let old = !sub in
++            let done_ ok =
++              let cost = start - st.fuel in
++              let own = cost - (!sub - old) in
++              if cost >= 16384 then Printf.eprintf
++                "field41 %d %d %d %d %d %d %d %d %d %b %b %d %d %b\n"
++                st.origin st.solved level before i n start cost own ok
++                (not p.replay && reads = st.scope.argument_reads) (shape41 l)
++                (shape41 r) (compact l && compact r)
++            in
++            match engine.unify st mode level (Eval.force_operand st l) (Eval.force_operand st r) with
++            | () -> done_ true [@nontail]
++            | exception e -> done_ false; raise e
++          in
++          field 1 b y; field 2 a x;
++          st.depth <- st.depth - 1));
++
+         if
+           before - st.fuel >= admission

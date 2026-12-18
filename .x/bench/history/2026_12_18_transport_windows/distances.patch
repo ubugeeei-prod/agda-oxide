@@ -1,0 +1,44 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -10,5 +10,5 @@
+   scope.transport_reads <- This [];
+   match pass () with
+-  | () -> scope.transport_reads <- saved
++  | () -> (if scope.transport_reads <> This [] then Printf.eprintf "end41\n"); scope.transport_reads <- saved
+   | exception error ->
+       scope.transport_reads <- saved;
+@@ -17,6 +17,13 @@
+ let probe_budget = 8192
+ let admission = 8 * probe_budget
+-let capacity = 32
++let param name n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt name)
++let capacity = param "CAP41" 64
++let width = param "ENV41" 256
++let size = param "SIZE41" 0
++let length a = match Eval.peek_operand a with
++  | This (Term.VLam (_,c) | Term.VPi (_,_,c)) -> List.length c.env
++  | _ -> 0
+
++
+ (* Match each new input to its own original graph without using solutions.
+    Limit each search and also charge failed probes against the stored
+@@ -45,4 +52,5 @@
+             then (
+               Term.tick st;
++              Printf.eprintf "hit41 %d %d %d %d %d %d %d\n" st.origin st.solved level st.depth (List.length entries - List.length rest) (start-st.fuel) st.fuel;
+               (* A new conversion resets the peak, even at a shallower depth. *)
+               st.scope.depth_bound <-
+@@ -63,5 +71,5 @@
+   | Null | This (Term.VPending _) -> false
+   | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
+-      List.compare_length_with c.Term.env 16 <= 0
++      List.compare_length_with c.Term.env width <= 0
+   | This _ -> true
+
+@@ -112,4 +120,6 @@
+           match st.scope.transport_reads with
+           | This current ->
++              let words v = if size = 0 then 0 else Obj.reachable_words (Obj.repr v) in
++              Printf.eprintf "add41 %d %d %d %d %d %d %d %d %d %d %d %d %d\n" st.origin st.solved level st.depth (before-st.fuel) (length a) (length b) (length x) (length y) (words (left,right)) st.fuel (List.length current) (words current);
+               st.scope.transport_reads <-
+                 This (entry :: List.take (capacity - 1) current)

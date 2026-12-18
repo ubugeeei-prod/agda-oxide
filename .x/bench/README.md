@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retaining transport comparisons](history/2026_12_18_transport_windows/README.md) measures field reuse, reachable graphs and the cost of short and long queues in Cubical.
+
 [Checking integer square roots](history/2026_12_18_prelude_sqrt/README.md) brings the additional projects to 4,728 of 9,424.
 
 [Resolving overloaded constructors](history/2026_12_18_with_constructor/README.md) and [recovering pattern predicates](history/2026_12_18_pattern_predicate/README.md) each compare four agda-prelude modules.

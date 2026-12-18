@@ -1,0 +1,33 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -45,4 +45,5 @@
+             then (
+               Term.tick st;
++              Printf.eprintf "hit41 %d %d %d %d %d %d\n" st.origin st.solved level (List.length entries - List.length rest) (start-st.fuel) st.fuel;
+               (* A new conversion resets the peak, even at a shallower depth. *)
+               st.scope.depth_bound <-
+@@ -81,5 +82,9 @@
+          && (not st.scope.reading_endpoint)
+          && st.scope.flexible_scrutinee = Null ->
+-      if not (seen st level left right entries) then (
++      let start = st.fuel in
++      let hit = seen st level left right entries in
++      if start <> st.fuel then
++        Printf.eprintf "search41 %d %d %d %b %d %d\n" st.origin st.solved level hit (start-st.fuel) (List.length entries);
++      if not hit then (
+         let before = st.fuel and reads = st.scope.argument_reads in
+         let epoch = st.retractions
+@@ -113,5 +118,12 @@
+           | This current ->
+               st.scope.transport_reads <-
+-                This (entry :: List.take (capacity - 1) current)
++                (let next = entry :: List.take (capacity - 1) current in
++                  let width cell = match Eval.peek_operand cell with
++                    | This (Term.VLam (_,c) | Term.VPi (_,_,c)) -> List.length c.Term.env
++                    | _ -> 0 in
++                  Printf.eprintf "hold41 %d %d %d %d %d %d %d %d %d %d\n"
++                    st.origin st.solved level st.fuel (before-st.fuel)
++                    (width a) (width b) (width x) (width y) (Obj.reachable_words (Obj.repr next));
++                  This next)
+           | Null -> ())
+   | _ -> engine.unify st mode level left right

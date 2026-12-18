@@ -1,0 +1,65 @@
+--- a/agda-oxide/semantics/core/unify/unify_transport.ml
++++ b/agda-oxide/semantics/core/unify/unify_transport.ml
+@@ -17,10 +17,12 @@
+ let probe_budget = 8192
+ let admission = 8 * probe_budget
+-let capacity = 32
++let param name n = Option.fold ~none:n ~some:int_of_string (Sys.getenv_opt name)
++let capacity = param "CAP41" 32
++let width = param "ENV41" 16
+
+ (* Match each new input to its own original graph without using solutions.
+    Limit each search and also charge failed probes against the stored
+    comparison. A successful match replaces at least eight probe budgets. *)
+-let seen st level left right entries =
++let seen st level pos left right entries =
+   let start = st.Term.fuel in
+   let rec find = function
+@@ -38,9 +40,13 @@
+             && entry.base_bound <= st.max_depth - st.depth - 256
+             &&
++            let take = function
++              | Term.VCon (_, [a;b]) -> Eval.force_operand st (if pos = 1 then b else a)
++              | _ -> assert false
++            in
+             let before = st.fuel in
+             let limit = min remaining entry.base_budget in
+             if
+-              Spines.matching_equations st limit entry.base_left
+-                entry.base_right left right
++              Spines.matching_equations st limit (take entry.base_left)
++                (take entry.base_right) left right
+             then (
+               Term.tick st;
+@@ -63,5 +69,5 @@
+   | Null | This (Term.VPending _) -> false
+   | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
+-      List.compare_length_with c.Term.env 16 <= 0
++      List.compare_length_with c.Term.env width <= 0
+   | This _ -> true
+
+@@ -81,10 +87,22 @@
+          && (not st.scope.reading_endpoint)
+          && st.scope.flexible_scrutinee = Null ->
+-      if not (seen st level left right entries) then (
++      if left != right then (
+         let before = st.fuel and reads = st.scope.argument_reads in
+         let epoch = st.retractions
+         and count = st.meta_count
+         and pending = st.postponed in
+-        engine.unify st mode level left right;
++        Term.tick st;
++        Term.enter st;
++        let field n left right =
++          let start = st.fuel in
++          let hit = (not p.replay) && st.solved = st.scope.opening_at && seen st level n left right entries in
++          let cost = start - st.fuel in
++          if not hit then engine.unify st mode level left right;
++          if hit || start - st.fuel >= 16384 then
++            Printf.eprintf "part41 %d %d %d %d %d %b %d %d %b\n" st.origin st.solved level before n hit cost (start-st.fuel-cost) (compact a && compact b && compact x && compact y)
++        in
++        field 1 (Eval.force_operand st b) (Eval.force_operand st y);
++        field 2 (Eval.force_operand st a) (Eval.force_operand st x);
++        st.depth <- st.depth - 1;
+         if
+           before - st.fuel >= admission
