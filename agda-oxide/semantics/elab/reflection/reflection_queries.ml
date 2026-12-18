@@ -306,21 +306,26 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
       Quotation.reflect_tc_term e ctx r.kit written sort
     else None
   in
-  let rec fixed_head signature slots =
+  let fixed_name id =
+    let name = Term.Lit (Term.Name (Term.Defined_name id)) in
+    let args = Session.quote e ctx (Values.withheld_value r) in
+    Some (Term.App (Term.App (Term.Con r.kit.def, name), args))
+  in
+  let rec fixed_head ?(projection = false) signature slots =
     Term.tick core;
     match (signature, slots) with
     | Term.Pi (binder, _, body), (slot : Session.exposed) :: rest
       when binder.visibility = slot.exposed_visibility ->
-        fixed_head body rest
+        fixed_head ~projection body rest
     | _, [] -> (
         match (Term.spine_view [] signature, Eval.force core type_) with
+        | (Term.Def id, _ :: _ | Term.Proj (_, _, id), _), _
+          when projection && Session.Ids.mem e.session.field_names id ->
+            Option.bind (Session.projection_origin e id) fixed_name
         | (Term.Def id, _ :: _), Term.VDef (actual, _)
           when id = actual && id <> Term.erased -> (
             match (Term.global core id).definition with
-            | Term.Datatype _ ->
-                let name = Term.Lit (Term.Name (Term.Defined_name id)) in
-                let args = Session.quote e ctx (Values.withheld_value r) in
-                Some (Term.App (Term.App (Term.Con r.kit.def, name), args))
+            | Term.Datatype _ -> fixed_name id
             | _ -> None)
         | _ -> None)
     | _ -> None
@@ -406,8 +411,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             | _ -> None)
         | exception Unavailable ->
             (* A refined index can hide the syntax of the arguments without
-               changing a fixed datatype head. Keep the entire spine opaque. *)
-            fixed_head signature exposed)
+               changing a fixed datatype or projection head. Keep the spine opaque. *)
+            fixed_head ~projection:true signature exposed)
     | _, This ({ exposed = last :: _; _ } as p), Term.Var index
       when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
            && p.ctx.level <= ctx.level && last.exposed_slot >= 0
