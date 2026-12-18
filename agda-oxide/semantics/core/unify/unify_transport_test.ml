@@ -217,8 +217,9 @@ let register it =
   let charged cost =
     { Unify.engine with unify = (fun st _ _ _ _ -> Term.charge st cost) }
   in
-  it "should decline broad closure environments in either field of either base"
-    (fun () ->
+  it
+    "should count captures across all four fields without demanding a pending \
+     call" (fun () ->
       let st = Term.create () in
       let id, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
       let pair xs = Term.VCon (id, cells xs) in
@@ -226,25 +227,126 @@ let register it =
         { Term.env = cells (List.init n variable); body = Term.Var 0 }
       in
       let binder = Term.explicit "x" in
-      let small = Term.VLam (binder, close 16) in
+      let small = Term.VLam (binder, close 4) in
       let both = pair [ small; small ] in
-      let check a b n =
+      let check a b window =
         Transport.with_reads st (fun () ->
             let cost = read ~engine:(charged Transport.admission) st a b in
             equal_int ~expected:Transport.admission cost;
-            equal_int ~expected:n (List.length (entries st)))
+            match entries st with
+            | [] -> equal_int ~expected:0 window
+            | [ entry ] ->
+                require (window > 0) "retained an inadmissible pair";
+                equal_int ~expected:window entry.base_window
+            | _ -> Test.fail "extra admissions")
       in
-      check both both 1;
+      let field v window =
+        List.iter
+          (fun other ->
+            check both other window;
+            check other both window)
+          [ pair [ small; v ]; pair [ v; small ] ]
+      in
       List.iter
-        (fun big ->
-          List.iter
-            (fun other ->
-              check both other 0;
-              check other both 0)
-            [ pair [ small; big ]; pair [ big; small ] ])
-        [ Term.VLam (binder, close 17); Term.VPi (binder, set_value, close 17) ];
+        (fun (n, window) ->
+          field (Term.VLam (binder, close n)) window;
+          field (Term.VPi (binder, set_value, close n)) window)
+        [
+          (10, Transport.capacity);
+          (11, Transport.short_window);
+          (20, Transport.short_window);
+          (21, 0);
+        ];
+      let reduct = Atomic.make None in
+      field (Term.VPending { callee = Term.erased; arguments = []; reduct }) 0;
+      assert_eq ~expected:None (Atomic.get reduct);
       let wide = pair [ small; small; small ] in
       check wide wide 0);
+  it "should recheck a changed capture in a recently rebuilt wide base"
+    (fun () ->
+      let st = Term.create () in
+      let id, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+      let binder = Term.explicit "x" in
+      let base width first =
+        let env = cells (variable first :: List.init (width - 1) variable) in
+        let field = Term.VLam (binder, { Term.env; body = Term.Var 1 }) in
+        Term.VCon (id, cells [ tree 16 0; field ])
+      in
+      Transport.with_reads st (fun () ->
+          let compare first = read ~level:20 st (base 18 0) (base 8 first) in
+          require (compare 0 >= Transport.admission) "small fixture";
+          equal_int ~expected:Transport.short_window
+            (List.hd (entries st)).base_window;
+          require (compare 0 <= Transport.probe_budget + 1) "repeated wide base";
+          mismatch (fun () -> ignore (compare 1))));
+  it
+    "should release earlier graphs when switching size classes in either \
+     direction" (fun () ->
+      let st = Term.create () in
+      let pair = constructor st in
+      let binder = Term.explicit "x" in
+      let wide () =
+        pair
+          (Term.VLam
+             ( binder,
+               { Term.env = cells (List.init 14 variable); body = Term.Var 0 }
+             ))
+      in
+      let engine = charged Transport.admission in
+      let add level =
+        let v = pair (variable 0) in
+        ignore (read ~engine ~level st v v)
+      in
+      let levels () = List.map (fun e -> e.Term.base_level) (entries st) in
+      Transport.with_reads st (fun () ->
+          for level = 1 to 5 do
+            add level
+          done;
+          let inspect () = read ~level:20 ~engine st (wide ()) (wide ()) in
+          equal_int ~expected:Transport.admission (inspect ());
+          assert_eq ~expected:[ 20 ] (levels ());
+          let add_wide level =
+            ignore (read ~level ~engine st (wide ()) (wide ()))
+          in
+          add_wide 21;
+          add_wide 22;
+          require (inspect () < Transport.admission) "lost a recent wide read";
+          assert_eq ~expected:[ 22; 21; 20 ] (levels ());
+          add_wide 23;
+          assert_eq ~expected:[ 23; 22; 21 ] (levels ());
+          equal_int ~expected:Transport.admission (inspect ());
+          add 21;
+          add 22;
+          assert_eq ~expected:[ 22; 21 ] (levels ())));
+  it "should release obsolete graphs when admitting a new retry context"
+    (fun () ->
+      let st = Term.create () in
+      let equation = retry_fixture st in
+      let pair = constructor st in
+      let add level =
+        let v = pair (variable 0) in
+        ignore (read ~level ~engine:(charged Transport.admission) st v v)
+      in
+      let check change =
+        Transport.with_reads st (fun () ->
+            add 1;
+            add 2;
+            equal_int ~expected:2 (List.length (entries st));
+            change ();
+            add 3;
+            assert_eq ~expected:[ 3 ]
+              (List.map (fun e -> e.Term.base_level) (entries st)))
+      in
+      check (fun () -> st.origin <- 42);
+      check (fun () -> st.inversion_depth <- 1);
+      check (fun () -> st.postponed <- [ equation 0 ]);
+      check (fun () -> ignore (Term.fresh_meta st));
+      let meta = Term.fresh_meta st in
+      check (fun () ->
+          assert_eq ~expected:Unify.Fits
+            (Unify.trial ~commit:false st (fun () ->
+                 Unify.set_solution st meta set_value)));
+      check (fun () -> Unify.set_solution st meta set_value));
   it
     "should admit only a completed inspection that requested no replay and \
      used no argument depth" (fun () ->

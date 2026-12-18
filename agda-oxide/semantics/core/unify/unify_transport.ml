@@ -16,7 +16,18 @@ let with_reads st (pass @ local) =
 
 let probe_budget = 8192
 let admission = 8 * probe_budget
-let capacity = 32
+let capacity = 24
+let short_window = 3
+let capture_limit = 32
+let compact_limit = 22
+
+let same_context st entry =
+  entry.Term.base_origin = st.Term.origin
+  && entry.base_inversion = st.inversion_depth
+  && entry.base_solved = st.solved
+  && entry.base_epoch = st.retractions
+  && entry.base_metas = st.meta_count
+  && entry.base_pending == st.postponed
 
 (* Match each new input to its own original graph without using solutions.
    Limit each search and also charge failed probes against the stored
@@ -29,12 +40,7 @@ let seen st level left right entries =
         let remaining = probe_budget - (start - st.fuel) in
         remaining > 0
         && ((entry.Term.base_budget > 0 && entry.base_level = level
-            && entry.base_origin = st.origin
-            && entry.base_inversion = st.inversion_depth
-            && entry.base_solved = st.solved
-            && entry.base_epoch = st.retractions
-            && entry.base_metas = st.meta_count
-            && entry.base_pending == st.postponed
+           && same_context st entry
             && entry.base_bound <= st.max_depth - st.depth - 256
             &&
             let before = st.fuel in
@@ -55,15 +61,37 @@ let seen st level left right entries =
   in
   find entries
 
-(* A fresh readback can close a field over the entire local context.
-   Limit the two direct environments before retaining their enclosing
-   constructor. Its reachable graph can still be large. *)
-let compact cell =
-  match Eval.peek_operand cell with
-  | Null | This (Term.VPending _) -> false
-  | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
-      List.compare_length_with c.Term.env 16 <= 0
-  | This _ -> true
+(* A sibling can already reach most of the other field's graph. Count
+   direct captures across both constructors once at admission, without
+   forcing a field. Even a short environment can reference a large graph. *)
+let rec count_cells room = function
+  | [] -> room
+  | _ :: rest -> if room = 0 then -1 else count_cells (room - 1) rest
+
+let field_room room cell =
+  if room < 0 then -1
+  else
+    match Eval.peek_operand cell with
+    | Null | This (Term.VPending _) -> -1
+    | This (Term.VLam (_, c) | Term.VPi (_, _, c)) ->
+        count_cells room c.Term.env
+    | This _ -> room
+
+let window a b x y =
+  let room = field_room (field_room capture_limit a) b in
+  let room = field_room (field_room room x) y in
+  if room < 0 then 0
+  else if capture_limit - room > compact_limit then short_window
+  else capacity
+
+(* The whole table belongs to one retry context and size class. Drop
+   it on either change so that a compact admission cannot extend the
+   lifetime of a wide read. Hits leave the order alone. *)
+let retain st limit = function
+  | entry :: _ as entries
+    when limit = entry.Term.base_window && same_context st entry ->
+      List.take (limit - 1) entries
+  | _ -> []
 
 (* Only a completed read independent of both solving and argument depth
    can discharge another inspection. Never transfer an earlier inspector's
@@ -91,29 +119,31 @@ let compare_base (engine : Spines.engine) st (mode @ local) level projections
           && (not p.replay)
           && reads = st.scope.argument_reads
           && epoch = st.retractions && count = st.meta_count
-          && pending == st.postponed && Eval.can_reuse_opening st && compact a
-          && compact b && compact x && compact y
+          && pending == st.postponed && Eval.can_reuse_opening st
         then
-          let entry =
-            {
-              Term.base_left = left;
-              base_right = right;
-              base_level = level;
-              base_origin = st.origin;
-              base_inversion = st.inversion_depth;
-              base_solved = st.solved;
-              base_epoch = epoch;
-              base_metas = count;
-              base_pending = pending;
-              base_bound = max 255 (st.scope.depth_bound - st.depth);
-              base_budget = probe_budget;
-            }
-          in
-          match st.scope.transport_reads with
-          | This current ->
-              st.scope.transport_reads <-
-                This (entry :: List.take (capacity - 1) current)
-          | Null -> ())
+          let limit = window a b x y in
+          if limit > 0 then
+            let entry =
+              {
+                Term.base_left = left;
+                base_right = right;
+                base_level = level;
+                base_origin = st.origin;
+                base_inversion = st.inversion_depth;
+                base_solved = st.solved;
+                base_epoch = epoch;
+                base_metas = count;
+                base_pending = pending;
+                base_bound = max 255 (st.scope.depth_bound - st.depth);
+                base_window = limit;
+                base_budget = probe_budget;
+              }
+            in
+            match st.scope.transport_reads with
+            | This current ->
+                st.scope.transport_reads <-
+                  This (entry :: retain st limit current)
+            | Null -> ())
   | _ -> engine.unify st mode level left right
 
 (* Preserve the order of [unify_spine], including its projection checks.

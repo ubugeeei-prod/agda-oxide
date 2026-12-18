@@ -291,6 +291,7 @@ type transport_read = {
   base_metas : int;
   base_pending : postponed list;
   base_bound : int;
+  base_window : int;
   mutable base_budget : int;
 }
 
