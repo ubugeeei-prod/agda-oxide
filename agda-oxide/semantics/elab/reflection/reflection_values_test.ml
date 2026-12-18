@@ -2,6 +2,37 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should retain a pending projection only if it discards withheld syntax"
+    (fun () ->
+      let source definition =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+record R (A : Set) : Set where
+  field f : (Nat → Nat) → A
+instance
+  natR : R Nat
+  R.f natR g = g 2
+%s
+macro
+  probe : {A : Set} → ⦃ r : R A ⦄ → Term → TC ⊤
+  probe ⦃ r ⦄ h = bindTC (inferType (lit (nat 1))) λ t →
+    bindTC (quoteTC (R.f r (λ n → ignore n t))) (unify h)
+y : Nat
+y = probe
+|}
+          definition
+      in
+      accepts
+        (source "ignore : Nat → Term → Nat\nignore n _ = n"
+        ^ "ok : y ≡ 2\nok = refl\n");
+      rejects
+        (source "postulate ignore : Nat → Term → Nat")
+        "unsupported: quoteTC of a value that holds a withheld term");
   it "should identify a projection forwarded from its record argument"
     (fun () ->
       let source alias domain pragma =

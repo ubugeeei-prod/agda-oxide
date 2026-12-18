@@ -68,6 +68,21 @@ let rec mentions_number = function
       mentions_number level
   | Term.Sort _ -> false
 
+(* Readback moves values from the environment into lambda bodies. Check
+   the syntax itself before evaluating it in a fresh environment. *)
+let rec contains_stand_in core term =
+  Term.tick core;
+  let visit = contains_stand_in core in
+  match term with
+  | Term.Def id -> id = Term.erased
+  | Term.Lam (binder, body) -> Term.binder_uses visit binder || visit body
+  | Term.Pi (binder, domain, body) ->
+      Term.binder_uses visit binder || visit domain || visit body
+  | Term.App (fn, arg) -> visit fn || visit arg
+  | Term.Proj (record, _, _) -> visit record
+  | Term.Sort (Term.Universe t | Term.Proposition t | Term.Strict t) -> visit t
+  | Term.Sort _ | Term.Var _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> false
+
 let map_level f = function
   | Term.Universe level -> Term.Universe (f level)
   | Term.Proposition level -> Term.Proposition (f level)
