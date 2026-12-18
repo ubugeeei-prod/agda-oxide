@@ -4,40 +4,40 @@ let require, equal_int, raises, fail, assert_eq =
 let set, set_value, eval, variable =
   Unify_fixture_test.(set, set_value, eval, variable)
 
-let mismatch, record_fixture = Unify_fixture_test.(mismatch, record_fixture)
-let pair = Unify_fixture_test.pair
+let mismatch, record_fixture, pair =
+  Unify_fixture_test.(mismatch, record_fixture, pair)
 
 let register it =
   it "should infer a constant family on a reversed fresh interval" (fun () ->
       let st = Term.create () in
       let zero, one, meet, _, negate = Unify_fixture_test.interval st in
-      let x = variable 0 and y = variable 1 and i = variable 3 in
+      let x, y, z, i = (variable 0, variable 1, variable 2, variable 3) in
       let reversed = negate i in
-      let check args target expected =
+      let check a b point target expected =
         let meta = Term.fresh_meta st in
-        let spine = Term.spine_of args in
-        assert_eq ~expected (Unify.Metavariables.assign st 4 meta spine target);
+        let spine point = Term.spine_of [ a; b; point ] in
+        assert_eq ~expected
+          (Unify.Metavariables.assign st 4 meta (spine point) target);
         assert_eq ~expected (Term.meta_solved st meta);
         if expected then
           List.iter
             (fun point ->
-              let line = Term.VFlex (meta, Term.spine_of [ x; y; point ]) in
-              assert_eq ~expected:(Eval.quote st 4 target)
-                (Eval.quote st 4 line))
+              let line = Term.VFlex (meta, spine point) in
+              let expected = Eval.quote st 4 target in
+              assert_eq ~expected (Eval.quote st 4 line))
             [ zero; one; i ]
       in
-      check [ x; y; reversed ] x true;
-      check [ x; y; reversed ] y true;
+      List.iter (fun v -> check x y reversed v true) [ x; y ];
+      check x z reversed (Eval.apply st z x) true;
+      List.iter (fun v -> check x z reversed v false) [ y; i ];
       let family z = Eval.apply st y (Eval.apply st x z) in
-      check [ x; y; reversed ] (family x) true;
-      check [ x; y; reversed ] (family i) false;
-      check [ x; y; reversed ] (family (variable 2)) false;
-      check [ x; y; reversed ] i false;
-      check [ x; y; reversed ] (variable 2) false;
-      check [ x; y; zero ] y false;
-      check [ x; y; meet i reversed ] y false;
-      check [ x; y; negate y ] x false;
-      check [ x; x; reversed ] x false);
+      check x y reversed (family x) true;
+      List.iter
+        (fun v -> check x y reversed v false)
+        [ family i; family z; i; z ];
+      List.iter (fun p -> check x y p y false) [ zero; meet i reversed ];
+      check x y (negate y) x false;
+      check x x reversed x false);
   it "should defer a record argument with no independently invertible fields"
     (fun () ->
       let st = Term.create () in

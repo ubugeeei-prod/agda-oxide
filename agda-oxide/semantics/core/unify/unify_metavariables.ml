@@ -110,24 +110,23 @@ let constant_reversed_line st level meta spine value =
       match Eval.force st (Eval.force_operand st argument) with
       | Term.VDef (neg, [ Term.EApp point ])
         when neg >= 0 && neg < st.global_count -> (
-          let prefix = Eval.observed_spine st rest in
-          match
-            ( st.globals.(neg).definition,
-              Eval.force st (Eval.force_operand st point),
-              prefix )
-          with
-          | ( Term.Primitive (Term.Interval_negation _),
-              Term.VRigid (i, []),
-              Term.EApp { operand_raw = Term.VRigid (last, []) } :: _ )
-            when i = level - 1 && last < i && last >= 0 ->
-              Term.charge st (last + 1);
-              if not (Rename.full_context (last + 1) prefix) then false
-              else
-                let rec identity k @ local =
-                  if k < 0 then [] else exclave_ (k, k) :: identity (k - 1)
-                in
-                install st meta (last + 2)
-                  (Rename.rename st meta (last + 2) level (identity last) value)
+          let point = Eval.force st (Eval.force_operand st point) in
+          match (st.globals.(neg).definition, point) with
+          | Term.Primitive (Term.Interval_negation _), Term.VRigid (i, [])
+            when i = level - 1 ->
+              let prefix = Eval.observed_spine st rest in
+              let arity = List.length prefix + 1 in
+              let rec inverse bound slot (map @ local) = function
+                | [] ->
+                    install st meta arity
+                      (Rename.rename st meta arity level map value)
+                | Term.EApp { operand_raw = Term.VRigid (x, []) } :: xs
+                  when x >= 0 && x < bound ->
+                    Term.tick st;
+                    exclave_ inverse x (slot - 1) ((x, slot) :: map) xs
+                | _ -> false
+              in
+              prefix <> [] && (inverse i (arity - 2) [] prefix [@nontail])
           | _ -> false)
       | _ -> false)
   | _ -> false
