@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromProduct.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromProduct.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/FromProduct.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Operations.agda
+.x/fixtures/git/cubical_mini/src/Meta/Literals/FromProduct.agda

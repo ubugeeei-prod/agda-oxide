@@ -92,9 +92,8 @@ let add_display e source target =
 (* A common display form drops the explicit record argument and prints
    the instance-opened copy, e.g. [R._+_ _ x y = x + y]. The copy must
    have a different identity: an ordinary open would be recursive.
-   Require a local original as the head and a distinct copy on the RHS,
-   so the copy cannot itself be the head of another accepted form. *)
-let field_display e body head =
+   A local mixfix helper may additionally hide leading indices. *)
+let field_display ~helper e body head =
   try
     let owner, field =
       match String.split_on_char '.' head with
@@ -126,6 +125,14 @@ let field_display e body head =
     ignore (take c Lex.Dot);
     require (take c Lex.Name = field);
     ignore (take c Lex.Underscore);
+    let rec indices count =
+      if kind c <> Lex.Underscore then count
+      else (
+        require (count < 2);
+        ignore (take c Lex.Underscore);
+        indices (count + 1))
+    in
+    let hidden = indices 0 in
     let variables = names c 8 in
     ignore (take c Lex.Equals);
     let rhs = names c 17 in
@@ -138,15 +145,34 @@ let field_display e body head =
           require (Scope.find e.scope name = None);
           Mixfix.Part (name, name, parts)
     in
-    (match Mixfix.resolve (Array.of_list (List.map classify rhs)) with
-    | Ok (Mixfix.Leaf name) -> variables = [] && String.equal field name
-    | Ok
-        (Mixfix.Apply (Mixfix.Leaf name, args) | Mixfix.Operator (name, _, args))
-      ->
-        String.equal name field
-        && args = List.map (fun name -> Mixfix.Leaf name) variables
-    | _ -> false)
-    && add_display e member copy
+    let resolved = Mixfix.resolve (Array.of_list (List.map classify rhs)) in
+    if hidden > 0 then (
+      (* Count only written explicit arguments, including the receiver.
+         The helper must print the one remaining variable exactly once. *)
+      let rec arity n = function
+        | Term.Pi (binder, _, body) ->
+            Term.tick e.core;
+            arity (if binder.visibility = Term.Explicit then n + 1 else n) body
+        | _ -> n
+      in
+      require (Session.Ids.mem e.session.fields member);
+      require (arity 0 original.type_ = hidden + 2);
+      match (resolved, variables) with
+      | Ok (Mixfix.Operator (name, _, [ Mixfix.Leaf arg ])), [ variable ]
+        when String.equal arg variable ->
+          let target = global e.scope name in
+          helper name target && add_display e member target
+      | _ -> false)
+    else
+      (match resolved with
+      | Ok (Mixfix.Leaf name) -> variables = [] && String.equal field name
+      | Ok
+          ( Mixfix.Apply (Mixfix.Leaf name, args)
+          | Mixfix.Operator (name, _, args) ) ->
+          String.equal name field
+          && args = List.map (fun name -> Mixfix.Leaf name) variables
+      | _ -> false)
+      && add_display e member copy
   with
   | Other -> false
   | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
@@ -471,7 +497,9 @@ let checked e body = function
   | [ "DISPLAY"; head; "="; _ ] when String.contains head '.' ->
       qualified_alias e body
   | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
-  | "DISPLAY" :: head :: "_" :: _ when field_display e body head -> true
+  | "DISPLAY" :: head :: "_" :: _
+    when field_display ~helper:(application_target e) e body head ->
+      true
   | [ "DISPLAY"; head; "_"; variable; "="; target; argument ]
     when String.equal variable argument ->
       application_display ~prefix:false e head variable target

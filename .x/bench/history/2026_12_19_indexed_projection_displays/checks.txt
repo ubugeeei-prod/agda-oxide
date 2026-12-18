@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Meta/Literals/FromProduct.agda (10 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromProduct.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromProduct.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Instances/FromProduct.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Operations.agda (3 definitions)

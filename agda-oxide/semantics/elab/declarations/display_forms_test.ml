@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check a field display hiding indices before a mixfix helper"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source form =
+        {|record R (A : Set) : Set where
+  field
+    get : A → A → A
+    more : A → A → A → A
+open R ⦃ ... ⦄
+[_] : ∀ {A : Set} → A → A
+[ x ] = x
+|}
+        ^ "{-# DISPLAY " ^ form ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (source "R.get _ _ x = [ x ]");
+      accepts ~bare:true ~options (source "R.more _ _ _ x = [ x ]");
+      List.iter
+        (fun form -> rejects ~bare:true ~options (source form) "UselessPragma")
+        [
+          "R.get _ _ x = [ y ]";
+          "R.get _ _ x = ⟨ x ⟩";
+          "R.get _ _ _ x = [ x ]";
+          "R.more _ _ x = [ x ]";
+        ]);
   it "should resolve the family and endpoint of transport display forms"
     (fun () ->
       let options =
