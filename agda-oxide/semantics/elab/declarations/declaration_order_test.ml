@@ -55,6 +55,29 @@ let register_interleaved it =
       rejects (d ^ "  data D B where\n    c : B → D B\n") "not in scope: B")
 
 let register_mutual it =
+  it "should retry the index equation before splitting a local helper"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+data R : Nat → Nat → Set where
+  base : R zero zero
+  step : ∀ {n m} → R n m → R (suc n) (suc m)
+data T : Nat → Nat → Nat → Set where
+  t : ∀ {n i j} → T n i j
+P : Nat → Set
+P m = ∀ {n i j} → R n m → T n i j → Nat
+f : ∀ m → P |}
+        ^ index
+        ^ {|
+f m = helper
+  where
+    helper : ∀ {n i j} → R n _ → T n i j → Nat
+    helper (step r) t = zero
+|}
+      in
+      accepts ~bare:true (source "(suc m)");
+      rejects ~bare:true (source "m") "incomplete pattern matching");
   it "should resolve a literal index before retrying a local split" (fun () ->
       let source =
         {|

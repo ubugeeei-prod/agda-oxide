@@ -628,9 +628,9 @@ let check ?boundary ?resume
         && e.instance_obligations <> []
         && Term.postponed e.core <> []
       then Metas.settle_pending ~defer:true e
-        (* In two-level code a neutral argument can prune the result meta.
-         Retry on the reduced spine before asking for the motive sort. *)
-      else if Options.two_level e.options then Metas.retry_equations e
+        (* A use can fix implicit arguments after comparing the index.
+         Retry those equations before the last split or motive check. *)
+      else if Term.postponed e.core <> [] then Metas.retry_equations e
   | _ -> ());
   (match !waiting_projections with
   | [] -> ()
