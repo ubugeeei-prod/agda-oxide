@@ -1,0 +1,1 @@
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Consequences.agda (415 definitions)

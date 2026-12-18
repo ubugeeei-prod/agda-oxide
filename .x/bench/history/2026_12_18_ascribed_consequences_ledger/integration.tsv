@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Consequences.agda	415	27.78	27.51	1582972928	438420847800
+cached	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Consequences.agda	415	47.62	34.08	1590247424	439003651682
+native	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Consequences.agda	415	52.38	35.06	1589919744	439409153035
+projection	.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Consequences.agda	415	53.89	33.12	1585430528	439454124385
