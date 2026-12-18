@@ -315,12 +315,64 @@ let checked_positions tokens declarations relevance_attributes =
     | Paren body | Do (_, Do_result body) -> rhs body
     | _ -> ()
   in
+  (* A signed prefix function applied to plain arguments has no
+     projection whose fixity a with-clause could change. Dots in
+     the same argument positions still require pattern checking. *)
+  let plain_with name (parent : Parse.clause) body =
+    let same (head : Parse.expr) =
+      head.form = Ident && String.equal (Lex.text tokens head.first) name
+    in
+    let rec children arity = function
+      | {
+          Parse.decl =
+            Clause
+              {
+                lhs = { form = Raw_app (head :: args); _ };
+                with_patterns = _ :: _ as patterns;
+                withs = [];
+                rewrites = [];
+                _;
+              };
+          _;
+        }
+        :: rest
+        when same head ->
+          let explicit = function
+            | { Parse.form = Braces _ | Double_braces _; _ } -> false
+            | _ -> true
+          in
+          let args = List.filter explicit args in
+          if
+            List.compare_length_with args arity = 0
+            && List.for_all
+                 (fun (arg : Parse.expr) ->
+                   match arg.form with
+                   | Ident | Dot _ | Underscore -> true
+                   | _ -> false)
+                 args
+          then
+            List.iter (fun (p : Parse.expr) -> separator (p.first - 1)) patterns;
+          children arity rest
+      | _ -> ()
+    in
+    match parent.lhs.form with
+    | Raw_app (head :: args)
+      when same head && parent.withs <> [] && parent.with_patterns = []
+           && parent.rewrites = []
+           && List.for_all (fun (arg : Parse.expr) -> arg.form = Ident) args ->
+        children (List.length args) body
+    | _ -> ()
+  in
   (* Declaration_order checks and seals the signature immediately after
      NON_TERMINATING. Only mark a single signature followed by a clause
      for that name. GHC value bindings are checked in Pragmas. *)
   let rec positions (body : Parse.declaration list) =
     match body with
     | [] -> ()
+    | { decl = Signature { names = [ name ]; _ }; _ }
+      :: ({ decl = Clause parent; _ } :: children as rest) ->
+        plain_with (Lex.text tokens name) parent children;
+        positions rest
     | { decl = Pragma; token } :: rest ->
         (if
            String.starts_with ~prefix:"{-# COMPILE GHC " (Lex.text tokens token)

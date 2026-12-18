@@ -160,6 +160,20 @@ let () =
       let clause = "opaque\n  f : {x : E} → E\n  f {x = ()}" in
       assert_eq ~expected:None (check flag (clause ^ "\n"));
       assert_eq ~expected:(Some (flag, "(")) (check flag (clause ^ " = f\n")));
+  it "should distinguish forced arguments from changed projection syntax"
+    (fun () ->
+      let flag = "WithClauseProjectionFixityMismatch" in
+      let check parent child =
+        refusal ~parsed:true flag
+          ("module M where\nf : A → A\n" ^ parent ^ " with view x\n" ^ child
+         ^ " | z = x\n")
+      in
+      assert_eq ~expected:None (check "f x" "f .zero");
+      assert_eq ~expected:None (check "f x" "f {n = n} .(suc x)");
+      let mismatch = Some (flag, ".") in
+      assert_eq ~expected:mismatch (check "f x" "f .zero .proj");
+      assert_eq ~expected:mismatch (check "f .proj" "proj f");
+      assert_eq ~expected:mismatch (check "proj f" "f .proj"));
   it "should classify every warning" (fun () ->
       let undecided =
         Warnings.fold

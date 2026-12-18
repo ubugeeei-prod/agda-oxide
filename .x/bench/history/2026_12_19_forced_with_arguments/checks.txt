@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Operations.agda (12 definitions)

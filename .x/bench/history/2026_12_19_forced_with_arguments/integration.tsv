@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Operations.agda	12	2.06	1.66	132726784	17754103718
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Operations.agda	12	1.70	1.66	132792320	17748539704
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Operations.agda	12	1.70	1.66	132726784	17750962971
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Operations.agda	12	1.71	1.67	132710400	17957957947

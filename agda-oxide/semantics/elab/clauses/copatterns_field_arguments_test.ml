@@ -2,6 +2,27 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should check forced arguments in repeated with-clause heads" (fun () ->
+      let options = "{-# OPTIONS --safe -Werror #-}\n" in
+      let source forced =
+        {|open import Agda.Builtin.Nat using (Nat; zero; suc)
+data View : Nat → Set where
+  z : View zero
+  s : (n : Nat) → View (suc n)
+view : (n : Nat) → View n
+view zero = z
+view (suc n) = s n
+pick : Nat → Nat → Nat
+pick x y with view x | view y
+pick |}
+        ^ forced
+        ^ {| y | z | _ = y
+pick .(suc x) .zero | s x | z = x
+pick .(suc x) .(suc y) | s x | s y = y
+|}
+      in
+      accepts ~bare:true ~options (source ".zero");
+      rejects ~bare:true ~options (source ".(suc y)") "forced to be 0");
   it "should inherit projection syntax at an ellipsis under fatal warnings"
     (fun () ->
       let header =

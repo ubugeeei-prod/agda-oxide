@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Forced with-clause arguments in Cubical Mini](history/2026_12_19_forced_with_arguments/README.md) brings the additional projects to 5,011 of 9,424.
+
 [Nested quantifier domains in Cubical Mini](history/2026_12_19_nested_quantifier_domains/README.md) brings the additional projects to 5,010 of 9,424.
 
 [Datatype domain levels in Cubical Mini](history/2026_12_19_datatype_domain_levels/README.md) brings the additional projects to 5,008 of 9,424.
