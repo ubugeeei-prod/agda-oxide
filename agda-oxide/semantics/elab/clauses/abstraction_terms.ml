@@ -285,3 +285,15 @@ let relevel ~size ~base ~of_level ~of_placeholder term =
     | Term.Sort (Term.Strict level) -> Term.Sort (Term.Strict (go depth level))
   in
   go 0 term
+
+(* An anonymous record pattern leaves a definition assembling the fields.
+   A rewrite changes their types independently of the surrounding record,
+   so a nested helper must take the original record as an argument. *)
+let anonymous_record (e : Session.state) (ctx : Context.t) level =
+  let index = ctx.level - level - 1 in
+  List.nth ctx.names index = ""
+  &&
+  match Eval.force e.core (Context.slot_value e.core ctx level) with
+  | Term.VCon (ctor, _ :: _) ->
+      Term.eta_record e.core (Term.constructor_info e.core ctor).datatype
+  | _ -> false

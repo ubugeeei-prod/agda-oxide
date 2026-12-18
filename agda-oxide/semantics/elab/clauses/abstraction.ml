@@ -72,15 +72,13 @@ let equality_type e token =
    variables, and move the rest of the clause into an auxiliary function
    [aux Δ₁ w… Δ₂]. [rows] builds that function's clauses from the map of
    parent slots to auxiliary slots and the slots of the abstracted values. *)
-let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
-    (e : Session.state) (p : Session.problem) ctx token (items : item list) rows
-    =
+let abstract ?(retain_records = false) ?(inline_count = 0) ?(captures = [])
+    ?capture ?(arguments = []) (e : Session.state) (p : Session.problem) ctx
+    token (items : item list) rows =
   let core = e.core in
   let size = ctx.Context.level in
   let replace = replace e and same_shifted = same_shifted e in
-  (* An irrelevant projection makes the parent's variables available
-     here. The generated with-function can use that evidence, but its
-     patterns must introduce new variables at their own relevance. *)
+  (* Keep inherited evidence, but bind new patterns at their own relevance. *)
   let under_field =
     e.erasing > 0 && e.active_copatterns <> []
     && Session.Ids.mem e.session.irrelevant p.owner
@@ -100,7 +98,11 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
   let items = Array.of_list items in
   let quote_here value = Eval.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
-  let is_bound level = List.nth ctx.bound (size - 1 - level) in
+  let is_bound level =
+    List.nth ctx.bound (size - 1 - level)
+    || retain_records && level >= prefix
+       && Abstraction_terms.anonymous_record e ctx level
+  in
   let own_bound = List.filter is_bound own in
   let types = Array.make size (Term.Var 0) in
   List.iter
@@ -426,8 +428,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
       | Rewrite_equation (proof, _, _) -> apply proof)
     items;
   List.iter (fun level -> apply (variable level)) second;
-  (* The auxiliary function's own context: its parameters, then one defined
-     slot for every parent slot that has a definition. *)
+  (* Bind the auxiliary parameters before the remaining definitions. *)
   let inner = ref outer in
   let type_ = ref (Term.global core auxiliary).Term.type_value in
   for slot = 0 to prefix - 1 do
@@ -528,9 +529,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
             })
           faces
   in
-  (* A value abstracted by [with] takes a pattern in every clause below. One
-     abstracted by [rewrite] takes none: the only pattern a rewrite has is
-     [refl] for its equation, and that is supplied here, not written. *)
+  (* Only [with] exposes new patterns. A rewrite already supplies [refl]. *)
   let original =
     List.map
       (fun exposed ->
@@ -626,8 +625,7 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
         Definitions.compile_clause_bodies ~parameters:total
           ~definitions:!definitions e problem
       in
-      (* As for a written function, a with-clause that coverage excludes
-         is still checked under its own patterns. *)
+      (* Check excluded clauses under their own patterns. *)
       Definitions.check_unreachable_clauses ~postpone:false e problem;
       tree)
     else Clauses.compile e problem

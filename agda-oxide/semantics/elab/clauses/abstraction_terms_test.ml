@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should transport a rewritten record captured by a nested with-function"
+    (fun () ->
+      let source family =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Box (P : Nat → Set) : Set where
+  field
+    index : Nat
+    proof : P index
+data View : Nat → Set where
+  view : ∀ n → View n
+postulate K : Nat → Nat → Set
+record Pack (n : Nat) : Set where
+  field wrapped : Box (K n)
+module M (k : Nat) (B : Nat → Set) (eq : K k ≡ B) where
+  test : Pack k → Nat
+  test box with box
+  ... | record { wrapped = record { index = n ; proof = p } } rewrite eq = outer zero
+    where
+      checked : |}
+        ^ family
+        ^ {| n
+      checked = p
+      f : Nat → Nat
+      f m with m
+      ... | zero = n
+      ... | suc k = k
+      outer : ∀ i → Nat
+      outer i with view (f i)
+      ... | view j = j
+|}
+      in
+      accepts ~bare:true (source "B");
+      rejects ~bare:true (source "K k") "B n !=< K k n");
   it "should retain the rewritten proof in a nested with clause unless shadowed"
     (fun () ->
       let source pattern =

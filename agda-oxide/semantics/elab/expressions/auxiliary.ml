@@ -156,8 +156,28 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                   enclosing_arguments e ctx p.flexible next found)
                 arguments rhs.rewrites
           in
-          Abstraction.abstract ~inline_count ?capture ~arguments e p ctx token
-            [ item ] (fun of_parent _ equation_slots value_slots _ ->
+          (* A local helper with its own split closes its generated
+             telescope over the record as well as its rewritten fields. *)
+          let rec splits = function
+            | None -> false
+            | Some (Parse.Local_where declarations)
+            | Some (Parse.Named_where { body = declarations; _ }) ->
+                List.exists
+                  (fun (d : Parse.declaration) ->
+                    Term.tick e.core;
+                    match d.decl with
+                    | Parse.Clause c -> c.withs <> [] || splits c.where_
+                    | _ -> false)
+                  declarations
+          in
+          let retain_records =
+            (not reflexive) && rhs.node.withs = [] && rhs.rewrites = []
+            && List.compare_length_with rhs.node.rewrites 1 = 0
+            && splits rhs.node.where_
+          in
+          Abstraction.abstract ~retain_records ~inline_count ?capture ~arguments
+            e p ctx token [ item ]
+            (fun of_parent _ equation_slots value_slots _ ->
               let refl =
                 match Session.builtin e "REFL" with
                 | Some refl -> refl
