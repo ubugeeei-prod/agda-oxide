@@ -331,7 +331,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
          && List.for_all
               (fun (binding : Parse.binding) ->
                 binding.local = None && binding.pattern = None
-                && binding.type_ <> None)
+                && (binding.type_ <> None || Option.is_some signature))
               params ->
       (* A parameter such as [Reflexive R] can equate the types of the
          arguments of [R] before they become module parameters. *)

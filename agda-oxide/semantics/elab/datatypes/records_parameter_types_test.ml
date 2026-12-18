@@ -1,6 +1,26 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer record levels across mixed parameter annotations" (fun () ->
+      let source carrier =
+        {|
+open import Agda.Primitive using (Level; lzero; lsuc; _⊔_)
+private
+  variable
+    a : Level
+    A : Set a
+    i : |}
+        ^ carrier
+        ^ {|
+record R (I : Set i) s : Set (i ⊔ lsuc s) where
+  field
+    F : I → Set s
+use : Set → Set₁
+use X = R {lzero} X lzero
+|}
+      in
+      accepts (source "A");
+      rejects (source "Set") "Set !=< Level");
   it "should distinguish module arguments from erased projection arguments"
     (fun () ->
       let body =
