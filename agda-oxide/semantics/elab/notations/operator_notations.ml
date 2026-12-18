@@ -613,35 +613,30 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
          If the name-first reading left a multipart token stranded, try
          the same bounded alternatives as for qualified delimiters.
          Keep ordinary constructor patterns on the name-first grammar. *)
-      let multipart = function
+      let alternatives parts = function
         | Mixfix.Part (_, _, candidates) ->
-            List.exists
-              (fun (notation : Mixfix.notation) ->
+            List.fold_left
+              (fun parts (notation : Mixfix.notation) ->
                 Term.tick e.core;
-                Array.length notation.parts > 1)
-              candidates
-        | _ -> false
+                if Array.length notation.parts <= 1 then parts
+                else
+                  (* A local binder can also share the first part.
+                     A stranded later delimiter identifies the opening. *)
+                  Array.fold_left
+                    (fun names part ->
+                      Term.tick e.core;
+                      Session.Spellings.add part names)
+                    parts notation.parts)
+              parts candidates
+        | _ -> parts
+      in
+      let tails =
+        if constructors then tails
+        else Array.fold_left alternatives tails tokens
       in
       match
-        if
-          Session.Spellings.is_empty tails
-          && (constructors || not (Array.exists multipart tokens))
-        then []
-        else
-          (* A binder can share the spelling of a delimiter, as in
-             [if then x then yes else no]. Retry only the delimiters
-             introduced by a visible operator in this sequence. *)
-          let tails =
-            if constructors then tails
-            else
-              Array.fold_left
-                (fun tails -> function
-                  | Mixfix.Part (_, _, candidates) ->
-                      add_tails e tails candidates
-                  | _ -> tails)
-                tails tokens
-          in
-          readings ~tails ~constructors ~sections e ctx atoms
+        if Session.Spellings.is_empty tails then []
+        else readings ~tails ~constructors ~sections e ctx atoms
       with
       | [ tree ] -> tree
       | [] ->

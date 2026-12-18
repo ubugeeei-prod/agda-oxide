@@ -2,6 +2,26 @@ let equal_int, failf = Test.(equal_int, failf)
 let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let register it =
+  it "should recover a multipart opening shadowed by a local argument"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+
+infix 4 _⊢s_≈_∶_
+postulate
+  _⊢s_≈_∶_ : Nat → Nat → Nat → Nat → Set
+
+test : Nat → Set
+test ⊢s = zero ⊢s zero ≈ zero ∶ zero
+identity : Nat → Nat
+identity ⊢s = ⊢s
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source ^ "bad : Nat → Set\nbad ⊢s = zero ⊢s zero ≈ zero\n")
+        "could not parse");
   let map =
     "map : {A B : Set} → (A → B) → List A → List B\n\
      map f [] = []\n\
