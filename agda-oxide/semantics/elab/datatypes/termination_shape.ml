@@ -144,6 +144,26 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
         receiver (parameters - 1) rest
     | _ -> None
   in
+  (* The group's definitions are withheld during comparison. Read only the
+     argument position and the applications in the saved forwarding body. *)
+  let captured_receiver id field params =
+    let ( let* ) = Option.bind in
+    let* width, body =
+      List.find_map
+        (fun (member, _, _, tree) ->
+          Term.tick core;
+          if member = id then Termination_inline.inline_body 0 tree else None)
+        functions
+    in
+    let head, args = Term.spine_view [] body in
+    match (head, receiver params args) with
+    | Term.Def origin, Some (record, []) when origin = field -> (
+        match Term.spine_view [] record with
+        | Term.Var i, (_ :: _ as inputs) when i < width ->
+            Some (width, width - 1 - i, inputs)
+        | _ -> None)
+    | _ -> None
+  in
   let rec shape env term =
     match term with
     | Term.Var index -> Eval.force_operand core (List.nth env index)
@@ -202,7 +222,7 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
                 | Some (record, rest) ->
                     projected env record field id ~canonical:true rest
                 | None -> opaque)
-            | None -> opaque)
+            | None -> applied_open env id arguments)
         | _ -> opaque)
     | Term.Proj (record, field, projection) ->
         projected env record field projection ~canonical:false []
@@ -422,9 +442,28 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
             let record = List.nth arguments position in
             rigid_field env record index field width arguments)
     | _ -> opaque
-  and rigid_field env record index field width arguments =
+  (* [open R (f x)] closes over f, not over the result of f x. Inspect
+     only a direct copy of a canonical field. Its arguments still have
+     their own call traversal and cannot supply descent here. *)
+  and applied_open env id arguments =
+    let field = Session.copied_from e.session id in
+    if field < 0 || (Term.global core id).Term.sealed then opaque
+    else
+      match canonical_projection field with
+      | None -> opaque
+      | Some (params, index) -> (
+          match captured_receiver id field params with
+          | Some (width, position, inputs)
+            when List.compare_length_with arguments width >= 0 ->
+              let actual = List.nth arguments position in
+              rigid_field ~inputs env actual index field width arguments
+          | _ -> opaque)
+  and rigid_field ?(inputs = []) env record index field width arguments =
     match Eval.force core (shape env record) with
     | Term.VRigid (_, []) as value ->
+        let value =
+          List.fold_left (fun fn _ -> Eval.apply core fn opaque) value inputs
+        in
         apply_shapes env
           (Eval.project core value index field)
           (Context.drop width arguments)

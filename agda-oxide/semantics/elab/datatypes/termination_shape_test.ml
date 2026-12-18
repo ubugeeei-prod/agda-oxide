@@ -5,10 +5,10 @@ let run () =
   describe "termination argument shapes" @@ fun it ->
   it "should preserve descent through a projection of an applied variable"
     (fun () ->
-      accepts ~bare:true
+      let traversal call =
         {|
 open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Sigma using (Σ; snd)
+open import Agda.Builtin.Sigma using (Σ)
 
 data D : Set where
   leaf : D
@@ -16,18 +16,26 @@ data D : Set where
 
 depth : D → Nat
 depth leaf = zero
-depth (node f) = suc (depth (snd (f zero) zero))
-|};
-      rejects ~bare:true
-        {|
+depth (node f) = |}
+        ^ call
+      in
+      accepts ~bare:true (traversal "suc (depth (Σ.snd (f zero) zero))");
+      accepts ~bare:true
+        (traversal "suc (depth (snd zero))\n  where open Σ (f zero)");
+      let reject call =
+        rejects ~bare:true
+          ({|
 open import Agda.Builtin.Nat using (Nat; zero)
 record F : Set where
   inductive
   field next : Nat → F
 bad : (Nat → F) → Nat
-bad f = bad (F.next (f zero))
-|}
-        "termination checking failed");
+bad f = bad |}
+         ^ call)
+          "termination checking failed"
+      in
+      reject "(F.next (f zero))";
+      reject "next\n  where open F (f zero)");
   it "should keep the receiver of a locally opened projection" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(receiver = "b") call =
