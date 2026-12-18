@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Tactic/Sigma-cong.agda (774 definitions)
