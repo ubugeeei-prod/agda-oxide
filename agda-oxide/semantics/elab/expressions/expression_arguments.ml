@@ -655,7 +655,7 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
                    && argument.arg_name = None
                    && (Expression_context.retry_path_action e term blocker
                       || Expression_context.retry_subject_action e term blocker
-                      )) ->
+                      || Metas.function_clause e ctx blocker type_)) ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments
       | other -> not_a_function e ctx argument_token other)

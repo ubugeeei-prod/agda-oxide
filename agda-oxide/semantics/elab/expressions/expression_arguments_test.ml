@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should invert a blocked family only for a unique function result"
+    (fun () ->
+      let source ?(input = "A") other use =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+data K : Set where
+  fn other : K
+F : K → Set → Set
+F fn A = A → A
+F other A = |}
+        ^ other ^ {|
+postulate
+  h : {k : K} {A : Set} → |} ^ input
+        ^ {| → F k A
+use : (x : K) → K
+use x = |} ^ use
+        ^ {|
+chosen : (x : K) → use x ≡ h {fn} x x
+chosen x = refl
+|}
+      in
+      accepts ~bare:true (source "A" "h x x");
+      accepts ~bare:true (source "K" "h x x");
+      accepts ~bare:true (source ~input:"K" "K" "h x x");
+      rejects ~bare:true (source "A → A" "h x x") "is not a function type";
+      rejects ~bare:true (source "A" "h {other} x x") "is not a function type";
+      rejects ~bare:true (source "A" "h x Set") "!=<");
   it "should check overloaded operands of a transported relation" (fun () ->
       let source index =
         {|open import Agda.Builtin.Nat using (Nat; _+_)
