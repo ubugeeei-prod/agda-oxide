@@ -37,6 +37,9 @@ let () =
       equal_string ~expected:"<within 1,2 if_then_else_ c>"
         (resolve "if c then_else_");
       equal_string ~expected:"<within 0,1 _⟦_≈_⟧ a>" (resolve "_⟦_≈ a ⟧");
+      equal_string ~expected:"(f <within 0,1 _⟦_≈_⟧ a>)" (resolve "f _⟦_≈ a ⟧");
+      equal_string ~expected:"[_*_ f <within 0,1 _⟦_≈_⟧ a>]"
+        (resolve "f * _⟦_≈ a ⟧");
       (* An open last hole ends the operator, as in Agda's [placeholder End]:
          what follows is applied to the section. *)
       equal_string ~expected:"(<within 1,2 if_then_else_ c> a b)"

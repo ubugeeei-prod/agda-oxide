@@ -1,6 +1,6 @@
 (* A [Joined] token is consecutive parts around holes that are left open, and
    an empty piece at either end opens the outer hole on that side. Each
-   hole is filled with the token's own atom, which marks it; the sequence is
+   inner hole is filled with the token's own atom, which marks it. The sequence is
    resolved as if it had been written out; and the operator that holds marked
    atoms as arguments becomes a section with those holes open. *)
 let resolve ~resolve_plain ~max_steps (tokens : 'atom Notation.token array) =
@@ -11,6 +11,10 @@ let resolve ~resolve_plain ~max_steps (tokens : 'atom Notation.token array) =
     (fun position token ->
       match token with
       | Notation.Joined (atom, pieces, candidates) ->
+          (* A leading hole starts a section even in argument position.
+             A dummy operand there could be consumed by a preceding call
+             or compete with an enclosing infix at the same precedence. *)
+          let leading = String.equal (List.hd pieces) "" in
           (* With its last hole open the token ends the operator, as
              [else_] does, so what follows cannot fill that hole: Agda
              reads [if c then_else_ a b] as the section applied to [a]
@@ -19,12 +23,18 @@ let resolve ~resolve_plain ~max_steps (tokens : 'atom Notation.token array) =
           let trailing = String.equal (List.nth pieces last) "" in
           List.iteri
             (fun index piece ->
-              if index > 0 && not (trailing && index = last) then (
+              if
+                index > 0
+                && (not (leading && index = 1))
+                && not (trailing && index = last)
+              then (
                 expanded := Notation.Atom atom :: !expanded;
                 positions := position :: !positions);
               if not (String.equal piece "") then (
                 expanded :=
-                  (if trailing && index = last - 1 then
+                  (if leading && index = 1 then
+                     Notation.Opening (Notation.Before, atom, piece, candidates)
+                   else if trailing && index = last - 1 then
                      Notation.Opening (Notation.After, atom, piece, candidates)
                    else Notation.Part (atom, piece, candidates))
                   :: !expanded;
