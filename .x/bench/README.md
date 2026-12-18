@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking descent data for equivalence types over pushouts](history/2026_12_19_pushout_descent/README.md) brings the additional projects to 4,921 of 9,424.
+
 [Checking homeomorphisms and lattice isomorphisms](history/2026_12_19_locale_isomorphisms/README.md) brings the additional projects to 4,920 of 9,424.
 
 [Checking the structure identity principle for lattices and frames](history/2026_12_19_locale_sip/README.md) brings the additional projects to 4,918 of 9,424.
