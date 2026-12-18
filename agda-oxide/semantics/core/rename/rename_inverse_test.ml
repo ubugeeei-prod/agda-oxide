@@ -37,6 +37,39 @@ let pair st =
   (record, constructor, first, second)
 
 let register it =
+  it "should infer a closed type after one field becomes a neutral call"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let record, constructor, first, second = pair st in
+      let data = (Term.constructor_info st constructor).datatype in
+      let owner = Term.VRigid (0, []) in
+      let neutral = Term.VBlocked (first, spine [ owner ], Term.rigid) in
+      let solve id value =
+        let tail = Term.VRigid (0, [ Term.EProj (1, id) ]) in
+        let arg = Term.VCon (constructor, cells [ tail; neutral ]) in
+        match Rename.rename_pattern st meta 1 (spine [ arg ]) value with
+        | Some { arity; body } -> Some (arity, body)
+        | None -> None
+      in
+      let closed = Term.VDef (data, []) in
+      assert_eq ~expected:(Some (1, Term.Def data)) (solve second closed);
+      let witness = Term.VCon (constructor, cells [ closed; closed ]) in
+      let field = Term.Def data in
+      assert_eq
+        ~expected:
+          (Some (1, Term.App (Term.App (Term.Con constructor, field), field)))
+        (solve second witness);
+      let zero = Term.VLevel (0, []) in
+      assert_eq ~expected:(Some (1, Eval.quote st 0 zero)) (solve second zero);
+      Test.raises ~expected:"Exit"
+        ~matches:(function Exit -> true | _ -> false)
+        (fun () -> ignore (solve second (Term.VDef (data, spine [ owner ]))));
+      st.depth <- 0;
+      assert_eq ~expected:None (solve first closed);
+      assert_eq ~expected:None (solve second owner);
+      record.irrelevant.(0) <- true;
+      assert_eq ~expected:None (solve second closed));
   it "should read a distinct field without reusing the projected argument"
     (fun () ->
       let st = Term.create () in

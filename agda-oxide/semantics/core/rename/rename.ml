@@ -525,6 +525,72 @@ let sibling_field ~projection st meta level spine value @ local =
       | _ -> None)
   | _ -> None
 
+(* A split can rebuild an eta record with one field determined by a
+   neutral call. A closed instance and its type need no inverse for that
+   field. Check the remaining projections against the same receiver. *)
+let refined_argument st constructor fields =
+  let data = (Term.constructor_info st constructor).Term.datatype in
+  let info = Term.datatype_info st data in
+  let count = Array.length info.Term.projections in
+  let rec check owner changed index = function
+    | [] -> index = -1 && changed && owner >= 0
+    | field :: rest -> (
+        Term.tick st;
+        index >= 0
+        && (not (Term.irrelevant_field info index))
+        &&
+        match Eval.force st (Eval.force_operand st field) with
+        | Term.VRigid (x, [ Term.EProj (i, id) ])
+          when (owner < 0 || x = owner)
+               && i = index
+               && info.projections.(i) = id ->
+            check x changed (index - 1) rest
+        | Term.VBlocked (_, _, reason) when (not changed) && reason = Term.rigid
+          ->
+            check owner true (index - 1) rest
+        | _ -> false)
+  in
+  count > 1 && info.defined && Term.eta_record st data
+  && check (-1) false (count - 1) fields
+
+let closed_instance st meta level spine value @ local =
+  let rec width found n = function
+    | [] -> if found then n else 0
+    | Term.EApp arg :: rest -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st arg) with
+        | Term.VRigid (_, []) -> width found (n + 1) rest
+        | Term.VCon (id, fields)
+          when (not found) && refined_argument st id fields ->
+            width true (n + 1) rest
+        | _ -> 0)
+    | _ -> 0
+  in
+  let candidate =
+    match value with
+    | Term.VDef (id, _) when id >= 0 && id < Term.global_count st -> (
+        match (Term.global st id).definition with
+        | Term.Datatype _ -> true
+        | _ -> false)
+    | Term.VLevel (_, []) -> true
+    | Term.VCon (id, _) when id >= 0 && id < Term.global_count st -> (
+        match (Term.global st id).definition with
+        | Term.Constructor c -> Term.eta_record st c.datatype
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    (not candidate)
+    || st.Term.operand_capture <> None
+    || Eval.rewriting_active st || st.metas.(meta).kept
+  then None
+  else
+    let arity = width false 0 spine in
+    if arity = 0 then None
+    else
+      let body = rename st meta arity level [] value in
+      exclave_ Some { arity; body }
+
 let rename_pattern st meta level spine value @ local =
   let width =
     if level < min_dense_width || level > max_dense_width then 0
@@ -542,7 +608,7 @@ let rename_pattern st meta level spine value @ local =
       | _ -> Null
     in
     match invert_spine st target spine with
-    | None -> None
+    | None -> exclave_ closed_instance st meta level spine value
     | Some (arity, map) ->
         let body = rename st meta arity level map value in
         exclave_ Some { arity; body }
