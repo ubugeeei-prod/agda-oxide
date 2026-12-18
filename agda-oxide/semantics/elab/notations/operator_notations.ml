@@ -614,7 +614,7 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
          the same bounded alternatives as for qualified delimiters.
          Keep ordinary constructor patterns on the name-first grammar. *)
       let alternatives parts = function
-        | Mixfix.Part (_, _, candidates) ->
+        | Mixfix.Part (_, _, candidates) | Mixfix.Joined (_, _, candidates) ->
             List.fold_left
               (fun parts (notation : Mixfix.notation) ->
                 Term.tick e.core;

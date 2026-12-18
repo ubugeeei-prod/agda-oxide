@@ -2,6 +2,25 @@ let equal_int, failf = Test.(equal_int, failf)
 let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let register it =
+  it "should recover an operator sharing a constructor name from a joined tail"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+infix 4 unbox∙_,_↘_
+data unbox∙_,_↘_ : Nat → Nat → Nat → Set where
+  unbox∙ : ∀ n → unbox∙ n , n ↘ n
+
+test : Nat → Set
+test = unbox∙ zero ,_↘ zero
+proof : test zero
+proof = unbox∙ zero
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source ^ "bad : Nat → Set\nbad = unbox∙ zero ,_↘\n")
+        "could not parse");
   it "should recover a multipart opening shadowed by a local argument"
     (fun () ->
       let source =
