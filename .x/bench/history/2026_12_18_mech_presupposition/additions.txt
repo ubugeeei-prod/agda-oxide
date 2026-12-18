@@ -1,0 +1,6 @@
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Equiv.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Weakening.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Statics/Equiv.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Statics/Presup.agda
+.x/fixtures/git/mech_type_theories/src/MLTT/Statics/Properties.agda
+.x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Presup.agda

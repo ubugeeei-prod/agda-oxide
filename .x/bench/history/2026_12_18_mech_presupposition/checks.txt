@@ -1,0 +1,6 @@
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Equiv.agda (12 definitions)
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Weakening.agda (13 definitions)
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Equiv.agda (23 definitions)
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Presup.agda (70 definitions)
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Properties.agda (198 definitions)
+checked .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Presup.agda (79 definitions)

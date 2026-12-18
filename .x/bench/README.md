@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking presupposition and weakening](history/2026_12_18_mech_presupposition/README.md) brings the additional projects to 4,781 of 9,424.
+
 [Checking eighteen more static judgments](history/2026_12_18_mech_static_rewrites/README.md) brings the additional projects to 4,775 of 9,424.
 
 The [52-project snapshot](history/2026_12_18_pinned_inventory/README.md) records at least 6,714 of 12,343 pinned sources.

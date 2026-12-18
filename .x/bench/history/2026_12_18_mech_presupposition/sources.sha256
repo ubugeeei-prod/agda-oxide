@@ -1,0 +1,6 @@
+6c9d3b43f73981437456853d47ce19b0f1aec84c7ee0d284849bb10f9915665b  .x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Equiv.agda
+9069b529eadef8375f387734533c6a50469894fb1d77b58ab66dc3873cfbe5aa  .x/fixtures/git/mech_type_theories/src/MLTT/Soundness/Weakening.agda
+8e17831f4321b1ccae4c6ca09ecc01ee4cdec87378c81c6e7f55e24f6a33263b  .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Equiv.agda
+88268f75ae1aff8b030d927261c5a762d585c610d164616dcb612faf2eb0a4ff  .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Presup.agda
+e9580c422b5ec7e32c377c1742f114a688fd32824fecca003d39c3b8c2be6216  .x/fixtures/git/mech_type_theories/src/MLTT/Statics/Properties.agda
+37775812bf2530f1b9a2472e3309a326b586b6d153f5fd3247c0e700504c260e  .x/fixtures/git/mech_type_theories/src/NonCumulative/Ascribed/Statics/Presup.agda
