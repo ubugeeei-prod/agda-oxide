@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constraining a proof passed through dependent application](history/2026_12_18_dependent_relation_goal/README.md) compares four agda-prelude modules.
+
 [Checking agda-prelude binary search](history/2026_12_18_prelude_binary_search/README.md) brings the additional projects to 4,723 of 9,424.
 
 [Inferring a shared index before a relation tactic](history/2026_12_18_shared_relation_index/README.md) compares four agda-prelude modules.

@@ -2,6 +2,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should constrain constructor parameters through dependent application"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+infixr -20 _$_
+_$_ : ∀ {a b} {A : Set a} {B : A → Set b} → (∀ x → B x) → ∀ x → B x
+f $ x = f x
+data Box (a b : Nat) : Set where
+  pack : (k : Nat) → k ≡ b → Box a b
+test : ∀ n → Box n n
+test n = pack %s $ probe
+|}
+          index
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "!=");
   it "should learn a shared relation index from a later equality proof"
     (fun () ->
       let source target =
