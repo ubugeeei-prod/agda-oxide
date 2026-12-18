@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking semantic partial equivalence relations and completeness](history/2026_12_18_semantic_per_evidence/README.md) brings the additional projects to 4,827 of 9,424.
+
 [Checking STLC substitution operations and rules](history/2026_12_18_stlc_substitution_rules/README.md) brings the additional projects to 4,816 of 9,424.
 
 [Checking semantic domains and logical relations](history/2026_12_18_projected_semantics/README.md) brings the additional projects to 4,813 of 9,424.
