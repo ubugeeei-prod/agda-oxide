@@ -355,12 +355,12 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     match (e.operand_goal, e.clause_source, checked) with
     | Some (token, fn, target), _, _
       when token = r.token && direct ~initial:true target -> (
-        let rec field_at ?(projection = false) n signature =
+        let rec field_at n signature =
           Term.tick core;
           match signature with
           | Term.Pi (_, domain, _) when n = 0 ->
-              fixed_head ~projection domain []
-          | Term.Pi (_, _, body) -> field_at ~projection (n - 1) body
+              fixed_head ~projection:true domain []
+          | Term.Pi (_, _, body) -> field_at (n - 1) body
           | _ -> None
         in
         match Term.spine_view [] fn with
@@ -416,7 +416,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             | checked -> reflect checked
             | exception Unavailable ->
                 Term.restore_depth core depth;
-                field_at ~projection:true (List.length args) signature)
+                field_at (List.length args) signature)
         | Term.Con id, args ->
             let info = Term.constructor_info core id in
             Option.bind
