@@ -183,6 +183,48 @@ let record_parameters e (scope : Session.entity Scope.t) member =
       | _ -> None)
   | None -> None
 
+(* A variable declared at an opened field type belongs to the section
+   that applied its record. Specialize that private reference along
+   with the section, preserving the original lexical scope. *)
+let field_variable e (ctx : Session.ctx) (contents : Session.entity Scope.t)
+    ~prefix ~supplied index original (copy @ local) =
+  let session = e.Session.session in
+  let v = session.generalizables.(index) in
+  match (contents.telescope, v.variable_type.form) with
+  | Some { sections = section :: _; arity; prefix = 0; _ }, Parse.Ident
+    when prefix = 0 && supplied > 0 && supplied = arity
+         && section = v.variable_section
+         && v.variable_level = supplied
+         && (not e.defer_local_types)
+         && List.for_all Fun.id ctx.bound
+         && v.variable_type.first = v.variable_type.last -> (
+      let name = Lex.text v.variable_tokens v.variable_type.first in
+      match Scope.find v.variable_scope name with
+      | Some
+          ({ entity = Session.Global { id; prefix; parameters = 0; _ }; _ } as
+           entry)
+        when prefix = supplied
+             && (not (List.mem name v.variable_names))
+             && Session.Ids.mem session.field_names id ->
+          let entity = copy name (Session.global_entity id 0 supplied) in
+          (* The helper belongs only to the declaration's captured scope. *)
+          if e.root then session.definitions <- session.definitions - 1;
+          let scope =
+            Scope.add v.variable_scope name { entry with entity; quoted = [] }
+          in
+          Session.add_generalizable session
+            {
+              v with
+              variable_scope = scope;
+              variable_section =
+                (match e.sections with (id, _) :: _ -> id | [] -> -1);
+              variable_level = ctx.level;
+              variable_telescope = ctx.telescope;
+              variable_names = List.map (fun _ -> "") ctx.names;
+            }
+      | _ -> original)
+  | _ -> original
+
 (* The entity by which [contents] or one of its modules names [id]. *)
 let rec member_of (contents : Session.entity Scope.t) id =
   let found =

@@ -99,6 +99,25 @@ module FiberLaw (f : Family) (x : Family.A f) where
   specialize : At.value ≡ x
   specialize = refl
 
+-- A variable reexported through a module application keeps its
+-- declaring field type, even after the field goes out of scope.
+module FieldVariable (f : Family) where
+  open Family f
+  variable
+    point : A
+
+module ThroughFamily (f : Family) where
+  open FieldVariable f public
+
+module NaturalPoints where
+  open ThroughFamily (record { A = ℕ })
+
+  witness : point ≡ point
+  witness = refl
+
+  at-zero : witness {point = zero} ≡ refl
+  at-zero = refl
+
 -- How many arguments a name still takes for the modules it is seen
 -- through. Leaving a module adds its parameters; applying the module to n
 -- arguments takes n away, and may not take more than there are.

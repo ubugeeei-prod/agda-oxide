@@ -362,6 +362,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           if count = 0 then tree else bound (count - 1) (Term.Bind tree)
         in
         let rec entity depth name = function
+          | Session.Generalizable index as original when depth = 0 ->
+              Copies.field_variable e ctx contents ~prefix ~supplied index
+                original (entity depth)
           | Session.Global
               {
                 id = member;

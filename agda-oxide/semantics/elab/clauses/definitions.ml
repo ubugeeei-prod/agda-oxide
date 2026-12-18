@@ -622,45 +622,27 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
 
 let declare_variable e (ctx : Session.ctx) ~visibility ~irrelevant ~erased name
     (type_ : Parse.expr) =
-  let session = e.Session.session in
-  if session.Session.generalizable_count = Array.length session.generalizables
-  then (
-    let capacity = max 16 (2 * session.generalizable_count) in
-    let grown =
-      Array.make capacity
-        {
-          Session.variable = "";
-          Session.variable_tokens = e.tokens;
-          Session.variable_path = e.path;
-          Session.variable_scope = Scope.empty ();
-          Session.variable_level = 0;
-          Session.variable_names = [];
-          Session.variable_telescope = [];
-          Session.variable_type = type_;
-          Session.variable_binder = Term.explicit "";
-        }
-    in
-    Array.blit session.generalizables 0 grown 0 session.generalizable_count;
-    session.generalizables <- grown);
-  let index = session.generalizable_count in
-  session.generalizables.(index) <-
-    {
-      Session.variable = Session.text e name;
-      Session.variable_tokens = e.tokens;
-      Session.variable_path = e.path;
-      Session.variable_scope = e.scope;
-      Session.variable_level = ctx.level;
-      Session.variable_names = ctx.names;
-      Session.variable_telescope = ctx.telescope;
-      Session.variable_type = type_;
-      Session.variable_binder =
-        {
-          (Term.explicit (Session.text e name)) with
-          Term.visibility;
-          Term.irrelevant;
-          Term.erased;
-        };
-    };
-  session.generalizable_count <- index + 1;
+  let variable =
+    Session.add_generalizable e.Session.session
+      {
+        Session.variable = Session.text e name;
+        Session.variable_tokens = e.tokens;
+        Session.variable_path = e.path;
+        Session.variable_scope = e.scope;
+        Session.variable_section =
+          (match e.sections with (id, _) :: _ -> id | [] -> -1);
+        Session.variable_level = ctx.level;
+        Session.variable_names = ctx.names;
+        Session.variable_telescope = ctx.telescope;
+        Session.variable_type = type_;
+        Session.variable_binder =
+          {
+            (Term.explicit (Session.text e name)) with
+            Term.visibility;
+            Term.irrelevant;
+            Term.erased;
+          };
+      }
+  in
   Session.fresh e name (Session.text e name) Session.Definition;
-  Session.declare e (Session.text e name) (Session.Generalizable index)
+  Session.declare e (Session.text e name) variable

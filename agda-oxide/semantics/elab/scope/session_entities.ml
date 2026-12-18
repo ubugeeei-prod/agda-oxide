@@ -135,6 +135,7 @@ type generalizable = {
   variable_tokens : Lex.t;
   variable_path : string;
   variable_scope : entity Scope.t;
+  variable_section : int;
   variable_level : int;
   variable_names : string list;
   variable_telescope : Term.term Lazy.t list;
@@ -414,3 +415,13 @@ type session = {
      candidates, as those of the bound variables are in Agda. *)
   mutable bound_generalized : (int * int * Term.value * Term.binder) list;
 }
+
+let add_generalizable session variable =
+  let index = session.generalizable_count in
+  if index = Array.length session.generalizables then (
+    let grown = Array.make (max 16 (2 * index)) variable in
+    Array.blit session.generalizables 0 grown 0 index;
+    session.generalizables <- grown);
+  session.generalizables.(index) <- variable;
+  session.generalizable_count <- index + 1;
+  Generalizable index

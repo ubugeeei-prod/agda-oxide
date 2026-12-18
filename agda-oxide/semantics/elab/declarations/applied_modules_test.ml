@@ -4,6 +4,37 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should specialize the declared field type of a reexported variable"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (true; Bool)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set₁ where
+  constructor mk
+  field Carrier : Set
+module M (r : R) where
+  open R r
+  variable
+    u : Carrier
+  touch : Carrier → Carrier
+  touch x = x
+module N (r : R) where
+  open M r public
+Carrier : Set
+Carrier = Agda.Builtin.Bool.Bool
+open N (mk Nat)
+p : u ≡ u
+p = refl
+check : p {u = %s} ≡ refl
+check = refl
+|}
+          argument
+      in
+      Source_cases.accepts ~bare:true (source "zero");
+      Source_cases.rejects ~bare:true (source "true") "Bool !=< Nat");
   it "should carry an instance receiver to reexported constructors" (fun () ->
       let source =
         {|
