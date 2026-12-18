@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Graded modality examples](history/2026_12_19_graded_examples/README.md) brings the additional projects to 5,070 of 9,424.
+
 [Nested actions in Cubical Mini](history/2026_12_19_nested_actions/README.md) brings the additional projects to 5,067 of 9,424.
 
 [Universe constraints in variadic composition](history/2026_12_19_variadic_levels/README.md) compares open joins and predicate carriers on Cubical Mini.

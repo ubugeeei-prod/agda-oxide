@@ -1,0 +1,3 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Greatest-lower-bound.agda (1990 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Greatest-lower-bound.agda (1464 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Greatest-lower-bound.agda (1660 definitions)

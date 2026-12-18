@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Greatest-lower-bound.agda	1990	147.92	141.95	12787679232
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Greatest-lower-bound.agda	1990	152.17	145.62	12786974720
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Greatest-lower-bound.agda	1990	140.17	136.76	12760973312
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Affine/Examples/Good/Greatest-lower-bound.agda	1990	138.82	135.50	12453707776
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Greatest-lower-bound.agda	1464	128.25	123.10	10709401600
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Greatest-lower-bound.agda	1464	120.15	117.25	10703896576
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Greatest-lower-bound.agda	1464	121.25	118.21	10707271680
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linear-or-affine/Examples/Good/Greatest-lower-bound.agda	1464	118.52	115.86	10496196608
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Greatest-lower-bound.agda	1660	143.47	138.51	12639748096
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Greatest-lower-bound.agda	1660	145.89	140.80	12638060544
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Greatest-lower-bound.agda	1660	143.03	138.38	12441960448
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Greatest-lower-bound.agda	1660	141.39	136.77	12536479744
