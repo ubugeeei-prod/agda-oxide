@@ -148,6 +148,14 @@ let () =
       in
       assert_eq ~expected:None
         (check "MisplacedAttributes" "private variable\n  @0 A : Set\n");
+      let method_ body =
+        check "MisplacedAttributes"
+          ("record R : Set₁ where\n  field A : Set\n  " ^ body ^ "\n")
+      in
+      assert_eq ~expected:None (method_ "f : (@0 A → A) → A");
+      assert_eq
+        ~expected:(Some ("MisplacedAttributes", "@"))
+        (method_ "f (x@_) = x");
       let flag = "AbsurdPatternRequiresAbsentRHS" in
       let clause = "opaque\n  f : {x : E} → E\n  f {x = ()}" in
       assert_eq ~expected:None (check flag (clause ^ "\n"));

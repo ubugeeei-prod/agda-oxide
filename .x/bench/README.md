@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quantities in record methods](history/2026_12_19_method_quantities/README.md) records the next blocker in Cubical Mini's vector interface.
+
 [Generalized datatype carriers in Cubical Mini](history/2026_12_19_datatype_carriers/README.md) brings the additional projects to 5,000 of 9,424.
 
 [Reflexivity carriers in Cubical Mini](history/2026_12_19_reflexivity_carriers/README.md) brings the additional projects to 4,996 of 9,424.

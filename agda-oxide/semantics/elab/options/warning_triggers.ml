@@ -265,6 +265,9 @@ let checked_positions tokens declarations relevance_attributes =
       (fun (member : Parse.declaration) ->
         match member.decl with
         | Clause clause -> with_separators clause
+        (* A record method has an ordinary checked signature. Its
+           domain can itself be a function with an erased argument. *)
+        | Signature { type_; tactic = None; _ } -> signature type_
         | Record_constructor _ -> first constructor member.token
         | Block (Instance_block, [ { decl = Record_constructor _; token; _ } ])
           ->
