@@ -20,7 +20,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 A module counts when `ag2o check` accepts it with its imports, each within
 its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 ≥ marks a lower bound. [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
-The [pinned inventory snapshot](.x/bench/history/2026_12_18_pinned_inventory/README.md) counts Cubical v0.9 and Agda's primitive sources separately from upstream Cubical and the owned libraries below.
+The [pinned inventory snapshot](.x/bench/history/2026_12_18_pinned_inventory_refresh/README.md) counts Cubical v0.9 and Agda's primitive sources separately from upstream Cubical and the owned libraries below.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
