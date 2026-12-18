@@ -533,6 +533,43 @@ let pragma e (ctx : Context.t) token =
         Session.undecided e token UselessPragma;
         Session.undecided e token InvalidDisplayForm;
         Session.undecided e token UnusedVariablesInDisplayForm)
+  | "COMPILE" :: "GHC" :: name :: "=" :: code :: _
+    when code <> "type" && code <> "data" -> (
+      (* The GHC backend permits value definitions for postulates.
+         Foreign code is opaque to the type checker. *)
+      match Scope.find e.scope name with
+      | Some
+          {
+            entity =
+              Session.Global
+                { id; prefix = 0; parameters = 0; reexported = false };
+            _;
+          }
+        when ctx.level = 0 && e.file_scope && e.nesting = 0
+             && (not (String.contains name '.'))
+             && String.equal (Session.qualified e name)
+                  (Term.global e.core id).name
+             && (Term.global e.core id).definition = Term.Axiom
+             && not
+                  (Session.Ids.mem e.session.erased id
+                  || Session.Ids.mem e.session.irrelevant id) ->
+          ()
+      | None when ctx.level = 0 && not (String.contains name '.') ->
+          Session.warn e token NotInScope ("Not in scope: " ^ name)
+      | _ ->
+          List.iter
+            (Session.undecided e token)
+            [
+              PragmaCompileErased;
+              PragmaCompileList;
+              PragmaCompileMaybe;
+              PragmaCompileUnparsable;
+              PragmaCompileWrong;
+              NotInScope;
+              UselessPragma;
+              PragmaExpectsUnambiguousProjectionOrFunction;
+              PragmaCompileWrongName;
+            ])
   | (("INLINE" | "NOINLINE" | "STATIC" | "COMPILE") as word) :: _ ->
       if word = "INLINE" then Session.undecided e token InlineNoExactSplit;
       (* Agda resolves the name, which may not be in scope or not name a

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/System/IO/Base.agda (51 definitions)

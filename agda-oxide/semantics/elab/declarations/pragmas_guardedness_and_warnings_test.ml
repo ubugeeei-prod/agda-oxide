@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve GHC postulate bindings and seal nonterminating definitions"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source target =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+postulate output : Nat → Nat
+{-# COMPILE GHC %s = id #-}
+{-# NON_TERMINATING #-}
+loop : Nat → Nat
+loop n = output (loop n)
+|}
+          target
+      in
+      let program = source "output" in
+      accepts ~bare:true ~options program;
+      rejects ~bare:true ~options (source "missing") "NotInScope";
+      rejects ~bare:true ~options
+        (program ^ "{-# NON_TERMINATING #-}\n")
+        "InvalidTerminationCheckPragma";
+      rejects ~bare:true ~options
+        (program ^ "proof : loop zero ≡ output (loop zero)\nproof = refl\n")
+        "!=<");
   it "should warn as Agda about an ETA pragma that does not apply" (fun () ->
       (* Each is accepted with a warning, which --warning=error makes fatal. *)
       let warns source warning =

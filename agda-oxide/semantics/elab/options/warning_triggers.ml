@@ -315,6 +315,28 @@ let checked_positions tokens declarations relevance_attributes =
     | Paren body | Do (_, Do_result body) -> rhs body
     | _ -> ()
   in
+  (* Declaration_order checks and seals the signature immediately after
+     NON_TERMINATING. Only mark a single signature followed by a clause
+     for that name. GHC value bindings are checked in Pragmas. *)
+  let rec positions (body : Parse.declaration list) =
+    match body with
+    | [] -> ()
+    | { decl = Pragma; token } :: rest ->
+        (if
+           String.starts_with ~prefix:"{-# COMPILE GHC " (Lex.text tokens token)
+         then mark token
+         else
+           match rest with
+           | { decl = Signature { names = [ name ]; _ }; _ }
+             :: { decl = Clause clause; _ }
+             :: _
+             when String.equal (Lex.text tokens name)
+                    (Lex.text tokens clause.lhs.first) ->
+               mark token
+           | _ -> ());
+        positions rest
+    | _ :: rest -> positions rest
+  in
   let rec visit ~exports (declaration : Parse.declaration) =
     (match declaration.decl with
     | Clause clause -> (
@@ -328,6 +350,7 @@ let checked_positions tokens declarations relevance_attributes =
     | Module { erasure; params; body; _ } ->
         Option.iter quantity erasure;
         List.iter parameter params;
+        positions body;
         (* Anonymous modules also export through their enclosing scope. *)
         List.iter (visit ~exports:true) body
     | Block (Private, body) ->
@@ -403,6 +426,7 @@ let checked_positions tokens declarations relevance_attributes =
     | _ -> ()
   in
   List.iter mark relevance_attributes;
+  positions declarations;
   List.iter (visit ~exports:true) declarations;
   fun token -> token < Bytes.length checked && Bytes.get checked token = '\001'
 
@@ -457,6 +481,11 @@ let marks tokens declarations relevance_attributes =
           |> List.filter (fun word -> word <> "")
         in
         match words with
+        | [ "NON_TERMINATING"; "#-}" ] when checked index -> ()
+        | "COMPILE" :: "GHC" :: _ :: "=" :: code :: _
+          when code <> "type" && code <> "data" && code <> "#-}"
+               && checked index ->
+            ()
         | "BUILTIN" :: name :: _
           when not (Warnings.builtin_declares_identifier name) ->
             ()
