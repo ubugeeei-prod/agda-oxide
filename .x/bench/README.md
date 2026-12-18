@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Single level atoms in instance search](history/2026_12_19_single_level_atoms/README.md) checks the distinction between successor and a join in instance search.
+
 [Graded modality examples](history/2026_12_19_graded_examples/README.md) brings the additional projects to 5,070 of 9,424.
 
 [Nested actions in Cubical Mini](history/2026_12_19_nested_actions/README.md) brings the additional projects to 5,067 of 9,424.

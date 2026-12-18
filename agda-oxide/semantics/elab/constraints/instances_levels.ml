@@ -80,7 +80,7 @@ let open_family st level = function
       match Eval.force st (Eval.force_operand st operand) with
       | Term.VFlex (m, args) ->
           List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
-      | Term.VLevel (_, atoms) ->
+      | Term.VLevel (_, (_ :: _ :: _ as atoms)) ->
           List.exists
             (fun (atom, _) ->
               Term.tick st;
