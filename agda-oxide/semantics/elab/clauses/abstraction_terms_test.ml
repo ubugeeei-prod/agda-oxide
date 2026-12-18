@@ -1,6 +1,26 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should rewrite evidence passed from a record field lambda" (fun () ->
+      let source body =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R : Set where
+  field run : Nat → Nat
+postulate
+  P Q : Nat → Set
+  law : P ≡ Q
+  use : Nat → Q zero → Nat
+test : P zero → R
+test p = helper
+  where
+    helper : R
+    helper rewrite law = record { run = |}
+        ^ body ^ " }\n"
+      in
+      accepts ~bare:true (source "λ x → use x p");
+      rejects ~bare:true (source "λ p → use p p") "Nat !=< Q 0");
   it "should reindex a partially refined record used by a nested rewrite"
     (fun () ->
       let source index =

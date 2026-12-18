@@ -96,6 +96,36 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
              so keep its captures in their original positions. *)
           let argument_capture (expr : Parse.expr) =
             match expr.form with
+            | Parse.Record_expr fields ->
+                (* A field lambda can pass enclosing evidence to a global
+                   function after the rewrite. Keep its binders local. *)
+                List.fold_left
+                  (fun found (_, (field : Parse.expr)) ->
+                    Term.tick e.core;
+                    match field.form with
+                    | Parse.Lambda (bindings, body)
+                      when List.for_all
+                             (fun (b : Parse.binding) ->
+                               b.pattern = None && b.local = None)
+                             bindings ->
+                        let bind names token =
+                          Term.tick e.core;
+                          Scope.Names.add (Session.text e token) () names
+                        in
+                        let bound =
+                          List.fold_left
+                            (fun names (b : Parse.binding) ->
+                              List.fold_left bind names b.names)
+                            (Scope.no_names ()) bindings
+                        in
+                        List.fold_left
+                          (fun found ((_, name) as arg) ->
+                            if Scope.Names.mem name bound then found
+                            else arg :: found)
+                          found
+                          (enclosing_arguments e ctx p.flexible body [])
+                    | _ -> found)
+                  [] fields
             | Parse.Raw_app ({ form = Ident; first; last } :: arguments)
               when first = last -> (
                 let name = Session.text e first in
