@@ -33,12 +33,15 @@ let rec settled_operands st left right =
           | Term.VLevel (x, []), Term.VLevel (y, []) ->
               x = y && settled_operands st left right
           | _ -> false)
+      | Term.EProj (field, projection), Term.EProj (other, id) ->
+          field = other && projection = id && settled_operands st left right
       | _ -> false)
   | _ -> false
 
 (* A rigid level function can retain duplicate copies in its maximum
    after its arguments settle. Require each operand to be the same
-   variable or closed level before treating the copies as one. *)
+   variable or closed level and every projection to match before
+   treating the copies as one. *)
 let settled_level_atoms st _level atom other =
   Term.tick st;
   match (atom, other) with

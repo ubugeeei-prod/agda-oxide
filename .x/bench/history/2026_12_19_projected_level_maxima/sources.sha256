@@ -1,0 +1,4 @@
+fba2b9726ea51d6911743bf4316141a37eff3702bbfa4a6d7d8898b1d13b8a4d  .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda
+e421ef31c59a4d50b6b7d44e8a2a4b704212293d93fac6c039645ea32752bb01  .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda
+b4dcff78088a0f368e378f0edc7d49cf875986164be24a88968ff9a892822030  .x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda
+c34788dd59edae3e9c39fdbec1c4c8365b343544bb19795b9cf3e39648abb1e0  .x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda

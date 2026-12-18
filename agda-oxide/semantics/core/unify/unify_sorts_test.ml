@@ -5,6 +5,25 @@ let set, variable = Unify_fixture_test.(set, variable)
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should collapse duplicate projected levels only at matching arguments"
+    (fun () ->
+      let st = Term.create () in
+      let _, first, second = Unify_fixture_test.pair st ~irrelevant:false in
+      let at receiver field projection argument =
+        Eval.apply st (Eval.project st receiver field projection) argument
+      in
+      let r = variable 0 and s = variable 1 and i = variable 2 in
+      let a = at r 0 first i in
+      let check expected b =
+        let maximum = Term.VLevel (0, [ (a, 0); (b, 0) ]) in
+        assert_eq ~expected (Unify.probe_equate st 3 a maximum);
+        assert_eq ~expected (Unify.probe_equate st 3 maximum a)
+      in
+      check Unify.Fits (at r 0 first i);
+      check Unify.Different (at r 1 second i);
+      check Unify.Different (at s 0 first i);
+      check Unify.Different (at r 0 first Term.zero_level);
+      assert_eq ~expected:[] (Term.postponed st));
   it
     "should keep applied level bounds separate without matching variable spines"
     (fun () ->

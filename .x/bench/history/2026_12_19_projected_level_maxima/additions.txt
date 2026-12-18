@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda

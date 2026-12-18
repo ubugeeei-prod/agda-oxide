@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projected level maxima in Cubical Mini](history/2026_12_19_projected_level_maxima/README.md) brings the additional projects to 5,007 of 9,424.
+
 [Checked IO pragmas in Cubical Mini](history/2026_12_19_checked_io_pragmas/README.md) brings the additional projects to 5,003 of 9,424.
 
 [Explicit pattern aliases in Cubical Mini](history/2026_12_19_explicit_pattern_aliases/README.md) brings the additional projects to 5,002 of 9,424.

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda	38	2.52	1.69	136790016	17982043139
+cached	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda	38	1.70	1.66	137052160	17984166414
+native	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda	38	1.70	1.67	137052160	17988688605
+projection	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda	38	1.73	1.70	136740864	18084756363
+reference	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda	0	1.70	1.66	133988352	17860815576
+cached	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda	0	1.70	1.66	133955584	17870916684
+native	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda	0	1.69	1.66	133824512	17869022456
+projection	.x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda	0	1.73	1.69	135774208	18093047393
+reference	.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda	8	1.71	1.68	133890048	17966022525
+cached	.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda	8	1.70	1.66	133791744	17974397925
+native	.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda	8	1.70	1.66	133988352	17973137270
+projection	.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda	8	1.73	1.69	133595136	18237937713
+reference	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda	11	1.71	1.67	134086656	17947717898
+cached	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda	11	1.71	1.67	133824512	17956774788
+native	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda	11	1.71	1.67	134037504	17956850303
+projection	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda	11	1.74	1.69	133513216	18219170900

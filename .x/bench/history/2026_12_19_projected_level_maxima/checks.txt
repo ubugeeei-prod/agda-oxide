@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Meta/Effect/Map/Lawful.agda (38 definitions)
+checked .x/fixtures/git/cubical_mini/src/Meta/Effect/Map.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Map.agda (8 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Map.agda (11 definitions)
