@@ -151,8 +151,11 @@ let with_item e (ctx : Session.ctx) ~prefix (with_ : Parse.with_expr) =
   Metas.settle e;
   (* As for rewrite, settle blocked implicit arguments before the
      abstraction compares this scrutinee with occurrences in later
-     types. Fresh goals are still checked at the declaration boundary. *)
-  if Term.postponed e.core <> [] then Metas.settle_pending ~defer:true e;
+     types. An overloaded constructor can hide that occurrence even
+     when there are no postponed equations. Fresh goals are still
+     checked at the declaration boundary. *)
+  if Term.postponed e.core <> [] || e.constructor_obligations <> [] then
+    Metas.settle_pending ~defer:true e;
   let equation =
     match with_.binder with
     | None -> Abstraction.Plain

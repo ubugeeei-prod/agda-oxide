@@ -3,6 +3,27 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "abstraction" @@ fun it ->
+  it "should resolve overloaded constructors before abstracting the goal"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_)
+data Alt : Set where
+  suc : Alt → Alt
+data Box (n : Nat) : Set where
+  box : (k : Nat) → n ≡ suc k → Box n
+read : ∀ {n} → Box n → Nat
+read (box k _) = k
+postulate pick : (n : Nat) → Box n
+test : ∀ n → n ≡ suc |}
+        ^ index ^ {|
+test n with pick n
+... | box k p = p
+|}
+      in
+      accepts ~bare:true (source "(read (pick n))");
+      rejects ~bare:true (source "(suc (read (pick n)))") "!=<");
   it "should infer a local with-function result from its branches" (fun () ->
       let select branches =
         {|open import Agda.Builtin.Nat using (_==_)
