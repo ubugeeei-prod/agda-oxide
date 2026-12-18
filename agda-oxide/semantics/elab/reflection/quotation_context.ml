@@ -118,6 +118,27 @@ let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
   in
   go 0 term
 
+(* The body binds slot zero. Only outer slots that occur in it can carry
+   withheld syntax into the quotation, even if evaluation saved more. *)
+let captures core test (closure : Term.closure) =
+  match closure.env with
+  | [] -> false
+  | env ->
+      let used = Array.make (List.length env) false in
+      let mark bound index =
+        if index > 0 && index <= Array.length used then used.(index - 1) <- true;
+        Term.var (bound + index)
+      in
+      ignore (map_variables ~lambda_annotations:true core mark closure.body);
+      let rec loop slot = function
+        | [] -> false
+        | cell :: rest ->
+            Term.tick core;
+            (used.(slot) && test (Eval.force_operand core cell))
+            || loop (slot + 1) rest
+      in
+      loop 0 env
+
 (* The newest argument is variable zero. Arguments from the caller move
    under the binders of the body. The outer variables of a beta redex
    lose the slots of the binders that have just been consumed. *)

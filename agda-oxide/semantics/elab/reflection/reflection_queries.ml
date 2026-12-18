@@ -21,17 +21,10 @@ let mentions_stand_in (r : Values.run) value =
             | Term.EProj _ -> false)
           spine
     | Term.VCon (_, fields) -> Eval.exists_value r.e.Session.core go fields
-    | Term.VLam (_, closure) ->
-        List.exists
-          (fun cell -> go (Eval.force_operand r.e.Session.core cell))
-          closure.Term.env
-    | Term.VPi (_, domain, closure) ->
-        go domain
-        || List.exists
-             (fun cell -> go (Eval.force_operand r.e.Session.core cell))
-             closure.Term.env
+    | Term.VLam (_, closure) -> captures closure
+    | Term.VPi (_, domain, closure) -> go domain || captures closure
     | Term.VSort _ | Term.VLit _ | Term.VLevel _ -> false
-  in
+  and captures closure = Quotation.captures e.core go closure in
   go value
 
 (* Whether [value] mentions the variable at [level]. *)

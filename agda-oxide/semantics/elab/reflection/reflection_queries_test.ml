@@ -2,6 +2,25 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should distinguish unused and captured withheld syntax under a lambda"
+    (fun () ->
+      let source result body =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+postulate use : (Nat → %s) → Nat
+y : Nat
+y = unquote λ h → bindTC (inferType (lit (nat 1))) λ t →
+  bindTC (quoteTC (use (λ n → %s))) (unify h)
+|}
+          result body
+      in
+      accepts (source "Nat" "suc n" ^ "ok : y ≡ use suc\nok = refl\n");
+      rejects (source "Term" "t")
+        "unsupported: quoteTC of a value that holds a withheld term");
   it
     "should infer a split field with its written parameters and original \
      application" (fun () ->
