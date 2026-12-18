@@ -31,6 +31,32 @@ test n = pack %s probe
       rejects ~bare:true (source "Nat" "_" "n") "wrong head";
       rejects ~bare:true (source "_≡_" "_" "(suc n)") "!=";
       rejects ~bare:true (source "_≡_" "(_ ∷ _)" "n") "withheld reflection");
+  it "should give a parenthesized macro the applied function domain" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+
+supply : (n : Nat) → n ≡ n → Nat
+supply n p = n
+test : Nat
+test = supply zero (probe)
+ok : test ≡ zero
+ok = refl
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true (source ^ "bad : test ≡ suc zero\nbad = refl\n") "!=");
   it "should expose a stable goal head across index refinement" (fun () ->
       let source name spine rhs =
         Printf.sprintf

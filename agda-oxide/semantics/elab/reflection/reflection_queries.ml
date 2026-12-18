@@ -325,17 +325,23 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | _ -> None)
     | _ -> None
   in
-  let direct target =
+  let direct ?(operand = false) target =
     match Term.spine_view [] checked with
     | Term.Meta m, _ -> (
         match Session.Generated.find_opt m !(r.holes) with
-        | Some (_, ty, env) -> env == ctx.env && ty == target
+        | Some (_, ty, env) ->
+            env == ctx.env
+            && (ty == target
+               || operand && env == r.origin.env
+                  && m = fst (Session.Generated.min_binding !(r.holes))
+                  && Unify.convertible core ctx.level ty target)
         | _ -> false)
     | _ -> false
   in
   try
     match (e.operand_goal, e.clause_source, checked) with
-    | Some (token, fn, target), _, _ when token = r.token && direct target -> (
+    | Some (token, fn, target), _, _
+      when token = r.token && direct ~operand:true target -> (
         let rec field_at n signature =
           Term.tick core;
           match signature with
@@ -344,6 +350,18 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           | _ -> None
         in
         match Term.spine_view [] fn with
+        | Term.Def id, args when id <> Term.erased ->
+            let signature = (Term.global core id).type_ in
+            let domain = field args [] signature in
+            let checked =
+              Quotation.map_variables core
+                (fun bound index ->
+                  if not (Quotation.variable_slot core ctx.level ctx.env index)
+                  then raise Unavailable;
+                  Term.var (bound + index))
+                domain
+            in
+            reflect checked
         | Term.Con id, args ->
             let info = Term.constructor_info core id in
             Option.bind

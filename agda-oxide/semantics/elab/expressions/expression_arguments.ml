@@ -451,8 +451,8 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
             let first_meta = Term.meta_count e.core in
             let value =
               Session.erased_position e binder.erased (fun () ->
-                  Heads.check_operand rules.check_argument e ctx term
-                    argument_token argument domain)
+                  Heads.check_operand rules.check_argument e ctx term argument
+                    domain)
             in
             let empty_implicit =
               empty_implicit_operand e ctx argument domain ~first_meta value

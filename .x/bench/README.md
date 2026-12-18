@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflecting the applied function domain](history/2026_12_18_operand_domain/README.md) compares four agda-prelude modules.
+
 [Reflecting a constructor field goal](history/2026_12_18_field_goal_head/README.md) compares four agda-prelude modules.
 
 [Sharing transport base inspections](history/2026_12_18_transport_bases/README.md) measures repeated Cubical Woset comparisons and the memory cost of retaining their inputs.

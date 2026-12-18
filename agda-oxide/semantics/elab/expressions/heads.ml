@@ -3,13 +3,24 @@ include Head_elimination
 include Head_application
 include Head_records
 
-let check_operand check (e : Session.state) ctx fn token arg domain =
+let check_operand check (e : Session.state) ctx fn arg domain =
   (* A direct proof macro can inspect its own domain before unification.
      Retain the application only during this argument check. *)
   if
     Session.Ids.length e.session.macros > 0
     && Head_operands.macro_operand e ctx arg
   then (
+    let rec first (expr : Parse.expr) =
+      match expr.form with
+      | Parse.Paren inner -> first inner
+      | Parse.Raw_app (head :: _) -> first head
+      | _ -> expr.first
+    in
+    let token =
+      match arg.arg_tree with
+      | Mixfix.Leaf atom -> first atom
+      | tree -> Operators.tree_token e tree
+    in
     let previous = e.operand_goal in
     e.operand_goal <- Some (token, fn, domain);
     Fun.protect
