@@ -1,0 +1,8 @@
+8678988a943cc34baf724d2a3b6f543fd6d898abc280be38bab7d1eaefef41ea  .x/fixtures/git/equality/src/Monad.agda
+b328fe9fa66ab4acd30a05a3557a20fd46d2d1a55632217e1d93e962b56daab3  .x/fixtures/git/equality/src/Equality/Instances-related.agda
+33f89b02ee994002b36a0d1129a2c08b61a536e19b0f3f21a5eafe72d97faa5c  .x/fixtures/git/equality/src/Nat/Solver.agda
+7cebc4d6ed79abc44218f6d42c88e017291ab46cb5ad118110ad231ce2aaa5d8  .x/fixtures/git/equality/src/List.agda
+3cfbc408992d7b7661032b0a4e8fce902819e62183c6e0a9cbf7fabcf35695c4  .x/fixtures/git/equality/src/Equivalence/List.agda
+5ee4f0aa5f6f6425045f00995abaf04700b287f054b8483635546524eca48f18  .x/fixtures/git/equality/src/Vec/Function.agda
+7f099f7f655419ed81b1ec2a7d0cc21db00178421c48a5ce5bf2678b31ac04b1  .x/fixtures/git/equality/src/Vec.agda
+1a7ac6d4de2e0d799d4d8acf2ea4abd9cd7ffd77c7d26590559682f88671dea6  .x/fixtures/git/equality/src/Records-with-with.agda

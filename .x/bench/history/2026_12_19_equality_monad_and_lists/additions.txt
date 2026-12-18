@@ -1,0 +1,8 @@
+.x/fixtures/git/equality/src/Monad.agda
+.x/fixtures/git/equality/src/Equality/Instances-related.agda
+.x/fixtures/git/equality/src/Nat/Solver.agda
+.x/fixtures/git/equality/src/List.agda
+.x/fixtures/git/equality/src/Equivalence/List.agda
+.x/fixtures/git/equality/src/Vec/Function.agda
+.x/fixtures/git/equality/src/Vec.agda
+.x/fixtures/git/equality/src/Records-with-with.agda
