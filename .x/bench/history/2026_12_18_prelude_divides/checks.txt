@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide.agda (19 definitions)

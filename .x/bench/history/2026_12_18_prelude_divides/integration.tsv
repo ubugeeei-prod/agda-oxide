@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide.agda	19	1.52	1.44	99336192	14270485315
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide.agda	19	1.88	1.53	99450880	14308746024
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide.agda	19	1.26	1.23	99368960	14300555132
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide.agda	19	1.28	1.25	98107392	14693269566

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking agda-prelude divisibility](history/2026_12_18_prelude_divides/README.md) brings the additional projects to 4,722 of 9,424.
+
 [Preserving proof heads in nested rewrite clauses](history/2026_12_18_rewrite_goal/README.md) compares four agda-prelude modules.
 
 [Checking agda-prelude modular arithmetic](history/2026_12_18_prelude_modulo/README.md) brings the additional projects to 4,721 of 9,424.
