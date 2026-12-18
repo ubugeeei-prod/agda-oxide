@@ -456,11 +456,29 @@ let split ~(compile : compiler) ?source (e : Session.state)
       let name constructor =
         Term.short_name (Term.global e.core constructor).Term.name
       in
-      (* Decide every constructor before compiling any branch, so an
-         undecided split leaves no trace. *)
+      (* When checking one clause before coverage, an unrelated constructor
+         need not match the still-general indices. The complete case tree
+         must still decide every branch, including these siblings. *)
+      let unrelated constructor =
+        match (e.clause_mode, source, p.rows) with
+        | Session.Own_context (owner, _), Some slot, [ only ]
+          when owner = p.owner && slot = variable && only == row
+               && (not (absurd || erased_scrutinee))
+               && not (Session.Ids.mem e.session.higher_inductive data) ->
+            List.exists
+              (function
+                | Session.P_con (ids, _, at), target
+                  when target = slot && at = token ->
+                    not (List.mem constructor ids)
+                | _ -> false)
+              row.active
+        | _ -> false
+      in
+      (* Decide every required constructor before compiling a branch. *)
       Array.iter
         (fun ((constructor, _, outcome) as case) ->
           match outcome with
+          | Indices.Undecided _ when unrelated constructor -> ()
           | Indices.Undecided reason ->
               raise
                 (Undecided_split

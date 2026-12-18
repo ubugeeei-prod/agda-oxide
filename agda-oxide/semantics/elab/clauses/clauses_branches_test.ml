@@ -1,6 +1,51 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should infer a clause before coverage decides unrelated indexed \
+     constructors" (fun () ->
+      let source base body =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Exp : Set where
+  var : Nat → Exp
+  app : Exp → Exp → Exp
+mutual
+  data Ne : Set where
+    v : Nat → Ne
+    ap : Ne → Nf → Ne
+  data Nf : Set where
+    ne : Ne → Nf
+    z : Nf
+mutual
+  emb : Ne → Exp
+  emb (v x) = var x
+  emb (ap x y) = app (emb x) (norm y)
+  norm : Nf → Exp
+  norm (ne x) = emb x
+  norm z = var zero
+variable
+  t : Exp
+  u : Ne
+  Γ S T : Nat
+data Has : Nat → Exp → Nat → Set where
+  base : ∀ {i} → Has Γ (var i) T
+  pair : ∀ {x y} → Has Γ (app x y) T
+  conv : Has Γ t S → S ≡ T → Has Γ t T
+test : t ≡ emb u → Has Γ t T → Nat
+|}
+        ^ base
+        ^ {|
+test {_} {ap x y} refl pair = zero
+test {_} {_} refl (conv p q) = |}
+        ^ body ^ "\n"
+      in
+      let base = "test {_} {v x} refl base = zero" in
+      let body = "suc (test refl p)" in
+      accepts ~bare:true (source base body);
+      rejects ~bare:true (source "" body) "incomplete pattern matching";
+      rejects ~bare:true (source base "p") "!=< Nat");
   let fin =
     {|
 data Fin : ℕ → Set where
