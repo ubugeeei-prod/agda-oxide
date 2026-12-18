@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent path domains in Cubical Mini](history/2026_12_19_escaping_path_domains/README.md) brings the additional projects to 5,033 of 9,424.
+
 [Outer quantifier levels in Cubical Mini](history/2026_12_19_outer_quantifier_levels/README.md) brings the additional projects to 5,031 of 9,424.
 
 [Indexed projection displays in Cubical Mini](history/2026_12_19_indexed_projection_displays/README.md) brings the additional projects to 5,026 of 9,424.

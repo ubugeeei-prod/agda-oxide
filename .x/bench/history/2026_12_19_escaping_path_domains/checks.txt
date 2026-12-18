@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Id/Properties.agda (27 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Id.agda (0 definitions)

@@ -1,3 +1,35 @@
+(* A constant arrow cannot return a function whose path domain mentions
+   the arrow's fresh argument as an endpoint. Look only under a binder
+   over an abstract type, where singleton eta cannot erase that endpoint. *)
+let escaping_path_domain st (q : Term.postponed) =
+  st.Term.faces.path >= 0 && st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  &&
+  match (Eval.force st q.left, Eval.force st q.right) with
+  | Term.VPi (a, x, left), Term.VPi (b, y, right)
+    when a.visibility = Term.Explicit
+         && b.visibility = Term.Explicit
+         && not (a.irrelevant || b.irrelevant) -> (
+      let z = Term.VRigid (q.level, []) in
+      let body c = Eval.force st (Eval.instantiate st c z) in
+      let endpoint arg =
+        match Eval.force st (Eval.force_operand st arg) with
+        | Term.VRigid (i, []) -> i = q.level
+        | _ -> false
+      in
+      let escapes domain path (result : Term.closure) =
+        match (Eval.force st domain, Eval.force st path) with
+        | Term.VRigid (_, []), Term.VDef (p, [ Term.EApp r; Term.EApp l; _; _ ])
+          when p = st.faces.path && (endpoint l || endpoint r) ->
+            not (Term.free_in 0 result.body)
+        | _ -> false
+      in
+      match (body left, body right) with
+      | Term.VPi (_, path, _), Term.VFlex _ -> escapes x path right
+      | Term.VFlex _, Term.VPi (_, path, _) -> escapes y path left
+      | _ -> false)
+  | _ -> false
+
 (* In a long conjunction, looking up every level in the original
    association list would scan the same assignments quadratically.
    Keep the first assignment, just like [List.assoc_opt]. *)

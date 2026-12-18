@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should exclude ordinary composition when a path depends on its input"
+    (fun () ->
+      let source instance =
+        {|{-# OPTIONS --erased-cubical --erasure #-}
+open import Agda.Builtin.Cubical.Path using (_≡_)
+Id : {A : Set} → A → A → Set
+Id {A} x y = (z : A) → z ≡ x → z ≡ y
+record Comp {ℓ} {A : Set ℓ} (R : A → A → Set) : Set ℓ where
+  field comp : {x y z : A} → R x y → R y z → R x z
+open Comp ⦃ ... ⦄
+instance
+  funComp : Comp {A = Set} (λ X Y → X → Y)
+  funComp .comp f g a = g (f a)
+|}
+        ^ instance
+        ^ {|
+left : {A : Set} {x y : A} (p : Id x y) → comp (λ z q → q) p ≡ p
+left p i = p
+|}
+      in
+      accepts ~bare:true
+        (source
+           {|  idComp : {A : Set} → Comp {A = A} Id
+  idComp .comp f g a p = g a (f a p)
+|});
+      rejects ~bare:true (source "") "No instance");
   it "should reject a conflicting datatype head at a known family argument"
     (fun () ->
       let prefix =

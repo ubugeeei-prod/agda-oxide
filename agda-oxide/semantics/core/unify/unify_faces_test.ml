@@ -4,6 +4,46 @@ let cells, set, set_value, variable =
   Unify_fixture_test.(cells, set, set_value, variable)
 
 let register it =
+  it "should distinguish an escaping endpoint from a dependent result"
+    (fun () ->
+      let st = Term.create () in
+      let path =
+        Term.add_global st ~name:"PathP" ~type_:set ~type_value:set_value
+          Term.Axiom
+      in
+      st.faces <- { st.faces with path };
+      let outer = Term.Var 1 and fresh = Term.Var 0 in
+      let hole = Term.Meta (Term.fresh_meta st) in
+      let pi body =
+        Unify_fixture_test.eval st
+          [ variable 1; variable 0 ]
+          (Term.Pi (Term.explicit "z", Term.Var 1, body))
+      in
+      let line x y =
+        let domain =
+          List.fold_left
+            (fun f a -> Term.App (f, a))
+            (Term.Def path)
+            [
+              Term.Def Term.level_zero;
+              Term.Lam (Term.explicit "i", Term.Var 3);
+              x;
+              y;
+            ]
+        in
+        pi (Term.Pi (Term.explicit "p", domain, Term.Var 3))
+      in
+      let check expected left right =
+        Unify.postpone st Unify.Solve 2 left right;
+        assert_eq ~expected
+          (Unify.escaping_path_domain st (List.hd st.postponed))
+      in
+      check true (line fresh outer) (pi hole);
+      check true (pi hole) (line outer fresh);
+      check false (line outer outer) (pi hole);
+      check false (line fresh outer) (pi (Term.App (hole, fresh)));
+      st.faces <- { st.faces with path = -1 };
+      check false (line fresh outer) (pi hole));
   it "should solve a sealed path argument only after checking both faces"
     (fun () ->
       let st = Term.create () in

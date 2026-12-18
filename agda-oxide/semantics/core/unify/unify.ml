@@ -449,6 +449,8 @@ let wake ?(awake = fun _ -> true) st =
               resume st equation (fun () -> equate_retried st equation))
         with
         | Different -> raise Term.Mismatch
+        | Waits when Faces.escaping_path_domain st equation ->
+            raise Term.Mismatch
         | Fits | Waits -> ())
     (List.rev st.Term.postponed)
 
