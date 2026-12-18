@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking homeomorphisms and lattice isomorphisms](history/2026_12_19_locale_isomorphisms/README.md) brings the additional projects to 4,920 of 9,424.
+
 [Checking the structure identity principle for lattices and frames](history/2026_12_19_locale_sip/README.md) brings the additional projects to 4,918 of 9,424.
 
 [Checking chapter 17 of HoTT-Intro](history/2026_12_18_univalence_universe_bounds/README.md) brings the additional projects to 4,916 of 9,424.

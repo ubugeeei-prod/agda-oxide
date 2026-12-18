@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda (297 definitions)
+checked .x/fixtures/git/type_topology/source/Locales/DistributiveLattice/Isomorphism-Properties.lagda (151 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.96	1.78	149422080	12057236828
+cached	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	2.03	1.85	150536192	12081811222
+native	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	1.94	1.82	150274048	12069164984
+projection	.x/fixtures/git/type_topology/source/Locales/ContinuousMap/Homeomorphism-Properties.lagda	297	2.22	2.07	160301056	14062664338
+reference	.x/fixtures/git/type_topology/source/Locales/DistributiveLattice/Isomorphism-Properties.lagda	151	2.26	2.02	169295872	13248614316
+cached	.x/fixtures/git/type_topology/source/Locales/DistributiveLattice/Isomorphism-Properties.lagda	151	2.24	2.01	168181760	13252442451
+native	.x/fixtures/git/type_topology/source/Locales/DistributiveLattice/Isomorphism-Properties.lagda	151	2.19	2.03	168689664	13247922005
+projection	.x/fixtures/git/type_topology/source/Locales/DistributiveLattice/Isomorphism-Properties.lagda	151	2.40	2.22	171966464	15139624300
