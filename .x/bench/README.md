@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+The [52-project snapshot](history/2026_12_18_pinned_inventory/README.md) records at least 6,714 of 12,343 pinned sources.
+
 [Checking WellScoped and its clients](history/2026_12_18_abt_well_scoped/README.md) brings the additional projects to 4,757 of 9,424.
 
 [Checking MapPreserve and SubstPreserve](history/2026_12_18_abt_preservation/README.md) brings the additional projects to 4,752 of 9,424.
