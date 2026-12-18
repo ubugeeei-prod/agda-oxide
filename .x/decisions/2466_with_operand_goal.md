@@ -17,3 +17,6 @@ and the reflection differential pass. The original module reaches
 the transitivity proof at line 47.
 
 See the [control measurements](../bench/history/2026_12_18_with_operand_goal/README.md).
+
+The production I/O audit reserves the name `input`. Naming the local
+lookup `parameter_domain` keeps its purpose clear and passes `@lint`.

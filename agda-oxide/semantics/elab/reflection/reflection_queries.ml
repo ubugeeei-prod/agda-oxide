@@ -358,16 +358,19 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               when p.flexible = 0 && p.owner >= 0
                    && Session.Ids.mem e.with_parents p.owner
                    && Quotation.variable_slot core ctx.level ctx.env index ->
-                let rec input slot signature =
+                let rec parameter_domain slot signature =
                   Term.tick core;
                   match signature with
                   | Term.Pi (_, Term.Pi (b, domain, _), _)
                     when slot = 0 && b.visibility = Term.Explicit ->
                       fixed_head domain []
-                  | Term.Pi (_, _, body) when slot > 0 -> input (slot - 1) body
+                  | Term.Pi (_, _, body) when slot > 0 ->
+                      parameter_domain (slot - 1) body
                   | _ -> None
                 in
-                input (ctx.level - 1 - index) (Term.global core p.owner).type_
+                parameter_domain
+                  (ctx.level - 1 - index)
+                  (Term.global core p.owner).type_
             | _ -> None)
         | Term.Def id, args when id <> Term.erased ->
             let signature = (Term.global core id).type_ in
