@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/abstract_binding_trees/src/Fold2.agda	149	2.91	1.25	200769536	9990848526
+reference	.x/fixtures/git/abstract_binding_trees/src/Substitution.agda	154	3.69	1.28	199278592	9847996101
+cached	.x/fixtures/git/abstract_binding_trees/src/Fold2.agda	149	2.34	1.30	200933376	9978907824
+cached	.x/fixtures/git/abstract_binding_trees/src/Substitution.agda	154	1.66	1.27	199229440	9837150804
+native	.x/fixtures/git/abstract_binding_trees/src/Fold2.agda	149	1.38	1.26	201015296	9942363454
+native	.x/fixtures/git/abstract_binding_trees/src/Substitution.agda	154	1.28	1.21	199360512	9819880175
+projection	.x/fixtures/git/abstract_binding_trees/src/Fold2.agda	149	1.21	1.15	200654848	9972879895
+projection	.x/fixtures/git/abstract_binding_trees/src/Substitution.agda	154	1.17	1.12	196870144	9777373910

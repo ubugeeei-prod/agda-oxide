@@ -1,0 +1,2 @@
+checked .x/fixtures/git/abstract_binding_trees/src/Fold2.agda (149 definitions)
+checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)

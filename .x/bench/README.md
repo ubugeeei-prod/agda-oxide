@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking substitution and folding in Abstract Binding Trees](history/2026_12_18_abt_substitution/README.md) brings the additional projects to 4,750 of 9,424.
+
 [Checking all 35 Miller modules](history/2026_12_18_miller_complete/README.md) brings the additional projects to 4,748 of 9,424.
 
 [Checking Miller substitutions](history/2026_12_18_miller_substitutions/README.md) brings the additional projects to 4,738 of 9,424.
