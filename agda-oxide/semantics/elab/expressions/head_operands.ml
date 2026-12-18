@@ -467,6 +467,16 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
         false )
     when wrapped_function e domain ->
       true
+  (* A proof macro in an infix operand can depend on the shared
+     endpoint supplied by the next step of an equality chain. *)
+  | Waiting
+      ( ({ Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ } as arg),
+        domain,
+        false,
+        false )
+    when Session.Ids.length e.session.macros > 0
+         && proof_operand e ctx arg && equality_goal e domain ->
+      true
   (* [solve R ∙ q] exposes the application directly. Check q before
      the macro inspects the shared endpoint, as for [(solve R) ∙ q]. *)
   | Waiting

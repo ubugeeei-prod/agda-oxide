@@ -2,6 +2,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header, run = Metaprograms_sources_test.(header, run)
 
 let register it =
+  it "should learn the shared endpoint before checking a mapped proof"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+infix 5 _map_
+infixr 4 _then_
+_map_ : (f : Nat → Nat) → {x y : Nat} → x ≡ y → f x ≡ f y
+f map refl = refl
+_then_ : ∀ {x y z : Nat} → x ≡ y → y ≡ z → x ≡ z
+refl then q = q
+test : ∀ n → suc n ≡ suc %s
+test n = suc map probe then refl
+|}
+          target
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "!=");
   it "should infer both indices before running a delayed transport proof"
     (fun () ->
       let source parameters target =
