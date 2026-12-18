@@ -115,7 +115,10 @@ and check_lambda (rules : Expression_context.checker) ?continuation
             Session.fail e name
               "this binder is hidden but the expected argument is not"
       | Term.VBlocked (_, _, blocker)
-        when blocker >= 0 && Instances.resolve_blocker e blocker ->
+        when blocker >= 0
+             && (Instances.resolve_blocker e blocker
+                || visibility = Term.Explicit
+                   && Metas.function_clause e ctx blocker expected) ->
           check_lambda rules ?continuation ~shared e ctx token names body
             expected
       | Term.VFlex _ when Option.is_some argument ->

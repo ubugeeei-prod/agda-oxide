@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a unique function index from an explicit lambda" (fun () ->
+      let source other body =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+data K : Set where
+  fn other : K
+F : K → Set
+F fn = K → K
+F other = |}
+        ^ other
+        ^ {|
+postulate
+  run : {k : K} → F k → K
+test : K
+test = run (λ x → |}
+        ^ body ^ {|)
+chosen : test ≡ run {fn} (λ x → x)
+chosen = refl
+|}
+      in
+      accepts ~bare:true (source "K" "x");
+      rejects ~bare:true (source "K → K" "x") "a lambda cannot have the type";
+      rejects ~bare:true (source "K" "Set") "!=<");
   it "should insert trailing hidden arguments once a local head has a type"
     (fun () ->
       let prefix =
