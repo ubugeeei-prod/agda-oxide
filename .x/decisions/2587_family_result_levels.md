@@ -24,3 +24,7 @@ proves that each selected identity belongs to a written parameter
 or its result level. It assumes recognition has already succeeded.
 Fibrewise now reaches competing H-Level candidates at 67:3.
 See the [controls](../bench/history/2026_12_19_family_result_levels/README.md).
+
+The module inventory on both CI architectures requires a matching
+test basename. Register the same cases from instances_levels_test.ml
+in the existing instances suite, preserving their execution order.
