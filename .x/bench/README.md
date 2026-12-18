@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Result levels of generalized families](history/2026_12_19_family_result_levels/README.md) records the 80-file Cubical Mini replay.
+
 [Cubical Mini h-level closure](history/2026_12_19_cubical_mini_closure/README.md) brings the additional projects to 4,957 of 9,424.
 
 [Projected datatype heads](history/2026_12_19_projected_datatypes/README.md) records the 77-file Cubical Mini replay.

@@ -457,40 +457,19 @@ let resolve_candidate (e : Session.state) meta accepts =
       | _ -> `Waiting)
   | result -> result
 
-(* A projected carrier can determine the next binder before the signature
-   closes. Only plain written levels can be bound early. A dependency of
-   another generalizable variable might still have to be inferred. *)
-let rec written_levels e levels instances =
-  match (levels, instances) with
-  | [], [] -> true
-  | ( (id, _, Term.VDef (head, [])) :: levels,
-      (_, Term.VFlex (written, _), _) :: instances ) ->
-      Term.tick e.Session.core;
-      head = Term.level_type && id = written
-      && (not (Term.meta_solved e.core id))
-      && written_levels e levels instances
-  | _ -> false
-
-let level_projection (e : Session.state) meta =
+let level_projection ?(projection = false) (e : Session.state) meta =
   match (e.generalizing, find_instance e meta) with
   | ( Some
-        {
-          created = _ :: _ as levels;
-          mark;
-          instances;
-          annotated_variables = [];
-          owner = "";
-          _;
-        },
+        ({ created = _ :: _; mark; annotated_variables = []; owner = ""; _ } as
+         scope),
       Some goal )
     when meta >= mark && goal.instance_relevant
          && (not goal.instance_deferred)
          && (awaits_generalization e goal || Term.postponed e.core <> [])
-         && written_levels e levels instances ->
+         && Instances_levels.freeze e ~projection scope ->
       (* Keep these levels rigid through postponed equations. Keep the
          obligation too, so the ordinary search must agree once all
          generalized variables and their instance fields are in scope. *)
-      List.iter (fun (id, _, _) -> Term.freeze_meta e.core id) levels;
       let resolve id =
         match find_instance e id with
         | Some candidate
@@ -541,7 +520,7 @@ let resolve_projection (e : Session.state) meta spine =
   &&
   match resolve_candidate e meta (fun _ -> true) with
   | `Resolved -> true
-  | `Waiting -> level_projection e meta
+  | `Waiting -> level_projection ~projection:true e meta
   | `Other -> false
 
 (* The domain of the next binder can distinguish witnesses which
