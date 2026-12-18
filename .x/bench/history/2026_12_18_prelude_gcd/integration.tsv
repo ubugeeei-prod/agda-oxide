@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide/Properties.agda	27	1.30	1.28	101892096	17728119751
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide/Properties.agda	27	1.30	1.28	101892096	17780686519
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide/Properties.agda	27	1.46	1.43	102400000	17786795411
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide/Properties.agda	27	1.30	1.28	102154240	18356573432
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD.agda	22	1.28	1.26	101662720	17756036685
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD.agda	22	1.31	1.28	101613568	17808344695
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD.agda	22	1.29	1.26	101597184	17807158510
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD.agda	22	1.31	1.29	100352000	18366122768
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Problem.agda	14	1.30	1.27	98254848	17844203176
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Problem.agda	14	1.29	1.27	98287616	17893720512
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Problem.agda	14	1.29	1.26	98369536	17894234033
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Problem.agda	14	1.30	1.28	97730560	18495851764

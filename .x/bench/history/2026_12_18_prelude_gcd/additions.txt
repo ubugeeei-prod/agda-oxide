@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_prelude/src/Numeric/Nat/Divide/Properties.agda
+.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD.agda
+.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Problem.agda
