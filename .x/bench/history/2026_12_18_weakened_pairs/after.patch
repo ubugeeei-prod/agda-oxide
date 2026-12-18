@@ -1,0 +1,24 @@
+--- a/agda-oxide/semantics/core/unify/unify_weakening.ml
++++ b/agda-oxide/semantics/core/unify/unify_weakening.ml
+@@ -195,10 +195,13 @@
+ let verify st level (pair : Term.closure) entry =
+   let start = st.Term.fuel in
+-  let equal =
++  let syn =
+     syntax st
+       (start - entry.budget + capture_reserve)
+       entry.width entry.wide pair.body
+-    && scoped st (start - entry.budget) level pair.env entry.partner.env
++  in
++  let mid = st.fuel in
++  let equal = syn && scoped st (start - entry.budget) level pair.env entry.partner.env
+   in
++  Printf.eprintf "check42 %d %b %d %b %d %d %b %d\n" start syn (start-mid) equal (mid-st.fuel) st.origin entry.right level;
+   if equal then (
+     Term.tick st;
+@@ -237,4 +240,5 @@
+           match Eval.peek_operand head with
+           | This (Term.VRigid (i, [])) when i = level - 1 ->
++              Printf.eprintf "save42 %d %d %d %d\n" st.origin level (before-st.fuel) (Obj.reachable_words (Obj.repr (pair,fn)));
+               remember
+                 (This

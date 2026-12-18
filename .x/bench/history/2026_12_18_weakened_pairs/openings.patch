@@ -1,0 +1,28 @@
+--- a/agda-oxide/semantics/core/unify/unify_spines.ml
++++ b/agda-oxide/semantics/core/unify/unify_spines.ml
+@@ -609,7 +609,22 @@
+     else Term.VRigid (level, [])
+   in
+-  engine.unify st mode (level + 1)
+-    (Eval.instantiate st left fresh)
+-    (Eval.instantiate st right fresh)
++  let start = st.Term.fuel in
++  let r = Eval.instantiate st right fresh in
++  let after = st.fuel in
++  let l = Eval.instantiate st left fresh in
++  let opened = st.fuel in
++  engine.unify st mode (level + 1) l r;
++  if st.scope.nesting38 = 1 && (st.origin = 11452 || st.origin = 11570)
++     && start - opened >= 3000 then (
++    let rec head = function
++      | Term.App (t, _) -> head t
++      | Term.Def i when i >= 0 -> (Term.global st i).name
++      | _ -> "-" in
++    let side (c : Term.closure) =
++      Printf.sprintf "%d/%d/%s" (List.length c.env)
++        (Obj.reachable_words (Obj.repr c.body)) (head c.body) in
++    Printf.eprintf "open42 %d %d %d %d %d %d %s %s\n" st.origin
++      start (start - st.fuel) (after - opened) (start - after) level
++      (side left) (side right))
+
+ let unify_eta engine st (mode @ local) level constructor fields other

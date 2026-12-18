@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking a dependent pair outside an unused binder](history/2026_12_18_weakened_pairs/README.md) compares opening costs and probe budgets in Cubical Woset and five controls.
+
 [Retaining transport comparisons](history/2026_12_18_transport_windows/README.md) measures field reuse, reachable graphs and the cost of short and long queues in Cubical.
 
 [Checking coprimality reflection](history/2026_12_18_prelude_coprime_reflect/README.md) brings the additional projects to 4,729 of 9,424.
