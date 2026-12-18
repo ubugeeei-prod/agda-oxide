@@ -605,6 +605,14 @@ let check_macro_type e token id =
    subsequent declarations. A where helper has a deeper nesting than
    its enclosing block. Local instances are registered separately. *)
 let register_definition e ctx token id =
+  (* Local functions can call each other and the enclosing definition.
+     Give each its own withheld tree before any clause is installed. *)
+  if
+    e.Session.non_terminating_body && e.nesting > 0 && (not e.shadowing)
+    && e.sealing = Session.Transparent
+  then
+    Session.withhold e id
+      { Session.owner = Session.Non_terminating; withheld = None; eta = false };
   (match e.Session.macro_block with
   | Some nesting when nesting = e.nesting ->
       check_macro_type e token id;

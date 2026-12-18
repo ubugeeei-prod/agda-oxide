@@ -37,9 +37,13 @@ let checking_body e id check =
               Session.Sealing_opaque block )
       in
       let outer = e.sealing in
+      let marked = e.non_terminating_body in
+      e.non_terminating_body <- seal.owner = Session.Non_terminating;
       e.sealing <- sealing;
       Fun.protect
-        ~finally:(fun () -> e.sealing <- outer)
+        ~finally:(fun () ->
+          e.non_terminating_body <- marked;
+          e.sealing <- outer)
         (fun () -> Session.with_unfolding e unfolding check)
 
 (* Abstract and opaque definitions never learn their types from their

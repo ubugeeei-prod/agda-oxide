@@ -505,6 +505,7 @@ type state = {
   mutable first_tokens : (Parse.expr Mixfix.tree * int) option array;
   mutable infix_pairs : infix_pair list;
   mutable sealing : sealing;
+  mutable non_terminating_body : bool;
   mutable unfolding : unfolding;
   root : bool;
   (* Where editor navigation records what names resolve to, when asked. *)

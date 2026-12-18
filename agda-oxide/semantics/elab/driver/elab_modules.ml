@@ -209,6 +209,7 @@ and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
       Session.first_tokens = [||];
       Session.infix_pairs = [];
       Session.sealing = Session.Transparent;
+      Session.non_terminating_body = false;
       Session.unfolding = Session.concrete;
       Session.root;
       Session.navigation =

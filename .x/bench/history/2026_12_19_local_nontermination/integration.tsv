@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Example.agda	97	21.43	20.51	1401765888	201162253934
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Example.agda	97	21.52	20.60	1388658688	201320182464
+native	.x/fixtures/git/mech_type_theories/src/Mint/Example.agda	97	21.45	20.52	1381482496	201339604465
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Example.agda	97	21.48	20.53	1199783936	202347853079

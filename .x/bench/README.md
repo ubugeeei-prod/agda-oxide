@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nonterminating local functions in Mint](history/2026_12_19_local_nontermination/README.md) brings the additional projects to 5,091 of 9,424.
+
 [Mixed record parameters](history/2026_12_19_mixed_record_instances/README.md) restore Mint.Soundness.LogRel in four modes.
 
 [Coverage of absurd clauses with hidden indices](history/2026_12_19_absurd_index/README.md) brings the additional projects to 5,090 of 9,424.
