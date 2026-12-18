@@ -1,0 +1,3 @@
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Completeness.agda (237 definitions)
+checked .x/fixtures/git/mech_type_theories/src/MLTT/Completeness/Consequences.agda (263 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Completeness/Pi.agda (439 definitions)

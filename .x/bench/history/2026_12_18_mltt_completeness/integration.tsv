@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness.agda	237	4.12	4.04	496156672	49178300077
+reference	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness/Consequences.agda	263	4.32	4.23	510853120	51965570567
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Pi.agda	439	1.92	1.85	324272128	23904850274
+cached	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness.agda	237	3.94	3.87	496025600	49170982195
+cached	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness/Consequences.agda	263	4.08	4.01	510246912	51939325560
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Pi.agda	439	1.71	1.66	324255744	23848054234
+native	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness.agda	237	3.91	3.84	496009216	49131181708
+native	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness/Consequences.agda	263	4.08	4.01	510279680	51907411414
+native	.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Pi.agda	439	1.71	1.67	324255744	23846207002
+projection	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness.agda	237	3.85	3.79	489504768	49094297787
+projection	.x/fixtures/git/mech_type_theories/src/MLTT/Completeness/Consequences.agda	263	4.07	4.01	512524288	51882918722
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Completeness/Pi.agda	439	1.73	1.69	323485696	23883508579

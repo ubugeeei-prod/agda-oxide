@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking MLTT completeness and Mint Pi](history/2026_12_18_mltt_completeness/README.md) brings the additional projects to 4,858 of 9,424.
+
 [Checking MLTT Pi and the fundamental theorem](history/2026_12_18_mltt_dependent_pair/README.md) brings the additional projects to 4,855 of 9,424.
 
 [Checking STLC substitution semantics](history/2026_12_18_stlc_substitution_section/README.md) brings the additional projects to 4,853 of 9,424.
