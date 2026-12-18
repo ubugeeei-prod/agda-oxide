@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Extended.agda	31	1.77	1.70	101793792	19156490623
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Extended.agda	31	2.00	1.84	102187008	19220936902
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Extended.agda	31	1.57	1.54	101892096	19191550403
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Extended.agda	31	1.71	1.67	103825408	19803694055

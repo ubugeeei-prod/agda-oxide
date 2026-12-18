@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking the extended Euclidean algorithm](history/2026_12_18_prelude_extended_gcd/README.md) brings the additional projects to 4,727 of 9,424.
+
 [Solving instance constraints inside reflection trials](history/2026_12_18_branch_instances/README.md) compares four agda-prelude modules.
 
 [Preserving an inferred equality endpoint](history/2026_12_18_inferred_chain_endpoint/README.md) compares four agda-prelude modules.
