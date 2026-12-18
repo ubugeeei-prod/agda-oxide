@@ -14,7 +14,7 @@ include Head_operands.Plan
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
   let module Order = Head_order in
-  let module InstanceOrder = Head_instance_order in
+  let module InstanceOrder = Head_instances in
   let module Operands = Head_operands in
   let module Elimination = Head_elimination in
   let checked operand =

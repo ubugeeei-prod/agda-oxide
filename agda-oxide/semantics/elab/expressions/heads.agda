@@ -13,6 +13,7 @@ open import Agda.Primitive using (Level; lzero; _⊔_)
 open import head_names public using (module QuotedShadow)
 open import head_operands public using (module NestedLambda; module NestedCopattern)
 open import head_application public using (module DependentOperand)
+open import head_instances public using (module PatternLaw)
 open import head_order public using (module AppliedProducer; module RelationCarrier)
 open import head_records public using (==-refl; module RecordChoice)
 

@@ -20,3 +20,9 @@ in `Functions/Fibration.agda`. The control spans intervening changes on
 main and used 49,152 more bytes at peak.
 
 See the [control measurements](../bench/history/2026_12_19_instance_pattern_laws/README.md).
+
+The colocated `PatternLaw.computes` proves that applying the law to a
+pair retains both the selected instance and the second component. It
+uses a Boolean function to isolate computation. The cubical obligation
+is checked separately by the executable tests. The `head_instances`
+basename avoids the Agda keyword `instance` in the module name.
