@@ -13,6 +13,25 @@ let add_applied_copy (e : Session.state) namespace site name closed =
       (fun () -> Session.add_closed_function e name closed))
   else Session.add_closed_function e name closed
 
+(* A named application puts the copy in its new namespace. Renaming changes
+   the spelling in scope, while quotation shows the copied member's original
+   basename and its original nested module names. *)
+let copy_name e namespace depth spelling member =
+  match namespace with
+  | None -> spelling
+  | Some namespace ->
+      let original = (Term.global e.Session.core member).Term.name in
+      let rec start stop depth =
+        match String.rindex_from_opt original stop '.' with
+        | None -> 0
+        | Some dot when depth = 0 -> dot + 1
+        | Some dot -> start (dot - 1) (depth - 1)
+      in
+      let length = String.length original in
+      let first = start (length - 1) depth in
+      Term.charge e.core (String.length namespace + length - first + 1);
+      namespace ^ "." ^ String.sub original first (length - first)
+
 (* The definitions of a module that take its parameters, and the smallest
    number of parameters any of them still takes: the module's own. A module
    that holds only modules, as one with a [Lax] and a [Strong] part, takes
