@@ -12,6 +12,31 @@ let register it =
       Test.assert_eq ~expected:[ 1; 2; 0 ] (Abstraction.free_levels 3 term);
       Test.assert_eq ~expected:[]
         (Abstraction.free_levels 0 (Term.Lam (bound, Term.Var 0))));
+  it "should compare a partial environment operation with a variable" (fun () ->
+      let source offset =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+Env = Nat → Nat
+extend : Env → Nat → Env
+extend ρ a zero = a
+extend ρ a (suc n) = ρ n
+drop : Env → Env
+drop ρ n = ρ %s
+
+postulate
+  act : Env → Nat
+  law : ∀ ρ → act ρ ≡ zero
+
+test : ∀ ρ a → act (drop (extend ρ a)) ≡ zero
+test ρ a rewrite law ρ = refl
+|}
+          offset
+      in
+      accepts ~bare:true (source "(suc n)");
+      rejects ~bare:true (source "(suc (suc n))") "!=<");
   it "should compare partial arguments on a fresh variable before rewriting"
     (fun () ->
       let source offset =

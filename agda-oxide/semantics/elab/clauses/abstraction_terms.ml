@@ -102,6 +102,8 @@ let same_partial core left right =
   in
   let comparable =
     match (left, right) with
+    | Term.Var _, Term.App _ -> partial 0 right
+    | Term.App _, Term.Var _ -> partial 0 left
     | Term.Lam _, Term.Lam _ -> false
     | _ -> partial 0 left && partial 0 right
   in
