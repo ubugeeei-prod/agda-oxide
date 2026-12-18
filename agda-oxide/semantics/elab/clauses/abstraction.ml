@@ -173,13 +173,24 @@ let abstract ?(inline_count = 0) ?(captures = []) ?capture ?(arguments = [])
       Some capture)
   in
   let transported =
-    match items with
-    | [| { item_equation = Rewrite_equation _; _ } |] ->
-        Option.to_list
-          (match capture with
-          | Some proof -> transport proof
-          | None -> List.find_map transport arguments)
-    | _ -> List.filter_map transport (List.sort_uniq compare arguments)
+    match (capture, items) with
+    | Some proof, _ -> Option.to_list (transport proof)
+    | None, [| { item_equation = Rewrite_equation _; _ } |] ->
+        (* Later evidence mentions the rigid variable behind a pattern alias.
+           Relevel that variable so dependent proofs follow the same rewrite. *)
+        let original ((level, name) as argument) =
+          Term.tick core;
+          if is_bound level then argument
+          else
+            match Eval.force core (Context.slot_value core ctx level) with
+            | Term.VRigid (slot, []) when slot < prefix && is_bound slot ->
+                (slot, name)
+            | _ -> argument
+        in
+        let by_slot (a, _) (b, _) = Int.compare a b in
+        List.filter_map transport
+          (List.sort_uniq by_slot (List.map original arguments))
+    | None, _ -> List.filter_map transport (List.sort_uniq compare arguments)
   in
   let bound = List.rev_append (List.map fst transported) own_bound in
   (* The variables the abstracted values depend on come first. *)

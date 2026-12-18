@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "abstraction" @@ fun it ->
+  it "should transport dependent pair evidence through successive rewrites"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+postulate
+  f : Nat → Nat
+  law : ∀ n → f n ≡ n
+
+module M (P : Nat → Nat → Set) (Q : ∀ x y → P x y → Set) where
+  use : ∀ x y (p : P x y) → Q x y p → Nat
+  use x y p q = x
+
+  test : ∀ x y → Σ (P (f x) (f y)) (Q (f x) (f y)) → Nat
+  test x y (p , q) = helper
+    where
+    helper : Nat
+    helper rewrite law x | law y = use |}
+        ^ index ^ " y p q\n"
+      in
+      accepts ~bare:true (source "x");
+      rejects ~bare:true (source "(suc x)") "!=<");
   it "should transport a proof into the scrutinee following a local rewrite"
     (fun () ->
       let source clause =
