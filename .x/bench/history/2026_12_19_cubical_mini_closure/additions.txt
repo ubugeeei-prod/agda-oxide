@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda
+.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda
+.x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda

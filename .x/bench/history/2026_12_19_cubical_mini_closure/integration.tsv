@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda	63	0.72	0.69	71139328	6912297299
+cached	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda	63	0.71	0.69	71041024	6909254106
+native	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda	63	0.71	0.69	71122944	6909421546
+projection	.x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda	63	0.70	0.68	70828032	6935743185
+reference	.x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda	0	0.71	0.69	71155712	6919458322
+cached	.x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda	0	0.71	0.69	71303168	6914143517
+native	.x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda	0	0.71	0.68	71221248	6916449526
+projection	.x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda	0	0.74	0.70	71041024	6945170176
+reference	.x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda	13	0.71	0.69	69828608	6910399280
+cached	.x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda	13	0.71	0.69	70221824	6903855450
+native	.x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda	13	0.71	0.68	70270976	6905734500
+projection	.x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda	13	0.71	0.68	70221824	6936895508

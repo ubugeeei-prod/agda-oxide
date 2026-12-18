@@ -433,9 +433,14 @@ let projected_carrier (e : Session.state) type_ =
       | _ -> false)
   | _ -> false
 
-let pointwise_path (e : Session.state) (ctx : Context.t) codomain =
+let pointwise_path_or_pair (e : Session.state) (ctx : Context.t) codomain =
   let point = Term.VRigid (ctx.level, []) in
-  Option.is_some (Session.path_type e (Eval.instantiate e.core codomain point))
+  let result = Eval.instantiate e.core codomain point in
+  Option.is_some (Session.path_type e result)
+  ||
+  match Eval.force e.core result with
+  | Term.VDef (id, _) -> Session.builtin e "SIGMA" = Some id
+  | _ -> false
 
 (* A section [f #_] introduces the same binder as [λ x → f # x].
    Instance lookup can depend on fields of its still unknown domain. *)
@@ -516,11 +521,11 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
              | Term.VFlex _ -> (
                  numeral_application e body
                  ||
-                 (* In a pointwise path proof, this binder may supply
+                 (* In a pointwise proof, this binder may supply
                     instance fields. A later operand can determine its
                     domain before the body needs to search for them. *)
                  match body.form with
-                 | Parse.Raw_app _ -> pointwise_path e ctx codomain
+                 | Parse.Raw_app _ -> pointwise_path_or_pair e ctx codomain
                  | _ -> false)
              | _ -> false)
          | _ -> false ->

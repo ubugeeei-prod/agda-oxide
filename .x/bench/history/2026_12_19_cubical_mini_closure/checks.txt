@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Foundations/HLevel/Closure.agda (63 definitions)
+checked .x/fixtures/git/cubical_mini/src/Foundations/HLevel.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Logic/Equivalence.agda (13 definitions)

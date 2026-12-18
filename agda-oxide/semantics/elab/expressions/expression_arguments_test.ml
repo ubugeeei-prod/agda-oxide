@@ -1,7 +1,7 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
-  it "should wait for the domain of a section in a dependent pair" (fun () ->
+  it "should wait for section and lambda domains in a dependent pair" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source =
         {|
@@ -19,6 +19,8 @@ instance
   point ._$_ x y = x
 postulate
   consume : {X : Set} → Σ (X → Bool) (λ _ → X) → Bool
+  choose : {X : Set} → (X → Σ Bool (λ _ → Bool)) → X → Bool
+  wrap : Bool → Σ Bool (λ _ → Bool)
 test : Bool
 |}
       in
@@ -26,7 +28,13 @@ test : Bool
         (source ^ "test = consume ((true $_) , false)\n");
       rejects ~bare:true ~options
         (source ^ "test = consume ((true $_) , zero)\n")
-        "Nat !=< Bool");
+        "Nat !=< Bool";
+      let action value =
+        source ^ "test = consume (choose (λ x → wrap (true $ x)) , " ^ value
+        ^ ")\n"
+      in
+      accepts ~bare:true ~options (action "false");
+      rejects ~bare:true ~options (action "zero") "Nat !=< Bool");
   it "should wait for a pair of binders at an unknown family endpoint"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
