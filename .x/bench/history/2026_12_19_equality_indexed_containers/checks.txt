@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Container/Indexed.agda (630 definitions)

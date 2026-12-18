@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Container/Indexed.agda	630	2.14	2.10	372031488	32927513913
+cached	.x/fixtures/git/equality/src/Container/Indexed.agda	630	2.11	2.07	371949568	32938916758
+native	.x/fixtures/git/equality/src/Container/Indexed.agda	630	2.13	2.09	372031488	32940266237
+projection	.x/fixtures/git/equality/src/Container/Indexed.agda	630	2.10	2.05	346537984	32986728631
