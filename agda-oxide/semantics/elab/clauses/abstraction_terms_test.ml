@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare partial arguments on a fresh variable before rewriting"
+    (fun () ->
+      let source offset =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+wrap : (Nat → Nat) → Nat → Nat
+wrap f x = f x
+shift : Nat → Nat → Nat
+shift k x = k + x
+
+postulate
+  act : (Nat → Nat) → Nat → Nat
+  unit : ∀ n → act (shift zero) n ≡ n
+
+test : ∀ n → act (wrap (shift %s)) n ≡ n
+test n rewrite unit n = refl
+|}
+          offset
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "(suc zero)") "!=<");
   it "should rewrite through the ordered projections of one eta record"
     (fun () ->
       let source eta lhs rhs =

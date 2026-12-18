@@ -75,6 +75,47 @@ let eta_variable (e : Session.state) slot last projection term =
       && check last term
   | _ -> false
 
+(* A partial definition can quote as a neutral even when its body
+   normalises under the last binder. Only compare arguments of matching
+   applications, where the common head supplies the same domain. *)
+let same_partial core left right =
+  let rec partial count = function
+    | Term.App (fn, _) ->
+        Term.tick core;
+        partial (count + 1) fn
+    | Term.Def id when id >= 0 -> (
+        let rec binds n = function
+          | Term.Bind next -> n = 0 || binds (n - 1) next
+          | _ -> false
+        in
+        match (Term.global core id).Term.definition with
+        | Term.Function { tree = Some tree; _ } -> binds count tree
+        | _ -> false)
+    | _ -> false
+  in
+  if not (partial 0 left && partial 0 right) then false
+  else
+    let size = ref 0 in
+    let rec ready term =
+      Term.tick core;
+      match term with
+      | Term.Var i when i >= 0 ->
+          size := max !size (i + 1);
+          true
+      | Term.Def _ | Term.Con _ | Term.Lit _ -> true
+      | Term.App (fn, arg) -> ready fn && ready arg
+      | Term.Lam (_, body) -> ready body
+      | Term.Proj (record, _, _) -> ready record
+      | _ -> false
+    in
+    ready left && ready right
+    &&
+    (Term.charge core !size;
+     let env = Eval.Identity_environment.make !size in
+     let fresh = Term.VRigid (!size, []) in
+     let apply term = Eval.apply core (Eval.eval core env term) fresh in
+     Unify.convertible core (!size + 1) (apply left) (apply right))
+
 (* Is [term], found under [depth] more binders, the same as [needle]?
    Placeholders are negative indices and are never shifted. *)
 let rec same_shifted e depth inner term needle =
@@ -114,7 +155,8 @@ let rec same_shifted e depth inner term needle =
       && same_shifted e depth (inner + 1) left right
   | Term.App (left_fn, left), Term.App (right_fn, right) ->
       same_shifted e depth inner left_fn right_fn
-      && same_shifted e depth inner left right
+      && (same_shifted e depth inner left right
+         || (depth = 0 && same_partial e.core left right))
   | Term.Proj (left, left_field, _), Term.Proj (right, right_field, _) ->
       left_field = right_field && same_shifted e depth inner left right
   | Term.Sort (Term.Universe left), Term.Sort (Term.Universe right)
