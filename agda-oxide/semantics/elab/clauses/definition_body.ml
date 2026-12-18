@@ -81,10 +81,11 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
            the enclosing clause's use, as [go m] fixes [_ ∈ y ∷ []]. *)
         || e.defer_local_types && (not e.shadowing) && e.compile_time = 0
            && Option.is_none field_modules
-           (* Even a closed signature may eliminate a type computed by
-              an earlier postponed helper. Retry stuck splits in source
-              order when the enclosing use has supplied its indices. *)
-           && (waiting <> [] || signature_open_count e id > 0)
+           (* An earlier helper can still be pending. On a nonfinal
+              retry an index may also have moved to a later helper's
+              meta even though this signature's range has closed. *)
+           && (waiting <> [] || Option.is_some written_in
+              || signature_open_count e id > 0)
   in
   let mark = Term.meta_count e.core in
   let global = Term.global e.core id in

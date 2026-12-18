@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retry a local split whose index moved to another helper" (fun () ->
+      let source signature body proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data At : Nat → Set where
+  here : ∀ {n} → At (suc n)
+
+pass : ∀ {n} → (At n → Nat) → At n → Nat
+pass f = f
+
+test : %s
+  where
+    local : At _ → Nat
+    local here = %s
+    next = pass local
+%s
+|}
+          signature body proof
+      in
+      let used = source "At (suc zero) → Nat\ntest = next" in
+      let proof = "law : test here ≡ zero\nlaw = refl" in
+      accepts ~bare:true (used "zero" proof);
+      rejects ~bare:true (used "suc zero" proof) "!=<";
+      rejects ~bare:true (used "local here" "") "termination checking failed";
+      rejects ~bare:true (used "_" "") "unsolved metavariable";
+      rejects ~bare:true
+        (source "Nat\ntest = zero" "zero" "")
+        "cannot decide whether the constructor here applies");
   it "should retry a split whose local type family is still pending" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source body =
