@@ -20,6 +20,9 @@ let () =
     (fun () ->
       equal_string ~expected:"[⟦_⟧_≈⟦_⟧_∈_ a b c d e]"
         (resolve "⟦ a ⟧ b ≈⟦ c ⟧ d ∈ e");
+      equal_string ~expected:"[⟦_⟧_≈⟦_⟧_∈_ a [_+_ b c] d e f]"
+        (resolve "⟦ a ⟧ b + c ≈⟦ d ⟧ e ∈ f");
+      equal_string ~expected:"[_+_ ([⟦_⟧ a] b) c]" (resolve "⟦ a ⟧ b + c");
       equal_string ~expected:"([⟦_⟧ a] b)" (resolve "⟦ a ⟧ b");
       equal_string ~expected:"[∣_∣ ([⟦_⟧ a] b)]" (resolve "∣ ⟦ a ⟧ b ∣");
       require

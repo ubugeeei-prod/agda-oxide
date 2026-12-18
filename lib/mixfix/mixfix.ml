@@ -224,12 +224,8 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
         | _ -> false)
     | _ -> false
   in
-  (* Backtracking parses the same hole from the same token again, for example
-     at every step of a reasoning chain whose operators share a first part.
-     The outcome depends only on the token, the floor, the awaited part, and
-     the pass, so each pass remembers it. A repeated attempt replays the
-     furthest failure and the delimiter collision it observed, and costs one
-     step. *)
+  (* Memoize repeated holes by token, floor and awaited part within each
+     pass. Replay the furthest failure and delimiter collision for one step. *)
   let outcomes = Hashtbl.create 64 in
   (* An expression of a level above [floor]. *)
   let rec expression ~stop floor position =
@@ -256,10 +252,7 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
           if outer_collision then delimiter_collision := true;
           (reached, collision)
         in
-        match
-          let tree, reached, next = start ~stop floor position in
-          continue ~root:(position = 0) ~stop floor tree reached false next
-        with
+        match start ~stop floor position with
         | tree, next ->
             let reached, collision = restore () in
             Hashtbl.replace outcomes key
@@ -511,25 +504,33 @@ let resolve_plain ~max_steps (tokens : 'atom token array) =
              notation.leading && notation.trailing && fits (level notation)))
   (* A prefix form of a level above [floor], or an application. *)
   and start ~stop floor position =
+    let finish tree reached next =
+      continue ~root:(position = 0) ~stop floor tree reached false next
+    in
     spend ();
     if position >= count || stops stop position then fail position
     else
       match tokens.(position) with
       | Atom atom ->
           let tree, next = application ~stop (Leaf atom) (position + 1) in
-          (tree, infinity, next)
+          finish tree infinity next
       | Part _ | Qualified_part _ | Qualified_opening _ | Opening _ | Joined _
         -> (
           try
             let head, next = closed position in
             let tree, next = application ~stop head next in
+            (* In [⟦ a ⟧ b + c ↘ d], only the continuation exposes ↘. *)
+            let result, next = finish tree infinity next in
             if
               next < count && Delimiters.prefix_tail ~spend tokens position next
             then check_suffix stop next;
-            (tree, infinity, next)
+            (result, next)
           with No_parse ->
-            first_success position
-              (prefix_forms ~stop (fun found -> found > floor) position))
+            let tree, reached, next =
+              first_success position
+                (prefix_forms ~stop (fun found -> found > floor) position)
+            in
+            finish tree reached next)
   (* An operator with no outer hole, or with its outer holes left open: an
      atom of an application. *)
   and closed position =
