@@ -135,40 +135,7 @@ let constructor_blockers e =
 let blockers e =
   { equations = equation_blockers e; constructors = constructor_blockers e }
 
-let reject_wrong_constructor_heads e constructors =
-  List.iter
-    (fun (meta, (obligation : Session.constructor_obligation)) ->
-      Term.tick e.Session.core;
-      if Term.meta_solved e.core meta then
-        match Metas.constructor_target e obligation with
-        | Term.VDef (data, _) when data >= 0 -> (
-            match (Term.global e.core data).Term.definition with
-            (* A rigid primitive or postulate cannot own a data constructor.
-               A computed head can still become a datatype. *)
-            | Term.Axiom | Term.Primitive (Term.Text_type _) ->
-                raise Term.Mismatch
-            | Term.Datatype _ ->
-                let owns id =
-                  Term.tick e.core;
-                  (Session.constructor_of e id).Term.datatype = data
-                in
-                let candidates =
-                  match obligation.constructor_operands with
-                  | Session.Written_constructor { trial_candidates; _ } ->
-                      trial_candidates
-                  | _ -> obligation.constructor_candidates
-                in
-                if not (List.exists owns candidates) then raise Term.Mismatch
-            | _ -> ())
-        (* A type parameter cannot own a constructor. The signature's
-           designated frozen metavariables stand for type parameters too. *)
-        | Term.VRigid (level, [])
-          when level >= 0 && level < obligation.constructor_ctx.level ->
-            raise Term.Mismatch
-        | Term.VFlex (meta, _) when Instances_candidates.rigid_blocker e meta ->
-            raise Term.Mismatch
-        | _ -> ())
-    constructors
+let reject_wrong_constructor_heads = Instances_constructors.reject_incompatible
 
 (* A constant instance such as [fn {{p}} {{q}} = trust] has no
    dependencies in its witness. Compare that constructor even when the

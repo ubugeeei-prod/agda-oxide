@@ -70,16 +70,19 @@ let remember_completed_group (e : Session.state) =
 (* For a partially applied constructor the discriminating meta belongs
    to the result. Open each domain with a fresh rigid variable so a trial
    can inspect that result without committing a constructor choice. *)
-let constructor_target e (obligation : Session.constructor_obligation) =
-  let rec target level type_ =
+let constructor_result e (obligation : Session.constructor_obligation) =
+  let rec target level explicit type_ =
     match Eval.force e.Session.core type_ with
-    | Term.VPi (_, _, closure) ->
+    | Term.VPi (binder, _, closure) ->
         Term.tick e.core;
         target (level + 1)
+          (if binder.visibility = Term.Explicit then explicit + 1 else explicit)
           (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-    | head -> head
+    | head -> (explicit, head)
   in
-  target obligation.constructor_ctx.level obligation.constructor_type
+  target obligation.constructor_ctx.level 0 obligation.constructor_type
+
+let constructor_target e obligation = snd (constructor_result e obligation)
 
 let settle_constructors e =
   match e.Session.constructor_obligations with

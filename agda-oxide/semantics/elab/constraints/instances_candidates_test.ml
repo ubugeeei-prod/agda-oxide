@@ -1,6 +1,29 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should count written arguments before accepting a function instance"
+    (fun () ->
+      let source carrier =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_)
+data Exp : Set where
+  v : Nat → Exp
+data Ne : Set where
+  v : Nat → Ne
+record Monotone (A B : Set) : Set where
+  field _[_] : A → B → A
+open Monotone {{...}}
+postulate
+  instance
+    obj : Monotone Exp Nat
+    fn : Monotone |}
+        ^ carrier ^ {| Nat
+  test : v zero [ zero ] ≡ v zero
+|}
+      in
+      accepts ~bare:true (source "(Nat → Exp)");
+      rejects ~bare:true (source "Ne") "candidates obj, fn");
   it "should compare the result of a partially applied constructor in trials"
     (fun () ->
       let source other =
