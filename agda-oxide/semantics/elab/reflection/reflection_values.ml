@@ -477,3 +477,71 @@ let generated_parameter e (p : Session.problem) (info : Term.constructor) target
     | _ -> None
   in
   field info.parameters signature
+
+(* A projection-like definition can forward a field while permuting
+   its arguments. The raw application includes inferred record parameters
+   that the general independence check cannot discard. Require a direct
+   forwarding of the parameter prefix and a bare record variable. *)
+let forwarded_projection e id args =
+  let core = e.Session.core in
+  let rec principal width position signature =
+    Term.tick core;
+    match signature with
+    | Term.Pi (_, domain, _) when position = width -> (
+        match Term.spine_view [] domain with
+        | Term.Def record, params when record >= 0 -> (
+            match Session.datatype_of e record with
+            | Some { Term.record = true; _ } ->
+                let rec prefix n = function
+                  | [] -> n = 0
+                  | Term.Var i :: rest when i = n - 1 ->
+                      Term.tick core;
+                      prefix i rest
+                  | _ -> false
+                in
+                prefix width params
+            | _ -> false)
+        | _ -> false)
+    | Term.Pi (_, _, body) -> principal width (position + 1) body
+    | _ -> false
+  in
+  let rec forwarded depth args tree =
+    Term.tick core;
+    match (args, tree) with
+    | _ :: rest, Term.Bind body -> forwarded (depth + 1) rest body
+    | [], Term.Body term -> (
+        let body = Unify.instantiate_solved core depth term in
+        match Term.spine_view [] body with
+        | Term.Def field, arguments when field >= 0 -> (
+            match Session.projection_site e field with
+            | Some (origin, width)
+              when width > 0 && width < depth
+                   && principal width 0 (Term.global core id).type_ ->
+                let rec same_prefix n = function
+                  | Term.Var i :: rest when i = depth - 1 - n ->
+                      if n < width then same_prefix (n + 1) rest
+                      else if
+                        List.for_all
+                          (function
+                            | Term.Var i -> i >= 0 && i < depth - 1 - width
+                            | _ -> false)
+                          rest
+                      then Some origin
+                      else None
+                  | _ -> None
+                in
+                same_prefix 0 arguments
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  match Term.global core id with
+  | {
+   Term.definition = Term.Function { tree = Some tree; _ };
+   projection_status = Term.Projection_candidate;
+   sealed = false;
+   _;
+  }
+    when not (Session.Ids.mem e.session.not_projection_like id) ->
+      forwarded 0 args tree
+  | _ -> None

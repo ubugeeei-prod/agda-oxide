@@ -368,6 +368,10 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | (Term.Def id, _ :: _ | Term.Proj (_, _, id), _), _
           when projection && Session.Ids.mem e.session.field_names id ->
             Option.bind (Session.projection_origin e id) fixed_name
+        | (Term.Def id, (_ :: _ as args)), _
+          when projection && id >= 0
+               && Option.is_none (Session.datatype_of e id) ->
+            Option.bind (Values.forwarded_projection e id args) fixed_name
         | (Term.Def id, _ :: _), Term.VDef (actual, _)
           when id = actual && id <> Term.erased -> (
             match (Term.global core id).definition with
