@@ -2,6 +2,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should inspect a proof domain behind a transparent arrow" (fun () ->
+      let source endpoint =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+neg : Set → Set
+neg A = A → ⊤
+postulate proof : ∀ {x y : Nat} → x ≡ y → neg (x ≡ |}
+        ^ endpoint ^ {|)
+test : ∀ n → n ≡ n → ⊤
+test n p = proof p probe
+|}
+      in
+      accepts ~bare:true (source "y");
+      rejects ~bare:true (source "suc y") "!=<");
   it "should preserve a generated result parameter in a constructor proof"
     (fun () ->
       let source endpoint =

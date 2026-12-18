@@ -390,16 +390,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     in
     earlier upper None fields
   in
-  (* A pattern can alias a function stored in a constructor. Use the
-     predicate from the generated telescope before any later split. *)
-  let pattern_domain (p : Session.problem) index =
-    let rec binder n term =
-      Term.tick core;
-      match term with
-      | Term.Pi (_, ty, _) when n = 0 -> ty
-      | Term.Pi (_, _, body) when n > 0 -> binder (n - 1) body
-      | _ -> raise Unavailable
-    in
+  let wrapped_domain term =
     (* A transparent arrow wrapper may put its last parameter directly
        in domain position. Never unfold an arbitrary field type here. *)
     let rec arrow args tree =
@@ -409,6 +400,28 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
       | [], Term.Body (Term.Pi (b, Term.Var 0, _))
         when b.visibility = Term.Explicit ->
           ()
+      | _ -> raise Unavailable
+    in
+    match Term.spine_view [] term with
+    | Term.Def wrapper, args when wrapper <> Term.erased -> (
+        match (Term.global core wrapper).definition with
+        | Term.Function { tree = Some tree; _ } -> (
+            match List.rev args with
+            | arg :: _ ->
+                arrow args tree;
+                arg
+            | [] -> raise Unavailable)
+        | _ -> raise Unavailable)
+    | _ -> raise Unavailable
+  in
+  (* A pattern can alias a function stored in a constructor. Use the
+     predicate from the generated telescope before any later split. *)
+  let pattern_domain (p : Session.problem) index =
+    let rec binder n term =
+      Term.tick core;
+      match term with
+      | Term.Pi (_, ty, _) when n = 0 -> ty
+      | Term.Pi (_, _, body) when n > 0 -> binder (n - 1) body
       | _ -> raise Unavailable
     in
     if p.ctx.level > ctx.level then raise Unavailable;
@@ -439,18 +452,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     let domain =
       match binder position signature with
       | Term.Pi (b, ty, _) when b.visibility = Term.Explicit -> ty
-      | term -> (
-          match Term.spine_view [] term with
-          | Term.Def wrapper, args when wrapper <> Term.erased -> (
-              match (Term.global core wrapper).definition with
-              | Term.Function { tree = Some tree; _ } -> (
-                  match List.rev args with
-                  | arg :: _ ->
-                      arrow args tree;
-                      arg
-                  | [] -> raise Unavailable)
-              | _ -> raise Unavailable)
-          | _ -> raise Unavailable)
+      | term -> wrapped_domain term
     in
     match
       ( Term.spine_view [] domain,
@@ -543,20 +545,32 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             | _ -> None)
         | Term.Def id, args when id <> Term.erased -> (
             let signature = (Term.global core id).type_ in
-            let domain = field args [] signature in
-            let depth = Term.depth core in
-            match
-              Quotation.map_variables core
-                (fun bound index ->
-                  if not (Quotation.variable_slot core ctx.level ctx.env index)
-                  then raise Unavailable;
-                  Term.var (bound + index))
-                domain
-            with
-            | checked -> reflect checked
+            match field args [] signature with
             | exception Unavailable ->
-                Term.restore_depth core depth;
-                field_at (List.length args) signature)
+                let rec remaining args ty =
+                  Term.tick core;
+                  match (args, ty) with
+                  | [], _ -> fixed_head (wrapped_domain ty) []
+                  | _ :: rest, Term.Pi (_, _, body) -> remaining rest body
+                  | _ -> None
+                in
+                remaining args signature
+            | domain -> (
+                let depth = Term.depth core in
+                match
+                  Quotation.map_variables core
+                    (fun bound index ->
+                      if
+                        not
+                          (Quotation.variable_slot core ctx.level ctx.env index)
+                      then raise Unavailable;
+                      Term.var (bound + index))
+                    domain
+                with
+                | checked -> reflect checked
+                | exception Unavailable ->
+                    Term.restore_depth core depth;
+                    field_at (List.length args) signature))
         | Term.Con id, args ->
             let info = Term.constructor_info core id in
             Option.bind
