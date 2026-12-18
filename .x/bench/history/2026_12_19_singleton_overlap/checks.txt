@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Foundations/IdentitySystem/Base.agda (58 definitions)

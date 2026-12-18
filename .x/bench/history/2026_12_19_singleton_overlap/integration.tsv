@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/IdentitySystem/Base.agda	58	1.90	1.51	137166848	16386452999
+cached	.x/fixtures/git/cubical_mini/src/Foundations/IdentitySystem/Base.agda	58	1.54	1.51	137248768	16388349925
+native	.x/fixtures/git/cubical_mini/src/Foundations/IdentitySystem/Base.agda	58	1.54	1.51	137232384	16395404980
+projection	.x/fixtures/git/cubical_mini/src/Foundations/IdentitySystem/Base.agda	58	1.56	1.53	134266880	16476526965

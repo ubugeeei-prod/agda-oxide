@@ -155,7 +155,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let overlap =
     settled
     || List.compare_length_with remaining 1 > 0
-       && List.exists incoherent remaining
+       && List.exists (fun c -> overlapping c || overlappable c) remaining
        && not (exists_meta (fun _ -> true) (Eval.quote e.core ctx.level goal))
   in
   let survivors = resolve_overlap e ctx ~settled:overlap remaining in

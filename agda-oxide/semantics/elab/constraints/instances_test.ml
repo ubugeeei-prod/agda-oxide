@@ -2,6 +2,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  it "should rank a singleton above a dependent pair at a fixed path type"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source single pair expected =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+record C {u} (A : Set u) : Set u where
+  field tag : Nat
+open C ⦃ ... ⦄
+instance
+  single : ∀ {u} {A : Set u} {a : A} → C (Σ A (λ x → a ≡ x))
+  single .C.tag = 1
+%s  pair : ∀ {u v} {A : Set u} {B : A → Set v} → ⦃ C A ⦄ → ⦃ {a : A} → C (B a) ⦄ → C (Σ A B)
+  pair .C.tag = 0
+%sget : ∀ {u} (A : Set u) (a : A) → Nat
+get A a = tag {A = Σ A (λ x → a ≡ x)}
+chosen : ∀ {u} (A : Set u) a → get A a ≡ %d
+chosen A a _ = 1
+|}
+          single pair expected
+      in
+      let single = "  {-# OVERLAPPING single #-}\n" in
+      let pair = "  {-# OVERLAPPABLE pair #-}\n" in
+      accepts ~bare:true ~options (source single pair 1);
+      accepts ~bare:true ~options (source "" pair 1);
+      accepts ~bare:true ~options (source single "" 1);
+      rejects ~bare:true ~options (source "" "" 1) "candidates single, pair";
+      rejects ~bare:true ~options (source single pair 0) "endpoint i1");
   it "should rank incoherent candidates with private blockers for a fixed goal"
     (fun () ->
       let source pragma expected =
