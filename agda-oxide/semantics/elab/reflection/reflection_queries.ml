@@ -350,6 +350,25 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           | _ -> None
         in
         match Term.spine_view [] fn with
+        | Term.Var index, [] -> (
+            (* The generated telescope is in slot order, unlike the source
+               patterns after moving the with argument before a parameter. *)
+            match e.clause_source with
+            | This p
+              when p.flexible = 0 && p.owner >= 0
+                   && Session.Ids.mem e.with_parents p.owner
+                   && Quotation.variable_slot core ctx.level ctx.env index ->
+                let rec input slot signature =
+                  Term.tick core;
+                  match signature with
+                  | Term.Pi (_, Term.Pi (b, domain, _), _)
+                    when slot = 0 && b.visibility = Term.Explicit ->
+                      fixed_head domain []
+                  | Term.Pi (_, _, body) when slot > 0 -> input (slot - 1) body
+                  | _ -> None
+                in
+                input (ctx.level - 1 - index) (Term.global core p.owner).type_
+            | _ -> None)
         | Term.Def id, args when id <> Term.erased ->
             let signature = (Term.global core id).type_ in
             let domain = field args [] signature in

@@ -72,6 +72,32 @@ goal : zero ≡ |}
       accepts ~bare:true (infix "zero");
       rejects ~bare:true (infix "suc zero") "!=";
       rejects ~bare:true (source ^ "bad : test ≡ suc zero\nbad = refl\n") "!=");
+  it "should recover a local proof domain in a reordered with telescope"
+    (fun () ->
+      let source head =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+test : (n : Nat) → (n ≡ n → Nat) → Nat
+test n f with n
+... | zero = f probe
+... | suc k = f probe
+|}
+          head
+      in
+      accepts ~bare:true (source "_≡_");
+      rejects ~bare:true (source "Nat") "wrong head");
   it "should expose a stable goal head across index refinement" (fun () ->
       let source name spine rhs =
         Printf.sprintf

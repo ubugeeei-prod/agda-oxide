@@ -31,7 +31,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         e.erasing <- e.erasing - 1;
         Term.App (Term.Def Term.erased, proof)
     | Waiting (argument, domain, false, erased) ->
-        Session.erased_position e erased (fun () -> check e ctx argument domain)
+        Session.erased_position e erased (fun () ->
+            Operands.check_waiting check e ctx term arguments argument domain)
     | Constrained (argument, domain, placeholder) -> (
         let term = check e ctx argument domain in
         let token = Operators.tree_token e argument.arg_tree in

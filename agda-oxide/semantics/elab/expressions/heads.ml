@@ -3,30 +3,7 @@ include Head_elimination
 include Head_application
 include Head_records
 
-let check_operand check (e : Session.state) ctx fn arg domain =
-  (* A direct proof macro can inspect its own domain before unification.
-     Retain the application only during this argument check. *)
-  if
-    Session.Ids.length e.session.macros > 0
-    && Head_operands.macro_operand e ctx arg
-  then (
-    let rec first (expr : Parse.expr) =
-      match expr.form with
-      | Parse.Paren inner -> first inner
-      | Parse.Raw_app (head :: _) -> first head
-      | _ -> expr.first
-    in
-    let token =
-      match arg.arg_tree with
-      | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) -> first atom
-      | tree -> Operators.tree_token e tree
-    in
-    let previous = e.operand_goal in
-    e.operand_goal <- Some (token, fn, domain);
-    Fun.protect
-      ~finally:(fun () -> e.operand_goal <- previous)
-      (fun () -> check e ctx arg domain))
-  else check e ctx arg domain
+let check_operand = Head_operands.check_operand
 
 (* A visible identifier gives a type head without checking its expression.
    Use only rigid datatype heads as evidence against a candidate. In

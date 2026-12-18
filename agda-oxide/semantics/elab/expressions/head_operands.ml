@@ -350,6 +350,34 @@ let macro_operand e ctx = function
       macro_head e ctx atom
   | _ -> false
 
+let check_operand check (e : Session.state) ctx fn arg domain =
+  (* A direct proof macro can inspect its own domain before unification.
+     Retain the application only during this argument check. *)
+  if Session.Ids.length e.session.macros > 0 && macro_operand e ctx arg then (
+    let rec first (expr : Parse.expr) =
+      match expr.form with
+      | Parse.Paren inner -> first inner
+      | Parse.Raw_app (head :: _) -> first head
+      | _ -> expr.first
+    in
+    let token =
+      match arg.arg_tree with
+      | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) -> first atom
+      | tree -> Operators.tree_token e tree
+    in
+    let previous = e.operand_goal in
+    e.operand_goal <- Some (token, fn, domain);
+    Fun.protect
+      ~finally:(fun () -> e.operand_goal <- previous)
+      (fun () -> check e ctx arg domain))
+  else check e ctx arg domain
+
+let check_waiting check e ctx term arguments arg domain =
+  match (term, arguments) with
+  | Term.Var _, [ only ] when only == arg ->
+      check_operand check e ctx term arg domain
+  | _ -> check e ctx arg domain
+
 (* In [subst P (solve R) z] and [subst2 P p (solve R) z], keep
    planning after P. The final argument z and the expected result
    can determine the two endpoints of the proof. *)
