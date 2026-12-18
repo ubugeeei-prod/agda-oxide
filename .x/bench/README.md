@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Nat completeness and substitution semantics](history/2026_12_18_nat_completeness/README.md) brings the additional projects to 4,846 of 9,424.
+
 [Checking Mint and Unbox semantics](history/2026_12_18_mint_unbox_semantics/README.md) brings the additional projects to 4,839 of 9,424.
 
 [Checking semantic partial equivalence relations and completeness](history/2026_12_18_semantic_per_evidence/README.md) brings the additional projects to 4,827 of 9,424.
