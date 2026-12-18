@@ -5,10 +5,11 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
   let term, type_ = Expression.infer e ctx equation in
   let term, type_ = Heads.insert_implicit e ctx term type_ in
   Metas.settle e;
-  (* A postponed argument can determine the head of the left endpoint.
-     Retry before abstracting occurrences into the helper telescope.
-     Final checks for unresolved goals still belong to the declaration. *)
-  if Term.postponed e.Session.core <> [] then Metas.settle_pending ~defer:true e;
+  (* An overloaded constructor can still hide an occurrence in a rewrite
+     endpoint even without a postponed equation. As for a with-expression,
+     retry before abstraction and leave final checks to the declaration. *)
+  if Term.postponed e.Session.core <> [] || e.constructor_obligations <> [] then
+    Metas.settle_pending ~defer:true e;
   match Eval.force e.core type_ with
   | Term.VDef (id, spine) when id = equality -> (
       let spine = Session.arguments_of_spine e spine in

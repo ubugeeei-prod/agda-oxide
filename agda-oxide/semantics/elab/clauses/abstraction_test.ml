@@ -24,6 +24,37 @@ test n with pick n
       in
       accepts ~bare:true (source "(read (pick n))");
       rejects ~bare:true (source "(suc (read (pick n)))") "!=<");
+  it "should resolve overloaded constructors inside rewrite endpoints"
+    (fun () ->
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Exp : Set where
+  v : Nat → Exp
+  sub : Exp → Nat → Exp
+data Ne : Set where
+  v : Nat → Ne
+
+record Act (A B : Set) : Set where
+  field _[_] : A → B → A
+open Act {{...}}
+instance
+  act : Act Exp Nat
+  Act._[_] act = sub
+
+postulate
+  f : Exp → Nat
+  step : (t : Exp) → f t ≡ zero
+
+test : ∀ n → f (sub (v zero) n) ≡ zero
+test n rewrite step (v |}
+        ^ index ^ {| [ n ]) = refl
+|}
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "n") "!=<");
   it "should infer a local with-function result from its branches" (fun () ->
       let select branches =
         {|open import Agda.Builtin.Nat using (_==_)
