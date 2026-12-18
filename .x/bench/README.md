@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserving proof heads in nested rewrite clauses](history/2026_12_18_rewrite_goal/README.md) compares four agda-prelude modules.
+
 [Checking agda-prelude modular arithmetic](history/2026_12_18_prelude_modulo/README.md) brings the additional projects to 4,721 of 9,424.
 
 [Reflecting a projected constructor field](history/2026_12_18_projected_field_goal/README.md) compares four agda-prelude modules.

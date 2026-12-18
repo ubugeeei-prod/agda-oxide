@@ -2,6 +2,31 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should retain the proof head of a nested rewrite helper" (fun () ->
+      let source head spine =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) %s) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+test : (a b : Nat) → a ≡ b → a ≡ b
+test a b p with p
+... | q rewrite p = probe
+|}
+          head spine
+      in
+      accepts ~bare:true (source "_≡_" "_");
+      rejects ~bare:true (source "Nat" "_") "wrong head";
+      rejects ~bare:true (source "_≡_" "(_ ∷ _)") "withheld reflection");
   it "should expose a projected constructor field after an explicit index"
     (fun () ->
       let source head spine index =
@@ -128,6 +153,11 @@ test : Step → Nat → Nat
 test s n with n
 test (step f) n | zero = f n probe
 test (step f) n | suc k = f k probe
+module _ (a : Nat) where
+  inner : Step → Nat → Nat
+  inner s n with n
+  inner (step f) n | zero = f n probe
+  inner (step f) n | suc k = f k probe
 |}
           head
       in

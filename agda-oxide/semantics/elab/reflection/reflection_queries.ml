@@ -369,7 +369,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                a specialized domain in its checked closure. *)
             match e.clause_source with
             | This p
-              when p.flexible = 0 && p.owner >= 0
+              when p.owner >= 0
                    && Session.Ids.mem e.with_parents p.owner
                    && index >= 0 && index < ctx.level -> (
                 let slot = ctx.level - 1 - index in
@@ -424,32 +424,41 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               (field_at (info.parameters + List.length args))
         | _ -> None)
     | _, This ({ rows = row :: _; _ } as p), _
-      when e.shadowing && p.flexible > 0 && p.flexible = ctx.level
-           && p.exposed = [] && clause_goal p row
-           && direct ~initial:true p.target ->
-        (* A parameterless local binding is lifted over the whole context.
-           Its checked annotation follows the captured slots. *)
-        let rec local_result n signature =
+      when clause_goal p row
+           && (p.flexible = 0
+              || (e.shadowing && p.flexible = ctx.level && p.exposed = []))
+           && direct
+                ~initial:
+                  (p.flexible > 0 || Session.Ids.mem e.with_parents p.owner)
+                p.target -> (
+        let signature = (Term.global core p.owner).type_ in
+        (* A local binding is lifted over its captured slots. A generated
+           rewrite can also have extra arguments beyond the exposed patterns. *)
+        let rec lifted n signature =
           Term.tick core;
           match signature with
-          | Term.Pi (_, _, body) when n > 0 -> local_result (n - 1) body
-          | _ when n = 0 -> fixed_head ~projection:true signature []
+          | Term.Pi (_, _, body) when n > 0 -> lifted (n - 1) body
+          | _ when n = 0 -> fixed_head ~projection:(p.flexible > 0) signature []
           | _ -> None
         in
-        local_result p.flexible (Term.global core p.owner).type_
-    | _, This ({ rows = row :: _; _ } as p), _
-      when p.flexible = 0 && clause_goal p row && direct p.target -> (
-        let signature = (Term.global core p.owner).type_ in
-        let exposed = List.rev p.exposed in
-        match domain ~result:true [] signature exposed with
-        | written -> (
-            match Term.spine_view [] written with
-            | Term.Def _, _ -> reflect written
-            | _ -> None)
-        | exception Unavailable ->
-            (* A refined index can hide the syntax of the arguments without
-               changing a fixed datatype or projection head. Keep the spine opaque. *)
-            fixed_head ~projection:true signature exposed)
+        if p.flexible > 0 then lifted ctx.level signature
+        else
+          let exposed = List.rev p.exposed in
+          let generated () =
+            if Session.Ids.mem e.with_parents p.owner then
+              lifted ctx.level signature
+            else None
+          in
+          match domain ~result:true [] signature exposed with
+          | written -> (
+              match Term.spine_view [] written with
+              | Term.Def _, _ -> reflect written
+              | Term.Pi _, _ -> generated ()
+              | _ -> None)
+          | exception Unavailable -> (
+              match fixed_head ~projection:true signature exposed with
+              | Some _ as result -> result
+              | None -> generated ()))
     | _, This ({ exposed = last :: _; _ } as p), Term.Var index
       when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
            && p.ctx.level <= ctx.level && last.exposed_slot >= 0
