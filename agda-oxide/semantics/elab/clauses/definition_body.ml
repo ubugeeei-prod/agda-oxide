@@ -118,7 +118,7 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
   let pending_telescope =
     Option.is_none field_modules
     && e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
-    && e.compile_time = 0
+    && (e.compile_time = 0 || Session.Ids.mem e.session.erased id)
     && Option.is_some e.postponed_definitions
     && (match nodes with
        | node :: _ ->
@@ -129,6 +129,10 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
        | [] -> false)
     &&
     match Eval.force e.core !target with
+    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
+      when pending_record_split e ctx domain nodes ->
+        true
+    | _ when e.compile_time > 0 -> false
     | Term.VFlex _ -> true
     | Term.VDef _ as path when Options.cubical e.options = `Full -> (
         (* Untyped lambda endpoints leave the carrier open. A later use
@@ -173,9 +177,6 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
         (* A path clause may use a field of this argument to determine
            whether an application in its body eliminates a path or a Pi.
            Let the enclosing use constrain the domain before splitting. *)
-        true
-    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
-      when pending_record_split e ctx domain nodes ->
         true
     | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
       when Options.cubical e.options = `Full -> (
@@ -479,9 +480,15 @@ let retry_postponed_definitions ~final e =
           List.iter
             (fun waiting ->
               let check () =
-                define_function ~trailing:waiting.Session.trailing
-                  ~written_in:waiting.written_in e waiting.definition_ctx
-                  waiting.definition waiting.definition_token waiting.clauses
+                (* Retrying a local clause runs outside the declaration's
+                   erased position. Re-enter it only for an erased owner. *)
+                Session.erased_position e
+                  (Session.Ids.mem e.session.erased waiting.Session.definition)
+                  (fun () ->
+                    define_function ~trailing:waiting.trailing
+                      ~written_in:waiting.written_in e waiting.definition_ctx
+                      waiting.definition waiting.definition_token
+                      waiting.clauses)
               in
               if final then (
                 let outer = e.postponed_definitions in

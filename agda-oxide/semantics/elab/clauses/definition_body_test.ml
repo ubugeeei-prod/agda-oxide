@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve erasure when a local pair split waits for its use"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical --erasure #-}\n" in
+      let source result use quantity body =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Bool using (Bool; true)
+record Box (A : Set) : Set where
+  constructor box
+  field @0 val : A
+test : %s
+test = %s where
+  %sgo : Σ Bool _ → Bool
+  go (x , box y) = %s
+|}
+          result use quantity body
+      in
+      let plain = "Σ Bool (λ _ → Box Bool) → Bool" in
+      let boxed = source ("Box (" ^ plain ^ ")") in
+      let reject program = rejects ~bare:true ~options program in
+      accepts ~bare:true ~options (boxed "box go" "@0 " "y");
+      reject (boxed "box go" "" "y") "VariableIsErased";
+      reject (source plain "go" "@0 " "y") "DefinitionIsErased";
+      reject (boxed "box go" "@0 " "box y") "!=< Bool";
+      reject (boxed "box (λ _ → true)" "@0 " "y") "cannot match");
   it "should retry a local split whose index moved to another helper" (fun () ->
       let source signature body proof =
         Printf.sprintf
