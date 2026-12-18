@@ -115,6 +115,46 @@ let () =
         (rename (variable 2));
       escapes (fun () -> rename (variable 0));
       escapes (fun () -> rename (Term.VFlex (meta, []))));
+  it "should scope a binary constructor beneath a rigidly blocked call"
+    (fun () ->
+      let st = Term.create () in
+      st.Term.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let pair, ctor, _, _ = Rename_inverse_test.pair st in
+      let add name definition =
+        Term.add_global st ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set_value definition
+      in
+      let data =
+        {
+          pair with
+          record = false;
+          eta = false;
+          projections = [||];
+          constructors = [||];
+        }
+      in
+      let datatype = add "Tree" (Term.Datatype data) in
+      let node =
+        add "node"
+          (Term.Constructor { (Term.constructor_info st ctor) with datatype })
+      in
+      data.constructors <- [| node |];
+      let head = add "fold" Term.Axiom in
+      let rename blocker left =
+        let call result = Term.VCall (17, spine [ variable 0 ], result) in
+        let tree = call (Term.VCon (node, cells [ variable 1; left ])) in
+        let image = Term.VBlocked (head, spine [ tree ], blocker) in
+        Rename.rename st meta 1 2 [ (1, 0) ] (call image)
+      in
+      let leaf = Term.Var 0 in
+      let tree = Term.App (Term.App (Term.Con node, leaf), leaf) in
+      assert_eq
+        ~expected:(Term.App (Term.Def head, tree))
+        (rename Term.rigid (variable 1));
+      escapes (fun () -> rename Term.rigid (variable 0));
+      escapes (fun () -> rename (Term.fresh_meta st) (variable 1)));
   it "should reopen only a scoped composition after a lossy call escapes"
     (fun () ->
       let st = Term.create () in

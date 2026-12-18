@@ -283,7 +283,8 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                image of an abstract operation, a pair or an applied
                field. Recheck the entire image in the pruned context. *)
             | Term.VBlocked (head, Term.EApp _ :: _, blocker)
-              when head >= 0 && blocker = Term.undefined head ->
+              when head >= 0
+                   && (blocker = Term.undefined head || blocker = Term.rigid) ->
                 true
             | Term.VRigid (_, Term.EApp _ :: rest) ->
                 let rec projected = function
@@ -297,8 +298,11 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             | Term.VCon (id, [ _; _ ])
               when id >= 0
                    && id < Term.global_count st
-                   && Term.eta_record st (Term.constructor_info st id).datatype
-              ->
+                   &&
+                   let info = Term.constructor_info st id in
+                   Term.eta_record st info.datatype
+                   || (not (Term.datatype_info st info.datatype).record)
+                      && info.fields = 2 ->
                 true
             | Term.VCon (id, _) -> (
                 match inverse with
