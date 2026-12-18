@@ -267,9 +267,51 @@ let rec has_open_meta (e : Session.state) first limit =
      has_open_meta e (first + 1) limit
    else true)
 
+let projected (e : Session.state) meta =
+  List.exists
+    (fun (equation : Term.postponed) ->
+      Term.tick e.core;
+      let projects value =
+        match Eval.force e.core value with
+        | Term.VFlex (found, spine) ->
+            Int.equal found meta
+            && List.exists
+                 (function Term.EProj _ -> true | Term.EApp _ -> false)
+                 spine
+        | _ -> false
+      in
+      projects equation.left || projects equation.right)
+    (Term.postponed e.core)
+
+(* Clause inversion can put an untyped function metavariable beneath
+   several data constructors. Look only for a projected field that
+   lacks its own obligation. Bound the search on shared values. *)
+let projected_field (e : Session.state) covered value =
+  Term.postponed e.core <> []
+  &&
+  let remaining = ref 32 in
+  let rec visit value =
+    decr remaining;
+    Term.tick e.core;
+    match Eval.force e.core value with
+    | Term.VFlex (meta, spine) ->
+        (not (Hashtbl.mem covered meta))
+        && List.for_all
+             (function Term.EApp _ -> true | Term.EProj _ -> false)
+             spine
+        && projected e meta
+    | Term.VCon (_, fields) -> scan fields
+    | _ -> false
+  and scan = function
+    | [] -> false
+    | field :: rest ->
+        !remaining > 0 && (visit (Eval.force_operand e.core field) || scan rest)
+  in
+  visit value
+
 (* A data constructor has no type to recover through Session.type_of,
-   even after its fields are solved. Only eta records can acquire field
-   obligations in adopt_record_fields. Leave erasure and the final check
+   even after its fields are solved. Field obligations for projected
+   metas are collected separately. Leave erasure and the final check
    of every open metavariable to their independent passes. *)
 let may_refine_solution e = function
   | Term.VCon (id, _)

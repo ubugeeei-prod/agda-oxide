@@ -183,22 +183,6 @@ let expand_eta ?(applied = false) e meta obligation =
      metavariable of type [Δ → R] in this way only once an equation projects
      it, as [?f x .π = t] does. A retained application can also request
      the first binder before comparison exposes such a projection. *)
-  let projected () =
-    List.exists
-      (fun (equation : Term.postponed) ->
-        Term.tick e.core;
-        let projects value =
-          match Eval.force e.core value with
-          | Term.VFlex (found, spine) ->
-              Int.equal found meta
-              && List.exists
-                   (function Term.EProj _ -> true | Term.EApp _ -> false)
-                   spine
-          | _ -> false
-        in
-        projects equation.left || projects equation.right)
-      (Term.postponed e.core)
-  in
   let rec function_value inner binders type_ =
     match Eval.force e.core type_ with
     | Term.VPi _ when applied && binders <> [] -> None
@@ -230,7 +214,7 @@ let expand_eta ?(applied = false) e meta obligation =
     | Term.VPi _ as type_ -> (
         match Unify.singleton_term e.core ctx.level type_ with
         | Some solution -> equate solution
-        | None when applied || projected () -> (
+        | None when applied || Metas_checks.projected e meta -> (
             match function_value ctx [] type_ with
             | Some solution -> equate solution
             | None -> ())
@@ -290,9 +274,10 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
     | Term.VCon (constructor, fields), Term.VDef (data, spine)
       when (Session.constructor_of e constructor).Term.datatype = data -> (
         match Session.datatype_of e data with
-        | Some
-            ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
-             info) ->
+        | Some ({ Term.defined = true; _ } as info)
+          when (info.record && info.eta)
+               || (not info.record) && info.indices = 0
+                  && Metas_checks.projected_field e covered value ->
             let type_ =
               ref
                 (List.fold_left (Session.instantiate_pi e)
@@ -309,7 +294,10 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
                     let mode =
                       if binder.erased then Session.Compile_time else mode
                     in
-                    adopt mode field domain;
+                    if
+                      info.record
+                      || Metas_checks.projected_field e covered field
+                    then adopt mode field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))
               (Eval.rev_values e.core fields [])

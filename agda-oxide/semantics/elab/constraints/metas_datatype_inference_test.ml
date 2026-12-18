@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a projected environment under inverted constructors"
+    (fun () ->
+      let source second =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+  constructor pair
+  field
+    fst : Nat
+    snd : Nat → Nat
+open Pair using (fst; snd)
+Env = Nat → Pair
+data D : Set where
+  z : D
+  wrap : D → D
+  p : Env → D
+tr : Env → Env
+tr ρ n = pair (fst (ρ n)) (λ m → |}
+        ^ second
+        ^ {|)
+mv : D → D
+mv z = z
+mv (wrap d) = wrap (mv d)
+mv (p ρ) = p (tr ρ)
+get : ∀ {x} → mv x ≡ mv x
+get = refl
+test : ∀ ρ → wrap (p (tr ρ)) ≡ wrap (p (tr ρ))
+test ρ = get
+|}
+      in
+      accepts ~bare:true (source "snd (ρ n) m");
+      rejects ~bare:true (source "zero") "unsolved metavariable");
   it "should reconstruct a pair inside a tagged payload" (fun () ->
       let source fields payload result =
         Printf.sprintf
