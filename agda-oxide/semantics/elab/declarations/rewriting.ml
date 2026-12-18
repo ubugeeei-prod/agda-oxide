@@ -1,10 +1,6 @@
-(* Rewrite rules, Agda's [Agda.TypeChecking.Rewriting]. [BUILTIN REWRITE]
-   names a relation, and [REWRITE q] turns the type [Γ → rel us lhs rhs] of
-   [q] into the rule [lhs ↦ rhs], which reduction then applies to stuck
-   applications of the head of [lhs]. agx accepts the rules whose left-hand
-   sides are first-order and refuses the rest; decision 0567
-   records the fragment. Agda reports an illegal rule as a warning and
-   ignores it. *)
+(* Agda.TypeChecking.Rewriting turns a proof of [rel us lhs rhs] into
+   [lhs ↦ rhs] for stuck applications. Decision 0567 describes the
+   supported first-order fragment and warnings for illegal rules. *)
 
 let need_option e token =
   if not (Options.rewriting e.Session.options) then
@@ -385,10 +381,14 @@ let check_rule e token written id =
     written ^ " is not a legal rewrite rule, since " ^ reason
   in
   (match global.Term.definition with
-  | Term.Function { Term.tree = None; _ } ->
-      illegal RewriteBeforeFunctionDefinition
-        ("Rewrite rule from function " ^ written
-       ^ " cannot be added before the function definition")
+  | Term.Function { Term.tree = None; _ } -> (
+      (* An abstract proof can have a checked but hidden body. *)
+      match Session.Ids.find_opt e.session.seals id with
+      | Some { owner = Abstract_in _; withheld = Some _; _ } -> ()
+      | _ ->
+          illegal RewriteBeforeFunctionDefinition
+            ("Rewrite rule from function " ^ written
+           ^ " cannot be added before the function definition"))
   | _ -> ());
   (* Agda reports a rule whose head or right-hand side waits for the
      definition of another function of the same mutual block. *)

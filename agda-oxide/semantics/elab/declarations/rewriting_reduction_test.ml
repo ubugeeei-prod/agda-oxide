@@ -4,6 +4,28 @@ let rewriting, relation, fatal_rejects =
   Rewriting_sources_test.(rewriting, relation, fatal_rejects)
 
 let register it =
+  it "should register an abstract proof without exposing the function body"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Equality.Rewrite
+abstract
+  f : Nat → Nat
+  f n = n
+abstract
+  rule : ∀ n → f (suc n) ≡ suc n
+  rule n = refl
+{-# REWRITE rule #-}
+test : ∀ n → f (suc n) ≡ suc n
+test n = refl
+|}
+      in
+      accepts ~bare:true ~options:rewriting source;
+      rejects ~bare:true ~options:rewriting
+        (source ^ "hidden : f zero ≡ zero\nhidden = refl\n")
+        "!=<");
   it "should reduce a fully applied linear constructor head" (fun () ->
       accepts ~options:rewriting
         (relation
