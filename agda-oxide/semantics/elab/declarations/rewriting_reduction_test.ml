@@ -4,6 +4,28 @@ let rewriting, relation, fatal_rejects =
   Rewriting_sources_test.(rewriting, relation, fatal_rejects)
 
 let register it =
+  it "should admit a rule whose function domain uses a type alias" (fun () ->
+      accepts ~bare:true ~options:rewriting
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Equality.Rewrite
+
+Family : Set → Set
+Family A = Nat → A
+
+abstract
+  read : (A : Set) → Family A → A
+  read A f = f zero
+
+abstract
+  read-zero : (A : Set) (f : Family A) → read A f ≡ f zero
+  read-zero A f = refl
+{-# REWRITE read-zero #-}
+
+test : (f : Nat → Nat) → read Nat f ≡ f zero
+test f = refl
+|});
   it "should register an abstract proof without exposing the function body"
     (fun () ->
       let source =

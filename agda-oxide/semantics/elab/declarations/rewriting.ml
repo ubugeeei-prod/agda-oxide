@@ -101,24 +101,22 @@ let bind_relation e token name =
 
 exception Ignored
 
-(* Whether Agda's [makeProjection] could make [id] projection-like: an
-   argument after the first has a type that is a definition applied to
-   exactly the arguments before it, in order. *)
-let projection_like_candidate e id =
-  let rec candidate count term =
-    match term with
-    | Term.Pi (_, domain, body) ->
-        (count > 0
-        &&
-        match Term.spine_view [] domain with
-        | Term.Def _, arguments ->
-            List.length arguments = count
-            && List.for_all2
-                 (fun argument index -> argument = Term.Var index)
-                 arguments
-                 (List.init count (fun index -> count - 1 - index))
+(* Agda's [eligibleForProjectionLike] requires a datatype, record or
+   postulate applied to exactly the preceding arguments in order. *)
+let projection_like_candidate (e : Session.state) id =
+  let rec principal count index = function
+    | Term.App (fn, Term.Var i) when index < count && index = i ->
+        Term.tick e.core;
+        principal count (index + 1) fn
+    | Term.Def head when index = count && head >= 0 -> (
+        match (Term.global e.core head).Term.definition with
+        | Term.Datatype _ | Term.Axiom -> true
         | _ -> false)
-        || candidate (count + 1) body
+    | _ -> false
+  in
+  let rec candidate count = function
+    | Term.Pi (_, domain, body) ->
+        (count > 0 && principal count 0 domain) || candidate (count + 1) body
     | _ -> false
   in
   Options.projection_like e.Session.options
