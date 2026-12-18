@@ -210,9 +210,9 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 when e.core.level_universe && Option.is_some local
                      && type_.form = Parse.Underscore ->
                   Term.set_origin e.core type_.first;
-                  Session.eval e ctx (Session.fresh_meta e ctx)
+                  Session.eval e ctx (Context.fresh_meta e.core ctx)
               | _ -> Expression.annotation_type e ctx type_)
-          | None -> Session.eval e ctx (Session.fresh_meta e ctx)
+          | None -> Session.eval e ctx (Context.fresh_meta e.core ctx)
         in
         let continue_with_type inner type_ =
           (* Each shared domain is checked once, in the context before
@@ -305,8 +305,10 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                   List.fold_left
                     (fun ctx name ->
                       Term.set_origin e.core name;
+                      (* An inferred domain is a type. Like a written
+                         annotation it can depend on erased parameters. *)
                       let type_ =
-                        Session.eval e ctx (Session.fresh_meta e ctx)
+                        Session.eval e ctx (Context.fresh_meta e.core ctx)
                       in
                       bind_one ctx (Operators.binder_spelling e name) type_)
                     ctx binding.names

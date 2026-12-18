@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Erased parameters in Cubical Mini](history/2026_12_19_erased_parameter_types/README.md) brings the additional projects to 4,964 of 9,424.
+
 [Erased local record splits](history/2026_12_19_erased_record_split/README.md) retains all 85 Cubical Mini results.
 
 [Arguments of sealed paths in Cubical Mini](history/2026_12_19_sealed_path_arguments/README.md) brings the additional projects to 4,962 of 9,424.

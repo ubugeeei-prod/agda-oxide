@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda
+.x/fixtures/git/cubical_mini/src/Foundations/Erased.agda

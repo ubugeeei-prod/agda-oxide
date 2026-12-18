@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Foundations/Erased.agda	87	1.62	1.58	137756672	17071211085
+cached	.x/fixtures/git/cubical_mini/src/Foundations/Erased.agda	87	1.62	1.58	137756672	17077675122
+native	.x/fixtures/git/cubical_mini/src/Foundations/Erased.agda	87	1.62	1.58	137641984	17079357176
+projection	.x/fixtures/git/cubical_mini/src/Foundations/Erased.agda	87	1.63	1.59	134922240	17178490264
+reference	.x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda	12	1.64	1.60	131219456	17118441638
+cached	.x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda	12	1.63	1.59	131072000	17131308049
+native	.x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda	12	1.62	1.59	131153920	17129784281
+projection	.x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda	12	1.63	1.59	131203072	17225239358

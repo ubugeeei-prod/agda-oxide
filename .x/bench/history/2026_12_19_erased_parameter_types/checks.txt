@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Foundations/Erased.agda (87 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Unit/Properties.agda (12 definitions)

@@ -3,6 +3,23 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "telescopes" @@ fun it ->
+  it "should infer a module parameter type from an earlier erased parameter"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source quantity last =
+        Printf.sprintf
+          {|open import Agda.Primitive using (Level)
+postulate
+  f : {ℓ : Level} {%sA : Set ℓ} {@0 x y : A} → Set
+module M (T : Set) where
+  U = T
+module N {ℓ} {@0 A} {@0 x} {@0 y} = M (f {ℓ} {A} {x} {%s})
+|}
+          quantity last
+      in
+      accepts ~bare:true ~options (source "@0 " "y");
+      rejects ~bare:true ~options (source "@0 " "A") "Set ℓ !=< A";
+      rejects ~bare:true ~options (source "" "y") "VariableIsErased");
   it "should infer one shared level domain for a written hole" (fun () ->
       let options =
         "{-# OPTIONS --safe --level-universe #-}\nmodule test where\n"
