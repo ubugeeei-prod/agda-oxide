@@ -371,16 +371,21 @@ and absorb_level_maximum (engine : Spines.engine) st level left right =
     in
     find 32 st.postponed
   in
+  (* A common local level can itself be one of the bounds. The two
+     metas still need matching spines or access to that local slot. *)
+  let triple_atoms a b c =
+    match (a, b, c) with
+    | Term.VFlex _, Term.VFlex _, (Term.VFlex _ | Term.VRigid (_, []))
+    | Term.VFlex _, Term.VRigid (_, []), Term.VFlex _
+    | Term.VRigid (_, []), Term.VFlex _, Term.VFlex _ ->
+        true
+    | _ -> false
+  in
   let meet single maximum =
     match maximum with
-    | Term.VLevel
-        ( 0,
-          [
-            ((Term.VFlex _ as a), 0);
-            ((Term.VFlex _ as b), 0);
-            ((Term.VFlex _ as c), 0);
-          ] )
-      when same single a || same single b || same single c ->
+    | Term.VLevel (0, [ (a, 0); (b, 0); (c, 0) ])
+      when triple_atoms a b c
+           && (same single a || same single b || same single c) ->
         if not (triple single a b c) then
           engine.postpone st Spines.Solve level left right;
         true

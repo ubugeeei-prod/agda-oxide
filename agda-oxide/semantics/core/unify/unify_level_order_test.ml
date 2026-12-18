@@ -406,6 +406,26 @@ let register it =
       (* Its own successor is still a contradiction. *)
       let impossible = Eval.level_maximum st (Eval.level_successor st a) b in
       assert_eq ~expected:Unify.Different (Unify.probe_equate st 1 a impossible));
+  it
+    "should meet a local bound in a three-way maximum and retain the third \
+     bound" (fun () ->
+      let st = Term.create () in
+      let i = variable 0 in
+      let applied () =
+        Term.VFlex (Term.fresh_meta st, [ Term.EApp { Term.operand_raw = i } ])
+      in
+      let a = applied () and b = applied () in
+      let join = Term.VLevel (0, [ (i, 0); (a, 0); (b, 0) ]) in
+      Unify.equate st 1 i join;
+      equal_int ~expected:0 (Term.solved_count st);
+      Unify.equate st 1 join a;
+      assert_eq ~expected:i (Eval.force st a);
+      equal_int ~expected:1 (Term.solved_count st);
+      equal_int ~expected:1 (List.length (Term.postponed st));
+      Unify.equate st 1 join b;
+      assert_eq ~expected:None (Unify.retry st);
+      assert_eq ~expected:[] (Term.postponed st);
+      assert_eq ~expected:i (Eval.force st b));
   it "should identify only atoms equal to the same three-way maximum" (fun () ->
       let check ~guarded ~different =
         let st = Term.create () in
