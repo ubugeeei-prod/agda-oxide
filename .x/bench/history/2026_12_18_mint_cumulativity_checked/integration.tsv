@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Cumulativity.agda	384	6.49	4.42	394592256	41230789883
+cached	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Cumulativity.agda	384	4.33	4.14	395198464	41207372246
+native	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Cumulativity.agda	384	3.83	3.69	395067392	41179505943
+projection	.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Cumulativity.agda	384	4.37	4.17	398770176	41383551134
