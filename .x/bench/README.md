@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sections in dependent pairs](history/2026_12_19_pair_sections/README.md) records the Cubical Mini replay.
+
 [Cubical endpoint binders](history/2026_12_19_endpoint_binders/README.md) preserves the 77 Cubical Mini results.
 
 [Sealed signature sizes](history/2026_12_19_sealed_signature_sizes/README.md) restores M in the Equality replay.

@@ -439,12 +439,10 @@ let pointwise_path (e : Session.state) (ctx : Context.t) codomain =
 
 (* A section [f #_] introduces the same binder as [λ x → f # x].
    Instance lookup can depend on fields of its still unknown domain. *)
-let waits_for_pointwise_section (e : Session.state) (ctx : Context.t) expected =
+let waits_for_section (e : Session.state) expected =
   match Eval.force e.core expected with
-  | Term.VPi ({ visibility = Term.Explicit; _ }, domain, codomain) -> (
-      match Eval.force e.core domain with
-      | Term.VFlex _ -> pointwise_path e ctx codomain
-      | _ -> false)
+  | Term.VPi ({ visibility = Term.Explicit; _ }, domain, _) -> (
+      match Eval.force e.core domain with Term.VFlex _ -> true | _ -> false)
   | _ -> false
 
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p

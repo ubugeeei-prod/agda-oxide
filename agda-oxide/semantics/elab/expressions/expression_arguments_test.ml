@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the domain of a section in a dependent pair" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Nat using (zero)
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Sigma
+Apply : Bool → Set
+Apply true = Bool → Bool
+Apply false = Bool
+record Act (m : Bool) : Set where
+  field _$_ : Bool → Apply m
+open Act ⦃ ... ⦄
+instance
+  point : Act true
+  point ._$_ x y = x
+postulate
+  consume : {X : Set} → Σ (X → Bool) (λ _ → X) → Bool
+test : Bool
+|}
+      in
+      accepts ~bare:true ~options
+        (source ^ "test = consume ((true $_) , false)\n");
+      rejects ~bare:true ~options
+        (source ^ "test = consume ((true $_) , zero)\n")
+        "Nat !=< Bool");
   it "should wait for a pair of binders at an unknown family endpoint"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in

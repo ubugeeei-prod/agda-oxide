@@ -201,8 +201,7 @@ and check e ctx (expr : Parse.expr) expected =
               match tree with
               | Mixfix.Section (Mixfix.After, _, _, _)
                 when Options.cubical e.options <> `None
-                     && Expression_context.waits_for_pointwise_section e ctx
-                          reduced ->
+                     && Expression_context.waits_for_section e reduced ->
                   postpone_lambda e ctx expr family
               | _ -> check_tree e ctx tree family)
           | _ ->
