@@ -551,10 +551,8 @@ and prune_neutral_arguments st level meta spine value =
           match Eval.force st argument with
           | Term.VDef (id, spine) as applied when Spines.path_application st id
             ->
-              (* An interval application and subsequent projections
-                 preserve the head of a path variable. For a blocked
-                 call keep the actual interval argument. Never prune
-                 through a matchable path constructor. *)
+              (* Keep a path variable's head, or the actual interval
+                 argument for a blocked call. Never prune a constructor. *)
               let rec neutral = function
                 | Term.EProj _ :: rest ->
                     Term.tick st;
@@ -570,6 +568,7 @@ and prune_neutral_arguments st level meta spine value =
                 | _ -> applied
               in
               neutral spine
+          | Term.VLam _ as fn -> Variance.eta_prefix st level fn
           | value -> value
         in
         let keep =

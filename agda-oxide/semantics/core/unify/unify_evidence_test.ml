@@ -13,6 +13,26 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should prune an eta-expanded family only with an independent prefix"
+    (fun () ->
+      let st = Term.create () in
+      let pair = datatype_family st in
+      let check left right expected =
+        let meta = Term.fresh_meta st in
+        let body = Term.App (Term.App (Term.Def pair, left), right) in
+        let fn = eval st [ variable 1 ] (Term.Lam (Term.explicit "x", body)) in
+        let spine =
+          [
+            Term.EApp { Term.operand_raw = fn };
+            Term.EApp { Term.operand_raw = variable 0 };
+          ]
+        in
+        Unify.Metavariables.prune st 2 meta spine (variable 0);
+        assert_eq ~expected (Term.meta_solved st meta)
+      in
+      check (Term.Var 1) (Term.Var 0) true;
+      check (Term.Var 0) (Term.Var 1) false;
+      check (Term.Var 0) (Term.Var 0) false);
   it "should replay nested evidence only after every argument agrees" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

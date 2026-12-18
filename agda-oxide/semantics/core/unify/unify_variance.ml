@@ -1,5 +1,58 @@
 let max_polarity_arguments = Sys.int_size - 1
 
+(* Recover the neutral prefix of [λ x y → F i x y] for pruning. The
+   spine is reversed. Require each fresh variable exactly in its final
+   argument position, with only older variables in the retained prefix. *)
+let eta_prefix st level value =
+  let rec older = function
+    | [] -> true
+    | Term.EApp operand :: rest -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st operand) with
+        | Term.VRigid (slot, []) when slot < level -> older rest
+        | _ -> false)
+    | Term.EProj _ :: _ -> false
+  in
+  let rec drop scope spine =
+    if scope = level then if older spine then Some spine else None
+    else
+      match spine with
+      | Term.EApp operand :: rest -> (
+          Term.tick st;
+          match Eval.force st (Eval.force_operand st operand) with
+          | Term.VRigid (slot, []) when slot = scope - 1 -> drop slot rest
+          | _ -> None)
+      | _ -> None
+  in
+  let rec peel scope = function
+    | Term.VLam (binder, body) when not (binder.irrelevant || binder.erased) ->
+        Term.tick st;
+        let result = Eval.instantiate st body (Term.VRigid (scope, [])) in
+        peel (scope + 1) (Eval.force st result)
+    | Term.VDef (head, spine) -> (
+        match drop scope spine with
+        | Some rest -> Term.VDef (head, rest)
+        | None -> value)
+    | Term.VBlocked (head, spine, blocker) when blocker = Term.rigid -> (
+        match drop scope spine with
+        | Some rest -> (
+            let arguments =
+              List.rev_map
+                (function
+                  | Term.EApp operand -> Eval.force_operand st operand
+                  | Term.EProj _ -> assert false)
+                rest
+            in
+            match Eval.force st (Eval.apply_global st head arguments) with
+            | Term.VBlocked (id, _, reason) as prefix
+              when head = id && reason = Term.rigid ->
+                prefix
+            | _ -> value)
+        | None -> value)
+    | _ -> value
+  in
+  peel level value
+
 let rec application_head = function
   | Term.App (fn, _) -> application_head fn
   | head -> head
