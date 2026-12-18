@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Captured tactic goals in Agda Prelude](history/2026_12_19_captured_goals/README.md) brings the additional projects to 5,073 of 9,424.
+
 [Single level atoms in instance search](history/2026_12_19_single_level_atoms/README.md) checks the distinction between successor and a join in instance search.
 
 [Graded modality examples](history/2026_12_19_graded_examples/README.md) brings the additional projects to 5,070 of 9,424.

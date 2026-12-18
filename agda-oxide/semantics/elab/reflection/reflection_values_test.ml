@@ -2,6 +2,58 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should reflect an operand's field alias at the original variable index"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero; _+_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection
+data Less (n m : Nat) : Set where
+  diff : ∀ k → m ≡ suc (k + n) → Less n m
+pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) (_ ∷ _ ∷ v (var %d []) ∷ _ ∷ [])) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong index" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+take : (n : Nat) → n ≡ n → Nat
+take n _ = n
+test : ∀ {n} → Less n 1 → Nat
+test {zero} _ = 0
+test {suc n} (diff k eq) = take k probe
+|}
+          index
+      in
+      accepts ~bare:true (source 1);
+      rejects ~bare:true (source 0) "wrong index");
+  it "should inspect the goal of a pattern lambda with a captured parameter"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
+inspect _ h = typeError (strErr "wrong head" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → inspect ty h)
+test : (n : Nat) → n ≡ n → n ≡ %s
+test n = λ where refl → probe
+|}
+          target
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "suc n") "n ≡ n !=< n ≡ suc n");
   it "should retain a pending projection only if it discards withheld syntax"
     (fun () ->
       let source definition =

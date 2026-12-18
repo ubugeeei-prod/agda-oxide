@@ -557,11 +557,12 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                 match
                   Quotation.map_variables core
                     (fun bound index ->
-                      if
-                        not
-                          (Quotation.variable_slot core ctx.level ctx.env index)
-                      then raise Unavailable;
-                      Term.var (bound + index))
+                      (* A with pattern can give an earlier variable
+                         another slot in the generated telescope. *)
+                      let slot = ctx.level - 1 - index in
+                      match variable (Context.slot_value core ctx slot) with
+                      | Term.Var actual -> Term.var (bound + actual)
+                      | _ -> raise Unavailable)
                     domain
                 with
                 | checked -> reflect checked
@@ -586,7 +587,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         | _ -> None)
     | _, This ({ rows = row :: _; _ } as p), _
       when clause_goal p row
-           && (p.flexible = 0
+           && (p.flexible = 0 || Values.single_pattern p
               || (e.shadowing && p.flexible = ctx.level && p.exposed = []))
            && direct
                 ~initial:
@@ -599,7 +600,10 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           Term.tick core;
           match signature with
           | Term.Pi (_, _, body) when n > 0 -> lifted (n - 1) body
-          | _ when n = 0 -> fixed_head ~projection:(p.flexible > 0) signature []
+          | _ when n = 0 ->
+              fixed_head
+                ~projection:(p.flexible > 0 && p.exposed = [])
+                signature []
           | _ -> None
         in
         if p.flexible > 0 then lifted ctx.level signature

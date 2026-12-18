@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Properties.agda	77	2.71	2.64	106266624	24233865862
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Properties.agda	77	2.67	2.61	106299392	24288778117
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Properties.agda	77	2.57	2.52	106151936	24288726644
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/GCD/Properties.agda	77	2.63	2.57	103432192	25173727764
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM.agda	24	2.71	2.66	99254272	25450416822
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM.agda	24	2.68	2.63	99205120	25524034134
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM.agda	24	2.73	2.67	99352576	25535713173
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM.agda	24	2.78	2.72	101089280	26425268713
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM/Properties.agda	10	2.73	2.67	99106816	25461243090
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM/Properties.agda	10	2.67	2.62	98992128	25548673647
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM/Properties.agda	10	2.72	2.67	98959360	25560071358
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/LCM/Properties.agda	10	2.75	2.70	100712448	26453888188

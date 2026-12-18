@@ -419,6 +419,15 @@ let text_of r value =
   | Term.VLit (Term.Text (bytes, start)) -> Term.text_contents bytes start
   | value -> non_canonical r ~value "string"
 
+(* A pattern lambda can capture the enclosing context and split
+   one more argument without introducing any fields. Its result
+   remains below exactly the original telescope. *)
+let single_pattern (p : Session.problem) =
+  p.flexible > 0
+  && p.flexible + 1 = p.ctx.level
+  &&
+  match p.exposed with [ slot ] -> slot.exposed_slot = p.flexible | _ -> false
+
 (* Splitting a parameter can add fields and pattern aliases to the
    context. Use the original generated result only when the exposed
    slots describe a complete permutation of the telescope. *)
