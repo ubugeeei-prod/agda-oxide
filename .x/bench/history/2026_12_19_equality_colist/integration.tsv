@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Colist.agda	926	3.22	3.13	365756416	33481396900
+cached	.x/fixtures/git/equality/src/Colist.agda	926	3.17	3.09	365674496	33508997010
+native	.x/fixtures/git/equality/src/Colist.agda	926	3.19	3.10	366903296	33507011715
+projection	.x/fixtures/git/equality/src/Colist.agda	926	3.19	3.10	367443968	33536657391

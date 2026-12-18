@@ -280,12 +280,10 @@ and give_up e ctx token ~assign left right =
     }
     :: !(e.size_constraints)
 
-(* Polarities ([Agda.TypeChecking.Polarity]). agx gives a polarity other than
-   [Invariant] only to arguments of type [Size]: a parameter by its
-   occurrences in the constructors, as upstream's positivity checker does,
-   and the first index of a sized datatype by [sizePolarity]. Upstream also
-   relates other arguments, such as the element type of a list, by their
-   polarity; agx compares those for equality, which accepts less. *)
+(* Polarities ([Agda.TypeChecking.Polarity]). Infer size parameters from
+   occurrences in constructors and the first size index by [sizePolarity].
+   The separate [field_polarities] view also recognizes nondependent,
+   strictly positive type parameters. *)
 
 let meet left right =
   match (left, right) with
@@ -497,8 +495,8 @@ and compute e id (info : Term.datatype) =
      | _ -> ());
   current
 
-(* When checking a field of a sized constructor, a strictly positive
-   parameter can carry the recursive type. A dependent parameter still
+(* A strictly positive parameter can carry a sized type through a field
+   or an application of the type former. A dependent parameter still
    requires equality. Never change the cached comparison polarities. *)
 and field_polarities e head =
   let known = polarities e head in

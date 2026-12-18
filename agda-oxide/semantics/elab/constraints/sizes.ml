@@ -105,7 +105,9 @@ let rec leq_type e ctx token inferred expected =
           if generalized_bound e u then raise Term.Mismatch;
           compare_sizes e ctx token ~assign:true Eq u (infinity e)
       | _ ->
-          let polarities = if left = right then polarities e left else [||] in
+          let polarities =
+            if left = right then field_polarities e left else [||]
+          in
           let former =
             match (Term.global core left).Term.definition with
             | Term.Datatype _ | Term.Axiom -> true

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking colists in Equality](history/2026_12_19_equality_colist/README.md) brings the additional projects to 4,954 of 9,424.
+
 [Generalized size bounds](history/2026_12_19_generalized_size_bounds/README.md) records the cost of rechecking generalized arguments.
 
 [Size polarity of level-polymorphic fields](history/2026_12_19_sized_field_levels/README.md) records the Conat controls.

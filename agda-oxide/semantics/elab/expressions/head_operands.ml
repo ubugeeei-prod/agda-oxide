@@ -542,6 +542,29 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
     when macro_head e ctx head && indexed_proof e domain ->
       true
   | Constrained _ | Erased_instance _ -> true
+  (* Checking an eliminator branch against an open motive can postpone
+     an equality. Its result can first determine the motive, so the branch
+     can use size subtyping instead. *)
+  | Waiting
+      ( { Operators.arg_checker = None; _ },
+        Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, body),
+        false,
+        false )
+    when Sizes.active e
+         && (match Eval.force e.core expected with
+            | Term.VPi _ -> true
+            | _ -> false)
+         &&
+         match
+           Eval.force e.core
+             (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+         with
+         | Term.VFlex (_, Term.EApp arg :: _) -> (
+             match Eval.force e.core (Eval.force_operand e.core arg) with
+             | Term.VCon _ -> true
+             | _ -> false)
+         | _ -> false ->
+      true
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
         domain,

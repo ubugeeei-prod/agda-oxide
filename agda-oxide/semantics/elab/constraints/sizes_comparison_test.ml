@@ -4,7 +4,64 @@ let sized, naturals, streams, postulated, thunks, invariant =
   Sizes_sources_test.(sized, naturals, streams, postulated, thunks, invariant)
 
 let register it =
-  it "should give polarities only to arguments that are sizes" (fun () ->
+  it "should compare sized types under a strictly positive parameter" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+data D (i : Size) : Set where
+  z : D i
+  step : {j : Size< i} → D j → D i
+data S (A B : Set) : Set where
+  l : A → S A B
+  r : B → S A B
+|}
+      in
+      accepts ~options:sized
+        (source
+       ^ {|
+lift : ∀ {i} {j : Size< i} → S (D i) (D j) → S (D i) (D i)
+lift x = x
+|}
+        );
+      rejects ~options:sized
+        (source
+       ^ {|
+back : ∀ {i} {j : Size< i} → S (D i) (D i) → S (D i) (D j)
+back x = x
+|}
+        )
+        "!=<";
+      rejects ~options:sized
+        (source
+       ^ {|
+data C (A : Set) : Set where
+  sink : (A → D ∞) → C A
+bad : ∀ {i} {j : Size< i} → C (D j) → C (D i)
+bad x = x
+|}
+        )
+        "!=<");
+  it "should determine a sum eliminator's motive before comparing branch sizes"
+    (fun () ->
+      accepts ~options:sized
+        {|
+open import Agda.Builtin.Size
+data D (i : Size) : Set where
+  z : D i
+  step : {j : Size< i} → D j → D i
+data S (A B : Set) : Set where
+  l : A → S A B
+  r : B → S A B
+postulate
+  combine : ∀ {A B : Set} {C : S A B → Set} →
+            ((x : A) → C (l x)) → ((x : B) → C (r x)) → (x : S A B) → C x
+  comp : ∀ {A B C : Set} → (B → C) → (A → B) → A → C
+  use : ∀ {A B : Set} → A → (A → B) → B
+f : ∀ {i} → D i → S (D i) (D i)
+f z = r z
+f (step p) = use (f p) (combine (comp r step) r)
+|});
+  it "should distinguish size parameters from sized indices" (fun () ->
       accepts ~options:sized
         (naturals
        ^ "data D (i : Size) : Set where\n\
