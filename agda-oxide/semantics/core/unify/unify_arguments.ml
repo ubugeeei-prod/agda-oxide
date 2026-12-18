@@ -558,6 +558,17 @@ struct
       when head = other && head >= 0 && head < level ->
         at_telescope ~rigid:head st ~variable_type level ~defer_faces:false
           (variable_type head) left right
+    | Term.VBlocked (id, left, a), Term.VBlocked (other, right, b)
+      when id = other && id >= 0 && a = Term.rigid && b = Term.rigid -> (
+        (* A type family stuck on a variable still supplies the domains
+           of its arguments. Two distinct variables can agree at a
+           singleton domain. Keep flexible calls on the retry path. *)
+        let entry = Term.global st id in
+        match entry.definition with
+        | Term.Function _ ->
+            at_telescope st ~variable_type level ~defer_faces:false
+              entry.type_value left right
+        | _ -> raise Term.Mismatch)
     | Term.VDef (id, left), Term.VDef (other, right) when id = other -> (
         let entry = Term.global st id in
         match entry.definition with

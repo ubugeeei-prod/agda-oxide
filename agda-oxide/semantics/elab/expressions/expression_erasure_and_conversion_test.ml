@@ -275,6 +275,34 @@ record Wrapper (A : Set) : Set where
       rejects
         (prefix ^ "bad : (x y : Wrapper ℕ) → x ≡ y\nbad _ _ = refl\n")
         "!=<");
+  it "should use singleton domains in a type family stuck on a variable"
+    (fun () ->
+      let source eta index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+
+record U : Set where
+%s  constructor unit
+
+data L (A : Set) : Set where
+  nil : L A
+  cons : A → L A → L A
+
+At : {A : Set} → L A → Nat → A → Set
+At nil i x = U
+At (cons y ys) zero x = x ≡ y
+At (cons y ys) (suc i) x = At ys i x
+
+test : (ys : L U) (n : Nat) (x y : U) → At ys n x → At ys %s y
+test ys n x y p = p
+|}
+          eta index
+      in
+      accepts ~bare:true (source "" "n");
+      rejects ~bare:true (source "  no-eta-equality\n" "n") "!=<";
+      rejects ~bare:true (source "" "(suc n)") "!=<");
   it "should compare arguments after projecting a local relation" (fun () ->
       let source eta receiver =
         "record U : Set where\n" ^ eta
