@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Equality.agda:375:40: warning: [OpenImportPrivate] `private' does not have any effect on `open public' so better place this statement outside of the private block
+.x/fixtures/git/equality/src/Integer/Basics.agda:29:18: warning: [UselessHiding] Ignoring names in `hiding' directive: module Int

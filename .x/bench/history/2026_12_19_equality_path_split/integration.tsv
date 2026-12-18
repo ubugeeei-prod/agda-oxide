@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Equivalence/Path-split.agda	793	4.61	2.89	353697792	33995035517
+cached	.x/fixtures/git/equality/src/Equivalence/Path-split.agda	793	2.52	2.47	354811904	33969657198
+native	.x/fixtures/git/equality/src/Equivalence/Path-split.agda	793	3.13	3.06	354271232	33982422898
+projection	.x/fixtures/git/equality/src/Equivalence/Path-split.agda	793	2.35	2.31	342851584	33778412416

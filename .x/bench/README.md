@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking path-split equivalences in Equality](history/2026_12_19_equality_path_split/README.md) brings the additional projects to 5,078 of 9,424.
+
 [Reexported variables in Calf](history/2026_12_19_reexported_variables/README.md) checks field specialization and replays the 38 accepted paths.
 
 [Checking the Sigma-cong tactics in Equality](history/2026_12_19_equality_sigma_cong/README.md) brings the additional projects to 5,077 of 9,424.
