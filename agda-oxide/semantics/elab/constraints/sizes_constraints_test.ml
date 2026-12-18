@@ -53,6 +53,40 @@ div (suc n) m = suc (div (minus n m) m)
       rejects ~options:sized
         "open import Agda.Builtin.Size\ndata D : SizeUniv where\n"
         "does not admit data");
+  it "should preserve written size bounds during constructor generalization"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+private variable i : Size
+|}
+      in
+      accepts ~options:sized
+        (source
+       ^ {|
+postulate P : Size< ∞ → Set
+data D : Set where
+  d : P i → D
+|});
+      accepts ~options:sized
+        (source
+       ^ {|
+postulate P : (j : Size) → Size< (↑ j) → Set
+data D : Set where
+  d : P i i → D
+mk : (j : Size) → P j j → D
+mk j = d {j}
+|}
+        );
+      rejects ~options:sized
+        (source
+       ^ {|
+postulate P : (j : Size) → Size< j → Set
+data D : Set where
+  d : P i i → D
+|}
+        )
+        "!=<");
   it "should ignore solved level arguments when computing size polarity"
     (fun () ->
       let source =

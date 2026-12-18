@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized size bounds](history/2026_12_19_generalized_size_bounds/README.md) records the cost of rechecking generalized arguments.
+
 [Size polarity of level-polymorphic fields](history/2026_12_19_sized_field_levels/README.md) records the Conat controls.
 
 [Checking conatural numbers in Equality](history/2026_12_19_equality_conat/README.md) brings the additional projects to 4,953 of 9,424.

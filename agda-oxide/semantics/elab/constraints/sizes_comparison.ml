@@ -115,6 +115,20 @@ let rec max_view (e : Session.state) value =
   | Term.VFlex (meta, spine) -> [ Meta_size (meta, spine, 0) ]
   | other -> [ Other other ]
 
+let generalized_bound (e : Session.state) value =
+  match e.generalizing with
+  | None -> false
+  | Some g ->
+      let written id (_, variable, _) =
+        Term.tick e.core;
+        match variable with Term.VFlex (other, _) -> id = other | _ -> false
+      in
+      List.exists
+        (function
+          | Meta_size (id, _, _) -> List.exists (written id) g.instances
+          | _ -> false)
+        (max_view e value)
+
 let unview_max e views =
   match List.rev views with
   | [] -> raise (Term.Internal "empty size maximum")

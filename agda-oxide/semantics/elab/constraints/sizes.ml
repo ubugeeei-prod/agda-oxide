@@ -100,6 +100,9 @@ let rec leq_type e ctx token inferred expected =
           compare_sizes e ctx token ~assign:true Leq u v
       | Some (Some _), Some None -> ()
       | Some None, Some (Some u) ->
+          (* Size fits Size< ∞, but an explicitly generalized upper bound
+             must not be specialized to infinity by this coercion. *)
+          if generalized_bound e u then raise Term.Mismatch;
           compare_sizes e ctx token ~assign:true Eq u (infinity e)
       | _ ->
           let polarities = if left = right then polarities e left else [||] in

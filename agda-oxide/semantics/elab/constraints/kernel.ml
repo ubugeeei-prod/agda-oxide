@@ -146,7 +146,11 @@ and core_check e ctx term expected =
       let head, arguments = Term.spine_view [] term in
       let agree inferred =
         try
-          if Options.cumulativity e.options then
+          if Option.is_some (Sizes.size_type e expected) then
+            Sizes.coerce_size e ctx (Term.origin e.core)
+              (lazy (Session.eval e ctx term))
+              inferred expected
+          else if Options.cumulativity e.options then
             Sizes.leq_type e ctx (Term.origin e.core) inferred expected
           else
             Unify.equate_types e.core
