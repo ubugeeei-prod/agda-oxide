@@ -130,6 +130,10 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
             | _, [], [], None, Some ({ form = Parse.Raw_app _; _ } as expr)
               when p.flexible > 0 && not reflexive ->
                 (None, enclosing_arguments e ctx p.flexible expr [])
+            | _ :: _, [], [], None, Some expr when not reflexive ->
+                (* A returned variable can depend on every endpoint in a
+                   chain. Transport it alongside later equation arguments. *)
+                (None, Option.to_list (returned_capture expr))
             | [], [], [], None, Some expr when not reflexive -> (
                 match returned_capture expr with
                 | Some _ as found -> (found, [])

@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should transport both the next equation argument and the result"
+    (fun () ->
+      accepts ~bare:true
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+postulate
+  f : Nat → Nat
+  P : Nat → Set
+  Q : Nat → Nat → Set
+  law : ∀ n → f n ≡ zero
+  use : P zero → ∀ a → a ≡ zero
+test : ∀ n a → P (f n) → Q (f n) a → Q zero zero
+test n a p q = helper
+  where
+    helper : Q zero zero
+    helper rewrite law n | use p a = q
+|});
+  it "should transport a returned proof through each enclosing rewrite"
+    (fun () ->
+      let source middle =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+postulate
+  f : Nat → Nat
+  P : Nat → Nat → Nat → Set
+test : ∀ a b c x y z → f a ≡ x → f b ≡ |}
+        ^ middle
+        ^ {| → f c ≡ z →
+       P (f a) (f b) (f c) → P x y z
+test a b c x y z p q r v = helper
+  where
+    helper : P x y z
+    helper rewrite p
+           rewrite q
+           rewrite r = v
+|}
+      in
+      accepts ~bare:true (source "y");
+      rejects ~bare:true (source "x") "!=< P x y z");
   it "should transport a rewritten record captured by a nested with-function"
     (fun () ->
       let source family =
