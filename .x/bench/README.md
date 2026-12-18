@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Size polarity of level-polymorphic fields](history/2026_12_19_sized_field_levels/README.md) records the Conat controls.
+
 [Checking conatural numbers in Equality](history/2026_12_19_equality_conat/README.md) brings the additional projects to 4,953 of 9,424.
 
 [Copattern size bounds](history/2026_12_19_copattern_size_bounds/README.md) preserves all 34 sized codata results.

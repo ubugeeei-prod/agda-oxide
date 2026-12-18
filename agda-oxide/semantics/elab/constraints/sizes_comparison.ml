@@ -407,15 +407,22 @@ and compute e id (info : Term.datatype) =
       | Some known -> known
       | None -> polarities e head
   in
-  let constructor_fields constructor =
-    full_telescope
-      (snd (telescope parameters (Term.global e.core constructor).Term.type_))
+  (* A solved level argument can still syntactically mention every
+     parameter. Inspect the instantiated fields once across iterations. *)
+  let constructor_fields =
+    lazy
+      (Array.map
+         (fun constructor ->
+           let type_ = (Term.global e.core constructor).Term.type_ in
+           let _, rest = telescope parameters type_ in
+           fst
+             (full_telescope (Unify.instantiate_solved e.core parameters rest)))
+         info.constructors)
   in
   (* The occurrences of parameter [k] in the fields of every constructor. *)
   let parameter_polarity self k =
     Array.fold_left
-      (fun found constructor ->
-        let fields, _ = constructor_fields constructor in
+      (fun found fields ->
         let _, polarity =
           List.fold_left
             (fun (depth, found) (_, domain) ->
@@ -429,7 +436,8 @@ and compute e id (info : Term.datatype) =
             (0, Session.Nonvariant) fields
         in
         meet found polarity)
-      Session.Nonvariant info.constructors
+      Session.Nonvariant
+      (Lazy.force constructor_fields)
   in
   (* Whether variable [k] of the type's telescope is used in a later part
      of the telescope whose own argument is used ([dependentPolarity],

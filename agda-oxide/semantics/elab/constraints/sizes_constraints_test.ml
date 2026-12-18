@@ -53,6 +53,38 @@ div (suc n) m = suc (div (minus n m) m)
       rejects ~options:sized
         "open import Agda.Builtin.Size\ndata D : SizeUniv where\n"
         "does not admit data");
+  it "should ignore solved level arguments when computing size polarity"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Size
+open import Agda.Primitive
+private variable
+  a : Level
+  A : Set a
+  i : Size
+mutual
+  data D (A : Set a) (i : Size) : Set a where
+    nil : D A i
+    step : A → Delay A i → D A i
+  record Delay (A : Set a) (i : Size) : Set a where
+    coinductive
+    field force : {j : Size< i} → D A j
+open Delay
+|}
+      in
+      accepts ~options:sized
+        (source
+       ^ {|
+cons : A → D A i → D A i
+cons x xs = step x λ { .force → xs }
+|});
+      rejects ~options:sized
+        (source ^ {|
+bad : ∀ {j : Size< i} → D A j → D A i
+bad xs = xs
+|})
+        "!=<");
   it "should compare successors of infinity under a neutral application"
     (fun () ->
       let source = {|
