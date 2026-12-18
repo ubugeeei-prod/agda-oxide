@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Checking Miller injections and metavariable renamings](history/2026_12_18_miller_injections/README.md) brings the additional projects to 4,737 of 9,424.
+
 [Checking Miller membership eliminators](history/2026_12_18_miller_membership/README.md) brings the additional projects to 4,735 of 9,424.
 
 [Checking a dependent pair outside an unused binder](history/2026_12_18_weakened_pairs/README.md) compares opening costs and probe budgets in Cubical Woset and five controls.

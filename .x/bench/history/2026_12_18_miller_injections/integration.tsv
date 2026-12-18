@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/miller/MetaRens.agda	118	1.21	1.08	194871296	8320965182
+reference	.x/fixtures/git/miller/Unification/Injections.agda	159	0.74	0.65	134463488	4766587254
+cached	.x/fixtures/git/miller/MetaRens.agda	118	1.15	1.03	194985984	8280856434
+cached	.x/fixtures/git/miller/Unification/Injections.agda	159	0.65	0.59	134316032	4773125492
+native	.x/fixtures/git/miller/MetaRens.agda	118	1.13	1.03	194723840	8303616146
+native	.x/fixtures/git/miller/Unification/Injections.agda	159	0.75	0.64	134217728	4780480800
+projection	.x/fixtures/git/miller/MetaRens.agda	118	1.15	1.06	193200128	8302544931
+projection	.x/fixtures/git/miller/Unification/Injections.agda	159	0.71	0.64	136282112	4775200845
