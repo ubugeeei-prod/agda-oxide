@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Dec.agda	0	3.84	3.74	172212224	39286865406
+cached	.x/fixtures/git/cubical_mini/src/Data/Dec.agda	0	3.84	3.76	171851776	39276568837
+native	.x/fixtures/git/cubical_mini/src/Data/Dec.agda	0	3.81	3.74	171786240	39267900150
+projection	.x/fixtures/git/cubical_mini/src/Data/Dec.agda	0	3.83	3.76	170524672	39508434740
+reference	.x/fixtures/git/cubical_mini/src/Functions/Equiv/Weak.agda	6	3.79	3.72	171671552	39069361042
+cached	.x/fixtures/git/cubical_mini/src/Functions/Equiv/Weak.agda	6	3.78	3.71	170770432	39076608166
+native	.x/fixtures/git/cubical_mini/src/Functions/Equiv/Weak.agda	6	3.78	3.70	171048960	39077677132
+projection	.x/fixtures/git/cubical_mini/src/Functions/Equiv/Weak.agda	6	3.79	3.72	169312256	39326541648
+reference	.x/fixtures/git/cubical_mini/src/Logic/Exhaustibility.agda	18	3.82	3.75	171606016	39273088049
+cached	.x/fixtures/git/cubical_mini/src/Logic/Exhaustibility.agda	18	3.82	3.76	172081152	39267495095
+native	.x/fixtures/git/cubical_mini/src/Logic/Exhaustibility.agda	18	3.81	3.75	171671552	39270566923
+projection	.x/fixtures/git/cubical_mini/src/Logic/Exhaustibility.agda	18	3.82	3.76	170311680	39513127264

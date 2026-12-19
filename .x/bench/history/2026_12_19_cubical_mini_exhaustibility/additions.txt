@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Data/Dec.agda
+.x/fixtures/git/cubical_mini/src/Functions/Equiv/Weak.agda
+.x/fixtures/git/cubical_mini/src/Logic/Exhaustibility.agda
