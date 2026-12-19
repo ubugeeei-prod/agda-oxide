@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md
+.x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Multisets, ring ideals and metric subspaces](history/2026_12_19_unimath_multisets_ring_ideals/README.md) brings the additional projects to 5,612 of 9,424.
+
 [Reflect arithmetic goals in dependent pairs](history/2026_12_19_natural_pair_goal/README.md) retains the first pair component in a solver goal.
 
 [Negative intervals, Lipschitz maps and real universe levels](history/2026_12_19_unimath_negative_intervals_lipschitz/README.md) brings the additional projects to 5,608 of 9,424.

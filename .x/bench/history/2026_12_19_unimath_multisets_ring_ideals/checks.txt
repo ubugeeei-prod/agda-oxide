@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md (96 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md (17 definitions)

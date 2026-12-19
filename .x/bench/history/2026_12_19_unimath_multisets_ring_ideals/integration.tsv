@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md	6	169.03	154.10	10772840448	1378067356982
+cached	.x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md	6	173.40	156.32	10777001984	1378788825019
+native	.x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md	6	162.55	152.67	10777214976	1378553310809
+projection	.x/fixtures/git/agda_unimath/src/trees/multisets.lagda.md	6	170.74	158.07	10765058048	1402107470277
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md	96	160.65	148.80	12170461184	1337999703486
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md	96	157.78	147.98	12170215424	1338120989747
+native	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md	96	167.00	150.43	12170166272	1338464943918
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-rings.lagda.md	96	145.79	138.22	11946868736	1359466480347
+reference	.x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md	6	158.02	148.41	10130522112	1335551022191
+cached	.x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md	6	160.97	149.00	10131767296	1335488495112
+native	.x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md	6	166.71	150.43	10131226624	1335818886451
+projection	.x/fixtures/git/agda_unimath/src/set-theory/strict-lower-bounds-increasing-binary-sequences.lagda.md	6	147.07	139.17	10028318720	1349301780699
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md	17	178.43	162.91	12242649088	1436710577712
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md	17	175.24	162.76	12249808896	1436885741795
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md	17	177.42	161.85	12249972736	1437153122849
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/subspaces-metric-spaces.lagda.md	17	168.58	156.44	12257280000	1461630931537
