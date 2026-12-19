@@ -2,6 +2,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should expose a later record field goal to a constructor tactic"
+    (fun () ->
+      let source lhs =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Reflection
+record Proof (n : Nat) : Set where
+  constructor build
+  field
+    lhs : Nat
+    rhs : Nat
+    proof : lhs ≡ n
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (inferType h) λ where
+    (def (quote _≡_) _) → unify h (con (quote refl) [])
+    _ → typeError (strErr "wrong head" ∷ [])
+ok : Proof zero
+ok = build |}
+        ^ lhs ^ " zero solve\n"
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "1") "!=");
   it "should keep the function name and argument count under a module parameter"
     (fun () ->
       let source args =

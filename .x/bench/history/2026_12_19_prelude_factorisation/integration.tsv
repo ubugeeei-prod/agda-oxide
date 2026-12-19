@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime/FundamentalTheorem.agda	26	3.89	3.78	103366656	33199281039
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime/FundamentalTheorem.agda	26	4.01	3.87	103088128	33311076991
+native	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime/FundamentalTheorem.agda	26	4.01	3.90	103006208	33314965299
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Nat/Prime/FundamentalTheorem.agda	26	4.18	4.07	103006208	35417234294

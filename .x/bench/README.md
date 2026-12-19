@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Prime factorisation in Agda Prelude](history/2026_12_19_prelude_factorisation/README.md) brings the additional projects to 5,297 of 9,424.
+
 [Fast exponentiation in Agda Prelude](history/2026_12_19_prelude_fast_power/README.md) brings the additional projects to 5,296 of 9,424.
 
 [Rational means and squares in agda-unimath](history/2026_12_19_unimath_rational_squares/README.md) brings the additional projects to 5,294 of 9,424.

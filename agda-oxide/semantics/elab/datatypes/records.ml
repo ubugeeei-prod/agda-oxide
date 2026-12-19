@@ -363,6 +363,9 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
              })
       in
       if e.root then e.session.definitions <- e.session.definitions + 1;
+      (* The record constructor already carries the written field domains. *)
+      if count > 0 then
+        Session.Ids.replace e.session.constructor_signatures constructor closed;
       info.constructors <- [| constructor |];
       if e.compile_time > 0 then
         Session.Ids.replace e.session.erased constructor ();
