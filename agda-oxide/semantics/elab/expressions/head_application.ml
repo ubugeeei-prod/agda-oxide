@@ -496,15 +496,18 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         plan term applied_family defer_functions next [ proof; last ] []
     | Term.VPi ({ visibility = Term.Instance; _ }, _, _), [ first; last ]
-      when InstanceOrder.applied_pattern e first last -> (
+      when InstanceOrder.applied_pattern e ctx expected first last -> (
         let term, next =
           apply e ctx token (build term operands) type_ [ first ]
         in
-        match InstanceOrder.independent e ctx term next with
-        | Some (domain, result) ->
+        match InstanceOrder.tail e ctx term next expected last with
+        | Proof (domain, body) ->
+            InstanceOrder.apply_proof check e ctx token term last domain body
+              expected
+        | Independent (domain, result) ->
             plan term applied_family defer_functions result []
               [ Waiting (last, domain, false, false) ]
-        | None -> in_order term [] next [ last ])
+        | In_order -> in_order term [] next [ last ])
     | ( Term.VPi (binder, domain, closure),
         ({ Operators.arg_visibility = Term.Explicit; _ } as argument) :: rest )
       when binder.visibility = Term.Instance
@@ -517,9 +520,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         plan term applied_family defer_functions next arguments []
     | ((Term.VPi _ | Term.VFlex _) as result), [] ->
-        (* A metavariable can become a function with hidden arguments when
-           its inputs are checked, as with [proj₁ p] for a pair of
-           polymorphic functions. *)
+        (* A projection may reveal hidden arguments once its pair is known. *)
         if applied_family then
           Order.constrain_function_domain e ctx token expected result;
         result_between term operands type_

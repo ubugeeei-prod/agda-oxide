@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Regularity.agda	22	5.07	2.43	157958144	21737296197
+cached	.x/fixtures/git/cubical_mini/src/Meta/Regularity.agda	22	4.65	2.47	158203904	21761703206
+native	.x/fixtures/git/cubical_mini/src/Meta/Regularity.agda	22	4.10	2.43	157876224	21747115810
+projection	.x/fixtures/git/cubical_mini/src/Meta/Regularity.agda	22	3.63	2.47	162398208	22019566482

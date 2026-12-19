@@ -363,28 +363,9 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     earlier upper None fields
   in
   let wrapped_domain term =
-    (* A transparent arrow wrapper may put its last parameter directly
-       in domain position. Never unfold an arbitrary field type here. *)
-    let rec arrow args tree =
-      Term.tick core;
-      match (args, tree) with
-      | _ :: rest, Term.Bind body -> arrow rest body
-      | [], Term.Body (Term.Pi (b, Term.Var 0, _))
-        when b.visibility = Term.Explicit ->
-          ()
-      | _ -> raise Unavailable
-    in
-    match Term.spine_view [] term with
-    | Term.Def wrapper, args when wrapper <> Term.erased -> (
-        match (Term.global core wrapper).definition with
-        | Term.Function { tree = Some tree; _ } -> (
-            match List.rev args with
-            | arg :: _ ->
-                arrow args tree;
-                arg
-            | [] -> raise Unavailable)
-        | _ -> raise Unavailable)
-    | _ -> raise Unavailable
+    match Quotation.wrapped_domain core term with
+    | None -> raise Unavailable
+    | Some arg -> arg
   in
   (* A pattern can alias a function stored in a constructor. Use the
      predicate from the generated telescope before any later split. *)
@@ -525,34 +506,46 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             | _ -> None)
         | Term.Def id, args when id <> Term.erased -> (
             let signature = (Term.global core id).type_ in
-            match field args [] signature with
-            | exception Unavailable ->
-                let rec remaining args ty =
-                  Term.tick core;
-                  match (args, ty) with
-                  | [], _ -> fixed_head ~projection:true (wrapped_domain ty) []
-                  | _ :: rest, Term.Pi (_, _, body) -> remaining rest body
-                  | _ -> None
-                in
-                remaining args signature
-            | domain -> (
-                let depth = Term.depth core in
-                match
-                  Quotation.map_variables ~module_prefix:(e, r.kit, ctx.level)
-                    core
-                    (fun bound index ->
-                      (* A with pattern can give an earlier variable
-                         another slot in the generated telescope. *)
-                      let slot = ctx.level - 1 - index in
-                      match variable (Context.slot_value core ctx slot) with
-                      | Term.Var actual -> Term.var (bound + actual)
-                      | _ -> raise Unavailable)
-                    domain
-                with
-                | checked -> reflect (Quotation.path_domain e ctx checked)
+            let reversed =
+              match e.clause_source with
+              | This p
+                when Terms.direct_slots p && ctx.env == r.origin.env
+                     && Option.is_some (Session.path_type e target) ->
+                  Option.bind (Quotation.reversed_path e ctx p fn) reflect
+              | _ -> None
+            in
+            match reversed with
+            | Some _ -> reversed
+            | None -> (
+                match field args [] signature with
                 | exception Unavailable ->
-                    Term.restore_depth core depth;
-                    field_at (List.length args) signature))
+                    let rec remaining args ty =
+                      Term.tick core;
+                      match (args, ty) with
+                      | [], _ ->
+                          fixed_head ~projection:true (wrapped_domain ty) []
+                      | _ :: rest, Term.Pi (_, _, body) -> remaining rest body
+                      | _ -> None
+                    in
+                    remaining args signature
+                | domain -> (
+                    let depth = Term.depth core in
+                    match
+                      Quotation.map_variables
+                        ~module_prefix:(e, r.kit, ctx.level) core
+                        (fun bound index ->
+                          (* A with pattern can give an earlier variable
+                         another slot in the generated telescope. *)
+                          let slot = ctx.level - 1 - index in
+                          match variable (Context.slot_value core ctx slot) with
+                          | Term.Var actual -> Term.var (bound + actual)
+                          | _ -> raise Unavailable)
+                        domain
+                    with
+                    | checked -> reflect (Quotation.path_domain e ctx checked)
+                    | exception Unavailable ->
+                        Term.restore_depth core depth;
+                        field_at (List.length args) signature)))
         | Term.Con id, args ->
             let info = Term.constructor_info core id in
             Option.bind

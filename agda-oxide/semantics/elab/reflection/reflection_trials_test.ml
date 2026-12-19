@@ -1,11 +1,7 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
-let register it =
-  it "should use the result path to check a reflected reversal argument"
-    (fun () ->
-      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
-      let source endpoint =
-        {|
+let reversal =
+  {|
 open import Agda.Builtin.Bool
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.Cubical.Path
@@ -20,6 +16,56 @@ instance
     postulate rev : ∀ {x y : Bool} → x ≡ y → y ≡ x
   other : Sym (λ _ _ → Bool)
   other = record { reverse = λ b → b }
+|}
+
+let register it =
+  it "should check both endpoints through an overloaded application wrapper"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint pattern =
+        reversal
+        ^ {|
+open import Agda.Builtin.Sigma
+Π : Bool → (A : Set) → (A → Set) → Set
+Π true A B = (x : A) → B x
+Π false A B = Bool
+record App (F A : Set) (B : Σ F (λ _ → A) → Set) : Set where
+  field run : (f : F) → Π true A (λ x → B (f , x))
+open App ⦃ ... ⦄
+instance
+  apply : ∀ {A B : Set} → App (A → B) A (λ _ → B)
+  apply .run f x = f x
+  special : App (Bool → Bool) Bool (λ _ → Bool)
+  special .run f x = f x
+mark : Bool → Bool
+mark x = x
+{-# NOINLINE mark #-}
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inferType h) λ where
+    (def _ (_ ∷ _ ∷ arg _ (|}
+        ^ pattern
+        ^ {|) ∷ _ ∷ [])) →
+      unify h (lam visible (abs "i" (con (quote true) [])))
+    (meta m _) → blockOnMeta m
+    _ → typeError (strErr "lost endpoint" ∷ [])
+goal : |}
+        ^ endpoint ^ {| ≡ mark true
+goal = run reverse inspect
+|}
+      in
+      let written = "def (quote mark) _" in
+      accepts ~bare:true ~options (source "true" written);
+      rejects ~bare:true ~options (source "false" written) "true != false";
+      rejects ~bare:true ~options
+        (source "true" "con (quote true) _")
+        "lost endpoint");
+  it "should use the result path to check a reflected reversal argument"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint =
+        reversal
+        ^ {|
 macro
   inspect : Term → TC ⊤
   inspect h = unify h (def (quote reverse)

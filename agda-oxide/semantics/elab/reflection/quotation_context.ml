@@ -302,6 +302,67 @@ let path_domain ?(builtin = false) e ctx term =
       else term
   | _ -> term
 
+let wrapped_domain core term =
+  (* A transparent arrow wrapper may put its last parameter directly
+       in domain position. Never unfold an arbitrary field type here. *)
+  let rec arrow args tree =
+    Term.tick core;
+    match (args, tree) with
+    | _ :: rest, Term.Bind body -> arrow rest body
+    | [], Term.Body (Term.Pi (b, Term.Var 0, _))
+      when b.visibility = Term.Explicit ->
+        true
+    | _ -> false
+  in
+  match Term.spine_view [] term with
+  | Term.Def wrapper, args when wrapper <> Term.erased -> (
+      match (Term.global core wrapper).definition with
+      | Term.Function { tree = Some tree; _ } -> (
+          match List.rev args with
+          | arg :: _ when arrow args tree -> Some arg
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
+(* When an application wrapper hides the domain of a reversal,
+   recover the endpoints from the written result. The caller must
+   compare the reconstructed domain with the actual hole type. *)
+let reversed_path e (ctx : Context.t) (p : Session.problem) fn =
+  let core = e.Session.core in
+  let rec reversal args signature =
+    Term.tick core;
+    match (args, signature) with
+    | _ :: rest, Term.Pi (_, _, body) -> reversal rest body
+    | ( [],
+        Term.Pi
+          ( binder,
+            Term.App (Term.App (Term.Var r, Term.Var 1), Term.Var 0),
+            Term.App (Term.App (Term.Var s, Term.Var 1), Term.Var 2) ) ) ->
+        binder.visibility = Term.Explicit && r >= 2 && s = r + 1
+    | _ -> false
+  in
+  match fn with
+  | Term.App (_, arg)
+    when p.owner >= 0 && p.boundaries = [] && p.ctx.level = ctx.level -> (
+      match Term.spine_view [] arg with
+      | Term.Def id, args
+        when id >= 0 && reversal args (Term.global core id).type_ -> (
+          match
+            signature_in_context core ctx ctx.level
+              (Term.global core p.owner).type_
+          with
+          | Some (Term.App (Term.App (rel, left), right)) -> (
+              match Term.spine_view [] rel with
+              | Term.Def path, [ _; _ ]
+                when Session.builtin e "PATH" = Some path ->
+                  Some
+                    (path_domain ~builtin:true e ctx
+                       (Term.App (Term.App (rel, right), left)))
+              | _ -> None)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* Only let definitions have substitution semantics. A user definition,
    including an INLINE one, remains observable by its own name. *)
 let let_body e token id arguments =

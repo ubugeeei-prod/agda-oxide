@@ -61,8 +61,12 @@ let proof_chain (e : Session.state) ctx expected first proof last =
   && (Option.is_some (Session.path_type e expected)
      || Option.is_some (Head_operands.open_relation e expected))
 
-let applied_pattern (e : Session.state) (first : Operators.argument)
-    (last : Operators.argument) =
+let path_macro e ctx expected last =
+  Head_operands.macro_operand e ctx last
+  && Option.is_some (Session.path_type e expected)
+
+let applied_pattern (e : Session.state) ctx expected
+    (first : Operators.argument) (last : Operators.argument) =
   let plain (a : Operators.argument) =
     a.arg_visibility = Term.Explicit
     && a.arg_name = None && a.arg_binders = [] && a.arg_checker = None
@@ -70,26 +74,32 @@ let applied_pattern (e : Session.state) (first : Operators.argument)
   in
   Options.cubical e.options <> `None
   && plain first && plain last
-  &&
-  match last.arg_tree with
-  | Mixfix.Apply (_, args) ->
-      List.exists
-        (fun arg ->
-          Term.tick e.core;
-          match arg with Mixfix.Leaf a -> pattern_lambda e.core a | _ -> false)
-        args
-  | Mixfix.Leaf { Parse.form = Parse.Raw_app args; _ } ->
-      List.exists
-        (fun a ->
-          Term.tick e.core;
-          pattern_lambda e.core a)
-        args
-  | _ -> false
+  && (path_macro e ctx expected last
+     ||
+     match last.arg_tree with
+     | Mixfix.Apply (_, args) ->
+         List.exists
+           (fun arg ->
+             Term.tick e.core;
+             match arg with
+             | Mixfix.Leaf a -> pattern_lambda e.core a
+             | _ -> false)
+           args
+     | Mixfix.Leaf { Parse.form = Parse.Raw_app args; _ } ->
+         List.exists
+           (fun a ->
+             Term.tick e.core;
+             pattern_lambda e.core a)
+           args
+     | _ -> false)
 
-(* In [f $ build ... (λ i (x , q) → ...)], resolving the application
-   instance can expose a nondependent result. Let the target determine
-   the input to [build] before checking its pattern lambda. *)
-let independent (e : Session.state) (ctx : Context.t) term type_ =
+type tail =
+  | In_order
+  | Independent of Term.value * Term.value
+  | Proof of Term.value * Term.closure
+
+let tail (e : Session.state) (ctx : Context.t) term type_ expected last =
+  let macro = path_macro e ctx expected last in
   (match Eval.force e.core type_ with
   | Term.VBlocked (_, _, blocker) when blocker >= 0 ->
       ignore (Instances.resolve_index e term blocker)
@@ -98,12 +108,36 @@ let independent (e : Session.state) (ctx : Context.t) term type_ =
   | Term.VPi (binder, domain, body)
     when binder.visibility = Term.Explicit
          && not (binder.erased || binder.irrelevant) ->
-      let result = Eval.instantiate e.core body (Term.VRigid (ctx.level, [])) in
-      if
-        Session.mentions e
-          (Session.bind e ctx "" binder domain)
-          ctx.level result
-      then None
+      if macro then Proof (domain, body)
       else
-        Some (domain, Eval.instantiate e.core body (Term.VDef (Term.erased, [])))
-  | _ -> None
+        let result =
+          Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
+        in
+        if
+          Session.mentions e
+            (Session.bind e ctx "" binder domain)
+            ctx.level result
+        then In_order
+        else
+          Independent
+            (domain, Eval.instantiate e.core body (Term.VDef (Term.erased, [])))
+  | _ -> In_order
+
+(* In [reverse $ tactic], the result of the application class can still
+   depend on the proof. The path rules out methods returning functions.
+   Retry the relation after choosing the method, then check the actual
+   proof and its agreement with the typed placeholder. *)
+let apply_proof check (e : Session.state) ctx token term last domain body
+    expected =
+  let placeholder = Session.eval e ctx (Metas.typed_meta e ctx token domain) in
+  Session.unify e ctx token (Eval.instantiate e.core body placeholder) expected;
+  ignore (Metas.settle_instances e);
+  Metas.retry_equations e;
+  ignore (Metas.settle_instances e);
+  let proof = Head_operands.check_operand check e ctx term last domain in
+  let value = Session.eval e ctx proof in
+  Session.unify e ctx token placeholder value;
+  Head_elimination.check_implicit e ctx token
+    (Term.App (term, proof))
+    (Eval.instantiate e.core body value)
+    expected

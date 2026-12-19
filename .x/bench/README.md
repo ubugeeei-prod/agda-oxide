@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini regularity](history/2026_12_19_cubical_mini_regularity/README.md) brings the additional projects to 5,348 of 9,424.
+
 [The slice construction in TypeTopology](history/2026_12_19_type_topology_slice/README.md) brings the additional projects to 5,347 of 9,424.
 
 [Cubical Mini weak equivalence and exhaustibility](history/2026_12_19_cubical_mini_exhaustibility/README.md) brings the additional projects to 5,346 of 9,424.
