@@ -4,6 +4,31 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should generalize a predicate on a projected domain" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source result =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+record Graph (o : Level) : Set (lsuc o) where
+  field Ob : Set o
+Pred : ∀ {o} → Set o → (ℓ : Level) → Set (o ⊔ lsuc ℓ)
+Pred A ℓ = A → Set ℓ
+module _ {o} (C : Graph o) where
+  open Graph C
+  private variable
+    ℓ : Level
+    T : Pred Ob ℓ
+  test : (x : Ob) → T x → %s
+  test _ y = y
+|}
+          result
+      in
+      accepts ~bare:true ~options (source "T x");
+      rejects ~bare:true ~options (source "Ob") "!=<");
   it "should check a slice indexed by a projected module object" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \

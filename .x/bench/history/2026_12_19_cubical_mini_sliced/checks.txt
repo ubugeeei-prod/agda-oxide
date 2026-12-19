@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Constructions/Sliced.agda (120 definitions)

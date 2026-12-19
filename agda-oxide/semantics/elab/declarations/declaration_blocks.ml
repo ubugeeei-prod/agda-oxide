@@ -434,8 +434,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   in
   written type_ && explicit 0 term
 
-(* Read back the checked family so an opened projection and its
-   qualified use have the same head. Record telescopes can live in Setω. *)
+(* Read back opened projections and check the sort of the full telescope. *)
 let fixed_family e ctx (source : Parse.expr) term =
   let core = e.Session.core in
   let known_sort ~large value =
@@ -448,6 +447,15 @@ let fixed_family e ctx (source : Parse.expr) term =
   let rec applied value depth term =
     Term.tick core;
     match term with
+    | Term.Pi
+        ( _,
+          Term.Def id,
+          Term.Pi
+            ( _,
+              Term.Proj (Term.Var _, _, _),
+              Term.Sort (Term.Universe (Term.Var 1)) ) )
+      when id = Term.level_type ->
+        known_sort ~large:true value
     | Term.Pi (_, (Term.Proj _ | Term.App _), body) ->
         applied value (depth + 1) body
     | Term.Pi (_, Term.Def id, body) when id = Term.level_type ->
@@ -470,15 +478,8 @@ let fixed_family e ctx (source : Parse.expr) term =
         match head with
         | Term.Def id when id >= 0 -> (
             match Session.datatype_of e id with
-            | Some
-                {
-                  Term.record = true;
-                  defined = true;
-                  parameters;
-                  indices = 0;
-                  _;
-                } ->
-                List.compare_length_with args parameters = 0
+            | Some d when d.Term.record && d.defined && d.indices = 0 ->
+                List.compare_length_with args d.parameters = 0
                 && known_sort ~large:true value
             | _ -> false)
         | Term.Proj (Term.Var _, _, _) -> known_sort ~large:false value

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Sliced.agda	120	6.57	6.44	407764992	62641656948
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Sliced.agda	120	6.55	6.42	410173440	62697899043
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Sliced.agda	120	6.64	6.49	409403392	62710593013
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Sliced.agda	120	6.74	6.58	406994944	63858074988
