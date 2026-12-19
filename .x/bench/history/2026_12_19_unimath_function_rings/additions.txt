@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/additive-orders-of-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/function-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/large-function-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/powers-of-elements-large-rings.lagda.md
