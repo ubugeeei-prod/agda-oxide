@@ -1,0 +1,6 @@
+.x/fixtures/git/mech_type_theories/src/Mint/Consequences.agda
+.x/fixtures/git/mech_type_theories/src/Mint/README.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Fundamental.agda
+.x/fixtures/git/mech_type_theories/src/Mint/Soundness/Nat.agda
+.x/fixtures/git/mech_type_theories/src/README.agda

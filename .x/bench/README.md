@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complete cumulative coverage of mech_type_theories](history/2026_12_19_mech_type_theories_complete/README.md) brings the additional projects to 5,161 of 9,424.
+
 [Discreteness and path modules in Cubical Mini](history/2026_12_19_cubical_mini_discreteness/README.md) brings the additional projects to 5,155 of 9,424.
 
 [Record builders in projected indices](history/2026_12_19_projected_record_indices/README.md) compares MLTT.Completeness.Nat before and after preserving record calls in Mint.

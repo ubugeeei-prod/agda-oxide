@@ -1,0 +1,6 @@
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Nat.agda (587 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness/Fundamental.agda (36 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Soundness.agda (315 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/Consequences.agda (446 definitions)
+checked .x/fixtures/git/mech_type_theories/src/Mint/README.agda (36 definitions)
+checked .x/fixtures/git/mech_type_theories/src/README.agda (0 definitions)
