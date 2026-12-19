@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Data/AF/Prop.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/Prop/Ramsey.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/Ramsey.agda
+.x/fixtures/git/cubical_mini/src/Data/String.agda
+.x/fixtures/git/cubical_mini/src/Data/String/Operations.agda

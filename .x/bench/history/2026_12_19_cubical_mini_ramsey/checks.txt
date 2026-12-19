@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Prop.agda (25 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Ramsey.agda (18 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/String/Operations.agda (9 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Prop/Ramsey.agda (18 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/String.agda (0 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini Ramsey properties and string operations](history/2026_12_19_cubical_mini_ramsey/README.md) brings the additional projects to 5,385 of 9,424.
+
 [Cubical Mini listed finiteness and related lists](history/2026_12_19_cubical_mini_listed_finiteness/README.md) brings the additional projects to 5,380 of 9,424.
 
 [Cubical Mini list membership](history/2026_12_19_cubical_mini_list_membership/README.md) brings the additional projects to 5,376 of 9,424.
