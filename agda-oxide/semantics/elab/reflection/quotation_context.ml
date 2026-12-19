@@ -156,8 +156,8 @@ let map_level f = function
 
 (* Visit free variables underneath their local binders. Both substitution
    of a lifted let and replay of a TC operand must preserve its syntax. *)
-let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
-    replace term =
+let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None)
+    ?module_prefix core replace term =
   let rec go bound term =
     Term.tick core;
     let depth = Term.depth core in
@@ -181,13 +181,28 @@ let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
           let head, arguments = Term.spine_view [] term in
           match expand head arguments with
           | Some expanded -> same expanded
-          | None ->
+          | None -> (
               let head =
                 match head with Term.Def _ -> head | _ -> same head
               in
-              List.fold_left
-                (fun fn arg -> Term.App (fn, same arg))
-                head arguments)
+              let apply fn args =
+                List.fold_left (fun fn arg -> Term.App (fn, same arg)) fn args
+              in
+              (* A local definition captures even the slots defined by
+                 constructor patterns. The reflector omits the exact
+                 module prefix. Only remap the remaining arguments. *)
+              match (module_prefix, head) with
+              | Some (e, kit, level), Term.Def id when id >= 0 ->
+                  let free = Quotation_kit.free_parameters e kit id in
+                  let rec prefix i fn = function
+                    | (Term.Var v as argument) :: rest
+                      when i < free && v = level + bound - 1 - i ->
+                        Term.tick core;
+                        prefix (i + 1) (Term.App (fn, argument)) rest
+                    | args -> apply fn args
+                  in
+                  prefix 0 head arguments
+              | _ -> apply head arguments))
       | Term.Proj (record, field, projection) ->
           Term.Proj (same record, field, projection)
       | Term.Sort sort -> Term.Sort (map_level same sort)

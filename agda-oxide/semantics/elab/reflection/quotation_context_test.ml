@@ -4,7 +4,7 @@ let register_contraction it =
   it "should preserve a written endpoint while solving a path relation"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
-      let source nested point =
+      let prelude =
         {|
 open import Agda.Builtin.Bool
 open import Agda.Builtin.List
@@ -31,7 +31,10 @@ macro
     (def _ (_ ∷ _ ∷ arg _ (def n _) ∷ _)) → bindTC (quoteTC (done b)) (unify h)
     (meta m _) → blockOnMeta m
     _ → typeError []
-goal : true ≡ true
+|}
+      in
+      let source nested point =
+        prelude ^ {|goal : true ≡ true
 goal = |}
         ^ (if nested then "step true (done true) " else "")
         ^ "(step (mark true) (inspect " ^ point ^ ") (done true))\n"
@@ -42,7 +45,22 @@ goal = |}
           "false false !=< PathP"
       in
       check false;
-      check true);
+      check true;
+      let split point =
+        prelude
+        ^ {|
+goal : Bool → true ≡ true
+goal true = step (mark yes) (inspect |}
+        ^ point
+        ^ {|) (done true)
+  where
+    yes : Bool
+    yes = true
+goal false = done true
+|}
+      in
+      accepts ~bare:true ~options (split "true");
+      rejects ~bare:true ~options (split "false") "false false !=< PathP");
   it "should expose only the available arguments of an excluded goal" (fun () ->
       let source action tail =
         {|

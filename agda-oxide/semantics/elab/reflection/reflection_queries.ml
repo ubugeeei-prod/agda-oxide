@@ -541,7 +541,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
             | domain -> (
                 let depth = Term.depth core in
                 match
-                  Quotation.map_variables core
+                  Quotation.map_variables ~module_prefix:(e, r.kit, ctx.level)
+                    core
                     (fun bound index ->
                       (* A with pattern can give an earlier variable
                          another slot in the generated telescope. *)

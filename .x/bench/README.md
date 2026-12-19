@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local definitions in a reflected proof operand](history/2026_12_19_captured_clause_parameters/README.md) checks a marked local definition after a pattern split.
+
 [Constant lines at closed datatypes](history/2026_12_19_reversed_datatype_lines/README.md) checks constant lines over a reversed interval at Nat.
 
 [Generalized objects of a projected family](history/2026_12_19_projected_object_sorts/README.md) checks the sort of a generalized arrow between two objects.
