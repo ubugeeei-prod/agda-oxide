@@ -1,0 +1,3 @@
+build	mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions	diagnostic
+A	projection	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	-	97.50	85.85	19045924864	724348728203	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md:1:1: resource: checking resource budget exhausted
+B	projection	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	122.83	103.73	8796717056	904452976557	-

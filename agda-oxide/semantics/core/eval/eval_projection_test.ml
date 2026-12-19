@@ -312,6 +312,58 @@ let register it =
         Term.remaining_steps st
       in
       equal_int ~expected:(trial Term.Reference) (trial Term.Projection));
+  it "should keep a call returning an eta record after a case projection"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let bool, yes, _ = booleans st in
+        let box =
+          add st "Box" set
+            (Eval_fixture_test.datatype ~eta:true ~record:true ())
+        in
+        let wrap =
+          add st "wrap" set
+            (Term.Constructor
+               {
+                 datatype = box;
+                 ordinal = 0;
+                 parameters = 0;
+                 fields = 1;
+                 index_fields = None;
+               })
+        in
+        let field = add st "field" set Term.Axiom in
+        Eval_fixture_test.complete st box [| wrap |] [| field |];
+        let pick = add st "pick" set (function_ ()) in
+        let leaf = Some (0, Term.Body (Term.Var 0)) in
+        install st pick
+          (Term.Bind
+             (Term.Bind
+                (Term.Split
+                   {
+                     slot = 0;
+                     data = bool;
+                     index_refinements = None;
+                     branches = [: leaf; leaf :];
+                   })));
+        let arg = Term.App (Term.Con wrap, Term.Con yes) in
+        let call = Term.App (Term.App (Term.Def pick, Term.Con yes), arg) in
+        let expected = Eval.eval st [] arg in
+        assert_eq ~expected (Eval.eval st [] call);
+        st.retain_calls <- true;
+        (match Eval.eval st [] call with
+        | Term.VCall (id, [ Term.EApp record; Term.EApp flag ], value) ->
+            equal_int ~expected:pick id;
+            assert_eq ~expected record.operand_raw;
+            assert_eq ~expected:(Term.VCon (yes, [])) flag.operand_raw;
+            assert_eq ~expected value
+        | _ -> fail "lost the record call");
+        equal_int
+          ~expected:(if eval_mode = Term.Projection then 2 else 0)
+          (Term.projection_hits st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should fall back beyond the projection plan slot bound" (fun () ->
       let st = Term.create ~eval_mode:Term.Projection () in
       let bool, yes, _ = booleans st in

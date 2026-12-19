@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Calls after projection dispatch](history/2026_12_19_projection_calls/README.md) compares call retention in agda-unimath.
+
 [Sequential sorting proofs in Calf](history/2026_12_19_calf_sorting/README.md) brings the additional projects to 5,163 of 9,424.
 
 [Complete cumulative coverage of mech_type_theories](history/2026_12_19_mech_type_theories_complete/README.md) brings the additional projects to 5,161 of 9,424.

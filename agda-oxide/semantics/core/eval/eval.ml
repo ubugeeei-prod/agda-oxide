@@ -229,7 +229,6 @@ and eval_application_from st env tail next head first rest =
                     let #(leaf, env, size, surplus) =
                       bind_call tree [ { Term.operand_raw = first } ] 1 rest
                     in
-
                     match leaf with
                     | Term.Body body ->
                         Clauses.leaf_body engine st id body env surplus
@@ -257,6 +256,7 @@ and eval_application_from st env tail next head first rest =
                   Term.EApp { Term.operand_raw = value } :: spine)
                 [ Term.EApp { Term.operand_raw = first } ]
                 rest )
+      | Term.Function _ -> Sealed.apply_global engine st id (first :: rest)
       | definition ->
           Sealed.apply_definition engine st id definition (first :: rest))
   (* A plain constructor conses each operand onto its fields. Build
