@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Coproduct.agda	74	8.41	7.91	418398208	63707563311
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Coproduct.agda	74	8.45	8.05	418332672	63735737663
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Coproduct.agda	74	8.70	8.26	418480128	63743029154
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Coproduct.agda	74	8.78	8.33	399212544	65081216686
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Fixpoint.agda	86	8.70	8.27	408109056	63579344820
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Fixpoint.agda	86	8.71	8.30	410058752	63618479067
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Fixpoint.agda	86	8.65	8.23	409092096	63622496769
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Fixpoint.agda	86	8.80	8.34	415514624	64565068591

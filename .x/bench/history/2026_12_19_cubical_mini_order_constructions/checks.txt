@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Coproduct.agda (74 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Fixpoint.agda (86 definitions)
