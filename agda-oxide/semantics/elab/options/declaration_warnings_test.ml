@@ -337,6 +337,11 @@ f = Set
       reject "c : A → B\n    c _ = yes\n" "[InstanceWithExplicitArg]";
       reject "c : A\n    c = value\n" "[WrongInstanceDeclaration]";
       reject "c : Set\n    c = B\n" "[WrongInstanceDeclaration]";
+      let opaque body = "opaque\n      " ^ body in
+      assert_eq ~expected:(Ok [])
+        (warnings ~options (source (opaque "c : B\n      c = yes\n")));
+      reject (opaque "c : A → B\n      c _ = yes\n") "[InstanceWithExplicitArg]";
+      reject (opaque "c : A\n      c = value\n") "[WrongInstanceDeclaration]";
       assert_eq ~expected:true
         (Result.is_error (warnings ~options (source "c : B\n    c = value\n"))));
   it "should report hidden generalizable variables" (fun () ->

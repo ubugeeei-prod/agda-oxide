@@ -422,6 +422,9 @@ and nested e ~where (declaration : Parse.declaration) =
         (* Records registers the constructor after its fields are checked.
            Its actual telescope determines explicit-argument warnings. *)
         | Block (Instance_block, [ { decl = Record_constructor _; _ } ]) -> ()
+        | Block (Instance_block, [ { decl = Block (Opaque, members); _ } ])
+          when List.for_all ordinary_member members ->
+            ()
         | Block (Instance_block, members)
           when List.for_all ordinary_member members ->
             ()

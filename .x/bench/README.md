@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Opaque instances in record modules](history/2026_12_19_opaque_record_instances/README.md) checks the diagnostics for sealed members in a record module.
+
 [Cubical Mini morphisms](history/2026_12_19_cubical_mini_morphisms/README.md) brings the additional projects to 5,335 of 9,424.
 
 [Cubical Mini category solver](history/2026_12_19_cubical_mini_category_solver/README.md) brings the additional projects to 5,334 of 9,424.
