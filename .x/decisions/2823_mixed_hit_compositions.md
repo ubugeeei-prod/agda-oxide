@@ -18,3 +18,8 @@ their values and does not prove the evaluator implements transport.
 The executable cases agree with Agda 2.8.0 on equal and different loops
 in all four modes. See the
 [control](../bench/history/2026_12_20_mixed_hit_compositions/README.md).
+
+The module inventory in CI run 50509743236 caught the missing
+colocated test after extraction. The new test swaps point and witness
+and checks the complete application under the captured map. All 360
+unification cases passed locally.

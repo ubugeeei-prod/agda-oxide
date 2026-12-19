@@ -23,6 +23,7 @@ module ProjectedSystems = Unify_projected_systems
 module RigidPatterns = Unify_rigid_patterns
 module Sorts = Unify_sorts
 module Spines = Unify_spines
+module Split = Unify_split
 module Transport = Unify_transport
 module Trials = Unify_trials
 module Variance = Unify_variance

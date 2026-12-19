@@ -202,6 +202,7 @@
   unify_interval_test
   unify_faces_test
   unify_projected_systems_test
+  unify_split_test
   unify_cubical_sorts_test
   unify_calls_test)
  (libraries
