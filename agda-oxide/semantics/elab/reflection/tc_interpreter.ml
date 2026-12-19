@@ -435,11 +435,9 @@ and proceed_result (r : Values.run) ctx result continuations =
 
 (* Agda's [getContext]: the variables of the context, innermost first. A
    slot that a clause defines to a value is not a variable. The names and
-   argument information are Agda's. The types are withheld: Agda reflects
-   each as the unreduced term it holds, and agx holds evaluated types, so
-   [IsJust nothing] would be [⊥]. A withheld type is a stand-in that no
-   computation can take apart, and once one is handed out, any computation
-   that is not canonical is refused rather than rejected. *)
+   argument information are Agda's. A request for normal forms can use
+   the evaluated type in the prefix before its binder. Otherwise keep
+   the type opaque, since evaluation can have erased its written head. *)
 and context (r : Values.run) ctx =
   let e = r.e in
   let pair = Declarations.sigma_pair r in
@@ -457,15 +455,23 @@ and context (r : Values.run) ctx =
             let type_ = Lazy.force type_ in
             let inner = Context.truncate ctx slot in
             let sort = lazy (Queries.reflected_sort r inner type_) in
-            let stand =
-              Values.withhold r inner (Session.eval e inner type_) sort
+            let value = Session.eval e inner type_ in
+            let reflected =
+              match r.excluded with
+              | No_exclusions
+                when !(r.normalising) && Queries.can_reflect r value ->
+                  Quotation.reflect_normal_form e inner r.kit value sort
+              | _ -> None
+            in
+            let domain =
+              match reflected with
+              | Some term -> term
+              | None ->
+                  Eval.quote e.core ctx.Context.level
+                    (Values.withhold r inner value sort)
             in
             Quotation.construct pair
-              [
-                Term.Lit (Term.text name);
-                Quotation.arg r.kit binder
-                  (Eval.quote e.core ctx.Context.level stand);
-              ]
+              [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
             :: rest ()
         | _ -> rest ())
     | _ -> []
