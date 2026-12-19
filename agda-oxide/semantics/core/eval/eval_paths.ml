@@ -293,11 +293,18 @@ let transport_constructor (engine : Operands.engine) st id
         | _ -> (
             match (domain, fields) with
             | Term.VFlex _, _ -> `Stuck domain
-            (* A rigid index keeps the parameter neutral. Move the single
-               field under its constructor without reducing the inner
-               transport. A live meta must still block the whole call. *)
+            (* A pending definition can block a direct parameter just
+               like a rigid index. Keep that blocker on the transported
+               field. A live meta must still block the whole call. *)
             | Term.VBlocked (_, _, blocker), _
-              when blocker <> Term.rigid || info.fields <> 1 ->
+              when info.fields <> 1
+                   || blocker <> Term.rigid
+                      && not
+                           (Term.is_undefined blocker
+                           &&
+                           match telescope info.parameters entry.type_ with
+                           | Term.Pi (_, Term.Var _, _) -> true
+                           | _ -> false) ->
                 `Stuck domain
             | _, [ field ] when not (binder.Term.erased || binder.irrelevant)
               -> (

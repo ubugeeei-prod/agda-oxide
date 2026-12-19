@@ -431,6 +431,29 @@ law : (r : I) (n : ℕ) (x y : F n) →
       accepts ~options:cubical (law "(primTransp (λ _ → F n) r x)");
       rejects ~options:cubical (law "(primTransp (λ _ → F n) r y)") "!=";
       rejects ~options:cubical (law "x") "!=");
+  it "should transport a direct parameter while its index awaits a definition"
+    (fun () ->
+      let law payload =
+        interval
+        ^ {|
+open import Agda.Builtin.Cubical.Path using () renaming (_≡_ to _≡p_)
+open import Agda.Builtin.Maybe using (Maybe; just)
+same : ∀ {A : Set} {x : A} → x ≡p x
+same {x = x} _ = x
+F : ℕ → Set
+F zero = ℕ
+F (suc _) = Bool
+index : I → ℕ
+law : (x y : F (index i0)) →
+  primTransp (λ i → Maybe (F (index i))) i0 (just x) ≡p
+  just (primTransp (λ i → F (index i)) i0 |}
+        ^ payload ^ {|)
+law x y = same
+index i = zero
+|}
+      in
+      accepts ~options:cubical (law "x");
+      rejects ~options:cubical (law "y") "!=");
   it "should transport a nested point and its projected payload" (fun () ->
       let source transport start finish element =
         Printf.sprintf
