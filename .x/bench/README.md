@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini exclusive sum exports](history/2026_12_19_cubical_mini_exclusive_exports/README.md) brings the additional projects to 5,398 of 9,424.
+
 [Cubical Mini exclusive sums](history/2026_12_19_cubical_mini_exclusive_sum/README.md) brings the additional projects to 5,396 of 9,424.
 
 [Cubical Mini natural transformations](history/2026_12_19_instance_join_replay/README.md) brings the additional projects to 5,395 of 9,424.

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Instances/Finite.agda (0 definitions)
