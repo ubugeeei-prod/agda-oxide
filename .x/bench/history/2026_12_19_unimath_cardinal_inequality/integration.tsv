@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/set-theory/complemented-inequality-cardinals.lagda.md	31	176.24	153.75	10818977792	1366108980276
+cached	.x/fixtures/git/agda_unimath/src/set-theory/complemented-inequality-cardinals.lagda.md	31	177.15	155.92	10819895296	1366316470858
+native	.x/fixtures/git/agda_unimath/src/set-theory/complemented-inequality-cardinals.lagda.md	31	146.54	140.13	10827710464	1366061651432
+projection	.x/fixtures/git/agda_unimath/src/set-theory/complemented-inequality-cardinals.lagda.md	31	136.67	131.01	10821992448	1388956143993
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/unit-map-metric-quotients-of-pseudometric-spaces.lagda.md	14	189.26	161.44	11244699648	1395142252660
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/unit-map-metric-quotients-of-pseudometric-spaces.lagda.md	14	160.32	149.64	11173691392	1394235682595
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/unit-map-metric-quotients-of-pseudometric-spaces.lagda.md	14	149.14	141.63	11175673856	1394065480085
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/unit-map-metric-quotients-of-pseudometric-spaces.lagda.md	14	136.03	132.52	11590713344	1421385863133
+reference	.x/fixtures/git/agda_unimath/src/trees/elementhood-relation-w-types.lagda.md	3	159.46	148.40	10775232512	1377624433838
+cached	.x/fixtures/git/agda_unimath/src/trees/elementhood-relation-w-types.lagda.md	3	148.07	140.61	10679910400	1385560556501
+native	.x/fixtures/git/agda_unimath/src/trees/elementhood-relation-w-types.lagda.md	3	129.39	126.68	10678075392	1385542198260
+projection	.x/fixtures/git/agda_unimath/src/trees/elementhood-relation-w-types.lagda.md	3	178.55	160.48	10778935296	1401834724515
