@@ -1,3 +1,43 @@
+(* A record can witness a path between maps. If the first field
+   proves pointwise agreement, checking it first can identify the
+   maps from just one observation. Let the path fix both endpoints. *)
+let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Paren inner ->
+      Term.tick e.core;
+      path_witness e expected inner
+  | Parse.Record_expr
+      (( _,
+         {
+           form =
+             Parse.Lambda
+               ( [ { visibility = Explicit; type_ = None; pattern = None; _ } ],
+                 _ );
+           _;
+         } )
+      :: _) ->
+      Options.cubical e.options <> `None
+      && Option.is_some (Session.path_type e expected)
+  | _ -> false
+
+(* In [pack _ _ f (λ p → h p)] the target record can determine
+   both carriers. A pointwise relation on the second carrier may
+   hide a further implicit binder after [p]. *)
+(* A record literal can itself contain the function. Its arguments
+   are only visible once the target fixes the record parameters. *)
+let record_law (e : Session.state) expected (atom : Parse.expr) =
+  let module Operands = Head_operands in
+  (match atom.form with
+  | Parse.Record_expr _ -> true
+  | _ -> Operands.written_function atom)
+  &&
+  match Eval.force e.core expected with
+  | Term.VDef (data, _) -> (
+      match Session.datatype_of e data with
+      | Some { Term.record = true; defined = true; _ } -> true
+      | _ -> false)
+  | _ -> false
+
 type record_value =
   | Written_field of Parse.expr
   | Module_field of int * Session.entity

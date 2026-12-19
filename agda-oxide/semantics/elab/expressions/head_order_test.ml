@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer a path-valued input before checking an induction motive"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source body base =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical using (i1)
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+postulate
+  J : {A : Set} {x : A} (P : (y : A) → x ≡ y → Set) → P x refl
+    → {y : A} (p : x ≡ y) → P y p
+test : {A : Set} {x y : A} → x ≡ y → x ≡ y
+test p = p
+
+example : {A : Set} (x z : A) (q : x ≡ x) → refl ≡ q → refl {x = x} ≡ refl
+example x z q = J (λ q r → test {x = q i1} {y = q i1} (λ i → %s) ≡ refl) %s
+|}
+          body base
+      in
+      accepts ~bare:true ~options (source "x" "refl");
+      rejects ~bare:true ~options (source "z" "refl") "z != x";
+      rejects ~bare:true ~options (source "x" "_") "unsolved metavariable");
   it
     "should use the missing pair in a dependent section before running a proof \
      macro" (fun () ->

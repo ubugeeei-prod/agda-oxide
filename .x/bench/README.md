@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer path endpoints before checking an induction motive](history/2026_12_20_cubical_path_motive/README.md) raises upstream Cubical to 1,038 of 1,257 modules.
+
 [Restore local instances when replaying a section](history/2026_12_20_cubical_local_sections/README.md) restores the 234 definitions of Cubical CommAlgebra.Base.
 
 [Keep named predicates in generalized parameter types](history/2026_12_20_cubical_em_properties/README.md) raises upstream Cubical to 1,036 of 1,257.

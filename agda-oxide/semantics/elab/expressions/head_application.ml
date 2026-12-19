@@ -215,7 +215,9 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   let first = Term.meta_count e.core in
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
-    match (Eval.force e.core type_, arguments) with
+    let forced = Eval.force e.core type_ in
+    Order.path_motive e ctx token expected forced arguments;
+    match (forced, arguments) with
     | Term.VPi (binder, domain, closure), family :: proof :: rest
       when binder.visibility = Term.Explicit
            && (not (binder.irrelevant || binder.erased))
@@ -572,8 +574,6 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
                   || Order.index_before_family e function_result argument
                        closure)
               || Operands.before_macro e ctx domain rest) ->
-        (* A type or family that occurs in the result must be checked first.
-           The resulting type can then guide the remaining proofs. *)
         let term = build term operands in
         let argument =
           Session.erased_position e binder.erased (fun () ->

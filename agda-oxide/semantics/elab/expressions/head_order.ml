@@ -234,6 +234,58 @@ let supply_result (e : Session.state) (ctx : Context.t) result operands
       | _ -> None)
   | _ -> None
 
+(* In [J (λ y p → …) d : (p : x ≡ y) → …], a path-valued y
+   must support endpoint reduction inside the motive. Use the goal
+   only when the omitted endpoint is the last argument of a path
+   independent of the motive and base case. *)
+let path_motive (e : Session.state) (ctx : Context.t) token expected type_
+    arguments =
+  let direct = function
+    | Term.App
+        (Term.App (Term.App (Term.App (Term.Def id, _), _), _), Term.Var 0) ->
+        Session.builtin e "PATH" = Some id
+        || Session.builtin e "PATHP" = Some id
+    | _ -> false
+  in
+  match (expected, type_, arguments) with
+  | ( Term.VPi (wanted, goal, _),
+      Term.VPi
+        ( motive,
+          _,
+          {
+            body =
+              Term.Pi (base, _, Term.Pi (hidden, _, Term.Pi (binder, proof, _)));
+            env;
+          } ),
+      [ family; (argument : Operators.argument) ] )
+    when wanted.visibility = Term.Explicit
+         && motive.visibility = Term.Explicit
+         && base.visibility = Term.Explicit
+         && hidden.visibility = Term.Implicit
+         && binder.visibility = Term.Explicit
+         && (not (binder.erased || binder.irrelevant))
+         && family.arg_visibility = Term.Explicit
+         && has_lambda family
+         && argument.arg_visibility = Term.Explicit
+         && direct proof -> (
+      match Session.path_type e goal with
+      | Some (_, _, _, endpoint) ->
+          let fresh level = { Term.operand_raw = Term.VRigid (level, []) } in
+          let env =
+            { Term.operand_raw = endpoint }
+            :: fresh (ctx.level + 1)
+            :: fresh ctx.level :: env
+          in
+          let path = Eval.eval e.core env proof in
+          if
+            (not (Term.free_in_range 1 2 proof))
+            || not
+                 (Term.free_in_range 0 2
+                    (Eval.quote e.core (ctx.level + 2) path))
+          then Session.unify e ctx token path goal
+      | None -> ())
+  | _ -> ()
+
 (* A shared datatype head pins the carrier without predicting the codomain. *)
 let constrain_function_domain (e : Session.state) (ctx : Context.t) token
     expected result =
@@ -258,46 +310,6 @@ let rec returns_type (e : Session.state) level type_ =
   | Term.VSort _ -> true
   | _ -> false
 
-(* A record can witness a path between maps. If the first field
-   proves pointwise agreement, checking it first can identify the
-   maps from just one observation. Let the path fix both endpoints. *)
-let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
-  match atom.form with
-  | Parse.Paren inner ->
-      Term.tick e.core;
-      path_witness e expected inner
-  | Parse.Record_expr
-      (( _,
-         {
-           form =
-             Parse.Lambda
-               ( [ { visibility = Explicit; type_ = None; pattern = None; _ } ],
-                 _ );
-           _;
-         } )
-      :: _) ->
-      Options.cubical e.options <> `None
-      && Option.is_some (Session.path_type e expected)
-  | _ -> false
-
-(* In [pack _ _ f (λ p → h p)] the target record can determine
-   both carriers. A pointwise relation on the second carrier may
-   hide a further implicit binder after [p]. *)
-(* A record literal can itself contain the function. Its arguments
-   are only visible once the target fixes the record parameters. *)
-let record_law (e : Session.state) expected (atom : Parse.expr) =
-  let module Operands = Head_operands in
-  (match atom.form with
-  | Parse.Record_expr _ -> true
-  | _ -> Operands.written_function atom)
-  &&
-  match Eval.force e.core expected with
-  | Term.VDef (data, _) -> (
-      match Session.datatype_of e data with
-      | Some { Term.record = true; defined = true; _ } -> true
-      | _ -> false)
-  | _ -> false
-
 (* In [combine _ ... (pass λ { ... })], the result can fix the
    missing map before the clauses apply it to a constructor. Scan
    once after a leading explicit hole. *)
@@ -320,7 +332,9 @@ let map_before_proof (e : Session.state) expected arguments =
                   &&
                   match argument.arg_tree with
                   | Mixfix.Leaf atom ->
-                      path_witness e expected atom || record_law e expected atom
+                      Head_records.(
+                        path_witness e expected atom
+                        || record_law e expected atom)
                   | _ -> false)
         | _ :: tail ->
             Term.tick e.core;
