@@ -33,7 +33,7 @@ type t = {
 (* A reflected dictionary can be a single constructor wrapping a worker.
    Only redirect its projection if the worker takes the exact same prefix
    of variables. Other uses still call the dictionary itself. *)
-let dictionary_worker (e : Session.state) component id tree =
+let dictionary_workers (e : Session.state) component id tree =
   let rec forwards arity = function
     | [] -> arity = 0
     | Term.Var index :: rest when index = arity - 1 -> forwards index rest
@@ -43,23 +43,30 @@ let dictionary_worker (e : Session.state) component id tree =
     | Term.Bind tree ->
         Term.tick e.core;
         body (arity + 1) tree
-    | Term.Body (Term.App (Term.Con ctor, field)) -> (
-        let info = Term.constructor_info e.core ctor in
-        let owner = info.Term.datatype in
-        if
-          info.fields <> 1
-          || Session.Ids.mem e.session.coinductive owner
-          || not (Term.datatype_info e.core owner).Term.record
-        then None
-        else
-          let field = Unify.instantiate_solved e.core arity field in
-          match Term.spine_view [] field with
-          | Term.Def target, args
-            when target <> id && forwards arity args
-                 && Hashtbl.find_opt component target
-                    = Some (Hashtbl.find component id) ->
-              Some (owner, arity, target)
-          | _ -> None)
+    | Term.Body term -> (
+        match Term.spine_view [] term with
+        | Term.Con ctor, (_ :: _ as fields) ->
+            let info = Term.constructor_info e.core ctor in
+            let owner = info.Term.datatype in
+            if
+              info.fields <> List.length fields
+              || Session.Ids.mem e.session.coinductive owner
+              || not (Term.datatype_info e.core owner).Term.record
+            then None
+            else
+              let worker field =
+                Term.tick e.core;
+                let field = Unify.instantiate_solved e.core arity field in
+                match Term.spine_view [] field with
+                | Term.Def target, args
+                  when target <> id && forwards arity args
+                       && Hashtbl.find_opt component target
+                          = Some (Hashtbl.find component id) ->
+                    Some target
+                | _ -> None
+              in
+              Some (owner, arity, Array.of_list (List.map worker fields))
+        | _ -> None)
     | _ -> None
   in
   body 0 tree
@@ -205,7 +212,7 @@ let create (e : Session.state) (group : Group.t)
             | Some Session.Reflected_instance ->
                 Option.map
                   (fun worker -> (id, worker))
-                  (dictionary_worker e component id tree)
+                  (dictionary_workers e component id tree)
             | _ -> None)
           functions
     | _ -> []
@@ -227,10 +234,13 @@ let create (e : Session.state) (group : Group.t)
             through_fields (Iarray.get fields field) arguments rest
         | _ -> (
             match List.assoc_opt callee dictionaries with
-            | Some (record, arity, target)
-              when record = owner && field = 0 && List.length arguments = arity
-              ->
-                through_fields target arguments rest
+            | Some (record, arity, workers)
+              when record = owner && field >= 0
+                   && field < Array.length workers
+                   && List.length arguments = arity -> (
+                match workers.(field) with
+                | Some target -> through_fields target arguments rest
+                | None -> (callee, List.rev arguments, eliminations))
             | _ -> (callee, List.rev arguments, eliminations)))
     | [] -> (callee, List.rev arguments, [])
   in

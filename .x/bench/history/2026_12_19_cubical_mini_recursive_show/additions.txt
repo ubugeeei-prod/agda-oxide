@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda

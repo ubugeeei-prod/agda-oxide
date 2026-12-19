@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda	4	4.85	2.40	158679040	21861297032
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda	4	4.39	2.36	158531584	21845572895
+native	.x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda	4	3.89	2.38	158416896	21869191771
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda	4	3.56	2.43	160399360	22148704941
+reference	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda	3	2.87	2.63	158711808	21847509134
+cached	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda	3	2.86	2.62	158515200	21866639993
+native	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda	3	2.81	2.61	158973952	21854083151
+projection	.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda	3	2.87	2.67	160284672	22158909022

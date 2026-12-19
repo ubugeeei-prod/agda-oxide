@@ -5,7 +5,11 @@ let run () =
   describe "termination clause reduction" @@ fun it ->
   it "should compare the recursive operand of a reflected dictionary field"
     (fun () ->
-      let source argument =
+      let source ?(second = false) argument =
+        let fields, extra =
+          if second then ("first show", "vArg (con (quote suc) []) ∷ ")
+          else ("show", "")
+        in
         Printf.sprintf
           {|
 module test where
@@ -18,7 +22,7 @@ open import Agda.Builtin.Reflection using
    bindTC; quoteTC; declareDef; defineFun; clause; con; def; var; lit; nat)
 record Show (A : Set) : Set where
   constructor mk
-  field show : A → Nat
+  field %s : A → Nat
 open Show {{...}}
 
 vArg : {A : Set} → A → Arg A
@@ -31,7 +35,7 @@ unquoteDecl dict worker =
   bindTC (declareDef (iArg dict) t) λ _ →
   bindTC (quoteTC (Nat → Nat)) λ s →
   bindTC (declareDef (vArg worker) s) λ _ →
-  bindTC (defineFun dict (clause [] [] (con (quote mk) (vArg (def worker []) ∷ [])) ∷ [])) λ _ →
+  bindTC (defineFun dict (clause [] [] (con (quote mk) (%svArg (def worker []) ∷ [])) ∷ [])) λ _ →
   defineFun worker
     (clause [] (vArg (con (quote zero) []) ∷ []) (lit (nat 0)) ∷
      clause (("n" , vArg (def (quote Nat) [])) ∷ [])
@@ -41,12 +45,15 @@ unquoteDecl dict worker =
 ok : show 2 ≡ 2
 ok = refl
 |}
-          argument
+          fields extra argument
       in
-      accepts ~bare:true (source "var 0 []");
-      rejects ~bare:true
-        (source "con (quote suc) (vArg (var 0 []) ∷ [])")
-        "termination checking failed for worker");
+      List.iter
+        (fun second ->
+          accepts ~bare:true (source ~second "var 0 []");
+          rejects ~bare:true
+            (source ~second "con (quote suc) (vArg (var 0 []) ∷ [])")
+            "termination checking failed for worker")
+        [ false; true ]);
   it "should follow a recursive call through a found instance's field"
     (fun () ->
       let class_ definitions =

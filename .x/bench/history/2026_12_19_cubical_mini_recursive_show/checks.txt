@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Data/List/Instances/Show.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Instances/Show.agda (3 definitions)
