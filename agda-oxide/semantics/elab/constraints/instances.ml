@@ -533,13 +533,26 @@ let common_index e obligation index =
   let ctx = obligation.Session.instance_ctx
   and goal = obligation.instance_goal in
   match (Eval.force e.core goal, index) with
-  | Term.VDef (head, _), Term.VFlex (_, elims)
+  | Term.VDef (head, _), Term.VFlex (meta, elims)
     when (not (projected e elims))
          && (not obligation.instance_deferred)
          && (not (awaits_generalization e obligation))
          && not (Options.backtracking_instance_search e.options) -> (
-      match collect e ctx ~relevant:true (Head_def head) with
+      let candidates () = collect e ctx ~relevant:true (Head_def head) in
+      match candidates () with
       | Some candidates -> common_constructor e ctx goal index candidates
+      | None
+        when Options.cubical e.options <> `None && Term.postponed e.core <> []
+        ->
+          (* After solving a bind instance the payload equation may
+             determine the instance fields of the continuation binder. *)
+          let solved = Term.solved_count e.core in
+          Metas.retry_equations e;
+          Term.meta_solved e.core meta
+          || Term.solved_count e.core <> solved
+             && Option.fold ~none:false
+                  ~some:(common_constructor e ctx goal index)
+                  (candidates ())
       | None -> false)
   | _ -> false
 
