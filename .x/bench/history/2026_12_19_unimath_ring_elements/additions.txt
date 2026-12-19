@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/commuting-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/idempotent-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/invertible-elements-rings.lagda.md

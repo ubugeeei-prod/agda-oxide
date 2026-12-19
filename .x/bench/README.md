@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Commuting, idempotent and invertible ring elements in agda-unimath](history/2026_12_19_unimath_ring_elements/README.md) brings the additional projects to 5,211 of 9,424.
+
 [Multiplication of rational numbers in agda-unimath](history/2026_12_19_unimath_rational_products/README.md) brings the additional projects to 5,208 of 9,424.
 
 [Character, word and float paths in Cubical Mini](history/2026_12_19_cubical_mini_scalar_paths/README.md) brings the additional projects to 5,205 of 9,424.
