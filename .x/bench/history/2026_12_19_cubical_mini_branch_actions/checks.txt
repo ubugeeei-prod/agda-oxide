@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Sum/Properties.agda (49 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Conversion.agda (29 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Flip/Path.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Maybe/Properties.agda (13 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive.agda (0 definitions)

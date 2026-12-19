@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Branch functions and sections in Cubical Mini](history/2026_12_19_cubical_mini_branch_actions/README.md) brings the additional projects to 5,243 of 9,424.
+
 [Reflection and elimination in Cubical Mini](history/2026_12_19_cubical_mini_reflection/README.md) brings the additional projects to 5,238 of 9,424.
 
 [Large frames and semilattices in agda-unimath](history/2026_12_19_unimath_large_frames/README.md) brings the additional projects to 5,233 of 9,424.

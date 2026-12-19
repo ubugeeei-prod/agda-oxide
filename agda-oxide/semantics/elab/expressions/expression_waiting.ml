@@ -494,6 +494,21 @@ and postpone_lambda ?tree e ctx (expr : Parse.expr) expected =
     :: e.constructor_obligations;
   term
 
+(* In a branch function [λ x → f # x], the unknown type of x blocks
+   instance field lookup. A later operand of the enclosing application
+   can determine both the input and output types. *)
+let open_map (e : Session.state) ctx expected =
+  match Eval.force e.core expected with
+  | Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) -> (
+      match Eval.force e.core domain with
+      | Term.VFlex (m, _) when not (Term.meta_frozen e.core m) -> (
+          let x = Term.VRigid (ctx.Context.level, []) in
+          match Eval.force e.core (Eval.instantiate e.core body x) with
+          | Term.VFlex (n, _) -> not (Term.meta_frozen e.core n)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A nested action can need instance fields from the implicit
    parameter of a dependent map. Its domain can be fixed by the
    result of the surrounding application. *)

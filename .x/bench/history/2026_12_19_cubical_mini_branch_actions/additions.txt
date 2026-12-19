@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Data/Flip/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Conversion.agda
+.x/fixtures/git/cubical_mini/src/Data/Sum/Properties.agda

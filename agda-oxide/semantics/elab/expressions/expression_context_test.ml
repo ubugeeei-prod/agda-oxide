@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should learn branch domains before resolving actions in their bodies"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let common =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true; false)
+Arr : Bool → Set → Set → Set
+Arr true A B = A → B
+Arr false A B = (@0 _ : A) → B
+record Like (m : Bool) (F A B : Set) : Set where
+  infixl 80 _#_
+  field _#_ : F → Arr m A B
+open Like ⦃ ... ⦄
+instance
+  normal : {A B : Set} → Like true (A → B) A B
+  normal ._#_ f = f
+  erased : {A B : Set} → Like false (@0 A → B) A B
+  erased ._#_ f = f
+postulate
+  choose : {A C : Set} → (A → C) → (A → C) → A → C
+  f : Nat → Bool
+infixr 1 _∘_
+postulate _∘_ : ∀ {A B C : Set} → (B → C) → (A → B) → A → C
+          id : Bool → Bool
+[_,_] : ∀ {A C : Set} → (A → C) → (A → C) → A → C
+[_,_] = choose
+|}
+      in
+      let branch arg =
+        common ^ "test : Bool\ntest = choose (λ x → f # x) (λ y → f # y) # "
+        ^ arg ^ "\n"
+      in
+      let section input =
+        common ^ "test : " ^ input
+        ^ " → Bool\ntest = [ id ∘ f #_ , id ∘ f #_ ]\n"
+      in
+      accepts ~options ~bare:true (branch "zero");
+      rejects ~options ~bare:true (branch "true") "Bool !=< Nat";
+      accepts ~options ~bare:true (section "Nat");
+      rejects ~options ~bare:true (section "Bool") "Bool !=< Nat");
   it "should check nested actions after learning the hidden index of a map"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

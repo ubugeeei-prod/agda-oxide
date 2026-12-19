@@ -76,7 +76,29 @@ and check e ctx (expr : Parse.expr) expected =
          match Eval.force e.core expected with
          | Term.VFlex _ -> true
          | reduced ->
-             Expression_waiting.waits_for_endpoint e expr reduced
+             (match expr.form with
+             | Parse.Lambda
+                 ( [
+                     {
+                       visibility = Explicit;
+                       names = [ _ ];
+                       type_ = None;
+                       pattern = None;
+                       _;
+                     };
+                   ],
+                   {
+                     form =
+                       Parse.Raw_app
+                         (_ :: { form = Parse.Ident; first; last } :: _ :: _);
+                     _;
+                   } )
+               when first = last ->
+                 Expression_waiting.open_map e ctx reduced
+                 && Option.is_some
+                      (Scope.find e.scope ("_" ^ Session.text e first ^ "_"))
+             | _ -> false)
+             || Expression_waiting.waits_for_endpoint e expr reduced
              || waits_for_lambda_domain e ctx expr expected ->
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
