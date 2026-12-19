@@ -1,0 +1,5 @@
+mode	files	real_seconds	user_seconds	system_seconds	peak_rss_bytes
+reference	5	578.59	564.39	4.58	11562795008
+cached	5	582.32	567.74	5.04	14740537344
+native	5	582.83	568.00	5.08	14748123136
+projection	5	592.74	577.05	6.06	15651880960
