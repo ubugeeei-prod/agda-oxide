@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should specialize member types only inside their enclosing module"
+    (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Reflection using
+  (Term; TC; getType; bindTC; unify; pi; arg; abs; var)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using ([])
+open import Agda.Builtin.Unit using (⊤)
+
+inspect : Term → Term → TC ⊤
+inspect (pi _ (abs _ (pi (arg _ (var 1 [])) _))) h = unify h (quoteTerm zero)
+inspect (pi _ (abs _ (pi _ (abs _ (var 2 []))))) h = unify h (quoteTerm zero)
+inspect _ h = unify h (quoteTerm (suc zero))
+
+module _ (A : Set) where
+  record R (B : Set) : Set where
+    constructor mk
+    field x : A
+
+  ctor proj : Nat
+  ctor = unquote λ h → bindTC (getType (quote mk)) λ t → inspect t h
+  proj = unquote λ h → bindTC (getType (quote R.x)) λ t → inspect t h
+  c : ctor ≡ zero
+  c = refl
+  p : proj ≡ zero
+  p = refl
+
+module _ (D : Set) where
+  other : Nat
+  other = unquote λ h → bindTC (getType (quote mk)) λ t → inspect t h
+  outside : other ≡ suc zero
+  outside = refl
+|});
   it "should supply only the enclosing parameters across anonymous siblings"
     (fun () ->
       let source args =

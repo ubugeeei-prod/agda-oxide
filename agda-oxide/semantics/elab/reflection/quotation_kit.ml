@@ -146,6 +146,17 @@ let abstraction kit (binder : Term.binder) body =
    parameters of an enclosing module, which a reference from inside it takes
    from the context and which Agda leaves out of a reflected term. *)
 let free_parameters e kit id =
+  (* Constructors and projections inherit the enclosing module of
+     their datatype. Their own scopes may be overloaded or qualified.
+     Record parameters written on the datatype remain in the type. *)
+  let id =
+    match (Term.global e.Session.core id).Term.definition with
+    | Term.Constructor _ -> (Term.constructor_info e.core id).Term.datatype
+    | _ -> (
+        match Session.Ids.find_opt e.session.fields id with
+        | Some (record, _) -> record
+        | None -> id)
+  in
   match Session.Ids.find_opt e.Session.session.module_parameters id with
   | None -> 0
   | Some declared ->
