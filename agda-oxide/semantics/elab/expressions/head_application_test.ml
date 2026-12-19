@@ -140,6 +140,9 @@ law n = %s
       let body = "lift (lem n) base" in
       accepts ~bare:true (source body);
       accepts ~bare:true (source ~base:"H 2 Nat" body);
+      let applied = "lift (lem n) (base n)" in
+      accepts ~bare:true (source ~base:"Nat → H 2 Nat" applied);
+      rejects ~bare:true (source ~base:"Nat → H 1 Nat" applied) "!=<";
       rejects ~bare:true (source ~base:"(x y : Nat) → x ≡ y" body) "!=<";
       rejects ~bare:true (source ~base:"{x y : Nat} → x ≡ x" body) "!=<";
       rejects ~bare:true (source "lift (lem (suc n)) base") "!=<";

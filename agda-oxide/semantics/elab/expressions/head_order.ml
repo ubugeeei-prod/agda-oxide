@@ -60,19 +60,27 @@ let operand (argument : Operators.argument) =
   | Mixfix.Leaf { form = Parse.Dot _; _ } -> false
   | _ -> true
 
+let named_operand = function
+  | Mixfix.Leaf { Parse.form = Parse.Ident; _ }
+  | Mixfix.Apply (Mixfix.Leaf { form = Parse.Ident; _ }, _) ->
+      true
+  | Mixfix.Leaf { form = Parse.Paren inner; _ } -> (
+      match inner.form with
+      | Parse.Raw_app ({ form = Parse.Ident; _ } :: _ :: _) -> true
+      | _ -> false)
+  | _ -> false
+
 (* In [lift p a : F ?n], the proof [p : R ?m ?n] can determine
    both the type [F ?m] of [a] and the hidden arguments of the result.
    Check that proof before trying to match the still blocked result. *)
 let supplies_indices (e : Session.state) ctx family target = function
-  | Waiting
-      ( { arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
-        domain,
-        false,
-        false )
+  | Waiting (value, domain, false, false)
     :: Waiting (proof, relation, false, false)
     :: earlier
-    when List.for_all (function Ready _ -> true | _ -> false) earlier
-         && not (Head_operands.macro_operand e ctx proof) -> (
+    when named_operand value.arg_tree
+         && List.for_all (function Ready _ -> true | _ -> false) earlier
+         && (not (Head_operands.macro_operand e ctx proof))
+         && not (Head_operands.macro_operand e ctx value) -> (
       match Eval.force e.core domain with
       | Term.VBlocked (id, _, source) when family = id && source >= 0 -> (
           let index operand expected =
