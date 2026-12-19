@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/poset-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/proper-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenvectors-linear-endomaps-vector-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/trivial-sigma-decompositions.lagda.md

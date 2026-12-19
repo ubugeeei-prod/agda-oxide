@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval order, eigenvectors and the rational metric](history/2026_12_19_unimath_interval_order_eigenvectors/README.md) brings the additional projects to 5,622 of 9,424.
+
 [Closed intervals, discrete decompositions and W-types](history/2026_12_19_unimath_intervals_discrete_decompositions/README.md) brings the additional projects to 5,617 of 9,424.
 
 [Multisets, ring ideals and metric subspaces](history/2026_12_19_unimath_multisets_ring_ideals/README.md) brings the additional projects to 5,612 of 9,424.
