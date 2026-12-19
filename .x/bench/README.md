@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Expose the computed domain of a composition split](history/2026_12_20_cubical_split_domain/README.md) checks a recursor whose input type reduces to a higher inductive type.
+
 [Preserve the declared endpoints of inferred record paths](history/2026_12_20_cubical_copattern_lines/README.md) records the CupProductTensor inference fix and remaining resource limit.
 
 [Observe composed paths at higher inductive splits](history/2026_12_20_cubical_composed_split/README.md) records the circle control and the remaining PinSn failure.

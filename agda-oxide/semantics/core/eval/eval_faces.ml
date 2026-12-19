@@ -475,9 +475,12 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
                   branches;
                   index_refinements = None;
                 }),
-            Term.VPi (_, Term.VDef (input, _), codomain),
+            Term.VPi (_, domain, codomain),
             [] )
-          when split = slot && owner = data && input = data
+          when split = slot && owner = data
+               && (match engine.force st domain with
+                  | Term.VDef (input, _) -> input = data
+                  | _ -> false)
                && has_path_branch st constructors branches 0 ->
             This codomain
         | _ -> Null

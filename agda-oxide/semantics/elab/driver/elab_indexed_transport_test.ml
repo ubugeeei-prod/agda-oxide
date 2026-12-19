@@ -383,6 +383,32 @@ test A B p q r i k = primHComp {φ = i} (λ j o → p j) A
       reject (source "B r" "i" "loop j");
       reject (source "A p" "primINeg i" "loop j");
       reject (source "A p" "i" "base"));
+  it "should expose the computed domain of a split over a composition"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
+      let source path =
+        {|open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Bool
+data S : Set where
+  base : S
+  loop : base ≡ base
+D : Bool → Set
+D true = S
+D false = Bool
+rec : ∀ {a} {A : Set a} (x : A) → x ≡ x → D true → A
+rec x p base = x
+rec x p (loop i) = p i
+test : (A : Set) (p q : A ≡ A) (i : I) →
+  rec A |}
+        ^ path
+        ^ {| (primHComp {φ = i} (λ j o → loop j) base) ≡
+  primHComp {φ = i} (λ j o → p j) A
+test A p q i k = primHComp {φ = i} (λ j o → p j) A
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "p");
+      Source_cases.rejects ~options ~bare:true (source "q") "at the endpoint i0");
   it "should preserve the index fillers of transported identity proofs"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
