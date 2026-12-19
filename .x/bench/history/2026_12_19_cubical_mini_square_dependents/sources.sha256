@@ -1,0 +1,9 @@
+87fcf457a0556777fd422e2483d968d300016bf829e7827bbbffa56321ac6305  .x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Instances/FromNat.agda
+ad7ecf1b305b35ba83f356d4156e071d37177d472aab46cc5fff6767581151df  .x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Instances/FromNeg.agda
+bcb62aaf3a85ea3518242630565f06c32ea0671bbc0ae1d831472a17dff7555b  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set.agda
+127da251ae624bb0cc462839d2d92c3199605da0d6fe7a3d33ac05e1ab3536f9  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Bind.agda
+529810ed861802c0bb4192a7642a713458c9e16358ae7d19fadb7525c1af7e1f  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Idiom.agda
+ca011394d955cb1a5c474423ddb2bca921d972d960fd3ba104ee8f316fe59b6e  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Map.agda
+e90d5c317329bd585bf4d3092c69bf1435c5ddb0cea39f33a941285445205c01  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Path.agda
+31e1a2cffc7cf2eafef82e7830d5c08dbb386919cae5b6d18f9f9105fdc054e7  .x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Properties.agda
+ddda03c93dd83029d01df8b1d5269ce83f9f8b497134e160b89cf6478084528a  .x/fixtures/git/cubical_mini/src/Prelude.agda

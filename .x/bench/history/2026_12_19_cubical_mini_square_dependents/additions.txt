@@ -1,0 +1,9 @@
+.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Instances/FromNat.agda
+.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Instances/FromNeg.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Bind.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Idiom.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Instances/Map.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Properties.agda
+.x/fixtures/git/cubical_mini/src/Prelude.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini square dependents](history/2026_12_19_cubical_mini_square_dependents/README.md) brings the additional projects to 5,423 of 9,424.
+
 [Cubical Mini set truncation and quotient](history/2026_12_19_cubical_mini_erased_squares/README.md) brings the additional projects to 5,414 of 9,424.
 
 [Cubical Mini power export](history/2026_12_19_cubical_mini_power_export/README.md) brings the additional projects to 5,412 of 9,424.
