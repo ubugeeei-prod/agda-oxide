@@ -265,6 +265,7 @@
  (modules
   definitions_test
   definition_clauses_test
+  definition_inline_test
   definition_body_test
   definition_ranges_test)
  (libraries agx-source-cases agx-semantics.check agx-test))

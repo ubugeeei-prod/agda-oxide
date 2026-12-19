@@ -4,6 +4,7 @@ let accepts, definitions, rejects = Source_cases.(accepts, definitions, rejects)
 let () =
   describe "definitions" @@ fun it ->
   Definition_clauses_test.register it;
+  Definition_inline_test.register it;
   Definition_body_test.register it;
   Definition_ranges_test.register it;
   it "should share generalized indices with annotations on telescope lets"

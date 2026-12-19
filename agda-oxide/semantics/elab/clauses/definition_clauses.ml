@@ -330,11 +330,9 @@ let inline_record e id view tree =
     | Some pair -> pair
     | None -> refuse ()
   in
-  (* A variable or literal cannot hide a recursive call or a nested
-     constructor translation. Splits and other field bodies need their
-     own termination and coverage checks. *)
+  (* Each new projection must be safe outside this termination group. *)
   let rec collect fields = function
-    | Term.App (fn, ((Term.Var _ | Term.Lit _) as field)) ->
+    | Term.App (fn, field) when Definition_inline.field e id field ->
         Term.tick core;
         collect (field :: fields) fn
     | Term.Con con
