@@ -1,6 +1,48 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should rank path reversal while the argument action is still open"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source pragma target =
+        {|open import Agda.Primitive.Cubical using (I; primINeg)
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+record Dual {A B : Set} (R : A → B → Set) (S : B → A → Set) : Set where
+  no-eta-equality
+  field rev : {x : A} {y : B} → R x y → S y x
+open Dual ⦃ ... ⦄ using (rev)
+sym : {A : Set} {R : A → A → Set} ⦃ d : Dual R R ⦄ {x y : A} → R x y → R y x
+sym = rev
+instance
+  alt : {A : Set} → Dual {⊤} {⊤} (λ _ _ → A) (λ _ _ → A)
+  alt .rev p = p
+|}
+        ^ pragma
+        ^ {|  dual : {A : I → Set} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  dual .rev p i = p (primINeg i)
+record Action (D : Set) (B : Bool → D → Set) : Set where
+  field run : (f : Bool) (x : D) → B f x
+open Action ⦃ ... ⦄
+instance
+  onBool : Action Bool (λ _ _ → Bool)
+  onBool .run _ x = x
+  onUnit : Action ⊤ (λ _ _ → ⊤)
+  onUnit .run _ x = x
+act : {D : Set} {B : Bool → D → Set} ⦃ a : Action D B ⦄ {f g : Bool} (p : f ≡ g) (x : D)
+    → PathP (λ i → B (p i) x) (run f x) (run g x)
+act p x i = run (p i) x
+test : {f g : Bool} → f ≡ g → |}
+        ^ target ^ "\ntest p = sym (act p _)\n"
+      in
+      let incoherent = "  {-# INCOHERENT alt #-}\n" in
+      accepts ~bare:true ~options (source incoherent "true ≡ true");
+      accepts ~bare:true ~options (source incoherent "tt ≡ tt");
+      rejects ~bare:true ~options
+        (source "" "true ≡ true")
+        "candidates alt, dual";
+      rejects ~bare:true ~options (source incoherent "true ≡ false") "!=<");
   it "should collect both sides of a shared equation again after assignment"
     (fun () ->
       let core = Term.create () in

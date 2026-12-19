@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Greatest lower and least upper bounds in Cubical Mini](history/2026_12_19_cubical_mini_bounds/README.md) brings the additional projects to 5,547 of 9,424.
+
 [Universe raising and ring congruences in agda-unimath](history/2026_12_19_unimath_ring_congruences/README.md) brings the additional projects to 5,545 of 9,424.
 
 [Cardinal inequality, metric quotients and W-types in agda-unimath](history/2026_12_19_unimath_cardinal_inequality/README.md) brings the additional projects to 5,543 of 9,424.

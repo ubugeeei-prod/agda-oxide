@@ -430,9 +430,9 @@ let track_carrier_joins (e : Session.state) ~backtracking candidates =
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
-    ?(specialize = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
-    goal =
+let check ?rankable ?independent ?(retry = false) ?(lookup = true)
+    ?(bound = false) ?(specialize = false) ?(arguments = fun _ -> ()) ?blocked e
+    ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -469,6 +469,8 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
           reject_escaping_index e ctx first before;
         Levels.complete_records e ctx before !records
           (Unify.equate e.core ctx.level);
+        if e.core.postponed != before then
+          Instances_witness.restrict_overlap e.core before independent;
         let settle = bound && e.core.solved <> solved in
         if settle && !levels <> [] && not (Options.cumulativity e.options) then
           List.iter (Levels.infer_carrier_level e ctx) !levels;

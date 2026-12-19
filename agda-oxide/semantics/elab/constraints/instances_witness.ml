@@ -16,6 +16,60 @@ let rec exists_meta p = function
 
 let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 
+(* Snapshot the goal before candidate assignments. A trial can expose
+   dependencies of another application through an earlier equation. *)
+type overlap_goal = { ids : int list; mutable independent : bool }
+
+let overlap_goal (e : Session.state) ctx goal candidates ~retry ~bound
+    ~backtracking =
+  let st = e.core in
+  let ids = ref [] in
+  let note id =
+    Term.tick st;
+    if not (List.mem id !ids) then ids := id :: !ids;
+    List.length !ids > 16
+  in
+  if
+    (not retry) || bound || backtracking
+    || List.compare_length_with candidates 1 <= 0
+    || st.operand_capture <> None || Eval.rewriting_active st
+    || Options.cubical e.options = `None
+    || Eval.readback_has_meta st ctx.Context.level note goal
+  then None
+  else Some { ids = !ids; independent = true }
+
+let restrict_overlap st before = function
+  | None | Some { independent = false; _ } -> ()
+  | Some overlap ->
+      let mentions id =
+        Term.tick st;
+        List.mem id overlap.ids
+      in
+      let rec independent pending =
+        pending == before
+        ||
+        match pending with
+        | [] -> false
+        | (q : Term.postponed) :: tail ->
+            Term.tick st;
+            (not q.guarded)
+            && (not
+                  (Eval.readback_has_meta st q.level mentions q.left
+                  || Eval.readback_has_meta st q.level mentions q.right))
+            && independent tail
+      in
+      if not (independent st.Term.postponed) then overlap.independent <- false
+
+(* Agda's checkCandidateForMeta permits overlap when none of the
+   trial blockers occurs in the goal. The winner is checked on commit. *)
+let permits_overlap st level goal remaining = function
+  | Some { independent = true; _ } -> true
+  | _ ->
+      let open Instances_candidates in
+      List.compare_length_with remaining 1 > 0
+      && List.exists (fun c -> overlapping c || overlappable c) remaining
+      && not (exists_meta (fun _ -> true) (Eval.quote st level goal))
+
 (* The postponed equations, each with the metavariables it waits on. *)
 let equation_blockers core =
   List.map

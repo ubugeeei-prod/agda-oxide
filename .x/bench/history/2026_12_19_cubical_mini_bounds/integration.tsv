@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Glb.agda	261	17.02	9.25	419135488	67333786022
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Glb.agda	261	16.75	9.34	418496512	67378254793
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Glb.agda	261	16.16	9.30	418709504	67392181418
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Glb.agda	261	16.08	9.46	406470656	68737786897
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Lub.agda	261	12.61	9.11	418529280	67158618474
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Lub.agda	261	12.64	9.15	419069952	67218998448
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Lub.agda	261	12.65	9.16	418054144	67215264930
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Lub.agda	261	12.63	9.24	408502272	68569707417

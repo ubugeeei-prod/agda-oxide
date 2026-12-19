@@ -94,13 +94,18 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let backtracking = Options.backtracking_instance_search e.options in
   let blocked = pending_blockers e in
   let retry = e.core.postponed <> [] && List.exists incoherent candidates in
+  let independent =
+    Instances_witness.overlap_goal e ctx goal candidates ~retry ~bound
+      ~backtracking
+  in
   let specialize =
     List.compare_length_with candidates 1 > 0 && non_rigid_argument e goal
   in
   let rankable = track_carrier_joins e ~backtracking candidates in
   let check candidate =
     if not backtracking then
-      check ?rankable ~specialize ~retry ~bound ~blocked e ctx candidate goal
+      check ?rankable ?independent ~specialize ~retry ~bound ~blocked e ctx
+        candidate goal
     else
       (* What the searches for arguments record is undone with the trial. *)
       let obligations = e.obligations and instances = e.instance_obligations in
@@ -137,15 +142,11 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let checked = distinct checked in
   let settled = List.for_all (fun (_, trial) -> trial = Unify.Fits) checked in
   let remaining = List.map fst checked in
-  (* Agda's checkCandidateForMeta permits overlap when no blocker occurs
-     in the goal. With a meta-free goal this holds even if a candidate's
-     private arguments still wait. Commit must still check the winner. *)
   let overlap =
     settled
     || Levels.permits_ranking e incoherent rankable goal remaining
-    || List.compare_length_with remaining 1 > 0
-       && List.exists (fun c -> overlapping c || overlappable c) remaining
-       && not (exists_meta (fun _ -> true) (Eval.quote e.core ctx.level goal))
+    || Instances_witness.permits_overlap e.core ctx.level goal remaining
+         independent
   in
   let survivors = resolve_overlap e ctx ~settled:overlap remaining in
   (* Agda's [dropSameCandidates]: candidates after the first that give the
