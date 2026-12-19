@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the code of a pattern domain before splitting" (fun () ->
+      let source code =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Unit using (⊤)
+data Code : Set where pair one : Code
+El : Code → Set
+El pair = Σ ⊤ (λ _ → ⊤)
+El one = ⊤
+record Extension (c : Code) : Set₁ where
+  constructor ext
+  field P : El c → Set
+postulate
+  add : (c : Code) → Extension c → Code
+  mk : ∀ {c} → (P : El c → Set) → ((x : El c) → P x) → Extension c
+law : Code
+law = add %s (mk (λ { (_ , y) → y ≡ y }) (λ _ → refl))
+|}
+          code
+      in
+      accepts ~bare:true (source "pair");
+      rejects ~bare:true (source "one") "incomplete pattern matching");
   it "should replay a section with the anonymous instance from its let"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in

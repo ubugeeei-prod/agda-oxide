@@ -327,6 +327,9 @@ and waits_for_telescope ?(record_patterns = false) (e : Session.state) ctx
         if binder.Term.visibility = Term.Explicit then
           (match Eval.force e.core domain_type with
           | Term.VFlex _ -> true
+          (* The result of [mk] can fix [c] in a pattern on [El c].
+             Replay only when a metavariable blocks the computation. *)
+          | Term.VBlocked (_, _, blocker) -> record_patterns && blocker >= 0
           | Term.VDef (data, Term.EApp right :: Term.EApp left :: _)
             when record_patterns && Session.builtin e "EQUALITY" = Some data ->
               (* Matching [refl] in [{n} → ?x ≡ suc n] can depend on a
