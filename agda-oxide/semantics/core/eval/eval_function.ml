@@ -201,29 +201,32 @@ and close_component (engine : Operands.engine) st size ordinary value =
     Term.VLam (binder, { Term.env = Build.environment captures; body })
   with Unsupported -> ordinary value
 
-(* A join may contain repeated copies of either endpoint of the transport
-   coordinate. Its uniform extent is still empty, provided both polarities
-   occur and there are no other leaves. Bound visits even for shared joins. *)
+(* A lattice expression in the fresh coordinate and its complement
+   has empty uniform extent. Record which endpoints it covers, with
+   one shared visit budget even for repeated subexpressions. *)
 and endpoint_faces (engine : Operands.engine) st size face =
-  let rec collect fuel mask value =
+  let rec collect fuel value =
     if fuel = 0 then #(0, 0)
     else
       match engine.force st value with
-      | Term.VRigid (i, []) when i = size -> #(fuel, mask lor 1)
+      | Term.VRigid (i, []) when i = size -> #(fuel, 1)
       | value -> (
           match Interval.interval_view st value with
           | Interval.Interval_complement x -> (
               match engine.force st x with
-              | Term.VRigid (i, []) when i = size -> #(fuel, mask lor 2)
+              | Term.VRigid (i, []) when i = size -> #(fuel, 2)
               | _ -> #(0, 0))
-          | Interval.Interval_join (x, y) ->
-              Term.tick st;
-              let #(fuel, mask) = collect (fuel - 1) mask x in
-              collect fuel mask y
+          | Interval.Interval_join (x, y) -> combine fuel true x y
+          | Interval.Interval_meet (x, y) -> combine fuel false x y
           | _ -> #(0, 0))
+  and combine fuel join x y =
+    Term.tick st;
+    let #(fuel, left) = collect (fuel - 1) x in
+    let #(fuel, right) = collect fuel y in
+    #(fuel, if join then left lor right else left land right)
   in
-  let #(_, mask) = collect 32 0 face in
-  mask = 3
+  let #(fuel, mask) = collect 32 face in
+  fuel > 0 && mask = 3
 
 (* What [transp] does on a line whose value at the fresh variable [size] is
    [line]. *)

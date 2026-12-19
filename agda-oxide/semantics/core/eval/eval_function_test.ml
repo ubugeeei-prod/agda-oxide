@@ -7,13 +7,13 @@ let cells, set, add, datatype, complete =
 let naturals, transport_fixture = Eval_fixture_test.(naturals, transport_fixture)
 
 let register it =
-  it "should recognize only joins of both endpoints of the fresh coordinate"
-    (fun () ->
+  it "should track both endpoints through joins and meets" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
         let names, _ = transport_fixture st in
         let point = Term.VRigid (1, []) and other = Term.VRigid (0, []) in
         let join x y = Eval.apply_global st names.endpoints.max [ x; y ] in
+        let meet x y = Eval.apply_global st names.endpoints.min [ x; y ] in
         let neg x = Eval.apply_global st names.negation [ x ] in
         let opposite = neg point in
         let both = join point opposite in
@@ -24,13 +24,14 @@ let register it =
         check true (join opposite point);
         check true (join point (join opposite both));
         check true (join both both);
+        check true (join both (meet opposite point));
+        check false (meet both point);
+        check false (meet point opposite);
         check false (join point point);
         check false (join opposite opposite);
         check false (join both other);
         check false (join (neg other) both);
-        check false
-          (join both
-             (Eval.apply_global st names.endpoints.min [ point; other ]));
+        check false (join both (meet point other));
         let rec share n face =
           if n = 0 then face else share (n - 1) (join face face)
         in

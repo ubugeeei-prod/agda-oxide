@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Track both endpoint faces through joins and meets](history/2026_12_20_cubical_endpoint_meets/README.md) checks transport along a lattice expression in one coordinate.
+
 [Project types from parameterized recursors over compositions](history/2026_12_20_cubical_projected_recursor/README.md) checks projected types for fixed recursor parameters.
 
 [Follow recursive captures across both copattern fields](history/2026_12_20_cubical_sphere_product/README.md) checks the cup product equality on a product of spheres.
