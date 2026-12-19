@@ -2,6 +2,35 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should observe a composed path at a higher inductive split" (fun () ->
+      let source image =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+data C : Set where
+  b : C
+  loop : b ≡ b
+code : C → C
+code b = b
+code (loop i) = %s
+compose : (p : b ≡ b) → (i : I) → b ≡ b
+compose p i = primHComp (λ j → λ { (i = i0) → p }) p
+walk : (i : I) → b ≡ b
+walk i = compose loop i
+test : (i j : I) → code (walk i j) ≡ walk i j
+test i j _ = walk i j
+|}
+          image
+      in
+      List.iter
+        (fun options ->
+          Source_cases.accepts ~bare:true ~options (source "loop i");
+          Source_cases.rejects ~bare:true ~options (source "b") "!=";
+          Source_cases.rejects ~bare:true ~options
+            (source "loop (primINeg i)")
+            "!=")
+        [ cubical; "{-# OPTIONS --cubical --lossy-unification #-}\n" ]);
   it "should compare composition through a constant motive argument" (fun () ->
       let source ?(direct = false) applied point =
         {|

@@ -269,18 +269,37 @@ and run (engine : Operands.engine) st id tree env size arguments all =
         when input != scrutinee && Limits.can_reuse_opening st ->
           st.scope.flexible_scrutinee <- This input
       | _ -> ());
-      (* A higher inductive split observes the point of a transported
-         path. Open it here so a resulting composition reaches the same
-         branches as an explicit one. Keep ordinary path application lazy. *)
+      (* At a higher inductive split, observe the point of a transported
+         or composed path. Keep ordinary path applications lazy. *)
+      let path_value operand =
+        match Operands.force_operand st operand with
+        | Term.VCall _ as path -> engine.force st path
+        | path -> path
+      in
+      let composed head = function
+        | [
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp _;
+            Term.EApp carrier;
+            Term.EApp _;
+          ]
+          when head = st.faces.hcomp && st.faces.union >= 0 -> (
+            match engine.force st (Operands.force_operand st carrier) with
+            | Term.VDef (p, [ _; _; _; _ ]) -> p = st.faces.path
+            | _ -> false)
+        | _ -> false
+      in
       let scrutinee =
         match scrutinee with
         | Term.VDef (elim, [ Term.EApp point; Term.EApp path; _; _; _; _ ])
           when elim >= 0
                && elim = st.Term.faces.path_elim
                &&
-               match Operands.force_operand st path with
+               match path_value path with
                | Term.VDef (head, spine) ->
-                   head >= 0 && head = st.faces.transport
+                   head >= 0
+                   && (head = st.faces.transport || head = st.faces.hcomp)
                    && size = slot + 1
                    && (not (Term.global st data).Term.sealed)
                    && st.operand_capture = None
@@ -288,10 +307,11 @@ and run (engine : Operands.engine) st id tree env size arguments all =
                    && Faces.has_path_branch st
                         (Term.datatype_info st data).Term.constructors branches
                         0
-                   && Interval.path_transport engine st head spine
+                   && (Interval.path_transport engine st head spine
+                      || composed head spine)
                | _ -> false ->
             let point = Operands.force_operand st point in
-            let path = Operands.force_operand st path in
+            let path = path_value path in
             Term.enter st;
             let result = engine.force st (engine.apply st path point) in
             st.depth <- st.depth - 1;

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Observe composed paths at higher inductive splits](history/2026_12_20_cubical_composed_split/README.md) records the circle control and the remaining PinSn failure.
+
 [Infer path endpoints before checking an induction motive](history/2026_12_20_cubical_path_motive/README.md) raises upstream Cubical to 1,038 of 1,257 modules.
 
 [Restore local instances when replaying a section](history/2026_12_20_cubical_local_sections/README.md) restores the 234 definitions of Cubical CommAlgebra.Base.
