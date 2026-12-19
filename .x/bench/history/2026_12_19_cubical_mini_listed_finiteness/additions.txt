@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/List.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda

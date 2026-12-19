@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda	27	4.72	4.61	213057536	46682745615
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda	27	4.72	4.63	213630976	46689322209
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda	27	4.70	4.61	212926464	46684027987
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda	27	4.71	4.62	212516864	47054309239
+reference	.x/fixtures/git/cubical_mini/src/Data/AF/Base.agda	36	4.09	4.00	182075392	41360472805
+cached	.x/fixtures/git/cubical_mini/src/Data/AF/Base.agda	36	4.07	4.00	182353920	41364360664
+native	.x/fixtures/git/cubical_mini/src/Data/AF/Base.agda	36	4.08	4.01	182009856	41343226555
+projection	.x/fixtures/git/cubical_mini/src/Data/AF/Base.agda	36	4.11	4.03	185368576	41803332475
+reference	.x/fixtures/git/cubical_mini/src/Data/List.agda	0	4.12	4.04	186613760	41685441688
+cached	.x/fixtures/git/cubical_mini/src/Data/List.agda	0	4.14	4.06	186597376	41697510292
+native	.x/fixtures/git/cubical_mini/src/Data/List.agda	0	4.16	4.07	186580992	41696791212
+projection	.x/fixtures/git/cubical_mini/src/Data/List.agda	0	4.18	4.09	186400768	42011963880
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda	56	4.36	4.21	180846592	41339397967
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda	56	4.38	4.24	180879360	41342907070
+native	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda	56	4.42	4.25	181075968	41344684068
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda	56	4.48	4.32	185466880	41842959629

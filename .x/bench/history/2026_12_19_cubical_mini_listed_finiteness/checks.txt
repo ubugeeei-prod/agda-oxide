@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Listed/Strong.agda (27 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Base.agda (36 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Related.agda (56 definitions)
