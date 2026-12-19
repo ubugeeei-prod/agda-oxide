@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should preserve the written parameter in a restricted field goal"
+    (fun () ->
+      let source range =
+        {|
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+record Pack (A : Set) : Set where
+  constructor pack
+  field out : A
+T : Nat → Set
+T n = Nat
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote T ∷ [])
+    (bindTC (inferType h) λ ty → bindTC (reduce ty) λ where
+      (pi _ (abs _ (def (quote T) (_ ∷ [])))) →
+        unify h (lam visible (abs "x" (var 0 [])))
+      _ → typeError (strErr "wrong domain" ∷ []))
+module _ (n : Nat) where
+  test : Pack (Nat → |}
+        ^ range ^ {|)
+  test = pack solve
+|}
+      in
+      accepts ~bare:true (source "T n");
+      rejects ~bare:true (source "Nat") "wrong domain");
   it "should infer the index of a projected family application" (fun () ->
       let source result =
         {|

@@ -81,30 +81,6 @@ let reflected_sort (r : Values.run) ctx term =
 let sort_of (r : Values.run) ctx type_ =
   reflected_sort r ctx (Eval.quote r.e.core ctx.Context.level type_)
 
-(* A module reference supplies a prefix of the current context. Strip
-   exactly those binders, preserving the written syntax of the result.
-   Only plain variables can be transported by weakening alone. *)
-let signature_in_context core (ctx : Context.t) free signature =
-  let rec expose slot term =
-    if slot = free then
-      let extra = ctx.level - free in
-      if free = 0 || extra = 0 then Some term
-      else
-        Some
-          (Quotation.map_variables ~lambda_annotations:true core
-             (fun bound index -> Term.var (bound + index + extra))
-             term)
-    else
-      match term with
-      | Term.Pi (_, _, body)
-        when Quotation.variable_slot core ctx.level ctx.env
-               (ctx.level - 1 - slot) ->
-          Term.tick core;
-          expose (slot + 1) body
-      | _ -> None
-  in
-  expose 0 signature
-
 (* [getType] quotes the checked signature. Evaluating it first could
    unfold an alias before the tactic inspects its name. *)
 let get_type (r : Values.run) (ctx : Session.ctx) id =
@@ -115,7 +91,7 @@ let get_type (r : Values.run) (ctx : Session.ctx) id =
   let reflected =
     let signature = (Term.global e.core id).Term.type_ in
     let instantiated = Unify.instantiate_solved e.core 0 signature in
-    match signature_in_context e.core ctx free instantiated with
+    match Quotation.signature_in_context e.core ctx free instantiated with
     | None -> None
     | Some term -> Quotation.reflect_tc_term e ctx r.kit term sort
   in
@@ -492,7 +468,9 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
            && clause_goal p row && p.flexible = ctx.level
            && direct ~initial:true p.target ->
         let signature = (Term.global core p.owner).type_ in
-        Option.bind (signature_in_context core ctx ctx.level signature) reflect
+        Option.bind
+          (Quotation.signature_in_context core ctx ctx.level signature)
+          reflect
     | Some (token, fn, target), _, _
       when token = r.token && direct ~initial:true target -> (
         let rec field_at n signature =
@@ -586,9 +564,23 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                     e.clause_source )
                 with
                 | None, [], This p when p.ctx.level = ctx.level ->
-                    Option.bind
-                      (Values.generated_parameter e p info target signature)
-                      (fun term -> fixed_head term [])
+                    if
+                      Values.restricts_functions r
+                      && p.owner >= 0 && p.flexible = ctx.level
+                      && p.exposed = [] && p.boundaries = []
+                    then
+                      let full = (Term.global core p.owner).type_ in
+                      Option.bind
+                        (Quotation.signature_in_context core ctx ctx.level full)
+                        (fun written ->
+                          Option.bind
+                            (Values.generated_parameter ~written e p info target
+                               signature)
+                            reflect)
+                    else
+                      Option.bind
+                        (Values.generated_parameter e p info target signature)
+                        (fun term -> fixed_head term [])
                 | result, _, _ -> result)
         | _ -> None)
     | _, This ({ rows = row :: _; _ } as p), _

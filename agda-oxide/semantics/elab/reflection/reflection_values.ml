@@ -540,8 +540,8 @@ let generated_result e (p : Session.problem) =
 (* A field whose domain is a parameter of the enclosing datatype
    inherits the syntax of that argument. Check that the actual domain
    is the same value supplied by the clause target. *)
-let generated_parameter e (p : Session.problem) (info : Term.constructor) target
-    signature =
+let generated_parameter ?written e (p : Session.problem)
+    (info : Term.constructor) target signature =
   let core = e.Session.core in
   let rec field n term =
     Term.tick core;
@@ -555,7 +555,12 @@ let generated_parameter e (p : Session.problem) (info : Term.constructor) target
         | Term.VDef (d, spine) when d = info.datatype -> (
             match List.nth_opt (Session.arguments_of_spine e spine) pos with
             | Some value when value == target ->
-                Option.bind (generated_result e p) (fun written ->
+                let result =
+                  match written with
+                  | Some _ -> written
+                  | None -> generated_result e p
+                in
+                Option.bind result (fun written ->
                     match Term.spine_view [] written with
                     | Term.Def id, args when id = d -> List.nth_opt args pos
                     | _ -> None)

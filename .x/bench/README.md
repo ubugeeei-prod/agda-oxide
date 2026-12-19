@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Restricted reduction in a constructor field](history/2026_12_19_constructor_parameter_goals/README.md) retains the written type of an erased argument.
+
 [Projecting from a family application](history/2026_12_19_projected_families/README.md) preserves the dependent index during reflection.
 
 [Opaque instance fields](history/2026_12_19_opaque_instance_fields/README.md) keeps the method body sealed in a solved macro.

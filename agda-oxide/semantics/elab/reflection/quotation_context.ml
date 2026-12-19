@@ -198,6 +198,29 @@ let map_variables ?(lambda_annotations = false) ?(expand = fun _ _ -> None) core
   in
   go 0 term
 
+(* A module reference supplies a prefix of the current context. Strip
+   exactly those binders, preserving the written syntax of the result.
+   Only plain variables can be transported by weakening alone. *)
+let signature_in_context core (ctx : Context.t) free signature =
+  let rec expose slot term =
+    if slot = free then
+      let extra = ctx.level - free in
+      if free = 0 || extra = 0 then Some term
+      else
+        Some
+          (map_variables ~lambda_annotations:true core
+             (fun bound index -> Term.var (bound + index + extra))
+             term)
+    else
+      match term with
+      | Term.Pi (_, _, body)
+        when variable_slot core ctx.level ctx.env (ctx.level - 1 - slot) ->
+          Term.tick core;
+          expose (slot + 1) body
+      | _ -> None
+  in
+  expose 0 signature
+
 (* The body binds slot zero. Only outer slots that occur in it can carry
    withheld syntax into the quotation, even if evaluation saved more. *)
 let captures core test (closure : Term.closure) =
