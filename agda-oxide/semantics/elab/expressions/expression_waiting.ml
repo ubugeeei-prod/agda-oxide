@@ -570,6 +570,23 @@ let waits_for_section ~leading e ctx name origin expected =
          needs_instance (Term.global e.core id).type_
      | _ -> true)
 
+(* In [F # f ∙ η y], f may have a relation type whose projected
+   operator still waits for the type of y. Let later operands constrain
+   the relation before collecting instance fields for the action. *)
+let waits_for_relation (e : Session.state) ctx = function
+  | Mixfix.Leaf { Parse.form = Parse.Ident; first; last }
+    when first = last && e.instance_obligations <> [] ->
+      let index = Context.lookup ctx (Session.text e first) in
+      index >= 0
+      &&
+      (Term.charge e.core (index + 1);
+       match Eval.force e.core (List.nth ctx.types index) with
+       | Term.VFlex (meta, args) ->
+           Instances.projected e args
+           && Option.is_some (Instances.find_instance e meta)
+       | _ -> false)
+  | _ -> false
+
 (* A nested action can need instance fields from the implicit
    parameter of a dependent map. Its domain can be fixed by the
    result of the surrounding application. *)

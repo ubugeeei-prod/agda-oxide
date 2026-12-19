@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the instance defining a local relation operand" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source carrier =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat using (Nat)
+record Rel (A : Set) : Set₁ where
+  field _⇒_ : A → A → Set
+open Rel ⦃ ... ⦄
+Act : Bool → Set
+Act true = |}
+        ^ carrier
+        ^ {|
+Act false = Nat
+record Map (b : Bool) (F : Set) : Set where
+  infixl 30 _#_
+  field _#_ : F → Act b
+open Map ⦃ ... ⦄
+instance
+  rb : Rel Bool
+  rb ._⇒_ _ _ = Nat
+  mb : Map true Bool
+  mb ._#_ _ n = n
+postulate
+  _∙_ : Nat → Nat → Nat
+  P : Nat → Nat → Set
+test : (F G : Bool) → (Bool → Nat) → Set
+test F G h = ∀ x y (f : x ⇒ y) → P (F # f ∙ h y) (h x ∙ G # f)
+|}
+      in
+      accepts ~bare:true ~options (source "Nat → Nat");
+      rejects ~bare:true ~options (source "Bool → Bool") "Nat !=< Bool");
   it "should infer generalized membership from a trailing index section"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

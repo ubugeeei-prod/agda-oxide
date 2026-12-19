@@ -254,6 +254,11 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
          && Options.cubical e.options <> `None
          && Expression_waiting.open_map e ctx expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
+  | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ])
+    when as_operand
+         && Options.cubical e.options <> `None
+         && Expression_waiting.waits_for_relation e ctx arg ->
+      Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; _ ])
     when as_operand
          && Options.cubical e.options <> `None

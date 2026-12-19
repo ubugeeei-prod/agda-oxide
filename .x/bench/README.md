@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check actions after their local relation is known](history/2026_12_19_local_relation_operands/README.md) covers naturality laws with inferred domains.
+
 [Cubical Mini well-foundedness and closure properties](history/2026_12_19_cubical_mini_well_foundedness/README.md) brings the additional projects to 5,394 of 9,424.
 
 [Cubical Mini pointwise relations](history/2026_12_19_cubical_mini_pointwise_relations/README.md) brings the additional projects to 5,387 of 9,424.
