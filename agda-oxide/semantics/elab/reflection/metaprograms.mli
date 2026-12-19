@@ -62,7 +62,11 @@ type clause_scope = {
   outer : Session.ctx;
 }
 
-type quotation_origin = Other_context | Original_context | Inferred_hole
+type quotation_origin =
+  | Other_context
+  | Original_context
+  | Inferred_hole
+  | Restricted_application of int * Term.term
 
 type exclusions =
   | No_exclusions
@@ -90,6 +94,7 @@ type run = {
   generation : generation Lazy.t;
   owns_trials : bool;
   catching : int ref;
+  handled : bool;
   clause : clause_scope option;
 }
 

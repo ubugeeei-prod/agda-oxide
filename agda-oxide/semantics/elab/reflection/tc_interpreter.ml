@@ -608,7 +608,7 @@ and catch (r : Values.run) ctx first handler =
         e.core.postponed <- saved;
         within @@ fun () ->
         try
-          result := Some (run r ctx first Declarations.Done);
+          result := Some (run (Values.caught r) ctx first Declarations.Done);
           settle_new r obligations constructor_obligations;
           (* Retry only the equations introduced by this branch. *)
           let rec recent acc pending =

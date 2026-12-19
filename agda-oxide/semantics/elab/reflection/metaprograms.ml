@@ -40,6 +40,7 @@ let start e ctx token =
     generation = lazy (Reflection_declarations.new_generation ~tactic:true);
     owns_trials = Option.is_none e.core.solution_trail;
     catching = ref 0;
+    handled = false;
     clause = None;
   }
 

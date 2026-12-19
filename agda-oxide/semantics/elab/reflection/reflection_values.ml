@@ -38,7 +38,11 @@ type clause_scope = {
   outer : Session.ctx;
 }
 
-type quotation_origin = Other_context | Original_context | Inferred_hole
+type quotation_origin =
+  | Other_context
+  | Original_context
+  | Inferred_hole
+  | Restricted_application of int * Term.term
 
 type exclusions =
   | No_exclusions
@@ -81,6 +85,7 @@ type run = {
   (* How many reversible TC computations are running, whose effects a failure
      undoes. *)
   catching : int ref;
+  handled : bool;
   (* Within a generated clause: where its variables are. *)
   clause : clause_scope option;
 }
@@ -205,25 +210,30 @@ let discarded_value r first (ctx : Session.ctx) item =
    would build from the unreduced term it holds and agx cannot. It is an
    application of the erased stand-in to a key, which no computation can
    take apart. Unquoted, it is the value it stands for. *)
-let withhold ?(inferred_hole = false) r (ctx : Session.ctx) value type_ =
+let withhold_as origin r (ctx : Session.ctx) value type_ =
   let key = Hashtbl.length r.stand_ins in
   let core = r.e.core in
   Hashtbl.replace r.stand_ins key
     ( Eval.quote core ctx.Context.level value,
       lazy (Eval.quote core ctx.level (Lazy.force type_)),
       ctx.level,
-      if ctx.env != r.origin.env then Other_context
-      else if inferred_hole then Inferred_hole
-      else Original_context );
+      if ctx.env != r.origin.env then Other_context else origin );
   r.withheld := true;
   Term.VDef
     ( Term.erased,
       [ Term.EApp { Term.operand_raw = Term.VLit (Term.Metavariable key) } ] )
 
+let withhold ?(inferred_hole = false) r ctx value type_ =
+  withhold_as
+    (if inferred_hole then Inferred_hole else Original_context)
+    r ctx value type_
+
 (* A withheld value that is never unquoted, such as a function's clauses. *)
 let withheld_value r =
   r.withheld := true;
   Term.VDef (Term.erased, [])
+
+let caught r = { r with handled = true }
 
 let restricts_functions r =
   match r.excluded with Functions _ -> true | _ -> false
@@ -241,6 +251,19 @@ let view r value =
   match Eval.force r.e.core value with
   | Term.VCon (id, fields) -> Term.VCon (id, List.rev fields)
   | value -> value
+
+(* A catchTC handler never receives the error message. Still require a
+   canonical reflected definition before omitting its rendering. *)
+let discarded_term r value =
+  r.handled && !(r.withheld)
+  &&
+  match view r value with
+  | Term.VCon (id, [ op ])
+    when Some id = Session.builtin r.e "AGDAERRORPARTTERM" -> (
+      match view r (Eval.force_operand r.e.core op) with
+      | Term.VCon (tag, [ _; _ ]) -> tag = r.kit.def
+      | _ -> false)
+  | _ -> false
 
 (* A value that is not canonical. One that waits for a metavariable is a
    computation Agda postpones until the metavariable is solved; agx refuses

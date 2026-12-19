@@ -1,6 +1,54 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should expose only the available arguments of an excluded goal" (fun () ->
+      let source action tail =
+        {|
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+T : Nat → Set → Set
+T n A = Nat
+inspect : Term → Term → TC ⊤
+inspect (def (quote T) (arg _ n ∷ arg _ _ ∷ [])) h = unify h n
+inspect _ h = typeError []
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote T ∷ [])
+    (bindTC (inferType h) λ ty → bindTC (reduce ty) λ t →
+      |}
+        ^ action ^ ")\n" ^ tail
+      in
+      let use = "catchTC (typeError (termErr t ∷ [])) (inspect t h)" in
+      let call =
+        {|
+give : {A : Set} (n : Nat) → T n A → A → Nat
+give n m _ = m
+test : (n : Nat) → Nat
+test n = give n solve zero
+|}
+      in
+      accepts ~bare:true (source use (call ^ "ok : test 3 ≡ 3\nok = refl\n"));
+      rejects ~bare:true
+        (source use (call ^ "bad : test 3 ≡ 4\nbad = refl\n"))
+        "!=";
+      rejects ~bare:true
+        (source "typeError (termErr t ∷ [])" call)
+        "an error that shows a term once a reflection is withheld";
+      rejects ~bare:true
+        (source "inspect t h"
+           {|
+give : {A : Set} (n : Nat) → T n A → Nat
+give n m = m
+test : (n : Nat) → Nat
+test n = give n solve
+|})
+        "unsolved metavariable");
   it "should preserve the written parameter in a restricted field goal"
     (fun () ->
       let source range =

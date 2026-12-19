@@ -204,7 +204,10 @@ let message_part (r : Values.run) ctx part =
 
 (* Agda's error message for [typeError]: the parts side by side. *)
 let message (r : Values.run) ctx parts =
-  String.concat "" (List.map (message_part r ctx) (Values.items r parts))
+  let part value =
+    if Values.discarded_term r value then "" else message_part r ctx value
+  in
+  String.concat "" (List.map part (Values.items r parts))
 
 (* The result of formatErrorParts is program input. For an unapplied
    head, return its short spelling only if it resolves to the same name. *)
@@ -643,24 +646,14 @@ let check_hole (r : Values.run) term =
             "restricted definition reduction outside a fresh goal")
   | _ -> ()
 
-(* A product and an excluded definition are already in weak head form.
-   Re-quote the checked syntax, including inserted operands. Never use
-   a normal form obtained by unquoting a withheld value. *)
 let restricted_head (r : Values.run) ctx source checked type_ =
   match r.excluded with
   | Values.Functions ids -> (
-      if not (Reflection_queries.can_reflect r source) then restricted r;
-      let checked =
-        Unify.instantiate_solved r.e.core ctx.Context.level checked
-      in
-      (match Term.spine_view [] checked with
-      | Term.Pi _, [] -> ()
-      | Term.Def id, _ when List.mem id ids -> ()
-      | _ -> restricted r);
       match
-        Quotation.reflect_tc_term ~operand:true r.e ctx r.kit checked
-          (lazy type_)
+        if Reflection_queries.can_reflect r source then
+          Terms.restricted_syntax r ctx checked type_ ids
+        else Terms.restricted_application r ctx source ids
       with
-      | Some reflected -> Some (Session.eval r.e ctx reflected)
+      | Some _ as result -> result
       | None -> restricted r)
   | _ -> None

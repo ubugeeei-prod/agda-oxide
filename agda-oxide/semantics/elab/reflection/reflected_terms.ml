@@ -2,6 +2,57 @@ module Values = Reflection_values
 
 let telescope_names = Reflected_clauses.telescope_names
 
+(* A goal with unresolved arguments still has a written head. Keep its
+   argument syntax private until reduce asks for that same excluded
+   definition in the original context. The stand-in table rolls back
+   both the application and its argument keys on failed trials. *)
+let partial_type (r : Values.run) ctx written type_ sort =
+  let e = r.e in
+  match (r.excluded, Term.spine_view [] written) with
+  | Values.Functions ids, (Term.Def id, _)
+    when List.mem id ids && ctx.Context.env == r.origin.env ->
+      let withhold value domain =
+        Session.quote e ctx (Values.withhold r ctx value (lazy domain))
+      in
+      Option.map
+        (fun term ->
+          Session.quote e ctx
+            (Values.withhold_as
+               (Values.Restricted_application (id, term))
+               r ctx type_ sort))
+        (Quotation.reflect_fields e ctx r.kit r.token ~withhold ~domain:true
+           written type_)
+  | _ -> None
+
+let restricted_application (r : Values.run) ctx source ids =
+  let e = r.e in
+  match Values.view r source with
+  | Term.VDef (id, [ Term.EApp key ])
+    when id = Term.erased && ctx.Context.env == r.origin.env -> (
+      match Eval.force_operand e.core key with
+      | Term.VLit (Term.Metavariable key) -> (
+          match Hashtbl.find_opt r.stand_ins key with
+          | Some (_, _, _, Values.Restricted_application (id, term))
+            when List.mem id ids ->
+              Some (Session.eval e ctx term)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
+(* A product and an excluded function are in weak head form.
+   Only use checked syntax here, never read back a reduced stand-in. *)
+let restricted_syntax (r : Values.run) ctx checked type_ ids =
+  let checked = Unify.instantiate_solved r.e.core ctx.Context.level checked in
+  let reflect () =
+    Option.map (Session.eval r.e ctx)
+      (Quotation.reflect_tc_term ~operand:true r.e ctx r.kit checked
+         (lazy type_))
+  in
+  match Term.spine_view [] checked with
+  | Term.Pi _, [] -> reflect ()
+  | Term.Def id, _ when List.mem id ids -> reflect ()
+  | _ -> None
+
 (* Reduction exposes the projection but does not normalize the arguments
    of its rigid receiver. Keep the receiver opaque with its actual type. *)
 let projected_receiver (r : Values.run) ctx slot spine field =

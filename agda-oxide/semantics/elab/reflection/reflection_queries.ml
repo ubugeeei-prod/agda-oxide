@@ -318,7 +318,9 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     in
     let written = Unify.instantiate_solved core ctx.level written in
     if Unify.convertible core ctx.level (Session.eval e ctx written) type_ then
-      Quotation.reflect_tc_term e ctx r.kit written sort
+      match Quotation.reflect_tc_term e ctx r.kit written sort with
+      | Some _ as result -> result
+      | None -> Terms.partial_type r ctx written type_ sort
     else None
   in
   let fixed_name id =
