@@ -115,17 +115,28 @@ let partition (e : Session.state) (ctx : Session.ctx) ~dependency variables =
           side eq.level eq.right)
         pending;
       let levels = Session.Ids.create 4 in
+      let hold_level level =
+        match Eval.force e.core level with
+        | Term.VFlex (id, args)
+          when Rename.full_context ctx.level (Eval.observed_spine e.core args)
+          ->
+            Session.Ids.replace levels id ()
+        | _ -> ()
+      in
       List.iter
         (fun (m, _, ty) ->
           Term.tick e.core;
           if Session.Ids.mem constrained m then
             match Eval.force e.core ty with
-            | Term.VSort (Term.VUniverse level) -> (
-                match Eval.force e.core level with
-                | Term.VFlex (id, args)
-                  when Rename.full_context ctx.level
-                         (Eval.observed_spine e.core args) ->
-                    Session.Ids.replace levels id ()
+            | Term.VSort (Term.VUniverse level) -> hold_level level
+            | Term.VPi (_, _, body) -> (
+                (* A postponed application of [Q : A → Set p] can
+                   determine [p] only once [Q] itself is rigid. *)
+                let result =
+                  Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
+                in
+                match Eval.force e.core result with
+                | Term.VSort (Term.VUniverse level) -> hold_level level
                 | _ -> ())
             | _ -> ())
         variables;

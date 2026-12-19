@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the result level of a family after freezing its applications"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source binder argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Primitive using (Level)
+private variable
+  a b c p : Level
+  A B : Set a
+  x : A
+  P Q : A → Set p
+_∘_ :
+  {@0 B : A → Set b} {@0 C : {x : A} → B x → Set c} →
+  (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) →
+  ((x : A) → C (g x))
+f ∘ g = λ x → f (g x)
+module D (a b : Level) (F : Set a → Set a) where
+  postulate
+    map : (A → B) → F A → F B
+    run : {A : Set a} {P : A → Set a} →
+      F ((x : A) → P x) → ((x : A) → F (P x))
+    elim : {A : Set a} {P : F A → Set a} → (x : F A) → P x
+  law :
+    %s{f : ∀ {x} → P x → Q x} {g : F ((x : A) → P x)} →
+    run (map (f ∘_) g) x ≡ map f (run g x)
+  law {x = x} %s{f} {g} =
+    elim {P = λ g → run (map (f ∘_) g) x ≡ map f (run g x)} g
+|}
+          binder argument
+      in
+      accepts ~bare:true ~options (source "" "");
+      rejects ~bare:true ~options
+        (source "{Q : A → Set b} " "{Q} ")
+        "Set b !=< Set a");
   it "should inherit a projected carrier outside the law's local binder"
     (fun () ->
       let source arguments =
