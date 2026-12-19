@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Matrix.agda	229	18.82	17.51	1235042304	177832969800
+cached	Cubical/Algebra/Matrix.agda	229	23.95	22.42	1105215488	177581805003
+native	Cubical/Algebra/Matrix.agda	229	24.03	22.51	1104281600	177584399892
+projection	Cubical/Algebra/Matrix.agda	229	24.08	22.63	1078771712	180605678031

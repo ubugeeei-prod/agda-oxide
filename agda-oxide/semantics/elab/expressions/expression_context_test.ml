@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check an indexed constructor section under congruence" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source head =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Vec {ℓ} (A : Set ℓ) : Nat → Set ℓ where
+  [] : Vec A zero
+  _∷_ : {n : Nat} → A → Vec A n → Vec A (suc n)
+postulate
+  cong : ∀ {ℓ ℓ'} {A : Set ℓ} {B : A → Set ℓ'} {x y : A} (f : (a : A) → B a) (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+module _ {ℓ} (A : Set ℓ) (x y : A) where
+  rep : (n : Nat) → A → Vec A n
+  rep zero a = []
+  rep (suc n) a = a ∷ rep n a
+  use : (n : Nat) → rep n x ≡ rep n x
+  use n = test n
+    where
+    test : (k : Nat) → rep k x ≡ rep k x
+    test zero i = []
+    test (suc k) = cong (|}
+        ^ head ^ {| ∷_) (test k)
+|}
+      in
+      accepts ~options ~bare:true (source "x");
+      rejects ~options ~bare:true (source "y") "!=<");
   it "should compose with the path supplied by a dependent filler" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source endpoint =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check unambiguous trailing constructor sections immediately](history/2026_12_20_matrix_sections/README.md) recovers the matrix module in four modes.
+
 [Infer a membership predicate before a transport tactic](history/2026_12_20_ideal_membership/README.md) restores ideal membership proofs in four modes.
 
 [Infer the path domain of a composition section](history/2026_12_20_suspension_sections/README.md) restores the suspension map in four modes.

@@ -20,13 +20,13 @@ let binary_relation (e : Session.state) (ctx : Context.t) ty =
   in
   inspect ctx.level ty
 
-(* A trailing section like [xs !_] can identify the element type
-   of a generalized variable before a pending instance is searched.
-   Keep waiting for actions that need an instance argument themselves. *)
+(* [xs !_] can fix an element type before instance search.
+   Keep waiting for actions that need an instance themselves. *)
 let waits_for_section ~leading e ctx name origin args expected =
   Expression_context.waits_for_section ~leading e expected
   &&
   match Operators.operator_entry e ctx name origin with
+  | Some { entity = Session.Constructors [ _ ]; _ } when not leading -> false
   | Some { entity = Session.Global { id; _ }; _ } ->
       let op = Term.global e.core id in
       let rec explicit ty =
