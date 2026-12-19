@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini strict orders](history/2026_12_19_cubical_mini_strict_orders/README.md) brings the additional projects to 5,476 of 9,424.
+
 [Similarity of real numbers in agda-unimath](history/2026_12_19_unimath_real_similarity/README.md) brings the additional projects to 5,475 of 9,424.
 
 [Interval intersections and saturated carbons in agda-unimath](history/2026_12_19_unimath_interval_intersections/README.md) brings the additional projects to 5,474 of 9,424.

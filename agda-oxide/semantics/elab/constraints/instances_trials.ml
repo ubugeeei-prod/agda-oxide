@@ -73,13 +73,13 @@ let commit_arguments e ctx token ~bound candidate goal =
   let before = e.Session.core.postponed in
   Session.unify e ctx token result goal;
   Levels.complete_records e ctx before !records (Session.unify e ctx token);
-  (* Only the chosen instance owns tactic effects. Its result can fix
-     arguments captured by the omitted binder's tactic. *)
+  (* A parent instance can unblock the carrier read by the chosen tactic. *)
   List.iter
     (fun ((binder : Term.binder), env, action, hole, domain) ->
       Metas.refuse_tactic_binder e token binder;
       if Option.is_some e.core.solution_trail then
         Session.unsupported e token "an instance tactic in a speculative search";
+      if e.core.postponed <> [] then Metas.retry_equations e;
       Term.enter e.core;
       Session.erased_position e binder.erased (fun () ->
           e.hooks.run_tactic ~result:None e ctx token
