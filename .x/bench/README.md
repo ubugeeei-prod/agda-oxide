@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Radical ideals and bounded multisets](history/2026_12_20_unimath_radical_ideals_bounded_multisets/README.md) brings the additional projects to 5,648 of 9,424.
+
 [Interval addition, full ideals and König's theorem](history/2026_12_20_unimath_intervals_konig/README.md) brings the additional projects to 5,646 of 9,424.
 
 [Quotient rings and positive elements](history/2026_12_20_unimath_quotient_rings_and_positive_elements/README.md) brings the additional projects to 5,641 of 9,424.

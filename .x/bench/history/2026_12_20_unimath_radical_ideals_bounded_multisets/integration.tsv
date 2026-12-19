@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/radical-ideals-rings.lagda.md	3	150.73	141.26	11151900672	1321710485793
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/radical-ideals-rings.lagda.md	3	130.95	128.20	11152097280	1321599451790
+native	.x/fixtures/git/agda_unimath/src/ring-theory/radical-ideals-rings.lagda.md	3	141.67	133.35	11152687104	1321851259872
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/radical-ideals-rings.lagda.md	3	171.27	154.73	12122161152	1359260977738
+reference	.x/fixtures/git/agda_unimath/src/trees/bounded-multisets.lagda.md	10	150.75	142.21	10554114048	1362278055592
+cached	.x/fixtures/git/agda_unimath/src/trees/bounded-multisets.lagda.md	10	133.29	130.57	10562158592	1361496376518
+native	.x/fixtures/git/agda_unimath/src/trees/bounded-multisets.lagda.md	10	158.70	143.55	10562125824	1361712504166
+projection	.x/fixtures/git/agda_unimath/src/trees/bounded-multisets.lagda.md	10	168.15	155.74	10523803648	1384910034676
