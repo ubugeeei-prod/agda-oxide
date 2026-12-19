@@ -231,10 +231,16 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
       let index = Eval.force_operand r.e.Session.core index in
       let spine = Eval.force_operand r.e.Session.core spine in
       match Values.variable r ctx (Values.natural r index) with
-      | Some index ->
+      | Some index -> (
           Heads.relevant_use e ctx r.token index;
-          apply ~infer r ctx (Term.var index) (List.nth ctx.types index) spine
-            expected
+          let ty = List.nth ctx.types index in
+          match (Values.view r spine, Eval.force e.core expected) with
+          | Term.VCon (nil, []), Term.VPi (b, _, _)
+            when nil = kit.nil && (not infer)
+                 && b.visibility <> Term.Explicit
+                 && Unify.convertible e.core ctx.level ty expected ->
+              Term.var index
+          | _ -> apply ~infer r ctx (Term.var index) ty spine expected)
       | None -> raise (Values.Failed "a reflected variable is out of scope"))
   | Term.VCon (id, [ defined; spine ]) when id = kit.def ->
       let defined = Eval.force_operand r.e.Session.core defined in

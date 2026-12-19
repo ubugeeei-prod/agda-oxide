@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Polymorphic variables in reflected arguments](history/2026_12_19_reflected_polymorphic_variables/README.md) preserves a checked function with hidden parameters.
+
 [Generalized functions between universes](history/2026_12_19_universe_maps/README.md) checks fatal warnings on named universe domains.
 
 [Cubical Mini dependent pair methods](history/2026_12_19_cubical_mini_dependent_pairs/README.md) brings the additional projects to 5,338 of 9,424.

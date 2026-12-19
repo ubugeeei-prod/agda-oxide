@@ -1,6 +1,25 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should pass a reflected polymorphic variable at its full type" (fun () ->
+      let source result =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection
+
+apply : ({X : Set} → X → X) → Nat
+apply f = f zero
+
+test : ({Y : Set} → Y → |}
+        ^ result
+        ^ {|) → Nat
+test f = unquote λ h → unify h (def (quote apply)
+  (arg (arg-info visible (modality relevant quantity-ω)) (var 0 []) ∷ []))
+|}
+      in
+      accepts ~bare:true (source "Y");
+      rejects ~bare:true (source "Nat") "!=");
   it "should expose the original field under an applied module in a path goal"
     (fun () ->
       let source field =
