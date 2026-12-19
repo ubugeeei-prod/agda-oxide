@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/geometric-sequences-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/groups-of-units-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/isomorphisms-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/left-ideals-generated-by-subsets-rings.lagda.md
