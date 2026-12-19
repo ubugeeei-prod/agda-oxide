@@ -326,8 +326,9 @@ let checked_hole (r : Values.run) ctx type_ =
   in
   reflect_hole r ctx (Metas.typed_meta e ctx r.token domain) domain
 
-(* Inspect closed class goals with at most one matching global. More
-   general sets need Agda's specialization order and overlap rules. *)
+(* Compare hidden arguments in reversible trials at the closed goal.
+   Quote the original definition, without any trial arguments. Multiple
+   matches still require Agda's specialization order. *)
 let get_instances (r : Values.run) (ctx : Session.ctx) meta =
   let e = r.e in
   let refuse () =
@@ -369,10 +370,20 @@ let get_instances (r : Values.run) (ctx : Session.ctx) meta =
             c.candidate_global,
             Eval.force e.core c.candidate_type )
         with
-        | Term.Def id, Some global, Term.VDef _
+        | Term.Def id, Some global, ((Term.VDef _ | Term.VPi _) as ty)
           when id = global && not (Session.erased_reference e c.candidate_term)
           -> (
-            match Unify.probe_equate e.core ctx.level c.candidate_type goal with
+            let trial =
+              match ty with
+              | Term.VDef _ ->
+                  Unify.probe_equate e.core ctx.level c.candidate_type goal
+              | _
+                when c.candidate_parameters <> 0
+                     || Options.backtracking_instance_search e.options ->
+                  refuse ()
+              | _ -> fst (Instances.check ~bound:true e ctx c goal)
+            in
+            match trial with
             | Unify.Fits -> Some id
             | Unify.Different -> None
             | Unify.Waits -> refuse ())

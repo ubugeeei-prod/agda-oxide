@@ -6,10 +6,10 @@ let header, run, generating, clause1, define, declared, identity =
 
 let register it =
   it "should inspect matching instances of a fresh closed goal" (fun () ->
-      let source ?(keep = "false") index pattern =
+      let source ?(keep = "false") ?(extra = "") index pattern =
         {|
 module test where
-open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Nat using (Nat; suc)
 open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.List
 open import Agda.Builtin.Reflection
@@ -21,6 +21,9 @@ record C (i : Nat) : Set where
 instance
   witness : C 0
   witness = wrap 3
+|}
+        ^ extra
+        ^ {|
 query : Term → TC (Agda.Builtin.Sigma.Σ Nat λ _ → Agda.Builtin.Bool.Bool)
 query (meta m []) = bindTC (getInstances m) λ where
   |}
@@ -38,6 +41,10 @@ test = inspect
 |}
       in
       let witness = "(def (quote witness) [] ∷ [])" in
+      let extra = "  next : {i : Nat} → C (suc i)\n  next {i} = wrap i\n" in
+      accepts ~bare:true (source ~extra "1" "(def (quote next) [] ∷ [])");
+      accepts ~bare:true (source ~extra "0" witness);
+      rejects ~bare:true (source ~extra "1" witness) "wrong candidates";
       accepts ~bare:true (source "0" witness);
       accepts ~bare:true (source "1" "[]");
       rejects ~bare:true

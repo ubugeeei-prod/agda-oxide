@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflect candidates with hidden arguments](history/2026_12_19_reflected_hidden_candidates/README.md) checks closed instance queries in Structures.n-Type.
+
 [Cubical Mini structure dependents](history/2026_12_19_cubical_mini_structure_dependents/README.md) brings the additional projects to 5,402 of 9,424.
 
 [Cubical Mini structures](history/2026_12_19_cubical_mini_structures/README.md) brings the additional projects to 5,399 of 9,424.
