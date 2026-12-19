@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[W-type functoriality and natural numbers in agda-unimath](history/2026_12_19_unimath_w_type_functoriality/README.md) brings the additional projects to 5,565 of 9,424.
+
 [Join semilattices and trichotomy in Cubical Mini](history/2026_12_19_cubical_mini_join_semilattices/README.md) brings the additional projects to 5,563 of 9,424.
 
 [Total orders and diagram reasoning in Cubical Mini](history/2026_12_19_cubical_mini_total_orders/README.md) brings the additional projects to 5,558 of 9,424.

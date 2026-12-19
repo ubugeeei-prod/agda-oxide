@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/functoriality-w-types.lagda.md	9	159.82	147.98	10065870848	1325291548311
+cached	.x/fixtures/git/agda_unimath/src/trees/functoriality-w-types.lagda.md	9	155.00	144.58	10069721088	1325349101818
+native	.x/fixtures/git/agda_unimath/src/trees/functoriality-w-types.lagda.md	9	184.55	154.68	10068312064	1325530398802
+projection	.x/fixtures/git/agda_unimath/src/trees/functoriality-w-types.lagda.md	9	199.68	159.39	10075406336	1352931646389
+reference	.x/fixtures/git/agda_unimath/src/trees/w-type-of-natural-numbers.lagda.md	12	177.49	161.54	11787272192	1424741177213
+cached	.x/fixtures/git/agda_unimath/src/trees/w-type-of-natural-numbers.lagda.md	12	173.55	159.19	11772952576	1424915965264
+native	.x/fixtures/git/agda_unimath/src/trees/w-type-of-natural-numbers.lagda.md	12	166.76	155.37	11771592704	1424708446708
+projection	.x/fixtures/git/agda_unimath/src/trees/w-type-of-natural-numbers.lagda.md	12	201.29	167.64	11632214016	1443913574865
