@@ -63,6 +63,7 @@ type clause_scope = {
 }
 
 type quotation_origin = Other_context | Original_context | Inferred_hole
+
 type exclusions =
   | No_exclusions
   | One_exclusion of int
