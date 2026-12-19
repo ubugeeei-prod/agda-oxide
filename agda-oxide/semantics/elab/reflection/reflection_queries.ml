@@ -619,7 +619,10 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           | written -> (
               match Term.spine_view [] written with
               | Term.Def _, _ -> reflect written
-              | Term.Pi _, _ -> generated ()
+              | Term.Pi _, _ -> (
+                  match generated () with
+                  | Some _ as result -> result
+                  | None -> reflect written)
               | _ -> None)
           | exception Unavailable -> (
               match fixed_head ~projection:true signature exposed with

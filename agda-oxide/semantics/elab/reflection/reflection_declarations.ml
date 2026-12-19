@@ -484,6 +484,9 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   | None when r.excluded <> Values.No_exclusions -> None
   | None -> (
       match Eval.force e.core value with
+      | Term.VPi _ ->
+          Option.bind checked (fun term ->
+              Terms.restricted_syntax r ctx term (Lazy.force type_) [])
       | Term.VRigid (slot, Term.EProj (_, field) :: spine)
         when slot >= 0 && slot < ctx.Context.level
              && Quotation.variable_slot e.core ctx.level ctx.env

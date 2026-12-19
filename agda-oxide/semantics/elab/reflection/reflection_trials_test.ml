@@ -102,6 +102,28 @@ answer = unquote λ h → bindTC (runSpeculative
       rejects ~bare:true
         (source "bindTC (checkType unknown unknown) λ _ → returnTC (4 , false)")
         "runSpeculative with pending obligations");
+  it "should preserve a product when reducing a reflected clause goal"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source result =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+mark : Bool → Bool
+mark b = b
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inferType h) λ t → bindTC (reduce t) λ where
+    (pi (arg _ (def (quote Bool) [])) (abs _ (def (quote Bool) []))) →
+      unify h (def (quote mark) [])
+    _ → typeError (strErr "wrong product" ∷ [])
+test : Bool → |}
+        ^ result ^ "\ntest = inspect\n"
+      in
+      accepts ~bare:true ~options (source "Bool");
+      rejects ~bare:true ~options (source "⊤") "wrong product");
   it "should preserve an endpoint definition when reducing a path goal"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
