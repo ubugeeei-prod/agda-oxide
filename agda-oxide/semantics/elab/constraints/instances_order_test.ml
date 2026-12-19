@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should prefer a constant product over an arbitrary dependent pair"
+    (fun () ->
+      let source a b =
+        {|
+open import Agda.Builtin.Sigma using (Σ)
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record S (F : Nat → Set) : Set where
+  field code : Nat
+open S using (code)
+instance
+  dep : ∀ {A} {B : A → Set} → S (λ _ → Σ A B)
+  dep .code = zero
+  {-# OVERLAPS dep #-}
+  pair : ∀ {A B : Set} → S (λ _ → Σ A (λ _ → B))
+  pair .code = suc zero
+  {-# OVERLAPPING pair #-}
+use : ∀ {A : Set} → ⦃ S (λ _ → A) ⦄ → A → Nat
+use ⦃ s ⦄ _ = code s
+constant : ∀ {A B} (x : Σ A (λ _ → B)) → use x ≡ |}
+        ^ a
+        ^ {|
+constant x = refl
+dependent : ∀ {A} {B : A → Set} (x : Σ A B) → use x ≡ |}
+        ^ b ^ {|
+dependent x = refl
+|}
+      in
+      accepts ~bare:true (source "suc zero" "zero");
+      rejects ~bare:true (source "zero" "zero") "1 ≡ 1 !=< 1 ≡ 0";
+      rejects ~bare:true (source "suc zero" "suc zero") "0 ≡ 0 !=< 0 ≡ 1");
   it "should ignore binders introduced after instance registration" (fun () ->
       accepts ~bare:true
         {|

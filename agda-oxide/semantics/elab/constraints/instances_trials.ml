@@ -220,11 +220,13 @@ let reject_incompatible_family e level before meta args ~datatype =
   | _ -> ()
 
 (* A candidate parameter introduced outside a family cannot depend on
-   the family's index. Reject only a direct escape through a relevant
-   final argument of a rigid datatype. An applied metavariable, a record
-   index admitting eta or a reducible family may still compare equal. *)
-let reject_escaping_index e level first before =
+   the family's index. Check a relevant final datatype argument or
+   [B x] for an abstract family [B : A → Set u] with A itself abstract.
+   The fresh x can sit under other binders, e.g. a path interval.
+   A record index admitting eta or a reducible family may still agree. *)
+let reject_escaping_index e ctx first before =
   let st = e.Session.core in
+  let level = ctx.Context.level in
   let outer x =
     match index_variable st x with Some v -> v < level | None -> false
   in
@@ -243,8 +245,35 @@ let reject_escaping_index e level first before =
         | _ -> false)
     | _ -> false
   in
+  let universe v =
+    match Eval.force st v with
+    | Term.VSort (Term.VUniverse _) -> true
+    | _ -> false
+  in
+  let abstract v =
+    match Eval.force st v with
+    | Term.VRigid (id, []) when id >= 0 && id < level ->
+        universe (Context.slot_type ctx id)
+    | _ -> false
+  in
+  let depends_on_index depth family arg =
+    match index_variable st arg with
+    | Some v when v >= level && v < depth -> (
+        match Eval.force st (Context.slot_type ctx family) with
+        | Term.VPi (binder, domain, body) ->
+            (not (binder.erased || binder.irrelevant))
+            && abstract domain
+            && universe (Eval.instantiate st body (Term.VRigid (v, [])))
+        | _ -> false)
+    | _ -> false
+  in
   let check depth left right =
     match (Eval.force st left, Eval.force st right) with
+    | Term.VFlex (meta, args), Term.VRigid (family, [ arg ])
+      when meta >= first && family >= 0 && family < level
+           && st.operand_capture = None && List.for_all outer args
+           && depends_on_index depth family arg ->
+        raise Term.Mismatch
     | Term.VFlex (meta, args), Term.VDef (id, _)
       when meta < first
            && depth = level + 1
@@ -431,7 +460,7 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
           ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
           ctx.Context.level result goal;
         if e.core.postponed != before then
-          reject_escaping_index e ctx.level first before;
+          reject_escaping_index e ctx first before;
         Levels.complete_records e ctx before !records
           (Unify.equate e.core ctx.level);
         if bound && e.core.solved <> solved then (
