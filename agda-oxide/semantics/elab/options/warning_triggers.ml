@@ -389,14 +389,15 @@ let checked_positions tokens declarations relevance_attributes =
   (* A signed prefix with plain arguments has no projection. For
      copatterns require the entire parent head verbatim. Nested
      ellipses inherit the head and introduce no fixity change. *)
-  let plain_with name (parent : Parse.clause) body =
+  let rec plain_with name (parent : Parse.clause) body =
     let same (head : Parse.expr) =
       head.form = Ident && String.equal (Lex.text tokens head.first) name
     in
+    let explicit (arg : Parse.expr) =
+      match arg.form with Braces _ | Double_braces _ -> false | _ -> true
+    in
+    let unprojected arg = (not (explicit arg)) || arg.form = Ident in
     let plain args (child : Parse.clause) patterns =
-      let explicit (arg : Parse.expr) =
-        match arg.form with Braces _ | Double_braces _ -> false | _ -> true
-      in
       let simple (arg : Parse.expr) =
         match arg.form with Ident | Dot _ | Underscore -> true | _ -> false
       in
@@ -415,8 +416,7 @@ let checked_positions tokens declarations relevance_attributes =
               if
                 String.equal original (Parse.name_text tokens child.lhs)
                 && (List.compare_lengths child.with_patterns parent.withs = 0
-                   || List.for_all (fun (a : Parse.expr) -> a.form = Ident) args
-                   )
+                   || List.for_all unprojected args)
                 || plain args child patterns
               then (
                 List.iter
@@ -428,9 +428,12 @@ let checked_positions tokens declarations relevance_attributes =
     in
     match parent.lhs.form with
     | Raw_app (head :: args)
-      when same head && parent.withs <> [] && parent.with_patterns = []
-           && parent.rewrites = [] ->
-        children (Parse.name_text tokens parent.lhs) args body
+      when same head && parent.with_patterns = [] && parent.rewrites = [] -> (
+        match (parent.withs, body) with
+        | [], { Parse.decl = Clause next; _ } :: rest ->
+            plain_with name next rest
+        | _ :: _, _ -> children (Parse.name_text tokens parent.lhs) args body
+        | _ -> ())
     | _ -> ()
   in
   (* Declaration_order checks and seals the signature immediately after

@@ -278,6 +278,26 @@ g .proj = a
       in
       assert_eq ~expected:None (check "f x");
       assert_eq ~expected:(Some (flag, ".")) (check "f x .proj"));
+  it "should follow a hidden pattern after a base case through nested splits"
+    (fun () ->
+      let flag = "WithClauseProjectionFixityMismatch" in
+      let check head =
+        refusal ~parsed:true flag
+          ({|module M where
+r : R
+r .val = zero
+f : Nat → {n : Nat} → Nat
+f x {n = zero} = zero
+f x {n = suc k} with x
+f x {n = suc k} | zero = zero
+f x {n = suc k} | suc y with k
+|}
+         ^ head ^ " | suc y | zero = x\n")
+      in
+      assert_eq ~expected:None (check "f x {n = suc k}");
+      let changed = Some (flag, ".") in
+      assert_eq ~expected:changed (check "f x {n = suc k} .proj");
+      assert_eq ~expected:changed (check "proj (f x {n = suc k})"));
   it "should classify every warning" (fun () ->
       let undecided =
         Warnings.fold
