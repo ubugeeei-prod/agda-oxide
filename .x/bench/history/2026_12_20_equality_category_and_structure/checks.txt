@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Category.agda (1957 definitions)
+checked .x/fixtures/git/equality/src/Structure-identity-principle.agda (915 definitions)

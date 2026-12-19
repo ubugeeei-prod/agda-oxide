@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Category.agda	1957	9.59	8.64	620380160	109717544827
+reference	.x/fixtures/git/equality/src/Structure-identity-principle.agda	915	9.13	9.01	627998720	114313051976
+cached	.x/fixtures/git/equality/src/Category.agda	1957	7.31	7.21	615809024	109696536647
+cached	.x/fixtures/git/equality/src/Structure-identity-principle.agda	915	7.62	7.52	627392512	114387405969
+native	.x/fixtures/git/equality/src/Category.agda	1957	7.22	7.13	615792640	109693022042
+native	.x/fixtures/git/equality/src/Structure-identity-principle.agda	915	7.57	7.47	627408896	114392442808
+projection	.x/fixtures/git/equality/src/Category.agda	1957	7.47	7.37	616431616	115318652808
+projection	.x/fixtures/git/equality/src/Structure-identity-principle.agda	915	7.85	7.74	634290176	120235406585
