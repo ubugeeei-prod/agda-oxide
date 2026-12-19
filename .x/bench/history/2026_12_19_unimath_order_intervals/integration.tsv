@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-posets.lagda.md	14	142.72	129.57	9569320960	1220119303804
+cached	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-posets.lagda.md	14	130.29	123.78	9567567872	1219809451220
+native	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-posets.lagda.md	14	114.60	112.47	9565110272	1219784657837
+projection	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-posets.lagda.md	14	117.53	114.99	9560064000	1243346255701
+reference	.x/fixtures/git/agda_unimath/src/order-theory/commuting-squares-of-galois-connections-large-posets.lagda.md	4	133.77	127.02	9414475776	1226395953144
+cached	.x/fixtures/git/agda_unimath/src/order-theory/commuting-squares-of-galois-connections-large-posets.lagda.md	4	133.41	126.71	9406939136	1224946469883
+native	.x/fixtures/git/agda_unimath/src/order-theory/commuting-squares-of-galois-connections-large-posets.lagda.md	4	111.84	109.96	9404137472	1224361708801
+projection	.x/fixtures/git/agda_unimath/src/order-theory/commuting-squares-of-galois-connections-large-posets.lagda.md	4	112.08	110.29	9407971328	1232672723506

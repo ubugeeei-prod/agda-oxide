@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-posets.lagda.md (14 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/commuting-squares-of-galois-connections-large-posets.lagda.md (4 definitions)
