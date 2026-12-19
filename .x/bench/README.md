@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check projected domains after inferring action indices](history/2026_12_19_projected_action_domains/README.md) checks a projected local domain with a later inferred parameter.
+
 [Let a path determine the domain of an action](history/2026_12_19_path_action_family/README.md) checks family inference from later paths.
 
 [Infer action indices with untyped locals](history/2026_12_19_instance_index_locals/README.md) checks ambiguous evidence after domain inference.

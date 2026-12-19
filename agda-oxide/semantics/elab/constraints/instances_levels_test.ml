@@ -75,7 +75,7 @@ test x (n , p) = case p of λ q → fst q |}
       rejects ~bare:true ~options (source overlap "true") "Bool !=< A");
   it "should infer local domains without choosing ambiguous evidence" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
-      let source extra =
+      let prefix =
         {|
 open import Agda.Builtin.Bool
 open import Agda.Builtin.Nat using (Nat)
@@ -90,7 +90,9 @@ instance
   mb : Map true Bool
   mb ._#_ _ n = n
 |}
-        ^ extra
+      in
+      let source extra =
+        prefix ^ extra
         ^ {|postulate
   P : Nat → Nat → Set
 test : (F G : Bool) → Set
@@ -101,7 +103,26 @@ test F G = ∀ x y → P (F # x) (G # y)
       rejects ~options ~bare:true
         (source
            "  other : Map true Bool\n  other ._#_ _ n = Agda.Builtin.Nat.zero\n")
-        "candidates mb, other");
+        "candidates mb, other";
+      let projected carrier =
+        prefix
+        ^ {|
+record View (A : Set) : Set₁ where
+  field El : A → Set
+open View ⦃ ... ⦄
+instance
+  view : View Bool
+  view .El _ = |}
+        ^ carrier
+        ^ {|
+postulate
+  P : Nat → Nat → Set
+test : (F : Bool) → Set
+test F = ∀ {n} (x : El F) → P (F # x) n
+|}
+      in
+      accepts ~options ~bare:true (projected "Nat");
+      rejects ~options ~bare:true (projected "Bool") "Bool !=< Nat");
   it "should use the common index after a generalized projection" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source argument =

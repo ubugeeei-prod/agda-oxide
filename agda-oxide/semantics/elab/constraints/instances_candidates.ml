@@ -414,7 +414,9 @@ let collect ?(index_only = false) (e : Session.state) ctx ~relevant head =
                 (fun elim ->
                   Term.tick e.core;
                   match elim with
-                  | Term.EApp { operand_raw = Term.VRigid (_, []) } -> true
+                  | Term.EApp { operand_raw = Term.VRigid (_, []) }
+                  | Term.EProj _ ->
+                      true
                   | _ -> false)
                 spine ->
         ()
