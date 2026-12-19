@@ -29,30 +29,49 @@ let waits_for_section ~leading e ctx name origin args expected =
   match Operators.operator_entry e ctx name origin with
   | Some { entity = Session.Global { id; _ }; _ } ->
       let op = Term.global e.core id in
-      let rec needs_instance ty =
+      let rec explicit ty =
         Term.tick e.core;
         match ty with
-        | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
-            needs_instance body
+        | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) -> explicit body
+        | _ -> ty
+      in
+      let ty = explicit op.type_ in
+      let needs_instance =
+        match ty with
         | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
         | _ -> true
       in
-      (* In [cong (_ ·_) p] the operator can fix the domain of
-            the section before checking the endpoints of [p]. *)
+      (* In [cong (p ∙_) q], composition gives the missing path domain. *)
+      let path = function
+        | Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _) ->
+            Session.builtin e "PATH" = Some id
+            || Session.builtin e "PATHP" = Some id
+        | _ -> false
+      in
+      let paths =
+        match ty with
+        | Term.Pi
+            ( { visibility = Term.Explicit; _ },
+              a,
+              Term.Pi ({ visibility = Term.Explicit; _ }, b, _) ) ->
+            path a && path b
+        | _ -> false
+      in
+      (* Check the hole in [cong (_ ·_) p] before the endpoints of [p]. *)
       let hole =
         match args with
         | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
         | _ -> false
       in
       if leading then
-        (not hole) || needs_instance op.type_
+        (not hole) || needs_instance
         ||
         match Eval.force e.core expected with Term.VPi _ -> false | _ -> true
       else
-        (not (binary_relation e ctx op.type_value))
+        (not (paths || binary_relation e ctx op.type_value))
         && ((not hole)
             && (e.generalizing = None || e.instance_obligations = [])
-           || needs_instance op.type_)
+           || needs_instance)
   | _ -> true
 
 (* Agda checks [♯ e] against [∞ A] as a fresh definition by copatterns,

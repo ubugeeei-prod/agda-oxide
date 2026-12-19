@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compose with the path supplied by a dependent filler" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Primitive.Cubical using (I; primINeg)
+postulate
+  _∙_ : {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+  cong : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+  fill : {A : Set} {x y z w : A} (p : x ≡ y) (q : y ≡ z) (r : z ≡ w)
+         → PathP (λ i → p (primINeg i) ≡ r i) q ((p ∙ q) ∙ r)
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} i = x
+test : {A : Set} {x y z : A} {a b c : y ≡ z} (p : x ≡ y)
+       (q : a ≡ b) (r : b ≡ c) (i : I) →
+       (p ∙ q (primINeg i)) ≡ (p ∙ |}
+        ^ endpoint ^ {|)
+test p q r i = cong (p ∙_) (fill q r refl i)
+|}
+      in
+      accepts ~options ~bare:true (source "c");
+      rejects ~options ~bare:true (source "b") "!=<");
   it "should keep the action on paths available until checking the operand"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
