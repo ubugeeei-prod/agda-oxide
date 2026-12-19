@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Algebra/Group.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative.agda
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Delooping.agda

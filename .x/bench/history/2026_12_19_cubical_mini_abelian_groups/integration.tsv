@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Group.agda	292	10.76	9.05	405618688	66677294160
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Group.agda	292	10.81	9.12	407470080	66726595377
+native	.x/fixtures/git/cubical_mini/src/Algebra/Group.agda	292	11.01	9.19	406519808	66727403149
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Group.agda	292	11.32	9.43	405471232	67904051358
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative.agda	147	10.62	8.74	414875648	64971552913
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative.agda	147	10.68	8.73	414892032	64981740822
+native	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative.agda	147	10.58	8.64	415842304	64979838309
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative.agda	147	11.06	8.87	411779072	66215919967
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Delooping.agda	60	9.92	8.62	404111360	64600913867
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Delooping.agda	60	9.78	8.64	404193280	64621204910
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Delooping.agda	60	9.60	8.55	404783104	64610778394
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Delooping.agda	60	9.36	8.62	408059904	65738990541
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian.agda	152	9.89	8.95	413188096	67072018702
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian.agda	152	10.12	9.05	408633344	67260542282
+native	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian.agda	152	10.16	9.04	409747456	67266157005
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian.agda	152	10.11	9.13	410370048	68496328383
