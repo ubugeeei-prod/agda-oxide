@@ -175,6 +175,27 @@ private variable
       accepts ~bare:true ~options (source ^ "  t : Tree A\n  m : Maybe A\n");
       rejects ~bare:true ~options (source ^ "  t : _\n")
         "CantGeneralizeOverSorts");
+  it "should check a generalized record with a closed named parameter"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source =
+        {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Builtin.Nat using (Nat)
+Index : Set
+Index = Nat
+record Family (i : Level) (k : Index) : Set (lsuc i) where
+  field
+    X : Set i
+private variable
+  u : Level
+  n : Index
+|}
+      in
+      accepts ~bare:true ~options (source ^ "  f : Family u n\n");
+      rejects ~bare:true ~options
+        (source ^ "  f : Family u u\n")
+        "Level !=< Nat");
   it "should check both generalized level parameters of a record" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \

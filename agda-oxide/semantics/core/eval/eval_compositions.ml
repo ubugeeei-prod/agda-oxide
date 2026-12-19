@@ -46,6 +46,24 @@ let rec project_composition (engine : Operands.engine) st id spine head
         engine.eval st (Build.environment b) (term 0)
     | _ -> stuck ()
   in
+  let universe level arg =
+    let wall =
+      Term.VLam
+        ( Term.explicit "i",
+          {
+            Term.env = [ { Term.operand_raw = sides } ];
+            Term.body =
+              Term.Lam
+                ( { (Term.explicit "o") with Term.irrelevant = true },
+                  Term.Proj
+                    ( Term.App (Term.App (Term.Var 2, Term.Var 1), Term.Var 0),
+                      field,
+                      projection ) );
+          } )
+    in
+    engine.apply_global st id
+      [ level; arg; face; wall; engine.project st base field projection ]
+  in
   let rec follow remaining type_ args =
     Term.tick st;
     match (engine.force st type_, args) with
@@ -55,29 +73,7 @@ let rec project_composition (engine : Operands.engine) st id spine head
         else
           match (engine.force st domain, engine.force st arg) with
           | Term.VSort (Term.VUniverse level), Term.VSort (Term.VUniverse _) ->
-              let wall =
-                Term.VLam
-                  ( Term.explicit "i",
-                    {
-                      Term.env = [ { Term.operand_raw = sides } ];
-                      Term.body =
-                        Term.Lam
-                          ( { (Term.explicit "o") with Term.irrelevant = true },
-                            Term.Proj
-                              ( Term.App
-                                  (Term.App (Term.Var 2, Term.Var 1), Term.Var 0),
-                                field,
-                                projection ) );
-                    } )
-              in
-              engine.apply_global st id
-                [
-                  level;
-                  arg;
-                  face;
-                  wall;
-                  engine.project st base field projection;
-                ]
+              universe level arg
           | Term.VSort (Term.VUniverse la), a ->
               compose (composition_kit st id) (fun kit b r ->
                   let la = Build.capture b la and a = Build.capture b a in
@@ -98,6 +94,22 @@ let rec project_composition (engine : Operands.engine) st id spine head
       match (info.transport_parameters.(field), info.transport_parameters) with
       | Term.Type_parameter pos, _ ->
           follow pos st.globals.(head).Term.type_value args
+      | Term.Needs_filler, _ when field = 0 ->
+          (* The first field may itself be declared [Set ℓ]. Read ℓ
+             from the projection telescope, skipping the receiver. *)
+          let rec direct type_ remaining =
+            Term.tick st;
+            match (type_, remaining) with
+            | Term.Pi (_, _, body), _ :: rest -> direct body rest
+            | Term.Pi (_, _, Term.Sort (Term.Universe (Term.Var i))), []
+              when i > 0 && i <= info.parameters ->
+                let level = List.nth args (info.parameters - i) in
+                universe
+                  (Eval_levels.level_successor engine st level)
+                  (Term.VSort (Term.VUniverse level))
+            | _ -> stuck ()
+          in
+          direct st.globals.(projection).Term.type_ args
       | ( Term.Family_parameter { position; _ },
           [| Term.Type_parameter _; Term.Family_parameter _ |] )
         when field = 1 -> (

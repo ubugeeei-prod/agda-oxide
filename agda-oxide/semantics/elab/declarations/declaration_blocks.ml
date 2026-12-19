@@ -316,16 +316,20 @@ let explicit_level_sort e (type_ : Parse.expr) term =
                     Term.Sort (Term.Universe (Term.Var 1)) ) ) ) ->
             level = Term.level_type && carrier (depth - a - 1) term
         (* For [R u v] the record signature determines the result sort.
-           Check both arguments against the generalized telescope. *)
+           The second parameter may have a closed named type such as
+           Nat. Require that exact domain in the generalized telescope. *)
         | ( Term.Datatype
               { defined = true; record = true; parameters = 2; indices = 0; _ },
             Term.Pi
               ( _,
                 Term.Def first,
                 Term.Pi (_, Term.Def second, Term.Sort (Term.Universe _)) ) ) ->
-            first = Term.level_type && second = Term.level_type
+            first = Term.level_type
             && level_parameter (depth - u - 1) term
-            && level_parameter (depth - a - 1) term
+            && declared
+                 (function Term.Def id -> id = second | _ -> false)
+                 (depth - a - 1)
+                 term
         | _ -> false)
     (* In [∀ a → R a a] both arguments of R determine the same
        carrier. Check the generalized relation and the inferred domain

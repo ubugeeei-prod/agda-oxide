@@ -130,6 +130,32 @@ test : ∀ {ℓ} (X : Family ℓ) (n : Nat) (x : at X n)
       Source_cases.accepts ~bare:true ~options
         (source "(primTransp (λ _ → at X n) i0 x)");
       Source_cases.rejects ~bare:true ~options (source "x") "at the endpoint i0");
+  it "should compose the first universe field at its own level" (fun () ->
+      let source path =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Primitive.Cubical using (I; i0; primHComp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat)
+record R (ℓ : Level) (n : Nat) : Set (lsuc ℓ) where
+  field
+    carrier : Set ℓ
+    value : carrier
+open R
+module _ {ℓ} {n} (i : I) (p q : I → R ℓ n) where
+  box : R ℓ n
+  box = primHComp {φ = i} (λ j _ → p j) (p i0)
+  image : (I → R ℓ n) → Set ℓ
+  image f = primHComp {φ = i} (λ j _ → carrier (f j)) (carrier (f i0))
+  test : carrier box ≡ image %s
+  test _ = carrier box
+|}
+          path
+      in
+      Source_cases.accepts ~bare:true ~options:cubical (source "p");
+      Source_cases.rejects ~bare:true ~options:cubical (source "q")
+        "at the endpoint i1");
   it "should compose a dependent pair field over the filler of the first"
     (fun () ->
       let source left right =
