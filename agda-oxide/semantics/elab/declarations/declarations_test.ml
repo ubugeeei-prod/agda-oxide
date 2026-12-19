@@ -4,6 +4,31 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should read generalized object sorts inside a record module" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source argument =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Cubical.Path
+record Graph (o h : Level) : Set (lsuc (o ⊔ h)) where
+  field
+    Ob : Set o
+    Hom : Ob → Ob → Set h
+module _ {o h} (C : Graph o h) where private
+  open module G = Graph C
+  variable
+    A B : G.Ob
+    a b : G.Hom A |}
+        ^ argument ^ {|
+  test : a ≡ a
+  test {a = f} i = f
+|}
+      in
+      accepts ~bare:true ~options (source "B");
+      rejects ~bare:true ~options (source "G.Ob") "Set o !=< C .Ob");
   it "should infer a local copattern domain from a later record" (fun () ->
       let program first body extra =
         Printf.sprintf

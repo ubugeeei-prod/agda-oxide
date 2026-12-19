@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized objects of a projected family](history/2026_12_19_projected_object_sorts/README.md) checks the sort of a generalized arrow between two objects.
+
 [Cubical Mini idiom composition](history/2026_12_19_cubical_mini_idiom_compose/README.md) brings the additional projects to 5,333 of 9,424.
 
 [Proof macros inside a chain suffix](history/2026_12_19_nested_path_macros/README.md) checks nested proof steps with an open relation.

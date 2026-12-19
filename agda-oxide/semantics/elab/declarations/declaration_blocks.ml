@@ -400,6 +400,25 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   in
   written type_ && explicit 0 term
 
+(* In a record module [f : C.Hom A B] can generalize two objects
+   of type [C.Ob]. Read the checked projection types in their original
+   module context and require the entire telescope to have a fixed sort. *)
+let projected_family e ctx (source : Parse.expr) term =
+  match (source.form, term) with
+  | ( Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ],
+      Term.Pi
+        ( _,
+          Term.Proj _,
+          Term.Pi
+            (_, Term.Proj _, Term.App (Term.App (_, Term.Var 1), Term.Var 0)) )
+    ) -> (
+      let core = e.Session.core in
+      match Session.type_of e ctx (Session.eval e ctx term) with
+      | Some (Term.VSort (Term.VUniverse u)) ->
+          not (Eval.readback_has_meta core ctx.level (fun _ -> true) u)
+      | _ -> false)
+  | _ -> false
+
 let variables e ctx inner =
   List.iter
     (fun (inner : Parse.declaration) ->
@@ -420,7 +439,8 @@ let variables e ctx inner =
             && Warnings.fatal
                  (Options.warning_mode e.options)
                  CantGeneralizeOverSorts
-            && not (explicit_level_sort e type_ term)
+            && (not (explicit_level_sort e type_ term))
+            && not (projected_family e ctx type_ term)
           then Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in
