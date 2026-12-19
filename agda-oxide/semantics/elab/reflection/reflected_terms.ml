@@ -1,14 +1,7 @@
 module Values = Reflection_values
 
 let telescope_names = Reflected_clauses.telescope_names
-
-let direct_slots (p : Session.problem) =
-  let rec ordered n = function
-    | [] -> n = p.flexible
-    | (x : Session.exposed) :: rest ->
-        x.exposed_slot = n - 1 && ordered (n - 1) rest
-  in
-  ordered p.ctx.level p.exposed
+let direct_slots = Reflected_clauses.direct_slots
 
 let copied_field (r : Values.run) id args =
   let e = r.e in
@@ -74,7 +67,9 @@ let restricted_syntax (r : Values.run) ctx checked type_ ids =
   | Term.Pi _, [] -> reflect checked
   | Term.Def id, _ when List.mem id ids -> reflect checked
   | Term.Def id, args when ids <> [] ->
-      Option.bind (Quotation.projected_product e ctx.level ids id args) reflect
+      Option.bind
+        (Reflected_clauses.restricted_head e ctx.level ids id args)
+        reflect
   | _ -> None
 
 (* Reduction exposes the projection but does not normalize the arguments

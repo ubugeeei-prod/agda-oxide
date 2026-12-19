@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Stop a transparent alias at an excluded function](history/2026_12_19_restricted_alias/README.md) checks a partially applied family with an excluded head.
+
 [Rank method levels under two additional binders](history/2026_12_19_nested_method_joins/README.md) checks a map instance inside a nested box.
 
 [Reconstruct nested pairs under a unary constructor](history/2026_12_19_wrapped_nested_pairs/README.md) checks nested reconstruction against a wrapped triple.

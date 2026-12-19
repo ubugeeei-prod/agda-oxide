@@ -1,5 +1,55 @@
 module Values = Reflection_values
 
+let direct_slots (p : Session.problem) =
+  let rec ordered n = function
+    | [] -> n = p.flexible
+    | (x : Session.exposed) :: rest ->
+        x.exposed_slot = n - 1 && ordered (n - 1) rest
+  in
+  ordered p.ctx.level p.exposed
+
+(* Reduce a single transparent clause only as far as an excluded head.
+   A partial application in the body keeps the caller's trailing arguments. *)
+let restricted_clause e level excluded id args =
+  let core = e.Session.core in
+  let rec expose given args tree =
+    Term.tick core;
+    match (tree, args) with
+    | Term.Bind next, arg :: rest -> expose (arg :: given) rest next
+    | Term.Body body, _ -> (
+        match Term.spine_view [] body with
+        | Term.Def target, _ when List.mem target excluded ->
+            let partial =
+              Quotation.substitute ~lambda_annotations:true core given body
+            in
+            let result =
+              List.fold_left
+                (fun fn arg ->
+                  Term.tick core;
+                  Term.App (fn, arg))
+                partial args
+            in
+            Some (Unify.instantiate_solved core level result)
+        | _ -> None)
+    | _ -> None
+  in
+  if id < 0 || List.mem id excluded || Term.rewrite_rules_for core id <> [] then
+    None
+  else
+    match Term.global core id with
+    | {
+     Term.definition = Term.Function { tree = Some tree; builtin = None; _ };
+     sealed = false;
+     _;
+    } ->
+        expose [] args tree
+    | _ -> None
+
+let restricted_head e level ids id args =
+  match Quotation.projected_product e level ids id args with
+  | Some _ as product -> product
+  | None -> restricted_clause e level ids id args
+
 (* A copattern auxiliary has a read-back type. Its record constructor
    still has the checked field domains with their original names. *)
 let copattern_goal e (p : Session.problem) =
