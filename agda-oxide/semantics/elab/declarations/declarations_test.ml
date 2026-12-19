@@ -4,6 +4,36 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should check the generalized sort of a record indexed by a universe map"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source tail =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+private variable
+  u v w : Level
+  S : Set u → Set v
+
+record Family {a b} (c : Level) (F : Set a → Set b)
+              : Set (lsuc (a ⊔ c) ⊔ b) where
+  field
+    op : (X : Set a) → F X → Set c
+
+private variable
+  p : |}
+        ^ tail ^ "\n"
+      in
+      accepts ~bare:true ~options
+        (source
+           {|Family w S
+identity : {X : Set u} {x : S X} → Family.op p X x → Family.op p X x
+identity a = a
+|});
+      rejects ~bare:true ~options (source "Family w _")
+        "CantGeneralizeOverSorts");
   it "should read generalized object sorts inside a record module" (fun () ->
       let options =
         "{-# OPTIONS --safe --erased-cubical -Werror \

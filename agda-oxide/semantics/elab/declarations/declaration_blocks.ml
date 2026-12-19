@@ -404,10 +404,51 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   in
   written type_ && explicit 0 term
 
-(* In a record module [f : C.Hom A B] can generalize two objects
-   of type [C.Ob]. Read the checked projection types in their original
-   module context and require the entire telescope to have a fixed sort. *)
-let projected_family e ctx (source : Parse.expr) term =
+(* Read a projected family in the original module context. A saturated
+   record application may instead bind level parameters and functions
+   between universes. Its full telescope can then live in Setω. *)
+let fixed_family e ctx (source : Parse.expr) term =
+  let core = e.Session.core in
+  let rec record_application depth term =
+    Term.tick core;
+    match term with
+    | Term.Pi (_, Term.Def id, body) when id = Term.level_type ->
+        record_application (depth + 1) body
+    | Term.Pi
+        ( _,
+          Term.Pi
+            ( _,
+              Term.Sort (Term.Universe (Term.Var _)),
+              Term.Sort (Term.Universe (Term.Var _)) ),
+          body ) ->
+        record_application (depth + 1) body
+    | Term.App _ -> (
+        match Term.spine_view [] term with
+        | Term.Def id, args when id >= 0 -> (
+            match Session.datatype_of e id with
+            | Some
+                {
+                  Term.record = true;
+                  defined = true;
+                  parameters;
+                  indices = 0;
+                  _;
+                } ->
+                List.compare_length_with args parameters = 0
+                && List.for_all
+                     (function Term.Var i -> i >= 0 && i < depth | _ -> false)
+                     args
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  let known_sort ~large =
+    match Session.type_of e ctx (Session.eval e ctx term) with
+    | Some (Term.VSort (Term.VUniverse u)) ->
+        not (Eval.readback_has_meta core ctx.level (fun _ -> true) u)
+    | Some (Term.VSort (Term.VOmega _)) -> large
+    | _ -> false
+  in
   match (source.form, term) with
   | ( Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ],
       Term.Pi
@@ -415,12 +456,11 @@ let projected_family e ctx (source : Parse.expr) term =
           Term.Proj _,
           Term.Pi
             (_, Term.Proj _, Term.App (Term.App (_, Term.Var 1), Term.Var 0)) )
-    ) -> (
-      let core = e.Session.core in
-      match Session.type_of e ctx (Session.eval e ctx term) with
-      | Some (Term.VSort (Term.VUniverse u)) ->
-          not (Eval.readback_has_meta core ctx.level (fun _ -> true) u)
-      | _ -> false)
+    ) ->
+      known_sort ~large:false
+  | Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ], _
+    ->
+      record_application 0 term && known_sort ~large:true
   | _ -> false
 
 let variables e ctx inner =
@@ -444,7 +484,7 @@ let variables e ctx inner =
                  (Options.warning_mode e.options)
                  CantGeneralizeOverSorts
             && (not (explicit_level_sort e type_ term))
-            && not (projected_family e ctx type_ term)
+            && not (fixed_family e ctx type_ term)
           then Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
           let erased = Option.is_some erasure in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized records with universe maps](history/2026_12_19_generalized_record_maps/README.md) checks the sort of a saturated record application.
+
 [Polymorphic variables in reflected arguments](history/2026_12_19_reflected_polymorphic_variables/README.md) preserves a checked function with hidden parameters.
 
 [Generalized functions between universes](history/2026_12_19_universe_maps/README.md) checks fatal warnings on named universe domains.
