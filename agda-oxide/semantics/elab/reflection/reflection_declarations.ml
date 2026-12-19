@@ -377,7 +377,7 @@ let sigma_pair (r : Values.run) =
 (* Proper field access is a projection elimination. Suppressing a
    definition's unfolding does not suppress record beta. Only accept
    original, relevant fields without rewrite rules. *)
-let excluded_projections (r : Values.run) options =
+let exclusions (r : Values.run) options =
   let e = r.e in
   let unsupported () =
     Session.unsupported e r.token "restricted definition reduction"
@@ -389,23 +389,38 @@ let excluded_projections (r : Values.run) options =
     | Term.VCon (cons, [ item; rest ]) when cons = r.kit.cons ->
         let item = Eval.force_operand e.core item in
         let id = Values.name r item in
-        (match
-           ( Values.view r item,
-             Session.Ids.find_opt e.session.fields id,
-             (Term.global e.core id).Term.projection_status )
-         with
-        | ( Term.VLit (Term.Name (Term.Defined_name _)),
-            Some (record, field),
-            Term.Projection_at _ )
-          when (Term.datatype_info e.core record).Term.projections.(field) = id
-               && Term.rewrite_rules_for e.core id = [] ->
-            ()
-        | _ -> unsupported ());
         let seen =
-          match seen with
-          | Values.No_exclusions -> Values.One_exclusion id
-          | Values.One_exclusion prior when prior = id -> seen
-          | _ -> Values.Several_exclusions
+          match
+            ( Values.view r item,
+              Session.Ids.find_opt e.session.fields id,
+              (Term.global e.core id).Term.projection_status )
+          with
+          | ( Term.VLit (Term.Name (Term.Defined_name _)),
+              Some (record, field),
+              Term.Projection_at _ )
+            when (Term.datatype_info e.core record).Term.projections.(field)
+                 = id
+                 && Term.rewrite_rules_for e.core id = [] -> (
+              match seen with
+              | Values.No_exclusions -> Values.One_exclusion id
+              | Values.One_exclusion prior when prior = id -> seen
+              | Values.Functions _ -> unsupported ()
+              | _ -> Values.Several_exclusions)
+          | Term.VLit (Term.Name (Term.Defined_name _)), None, _
+            when Term.rewrite_rules_for e.core id = []
+                 &&
+                 match (Term.global e.core id).definition with
+                 | Term.Function { tree = Some _; builtin = None; _ } -> true
+                 | _ -> false -> (
+              match seen with
+              | Values.No_exclusions -> Values.Functions [ id ]
+              | Values.Functions ids when List.compare_length_with ids 16 < 0 ->
+                  Values.Functions (id :: ids)
+              | _ -> unsupported ())
+          | _ ->
+              Session.unsupported e r.token
+                ("restricted definition reduction for "
+               ^ (Term.global e.core id).name)
         in
         loop seen (Eval.force_operand e.core rest)
     | _ -> unsupported ()
@@ -417,3 +432,57 @@ let excluded_projections (r : Values.run) options =
           loop Values.No_exclusions (Eval.force_operand e.core names)
       | _ -> unsupported ())
   | value -> Values.non_canonical r ~value "definition reduction options"
+
+let restricted (r : Values.run) =
+  Session.unsupported r.e r.token "restricted definition reduction"
+
+let check_operation (r : Values.run) operation =
+  match r.excluded with
+  | Values.Functions _ -> (
+      match operation with
+      | Some "AGDATCMINFERTYPE" when !(r.normalising) -> restricted r
+      | Some
+          ( "AGDATCMRETURN" | "AGDATCMBIND" | "AGDATCMUNIFY"
+          | "AGDATCMINFERTYPE" | "AGDATCMREDUCE" | "AGDATCMTYPEERROR"
+          | "AGDATCMCATCHERROR" | "AGDATCMWITHREDUCEDEFS" ) ->
+          ()
+      | _ ->
+          Session.unsupported r.e r.token
+            ("restricted definition reduction in "
+            ^ Option.value ~default:"unknown" operation))
+  | _ -> ()
+
+let check_hole (r : Values.run) term =
+  match r.excluded with
+  | Values.Functions _ -> (
+      match Term.spine_view [] term with
+      | Term.Meta m, _
+        when (not (Term.meta_solved r.e.core m))
+             && Session.Generated.mem m !(r.holes) ->
+          ()
+      | _ ->
+          Session.unsupported r.e r.token
+            "restricted definition reduction outside a fresh goal")
+  | _ -> ()
+
+(* A product and an excluded definition are already in weak head form.
+   Re-quote the checked syntax, including inserted operands. Never use
+   a normal form obtained by unquoting a withheld value. *)
+let restricted_head (r : Values.run) ctx source checked type_ =
+  match r.excluded with
+  | Values.Functions ids -> (
+      if not (Reflection_queries.can_reflect r source) then restricted r;
+      let checked =
+        Unify.instantiate_solved r.e.core ctx.Context.level checked
+      in
+      (match Term.spine_view [] checked with
+      | Term.Pi _, [] -> ()
+      | Term.Def id, _ when List.mem id ids -> ()
+      | _ -> restricted r);
+      match
+        Quotation.reflect_tc_term ~operand:true r.e ctx r.kit checked
+          (lazy type_)
+      with
+      | Some reflected -> Some (Session.eval r.e ctx reflected)
+      | None -> restricted r)
+  | _ -> None

@@ -39,7 +39,12 @@ type clause_scope = {
 }
 
 type quotation_origin = Other_context | Original_context | Inferred_hole
-type exclusions = No_exclusions | One_exclusion of int | Several_exclusions
+
+type exclusions =
+  | No_exclusions
+  | One_exclusion of int
+  | Several_exclusions
+  | Functions of int list
 
 type run = {
   excluded : exclusions;
@@ -193,6 +198,9 @@ let withhold ?(inferred_hole = false) r (ctx : Session.ctx) value type_ =
 let withheld_value r =
   r.withheld := true;
   Term.VDef (Term.erased, [])
+
+let restricts_functions r =
+  match r.excluded with Functions _ -> true | _ -> false
 
 let need e token name =
   match Session.builtin e name with

@@ -18,6 +18,7 @@ let rec run (r : Values.run) ctx computation continuations =
   match operation with
   | Term.VDef (id, spine) -> (
       let operation = List.assoc_opt id r.operations in
+      Declarations.check_operation r operation;
       (if r.strict then
          match operation with
          | Some
@@ -53,6 +54,7 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx (Session.eval e ctx (context r ctx)) continuations
       | Some "AGDATCMINFERTYPE", [ term ] ->
           let checked, type_ = Queries.inferred r ctx term in
+          Declarations.check_hole r checked;
           (* Rechecking an opaque argument can yield an independent type.
              Only its normal form is requested here. *)
           let normalising = !(r.normalising) && Queries.can_reflect r type_ in
@@ -120,31 +122,34 @@ let rec run (r : Values.run) ctx computation continuations =
             (Queries.quote_value r ctx ~normalising (Session.eval e ctx term)
                (lazy type_))
             continuations
-      | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ] ->
+      | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ]
+        -> (
           let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
           (* Both operations infer the reflected expression. Leave
              trailing hidden binders available to the reducer. *)
           let source = term in
           let term = Terms.unreflect ~infer:true r ctx term type_ in
-          (* A withheld type can have a representable normal form. Check
-             for stand-ins after unquoting it in the caller's context. *)
-          let value = Session.eval e ctx term in
-          let normalising =
-            operation = "AGDATCMNORMALISE" && Queries.can_reflect r value
-          in
-          let result =
-            match
-              if operation = "AGDATCMREDUCE" then
-                let checked =
-                  if Queries.can_reflect r source then Some term else None
-                in
-                Declarations.reduced_head r ctx checked value (lazy type_)
-              else None
-            with
-            | Some head -> head
-            | None -> Queries.quote_value r ctx ~normalising value (lazy type_)
-          in
-          proceed r ctx result continuations
+          match Declarations.restricted_head r ctx source term type_ with
+          | Some head -> proceed r ctx head continuations
+          | None ->
+              let value = Session.eval e ctx term in
+              let normalising =
+                operation = "AGDATCMNORMALISE" && Queries.can_reflect r value
+              in
+              let result =
+                match
+                  if operation = "AGDATCMREDUCE" then
+                    let checked =
+                      if Queries.can_reflect r source then Some term else None
+                    in
+                    Declarations.reduced_head r ctx checked value (lazy type_)
+                  else None
+                with
+                | Some head -> head
+                | None ->
+                    Queries.quote_value r ctx ~normalising value (lazy type_)
+              in
+              proceed r ctx result continuations)
       | Some "AGDATCMQUOTEOMEGATERM", [ type_; value ]
       | Some "AGDATCMQUOTETERM", [ _; type_; value ] ->
           let reflected =
@@ -253,7 +258,7 @@ let rec run (r : Values.run) ctx computation continuations =
             (run r inner computation Declarations.Done)
             continuations
       | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; computation ] ->
-          let excluded = Declarations.excluded_projections r options in
+          let excluded = Declarations.exclusions r options in
           if excluded = r.excluded then run r ctx computation continuations
           else
             let depth = Term.depth e.core in
@@ -269,6 +274,7 @@ let rec run (r : Values.run) ctx computation continuations =
           let names =
             match r.excluded with
             | Values.No_exclusions -> Term.VCon (r.kit.nil, [])
+            | Values.Functions _ -> Declarations.restricted r
             | Values.One_exclusion id ->
                 Session.eval e ctx
                   (Quotation.list r.kit
@@ -496,6 +502,7 @@ and unify (r : Values.run) ctx left right =
         let left = Terms.unreflect r ctx left type_ in
         (left, Terms.unreflect r ctx right type_)
   in
+  Declarations.check_hole r left;
   (try
      Unify.equate e.core ctx.Context.level (Session.eval e ctx left)
        (Session.eval e ctx right)

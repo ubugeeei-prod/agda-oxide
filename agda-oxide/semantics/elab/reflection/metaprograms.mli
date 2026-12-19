@@ -63,7 +63,11 @@ type clause_scope = {
 }
 
 type quotation_origin = Other_context | Original_context | Inferred_hole
-type exclusions = No_exclusions | One_exclusion of int | Several_exclusions
+type exclusions =
+  | No_exclusions
+  | One_exclusion of int
+  | Several_exclusions
+  | Functions of int list
 
 type run = {
   excluded : exclusions;
@@ -195,7 +199,7 @@ val reflect_hole : run -> Context.t -> Term.term -> Term.value -> Term.value
 val wake_branch : Session.state -> unit
 val reduced_path : run -> Session.ctx -> Term.value -> Term.value option
 val sigma_pair : run -> int
-val excluded_projections : run -> Term.value -> exclusions
+val exclusions : run -> Term.value -> exclusions
 val run : run -> Session.ctx -> Term.value -> continuation -> returned
 val unconstrained : run -> Session.ctx -> Term.value -> returned
 val can_reflect : run -> Term.value -> bool

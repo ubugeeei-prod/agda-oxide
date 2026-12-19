@@ -487,6 +487,12 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
   in
   try
     match (e.operand_goal, e.clause_source, checked) with
+    | _, This ({ rows = row :: _; exposed = []; _ } as p), _
+      when Values.restricts_functions r
+           && clause_goal p row && p.flexible = ctx.level
+           && direct ~initial:true p.target ->
+        let signature = (Term.global core p.owner).type_ in
+        Option.bind (signature_in_context core ctx ctx.level signature) reflect
     | Some (token, fn, target), _, _
       when token = r.token && direct ~initial:true target -> (
         let rec field_at n signature =
@@ -594,8 +600,6 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                   (p.flexible > 0 || Session.Ids.mem e.with_parents p.owner)
                 p.target -> (
         let signature = (Term.global core p.owner).type_ in
-        (* A local binding is lifted over its captured slots. A generated
-           rewrite can also have extra arguments beyond the exposed patterns. *)
         let rec lifted n signature =
           Term.tick core;
           match signature with
