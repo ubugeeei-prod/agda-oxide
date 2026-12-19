@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Split.agda	31	3.91	3.83	176422912	39648449754
+cached	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Split.agda	31	3.90	3.83	175800320	39660314867
+native	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Split.agda	31	3.92	3.84	176832512	39664494632
+projection	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Split.agda	31	3.92	3.85	175046656	39919845160
