@@ -115,15 +115,19 @@ let infer_carrier_level e ctx (argument, level) =
     | Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) -> (
         (* The element of a pointwise notation can itself be a
            predicate. Its sort includes both the domain and Set. *)
-        match Eval.force e.core domain with
-        | Term.VRigid (_, []) -> (
-            match
-              Eval.force e.core
-                (Eval.instantiate e.core body
-                   (Term.VRigid (ctx.Context.level, [])))
-            with
-            | Term.VSort (Term.VUniverse _) -> true
-            | _ -> false)
+        let fixed =
+          match Eval.force e.core domain with
+          | Term.VRigid (_, []) -> true
+          | Term.VFlex (id, []) -> Term.meta_frozen e.core id
+          | _ -> false
+        in
+        fixed
+        &&
+        match
+          Eval.force e.core
+            (Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, [])))
+        with
+        | Term.VSort (Term.VUniverse _) -> true
         | _ -> false)
     | Term.VRigid (_, []) | Term.VSort (Term.VUniverse _) | Term.VFlex (_, [])
       ->

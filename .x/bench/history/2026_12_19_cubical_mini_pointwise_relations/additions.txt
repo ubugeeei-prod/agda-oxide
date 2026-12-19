@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Acc/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/All.agda

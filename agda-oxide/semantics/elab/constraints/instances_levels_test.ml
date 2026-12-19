@@ -234,13 +234,14 @@ law = record {}
         "No instance of type Action");
   it "should infer the sort of a predicate in a pointwise instance" (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in
-      let source level =
+      let source binders level =
         {|open import Agda.Primitive using (Level; Setω; _⊔_)
 record Op {a b c} (A : Set a) (B : Set b) (C : Set c) : Setω where
   field _⇒_ : A → B → C
 open Op ⦃ ... ⦄
 private variable
   a b c x : Level
+  T : Set a
 instance
   base : Op (Set a) (Set b) (Set (a ⊔ b))
   base ._⇒_ A B = A → B
@@ -249,14 +250,20 @@ instance
   point ._⇒_ f g x = f x ⇒ g x
 postulate
   P : {A : Set a} {B : Set b} → (A → B → Set c) → Set (a ⊔ b ⊔ c)
-  test : {A : Set a} {B : Set b} (R S : A → B → Set c) → P |}
-        ^ level ^ {| (R ⇒ S) → Set
+  test : |}
+        ^ binders ^ {| → P |} ^ level ^ {| (R ⇒ S) → Set
 |}
       in
-      accepts ~options ~bare:true (source "");
-      rejects ~options ~bare:true
-        (source "{c = Agda.Primitive.lsuc c}")
-        "unsolved constraint");
+      List.iter
+        (fun binders ->
+          accepts ~options ~bare:true (source binders "");
+          rejects ~options ~bare:true
+            (source binders "{c = Agda.Primitive.lsuc c}")
+            "unsolved constraint")
+        [
+          "{A : Set a} {B : Set b} (R S : A → B → Set c)";
+          "(R S : T → T → Set c)";
+        ]);
   it "should let later composition premises determine an open join" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let law output =
