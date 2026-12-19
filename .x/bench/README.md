@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Comparing a case motive before the branches](history/2026_12_19_case_motive/README.md) measures the application order change.
+
 [Closure operators and dependent products in agda-unimath](history/2026_12_19_unimath_large_products/README.md) brings the additional projects to 5,227 of 9,424.
 
 [Instance comparisons under nested binders](history/2026_12_19_instance_index_escape/README.md) records the cost of the product overlap check.

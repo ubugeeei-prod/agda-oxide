@@ -164,6 +164,15 @@ let clause_suffix (e : Session.state) arguments =
     | _ -> None
   in
   match arguments with
+  | [
+   ({ Operators.arg_visibility = Term.Explicit; _ } as index);
+   ({ arg_visibility = Term.Explicit; arg_tree = Mixfix.Leaf atom; _ } as motive);
+   ({ arg_visibility = Term.Explicit; _ } as last);
+  ]
+    when has_clauses last && Head_operands.written_function atom ->
+      (* In [case x return (λ _ → T) of λ where …], the expected result
+         can determine a constructor in T before the clauses split x. *)
+      Some ([ index; motive ], last)
   | { Operators.arg_visibility = Term.Implicit; arg_name = Some _; _ }
     :: _ :: _ :: _ ->
       split 0 arguments
