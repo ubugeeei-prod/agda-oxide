@@ -259,6 +259,25 @@ let () =
       assert_eq ~expected:mismatch (check "f x" "f .zero .proj");
       assert_eq ~expected:mismatch (check "f .proj" "proj f");
       assert_eq ~expected:mismatch (check "proj f" "f .proj"));
+  it "should follow a repeated plain head through nested opaque with clauses"
+    (fun () ->
+      let flag = "WithClauseProjectionFixityMismatch" in
+      let check head =
+        refusal ~parsed:true flag
+          ({|module M where
+opaque
+  f : A → A
+  f x with view x
+  f x | yes with other x
+  |}
+         ^ head ^ {| | yes | y = y
+  f x | no = x
+g : B
+g .proj = a
+|})
+      in
+      assert_eq ~expected:None (check "f x");
+      assert_eq ~expected:(Some (flag, ".")) (check "f x .proj"));
   it "should classify every warning" (fun () ->
       let undecided =
         Warnings.fold

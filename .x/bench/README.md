@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Minima and maxima in Cubical Mini](history/2026_12_19_cubical_mini_minmax/README.md) brings the additional projects to 5,576 of 9,424.
+
 [Product orders and lattice reasoning in Cubical Mini](history/2026_12_19_cubical_mini_lattice_reasoning/README.md) brings the additional projects to 5,575 of 9,424.
 
 [Meet semilattices and lattices in Cubical Mini](history/2026_12_19_cubical_mini_meet_semilattices/README.md) brings the additional projects to 5,573 of 9,424.

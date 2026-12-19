@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Minmax.agda	735	15.09	12.51	459800576	88011934740
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Minmax.agda	735	14.69	12.57	460013568	88066305115
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Minmax.agda	735	14.33	12.51	459603968	88061267544
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Minmax.agda	735	14.13	12.79	450707456	90458100694

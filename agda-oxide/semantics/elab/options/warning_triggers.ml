@@ -413,8 +413,10 @@ let checked_positions tokens declarations relevance_attributes =
           | Ellipsis -> children original args rest
           | Raw_app (head :: patterns) when same head ->
               if
-                List.compare_lengths child.with_patterns parent.withs = 0
-                && String.equal original (Parse.name_text tokens child.lhs)
+                String.equal original (Parse.name_text tokens child.lhs)
+                && (List.compare_lengths child.with_patterns parent.withs = 0
+                   || List.for_all (fun (a : Parse.expr) -> a.form = Ident) args
+                   )
                 || plain args child patterns
               then (
                 List.iter
@@ -434,14 +436,14 @@ let checked_positions tokens declarations relevance_attributes =
   (* Declaration_order checks and seals the signature immediately after
      NON_TERMINATING. Only mark a single signature followed by a clause
      for that name. GHC value bindings are checked in Pragmas. *)
-  let rec positions (body : Parse.declaration list) =
+  let rec positions ?(pragmas = true) (body : Parse.declaration list) =
     match body with
     | [] -> ()
     | { decl = Signature { names = [ name ]; _ }; _ }
       :: ({ decl = Clause parent; _ } :: children as rest) ->
         plain_with (Lex.text tokens name) parent children;
-        positions rest
-    | { decl = Pragma; token } :: rest ->
+        positions ~pragmas rest
+    | { decl = Pragma; token } :: rest when pragmas ->
         (if
            String.starts_with ~prefix:"{-# COMPILE GHC " (Lex.text tokens token)
          then mark token
@@ -455,7 +457,7 @@ let checked_positions tokens declarations relevance_attributes =
                mark token
            | _ -> ());
         positions rest
-    | _ :: rest -> positions rest
+    | _ :: rest -> positions ~pragmas rest
   in
   let rec visit ~exports (declaration : Parse.declaration) =
     (match declaration.decl with
@@ -488,6 +490,7 @@ let checked_positions tokens declarations relevance_attributes =
             | _ -> ())
           body
     | Block (Opaque, body) ->
+        positions ~pragmas:false body;
         (* Opacity changes unfolding. The same checks govern quantities in
            signatures and absurd lambdas in right-hand sides. *)
         List.iter
