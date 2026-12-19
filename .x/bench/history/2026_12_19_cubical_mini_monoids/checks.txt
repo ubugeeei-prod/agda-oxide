@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Algebra/Magma/Category.agda (77 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital.agda (190 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Semigroup.agda (76 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Monoid.agda (296 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Semigroup/Category.agda (78 definitions)

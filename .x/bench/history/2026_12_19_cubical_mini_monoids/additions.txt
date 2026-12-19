@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Algebra/Magma/Category.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Monoid.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Semigroup.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Semigroup/Category.agda
