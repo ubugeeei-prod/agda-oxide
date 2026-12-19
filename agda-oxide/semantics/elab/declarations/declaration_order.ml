@@ -1,4 +1,4 @@
-let ignore_anonymous _ _ = ()
+let ignore_binding _ _ _ = ()
 
 (* Like fixity, [syntax] can wait for its target in the same block. *)
 let syntax e (declaration : Parse.declaration) =
@@ -310,7 +310,7 @@ let check ?boundary ?resume
         Session.ctx ->
         Parse.declaration ->
         unit) ~keyword ~postulate_mode ~before_retry e ctx
-    (list : Parse.declaration list) (on_anonymous @ local) =
+    (list : Parse.declaration list) (on_binding @ local) =
   (* Cubical systems and projected definitions need the enclosing
      expression even before their first check. *)
   let before_final_clauses =
@@ -390,7 +390,7 @@ let check ?boundary ?resume
     e.shadowing
     && match clause.lhs.form with Record_expr _ | As _ -> true | _ -> false
   in
-  let rec loop (list : Parse.declaration list) (on_anonymous @ local) =
+  let rec loop (list : Parse.declaration list) (on_binding @ local) =
     (match (boundary, list, !waiting_projections) with
     | Some reach, _ :: _, [] ->
         reach list { start with frame_ctx = !ctx; frame_hidden = !hidden }
@@ -412,7 +412,7 @@ let check ?boundary ?resume
         then Session.fail e token "not a valid let binding";
         Definitions.pattern_binding e !ctx token clause;
         step token;
-        loop rest on_anonymous
+        loop rest on_binding
     | first :: _
       when match first.decl with
            | Parse.Clause _ -> true
@@ -535,9 +535,9 @@ let check ?boundary ?resume
                 clauses )
               :: !waiting_projections;
             e.pending <- []
-        | _ -> Definitions.define_clauses e !ctx clauses on_anonymous);
+        | _ -> Definitions.define_clauses e !ctx clauses on_binding);
         (match clauses with (token, _, _) :: _ -> step token | [] -> ());
-        loop rest on_anonymous
+        loop rest on_binding
     | { decl = Parse.Pragma; _ }
       :: ({ decl = Parse.Signature _; _ } as signature)
       :: rest
@@ -550,7 +550,7 @@ let check ?boundary ?resume
             Session.Ids.replace e.session.assumed_terminating id ())
           e.pending;
         step signature.token;
-        loop rest on_anonymous
+        loop rest on_binding
     | { decl = Parse.Pragma; _ }
       :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
       when prefix = [ "TERMINATING" ]
@@ -562,7 +562,7 @@ let check ?boundary ?resume
         Option.iter
           (fun id -> Session.Ids.replace e.session.assumed_terminating id ())
           (Definitions.function_of e (Session.text e clause.lhs.first));
-        loop rest on_anonymous
+        loop rest on_binding
     | { decl = Parse.Pragma; _ }
       :: ({
             decl =
@@ -575,8 +575,8 @@ let check ?boundary ?resume
         e.session.terminating_scope <- true;
         Fun.protect
           ~finally:(fun () -> e.session.terminating_scope <- false)
-          (fun () -> loop [ unquote ] on_anonymous);
-        loop rest on_anonymous
+          (fun () -> loop [ unquote ] on_binding);
+        loop rest on_binding
     | { decl = Parse.Pragma; token }
       :: ({ decl = Parse.Signature _; _ } :: _ as signatures)
       when prefix = [ "NON_TERMINATING" ] && Pragmas.non_terminating_signature e
@@ -599,21 +599,21 @@ let check ?boundary ?resume
               decls
           | _ -> Session.unsupported e token "pragma NON_TERMINATING"
         in
-        loop (declare [] signatures) on_anonymous
+        loop (declare [] signatures) on_binding
     | ({ decl = Parse.Syntax _; _ } as declaration) :: rest
       when List.exists
              (fun delayed -> delayed.Session.declaration == declaration)
              queued ->
-        loop rest on_anonymous
+        loop rest on_binding
     | declaration :: rest ->
         let before_final_clauses =
           if rest = [] then before_final_clauses else None
         in
         declare_one ~postulate_mode ?before_final_clauses e !ctx declaration;
         step declaration.token;
-        loop rest on_anonymous
+        loop rest on_binding
   in
-  loop list on_anonymous;
+  loop list on_binding;
   (* A where function with a missing type can be waiting for the
      enclosing expression to decide whether its patterns bind ordinary
      arguments or interval points. Supply that use before the last retry. *)
@@ -645,7 +645,7 @@ let check ?boundary ?resume
             ~finally:(fun () -> e.field_notations <- outer)
             (fun () ->
               Definitions.in_scope e written (fun () ->
-                  Definitions.define_clauses e inner clauses ignore_anonymous)))
+                  Definitions.define_clauses e inner clauses ignore_binding)))
         (List.rev waiting));
   Definitions.retry_postponed_definitions ~final:true e;
   e.postponed_definitions <- start.outer_postponed;

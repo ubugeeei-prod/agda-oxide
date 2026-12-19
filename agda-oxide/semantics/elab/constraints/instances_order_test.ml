@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose completed let instances to later bindings only" (fun () ->
+      let source members =
+        {|
+module test where
+data A : Set where
+  seed : A
+data B : Set where
+  done : B
+postulate
+  step : {{_ : A}} → A → B
+  finish : {{_ : B}} → A
+test : A
+test =
+  let instance
+        |}
+        ^ members ^ {|
+  in finish
+|}
+      in
+      accepts ~bare:true (source "first = seed\n        second = step seed");
+      accepts ~bare:true
+        (source "first : A\n        first = seed\n        second = step seed");
+      rejects ~bare:true
+        (source "second = step seed\n        first = seed")
+        "No instance of type A");
   it "should prefer a constant product over an arbitrary dependent pair"
     (fun () ->
       let source a b =

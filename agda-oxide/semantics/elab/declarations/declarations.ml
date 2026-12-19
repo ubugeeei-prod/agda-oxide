@@ -1,7 +1,7 @@
 let apply_module, fresh_module = Declaration_modules.(apply_module, fresh_module)
 
-let ignore_anonymous, syntax, face_systems =
-  Declaration_order.(ignore_anonymous, syntax, face_systems)
+let ignore_binding, syntax, face_systems =
+  Declaration_order.(ignore_binding, syntax, face_systems)
 
 let interleave, later_syntax, declare_local_lambda =
   Declaration_order.(interleave, later_syntax, declare_local_lambda)
@@ -17,12 +17,12 @@ type frame = Declaration_order.frame = {
 }
 
 let rec declarations_hiding ?(keyword = false) ?(postulate_mode = `Ordinary)
-    ?before_retry e ctx (list : Parse.declaration list) (on_anonymous @ local) =
+    ?before_retry e ctx (list : Parse.declaration list) (on_binding @ local) =
   Declaration_order.check ~declare_one ~keyword ~postulate_mode ~before_retry e
-    ctx list on_anonymous
+    ctx list on_binding
 
 and declarations e ctx list =
-  fst (declarations_hiding e ctx list ignore_anonymous)
+  fst (declarations_hiding e ctx list ignore_binding)
 
 (* A module's own declarations, seen between any two of them by [boundary]
    or continued from one by [resume]. *)
@@ -30,7 +30,7 @@ and top_level ?boundary ?resume e ctx list =
   fst
     (Declaration_order.check ~declare_one ~keyword:false
        ~postulate_mode:`Ordinary ~before_retry:None ?boundary ?resume e ctx list
-       ignore_anonymous)
+       ignore_binding)
 
 and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     (declaration : Parse.declaration) =
@@ -206,7 +206,7 @@ and declarations_in_block e ctx inner =
   let defined = e.Session.defined in
   e.defined <- [];
   let ctx, hidden =
-    declarations_hiding ~keyword:true e ctx inner ignore_anonymous
+    declarations_hiding ~keyword:true e ctx inner ignore_binding
   in
   e.defined <- hidden @ defined;
   ctx
@@ -229,13 +229,7 @@ and instances e ctx token (inner : Parse.declaration list) =
         (* A preceding open can supply names to a postulate, and its
            name must remain out of scope for earlier clauses. *)
         declarations_hiding ~postulate_mode:`Instance_block e ctx inner
-          (fun token id ->
-            if local then
-              Instances.register_scoped e ctx token None id ctx.Context.level
-            else if not (List.mem id e.instance_declared) then
-              (* An anonymous instance is no name in scope, and its
-                 signature, if any, has already registered it. *)
-              Instances.register ~prefix:ctx.level e token id))
+          (Blocks.register_binding e ctx ~local))
   in
   Blocks.register_instances e ctx token ~local ~pending names;
   e.instance_declared <- declared;
@@ -411,7 +405,7 @@ and enclosed :
   | None -> ());
   prepare ();
   let inner =
-    fst (declarations_hiding ?before_retry e inner body ignore_anonymous)
+    fst (declarations_hiding ?before_retry e inner body ignore_binding)
   in
   (match e.pending with
   | (_, missing) :: _ ->
@@ -636,7 +630,7 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
           e.where_prefix <- prefix)
       in
       let inner, _ =
-        declarations_hiding ~before_retry e ctx list ignore_anonymous
+        declarations_hiding ~before_retry e ctx list ignore_binding
       in
       (inner, !checked)
   in

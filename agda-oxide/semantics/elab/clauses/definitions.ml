@@ -397,7 +397,7 @@ let shadow_completed_let e name ~signature =
         if signature then e.let_outer <- Scope.add e.let_outer name entry
     | _ -> ()
 
-let rec define_clauses e ctx clauses (on_anonymous @ local) =
+let rec define_clauses e ctx clauses (on_binding @ local) =
   match clauses with
   | [] -> ()
   | ((token, (clause : Parse.clause), first) as entry) :: following -> (
@@ -409,9 +409,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
              record and relevance checks, even with the same head. *)
           pattern_binding e ctx head clause;
           if following <> [] then
-            define_clauses e
-              (after_let_group e ctx before)
-              following on_anonymous
+            define_clauses e (after_let_group e ctx before) following on_binding
       | Some (name, head) ->
           let pending = function_of e name in
           (* A signed let groups all of its clauses and must have exactly
@@ -489,7 +487,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                      e.defined <- name :: e.defined;
                      e.scope <- Scope.add e.scope name entry
                  | None -> ());
-              if name = "_" then on_anonymous head id
+              if name = "_" || e.shadowing then on_binding name head id
           | None -> (
               shadow_completed_let e name ~signature:false;
               if Session.Spellings.mem name e.declared then
@@ -506,7 +504,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                   missing_sealed_signature e head name;
                 if name <> "_" then Session.fresh e head name Session.Definition;
                 let id = infer_definition e ctx name head clause in
-                if name = "_" then on_anonymous head id)
+                if name = "_" || e.shadowing then on_binding name head id)
               else
                 match first with
                 | Patterns.Lhs_name (_, _, (_ :: _ as arguments))
@@ -518,7 +516,7 @@ let rec define_clauses e ctx clauses (on_anonymous @ local) =
                 | _ -> Session.fail e head ("missing type signature for " ^ name)
               ));
           if rest <> [] then
-            define_clauses e (after_let_group e ctx before) rest on_anonymous)
+            define_clauses e (after_let_group e ctx before) rest on_binding)
 
 (* A dotted signature declares an irrelevant definition: its clauses are
    checked as irrelevant, and it can only be used in irrelevant positions. *)

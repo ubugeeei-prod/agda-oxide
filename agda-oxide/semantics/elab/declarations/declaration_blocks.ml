@@ -512,6 +512,18 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
     inner;
   inner
 
+(* A later right-hand side in the same let block can already use a
+   completed instance. Keep named candidates subject to shadowing and
+   avoid registering the same definition again at the block boundary. *)
+let register_binding (e : Session.state) (ctx : Session.ctx) ~local name token
+    id =
+  if local then (
+    let name = if name = "_" then None else Some name in
+    Instances.register_scoped e ctx token name id ctx.level;
+    if Option.is_some name then e.instance_declared <- id :: e.instance_declared)
+  else if name = "_" && not (List.mem id e.instance_declared) then
+    Instances.register ~prefix:ctx.level e token id
+
 let register_instances (e : Session.state) (ctx : Session.ctx) token ~local
     ~pending names =
   (* A mutual block declares the signatures of its instance blocks first. *)
