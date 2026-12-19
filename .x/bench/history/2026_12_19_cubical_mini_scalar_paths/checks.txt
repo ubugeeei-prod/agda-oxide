@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Char/Path.agda (5 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Word/Path.agda (5 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Char.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Float/Path.agda (5 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Word.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Float.agda (0 definitions)

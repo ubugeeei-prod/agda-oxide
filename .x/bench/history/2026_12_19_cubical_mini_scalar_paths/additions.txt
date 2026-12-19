@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Char.agda
+.x/fixtures/git/cubical_mini/src/Data/Char/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Float.agda
+.x/fixtures/git/cubical_mini/src/Data/Float/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Word.agda
+.x/fixtures/git/cubical_mini/src/Data/Word/Path.agda

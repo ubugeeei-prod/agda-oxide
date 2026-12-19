@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Character, word and float paths in Cubical Mini](history/2026_12_19_cubical_mini_scalar_paths/README.md) brings the additional projects to 5,205 of 9,424.
+
 [Indexed paths in Cubical Mini](history/2026_12_19_cubical_mini_indexed_paths/README.md) brings the additional projects to 5,199 of 9,424.
 
 [Data properties and paths in Cubical Mini](history/2026_12_19_cubical_mini_data_properties/README.md) brings the additional projects to 5,197 of 9,424.
