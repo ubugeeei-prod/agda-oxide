@@ -72,16 +72,28 @@ let note_entity e token entity =
 (* A token that binds a variable: a pattern variable, or a name in a
    lambda, function type, or telescope. *)
 let note_binder e token =
+  (* Agda allocates name identifiers for local binders too. A postponed
+     signature or a pattern retry must not count a binder twice. The
+     persistent set keeps checkpoint forks independent. *)
+  (if token >= 0 && token < Lex.count e.tokens then
+     let tokens = Binder_tokens.add token e.binder_tokens in
+     if tokens != e.binder_tokens then (
+       e.binder_tokens <- tokens;
+       e.binder_count <- e.binder_count + 1));
   match e.navigation with None -> () | Some m -> Resolutions.binder m token
 
 let note_binders e (bindings : Parse.binding list) =
-  match e.navigation with
-  | None -> ()
-  | Some m ->
-      List.iter
-        (fun (binding : Parse.binding) ->
-          List.iter (Resolutions.binder m) binding.names)
-        bindings
+  List.iter
+    (fun (binding : Parse.binding) -> List.iter (note_binder e) binding.names)
+    bindings
+
+let register_instance e ~copy id registration =
+  Ids.replace e.session.instance_registrations id registration;
+  (* A later overlap pragma must not count names bound in between.
+     Keep the position of the first registration. *)
+  if not (copy || Instance_positions.mem id e.instance_positions) then
+    e.instance_positions <-
+      Instance_positions.add id e.binder_count e.instance_positions
 
 (* The constructors a pattern names at [token]. *)
 let note_constructors e token uses =

@@ -356,6 +356,9 @@ type pending_constructor_sort = {
   expected : Term.vsort;
 }
 
+module Binder_tokens = Set.MakePortable (Int)
+module Instance_positions = Map.MakePortable (Int)
+
 type state = {
   session : session;
   hooks : hooks;
@@ -363,6 +366,9 @@ type state = {
   path : string;
   tokens : Lex.t;
   has_imports_or_pragmas : bool;
+  mutable binder_tokens : Binder_tokens.t;
+  mutable binder_count : int;
+  mutable instance_positions : int Instance_positions.t;
   mutable scope : entity Scope.t;
   mutable exports : entity Scope.t;
   mutable file_scope : bool;

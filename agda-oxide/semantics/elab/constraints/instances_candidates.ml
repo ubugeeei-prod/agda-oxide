@@ -345,7 +345,7 @@ let register ?(prefix = 0) ?(copy = false) e token id =
             Session.Anonymous_instance { prefix; section }
         | _ -> Session.Named_instance
       in
-      Session.Ids.replace e.session.instance_registrations id registration;
+      Session.register_instance e ~copy id registration;
       let head = if stuck_result e prefix type_ then unknown_class else head in
       Session.happened e (Interface.Instance { head; candidate = id })
   | (Some (Head_var _) | None) when copy -> ()

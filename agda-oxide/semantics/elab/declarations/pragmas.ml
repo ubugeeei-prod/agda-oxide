@@ -591,8 +591,12 @@ let pragma e (ctx : Context.t) token =
         | "OVERLAPPING" -> Session.Overlapping
         | "OVERLAPS" -> Session.Overlaps
         | _ ->
+            let binders =
+              Option.value ~default:0
+                (Session.Instance_positions.find_opt id e.instance_positions)
+            in
             Session.Incoherent
-              (Interface.local_ordinal e.core e.session.view id)
+              (Interface.local_ordinal e.core e.session.view id + binders)
       in
       List.iter
         (fun name ->

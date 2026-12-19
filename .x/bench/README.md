@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ordering incoherent instances for list paths in Cubical Mini](history/2026_12_19_cubical_mini_list_paths/README.md) brings the additional projects to 5,217 of 9,424.
+
 [Opposite rings and nonunital algebras in agda-unimath](history/2026_12_19_unimath_opposite_rings/README.md) brings the additional projects to 5,214 of 9,424.
 
 [Commuting, idempotent and invertible ring elements in agda-unimath](history/2026_12_19_unimath_ring_elements/README.md) brings the additional projects to 5,211 of 9,424.

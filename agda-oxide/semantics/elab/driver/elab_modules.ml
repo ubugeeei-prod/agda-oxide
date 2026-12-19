@@ -139,6 +139,9 @@ and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
       Session.path;
       Session.tokens;
       Session.has_imports_or_pragmas = file.has_imports_or_pragmas;
+      Session.binder_tokens = Session.Binder_tokens.of_list [];
+      Session.binder_count = 0;
+      Session.instance_positions = Session.Instance_positions.of_list [];
       Session.scope = Scope.empty ();
       Session.exports = Scope.empty ();
       Session.file_scope = true;

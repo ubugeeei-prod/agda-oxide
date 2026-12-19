@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Map/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/String/Path.agda
