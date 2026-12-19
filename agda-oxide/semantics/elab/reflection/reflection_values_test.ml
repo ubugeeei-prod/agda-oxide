@@ -2,6 +2,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should count hypotheses refined by a later variable" (fun () ->
+      let source pattern =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Bool using (true; false)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+Alias : Set
+Alias = Nat
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (withNormalisation true getContext) λ where
+    |}
+        ^ pattern
+        ^ {| → unify h (lit (nat 1))
+    _ → typeError (strErr "wrong head" ∷ [])
+postulate substCase : ∀ {n m : Nat} → n ≡ m → (n ≡ m → Nat) → Nat
+sample : (n : Nat) → n ≡ n → (m : Nat) → suc m ≡ n → Nat
+sample n p m q = substCase q λ where refl → inspect
+|}
+      in
+      accepts ~bare:true (source "(_ ∷ _ ∷ _ ∷ [])");
+      rejects ~bare:true (source "(_ ∷ _ ∷ [])") "wrong head");
   it "should normalize context domains before their own binders" (fun () ->
       let source mode pattern signature =
         {|

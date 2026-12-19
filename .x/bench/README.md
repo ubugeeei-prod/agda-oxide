@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refined context dependencies](history/2026_12_19_refined_context/README.md) covers the prefix guard.
+
 [Normalized context domains](history/2026_12_19_normalized_context/README.md) rechecks 137 Agda Prelude paths.
 
 [Function rings in agda-unimath](history/2026_12_19_unimath_function_rings/README.md) brings the additional projects to 5,303 of 9,424.

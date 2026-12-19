@@ -456,19 +456,23 @@ and context (r : Values.run) ctx =
             let inner = Context.truncate ctx slot in
             let sort = lazy (Queries.reflected_sort r inner type_) in
             let value = Session.eval e inner type_ in
-            let reflected =
-              match r.excluded with
-              | No_exclusions
-                when !(r.normalising) && Queries.can_reflect r value ->
-                  Quotation.reflect_normal_form e inner r.kit value sort
-              | _ -> None
-            in
+            (* A later split may replace a preceding variable by a term
+               mentioning a newer slot. Never quote it in the short prefix. *)
+            let escapes = ref false in
+            Context.iter_free_levels ctx.level
+              (fun i -> if i >= slot then escapes := true)
+              (Eval.quote e.core ctx.level value);
             let domain =
-              match reflected with
-              | Some term -> term
-              | None ->
-                  Eval.quote e.core ctx.Context.level
-                    (Values.withhold r inner value sort)
+              if !escapes then
+                Eval.quote e.core ctx.level (Values.withheld_value r)
+              else
+                let normalising =
+                  r.excluded = Values.No_exclusions
+                  && !(r.normalising)
+                  && Queries.can_reflect r value
+                in
+                Eval.quote e.core ctx.level
+                  (Queries.quote_value r inner ~normalising value sort)
             in
             Quotation.construct pair
               [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
