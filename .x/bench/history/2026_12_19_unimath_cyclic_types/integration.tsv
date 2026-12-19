@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenelements-linear-endomaps-left-modules-commutative-rings.lagda.md	3	170.05	156.49	11547394048	1406455992517
+cached	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenelements-linear-endomaps-left-modules-commutative-rings.lagda.md	3	185.15	160.39	11547803648	1406913428256
+native	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenelements-linear-endomaps-left-modules-commutative-rings.lagda.md	3	161.43	152.08	11544870912	1406766982656
+projection	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenelements-linear-endomaps-left-modules-commutative-rings.lagda.md	3	167.23	155.58	11544526848	1428605458492
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/infinite-cyclic-types.lagda.md	27	162.27	149.44	10367238144	1348495471810
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/infinite-cyclic-types.lagda.md	27	179.40	154.74	10376413184	1347596898230
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/infinite-cyclic-types.lagda.md	27	155.30	146.19	10372251648	1347465997627
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/infinite-cyclic-types.lagda.md	27	160.96	149.53	10368974848	1369757827075
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/necklaces.lagda.md	14	168.71	154.52	10616455168	1362221445496
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/necklaces.lagda.md	14	176.82	153.45	10615881728	1362511068252
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/necklaces.lagda.md	14	152.73	144.60	10621337600	1362219803134
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/necklaces.lagda.md	14	156.98	147.10	10620174336	1383056575919

@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/spectral-theory/eigenvalues-eigenelements-linear-endomaps-left-modules-commutative-rings.lagda.md (3 definitions)
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/infinite-cyclic-types.lagda.md (27 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/necklaces.lagda.md (14 definitions)
