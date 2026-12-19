@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Large frames and semilattices in agda-unimath](history/2026_12_19_unimath_large_frames/README.md) brings the additional projects to 5,233 of 9,424.
+
 [A forward declaration in a case motive](history/2026_12_19_pending_case_motive/README.md) compares the cost of deferring an overloaded constructor.
 
 [Comparing a case motive before the branches](history/2026_12_19_case_motive/README.md) measures the application order change.
