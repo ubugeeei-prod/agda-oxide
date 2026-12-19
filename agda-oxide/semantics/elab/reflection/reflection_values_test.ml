@@ -2,6 +2,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should run a chosen instance's tactic with its inferred index" (fun () ->
+      let source =
+        {|
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+choose : Nat → Term → TC ⊤
+choose n h = bindTC (quoteTC n) (unify h)
+record Given (n : Nat) : Set where
+  constructor given
+  field val : Nat
+instance
+  pick : {n : Nat} → {@(tactic choose n) k : Nat} → Given n
+  pick {k = k} = given k
+read : (n : Nat) → {{Given n}} → Nat
+read n {{g}} = Given.val g
+value : Nat
+value = read 5
+|}
+      in
+      accepts ~bare:true (source ^ "law : read 5 ≡ 5\nlaw = refl\n");
+      rejects ~bare:true (source ^ "bad : read 5 ≡ 6\nbad = refl\n") "!=<");
   it "should retry a normalized goal only when the tactic blocks on it"
     (fun () ->
       let source block right =

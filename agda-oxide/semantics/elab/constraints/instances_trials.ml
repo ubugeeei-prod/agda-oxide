@@ -68,10 +68,25 @@ let argument_meta e ctx token (binder : Term.binder) domain =
 let commit_arguments e ctx token ~bound candidate goal =
   let records = ref [] and fresh = argument_meta e ctx token in
   let fresh = Levels.track ~bound records fresh in
-  let term, result, instances = instantiate e ctx ~fresh candidate in
+  let tactics = ref [] in
+  let term, result, instances = instantiate ~tactics e ctx ~fresh candidate in
   let before = e.Session.core.postponed in
   Session.unify e ctx token result goal;
   Levels.complete_records e ctx before !records (Session.unify e ctx token);
+  (* Only the chosen instance owns tactic effects. Its result can fix
+     arguments captured by the omitted binder's tactic. *)
+  List.iter
+    (fun ((binder : Term.binder), env, action, hole, domain) ->
+      Metas.refuse_tactic_binder e token binder;
+      if Option.is_some e.core.solution_trail then
+        Session.unsupported e token "an instance tactic in a speculative search";
+      Term.enter e.core;
+      Session.erased_position e binder.erased (fun () ->
+          e.hooks.run_tactic e ctx token
+            (Eval.eval e.core env action)
+            hole domain);
+      e.core.depth <- e.core.depth - 1)
+    (List.rev !tactics);
   (term, instances)
 
 let exists_meta, mentions_fresh = Instances_witness.(exists_meta, mentions_fresh)

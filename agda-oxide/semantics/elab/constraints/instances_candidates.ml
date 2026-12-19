@@ -151,14 +151,9 @@ let visible_candidates e candidates =
             in
             Session.Ids.find prefixes id)
 
-(* Instance search for a relevant goal, as Agda 2.8.0 does it: the goal is
-   [{Γ} → C vs]; each candidate in scope whose type ends in [C] is applied to
-   fresh metavariables for its hidden arguments and its result compared with
-   [C vs], with every change undone. A definite mismatch discards it. A sole
-   survivor is used; several, unless the overlap rules leave one, wait for
-   the goal or the candidates to be known better. The instance arguments of
-   the chosen candidate are searched for in turn, one level deeper. *)
-
+(* As in Agda 2.8.0, compare candidates with fresh hidden arguments in
+   reversible trials. Resolve overlap before searching the winner's
+   premises one level deeper. *)
 type head = Head_def of int | Head_var of int
 
 type instance_candidate = {
@@ -190,7 +185,7 @@ let hidden (binder : Term.binder) = binder.visibility <> Term.Explicit
 
 (* Apply [term] to an argument for each hidden binder of its type. Instance
    binders are returned with their arguments, in order, to be searched for. *)
-let instantiate e ctx ~fresh candidate =
+let instantiate ?tactics e ctx ~fresh candidate =
   let rec go term type_ parameters instances =
     Term.tick e.Session.core;
     match Eval.force e.core type_ with
@@ -199,6 +194,10 @@ let instantiate e ctx ~fresh candidate =
           if binder.Term.irrelevant then Term.Def Term.erased
           else fresh binder domain
         in
+        (match (binder.tactic, tactics) with
+        | Some action, Some tasks ->
+            tasks := (binder, closure.env, action, argument, domain) :: !tasks
+        | _ -> ());
         let term = if parameters > 0 then term else Term.App (term, argument) in
         (* Keep the original flexible head to check inferred premises. *)
         let value = Session.eval e ctx argument in
