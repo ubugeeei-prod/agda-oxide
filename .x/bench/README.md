@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Applied function indices in path endpoints](history/2026_12_19_applied_pair_indices/README.md) checks a pair whose second component compares applications of the first.
+
 [Dependent sections with proof macros](history/2026_12_19_section_macro_inputs/README.md) measures the effect of checking a section's pair before a proof macro.
 
 [Result levels of binary relations](history/2026_12_19_relation_result_levels/README.md) checks the projected carrier in a signature with a generalized relation.

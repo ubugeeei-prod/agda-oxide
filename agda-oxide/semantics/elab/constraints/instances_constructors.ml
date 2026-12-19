@@ -102,6 +102,13 @@ let rigid_index e ~level ~depth value =
         arguments (Term.global st id).type_ (List.rev spine)
     | v -> endpoint v
   in
+  (* A path in an abstract type cannot lose an applied function
+     variable by record eta. The escaping head is itself the index. *)
+  let applied_index v =
+    match Eval.force st v with
+    | Term.VRigid (i, [ Term.EApp _ ]) -> i >= level && i < depth
+    | _ -> false
+  in
   let path n v =
     match Session.path_type e v with
     | Some (_, family, x, y) -> (
@@ -110,6 +117,8 @@ let rigid_index e ~level ~depth value =
             match
               Eval.force st (Eval.instantiate st closure (Term.VRigid (n, [])))
             with
+            | Term.VRigid (i, []) when i >= 0 && i < level ->
+                applied_index x || applied_index y
             | Term.VDef (id, []) when closed_index st id ->
                 path_endpoint x || path_endpoint y
             | _ -> false)

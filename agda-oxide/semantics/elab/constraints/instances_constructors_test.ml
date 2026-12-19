@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should rule out a constant product when a path endpoint applies the pair \
+     index" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source family law =
+        Printf.sprintf
+          {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+record Choice {ℓ} (X : Set ℓ) (k : Level) : Set where
+  field tag : Bool
+instance
+  default : ∀ {a} {X : Set a} → Choice X a
+  default .Choice.tag = false
+  {-# INCOHERENT default #-}
+  product : ∀ {a b u v} {X : Set a} {Y : Set b}
+          → ⦃ Choice X u ⦄ → ⦃ Choice Y v ⦄
+          → Choice (Σ X (λ _ → Y)) (u ⊔ v)
+  product .Choice.tag = true
+  {-# OVERLAPPABLE product #-}
+use : ∀ {a b} {X : Set a} ⦃ _ : Choice X b ⦄ → X → Bool
+use ⦃ inst ⦄ _ = Choice.tag inst
+module _ {a b} (A : Set a) (B : Set b) where
+  S = Σ (A → B) (λ f → (x y : A) → x ≡ y → %s)
+  %s
+|}
+          family law
+      in
+      accepts ~bare:true ~options
+        (source "f x ≡ f y" "test : S → Bool\n  test p = use p");
+      rejects ~bare:true ~options
+        (source "x ≡ y" "test : (p : S) → use p ≡ false\n  test p i = false")
+        "false != true at the endpoint");
   it "should reject constant product candidates with a nested varying index"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
