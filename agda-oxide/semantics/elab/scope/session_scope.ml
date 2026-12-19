@@ -461,7 +461,14 @@ let fields_of e ctx atom = fields_of_entity e (named_entity e ctx atom)
    Ordinary references still use the entire enclosing context. *)
 let explicit_principal e = function
   | Global ({ id; prefix; _ } as use) as candidate -> (
-      match Ids.find_opt e.session.field_scoped id with
+      let site =
+        match Ids.find_opt e.session.field_scoped id with
+        | Some _ as site -> site
+        | None when Ids.mem e.session.bound_copies id ->
+            Ids.find_opt e.session.field_origins id
+        | None -> None
+      in
+      match site with
       | Some (_, position)
         when prefix = position + 1
              && not (Ids.mem e.session.not_projection_like id) ->

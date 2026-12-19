@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini orders as categories](history/2026_12_19_cubical_mini_order_category/README.md) brings the additional projects to 5,466 of 9,424.
+
 [Rational neighborhood relations in agda-unimath](history/2026_12_19_unimath_rational_neighborhoods/README.md) brings the additional projects to 5,465 of 9,424.
 
 [Cubical Mini order coproducts and fixed points](history/2026_12_19_cubical_mini_order_constructions/README.md) brings the additional projects to 5,464 of 9,424.

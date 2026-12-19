@@ -348,6 +348,31 @@ computed = refl
        ^ "bad : (c : C ℕ) → R ℕ {{c}} → ℕ\nbad c r = f {{c}} {{r}} r 3\n")
         "[InvalidProjectionParameter]";
       rejects (fields ^ "bad : ℕ\nbad = f 3\n") "not a record type");
+  it "should use the explicit receiver of an overloaded field opened on a local"
+    (fun () ->
+      let source receiver =
+        Printf.sprintf
+          {|
+record Poset : Set₁ where
+  no-eta-equality
+  field Ob : Set
+record Category : Set₁ where
+  no-eta-equality
+  field Ob : Set
+build : Poset → Poset → Category
+build Q P = cat where
+  open Poset P
+  open Category
+  cat : Category
+  cat .Ob = Q .Ob
+open import Agda.Builtin.Equality
+test : (P Q : Poset) → Category.Ob (build Q P) ≡ Poset.Ob %s
+test P Q = refl
+|}
+          receiver
+      in
+      accepts ~bare:true (source "Q");
+      rejects ~bare:true (source "P") "!=<");
   it "should let the record type choose an overloaded postfix projection"
     (fun () ->
       accepts
