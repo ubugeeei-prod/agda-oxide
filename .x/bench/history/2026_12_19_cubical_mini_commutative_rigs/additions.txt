@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Algebra/Rig.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Base.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Initial.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative/Category.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Semiring/Category.agda

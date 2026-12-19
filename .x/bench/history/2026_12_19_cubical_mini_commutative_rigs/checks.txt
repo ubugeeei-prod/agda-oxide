@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Algebra/Rig.agda (183 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Semiring/Category.agda (86 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Base.agda (81 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative.agda (186 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Initial.agda (56 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative/Category.agda (81 definitions)

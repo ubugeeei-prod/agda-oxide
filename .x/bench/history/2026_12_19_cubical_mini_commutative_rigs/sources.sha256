@@ -1,0 +1,6 @@
+f05221e05396480d79e051e74b379d4e6b24450484a57f61954080e921e74209  .x/fixtures/git/cubical_mini/src/Algebra/Rig.agda
+d1cb1a36646957e1354d2913e67cdc8f78d4f28b4172e1da6e91ef82a7ba18ef  .x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Base.agda
+b2ff88c681441eb57ae5d8701b4d05db3c21be633aafbd4f7f3da043f5e258e2  .x/fixtures/git/cubical_mini/src/Algebra/Rig/Category/Initial.agda
+968c5c82e2aebd169e3abb5bc8bac237a329d931a29567e3f1f46a24c1de6e9a  .x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative.agda
+ac50fdae90c82333d0ca56e487910ca216f88e977057803e6e37620d43511486  .x/fixtures/git/cubical_mini/src/Algebra/Rig/Commutative/Category.agda
+2b34dc2e6c178ae15810ae3e6a38ec276dccf0376cc5e94bf8afd6c44ba6d998  .x/fixtures/git/cubical_mini/src/Algebra/Semiring/Category.agda
