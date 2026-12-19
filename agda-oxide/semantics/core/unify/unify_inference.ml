@@ -249,19 +249,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         && collect info 0 (-1) false spine
     | _ -> false
   in
-  let eta_pair first =
-    match projection first with
-    | Some (data, 0) when Term.eta_record st data ->
-        let info = Term.datatype_info st data in
-        if
-          info.Term.defined
-          && Array.length info.projections = 2
-          && info.projections.(0) = first
-          && not (Term.irrelevant_field info 0 || Term.irrelevant_field info 1)
-        then Some info
-        else None
-    | _ -> None
-  in
+  let eta_pair first = Unify_rigid_patterns.eta_pair projection st first in
   let force op = Eval.force st (Eval.force_operand st op) in
   let same_arg a b =
     Term.tick st;
@@ -507,6 +495,15 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
+      | _, Term.VCon (wrapper, [ arg ])
+        when match
+               Unify_rigid_patterns.nested_pair projection st level spine
+                 wrapper arg
+             with
+             | Some expanded ->
+                 Metavariables.assign st level meta spine expanded
+             | None -> false ->
+          true
       | ( Term.EApp
             { Term.operand_raw = Term.VCon (constructor, [ second; first ]) }
           :: _,

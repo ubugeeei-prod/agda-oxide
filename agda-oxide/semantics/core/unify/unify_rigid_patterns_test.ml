@@ -2,6 +2,57 @@ let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
 let register it =
+  it "should require two relevant eta records before rebuilding three fields"
+    (fun () ->
+      let check ?(outer = true) ?(inner = true) ?(irrelevant = false)
+          ?(frozen = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let record eta irrelevant =
+          let mk, first, second = Unify_fixture_test.pair st ~irrelevant in
+          let id = (Term.constructor_info st mk).datatype in
+          (Term.datatype_info st id).eta <- eta;
+          (id, first, second)
+        in
+        let a, p, q = record outer false in
+        let b, r, s = record inner irrelevant in
+        let _, wrap =
+          Unify_fixture_test.record_fixture st ~name:"Wrap" ~parameters:0 set
+            (fun id -> Term.Pi (Term.explicit "x", Term.Def a, Term.Def id))
+            [
+              ( "unwrap",
+                false,
+                fun id -> Term.Pi (Term.explicit "w", Term.Def id, Term.Def a)
+              );
+            ]
+        in
+        let projection id =
+          List.assoc_opt id
+            [ (p, (a, 0)); (q, (a, 1)); (r, (b, 0)); (s, (b, 1)) ]
+        in
+        let meta = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st meta;
+        let field path = Term.VRigid (0, path) in
+        let second = Term.EProj (1, q) in
+        let args =
+          Term.spine_of
+            [
+              field [ Term.EProj (0, p) ];
+              field [ Term.EProj (0, r); second ];
+              field [ Term.EProj (1, s); second ];
+            ]
+        in
+        let left = Term.VFlex (meta, args) in
+        let right = Term.VCon (wrap, [ { Term.operand_raw = field [] } ]) in
+        Unify.postpone st Unify.Solve 1 left right;
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (Term.meta_solved st meta);
+        assert_eq ~expected (Unify.convertible st 1 left right)
+      in
+      check true;
+      check ~outer:false false;
+      check ~inner:false false;
+      check ~irrelevant:true false;
+      check ~frozen:true false);
   it "should require a rigid clash with every active decoder pattern" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let opaque name =

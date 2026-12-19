@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reconstruct nested pairs under a unary constructor](history/2026_12_19_wrapped_nested_pairs/README.md) checks nested reconstruction against a wrapped triple.
+
 [Preserve written family names in copattern goals](history/2026_12_19_copattern_goal/README.md) checks a dependent field and records the 425-file Cubical Mini replay.
 
 [Cubical Mini finite ordinals](history/2026_12_19_cubical_mini_finite_ordinals/README.md) brings the additional projects to 5,429 of 9,424.

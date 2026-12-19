@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reconstruct a nested eta pair inside a unary constructor"
+    (fun () ->
+      let source last result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality
+P : Set
+P = Σ Nat (λ _ → Σ Nat (λ _ → Nat))
+data Wrap : Set where
+  box : P → Wrap
+pick : {F : Nat → Nat → Nat → Wrap} →
+       ((p q : P) → F (fst p) (fst (snd p)) %s ≡ box p) →
+       Wrap
+pick {F} eq = F 0 1 2
+w : Wrap
+w = pick (λ p q → refl)
+result : w ≡ box %s
+result = refl
+|}
+          last result
+      in
+      let triple = "(0 , 1 , 2)" and last = "(snd (snd p))" in
+      accepts ~bare:true (source last triple);
+      rejects ~bare:true (source last "(0 , 2 , 1)") "!=";
+      rejects ~bare:true (source "(snd (snd q))" triple) "unsolved metavariable";
+      rejects ~bare:true (source "(fst (snd p))" triple) "unsolved metavariable");
   it "should solve a pruned function body only at an empty eta record"
     (fun () ->
       let source declaration =
