@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-relations.lagda.md	34	139.44	133.47	11539660800	1390699794711
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-relations.lagda.md	34	139.31	133.65	11247222784	1390027388737
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-relations.lagda.md	34	153.16	144.69	11252400128	1390277309569
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-relations.lagda.md	34	154.58	146.25	11548016640	1415671719798
