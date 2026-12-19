@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini reflection substitution](history/2026_12_19_cubical_mini_reflection_subst/README.md) brings the additional projects to 5,113 of 9,424.
+
 [Replaying the agda-unimath set quotient check](history/2026_12_19_unimath_set_quotients_replay/README.md) records a resource failure on a previously checked path.
 
 [List transport and reflection in Cubical Mini](history/2026_12_19_cubical_mini_list_transport/README.md) brings the additional projects to 5,112 of 9,424.
