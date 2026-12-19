@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-rational-numbers.lagda.md (42 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-posets.lagda.md (17 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/rings.lagda.md (109 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md (14 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/lower-dedekind-real-numbers.lagda.md (22 definitions)
