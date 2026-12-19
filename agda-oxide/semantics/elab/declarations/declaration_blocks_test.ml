@@ -259,6 +259,11 @@ keep f = f
       check "f : E → B\nf = keep do λ ()\n";
       check "f : E → B\nf = keep (λ ( {- gap -} ))\n";
       check "f : B → E → B\nf = λ b ()\n";
+      check "f : B → E → B\nf = λ where\n  yes → keep λ ()\n";
+      reject "f : B → B → B\nf = λ where\n  yes → λ ()\n"
+        "the constructor yes applies";
+      reject "f : E → E → B\nf = λ where\n  () → λ ()\n"
+        "AbsurdPatternRequiresAbsentRHS";
       reject "f : B → B\nf = λ ()\n" "the constructor yes applies";
       reject "f : E → E → B\nf () = λ ()\n" "AbsurdPatternRequiresAbsentRHS";
       reject "f : E → B\nf = λ ()\ng : E → B\ng () = yes\n"

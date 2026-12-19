@@ -359,7 +359,8 @@ let checked_positions tokens declarations relevance_attributes =
     | Ext_lambda (_, clauses) ->
         List.iter
           (fun (clause : Parse.lam_clause) ->
-            List.iter explicit_pattern clause.patterns)
+            List.iter explicit_pattern clause.patterns;
+            Option.iter rhs clause.body)
           clauses
     | Paren body -> rhs body
     | Do (statements, Do_result body) ->
