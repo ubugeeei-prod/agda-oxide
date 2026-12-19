@@ -149,6 +149,30 @@ bad = forget _⁰
 |}
         )
         "ambiguous constructor");
+  it "should check a constructor synonym as the subject of an action" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source argument =
+        {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; zero)
+Fn : Bool → Set → Set → Set
+Fn true X Y = X → Y
+Fn false X Y = Y
+record Act (b : Bool) (G X Y : Set) : Set where
+  field _#_ : G → Fn b X Y
+open Act ⦃ ... ⦄
+instance
+  app : {X Y : Set} → Act true (X → Y) X Y
+  app .Act._#_ f x = f x
+data Box : Set where
+  box : Nat → Box
+pattern wrap x = box x
+test : Box
+test = wrap # |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true ~options (source "zero");
+      rejects ~bare:true ~options (source "true") "Nat");
   let decisions =
     {|
 data Reflects (A : Set) : Bool → Set where

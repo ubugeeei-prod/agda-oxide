@@ -126,6 +126,17 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
             rest result
         in
         let fresh = Term.VRigid (level, []) in
+        (* A constructor synonym used as a section supplies a lambda
+           before the enclosing action has determined its subject type.
+           Refine the expected type as for a written explicit lambda. *)
+        let other =
+          match (other, synonym.stands_for) with
+          | Term.VFlex _, Session.P_con ([ _ ], _, _) ->
+              Option.value ~default:other
+                (Metas.refine_to_function e ctx token (Term.explicit parameter)
+                   other)
+          | _ -> other
+        in
         match other with
         | Term.VPi (binder, domain, closure) ->
             let binder = { binder with Term.name = parameter } in
