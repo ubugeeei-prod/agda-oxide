@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Weak.agda (81 definitions)

@@ -390,7 +390,24 @@ let carrier_join e ~first level before result goal =
         | _ -> saved)
     | qs -> qs
   in
-  match (pending, result, goal) with
+  (* Matching a specialised function domain can fix several levels
+     before we compare the join. Ignore only an unguarded prefix of
+     identical rigid variables, leaving the join and older queue intact. *)
+  let rec skip_equal (qs : Term.postponed list) =
+    if qs == before then qs
+    else
+      match qs with
+      | q :: rest
+        when rest != before && q.level = level && (not q.guarded)
+             && st.operand_capture = None -> (
+          Term.tick st;
+          match (Eval.force st q.left, Eval.force st q.right) with
+          | Term.VRigid (i, []), Term.VRigid (j, []) when i = j ->
+              skip_equal rest
+          | _ -> qs)
+      | _ -> qs
+  in
+  match (skip_equal pending, result, goal) with
   | ( first :: rest,
       Term.VDef (a, [ Term.EApp i; Term.EApp x; Term.EApp u ]),
       Term.VDef (b, [ Term.EApp j; Term.EApp y; Term.EApp v ]) )

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Weak.agda	81	8.24	7.55	389611520	63660433432
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Weak.agda	81	8.26	7.62	390250496	63695339721
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Weak.agda	81	8.37	7.72	389824512	63696461590
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Weak.agda	81	8.56	7.89	397426688	64814206788

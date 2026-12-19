@@ -38,6 +38,41 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should rank a specialised pair method after matching carrier levels"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source overlap argument =
+        boxed_eliminators "  {-# OVERLAPPABLE fun #-}"
+        ^ {|
+open import Agda.Builtin.Sigma
+instance
+  pairs : ∀ {a b c m} {A : Set a} {B : A → Set b} {P : (x : A) → B x → Set c}
+    → ⦃ r : C ((x : A) (y : B x) → P x y) m ⦄ → C ((z : Σ A B) → P (fst z) (snd z)) m
+  pairs ⦃ r ⦄ .Arg = r .Arg
+  pairs ⦃ r ⦄ .run f (x , y) = r .run f x y
+
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+postulate Property : ∀ {a b} {A : Set a} {B : Set b} → (A → B) → Set (a ⊔ b)
+Map : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+Map A B = Σ (A → B) Property
+instance
+  maps : ∀ {a b c} {A : Set a} {B : Set b} {P : Map A B → Set c} → C ((x : Map A B) → P x) _
+  maps = fallback
+|}
+        ^ overlap
+        ^ {|
+case_of_ : ∀ {a b m} {A : Set a} {B : Set b}
+  → ⦃ r : C (A → B) m ⦄ → A → r .Arg → B
+case x of f = recall f x
+test : ∀ {a} {A : Set a} → A → Σ Nat (λ _ → Box (Map A Bool)) → Bool
+test x (n , p) = case p of λ q → fst q |}
+        ^ argument ^ "\n"
+      in
+      let overlap = "  {-# OVERLAPPING maps #-}" in
+      accepts ~bare:true ~options (source overlap "x");
+      rejects ~bare:true ~options (source "" "x") "unsolved constraint";
+      rejects ~bare:true ~options (source overlap "true") "Bool !=< A");
   it "should use the common index after a generalized projection" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source argument =
