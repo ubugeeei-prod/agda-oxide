@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Tree/Binary.agda (0 definitions)

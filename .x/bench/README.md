@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini binary tree exports](history/2026_12_19_cubical_mini_binary_tree/README.md) brings the additional projects to 5,321 of 9,424.
+
 [Initial rings in agda-unimath](history/2026_12_19_unimath_initial_rings/README.md) brings the additional projects to 5,320 of 9,424.
 
 [Recovering a selected record](history/2026_12_19_reflected_record_search/README.md) covers records returned by speculative searches.
