@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Initial rings in agda-unimath](history/2026_12_19_unimath_initial_rings/README.md) brings the additional projects to 5,320 of 9,424.
+
 [Recovering a selected record](history/2026_12_19_reflected_record_search/README.md) covers records returned by speculative searches.
 
 [Inspecting instance candidates](history/2026_12_19_reflected_candidates/README.md) checks closed searches in a discarded action.
