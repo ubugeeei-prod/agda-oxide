@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md

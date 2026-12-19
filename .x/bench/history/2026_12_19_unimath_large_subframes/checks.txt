@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md (84 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md (4 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md (21 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md (54 definitions)

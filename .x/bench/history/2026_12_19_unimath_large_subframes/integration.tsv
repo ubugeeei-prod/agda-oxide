@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md	84	171.16	150.33	10516348928	1338317875030
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md	84	128.05	124.75	10520117248	1337901027225
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md	84	133.17	130.11	10514202624	1338091700073
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cyclic-finite-types.lagda.md	84	149.16	142.59	10357178368	1366691454933
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md	4	143.22	134.80	10193993728	1335771685516
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md	4	126.90	124.22	10188947456	1335858156459
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md	4	146.37	139.91	10185867264	1336120801056
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/symmetric-difference.lagda.md	4	165.18	147.65	10194747392	1358850801644
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md	21	173.89	153.77	11550752768	1395506603013
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md	21	128.81	126.33	11554619392	1395432249084
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md	21	150.68	144.36	11554177024	1395876117607
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/similarity-of-elements-pseudometric-spaces.lagda.md	21	159.27	149.37	11556241408	1420073482068
+reference	.x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md	54	156.62	137.01	9324380160	1222879317342
+cached	.x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md	54	112.66	110.60	9321447424	1222712799793
+native	.x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md	54	122.27	119.55	9323020288	1222686650281
+projection	.x/fixtures/git/agda_unimath/src/order-theory/large-subframes.lagda.md	54	136.28	129.90	9413541888	1241084486232
