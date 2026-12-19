@@ -4,6 +4,43 @@ let header, run, generating, declared, identity =
   Metaprograms_sources_test.(header, run, generating, declared, identity)
 
 let register it =
+  it "should retain the family, parameter and earlier field of a copattern goal"
+    (fun () ->
+      let source slot =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool using (false; true)
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+F : Nat → Nat → Set
+F n x = Nat
+record R (n : Nat) : Set where
+  field
+    k : Nat
+    witness : (x : Nat) → F n k
+proof : Nat → Nat
+proof x = x
+observe : Term → Term → TC ⊤
+observe h (pi _ (abs _ (def f
+  (arg _ (var %d []) ∷ arg _ (def (quote R.k) _) ∷ [])))) with primQNameEquality f (quote F)
+... | true = unify h (def (quote proof) [])
+... | false = typeError (strErr "unexpected family" ∷ [])
+observe _ _ = typeError (strErr "unexpected family" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote F ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) (observe h))
+result : (n : Nat) → R n
+result n .R.k = n
+result n .R.witness = solve
+|}
+          slot
+      in
+      accepts ~bare:true (source 1);
+      rejects ~bare:true (source 0) "unexpected family");
   it "should preserve clause indices through nested pattern lambdas" (fun () ->
       let source index answer =
         generating

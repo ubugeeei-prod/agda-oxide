@@ -1,5 +1,56 @@
 module Values = Reflection_values
 
+(* A copattern auxiliary has a read-back type. Its record constructor
+   still has the checked field domains with their original names. *)
+let copattern_goal e (p : Session.problem) =
+  let core = e.Session.core and ctx = p.ctx in
+  let recover parent (data, auxiliaries) =
+    let record = (Term.global core parent).type_ in
+    match
+      ( Quotation.signature_in_context core ctx ctx.level record,
+        Session.datatype_of e data )
+    with
+    | Some result, Some info when Array.length info.constructors = 1 -> (
+        let constructor = info.constructors.(0) in
+        let parameters = (Term.constructor_info core constructor).parameters in
+        match
+          ( Term.spine_view [] result,
+            Session.Ids.find_opt e.session.constructor_signatures constructor )
+        with
+        | (Term.Def head, args), Some signature
+          when head = data && List.length args = parameters ->
+            let rec apply self n =
+              if n = 0 then self
+              else (
+                Term.tick core;
+                apply (Term.App (self, Term.var (n - 1))) (n - 1))
+            in
+            let self = apply (Term.Def parent) ctx.level in
+            let rec field i given signature =
+              Term.tick core;
+              match signature with
+              | Term.Pi (_, _, body) when i < 0 -> field (i + 1) given body
+              | Term.Pi (_, domain, body) when i < Array.length auxiliaries ->
+                  if auxiliaries.(i) = p.owner then
+                    Some
+                      (Quotation.substitute ~lambda_annotations:true core given
+                         domain)
+                  else
+                    let earlier = Term.Proj (self, i, info.projections.(i)) in
+                    field (i + 1) (earlier :: given) body
+              | _ -> None
+            in
+            field (-parameters) (List.rev args) signature
+        | _ -> None)
+    | _ -> None
+  in
+  match e.active_copatterns with
+  | parent :: _ ->
+      Option.bind
+        (Session.Ids.find_opt e.session.copattern_fields parent)
+        (recover parent)
+  | [] -> None
+
 (* The names of a reflected clause telescope, outermost first, made
    distinct: a written clause binds each variable by its name. *)
 let telescope_names (r : Values.run) telescope =

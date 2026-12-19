@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve written family names in copattern goals](history/2026_12_19_copattern_goal/README.md) checks a dependent field and records the 425-file Cubical Mini replay.
+
 [Cubical Mini finite ordinals](history/2026_12_19_cubical_mini_finite_ordinals/README.md) brings the additional projects to 5,429 of 9,424.
 
 [Projected families in arrow instance search](history/2026_12_19_projected_family_arrows/README.md) compares constant and dependent codomains in cubical notation.

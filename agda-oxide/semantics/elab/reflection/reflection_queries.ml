@@ -446,11 +446,14 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     | _, This ({ rows = row :: _; _ } as p), _
       when r.excluded <> Values.No_exclusions
            && clause_goal p row && Terms.direct_slots p
-           && direct ~initial:true p.target ->
-        let signature = (Term.global core p.owner).type_ in
-        Option.bind
-          (Quotation.signature_in_context core ctx ctx.level signature)
-          reflect
+           && direct ~initial:true p.target -> (
+        match Option.bind (Reflected_clauses.copattern_goal e p) reflect with
+        | Some _ as goal -> goal
+        | None ->
+            let signature = (Term.global core p.owner).type_ in
+            Option.bind
+              (Quotation.signature_in_context core ctx ctx.level signature)
+              reflect)
     | Some (token, fn, target), _, _
       when token = r.token && direct ~initial:true target -> (
         let rec field_at n signature =
