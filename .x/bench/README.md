@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Subrings and right ideals in agda-unimath](history/2026_12_19_unimath_subrings/README.md) brings the additional projects to 5,267 of 9,424.
+
 [Paths in the unit type in Cubical Mini](history/2026_12_19_cubical_mini_unit_paths/README.md) brings the additional projects to 5,263 of 9,424.
 
 [Local rings and left ideals in agda-unimath](history/2026_12_19_unimath_local_rings/README.md) brings the additional projects to 5,262 of 9,424.
