@@ -202,6 +202,7 @@ example = take branch
 |}
         "unsolved metavariable");
   Metas_solutions_test.register it;
+  Metas_universes_test.register it;
   Metas_inferred_levels_test.register it;
   Metas_inversion_test.register it;
   Metas_datatype_inference_test.register it;

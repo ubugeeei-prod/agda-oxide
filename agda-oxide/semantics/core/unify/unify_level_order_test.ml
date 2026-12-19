@@ -254,8 +254,7 @@ let register it =
       in
       check false;
       check true);
-  it "should postpone guarded and mismatched reciprocal joins"
-    (fun () ->
+  it "should postpone guarded and mismatched reciprocal joins" (fun () ->
       let i = variable 0 and j = variable 1 and k = variable 2 in
       let waits ?(guarded = false) other xs ys =
         let st = Term.create () in

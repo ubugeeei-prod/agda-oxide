@@ -107,6 +107,12 @@ let rec conform ?(owner = -1) ?(unused_domain_sort = false) e ctx token solution
              infer. Close the unused placeholder without equating the
              domain's actual sort with a finite universe. *)
           (match (inferred, expected) with
+          | ( Term.VSort (Term.VUniverse actual),
+              Term.VSort (Term.VUniverse target) )
+            when owner >= 0 && e.core.postponed <> []
+                 && not (Options.cumulativity e.options) ->
+              Metas_universes.infer e.core ctx.level actual target;
+              Session.unify e ctx token inferred expected
           | ( Term.VSort (Term.VOmega _),
               Term.VSort (Term.VUniverse (Term.VFlex (meta, _) as level)) )
             when unused_domain_sort && not (Term.meta_solved e.core meta) ->

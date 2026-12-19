@@ -71,6 +71,7 @@
  (modules
   metas_test
   metas_solutions_test
+  metas_universes_test
   metas_inferred_levels_test
   metas_inversion_test
   metas_datatype_inference_test
