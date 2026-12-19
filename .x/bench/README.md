@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check instance parameters on postfix fields](history/2026_12_19_postfix_instances/README.md) checks omitted instance parameters in Cubical Mini.
+
 [Transport through nested copattern projections](history/2026_12_19_copattern_transport/README.md) checks the retraction boundary in Cat.Univalent.
 
 [Cubical Mini finite sets](history/2026_12_19_cubical_mini_finite_sets/README.md) brings the additional projects to 5,430 of 9,424.

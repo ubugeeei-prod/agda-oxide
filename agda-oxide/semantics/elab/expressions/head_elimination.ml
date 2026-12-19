@@ -369,7 +369,8 @@ let rec force_indexed_type e type_ =
   | type_ -> type_
 
 (* [r .π]: the field [π] of a value of a record type. *)
-let postfix_projection (e : Session.state) ctx token term type_ projection =
+let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
+    type_ projection =
   let module Names = Head_names in
   Names.erased_use e token projection;
   let name = Term.short_name (Term.global e.core projection).Term.name in
@@ -453,8 +454,8 @@ let postfix_projection (e : Session.state) ctx token term type_ projection =
          needs only the record parameters, as in [p i .fst]. Computing
          the entire path here can expand a transport before selection. *)
       let principal =
-        List.fold_left (Session.instantiate_pi e)
-          (Term.global e.core projection).Term.type_value parameters
+        Names.projection_principal ~supplied e ctx token record projection
+          parameters
       in
       match Eval.force e.core principal with
       | Term.VPi (_, _, closure) ->
@@ -549,7 +550,7 @@ let project_known_instance ~check e ctx token origin projection_type principal
   if not (takes_instance values projection_type) then None
   else (
     parameters projection_type values before;
-    Some (postfix_projection e ctx token principal type_ origin))
+    Some (postfix_projection ~supplied:true e ctx token principal type_ origin))
 
 let instance_projection ~check e ctx token chosen projection_type principal
     type_ before =

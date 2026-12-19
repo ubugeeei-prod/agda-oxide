@@ -101,7 +101,8 @@ and update_record (rules : Expression_context.checker) e (ctx : Context.t)
       let head (ctx : Context.t) =
         let record = Term.Var (ctx.level - 1 - slot) in
         let term, type_ =
-          Heads.postfix_projection e ctx expr.first record type_ projection
+          Heads.postfix_projection ~supplied:true e ctx expr.first record type_
+            projection
         in
         Heads.Head_term (term, type_)
       in

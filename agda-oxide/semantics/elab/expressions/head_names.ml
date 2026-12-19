@@ -421,3 +421,28 @@ let sort_application ~check e ctx token universe arguments =
         ( Term.Sort (Term.Proposition level),
           Term.VSort (Term.VUniverse successor) )
   | _ -> Session.fail e token "a sort takes at most one explicit level argument"
+
+(* An ordinary postfix field is an application with its parameters
+   omitted. Check each instance against the receiver's argument even
+   when the receiver already determines the record head. *)
+let projection_principal ~supplied (e : Session.state) ctx token record
+    projection values =
+  let rec go slot type_ = function
+    | [] -> type_
+    | value :: rest -> (
+        match Eval.force e.core type_ with
+        | Term.VPi (binder, domain, closure) ->
+            (if
+               (not supplied)
+               && binder.visibility = Term.Instance
+               && slot >= Session.shared_parameters e ctx record
+             then
+               let evidence =
+                 Instances.resolve_binder e ctx token binder domain
+               in
+               if not binder.irrelevant then
+                 Session.unify e ctx token (Session.eval e ctx evidence) value);
+            go (slot + 1) (Eval.instantiate e.core closure value) rest
+        | _ -> raise (Term.Internal "projection parameter telescope"))
+  in
+  go 0 (Term.global e.core projection).type_value values
