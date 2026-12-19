@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Show instances and reflection signatures in Cubical Mini](history/2026_12_19_cubical_mini_show_signatures/README.md) brings the additional projects to 5,134 of 9,424.
+
 [Function elimination and reexports in Cubical Mini](history/2026_12_19_cubical_mini_inductive/README.md) brings the additional projects to 5,121 of 9,424.
 
 [Cubical Mini reflection substitution](history/2026_12_19_cubical_mini_reflection_subst/README.md) brings the additional projects to 5,113 of 9,424.

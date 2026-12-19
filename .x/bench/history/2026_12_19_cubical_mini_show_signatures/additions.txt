@@ -1,0 +1,13 @@
+.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Empty/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Bool/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Char/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Float/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/HVec.agda
+.x/fixtures/git/cubical_mini/src/Data/Int/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/String/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/Data/Unit/Instances/Show.agda
+.x/fixtures/git/cubical_mini/src/System/IO/Finite.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection/Signature.agda
