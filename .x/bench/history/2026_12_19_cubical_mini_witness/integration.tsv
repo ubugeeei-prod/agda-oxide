@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Witness.agda	7	3.32	2.15	158400512	21684656151
+cached	.x/fixtures/git/cubical_mini/src/Meta/Witness.agda	7	2.31	2.22	158367744	21654037351
+native	.x/fixtures/git/cubical_mini/src/Meta/Witness.agda	7	2.34	2.24	158826496	21660695075
+projection	.x/fixtures/git/cubical_mini/src/Meta/Witness.agda	7	2.39	2.28	159629312	21924948344

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inferred witness macro in Cubical Mini](history/2026_12_19_cubical_mini_witness/README.md) brings the additional projects to 5,184 of 9,424.
+
 [Order and absolute value of rational numbers in agda-unimath](history/2026_12_19_unimath_rational_order/README.md) brings the additional projects to 5,183 of 9,424.
 
 [Parameterized dynamic array observations in Calf](history/2026_12_19_calf_dynamic_array/README.md) brings the additional projects to 5,180 of 9,424.

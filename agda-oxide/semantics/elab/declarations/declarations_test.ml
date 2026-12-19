@@ -353,6 +353,18 @@ test p = use path
   Declaration_modules_test.register it;
   Declaration_order_test.register_fixities it;
   Declaration_blocks_test.register_sealing it;
+  it "should check an inferred macro signature under warning errors" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source value =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+postulate run : Term → TC ⊤
+macro m = |}
+        ^ value ^ "\n"
+      in
+      accepts ~bare:true ~options (source "run");
+      rejects ~bare:true ~options (source "tt") "Result type of a macro must be");
   it "should ensure that unsupported declarations are named" (fun () ->
       rejects "macro\n  m : ℕ\n  m = 0\n" "a tactic needs the AGDATERM builtin";
       rejects "overlap\n  instance\n    i : ℕ\n    i = 0\n"

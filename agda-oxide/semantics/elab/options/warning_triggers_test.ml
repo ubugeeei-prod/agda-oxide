@@ -191,12 +191,14 @@ let () =
       let refused = Some ("MisplacedAttributes", "@") in
       assert_eq ~expected:refused (check "x@(suc (y@(suc n)))" "x");
       assert_eq ~expected:refused (check "z@(zero)" "z@_"));
-  it "should require a function signature in each macro block" (fun () ->
+  it "should distinguish simple macro definitions from argument clauses"
+    (fun () ->
       let check body =
         refusal ~parsed:true "UselessMacro" ("module M where\n" ^ body)
       in
       let signed = "macro\n  f : T\n  f = t\n" in
-      let unsigned = "macro\n  g = t\n" in
+      let unsigned = "macro\n  g x = t x\n" in
+      assert_eq ~expected:None (check "macro g = t\n");
       assert_eq ~expected:None (check signed);
       List.iter
         (fun body ->

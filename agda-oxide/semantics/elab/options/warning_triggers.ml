@@ -487,10 +487,14 @@ let checked_positions tokens declarations relevance_attributes =
             | _ -> ())
           body
     | Block (Macro, body) ->
-        (* Agda's mkMacro changes function signatures. A clause alone
-           does not show that the block affects any declaration. *)
+        (* A simple definition gets an inferred signature. The declaration
+           checker still checks its result type before registering it. *)
         let signature (item : Parse.declaration) =
-          match item.decl with Signature _ -> true | _ -> false
+          match item.decl with
+          | Signature _ | Clause { lhs = { form = Ident; _ }; rhs = Some _; _ }
+            ->
+              true
+          | _ -> false
         in
         if List.exists signature body then mark declaration.token
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
