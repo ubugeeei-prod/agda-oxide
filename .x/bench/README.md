@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Parameterized dynamic array observations in Calf](history/2026_12_19_calf_dynamic_array/README.md) brings the additional projects to 5,180 of 9,424.
+
 [Cost steps under coinductive projections in Calf](history/2026_12_19_calf_simple/README.md) brings the additional projects to 5,179 of 9,424.
 
 [Lower Dedekind reals in agda-unimath](history/2026_12_19_unimath_lower_reals/README.md) brings the additional projects to 5,178 of 9,424.

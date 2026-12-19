@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Amortized/DynamicArray.agda (58 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Examples/Amortized/DynamicArray.agda	58	5.21	4.73	316866560	34863699854
+cached	.x/fixtures/git/agda_calf/src/Examples/Amortized/DynamicArray.agda	58	5.53	4.99	314687488	34907186735
+native	.x/fixtures/git/agda_calf/src/Examples/Amortized/DynamicArray.agda	58	5.57	5.04	315670528	34904881311
+projection	.x/fixtures/git/agda_calf/src/Examples/Amortized/DynamicArray.agda	58	6.00	5.42	315965440	37055094823

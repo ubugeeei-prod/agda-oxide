@@ -1,24 +1,34 @@
-(* A postfix field of a closed record has just the receiver as an
-   argument. Check the owning datatype before treating a projection
-   as a unary rewrite head. *)
-let unary_field (e : Session.state) field projection =
+(* A field has just the receiver at run time. Check the owning datatype
+   and the exact number of omitted arguments before dropping a prefix. *)
+let field_matches (e : Session.state) field projection count =
   match Session.Ids.find_opt e.session.fields projection with
   | Some (data, slot) when slot = field -> (
       match Session.datatype_of e data with
       | Some
-          ({
-             Term.record = true;
-             parameters = 0;
-             defined = true;
-             eta = false;
-             _;
-           } as info) ->
-          field >= 0
+          ({ Term.record = true; parameters; defined = true; eta = false; _ } as
+           info) ->
+          parameters = count && field >= 0
           && field < Array.length info.projections
           && info.projections.(field) = projection
           && not (Term.irrelevant_field info field)
       | _ -> false)
   | _ -> false
+
+(* Only specialize the field type at a variable. The receiver pattern
+   must recover that variable independently. A concrete parameter would
+   impose an extra test that the evaluator cannot perform. *)
+let rule_head e lhs =
+  let head, args = Term.spine_view [] lhs in
+  match (head, args) with
+  | Term.Proj (record, field, projection), []
+    when field_matches e field projection 0 ->
+      (Term.Def projection, [ record ], [])
+  | Term.Def projection, [ (Term.Var _ as parameter); record ] -> (
+      match Session.Ids.find_opt e.session.fields projection with
+      | Some (_, field) when field_matches e field projection 1 ->
+          (head, [ record ], [ parameter ])
+      | _ -> (head, args, []))
+  | _ -> (head, args, [])
 
 let same_arguments e ctx terms values =
   List.compare_lengths terms values = 0

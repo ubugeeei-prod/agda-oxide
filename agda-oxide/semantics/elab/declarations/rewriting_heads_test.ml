@@ -2,6 +2,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let rewriting = Rewriting_sources_test.rewriting
 
 let register it =
+  it "should recover a field parameter through the matched receiver" (fun () ->
+      let options = "{-# OPTIONS --rewriting --guardedness #-}\n" in
+      let source rule result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+record Stream (i : Nat) : Set where
+  coinductive
+  field hd : Nat
+        tl : Stream i
+postulate
+  delay : (i n : Nat) → Stream i → Stream i
+  head : %s
+{-# REWRITE head #-}
+test : (i n : Nat) (s : Stream i) → Stream.hd (delay i n s) ≡ %s
+test i n s = refl
+|}
+          rule result
+      in
+      let general =
+        "(i n : Nat) (s : Stream i) → Stream.hd (delay i n s) ≡ i"
+      in
+      accepts ~bare:true ~options (source general "i");
+      rejects ~bare:true ~options (source general "n") "!=<";
+      let fixed = "(n : Nat) (s : Stream 0) → Stream.hd (delay 0 n s) ≡ n" in
+      rejects ~bare:true ~options (source fixed "n") "projection-like");
   it "should retain the module argument of a projected postulate" (fun () ->
       let options = "{-# OPTIONS --rewriting --guardedness #-}\n" in
       let source argument =

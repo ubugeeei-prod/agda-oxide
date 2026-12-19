@@ -427,13 +427,8 @@ let check_rule e token written id =
         natural_literal argument
     | _ -> false
   in
-  let written_head, written_arguments = Term.spine_view [] lhs in
-  let written_head, written_arguments =
-    match (written_head, written_arguments) with
-    | Term.Proj (record, field, projection), []
-      when Rewriting_heads.unary_field e field projection ->
-        (Term.Def projection, [ record ])
-    | _ -> (written_head, written_arguments)
+  let written_head, written_arguments, prefix =
+    Rewriting_heads.rule_head e lhs
   in
   let no_head () =
     illegal RewriteLHSNotDefinitionOrConstructor
@@ -451,7 +446,8 @@ let check_rule e token written id =
               || Session.copied_from e.session head >= 0
             then
               Session.unsupported e token "a rewrite rule whose head is inlined";
-            if Rewriting_heads.projection_like_candidate e head then
+            if prefix = [] && Rewriting_heads.projection_like_candidate e head
+            then
               Session.unsupported e token
                 "a rewrite rule whose head may be projection-like";
             (head, None)
@@ -527,13 +523,15 @@ let check_rule e token written id =
     match value with
     | Term.VDef (id, Term.EProj (field, projection) :: spine)
       when projection = head
-           && Rewriting_heads.unary_field e field projection
+           && Rewriting_heads.field_matches e field projection
+                (List.length prefix)
            && Rewriting_heads.unchanged_receiver e ctx written_arguments id
                 spine ->
         [ Term.VDef (id, spine) ]
     | Term.VBlocked (id, Term.EProj (field, projection) :: spine, blocker)
       when projection = head
-           && Rewriting_heads.unary_field e field projection
+           && Rewriting_heads.field_matches e field projection
+                (List.length prefix)
            && Rewriting_heads.unchanged_receiver e ctx written_arguments id
                 spine ->
         [ Term.VBlocked (id, spine, blocker) ]
@@ -556,7 +554,8 @@ let check_rule e token written id =
     reduces value;
   let bound = ref [] in
   let head_type =
-    constructor_field_type core ~missing:missing_parameters head parameters
+    constructor_field_type core ~missing:missing_parameters head
+      (List.map (Session.eval e ctx) prefix @ parameters)
   in
   let projected = Session.Ids.mem e.session.fields head in
   let patterns = patterns e token ctx ~projected ~bound head_type written in
