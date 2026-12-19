@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/set-theory/baire-space.lagda.md (8 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/cantor-space.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/trees/w-types.lagda.md (46 definitions)

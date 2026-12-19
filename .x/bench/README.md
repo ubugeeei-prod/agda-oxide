@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Baire space, Cantor space and W-types in agda-unimath](history/2026_12_19_unimath_baire_cantor/README.md) brings the additional projects to 5,484 of 9,424.
+
 [Cubical Mini total categories](history/2026_12_19_cubical_mini_total_categories/README.md) brings the additional projects to 5,481 of 9,424.
 
 [Upper Dedekind reals and semiring congruences](history/2026_12_19_unimath_upper_reals/README.md) brings the additional projects to 5,479 of 9,424.

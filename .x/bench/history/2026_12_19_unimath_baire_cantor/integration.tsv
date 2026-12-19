@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/set-theory/baire-space.lagda.md	8	172.94	158.16	11920883712	1432877349616
+cached	.x/fixtures/git/agda_unimath/src/set-theory/baire-space.lagda.md	8	173.72	158.94	11921326080	1433113648754
+native	.x/fixtures/git/agda_unimath/src/set-theory/baire-space.lagda.md	8	169.35	155.77	11924340736	1433072065977
+projection	.x/fixtures/git/agda_unimath/src/set-theory/baire-space.lagda.md	8	175.46	160.23	11923095552	1457738959002
+reference	.x/fixtures/git/agda_unimath/src/set-theory/cantor-space.lagda.md	7	170.86	156.24	11635720192	1421462574902
+cached	.x/fixtures/git/agda_unimath/src/set-theory/cantor-space.lagda.md	7	172.18	157.63	11633672192	1421856738629
+native	.x/fixtures/git/agda_unimath/src/set-theory/cantor-space.lagda.md	7	168.65	155.16	11633164288	1421661740134
+projection	.x/fixtures/git/agda_unimath/src/set-theory/cantor-space.lagda.md	7	174.32	159.06	11632214016	1443922062898
+reference	.x/fixtures/git/agda_unimath/src/trees/w-types.lagda.md	46	171.41	154.76	11167891456	1379069955706
+cached	.x/fixtures/git/agda_unimath/src/trees/w-types.lagda.md	46	170.56	153.95	11162583040	1379281365564
+native	.x/fixtures/git/agda_unimath/src/trees/w-types.lagda.md	46	154.61	147.79	11166875648	1379048497259
+projection	.x/fixtures/git/agda_unimath/src/trees/w-types.lagda.md	46	165.82	152.99	11169054720	1403233161429
