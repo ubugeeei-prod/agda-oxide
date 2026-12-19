@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/distance-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-positive-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-negative-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-nonnegative-rational-numbers.lagda.md
