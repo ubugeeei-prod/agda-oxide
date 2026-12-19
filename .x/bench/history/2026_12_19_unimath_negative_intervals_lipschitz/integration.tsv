@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md	13	187.53	161.98	11547279360	1392298655690
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md	13	170.11	157.15	11547394048	1391503542169
+native	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md	13	171.89	156.15	11547410432	1391764988902
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md	13	177.56	161.75	11555274752	1421629906094
+reference	.x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md	21	191.60	166.28	11573002240	1429975381614
+cached	.x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md	21	176.11	160.67	11571675136	1430278795879
+native	.x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md	21	174.61	160.10	11570184192	1430546432054
+projection	.x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md	21	181.54	164.20	11572854784	1449884898831
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md	28	181.77	159.21	11574755328	1395558458976
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md	28	182.47	161.62	11581177856	1396604707088
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md	28	171.73	158.78	11581259776	1396520057456
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md	28	171.52	157.55	11579949056	1422735299965
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md	3	187.18	161.85	11551080448	1393440422912
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md	3	170.10	157.18	11550720000	1393550056152
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md	3	173.09	156.59	11550932992	1393844340854
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md	3	176.87	161.22	11556241408	1421204111283

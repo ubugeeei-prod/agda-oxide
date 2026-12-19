@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Negative intervals, Lipschitz maps and real universe levels](history/2026_12_19_unimath_negative_intervals_lipschitz/README.md) brings the additional projects to 5,608 of 9,424.
+
 [Cubical Mini natural solver](history/2026_12_19_cubical_mini_natural_solver/README.md) brings the additional projects to 5,604 of 9,424.
 
 [Strict complemented cardinal inequality and W-type inequality](history/2026_12_19_unimath_strict_complemented_cardinals/README.md) brings the additional projects to 5,603 of 9,424.

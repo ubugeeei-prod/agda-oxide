@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md (21 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md (28 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md (3 definitions)

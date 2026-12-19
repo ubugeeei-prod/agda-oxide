@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/negative-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/lipschitz-maps-metric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/set-theory/inequality-increasing-binary-sequences.lagda.md
