@@ -627,3 +627,38 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
               Term.env = ctx.Context.env;
               body = Session.quote e inner body_type;
             } ) )
+
+(* Infer [subst _ eq (λ {x y} → ...)] at the whole function type
+   before introducing the expected hidden arguments. *)
+let check_operand (rules : Expression_context.checker) (e : Session.state) ctx
+    tree expected =
+  let hidden (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Paren
+        { form = Parse.Lambda ({ visibility = Implicit; _ } :: _, _); _ } ->
+        true
+    | _ -> false
+  in
+  let transport = function
+    | Mixfix.Leaf { Parse.form = Parse.Paren call; _ } -> (
+        match call.form with
+        | Parse.Raw_app
+            [ { form = Parse.Ident; _ }; { form = Parse.Underscore; _ }; _; fn ]
+          ->
+            hidden fn
+        | _ -> false)
+    | Mixfix.Apply
+        ( Mixfix.Leaf { form = Parse.Ident; _ },
+          [ Mixfix.Leaf { form = Parse.Underscore; _ }; _; Mixfix.Leaf fn ] ) ->
+        hidden fn
+    | _ -> false
+  in
+  let implicit = function
+    | Term.VPi ({ visibility = Term.Implicit; _ }, _, _) -> true
+    | _ -> false
+  in
+  if transport tree && implicit (Eval.force e.core expected) then (
+    let term, inferred = rules.infer_tree e ctx tree in
+    Session.unify e ctx (Operators.tree_token e tree) inferred expected;
+    term)
+  else rules.check_tree ~as_operand:true e ctx tree expected

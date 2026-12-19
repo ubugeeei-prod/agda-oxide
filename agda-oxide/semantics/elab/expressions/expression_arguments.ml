@@ -233,7 +233,7 @@ and check_written_argument (rules : Expression_context.checker) e ctx
   | [] ->
       let first_meta = Term.meta_count e.Session.core in
       let checked =
-        rules.check_tree ~as_operand:true e ctx argument.arg_tree expected
+        Binders.check_operand rules e ctx argument.arg_tree expected
       in
       (match
          empty_implicit_operand e ctx argument expected ~first_meta checked

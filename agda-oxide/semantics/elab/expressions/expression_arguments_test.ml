@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a transported function before introducing its hidden inputs"
+    (fun () ->
+      let source body =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+module _ (A : Set) (R : A → A → Set) where
+  M : (A → A) → Set
+  M f = ∀ {x y} → R x y → R (f x) (f y)
+  postulate
+    subst : ∀ {X : Set} {x y : X} (P : X → Set) → x ≡ y → P x → P y
+    comp-refl : ∀ {X : Set} {x : X} (P : X → Set) (p : P x) → subst P refl p ≡ p
+    step : ∀ {X : Set} (x y : X) → x ≡ y → x ≡ y
+  syntax step x y p = x ≡⟨ p ⟩∎ y ∎
+  law : (f : A → A) (g h : M f) → _≡_ {A = M f} (subst M refl g) g
+  law f g h = |}
+        ^ body ^ "\n"
+      in
+      let chain fn proof =
+        source
+          (Printf.sprintf
+             "subst _ (refl {x = f}) (λ {_ _} → %s) ≡⟨ %s ⟩∎ (λ {_ _} → g) ∎" fn
+             proof)
+      in
+      accepts ~bare:true (chain "g" "comp-refl _ _");
+      accepts ~bare:true
+        (source
+           "step (subst _ (refl {x = f}) (λ {_ _} → g)) (λ {_ _} → g) \
+            (comp-refl _ _)");
+      rejects ~bare:true (chain "h" "comp-refl _ _") "constructor conflicts";
+      rejects ~bare:true (chain "g" "_") "unsolved metavariable");
   it "should wait for section and lambda domains in a dependent pair" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source =
