@@ -4,6 +4,91 @@ let rewriting, relation, fatal_rejects =
   Rewriting_sources_test.(rewriting, relation, fatal_rejects)
 
 let register it =
+  it "should leave a constructor in a Prop field proof irrelevant" (fun () ->
+      rejects ~options:"{-# OPTIONS --prop --rewriting #-}\n"
+        {|
+open import Agda.Builtin.Equality.Rewrite
+data P : Prop where
+  proof : P
+record R : Set where
+  constructor mk
+  field p : P
+postulate
+  ret : R → ℕ
+  run : (R → ℕ) → ℕ
+  other : (f : R → ℕ) → run f ≡ 0
+  eta : run ret ≡ 1
+{-# REWRITE other eta #-}
+test : run (λ _ → ret (mk proof)) ≡ 0
+test = refl
+|}
+        "!=<");
+  it "should refute a continuation after an inconclusive repeated index"
+    (fun () ->
+      let source n =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality.Rewrite
+Family : Set₁
+Family = ℕ → Set
+data Tree : Family where
+  leaf : Tree 0
+  next : Tree 0 → Tree 0
+record Inner : Set where
+  constructor one
+  field key : Tree 0
+record Outer : Set where
+  constructor wrap
+  field
+    first : ℕ
+    inner : Inner
+postulate
+  Tag : Set
+  tag : (ℕ → ℕ) → Tag
+  ret : Outer → ℕ
+  run : (ℕ → ℕ) → Tag → ℕ → (Outer → ℕ) → ℕ
+  beta : (g : ℕ → ℕ) (t : Tag) (n : ℕ) (f : Outer → ℕ) → run g t n f ≡ 0
+  eta : (g : ℕ → ℕ) (n : ℕ) → run g (tag g) n ret ≡ 1
+{-# REWRITE beta eta #-}
+test : run (λ n → 0) (tag (λ n → 1)) 0
+           (λ x → ret (wrap (Outer.first x) (one (next (Inner.key (Outer.inner x)))))) ≡ %d
+test = refl
+|}
+          n
+      in
+      accepts ~options:rewriting (source 0);
+      rejects ~options:rewriting (source 1) "!=<");
+  it "should distinguish an updated relevant field in an eta expansion"
+    (fun () ->
+      let source relevance value expected =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality.Rewrite
+data Tree : Set where
+  leaf : Tree
+  next : Tree → Tree
+record Inner : Set where
+  constructor one
+  field %skey : Tree
+record Outer : Set where
+  constructor wrap
+  field inner : Inner
+postulate
+  ret : Outer → ℕ
+  run : (Outer → ℕ) → ℕ
+  beta : (f : Outer → ℕ) → run f ≡ 0
+  eta : run ret ≡ 1
+{-# REWRITE beta eta #-}
+test : run (λ x → ret (wrap (one (%s)))) ≡ %d
+test = refl
+|}
+          relevance value expected
+      in
+      let update = "next (Inner.key (Outer.inner x))" in
+      accepts ~options:rewriting (source "" update 0);
+      rejects ~options:rewriting (source "" update 1) "!=<";
+      rejects ~options:rewriting (source "" "Inner.key (Outer.inner x)" 0) "!=<";
+      rejects ~options:rewriting (source "." "next leaf" 0) "!=<");
   it "should register an abstract proof without exposing the function body"
     (fun () ->
       let source =

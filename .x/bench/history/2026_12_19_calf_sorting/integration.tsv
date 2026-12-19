@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/InsertionSort.agda	206	4.85	4.57	329744384	35888532884
+cached	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/InsertionSort.agda	206	4.50	4.35	331137024	35968287408
+native	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/InsertionSort.agda	206	4.82	4.66	331464704	35958697347
+projection	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/InsertionSort.agda	206	4.67	4.47	322895872	35926909652
+reference	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Split.agda	123	4.71	4.47	327073792	35702730214
+cached	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Split.agda	123	4.46	4.30	328843264	35790992442
+native	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Split.agda	123	4.75	4.58	329777152	35769541434
+projection	.x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Split.agda	123	4.68	4.49	321060864	35805631736

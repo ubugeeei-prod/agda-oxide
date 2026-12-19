@@ -127,11 +127,42 @@ and try_rewrite (engine : Operands.engine) st arguments count stuck blocker =
         try_rewrite engine st arguments count stuck blocker rest
       else
         let bound = Array.make rule.variables (Term.VDef (Term.erased, [])) in
+        (* A repeated index may be inconclusive while the continuation
+           definitely differs. Skip no binding, and never turn a later
+           match into permission to use this rule. *)
+        let repeat pattern =
+          Term.tick st;
+          match pattern with
+          | Term.Rewrite_repeat _ | Term.Rewrite_opaque_repeat _ -> true
+          | _ -> false
+        in
+        let rec refute patterns arguments =
+          Term.tick st;
+          match (patterns, arguments) with
+          | Term.Rewrite_variable i :: ps, argument :: args ->
+              bound.(i) <- argument;
+              refute ps args
+          | [ (Term.Rewrite_function (_, captures) as fn) ], argument :: _
+            when List.for_all repeat captures
+                 &&
+                 match engine.force st argument with
+                 | Term.VLam _ -> true
+                 | _ -> false ->
+              match_rewrite engine st bound fn argument = Unmatched
+          | _ -> false
+        in
         let rec consume patterns arguments =
           match (patterns, arguments) with
           | pattern :: patterns, argument :: arguments -> (
               match match_rewrite engine st bound pattern argument with
               | Matched -> consume patterns arguments
+              | Undecided -> (
+                  match pattern with
+                  | Term.Rewrite_application (_, indices)
+                    when List.for_all repeat indices
+                         && refute patterns arguments ->
+                      (Unmatched, arguments)
+                  | _ -> (Undecided, arguments))
               | outcome -> (outcome, arguments))
           | _, arguments -> (Matched, arguments)
         in
@@ -258,6 +289,53 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
 (* Open only nondependent results. A small structural check limits the
    work spent establishing independence. *)
 and compare_function (engine : Operands.engine) st bound head patterns body =
+  (* A fresh argument stays neutral under relevant record projections.
+     A constructor at a non-record data field cannot be that projection.
+     Restrict the observation to defined Set types and plain heads. *)
+  (* A relation can expose its final sort only after unfolding its
+     type synonym. Open each parameter on a distinct local. *)
+  let rec in_set fuel type_ =
+    match engine.force st type_ with
+    | Term.VPi (_, _, closure) when fuel > 0 ->
+        Term.tick st;
+        Term.enter st;
+        let local = Term.VRigid (max_int - st.depth, []) in
+        let result = in_set (fuel - 1) (engine.instantiate st closure local) in
+        st.depth <- st.depth - 1;
+        result
+    | Term.VSort (Term.VUniverse _) -> true
+    | _ -> false
+  in
+  let constructed record arg =
+    let remaining = ref 16 in
+    let rec visit outer value =
+      match engine.force st value with
+      | Term.VCon (id, fields) when Term.rewrite_rules_for st id = [] ->
+          let ctor = Term.constructor_info st id in
+          let data = ctor.datatype in
+          let info = Term.datatype_info st data in
+          ((not outer) || data = record)
+          && info.defined && ctor.fields <= !remaining
+          && List.compare_length_with fields ctor.fields = 0
+          && in_set 16 (Term.global st data).type_value
+          && ((not info.record)
+             || info.eta
+                && Array.length info.projections = ctor.fields
+                && inspect info (ctor.fields - 1) fields)
+      | _ -> false
+    and inspect (info : Term.datatype) field = function
+      | [] -> false
+      | _ when !remaining = 0 -> false
+      | arg :: rest ->
+          Term.tick st;
+          decr remaining;
+          (not (Term.irrelevant_field info field))
+          && Term.rewrite_rules_for st info.projections.(field) = []
+          && visit false (Operands.force_operand st arg)
+          || inspect info (field - 1) rest
+    in
+    visit true (Operands.force_operand st arg)
+  in
   let rec closed fuel = function
     | _ when fuel = 0 -> false
     | Term.Var index -> index > 0
@@ -331,6 +409,9 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
                 match_rewrite engine st bound
                   (Term.Rewrite_application (head, patterns))
                   (Term.VDef (id, captured))
+            | Term.Datatype { defined = true; record = true; eta = true; _ }
+              when constructed data arg ->
+                Unmatched
             | Term.Datatype _ when not (Term.eta_record st data) -> (
                 match
                   same_value engine st true fresh

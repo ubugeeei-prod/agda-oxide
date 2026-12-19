@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/InsertionSort.agda (206 definitions)
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Split.agda (123 definitions)
