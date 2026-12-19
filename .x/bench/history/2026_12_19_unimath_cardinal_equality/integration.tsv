@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-semirings.lagda.md	23	167.66	152.88	11407572992	1395032098239
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-semirings.lagda.md	23	158.98	150.18	11408211968	1393867327751
+native	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-semirings.lagda.md	23	172.44	154.27	11406589952	1393931438058
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-semirings.lagda.md	23	172.19	157.66	11480973312	1420956034786
+reference	.x/fixtures/git/agda_unimath/src/set-theory/equality-cardinals.lagda.md	46	147.26	135.16	9772564480	1237445337140
+cached	.x/fixtures/git/agda_unimath/src/set-theory/equality-cardinals.lagda.md	46	154.91	135.65	9761898496	1235719663617
+native	.x/fixtures/git/agda_unimath/src/set-theory/equality-cardinals.lagda.md	46	144.33	135.66	9759653888	1235652041141
+projection	.x/fixtures/git/agda_unimath/src/set-theory/equality-cardinals.lagda.md	46	151.82	140.00	9807626240	1268615518308
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/complements-decidable-subtypes.lagda.md	5	160.30	146.11	9982492672	1323111158048
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/complements-decidable-subtypes.lagda.md	5	165.00	145.24	9892724736	1316991898628
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/complements-decidable-subtypes.lagda.md	5	153.88	144.86	9894625280	1316857312703
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/complements-decidable-subtypes.lagda.md	5	165.24	147.90	9889808384	1338627912376

@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/set-theory/equality-cardinals.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/complements-decidable-subtypes.lagda.md

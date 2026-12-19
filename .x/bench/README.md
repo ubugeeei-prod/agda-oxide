@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cardinal equality and decidable complements in agda-unimath](history/2026_12_19_unimath_cardinal_equality/README.md) brings the additional projects to 5,490 of 9,424.
+
 [Cubical Mini displayed univalence](history/2026_12_19_cubical_mini_displayed_univalence/README.md) brings the additional projects to 5,487 of 9,424.
 
 [Baire space, Cantor space and W-types in agda-unimath](history/2026_12_19_unimath_baire_cantor/README.md) brings the additional projects to 5,484 of 9,424.
