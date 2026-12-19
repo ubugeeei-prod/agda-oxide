@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-integer-fractions.lagda.md	29	145.33	140.06	11470356480	1384415523367
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-integer-fractions.lagda.md	29	145.36	140.13	11468849152	1383178690455
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-integer-fractions.lagda.md	29	145.29	140.06	11468505088	1383231758664
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-integer-fractions.lagda.md	29	146.98	141.63	11471044608	1407746486155
