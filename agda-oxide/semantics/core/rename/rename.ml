@@ -1,62 +1,5 @@
 include Rename_inverse
 
-let absent = -2
-let min_dense_width = 32
-let max_dense_width = 4096
-
-(* Use a dense table only for raw variables in a sufficiently dense
-   context. The slow path forces operands and handles projected keys. *)
-let[@zero_alloc strict] rec dense_width level width = function
-  | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
-  | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
-    when width < max_dense_width && variable >= 0 && variable < level ->
-      dense_width level (width + 1) rest
-  | _ -> 0
-
-external make_positions : int -> int -> int array @ local @@ portable
-  = "%makearray_dynamic"
-
-(* Only after [dense_width] accepted the same spine, so every argument is a
-   raw variable and its operand needs no observation. *)
-let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
-  function
-  | [] -> ()
-  | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest ->
-      positions.(variable) <-
-        (if positions.(variable) = absent then slot else repeated);
-      fill_positions positions (slot - 1) rest
-  | _ -> raise (Term.Internal "non-variable argument in a dense inverse")
-
-type inverse =
-  | Identity
-  (* Inside a rigidly blocked projection, up to the next binder. *)
-  | Projected_identity
-  | Sparse of (int * int) list * Eval.Recent.t or_null @@ global
-  | Dense of int array
-  | Eta_pair of (int * int) list * int * int
-
-let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
-    variable =
-  match inverse with
-  | Identity | Projected_identity ->
-      if variable >= 0 && variable < codomain then This variable else Null
-  | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
-  | Dense positions ->
-      let level = Array.length positions in
-      if variable < 0 || variable >= codomain then Null
-      else if variable >= level then This (domain - (codomain - variable))
-      else
-        let slot = positions.(variable) in
-        if slot = absent then Null else This slot
-
-let extend domain codomain (inverse @ local) @ local =
-  match inverse with
-  | Sparse (map, recent) -> exclave_ Sparse ((codomain, domain) :: map, recent)
-  | Eta_pair (map, source, constructor) ->
-      exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
-  | Projected_identity -> Identity
-  | Identity | Dense _ -> inverse
-
 (* The variables of a context of [level] slots that a term mentions. *)
 let free_variables level term =
   let rec go depth found = function
@@ -117,7 +60,7 @@ let parameter st domain (inverse @ local) at =
             else Term.Proj (root, field, projections.(field))
         | Null ->
             raise (Term.Internal "record argument without its constructor"))
-    | Identity | Projected_identity | Dense _ ->
+    | Identity | Projected_identity | Bounded _ | Dense _ ->
         raise (Term.Internal "record argument in a full inverse")
 
 (* A solution cannot contain its own metavariable. An occurrence through
@@ -139,10 +82,23 @@ let path_eliminator st id =
   && id < Term.global_count st
   && (Term.global st id).Term.definition = Term.Primitive Term.Path_apply
 
+(* An open family applied to (f , x) can drop the entire pair once its
+   instance is known. Bound the expanded tree, including repeated visits
+   to shared subterms. Ordinary scope recovery must not catch this stop. *)
+let family_nodes = 8192
+
+exception Wait_for_head
+
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
   Term.enter st;
+  (match inverse with
+  | Bounded remaining | Sparse (_, Limited remaining) ->
+      if !remaining = 0 then raise Wait_for_head;
+      if !remaining land 63 = 0 then Term.tick st;
+      decr remaining
+  | _ -> ());
   let read () =
     match
       match value with
@@ -160,7 +116,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             (* Not an argument itself, but perhaps its projection is: the
                innermost elimination is the last of the spine. *)
             match inverse with
-            | Identity | Projected_identity | Dense _ -> raise Exit
+            | Identity | Projected_identity | Bounded _ | Dense _ -> raise Exit
             | Eta_pair (map, source, constructor) when variable = source ->
                 (* The spine supplies both fields of this eta record. Look
                    them up under the current binders, including inside a
@@ -380,7 +336,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   in
   let term =
     match inverse with
-    | Sparse (_, This table) ->
+    | Sparse (_, Shared table) ->
         (* One sparse inverse has a fixed target. Its only extensions add
            matching fresh binders, so the source level determines every
            new slot. Publish only after scope and occurrence checks. *)
@@ -483,20 +439,33 @@ and rename_atoms st meta domain codomain (inverse @ local) = function
       (rename_with st meta domain codomain inverse atom, offset)
       :: rename_atoms st meta domain codomain inverse rest
 
+let open_pair_family st = function
+  | Term.VFlex (other, Term.EApp { operand_raw = Term.VCon (_, [ _; _ ]) } :: _)
+    ->
+      not (Term.meta_frozen st other)
+  | _ -> false
+
 let rename st meta domain codomain (map @ local) value =
   if
     st.Term.faces.path >= 0 && st.operand_capture = None
     && not (Eval.rewriting_active st)
   then
     Eval.with_transport_bounds st (fun () ->
-        let recent = Eval.Recent.create () in
-        rename_with st meta domain codomain
-          (stack_ Sparse (map, This recent))
-          value [@nontail])
+        if open_pair_family st value then
+          try
+            rename_with st meta domain codomain
+              (stack_ Sparse (map, Limited (ref family_nodes)))
+              value [@nontail]
+          with Wait_for_head -> raise Exit
+        else
+          let recent = Eval.Recent.create () in
+          rename_with st meta domain codomain
+            (stack_ Sparse (map, Shared recent))
+            value [@nontail])
     [@nontail]
   else
     rename_with st meta domain codomain
-      (stack_ Sparse (map, Null))
+      (stack_ Sparse (map, Direct))
       value [@nontail]
 
 let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
@@ -506,7 +475,17 @@ let rename_pair st meta domain codomain (map @ local) ~source ~constructor value
     value [@nontail]
 
 let rename_full st meta level value =
-  rename_with st meta level level Identity value
+  if
+    st.Term.faces.path >= 0 && st.operand_capture = None
+    && open_pair_family st value
+    && not (Eval.rewriting_active st)
+  then
+    try
+      rename_with st meta level level
+        (stack_ Bounded (ref family_nodes))
+        value [@nontail]
+    with Wait_for_head -> raise Exit
+  else rename_with st meta level level Identity value
 
 type solution = { arity : int; body : Term.term @@ global }
 
@@ -566,7 +545,7 @@ let sibling_field ~projection st meta level spine value @ local =
                   | This slot when slot >= 0 ->
                       let arity = width + 1 in
                       let inverse =
-                        stack_ Sparse ((owner, repeated) :: map, Null)
+                        stack_ Sparse ((owner, repeated) :: map, Direct)
                       in
                       let body =
                         rename_spine st meta arity level inverse

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini natural order](history/2026_12_20_cubical_mini_natural_order/README.md) brings the additional projects to 5,657 of 9,424.
+
 [Rational interval intersections, universal and transitive multisets](history/2026_12_20_unimath_interval_intersections_and_multisets/README.md) brings the additional projects to 5,656 of 9,424.
 
 [Generated ideals and the inclusion of natural numbers](history/2026_12_20_unimath_generated_ideals_and_natural_inclusion/README.md) brings the additional projects to 5,653 of 9,424.

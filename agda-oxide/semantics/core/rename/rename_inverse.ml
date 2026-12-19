@@ -44,6 +44,65 @@ let[@zero_alloc strict] rec nested_under variable inner
       || nested_under variable inner rest
 
 let repeated = -1
+let absent = -2
+let min_dense_width = 32
+let max_dense_width = 4096
+
+(* Use a dense table only for raw variables in a sufficiently dense
+   context. The slow path forces operands and handles projected keys. *)
+let[@zero_alloc strict] rec dense_width level width = function
+  | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
+  | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
+    when width < max_dense_width && variable >= 0 && variable < level ->
+      dense_width level (width + 1) rest
+  | _ -> 0
+
+external make_positions : int -> int -> int array @ local @@ portable
+  = "%makearray_dynamic"
+
+(* Only after [dense_width] accepted the same spine, so every argument is a
+   raw variable and its operand needs no observation. *)
+let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
+  function
+  | [] -> ()
+  | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest ->
+      positions.(variable) <-
+        (if positions.(variable) = absent then slot else repeated);
+      fill_positions positions (slot - 1) rest
+  | _ -> raise (Term.Internal "non-variable argument in a dense inverse")
+
+type reads = Direct | Shared of Eval.Recent.t @@ global | Limited of int ref
+
+type inverse =
+  | Identity
+  | Bounded of int ref
+  (* Inside a rigidly blocked projection, up to the next binder. *)
+  | Projected_identity
+  | Sparse of (int * int) list * reads
+  | Dense of int array
+  | Eta_pair of (int * int) list * int * int
+
+let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
+    variable =
+  match inverse with
+  | Identity | Projected_identity | Bounded _ ->
+      if variable >= 0 && variable < codomain then This variable else Null
+  | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
+  | Dense positions ->
+      let level = Array.length positions in
+      if variable < 0 || variable >= codomain then Null
+      else if variable >= level then This (domain - (codomain - variable))
+      else
+        let slot = positions.(variable) in
+        if slot = absent then Null else This slot
+
+let extend domain codomain (inverse @ local) @ local =
+  match inverse with
+  | Sparse (map, recent) -> exclave_ Sparse ((codomain, domain) :: map, recent)
+  | Eta_pair (map, source, constructor) ->
+      exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
+  | Projected_identity -> Identity
+  | Identity | Bounded _ | Dense _ -> inverse
 
 (* An argument that is a constructor of a record with eta and relevant
    fields, such as [?f (x , y)], stands for its fields: Agda's [inverseSubst] maps each

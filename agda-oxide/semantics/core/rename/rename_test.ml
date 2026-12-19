@@ -37,6 +37,39 @@ let () =
           (outcome actual candidate value))
       values
   in
+  it "should defer large pair arguments until their family is known" (fun () ->
+      let st = Term.create () in
+      st.faces <- { st.faces with path = 17 };
+      let target = Term.fresh_meta st and family = Term.fresh_meta st in
+      let rec tree n =
+        if n = 0 then variable 0
+        else
+          let child = tree (n - 1) in
+          Term.VRigid (0, spine [ child; child ])
+      in
+      let applied x =
+        Term.VFlex (family, spine [ Term.VCon (7, cells [ x; variable 0 ]) ])
+      in
+      let read x = Rename.rename_full st target 1 (applied x) in
+      let sparse x = Rename.rename st target 1 2 [ (0, 0) ] (applied x) in
+      assert_eq ~expected:(Eval.quote st 1 (applied (tree 3))) (read (tree 3));
+      assert_eq ~expected:(read (tree 3)) (sparse (tree 3));
+      escapes (fun () -> read (tree 14));
+      Term.restore_depth st 0;
+      escapes (fun () -> sparse (tree 14));
+      Term.restore_depth st 0;
+      assert_eq ~expected:false (Term.meta_solved st target);
+      assert_eq ~expected:false (Term.meta_solved st family);
+      escapes (fun () -> read (variable 1));
+      Term.restore_depth st 0;
+      escapes (fun () -> read (Term.VFlex (target, [])));
+      Term.restore_depth st 0;
+      st.metas.(family).solution <-
+        Some
+          (Eval.eval st []
+             (Term.Lam (Term.explicit "p", Term.Lit (Term.Nat 0))));
+      assert_eq ~expected:(Term.Lit (Term.Nat 0)) (read (tree 14));
+      assert_eq ~expected:(Term.Lit (Term.Nat 0)) (sparse (tree 14)));
   it "should retry a lossy field call only within the surviving scope"
     (fun () ->
       let st = Term.create () in

@@ -32,7 +32,8 @@ val rename :
     binders. Reopening an identical lambda with an application body may rebuild
     up to eight bare variables at the same levels above a shared environment. A
     hit costs one step. The table belongs to this inverse and target alone. No
-    table or borrowed mapping is retained by the solution. *)
+    table or borrowed mapping is retained by the solution. As in [rename_full],
+    a large argument to a flexible Cubical family can raise [Exit] to wait. *)
 
 val rename_pair :
   Term.t ->
@@ -50,7 +51,9 @@ val rename_pair :
 val rename_full : Term.t -> int -> int -> Term.value -> Term.term
 (** Rename in the full context. A projected Cubical call may keep a handler in
     scope without normalizing its body. The copy charges each visited node and
-    retains no environment or metavariable references. *)
+    retains no environment or metavariable references. Under an open Cubical
+    family applied to a binary constructor, wait after 8192 expanded nodes. The
+    caller retains the equation for retry. *)
 
 type solution = { arity : int; body : Term.term @@ global }
 
