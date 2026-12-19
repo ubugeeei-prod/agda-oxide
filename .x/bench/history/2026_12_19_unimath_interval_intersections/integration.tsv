@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-lattices.lagda.md	19	146.65	140.14	11101536256	1374253305421
+cached	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-lattices.lagda.md	19	151.21	143.43	11103043584	1374530940265
+native	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-lattices.lagda.md	19	157.44	146.59	11102453760	1374654603195
+projection	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-lattices.lagda.md	19	161.35	149.49	11095736320	1396946134128
+reference	.x/fixtures/git/agda_unimath/src/organic-chemistry/saturated-carbons.lagda.md	5	149.48	142.82	11371921408	1395865833460
+cached	.x/fixtures/git/agda_unimath/src/organic-chemistry/saturated-carbons.lagda.md	5	155.89	147.14	11373543424	1395970999237
+native	.x/fixtures/git/agda_unimath/src/organic-chemistry/saturated-carbons.lagda.md	5	160.31	149.10	11374968832	1395961430760
+projection	.x/fixtures/git/agda_unimath/src/organic-chemistry/saturated-carbons.lagda.md	5	162.62	151.60	11374051328	1418339780630

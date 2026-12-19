@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval intersections and saturated carbons in agda-unimath](history/2026_12_19_unimath_interval_intersections/README.md) brings the additional projects to 5,474 of 9,424.
+
 [Large subsuplattices and similarity in strict preorders](history/2026_12_19_unimath_strict_preorders/README.md) brings the additional projects to 5,472 of 9,424.
 
 [Closed intervals and squares of Galois connections](history/2026_12_19_unimath_order_intervals/README.md) brings the additional projects to 5,470 of 9,424.
