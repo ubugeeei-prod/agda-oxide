@@ -243,12 +243,27 @@ let checked_positions tokens declarations relevance_attributes =
     | As (name, { form = Paren _; first; _ }) -> as_pattern name first
     | _ -> ()
   in
+  (* In a clause head, a parenthesized application can contain further
+     explicit patterns. Leave dots, hidden arguments and terms alone. *)
+  let rec clause_pattern (arg : Parse.expr) =
+    let descend (pattern : Parse.expr) =
+      match pattern.form with
+      | Raw_app ({ form = Ident; _ } :: args) -> List.iter clause_pattern args
+      | _ -> ()
+    in
+    match arg.form with
+    | Paren inner -> descend inner
+    | As (_, { form = Paren inner; _ }) ->
+        explicit_pattern arg;
+        descend inner
+    | _ -> ()
+  in
   let with_separators (clause : Parse.clause) =
     (match clause.lhs.form with
     | Raw_app (_ :: arguments) ->
         (* A parsed explicit as-pattern is not an attribute. The
            pattern checker resolves the name in the clause's scope. *)
-        List.iter explicit_pattern arguments
+        List.iter clause_pattern arguments
     | Ellipsis ->
         List.iter
           (fun (pattern : Parse.expr) -> separator (pattern.first - 1))

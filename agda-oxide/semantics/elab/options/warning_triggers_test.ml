@@ -141,6 +141,18 @@ let () =
             (record name))
         [ "inductive"; "coinductive" ]);
 
+  it "should recognize nested names in explicit clause patterns" (fun () ->
+      let check pattern body =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\nf t = go t\n  where\n  go " ^ pattern ^ " = " ^ body
+         ^ "\n")
+      in
+      let nested = "(pi a@(arg i@(info _ m) t) b)" in
+      assert_eq ~expected:None (check nested "i");
+      let refused = Some ("MisplacedAttributes", "@") in
+      assert_eq ~expected:refused (check nested "a@(arg x y)");
+      assert_eq ~expected:refused (check "(pi .(arg i@(info _ m) t) b)" "b");
+      assert_eq ~expected:refused (check "(pi a@_ b)" "b"));
   it "should mark only the outer at-sign of a typed pattern binder" (fun () ->
       let check binder =
         refusal ~parsed:true "MisplacedAttributes"
