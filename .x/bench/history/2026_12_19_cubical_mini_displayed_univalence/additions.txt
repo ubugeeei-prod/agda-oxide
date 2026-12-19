@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Supp.agda
+.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence.agda
+.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence/Thin.agda

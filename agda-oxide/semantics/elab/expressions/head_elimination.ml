@@ -596,7 +596,9 @@ let projection_for_record e token candidates record =
             match Session.Ids.find_opt e.session.field_scoped id with
             | Some (scoped, _)
               when not (Session.Ids.mem e.session.not_projection_like id) ->
-                if scoped = record then Some id else None
+                if scoped = record then
+                  Some (Head_names.scoped_origin e record id)
+                else None
             | _ -> if first_argument id then Some id else None))
     | _ -> None
   in

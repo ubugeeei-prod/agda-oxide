@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence.agda	214	10.31	8.58	426311680	68593417409
+cached	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence.agda	214	16.34	9.42	428769280	68655162026
+native	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence.agda	214	16.41	9.43	429096960	68642606824
+projection	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence.agda	214	16.40	9.59	422313984	69875336110
+reference	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence/Thin.agda	166	13.45	9.40	430538752	68914253137
+cached	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence/Thin.agda	166	13.67	9.42	429735936	68945116336
+native	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence/Thin.agda	166	13.70	9.51	428343296	68955345419
+projection	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Univalence/Thin.agda	166	13.85	9.65	430276608	70071100542
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Supp.agda	101	13.55	11.25	443744256	80451351308
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Supp.agda	101	13.56	11.27	443793408	80520156366
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Supp.agda	101	13.65	11.27	443318272	80520994056
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Supp.agda	101	13.58	11.31	452493312	82115708897

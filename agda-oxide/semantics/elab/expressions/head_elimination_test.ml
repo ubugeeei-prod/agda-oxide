@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should count a reexported record method once per original receiver"
+    (fun () ->
+      let source extra =
+        {|
+open import Agda.Builtin.Bool
+record Inner : Set where
+  field bit : Bool
+module M (A : Set) where
+  record R : Set where
+    no-eta-equality
+    field inner other : Inner
+    open Inner inner renaming (bit to output) public
+|}
+        ^ extra
+        ^ {|
+  open R public
+module _ (A : Set) where
+  open M A
+  open R
+  read : R → Bool
+  read r = r .output
+|}
+      in
+      accepts ~bare:true (source "");
+      rejects ~bare:true
+        (source "    open Inner other renaming (bit to output) public")
+        "several matching candidates can be applied");
   it "should resolve enclosing instances on copied constructors" (fun () ->
       let source =
         {|

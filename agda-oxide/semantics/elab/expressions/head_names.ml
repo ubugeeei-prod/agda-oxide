@@ -422,6 +422,18 @@ let sort_application ~check e ctx token universe arguments =
           Term.VSort (Term.VUniverse successor) )
   | _ -> Session.fail e token "a sort takes at most one explicit level argument"
 
+(* An applied record module can export a projection-like definition
+   both directly and through its record namespace. Follow only copies
+   that keep the same receiver, stopping at the defining record. *)
+let rec scoped_origin (e : Session.state) record id =
+  let parent = Session.copied_from e.session id in
+  if parent < 0 then id
+  else (
+    Term.tick e.core;
+    match Session.Ids.find_opt e.session.field_scoped parent with
+    | Some (owner, _) when owner = record -> scoped_origin e record parent
+    | _ -> id)
+
 (* An ordinary postfix field is an application with its parameters
    omitted. Check each instance against the receiver's argument even
    when the receiver already determines the record head. *)

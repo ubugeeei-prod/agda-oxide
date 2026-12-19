@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini displayed univalence](history/2026_12_19_cubical_mini_displayed_univalence/README.md) brings the additional projects to 5,487 of 9,424.
+
 [Baire space, Cantor space and W-types in agda-unimath](history/2026_12_19_unimath_baire_cantor/README.md) brings the additional projects to 5,484 of 9,424.
 
 [Cubical Mini total categories](history/2026_12_19_cubical_mini_total_categories/README.md) brings the additional projects to 5,481 of 9,424.
