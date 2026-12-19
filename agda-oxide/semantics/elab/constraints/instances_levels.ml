@@ -324,7 +324,7 @@ let complete_records e ctx before records equate =
 (* The first level of [C {u} (A : Set u) ...] is determined by A.
    When both carriers are functions, comparing their sorts can leave
    the join pending even though the functions themselves matched.
-   Under one additional binder the method level may also be a join
+   Under additional binders the method level may also be a join
    waiting on an outer index. Only rank such trials when the index
    is an open prefix and the join uses outer variables and newer
    holes applied to the full context. Commit still checks both levels. *)
@@ -355,8 +355,16 @@ let carrier_join e ~first level before result goal =
   let extends args = function
     | Term.EApp op :: rest -> (
         match Eval.force_operand st op with
-        | Term.VRigid (slot, []) when slot = level - 1 ->
+        | Term.VRigid (slot, []) when slot = level - 1 -> (
             same_slots slot args rest
+            ||
+            match rest with
+            | Term.EApp other :: prefix when slot > 0 -> (
+                match Eval.force_operand st other with
+                | Term.VRigid (i, []) when i = slot - 1 ->
+                    same_slots i args prefix
+                | _ -> false)
+            | _ -> false)
         | _ -> false)
     | _ -> false
   in
@@ -467,7 +475,7 @@ let carrier_join e ~first level before result goal =
                    (Eval.force_operand st j)
               && (rest == before
                  ||
-                 match rest with
+                 match skip_equal rest with
                  | q :: tail
                    when tail == before && q.level = level && not q.guarded ->
                      carrier q

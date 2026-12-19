@@ -110,7 +110,7 @@ postulate
   it "should rank a specialised pair method after matching carrier levels"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
-      let source overlap argument =
+      let methods overlap =
         boxed_eliminators "  {-# OVERLAPPABLE fun #-}"
         ^ {|
 open import Agda.Builtin.Sigma
@@ -130,6 +130,9 @@ instance
   maps = fallback
 |}
         ^ overlap
+      in
+      let source overlap argument =
+        methods overlap
         ^ {|
 case_of_ : ∀ {a b m} {A : Set a} {B : Set b}
   → ⦃ r : C (A → B) m ⦄ → A → r .Arg → B
@@ -141,7 +144,17 @@ test x (n , p) = case p of λ q → fst q |}
       let overlap = "  {-# OVERLAPPING maps #-}" in
       accepts ~bare:true ~options (source overlap "x");
       rejects ~bare:true ~options (source "" "x") "unsolved constraint";
-      rejects ~bare:true ~options (source overlap "true") "Bool !=< A");
+      rejects ~bare:true ~options (source overlap "true") "Bool !=< A";
+      let nested pragma result =
+        methods pragma
+        ^ {|
+test : ∀ {a} → Box (Σ (Set a) (λ X → Σ Nat (λ n → Box (Map X Bool)))) → Box (Set a)
+test = recall (λ X n e → box |}
+        ^ result ^ ")\n"
+      in
+      accepts ~bare:true ~options (nested overlap "X");
+      rejects ~bare:true ~options (nested "" "X") "unsolved constraint";
+      rejects ~bare:true ~options (nested overlap "n") "Nat !=< Set a");
   it "should retry a single carrier join before ranking a record method"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
