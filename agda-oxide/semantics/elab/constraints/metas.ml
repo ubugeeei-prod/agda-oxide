@@ -20,23 +20,6 @@ let waits_on_goal (e : Session.state) (equation : Term.postponed) =
       if waits then interaction.waiting equation;
       waits
 
-(* Within a nested definition, a metavariable that stands in for one born
-   before [first] belongs to the enclosing declaration, which checks it. *)
-let unsolved e first limit =
-  for meta = first to limit - 1 do
-    if
-      not
-        (Term.meta_solved e.Session.core meta
-        || Term.meta_frozen e.core meta
-        || (match e.cumulative_mutual with
-           | Some start ->
-               Term.meta_birth e.core meta >= start
-               && Unify.default_level_arity e.core meta >= 0
-           | None -> false)
-        || (e.nesting > 0 && Term.meta_birth e.core meta < first))
-    then unsolved_argument e (Term.meta_origin e.core meta)
-  done
-
 (* A definition in a completed group cannot acquire a reference to a
    subsequently created meta. A surrounding module can still be waiting
    for its own parameters. Inspect a bounded prefix and keep the older
@@ -384,10 +367,11 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
         e
         ~default:(e.nesting = 0 && e.deferred = []);
       settle_and_retry ());
-    (* A pattern lambda in quoteTerm can finish while the surrounding
-       signature still relies on its unresolved type obligations. *)
+    (* A pattern lambda can finish during a signature or quoteTerm.
+       Keep the enclosing obligations until their owner finishes. *)
     let complete =
       e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
+      && Option.is_none e.generalizing
     in
     let due meta = complete || in_range meta in
     let finish_search () =

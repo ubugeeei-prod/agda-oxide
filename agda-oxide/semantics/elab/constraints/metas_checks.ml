@@ -388,6 +388,33 @@ let unsolved_argument e token =
   Session.fail e token
     "unsolved metavariable: this implicit argument cannot be inferred"
 
+(* A helper in a signature can expand an earlier implicit record into
+   fresh field metavariables. Like a nested definition, it checks its own
+   holes while the enclosing declaration checks the inherited ones. *)
+let unsolved e first limit =
+  let inherited meta =
+    let birth = Term.meta_birth e.Session.core meta in
+    birth < first
+    && (e.nesting > 0
+       ||
+       match e.generalizing with
+       | Some scope -> birth >= scope.mark
+       | None -> false)
+  in
+  for meta = first to limit - 1 do
+    if
+      not
+        (Term.meta_solved e.Session.core meta
+        || Term.meta_frozen e.core meta
+        || (match e.cumulative_mutual with
+           | Some start ->
+               Term.meta_birth e.core meta >= start
+               && Unify.default_level_arity e.core meta >= 0
+           | None -> false)
+        || inherited meta)
+    then unsolved_argument e (Term.meta_origin e.core meta)
+  done
+
 let check_solution_erasure e obligation solution =
   let ctx = obligation.Session.obligation_ctx in
   let position = if obligation.obligation_irrelevant then Weak else Strong in

@@ -1,6 +1,26 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should leave fields of an earlier implicit pair to the signature"
+    (fun () ->
+      let source body result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+T : Set₁
+T = Σ Set λ A → A
+choose : {x : T} → (T → T) → T → T
+choose {x} f y = %s
+
+law : (x : T) → (λ (z : T) → %s) ≡ choose (λ { (A , a) → A , a })
+law x = refl
+|}
+          body result
+      in
+      accepts ~bare:true (source "x" "x");
+      rejects ~bare:true (source "y" "x") "!=<";
+      rejects ~bare:true (source "y" "z") "unsolved metavariable");
   it "should infer branch levels when comparing a pattern family" (fun () ->
       let source ?(domain = "(Σ (↑ _ ⊤) λ _ → Set)") level proof =
         Printf.sprintf
