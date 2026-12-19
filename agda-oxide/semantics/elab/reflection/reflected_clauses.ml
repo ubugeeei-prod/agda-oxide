@@ -176,7 +176,8 @@ let check_operand (r : Values.run) type_ term =
   if Values.restricts_functions r then
     let e = r.e in
     match (Eval.force e.core type_, Term.spine_view [] term) with
-    | Term.VDef (ty, []), (Term.Var _, [])
+    | ( Term.VDef (ty, []),
+        ((Term.Var _ | Term.Lit (Term.Nat _ | Term.Wide_nat _)), []) )
       when Session.builtin e "NATURAL" = Some ty ->
         ()
     | ( Term.VDef (ty, []),
@@ -188,6 +189,73 @@ let check_operand (r : Values.run) type_ term =
     | _ ->
         Session.unsupported e r.token
           "restricted unquoteTC outside natural operands"
+
+let first_goal e ctx (p : Session.problem) info target signature =
+  let full = (Term.global e.Session.core p.owner).type_ in
+  Option.bind (Quotation.signature_in_context e.core ctx p.ctx.level full)
+    (fun written ->
+      Values.generated_parameter ~written e p info target signature)
+
+(* A pair's second argument can be a tactic. Recover the written
+   family from the enclosing signature, preserving arguments to a
+   transparent relation. Substitute only the checked first argument. *)
+let pair_goal (r : Values.run) (p : Session.problem) (info : Term.constructor)
+    first =
+  let e = r.e and ctx = p.ctx and sigma = info.datatype in
+  let family written =
+    match Term.spine_view [] written with
+    | Term.Def id, [ _; _; _; Term.Lam (_, body) ] when id = sigma ->
+        Some
+          (Quotation.substitute ~lambda_annotations:true e.core [ first ] body)
+    | Term.Def id, args when id >= 0 && Term.rewrite_rules_for e.core id = []
+      -> (
+        (* A notation projection can produce the Sigma. Apply the
+           relation to distinct rigid slots to track its arguments
+           without normalising their written syntax. *)
+        let rec apply fn count = function
+          | [] -> Eval.force e.core fn
+          | _ :: rest ->
+              Term.tick e.core;
+              apply
+                (Eval.apply e.core fn (Term.VRigid (ctx.level + count, [])))
+                (count + 1) rest
+        in
+        let core = e.core in
+        match apply (Eval.eval core [] (Term.Def id)) 0 args with
+        | Term.VDef (d, Term.EApp operand :: _) when d = sigma -> (
+            match Eval.force_operand core operand with
+            | Term.VLam (_, cl) ->
+                let args = Array.of_list args in
+                let rec collect acc operands =
+                  Term.tick core;
+                  match operands with
+                  | [] ->
+                      Some
+                        (Quotation.substitute ~lambda_annotations:true core
+                           (first :: List.rev acc) cl.body)
+                  | operand :: rest -> (
+                      match Eval.force_operand core operand with
+                      | Term.VRigid (v, [])
+                        when v >= ctx.level && v - ctx.level < Array.length args
+                        ->
+                          collect (args.(v - ctx.level) :: acc) rest
+                      | _ -> None)
+                in
+                collect [] cl.env
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  match r.excluded with
+  | Values.Functions ids
+    when p.owner >= 0 && p.boundaries = [] && direct_slots p
+         && Session.builtin e "SIGMA" = Some sigma
+         && arithmetic e ids ->
+      let full = (Term.global e.core p.owner).type_ in
+      Option.bind
+        (Quotation.signature_in_context e.core ctx ctx.level full)
+        family
+  | _ -> None
 
 let restricted_head e level ids id args =
   match Quotation.projected_product e level ids id args with

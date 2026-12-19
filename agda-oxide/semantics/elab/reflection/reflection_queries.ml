@@ -559,20 +559,21 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                     args,
                     e.clause_source )
                 with
+                | None, [ first ], This p
+                  when p.ctx.env == ctx.env && Values.restricts_functions r ->
+                    Option.bind
+                      (Reflected_clauses.pair_goal r p info first)
+                      reflect
                 | None, [], This p when p.ctx.level = ctx.level ->
                     if
                       Values.restricts_functions r
                       && p.owner >= 0 && p.flexible = ctx.level
                       && p.exposed = [] && p.boundaries = []
                     then
-                      let full = (Term.global core p.owner).type_ in
                       Option.bind
-                        (Quotation.signature_in_context core ctx ctx.level full)
-                        (fun written ->
-                          Option.bind
-                            (Values.generated_parameter ~written e p info target
-                               signature)
-                            reflect)
+                        (Reflected_clauses.first_goal e ctx p info target
+                           signature)
+                        reflect
                     else
                       Option.bind
                         (Values.generated_parameter e p info target signature)
