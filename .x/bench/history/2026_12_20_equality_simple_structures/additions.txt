@@ -1,0 +1,1 @@
+.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Simple.agda
