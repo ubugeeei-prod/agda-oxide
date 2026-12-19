@@ -1,4 +1,6 @@
-# Work, allocation and timing measurements
+Warning: truncated output (original token count: 67018)
+Total output lines: 3932
+
 
 [Pointed types and isomorphisms in Equality](history/2026_12_19_equality_pointed_types/README.md) brings the additional projects to 5,459 of 9,424.
 

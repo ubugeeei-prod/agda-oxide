@@ -38,6 +38,47 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should resolve a function action through a generalized record projection"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source receiver =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+open import Agda.Primitive
+data Mode : Set where
+  plain other : Mode
+Fun : Mode → Set → Set → Set
+Fun plain A B = A → B
+Fun other A B = B
+record Action (m : Mode) (A B C : Set) : Set where
+  field act : A → Fun m B C
+open Action ⦃ ... ⦄
+record Obj : Set₁ where
+  no-eta-equality
+  field carrier : Set
+open Obj
+record Notation (A : Set₁) : Set₁ where
+  field Hom : A → A → Set
+open Notation ⦃ ... ⦄
+record Map (P Q : Obj) : Set where
+  no-eta-equality
+  field run : carrier P → carrier Q
+private variable P Q : Obj
+postulate fixed : Obj
+instance
+  maps : Notation Obj
+  maps .Notation.Hom = Map
+  app : Action plain (Hom %s Q) (carrier %s) (carrier Q)
+  app .Action.act = Map.run
+postulate
+  R : {A : Set} → A → Set
+  test : (x : carrier P) → Σ (Hom P Q) (λ f → R {carrier Q} (act f x))
+|}
+          receiver receiver
+      in
+      accepts ~bare:true ~options (source "P");
+      rejects ~bare:true ~options (source "fixed") "No instance of type Action");
   it "should compare a relation at both fresh indices with its required result"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

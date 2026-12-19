@@ -390,7 +390,9 @@ let collect ?(index_only = false) (e : Session.state) ctx ~relevant head =
   let rec fields depth term type_ irrelevant =
     Term.tick e.core;
     match Eval.force e.core type_ with
-    | Term.VFlex (meta, _) when bound meta -> ()
+    | Term.VFlex (meta, spine)
+      when bound meta || Instances_levels.frozen_field e meta spine ->
+        ()
     (* A signature goal may acquire its carrier from the body after
        generalization. A frozen type variable has no instance fields. *)
     | Term.VFlex (meta, []) as carrier
