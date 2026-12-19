@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare direct and applied composition images](history/2026_12_20_mixed_hit_compositions/README.md) reaches the isomorphism in the Eilenberg–Mac Lane properties.
+
 [Compare a constant motive after applying a higher inductive eliminator](history/2026_12_20_applied_hit_motives/README.md) checks constant motives and an applied eliminator against Agda.
 
 [Univariate polynomials represented by lists](history/2026_12_20_cubical_univariate_lists/README.md) raises upstream Cubical to 1,034 of 1,257 recorded checks.

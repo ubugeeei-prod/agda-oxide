@@ -80,6 +80,7 @@
   unify_projected_systems
   unify_rigid_patterns
   unify_sorts
+  unify_split
   unify_spines
   unify_bodies
   unify_weakening
@@ -269,6 +270,7 @@
   unify/unify_sizes.agda
   unify/unify_rigid_patterns.agda
   unify/unify_sorts.agda
+  unify/unify_split.agda
   unify/unify_spines.agda
   unify/unify_bodies.agda
   unify/unify_weakening.agda

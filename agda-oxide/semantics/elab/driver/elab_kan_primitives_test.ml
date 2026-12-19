@@ -3,7 +3,7 @@ let accepts, rejects, cubical, interval, primitive_module =
 
 let register it =
   it "should compare composition through a constant motive argument" (fun () ->
-      let source applied point =
+      let source ?(direct = false) applied point =
         {|
 open import Agda.Primitive.Cubical using (I; i0; i1; primHComp; primComp)
 open import Agda.Builtin.Cubical.Path
@@ -22,9 +22,14 @@ module _ {A : Set} (x y : A) (i : I) where
              "  m z = fold (λ _ → D A → D A) (λ _ → pt) (λ _ j _ → loop y j) z \
               pt"
            else "  m = fold (λ _ → D A) pt (λ _ → loop y)")
+        ^ "\n"
+        ^ (if direct then
+             "  q : D A → D A\n  q = fold (λ _ → D A) pt (λ _ → loop " ^ point
+             ^ ")\n  test : m t ≡ q t"
+           else
+             "  test : m t ≡ primComp (λ _ → D A) (λ j → λ { (i = i0) → loop "
+             ^ point ^ " j ; (i = i1) → pt }) pt")
         ^ {|
-  test : m t ≡ primComp (λ _ → D A) (λ j → λ { (i = i0) → loop |}
-        ^ point ^ {| j ; (i = i1) → pt }) pt
   test _ = m t
 |}
       in
@@ -33,7 +38,12 @@ module _ {A : Set} (x y : A) (i : I) where
           Source_cases.accepts ~bare:true ~options:cubical (source applied "y");
           Source_cases.rejects ~bare:true ~options:cubical (source applied "x")
             "!=")
-        [ false; true ]);
+        [ false; true ];
+      Source_cases.accepts ~bare:true ~options:cubical
+        (source ~direct:true true "y");
+      Source_cases.rejects ~bare:true ~options:cubical
+        (source ~direct:true true "x")
+        "!=");
   it "should project the first field through transport of a path of pairs"
     (fun () ->
       Source_cases.accepts ~bare:true ~options:cubical
