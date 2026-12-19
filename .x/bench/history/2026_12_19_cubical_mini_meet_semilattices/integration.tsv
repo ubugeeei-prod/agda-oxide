@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Semilattice/Meet.agda	354	17.50	12.02	435814400	84935689455
+cached	.x/fixtures/git/cubical_mini/src/Order/Semilattice/Meet.agda	354	17.30	12.03	436142080	84975772581
+native	.x/fixtures/git/cubical_mini/src/Order/Semilattice/Meet.agda	354	17.08	11.97	436256768	84976937463
+projection	.x/fixtures/git/cubical_mini/src/Order/Semilattice/Meet.agda	354	17.16	12.34	429867008	86772586175
+reference	.x/fixtures/git/cubical_mini/src/Order/Lattice.agda	462	16.47	11.94	438370304	86828657731
+cached	.x/fixtures/git/cubical_mini/src/Order/Lattice.agda	462	16.51	11.96	438566912	86868173769
+native	.x/fixtures/git/cubical_mini/src/Order/Lattice.agda	462	16.47	11.95	438484992	86873385289
+projection	.x/fixtures/git/cubical_mini/src/Order/Lattice.agda	462	16.60	12.19	446971904	89219214537

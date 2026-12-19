@@ -230,6 +230,24 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
   let module Arguments = Expression_arguments in
   match tree with
+  | Mixfix.Leaf
+      ({
+         form = Parse.Paren ({ form = Parse.Raw_app [ _; _; _ ]; _ } as inner);
+         _;
+       } as atom)
+    when as_operand
+         && e.instance_obligations <> []
+         && Options.cubical e.options <> `None
+         &&
+         match Eval.force e.core expected with
+         | Term.VFlex _ -> true
+         | _ -> false -> (
+      match Operators.tree_of e ctx inner with
+      | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ]) as
+        action
+        when Expression_waiting.waits_for_action e ctx expected arg ->
+          Expression_waiting.postpone_lambda ~tree:action e ctx op expected
+      | _ -> rules.check e ctx atom expected)
   | Mixfix.Section (Mixfix.Before, _, ({ form = Parse.Ident; _ } as op), _)
     when as_operand && e.defer_local_types
          && Options.cubical e.options <> `None
@@ -257,7 +275,8 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
   | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ])
     when as_operand
          && Options.cubical e.options <> `None
-         && Expression_waiting.waits_for_relation e ctx arg ->
+         && (Expression_waiting.waits_for_relation e ctx arg
+            || Expression_waiting.waits_for_action e ctx expected arg) ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; _ ])
     when as_operand

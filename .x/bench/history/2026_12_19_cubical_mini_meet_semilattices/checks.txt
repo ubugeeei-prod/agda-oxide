@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Semilattice/Meet.agda (354 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Lattice.agda (462 definitions)

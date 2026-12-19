@@ -1,6 +1,50 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a relation before choosing an action on an instance field"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source target action =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Cubical.Path
+record Pick (A : Set) : Set where
+  field top : A
+open Pick ⦃ ... ⦄
+record Action (D : Set) (B : Bool → D → Set) : Set where
+  field _#_ : (f : Bool) (x : D) → B f x
+open Action ⦃ ... ⦄
+record Chain (A : Set) (R : A → A → Set) : Set where
+  field join : {x y : A} → R x y → R x y
+open Chain ⦃ ... ⦄
+instance
+  onBool : Action Bool (λ _ _ → Bool)
+  onBool ._#_ _ x = x
+  onUnit : Action ⊤ (λ _ _ → ⊤)
+  onUnit ._#_ _ x = x
+  t : Pick Bool
+  t .top = true
+  u : Pick ⊤
+  u .top = tt
+  other : ∀ {X} → Chain ⊤ (λ _ _ → X)
+  other .join p = p
+  {-# INCOHERENT other #-}
+  paths : Chain Bool _≡_
+  paths .join p = p
+_then_ : {A : Set} {R : A → A → Set} ⦃ c : Chain A R ⦄ (x : A) {y : A} → R x y → R x y
+x then p = join p
+step : {A : Set} {R : A → A → Set} ⦃ c : Chain A R ⦄ (x : A) {y : A} → R x y → R x y
+step x p = join p
+infixr 1 _then_
+example : (f : Bool) → |}
+        ^ target ^ "\nexample f = " ^ action ^ " (λ i → true)\n"
+      in
+      let mixfix = "f # top then" and prefix = "step (f # top)" in
+      accepts ~bare:true ~options (source "true ≡ true" mixfix);
+      accepts ~bare:true ~options (source "true ≡ true" prefix);
+      rejects ~bare:true ~options (source "false ≡ true" prefix) "!=<";
+      rejects ~bare:true ~options (source "true ≡ false" mixfix) "!=<");
   it "should constrain a recursive instance from a typed cubical lambda"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

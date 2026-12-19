@@ -602,6 +602,21 @@ let waits_for_relation (e : Session.state) ctx = function
        | _ -> false)
   | _ -> false
 
+(* In [f # top] the field and the action can both need the carrier
+   supplied by the enclosing relation. Check the action after it. *)
+let waits_for_action (e : Session.state) ctx expected = function
+  | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as field)
+    when e.instance_obligations <> [] -> (
+      match Eval.force e.core expected with
+      | Term.VFlex (meta, _) when not (Term.meta_frozen e.core meta) -> (
+          match Session.copied_field e ctx field with
+          | Some (id, prefix) ->
+              Session.copied_field_visibility e id prefix = Term.Instance
+              && indexes_instance e meta
+          | None -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A nested action can need instance fields from the implicit
    parameter of a dependent map. Its domain can be fixed by the
    result of the surrounding application. *)
