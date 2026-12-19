@@ -19,6 +19,23 @@ with the two manifest roots and one job. The [outputs](checks.txt)
 agree in every mode. The top-level README imports the subprojects
 and declares no definitions of its own.
 
+## Verification of the 15 complete projects
+
+The release checker at `88aefd09e` checked every tracked source of
+mech_type_theories as an entry point. The [227 rows](replay_88aefd09e.tsv)
+record matching definition counts in all four modes. The check used one
+job, compact diagnostics, the two manifest include roots and default
+limits. Batches of up to 48 files reached the source byte limit four
+times per mode. Fresh processes checked the 19 remaining files per
+mode in groups of at most eight. Each row has exactly one successful
+check per mode.
+
+For the other 14 projects, a release build of `cd9ad1cf8` with the
+projected index change in `88aefd09e` reproduced the
+[1,571 rows](../2026_12_19_graded_examples/replay_bda975155.tsv)
+byte for byte. These checks cover 1,798 distinct paths across the 15
+projects. Replaying them adds no new paths to the cumulative inventory.
+
 ## Pinned inventory
 
 The [52 pinned projects](projects.tsv) have **7,118 / 12,343** cumulative
