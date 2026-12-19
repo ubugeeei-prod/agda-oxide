@@ -38,6 +38,37 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should distinguish interval families from constant path instances"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source pragma same line =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1)
+open import Agda.Builtin.Bool using (Bool; false; true)
+record Tag {a} (A : Set a) : Set where
+  field bit : Bool
+open Tag ⦃ ... ⦄
+instance
+  same : ∀ {a} {A : Set a} {x y : A} → Tag (x ≡ y)
+  same .Tag.bit = true
+%s
+  line : ∀ {a} {A : I → Set a} {x : A i0} {y : A i1} → Tag (PathP A x y)
+  line .Tag.bit = false
+check : ∀ {a} {A : Set a} {x y : A} → bit {A = x ≡ y} ≡ %s
+check i = %s
+checkP : ∀ {a} {A : I → Set a} {x : A i0} {y : A i1} → bit {A = PathP A x y} ≡ %s
+checkP i = %s
+|}
+          pragma same same line line
+      in
+      let overlap = "  {-# OVERLAPPING same #-}" in
+      accepts ~bare:true ~options (source overlap "true" "false");
+      rejects ~bare:true ~options (source overlap "false" "false") "endpoint i0";
+      rejects ~bare:true ~options (source overlap "true" "true") "endpoint i0";
+      rejects ~bare:true ~options (source "" "true" "false")
+        "Resolve instance argument");
   it "should distinguish a path endpoint from an inner function binder"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

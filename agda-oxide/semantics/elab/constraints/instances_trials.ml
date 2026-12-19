@@ -222,7 +222,8 @@ let reject_incompatible_family e level before meta args ~datatype =
 
 (* A candidate parameter introduced outside a family cannot depend on
    the family's index. Check a relevant final datatype argument or
-   [B x] for an abstract family [B : A → Set u] with A itself abstract.
+   [B x] for an abstract family [B : A → Set u] over an abstract
+   type or the primitive interval.
    The fresh x can sit under other binders, e.g. a path interval.
    A record index admitting eta or a reducible family may still agree. *)
 let reject_escaping_index e ctx first before =
@@ -240,6 +241,10 @@ let reject_escaping_index e ctx first before =
     match Eval.force st v with
     | Term.VRigid (id, []) when id >= 0 && id < level ->
         universe (Context.slot_type ctx id)
+    | Term.VDef (id, []) when id >= 0 && Options.cubical e.options <> `None -> (
+        match (Term.global st id).definition with
+        | Term.Primitive Term.Interval_type -> true
+        | _ -> false)
     | _ -> false
   in
   let depends_on_index depth family arg =
