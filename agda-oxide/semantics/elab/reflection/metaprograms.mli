@@ -6,6 +6,7 @@ exception Failed of string
 exception Commit_after_definition
 
 val run_tactic :
+  result:(Term.closure * Term.value) option ->
   Session.state ->
   Session.ctx ->
   int ->

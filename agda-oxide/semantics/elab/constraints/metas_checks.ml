@@ -438,17 +438,23 @@ let refuse_tactic_binder e token (binder : Term.binder) =
    has a tactic, Agda's [implicitNamedArgs] runs it on the metavariable at
    once, under the argument's modality. Only a relevant hidden binder keeps
    a tactic. *)
-let omitted_meta e ctx token (binder : Term.binder) (closure : Term.closure)
-    type_ =
+let omitted_with_result ~expected e ctx token (binder : Term.binder)
+    (closure : Term.closure) type_ =
   Session.erased_position e binder.erased (fun () ->
       let meta = typed_meta e ctx token type_ in
       (match binder.tactic with
       | None -> ()
       | Some tactic ->
-          e.Session.hooks.run_tactic e ctx token
+          let result =
+            match expected with Null -> None | This ty -> Some (closure, ty)
+          in
+          e.Session.hooks.run_tactic ~result e ctx token
             (Eval.eval e.core closure.Term.env tactic)
             meta type_);
       meta)
+
+let omitted_meta e ctx token binder closure type_ =
+  omitted_with_result ~expected:Null e ctx token binder closure type_
 
 (* An omitted hidden irrelevant argument, or an omitted irrelevant field: as
    upstream, a metavariable that must be solved, so evidence is required

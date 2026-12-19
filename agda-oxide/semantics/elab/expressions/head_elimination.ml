@@ -82,7 +82,7 @@ let insert_instance e ctx token term (binder : Term.binder) domain closure =
 
 (* Apply a term to metavariables and instance solutions for the hidden
    arguments it still takes. *)
-let rec insert_hidden ~delay_erased e ctx pending term type_ =
+let rec insert_hidden ~expected e ctx pending term type_ =
   match Eval.force e.Session.core type_ with
   | Term.VPi (binder, domain, closure)
     when binder.visibility = Term.Implicit && binder.irrelevant ->
@@ -90,23 +90,25 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
         Metas.irrelevant_meta e ctx (Term.origin e.core) ~erased:binder.erased
           domain
       in
-      insert_hidden ~delay_erased e ctx pending
+      insert_hidden ~expected e ctx pending
         (Term.App (term, evidence))
         (Eval.instantiate e.core closure (Session.eval e ctx evidence))
   | Term.VPi (binder, domain, closure) when binder.visibility = Term.Implicit ->
       let meta =
-        Metas.omitted_meta e ctx (Term.origin e.core) binder closure domain
+        Metas.omitted_with_result ~expected e ctx (Term.origin e.core) binder
+          closure domain
       in
-      insert_hidden ~delay_erased e ctx pending
+      insert_hidden ~expected e ctx pending
         (Term.App (term, meta))
         (Eval.instantiate e.core closure (Session.eval e ctx meta))
   | Term.VPi (binder, domain, closure)
-    when delay_erased && binder.visibility = Term.Instance && binder.irrelevant
-    ->
+    when (match expected with Null -> false | This _ -> true)
+         && binder.visibility = Term.Instance
+         && binder.irrelevant ->
       let token = Term.origin e.core in
       let evidence = Instances.irrelevant_evidence e ctx token in
       let argument = Term.App (Term.Def Term.erased, evidence) in
-      insert_hidden ~delay_erased e ctx
+      insert_hidden ~expected e ctx
         ((token, binder, domain, evidence) :: pending)
         (Term.App (term, argument))
         (Eval.instantiate e.core closure (Session.eval e ctx argument))
@@ -114,17 +116,13 @@ let rec insert_hidden ~delay_erased e ctx pending term type_ =
       let term, type_ =
         insert_instance e ctx (Term.origin e.core) term binder domain closure
       in
-      insert_hidden ~delay_erased e ctx pending term type_
+      insert_hidden ~expected e ctx pending term type_
   | reduced ->
-      (* A projected function may still take hidden arguments. Retain its
-         final family call for checking, even if the last force exposed a
-         blocked head. Inference consumes just the reduced type. *)
+      (* Preserve the original family call for checking blocked projections. *)
       #(term, reduced, type_, pending)
 
 let insert_implicit e ctx term type_ =
-  let #(term, type_, _, _) =
-    insert_hidden ~delay_erased:false e ctx [] term type_
-  in
+  let #(term, type_, _, _) = insert_hidden ~expected:Null e ctx [] term type_ in
   (term, type_)
 
 (* A copied constructor still takes its enclosing module's parameters.
@@ -335,7 +333,7 @@ let settle_composed_function e token original reduced =
 
 let check_implicit e ctx token term type_ expected =
   let #(term, type_, original, pending) =
-    insert_hidden ~delay_erased:true e ctx [] term type_
+    insert_hidden ~expected:(This expected) e ctx [] term type_
   in
   if
     e.Session.constructor_obligations <> [] && Options.cubical e.options = `Full

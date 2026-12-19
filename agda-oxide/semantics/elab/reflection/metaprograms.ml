@@ -134,10 +134,22 @@ let quoted_instance (r : Reflection_values.run) (ctx : Context.t) first_meta m
       | Some source -> Session.eval e ctx source
       | None -> unavailable ())
 
+(* A final omitted tactic can explicitly block on an instance whose
+   carrier is determined by the result path. Try both the family and
+   endpoints transactionally before retrying that instance. *)
+let path_result (e : Session.state) ctx hole = function
+  | Some (closure, expected) when Options.cubical e.options <> `None -> (
+      let result = Eval.instantiate e.core closure (Session.eval e ctx hole) in
+      match (Session.path_type e result, Session.path_type e expected) with
+      | Some _, Some _ ->
+          Unify.try_equate e.core ctx.Context.level result expected
+      | _ -> false)
+  | _ -> false
+
 (* Only the initial bind prefix is replayable. A tactic can ask for an
    earlier instance and immediately block on that same meta. Keep its
    argument list opaque during this probe. No TC operation is executed. *)
-let waiting_instance (r : Reflection_values.run) ctx computation =
+let waiting_instance (r : Reflection_values.run) ctx result hole computation =
   let e = r.e in
   let core = e.core in
   let inspect value =
@@ -173,7 +185,12 @@ let waiting_instance (r : Reflection_values.run) ctx computation =
         Then (next, _) )
       when (not (Term.meta_solved core m)) && waits next m ->
         let first_meta = Term.meta_count core in
-        if not (Instances.resolve_blocker e m) then None
+        if
+          not
+            (Instances.resolve_blocker e m
+            || (path_result e ctx hole result && Instances.resolve_blocker e m)
+            )
+        then None
         else
           Some
             (quoted_instance r ctx first_meta m spine instance ty, continuations)
@@ -183,7 +200,7 @@ let waiting_instance (r : Reflection_values.run) ctx computation =
 
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
-let execute_on_hole ~omitted r ctx (tactic @ local) hole type_ =
+let execute_on_hole ~omitted ~result r ctx (tactic @ local) hole type_ =
   let e = r.e in
   let module Values = Reflection_values in
   let reflected = reflect_hole r ctx hole type_ in
@@ -194,7 +211,7 @@ let execute_on_hole ~omitted r ctx (tactic @ local) hole type_ =
         && e.instance_obligations <> []
         && Option.is_none e.core.solution_trail
         && Option.is_none e.core.operand_capture
-      then waiting_instance r ctx (tactic reflected)
+      then waiting_instance r ctx result hole (tactic reflected)
       else None
     in
     capture_operands e (fun () ->
@@ -214,11 +231,11 @@ let execute_on_hole ~omitted r ctx (tactic @ local) hole type_ =
           Session.fail e r.token Values.commit_error) [@nontail]
 
 let run_on_hole r ctx (tactic @ local) hole type_ =
-  execute_on_hole ~omitted:false r ctx tactic hole type_ [@nontail]
+  execute_on_hole ~omitted:false ~result:None r ctx tactic hole type_ [@nontail]
 
 (* The tactic of an omitted argument. *)
-let run_tactic e ctx token tactic hole type_ =
-  execute_on_hole ~omitted:true (start e ctx token) ctx
+let run_tactic ~result e ctx token tactic hole type_ =
+  execute_on_hole ~omitted:true ~result (start e ctx token) ctx
     (Eval.apply e.Session.core tactic)
     hole type_
 

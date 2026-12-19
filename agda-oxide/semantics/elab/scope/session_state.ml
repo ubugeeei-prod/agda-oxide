@@ -556,7 +556,14 @@ and hooks = {
   (* Run a tactic, a value of type [Term → TC ⊤], on a metavariable of a
      type: Agda's [unquoteTactic]. *)
   run_tactic :
-    state -> ctx -> int -> Term.value -> Term.term -> Term.value -> unit;
+    result:(Term.closure * Term.value) option ->
+    state ->
+    ctx ->
+    int ->
+    Term.value ->
+    Term.term ->
+    Term.value ->
+    unit;
   (* Apply a macro to the arguments it takes, as Agda's [checkApplication]
      does: check the result against [expected] after applying any
    arguments beyond the macro's own telescope. *)

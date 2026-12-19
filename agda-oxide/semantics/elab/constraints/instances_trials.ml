@@ -82,7 +82,7 @@ let commit_arguments e ctx token ~bound candidate goal =
         Session.unsupported e token "an instance tactic in a speculative search";
       Term.enter e.core;
       Session.erased_position e binder.erased (fun () ->
-          e.hooks.run_tactic e ctx token
+          e.hooks.run_tactic ~result:None e ctx token
             (Eval.eval e.core env action)
             hole domain);
       e.core.depth <- e.core.depth - 1)

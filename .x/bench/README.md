@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini orders and monotone maps](history/2026_12_19_cubical_mini_order/README.md) brings the additional projects to 5,462 of 9,424.
+
 [Eigenmodules of linear endomaps in agda-unimath](history/2026_12_19_unimath_eigenmodules/README.md) brings the additional projects to 5,461 of 9,424.
 
 [Floors of nonnegative integer fractions in agda-unimath](history/2026_12_19_unimath_fraction_floor/README.md) brings the additional projects to 5,460 of 9,424.
