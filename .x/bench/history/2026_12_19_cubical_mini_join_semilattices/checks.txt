@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Down.agda (199 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Glb/Reasoning.agda (86 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Lub/Reasoning.agda (86 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Semilattice/Join.agda (354 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Trichotomous.agda (120 definitions)

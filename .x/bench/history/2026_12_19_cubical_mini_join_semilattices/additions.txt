@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Down.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Glb/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Lub/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Order/Semilattice/Join.agda
+.x/fixtures/git/cubical_mini/src/Order/Trichotomous.agda
