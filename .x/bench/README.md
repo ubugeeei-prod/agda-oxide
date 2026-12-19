@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare a constant motive after applying a higher inductive eliminator](history/2026_12_20_applied_hit_motives/README.md) checks constant motives and an applied eliminator against Agda.
+
 [Univariate polynomials represented by lists](history/2026_12_20_cubical_univariate_lists/README.md) raises upstream Cubical to 1,034 of 1,257 recorded checks.
 
 [Retry a universe join after comparing the carrier](history/2026_12_20_cubical_level_join/README.md) advances the Eilenberg–Mac Lane example past the two unknown levels.

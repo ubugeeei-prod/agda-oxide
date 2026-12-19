@@ -469,7 +469,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
         let arg = Eval.force_operand st arg in
         let base = Eval.force_operand st base in
         let transport =
-          match base with
+          match Eval.force st base with
           | Term.VDef (id, _) -> id
           | Term.VCon _ when st.faces.transport >= 0 -> st.faces.transport
           | _ -> raise Term.Mismatch

@@ -2,6 +2,38 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should compare composition through a constant motive argument" (fun () ->
+      let source applied point =
+        {|
+open import Agda.Primitive.Cubical using (I; i0; i1; primHComp; primComp)
+open import Agda.Builtin.Cubical.Path
+data D (A : Set) : Set where
+  pt : D A
+  loop : A → pt ≡ pt
+fold : {A : Set} (B : D A → Set) (b : B pt) → ((a : A) → PathP (λ i → B (loop a i)) b b) → (x : D A) → B x
+fold B b p pt = b
+fold B b p (loop a i) = p a i
+module _ {A : Set} (x y : A) (i : I) where
+  t : D A
+  t = primHComp (λ j → λ { (i = i0) → loop x j ; (i = i1) → pt }) pt
+  m : D A → D A
+|}
+        ^ (if applied then
+             "  m z = fold (λ _ → D A → D A) (λ _ → pt) (λ _ j _ → loop y j) z \
+              pt"
+           else "  m = fold (λ _ → D A) pt (λ _ → loop y)")
+        ^ {|
+  test : m t ≡ primComp (λ _ → D A) (λ j → λ { (i = i0) → loop |}
+        ^ point ^ {| j ; (i = i1) → pt }) pt
+  test _ = m t
+|}
+      in
+      List.iter
+        (fun applied ->
+          Source_cases.accepts ~bare:true ~options:cubical (source applied "y");
+          Source_cases.rejects ~bare:true ~options:cubical (source applied "x")
+            "!=")
+        [ false; true ]);
   it "should project the first field through transport of a path of pairs"
     (fun () ->
       Source_cases.accepts ~bare:true ~options:cubical

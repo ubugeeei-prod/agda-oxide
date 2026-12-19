@@ -63,7 +63,7 @@ and substitute_faces st names level map value =
 (* Agda maps a split on a higher inductive type over composition.
    Require the last argument to be the scrutinee, with no refinement
    of indices, and the motive to be constant in that argument. *)
-and split_target st entry prefix source base =
+and split_target st level entry prefix source base =
   let arity = List.length prefix in
   let rec split n = function
     | Term.Bind rest when n > 0 ->
@@ -90,8 +90,14 @@ and split_target st entry prefix source base =
         raise Term.Mismatch
   | _ -> raise Term.Mismatch);
   match Spines.applied_type st entry prefix with
-  | Term.VPi (_, Term.VDef (data, _), body)
-    when data = source && not (Term.free_in 0 body.Term.body) ->
+  | Term.VPi (_, domain, body)
+    when (match Eval.force st domain with
+         | Term.VDef (data, _) -> data = source
+         | _ -> false)
+         && ((not (Term.free_in 0 body.body))
+            || not
+                 (Eval.mentions_parent st level
+                    (Eval.instantiate st body (Term.VRigid (level, []))))) ->
       Eval.force st (Eval.instantiate st body base)
   | _ -> raise Term.Mismatch
 
@@ -156,7 +162,8 @@ and same_split_images (engine : Spines.engine) st (mode @ local) level fn left
                   | Term.VDef (source, _) -> source
                   | _ -> raise Term.Mismatch
                 in
-                ignore (split_target st (Term.global st fn) prefix source base);
+                ignore
+                  (split_target st level (Term.global st fn) prefix source base);
                 engine.unify_spine st mode level prefix args;
                 engine.unify st mode level l u;
                 engine.unify st mode level ty carrier;
@@ -197,6 +204,14 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
         names
     | _ -> raise Term.Mismatch
   in
+  (* A function-valued split may be applied to a point after composition.
+     Keep that application outside comp so transport still sees it. *)
+  let arg, prefix, rest =
+    match (Eval.force st arg, prefix) with
+    | Term.VCon (_, []), Term.EApp x :: xs ->
+        (Eval.force_operand st x, xs, [ arg ])
+    | _ -> (arg, prefix, [])
+  in
   let source, face, sides, base =
     match Eval.observed st (Eval.force st arg) with
     | Term.VDef
@@ -205,19 +220,23 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
             Term.EApp base;
             Term.EApp sides;
             Term.EApp face;
-            Term.EApp { Term.operand_raw = Term.VDef (source, _) };
+            Term.EApp carrier;
             _;
           ] )
       when op = comp ->
+        let source =
+          match Eval.force st (Eval.force_operand st carrier) with
+          | Term.VDef (id, _) -> id
+          | _ -> raise Term.Mismatch
+        in
         let base = Eval.force_operand st base in
         let sides = Eval.force_operand st sides in
         let face = Eval.force_operand st face in
         (source, face, sides, base)
     | _ -> raise Term.Mismatch
   in
-  let target = split_target st entry prefix source base in
-  let universe =
-    match target with
+  let target = split_target st level entry prefix source base in
+  let data_level = function
     | Term.VDef (id, args)
       when (not (Term.global st id).Term.sealed)
            && (Term.eta_record st id
@@ -237,6 +256,16 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
   in
+  let universe =
+    match (target, rest) with
+    | Term.VPi ({ visibility = Term.Explicit; _ }, dom, body), [ x ]
+      when not (Term.free_in 0 body.body) ->
+        Eval.level_maximum st
+          (data_level (Eval.force st dom))
+          (data_level (Eval.force st (Eval.instantiate st body x)))
+    | _, [] -> data_level target
+    | _ -> raise Term.Mismatch
+  in
   let constant v =
     Term.VLam
       ( Term.explicit "i",
@@ -247,7 +276,7 @@ and compare_split_comp (engine : Spines.engine) st (mode @ local) level fn
   match
     Eval.heterogeneous_composition st ~transport ~composition:comp names
       (constant universe) (constant target) face mapped (Eval.apply st map base)
-      []
+      rest
   with
   | Term.VDef (id, rhs) when id = comp -> (
       match (result, rhs) with
