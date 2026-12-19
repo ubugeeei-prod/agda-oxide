@@ -153,6 +153,15 @@ let () =
       assert_eq ~expected:refused (check nested "a@(arg x y)");
       assert_eq ~expected:refused (check "(pi .(arg i@(info _ m) t) b)" "b");
       assert_eq ~expected:refused (check "(pi a@_ b)" "b"));
+  it "should mark the name in a named hidden clause pattern" (fun () ->
+      let check pattern =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\nf {xs = " ^ pattern ^ "} = xs\n")
+      in
+      assert_eq ~expected:None (check "all@(x ∷ xs)");
+      let refused = Some ("MisplacedAttributes", "@") in
+      assert_eq ~expected:refused (check "all@_");
+      assert_eq ~expected:refused (check ".(all@(x ∷ xs))"));
   it "should recognize a tactic on a hidden function argument" (fun () ->
       let check ty =
         refusal ~parsed:true "MisplacedAttributes"

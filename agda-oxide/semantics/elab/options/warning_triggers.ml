@@ -260,8 +260,8 @@ let checked_positions tokens declarations relevance_attributes =
     | As (name, { form = Paren _; first; _ }) -> as_pattern name first
     | _ -> ()
   in
-  (* In a clause head, a parenthesized application can contain further
-     explicit patterns. Leave dots, hidden arguments and terms alone. *)
+  (* A named hidden argument can bind the whole pattern too. Inspect
+     only parsed clause patterns, leaving dot expressions alone. *)
   let rec clause_pattern (arg : Parse.expr) =
     let descend (pattern : Parse.expr) =
       match pattern.form with
@@ -269,6 +269,7 @@ let checked_positions tokens declarations relevance_attributes =
       | _ -> ()
     in
     match arg.form with
+    | Braces { form = Named (_, pattern); _ } -> explicit_pattern pattern
     | Paren inner -> descend inner
     | As (_, { form = Paren inner; _ }) ->
         explicit_pattern arg;
