@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflected interval lambdas under a reversal](history/2026_12_19_reflected_reversal/README.md) checks how the path target guides the choice of a reversal instance.
+
 [Written endpoints in reduced path goals](history/2026_12_19_reduced_path_endpoints/README.md) checks the name of a definition after reducing its enclosing path.
 
 [Local domains in speculative path macros](history/2026_12_19_speculative_path_goals/README.md) checks which obligations can be discarded on rollback.

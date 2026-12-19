@@ -620,3 +620,47 @@ let forwarded_projection e id args =
     when not (Session.Ids.mem e.session.not_projection_like id) ->
       forwarded 0 args tree
   | _ -> None
+
+(* An interval lambda must wait for the relation in a reversal.
+   Use the result path to constrain its instance before reading the
+   argument as an ordinary function. *)
+let prepare_path (r : run) (ctx : Context.t) term ty expected items =
+  let e, core = (r.e, r.e.core) in
+  let explicit_lambda arg =
+    match view r arg with
+    | Term.VCon (id, [ info; item ])
+      when id = r.kit.arg
+           && fst (argument_mode r (Eval.force_operand core info))
+              = Term.Explicit -> (
+        match view r (Eval.force_operand core item) with
+        | Term.VCon (id, _) -> id = r.kit.lam
+        | _ -> false)
+    | _ -> false
+  in
+  match items with
+  | [ arg ]
+    when Option.is_some (Session.path_type e expected) && explicit_lambda arg ->
+      Instances.postponing e @@ fun () ->
+      Term.set_origin core r.token;
+      let term, ty = Heads.insert_implicit e ctx term ty in
+      (match ty with
+      | Term.VPi (binder, domain, body) -> (
+          match Eval.force core domain with
+          | Term.VFlex (m, Term.EApp _ :: Term.EApp _ :: _) -> (
+              let result =
+                Eval.instantiate core body (Term.VRigid (ctx.level, []))
+              in
+              match Eval.force core result with
+              | Term.VFlex (n, _)
+                when m = n
+                     && not
+                          (Session.mentions e
+                             (Session.bind e ctx "" binder domain)
+                             ctx.level result) ->
+                  Session.unify e ctx r.token result expected;
+                  ignore (Instances.resolve_index e term m)
+              | _ -> ())
+          | _ -> ())
+      | _ -> ());
+      (term, ty)
+  | _ -> (term, ty)

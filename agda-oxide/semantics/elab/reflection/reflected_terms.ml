@@ -640,7 +640,8 @@ and stand_in (r : Values.run) item =
   | _ -> Values.placeholder r.token
 
 and apply ~infer (r : Values.run) ctx term type_ spine expected =
-  let arguments = List.map (argument r) (Values.items r spine) in
+  let items = Values.items r spine in
+  let arguments = List.map (argument r) items in
   if infer then (
     (* inferType preserves trailing implicit binders. Only insert the
        arguments needed to reach a supplied operand. *)
@@ -650,6 +651,10 @@ and apply ~infer (r : Values.run) ctx term type_ spine expected =
     Session.unify r.e ctx r.token type_ expected;
     term)
   else
+    let term, type_ =
+      if Options.cubical r.e.options = `None then (term, type_)
+      else Values.prepare_path r ctx term type_ expected items
+    in
     Heads.check_application ~check:Expression.check_argument
       ~apply:Expression.apply_arguments r.e ctx r.token term type_ arguments
       expected
