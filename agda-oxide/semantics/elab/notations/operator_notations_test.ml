@@ -2,6 +2,30 @@ let equal_int, failf = Test.(equal_int, failf)
 let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 
 let register it =
+  it "should allow a prefix of the same precedence after binding syntax"
+    (fun () ->
+      let source level =
+        {|
+module test where
+open import Agda.Builtin.Nat
+postulate
+  _∈_ : Nat → Nat → Set
+  _⋈_ : Nat → Nat → Nat
+  ⟦_⟧f_ : Nat → Nat → Set
+  With : Nat → (Nat → Set) → Set
+syntax With g (λ r → T) = r ∈ g ⇒ T
+infix |}
+        ^ level
+        ^ {| ⟦_⟧f_
+infix 3 _⋈_
+postulate
+  test : ∀ (g a b : Nat) → r ∈ g ⇒ ⟦ a ⋈ b ⟧f r
+|}
+      in
+      accepts ~bare:true (source "20");
+      accepts ~bare:true (source "30");
+      rejects ~bare:true (source "10")
+        "could not parse this operator application");
   it "should recover a longer section starting with a complete name" (fun () ->
       let source result =
         {|

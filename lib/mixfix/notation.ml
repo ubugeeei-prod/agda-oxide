@@ -96,7 +96,15 @@ let with_binding_holes notation holes =
             incr hole;
             binds)
     in
-    { notation with binder_before }
+    (* A leading binder belongs to the notation itself. The trailing
+       expression uses the prefix grammar, including another prefix
+       operator at the same precedence. *)
+    let fixity =
+      if notation.leading && notation.trailing && binding_holes.(0) then
+        { notation.fixity with associativity = Right }
+      else notation.fixity
+    in
+    { notation with binder_before; fixity }
 
 let holes notation =
   Array.length notation.parts

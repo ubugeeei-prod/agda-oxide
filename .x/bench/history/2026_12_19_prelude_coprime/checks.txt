@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Decide.agda (32 definitions)
+checked .x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime.agda (10 definitions)

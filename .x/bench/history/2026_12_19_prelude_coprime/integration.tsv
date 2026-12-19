@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Decide.agda	32	3.80	3.70	105349120	32835724283
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Decide.agda	32	3.96	3.85	106004480	32948493275
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Decide.agda	32	4.02	3.91	105578496	32946822130
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime/Decide.agda	32	4.39	4.24	103333888	35048688381
+reference	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime.agda	10	4.32	4.20	103366656	33092308470
+cached	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime.agda	10	4.35	4.23	103710720	33196928658
+native	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime.agda	10	4.32	4.22	103727104	33194768846
+projection	.x/fixtures/git/agda_prelude/src/Tactic/Nat/Coprime.agda	10	4.50	4.40	102825984	35447915499
