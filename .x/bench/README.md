@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generated ideals and the inclusion of natural numbers](history/2026_12_20_unimath_generated_ideals_and_natural_inclusion/README.md) brings the additional projects to 5,653 of 9,424.
+
 [Interval negation, ring characteristics and lower types of W-types](history/2026_12_20_unimath_interval_negation_ring_characteristics/README.md) brings the additional projects to 5,651 of 9,424.
 
 [Radical ideals and bounded multisets](history/2026_12_20_unimath_radical_ideals_bounded_multisets/README.md) brings the additional projects to 5,648 of 9,424.

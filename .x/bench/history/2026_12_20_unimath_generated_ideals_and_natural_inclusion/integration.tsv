@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-generated-by-subsets-rings.lagda.md	84	144.04	135.69	11924897792	1340476936799
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-generated-by-subsets-rings.lagda.md	84	169.25	152.75	11996446720	1341250902039
+native	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-generated-by-subsets-rings.lagda.md	84	163.06	148.04	11996020736	1341128251833
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/ideals-generated-by-subsets-rings.lagda.md	84	167.88	151.75	12116344832	1365702735859
+reference	.x/fixtures/git/agda_unimath/src/set-theory/inclusion-natural-numbers-increasing-binary-sequences.lagda.md	24	161.89	145.76	10042654720	1327161902375
+cached	.x/fixtures/git/agda_unimath/src/set-theory/inclusion-natural-numbers-increasing-binary-sequences.lagda.md	24	163.64	149.58	10193469440	1331630702727
+native	.x/fixtures/git/agda_unimath/src/set-theory/inclusion-natural-numbers-increasing-binary-sequences.lagda.md	24	156.88	144.66	10193731584	1331621892776
+projection	.x/fixtures/git/agda_unimath/src/set-theory/inclusion-natural-numbers-increasing-binary-sequences.lagda.md	24	175.19	155.86	10041491456	1351470361980

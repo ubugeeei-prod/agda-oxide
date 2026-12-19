@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/ideals-generated-by-subsets-rings.lagda.md (84 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/inclusion-natural-numbers-increasing-binary-sequences.lagda.md (24 definitions)
