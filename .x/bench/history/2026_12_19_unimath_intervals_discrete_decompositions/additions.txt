@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/absolute-value-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/closed-interval-preserving-maps-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/positive-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/trees/w-type-of-propositions.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/discrete-sigma-decompositions.lagda.md
