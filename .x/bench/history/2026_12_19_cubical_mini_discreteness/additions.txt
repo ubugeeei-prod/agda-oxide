@@ -1,0 +1,9 @@
+.x/fixtures/git/cubical_mini/src/Logic/Discreteness.agda
+.x/fixtures/git/cubical_mini/src/Data/Sum/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Bool/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Id/Inductive/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Empty/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Int/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Path.agda

@@ -1,0 +1,9 @@
+36bdb7a1c08938a15834e39be35fc22cd5f48ccc1eaeee6195f544abcc0dd716  .x/fixtures/git/cubical_mini/src/Logic/Discreteness.agda
+1857363dcc858828e89b96bf03a56488eec7f9c7eefafacbaecff9d0e5e54592  .x/fixtures/git/cubical_mini/src/Data/Sum/Path.agda
+856fd984ebb0ba3770ac685c166551d867d31f824f9e626460ee2ea90c3eb652  .x/fixtures/git/cubical_mini/src/Data/Bool/Path.agda
+20a9355e43ede99a6de6b30bcf0b6438089c421afd28dd6a10dedfe85d07cc22  .x/fixtures/git/cubical_mini/src/Data/Id/Inductive/Properties.agda
+536d229bf62c678ac1df3787195fa670dff6b14e085bc772b1239482bdb1dee0  .x/fixtures/git/cubical_mini/src/Data/Empty/Path.agda
+566713feff4b3031a7a08c015ffc561ba44c3c514c3ea219ac8a25da2565f4a8  .x/fixtures/git/cubical_mini/src/Data/Maybe/Path.agda
+8b270013c17e25685d8be602d3d493755c455d22043441885a2b84afa0fe84cf  .x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Path.agda
+71013e631e44ce76af7d1478239074a1ecebcf5408d7db635b3259e2a3e13f67  .x/fixtures/git/cubical_mini/src/Data/Int/Path.agda
+778573fd5c2e1e278afa8191ef1742646e82925630b89bdc38aba0f36a404a00  .x/fixtures/git/cubical_mini/src/Data/Tree/Binary/Path.agda
