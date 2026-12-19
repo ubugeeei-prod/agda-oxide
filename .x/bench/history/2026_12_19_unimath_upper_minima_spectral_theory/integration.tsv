@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-upper-dedekind-real-numbers.lagda.md	28	160.47	151.66	11554062336	1392585495241
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-upper-dedekind-real-numbers.lagda.md	28	175.88	158.60	11553996800	1392999150967
+native	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-upper-dedekind-real-numbers.lagda.md	28	163.47	152.09	11553980416	1392927947807
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-upper-dedekind-real-numbers.lagda.md	28	160.05	151.86	11559190528	1419131397345
+reference	.x/fixtures/git/agda_unimath/src/trees/empty-multisets.lagda.md	6	162.34	148.12	10023403520	1337785077813
+cached	.x/fixtures/git/agda_unimath/src/trees/empty-multisets.lagda.md	6	160.46	149.38	10082844672	1334064449072
+native	.x/fixtures/git/agda_unimath/src/trees/empty-multisets.lagda.md	6	152.31	142.96	10081927168	1333906308948
+projection	.x/fixtures/git/agda_unimath/src/trees/empty-multisets.lagda.md	6	148.63	142.24	10074030080	1357505708382
+reference	.x/fixtures/git/agda_unimath/src/trees/submultisets.lagda.md	4	152.62	144.61	10197499904	1346909193684
+cached	.x/fixtures/git/agda_unimath/src/trees/submultisets.lagda.md	4	153.52	146.15	10202955776	1347178859271
+native	.x/fixtures/git/agda_unimath/src/trees/submultisets.lagda.md	4	168.50	152.27	10202120192	1347397908233
+projection	.x/fixtures/git/agda_unimath/src/trees/submultisets.lagda.md	4	160.79	149.15	10165174272	1373835730716
+reference	.x/fixtures/git/agda_unimath/src/spectral-theory.lagda.md	0	161.36	151.98	11550834688	1407541445096
+cached	.x/fixtures/git/agda_unimath/src/spectral-theory.lagda.md	0	163.62	153.84	11553161216	1408607289874
+native	.x/fixtures/git/agda_unimath/src/spectral-theory.lagda.md	0	174.50	159.17	11550310400	1408678204614
+projection	.x/fixtures/git/agda_unimath/src/spectral-theory.lagda.md	0	165.19	154.02	11556061184	1429961710642

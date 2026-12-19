@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/minimum-upper-dedekind-real-numbers.lagda.md (28 definitions)
+checked .x/fixtures/git/agda_unimath/src/trees/empty-multisets.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/trees/submultisets.lagda.md (4 definitions)
+checked .x/fixtures/git/agda_unimath/src/spectral-theory.lagda.md (0 definitions)
