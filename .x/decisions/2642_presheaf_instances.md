@@ -17,3 +17,10 @@ Agda 2.8.0 and the checker accept the matching actions and reject the
 variant with a different operation. The [four affected paths](../bench/history/2026_12_19_presheaf_instances/README.md)
 were already counted. Can a comparison retain less than a full class type
 when a method has many parameters?
+
+The [colocated example](../../agda-oxide/semantics/elab/constraints/instances_witness.agda)
+proves by reflexivity that the two record witnesses agree at the
+selected layer. This models conversion after specialization. The
+candidate trials and rejection of a distinct method are exercised in
+the native test suite. Agda 2.8.0 with `--double-check` and the release
+checker accepted the specification. All 140 instance cases passed.

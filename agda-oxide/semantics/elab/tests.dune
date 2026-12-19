@@ -434,6 +434,7 @@
   instances_indexed_search_test
   instances_candidates_test
   instances_constructors_test
+  instances_witness_test
   instances_order_test
   instances_levels_test
   instances_trials_test

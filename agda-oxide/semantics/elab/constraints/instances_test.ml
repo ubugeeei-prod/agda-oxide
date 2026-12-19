@@ -2,6 +2,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   Test.describe "instances" @@ fun it ->
+  Instances_witness_test.register it;
   Instances_order_test.register it;
   it "should rank a singleton above a dependent pair at a fixed path type"
     (fun () ->
