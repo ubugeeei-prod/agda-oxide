@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Maps and paths for propositional truncation in Cubical Mini](history/2026_12_19_cubical_mini_truncation_map/README.md) brings the additional projects to 5,146 of 9,424.
+
 [Propositional truncation and decidability in Cubical Mini](history/2026_12_19_cubical_mini_propositional_truncation/README.md) brings the additional projects to 5,144 of 9,424.
 
 [Extensionality and embeddings in Cubical Mini](history/2026_12_19_cubical_mini_extensionality/README.md) brings the additional projects to 5,142 of 9,424.

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Map.agda	11	3.85	1.82	158728192	20888300984
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Path.agda	20	7.50	2.34	159137792	21053359250
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Map.agda	11	1.48	1.45	159154176	20851314942
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Path.agda	20	5.34	2.35	158580736	21069040414
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Map.agda	11	1.50	1.47	159137792	20866251016
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Path.agda	20	3.38	2.32	158253056	21064725051
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Map.agda	11	1.50	1.47	158662656	21025311947
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Path.agda	20	4.92	2.21	159596544	21192951040
