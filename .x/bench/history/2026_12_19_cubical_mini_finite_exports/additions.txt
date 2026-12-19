@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Sum.agda
+.x/fixtures/git/cubical_mini/src/Data/Sum/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Instances/Finite.agda
