@@ -1,3 +1,13 @@
+(* In [subst (_∈ I) proof p] the type of the proof can depend on
+   checking membership first. Let the ordinary section checker infer
+   its domain when the expected codomain is already a sort. *)
+let predicate_section (e : Session.state) (ctx : Context.t) side expected =
+  match (side, expected) with
+  | Mixfix.Before, Term.VPi (_, _, body) -> (
+      let result = Eval.instantiate e.core body (Term.VRigid (ctx.level, [])) in
+      match Eval.force e.core result with Term.VSort _ -> true | _ -> false)
+  | _ -> false
+
 (* A path result can determine the family F in a proof on two
    elements of F i1. Instance lookup in its body must see the fields
    of the actual domain. *)

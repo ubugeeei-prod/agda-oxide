@@ -14,8 +14,8 @@ let open_lambda_type e ctx token (binder : Term.binder) =
   in
   Session.eval e ctx (Term.Pi (binder, domain, type_in inner))
 
-let postpone_lambda, waits_for_telescope =
-  Expression_waiting.(postpone_lambda, waits_for_telescope)
+let postpone_lambda, waits_for_telescope, predicate_section =
+  Expression_waiting.(postpone_lambda, waits_for_telescope, predicate_section)
 
 let do_statements, generated, waits_for_empty_domain, waits_for_lambda_domain =
   Expression_context.
@@ -262,7 +262,8 @@ and check e ctx (expr : Parse.expr) expected =
                 when Options.cubical e.options <> `None
                      && Expression_trees.waits_for_section
                           ~leading:(side = Mixfix.Before) e ctx name origin args
-                          reduced ->
+                          reduced
+                     && not (predicate_section e ctx side reduced) ->
                   postpone_lambda e ctx expr family
               | _ -> check_tree e ctx tree family)
           | _ ->

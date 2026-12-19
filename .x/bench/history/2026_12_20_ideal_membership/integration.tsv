@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommRing/Ideal/Base.agda	169	22.50	20.16	1070088192	180253004912
+cached	Cubical/Algebra/CommRing/Ideal/Base.agda	169	22.19	20.28	1220395008	180971364825
+native	Cubical/Algebra/CommRing/Ideal/Base.agda	169	21.68	20.28	1219624960	180936593013
+projection	Cubical/Algebra/CommRing/Ideal/Base.agda	169	21.56	20.55	1203879936	183987764943

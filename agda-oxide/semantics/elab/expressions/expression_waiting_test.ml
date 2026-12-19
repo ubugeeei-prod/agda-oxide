@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the endpoint of transport before a proof macro" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Reflection
+postulate
+  _∈_ : Nat → Nat → Set
+  subst : {A : Set} (P : A → Set) {x y : A} → x ≡ y → P x → P y
+  a b : Nat
+  proof : a ≡ b
+inspect : Term → Term → TC ⊤
+inspect (def _ (_ ∷ _ ∷ _ ∷ arg _ (def (quote b) []) ∷ [])) h = unify h (def (quote proof) [])
+inspect _ h = typeError (strErr "wrong endpoint" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (inferType h) λ goal → inspect goal h
+test : (n : Nat) → a ∈ n → |}
+        ^ endpoint ^ {| ∈ n
+test n p = subst (_∈ n) solve p
+|}
+      in
+      accepts ~options ~bare:true (source "b");
+      rejects ~options ~bare:true (source "a") "wrong endpoint");
   it "should wait for a relation before choosing an action on an instance field"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

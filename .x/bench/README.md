@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a membership predicate before a transport tactic](history/2026_12_20_ideal_membership/README.md) restores ideal membership proofs in four modes.
+
 [Infer the path domain of a composition section](history/2026_12_20_suspension_sections/README.md) restores the suspension map in four modes.
 
 [Infer leading section holes at known function types](history/2026_12_20_group_isomorphism_sections/README.md) restores Cubical group isomorphism theorems and compares quotient groups.
