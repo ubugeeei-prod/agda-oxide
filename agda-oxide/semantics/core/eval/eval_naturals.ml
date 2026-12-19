@@ -138,6 +138,24 @@ let diagonal_leaf st id body =
         | Null -> false)
     | _ -> false
 
+(* Agda computes two private words for a quoted name. Equality can
+   observe the same component twice without exposing either number.
+   Different names can still share a component. *)
+let same_name_word (engine : Operands.engine) st x y =
+  let force arg = engine.force st (Operands.force_operand st arg) in
+  match (force x, force y) with
+  | ( Term.VDef (a, [ Term.EProj (i, _); Term.EApp p ]),
+      Term.VDef (b, [ Term.EProj (j, _); Term.EApp q ]) )
+    when a >= 0 && a = b && i = j
+         && (i = 0 || i = 1)
+         && (Term.global st a).definition = Term.Primitive Term.Name_to_words
+         && Term.rewrite_rules_for st a = [] -> (
+      match (force p, force q) with
+      | Term.VLit (Term.Name u), Term.VLit (Term.Name v) ->
+          Term.compare_names u v = 0
+      | _ -> false)
+  | _ -> false
+
 let builtin_nat (engine : Operands.engine) st id builtin arguments =
   let boolean value =
     if st.Term.bool_true < 0 || st.bool_false < 0 then Null
@@ -157,6 +175,14 @@ let builtin_nat (engine : Operands.engine) st id builtin arguments =
           | Term.Nat_equal -> boolean (Term.equal_literals left right)
           | Term.Nat_less -> boolean (Term.compare_literals left right < 0)
           | Term.Nat_div_helper | Term.Nat_mod_helper -> Null)
+      | ( Term.VBlocked (a, [ Term.EApp x ], _),
+          Term.VBlocked (b, [ Term.EApp y ], _) )
+        when builtin = Term.Nat_equal && a >= 0 && a = b
+             && (Term.global st a).definition
+                = Term.Primitive (Term.Word_operation Term.Word_to_nat)
+             && Term.rewrite_rules_for st a = []
+             && same_name_word engine st x y ->
+          boolean true
       (* Keep small numerals in their usual constructor form. Beyond the
          eager prefix, retain a saturated call until a consumer needs the
          next constructor. Rigid tails cannot later become literals. *)

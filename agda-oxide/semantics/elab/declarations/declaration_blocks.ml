@@ -198,12 +198,12 @@ let primitives e (ctx : Session.ctx) token inner =
                       | Term.Unglue _ ),
                       _ )) ->
                   Session.happened e (Interface.Bound (name, id))
-              | Term.Primitive Term.Unevaluated when name = "primComp" ->
-                  Session.happened e (Interface.Bound (name, id))
               (* A property module finds the conversion it states
                  the injectivity of by its name. *)
+              | Term.Primitive Term.Name_to_words ->
+                  Session.happened e (Interface.Bound (name, id))
               | Term.Primitive Term.Unevaluated
-                when List.mem name [ "primMetaToNat"; "primQNameToWord64s" ] ->
+                when name = "primMetaToNat" || name = "primComp" ->
                   Session.happened e (Interface.Bound (name, id))
               | _ -> ());
               Session.declare e name (Session.global_entity id 0 0))

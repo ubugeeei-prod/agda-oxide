@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare repeated word projections of quoted names](history/2026_12_19_reflected_name_words/README.md) checks both word projections without exposing Agda's numeric codes.
+
 [Cardinal inequality, strict orders and binary sequences](history/2026_12_19_unimath_cardinal_inequality_sequences/README.md) brings the additional projects to 5,598 of 9,424.
 
 [Cubical Mini Boolean order](history/2026_12_19_cubical_mini_boolean_order/README.md) brings the additional projects to 5,595 of 9,424.

@@ -382,6 +382,33 @@ primitive
   primCharToNatInjective : ∀ a b → primCharToNat a ≡ primCharToNat b → a ≡ b
 |}
         "primCharToNatInjective needs the checked Char conversion");
+  it "should compare matching word projections only on quoted names" (fun () ->
+      let header =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Word
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+first second : Name → Nat
+first x = primWord64ToNat (fst (primQNameToWord64s x))
+second x = primWord64ToNat (snd (primQNameToWord64s x))
+|}
+      in
+      accepts ~bare:true
+        (header
+       ^ {|
+a : (first (quote Nat) == first (quote Nat)) ≡ true
+a = refl
+b : (second (quote zero) == second (quote zero)) ≡ true
+b = refl
+|}
+        );
+      let wrong goal = rejects ~bare:true (header ^ goal ^ "\n") "!=" in
+      wrong "a : (first (quote Nat) == first (quote Nat)) ≡ false\na = refl";
+      wrong "a : (first (quote Nat) == second (quote Nat)) ≡ true\na = refl";
+      wrong "v : ∀ x → (first x == first x) ≡ true\nv x = refl");
   it "should validate the injectivity of float, metavariable, and name codes"
     (fun () ->
       (* Agda 2.8.0 accepts the same file. *)

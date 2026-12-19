@@ -443,6 +443,9 @@ module Values = struct
     | Path_apply
     (* [primSubOut], which needs the postulate [inS] that it undoes. *)
     | Sub_out of int
+    (* The actual words are private to Agda. A projection on a quoted
+       name nevertheless denotes a fixed word. *)
+    | Name_to_words
 
   type function_ = {
     mutable tree : tree option;

@@ -404,6 +404,7 @@ let primitive out (node : Term.primitive) =
   | Name_operation Show_name -> add out "show-name"
   | Name_operation (Name_fixity _) -> add out "name-fixity"
   | Unevaluated -> add out "unevaluated"
+  | Name_to_words -> add out "name-to-words"
   | Partial_union _ -> add out "partial-union"
   | Kan (Transport, _) -> add out "transport"
   | Kan (Homogeneous_composition, _) -> add out "homogeneous-composition"

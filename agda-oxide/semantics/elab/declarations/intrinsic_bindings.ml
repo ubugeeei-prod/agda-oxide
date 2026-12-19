@@ -249,7 +249,7 @@ let primitive e token name expected =
           let word = known "WORD64" in
           ( "Name",
             "primQNameToWord64s",
-            Term.Unevaluated,
+            Term.Name_to_words,
             known "QNAME",
             Term.App
               ( Term.App (Term.App (Term.App (sigma, zero), zero), word),
@@ -386,6 +386,7 @@ let primitive e token name expected =
     | "primFloatEncode" -> reduce (Term.Float_encode (integers (), optional ()))
     | "primFloatToRatio" ->
         reduce (Term.Float_to_ratio (integers (), fst (sigma_pair ())))
+    | "primQNameToWord64s" -> Term.Name_to_words
     | _ -> Term.Unevaluated
   in
   match name with
