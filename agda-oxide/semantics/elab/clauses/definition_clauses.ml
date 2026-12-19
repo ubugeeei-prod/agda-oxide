@@ -420,8 +420,7 @@ let translate_inline_constructors e id tree =
         | Interface.Inline_eta -> true
         | Interface.Not_inline -> false)
     | Term.Meta id -> (
-        (* Inferred type fields of eta wrappers often retain a solved meta.
-           A datatype head or a sort cannot reduce to a constructor. *)
+        (* Sorts and datatype heads cannot reduce to constructors. *)
         match core.Term.metas.(id).Term.solution with
         (* Agda instantiates the clause before translating constructor
            heads. An open goal has no constructor at this point. A later
@@ -429,7 +428,8 @@ let translate_inline_constructors e id tree =
            checking still rejects an unresolved hole. *)
         | None -> false
         | Some (Term.VCon (con, _)) when unmarked con -> false
-        | Some (Term.VLam (_, closure)) when unmarked_head 32 closure.body ->
+        | Some v
+          when Definition_inline.unmarked_lambda core (unmarked_head 32) v ->
             false
         | Some solution when Definition_inline.ordinary_result e solution ->
             false

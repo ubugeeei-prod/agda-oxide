@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect macro lambdas after solving instance premises](history/2026_12_19_instance_lambda_heads/README.md) checks solved instance arguments in reflected definitions.
+
 [Reflect candidates with hidden arguments](history/2026_12_19_reflected_hidden_candidates/README.md) checks closed instance queries in Structures.n-Type.
 
 [Cubical Mini structure dependents](history/2026_12_19_cubical_mini_structure_dependents/README.md) brings the additional projects to 5,402 of 9,424.

@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inspect a macro lambda after solving its instance argument"
+    (fun () ->
+      let source expected =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+data Color : Set where
+  red blue : Color
+instance
+  choice : Color
+  choice = red
+flip : Color → Color
+flip red = blue
+flip blue = red
+pick : ⦃ c : Color ⦄ → Color → Color
+pick ⦃ red ⦄ = λ x → flip x
+pick ⦃ blue ⦄ = λ x → x
+macro
+  emit : Term → TC ⊤
+  emit h = unify h (def (quote pick) [])
+example : Color → Color
+example = emit
+ok : example red ≡ |}
+        ^ expected ^ "\nok = refl\n"
+      in
+      accepts ~bare:true (source "blue");
+      rejects ~bare:true (source "red") "!=");
   it "should follow a solved instance through a macro result" (fun () ->
       let source ty value expected =
         Printf.sprintf

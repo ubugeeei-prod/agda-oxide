@@ -67,6 +67,16 @@ let field e owner term =
   in
   parameter e.core term || method_body term
 
+(* A checked call can wait on a premise that instance search later
+   solves. Inspect the same lambda body as for a direct solution. *)
+let unmarked_lambda core unmarked = function
+  | Term.VLam (_, closure) -> unmarked closure.body
+  | Term.VBlocked (_, _, m) as value when m >= 0 && Term.meta_solved core m -> (
+      match Eval.force core value with
+      | Term.VLam (_, closure) -> unmarked closure.body
+      | _ -> false)
+  | _ -> false
+
 (* Instance insertion in a macro can leave a solved alias or a method
    projected from one. Inspect the result under fresh rigid arguments
    only for those heads. A fixed ordinary data constructor cannot turn
