@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/trees/multiset-indexed-dependent-products-of-types.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/addition-closed-intervals-rational-numbers.lagda.md (18 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/metric-additive-group-of-rational-numbers.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/konigs-theorem.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/full-ideals-rings.lagda.md (44 definitions)
