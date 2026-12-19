@@ -310,38 +310,34 @@ let rec returns_type (e : Session.state) level type_ =
   | Term.VSort _ -> true
   | _ -> false
 
-(* In [combine _ ... (pass λ { ... })], the result can fix the
-   missing map before the clauses apply it to a constructor. Scan
-   once after a leading explicit hole. *)
-let map_before_proof (e : Session.state) expected arguments =
-  let module Operands = Head_operands in
-  match arguments with
-  | {
-      Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
-      arg_visibility = Term.Explicit;
-      arg_checker = None;
-      _;
-    }
-    :: rest ->
-      let rec last = function
-        | [] -> false
-        | [ (argument : Operators.argument) ] ->
-            argument.arg_checker = None
-            && (Operands.clausal_operand argument.arg_tree
-               || argument.arg_visibility = Term.Explicit
-                  &&
-                  match argument.arg_tree with
-                  | Mixfix.Leaf atom ->
-                      Head_records.(
-                        path_witness e expected atom
-                        || record_law e expected atom)
-                  | _ -> false)
-        | _ :: tail ->
-            Term.tick e.core;
-            last tail
-      in
-      last rest
-  | _ -> false
+(* In [cong wrap (funExt (uncurry clauses))] the path family
+   may mention the proof. Compare just the two independent images
+   before splitting the clauses. The complete result is checked later. *)
+let path_images (e : Session.state) (ctx : Context.t) expected result =
+  match Eval.force e.core result with
+  | Term.VPi
+      ( binder,
+        _,
+        {
+          Term.body =
+            Term.App
+              ( Term.App
+                  ( Term.App (Term.App (Term.Def id, _), _),
+                    (Term.App (Term.Var 1, _) as l) ),
+                (Term.App (Term.Var 1, _) as r) );
+          env;
+        } )
+    when binder.visibility = Term.Explicit
+         && (Session.builtin e "PATHP" = Some id
+            || Session.builtin e "PATH" = Some id)
+         && not (Term.free_in 0 l || Term.free_in 0 r) -> (
+      match Session.path_type e expected with
+      | Some (_, _, x, y) ->
+          let env = { Term.operand_raw = Term.VDef (Term.erased, []) } :: env in
+          ignore (Unify.try_equate e.core ctx.level (Eval.eval e.core env l) x);
+          ignore (Unify.try_equate e.core ctx.level (Eval.eval e.core env r) y)
+      | _ -> ())
+  | _ -> ()
 
 (* In an indexed eliminator the result can fix the motive of the
    following lambda. Avoid specializing that lambda while consuming an
@@ -358,28 +354,6 @@ let index_before_family (e : Session.state) function_result
             _,
             Term.Pi ({ Term.visibility = Term.Implicit; _ }, Term.Pi _, _) ) ->
           true
-      | _ -> false)
-  | _ -> false
-
-(* A dependent index can select a proof type before a trailing hidden
-   binder. Let the target record supply the path carrier before checking
-   the independent proof, including any nested reflexivity witnesses. *)
-let indexed_path_record (e : Session.state) expected (closure : Term.closure)
-    (rest : Operators.argument list) =
-  match (rest, closure.body) with
-  | ( [ { arg_visibility = Term.Explicit; _ } ],
-      Term.Pi
-        ( { visibility = Term.Explicit; _ },
-          _,
-          Term.Pi ({ visibility = Term.Implicit; _ }, _, _) ) )
-    when Options.cubical e.options <> `None -> (
-      match Eval.force e.core expected with
-      | Term.VDef (data, Term.EApp carrier :: _) -> (
-          match Session.datatype_of e data with
-          | Some { Term.record = true; defined = true; _ } ->
-              Option.is_some
-                (Session.path_type e (Eval.force_operand e.core carrier))
-          | _ -> false)
       | _ -> false)
   | _ -> false
 

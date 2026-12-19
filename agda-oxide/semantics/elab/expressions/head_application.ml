@@ -211,7 +211,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, _) -> true
     | _ -> false
   in
-  let map_before_proof = Order.map_before_proof e expected arguments in
+  let map_before_proof = Head_records.map_before_proof e expected arguments in
   let first = Term.meta_count e.core in
   let rec plan term applied_family defer_functions type_
       (arguments : Operators.argument list) operands =
@@ -370,7 +370,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (map_before_proof
            || Operands.maps_macro e ctx domain expected rest
-           || Order.indexed_path_record e expected closure rest
+           || Head_records.indexed_path_record e expected closure rest
            || Order.indexed_lambda e closure rest)
            && binder.visibility = Term.Explicit
            && (not (binder.erased || binder.irrelevant))
@@ -383,6 +383,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         let result =
           Eval.instantiate e.core closure (Session.eval e ctx argument)
         in
+        if map_before_proof then Order.path_images e ctx expected result;
         plan term applied_family defer_functions result rest
           (Ready argument :: operands)
     | ( Term.VPi (binder, domain, closure),
@@ -554,9 +555,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            blocked on a metavariable, such as [Sem ?t] in [ev k], can
            unfold to a hidden function type once the operands solve the
            metavariable. Check them first, then insert hidden arguments.
-           Agda would postpone an operand whose own type is blocked, such
-           as a lambda against [CubeRelConst₀₁ ?n …]. Ag2O keeps comparing
-           the result first for those, so that it can fix that type. *)
+           Compare the result first if an operand needs its type. *)
         in_order term operands type_ []
     | result, [] ->
         Metas.settle_path_instances e result expected;

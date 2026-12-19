@@ -38,6 +38,70 @@ let record_law (e : Session.state) expected (atom : Parse.expr) =
       | _ -> false)
   | _ -> false
 
+(* In [combine _ ... (pass λ { ... })], the result can fix the
+   missing map before the clauses apply it to a constructor. Scan
+   once after a leading explicit hole. *)
+let map_before_proof (e : Session.state) expected arguments =
+  let module Operands = Head_operands in
+  match arguments with
+  | [
+   {
+     Operators.arg_visibility = Term.Explicit;
+     arg_tree = Mixfix.Leaf { form = Parse.Ident; _ };
+     _;
+   };
+   { arg_visibility = Term.Explicit; arg_tree; arg_checker = None; _ };
+  ]
+    when Options.cubical e.options <> `None
+         && Option.is_some (Session.path_type e expected) ->
+      Operands.clausal_operand arg_tree
+  | {
+      Operators.arg_tree = Mixfix.Leaf { form = Parse.Underscore; _ };
+      arg_visibility = Term.Explicit;
+      arg_checker = None;
+      _;
+    }
+    :: rest ->
+      let rec last = function
+        | [] -> false
+        | [ (argument : Operators.argument) ] ->
+            argument.arg_checker = None
+            && (Operands.clausal_operand argument.arg_tree
+               || argument.arg_visibility = Term.Explicit
+                  &&
+                  match argument.arg_tree with
+                  | Mixfix.Leaf atom ->
+                      path_witness e expected atom || record_law e expected atom
+                  | _ -> false)
+        | _ :: tail ->
+            Term.tick e.core;
+            last tail
+      in
+      last rest
+  | _ -> false
+
+(* A dependent index can select a proof type before a trailing hidden
+   binder. Let the target record supply the path carrier before checking
+   the independent proof, including any nested reflexivity witnesses. *)
+let indexed_path_record (e : Session.state) expected (closure : Term.closure)
+    (rest : Operators.argument list) =
+  match (rest, closure.body) with
+  | ( [ { arg_visibility = Term.Explicit; _ } ],
+      Term.Pi
+        ( { visibility = Term.Explicit; _ },
+          _,
+          Term.Pi ({ visibility = Term.Implicit; _ }, _, _) ) )
+    when Options.cubical e.options <> `None -> (
+      match Eval.force e.core expected with
+      | Term.VDef (data, Term.EApp carrier :: _) -> (
+          match Session.datatype_of e data with
+          | Some { Term.record = true; defined = true; _ } ->
+              Option.is_some
+                (Session.path_type e (Eval.force_operand e.core carrier))
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 type record_value =
   | Written_field of Parse.expr
   | Module_field of int * Session.entity

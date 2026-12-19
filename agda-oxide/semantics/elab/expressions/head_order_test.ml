@@ -3,6 +3,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer the source endpoints before checking uncurried clauses"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source edge =
+        {|module Demo where
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+data Susp : Set where
+  north south : Susp
+  merid : Bool → north ≡ south
+open import Agda.Builtin.Sigma
+open import Agda.Primitive.Cubical
+uncurry : {A : Set} {B : A → Set} {C : (x : A) → B x → Set} →
+          ((a : A) (b : B a) → C a b) → (x : Σ A B) → C (fst x) (snd x)
+uncurry f (a , b) = f a b
+lhs rhs : Σ Susp (λ _ → Bool) → Susp
+lhs x = fst x
+rhs x = fst x
+funExt : {A : Set} {B : A → I → Set}
+  {f : (x : A) → B x i0} {g : (x : A) → B x i1}
+  → ((x : A) → PathP (B x) (f x) (g x))
+  → PathP (λ i → (x : A) → B x i) f g
+funExt p i x = p x i
+cong : {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a) (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+refl : {x : Susp} → x ≡ x
+refl {x} _ = x
+data Wrap (A : Set) : Set where
+  wrap : A → Wrap A
+test : wrap lhs ≡ wrap rhs
+test = cong wrap (funExt (uncurry (λ { north y → refl ; south y → refl ; (merid a i) y j → merid |}
+        ^ edge ^ {| i })))
+|}
+      in
+      accepts ~options ~bare:true (source "a");
+      rejects ~options ~bare:true (source "y") "at the endpoint i0");
   it "should infer a path-valued input before checking an induction motive"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
