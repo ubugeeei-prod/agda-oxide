@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/short-maps-metric-spaces.lagda.md	21	184.20	158.33	11552849920	1394991980009
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/short-maps-metric-spaces.lagda.md	21	154.50	146.77	11543363584	1393687014896
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/short-maps-metric-spaces.lagda.md	21	176.96	155.68	11543445504	1394147793329
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/short-maps-metric-spaces.lagda.md	21	185.21	162.30	11557978112	1420246220181
+reference	.x/fixtures/git/agda_unimath/src/organic-chemistry/alcohols.lagda.md	1	159.98	148.75	11048861696	1391278025533
+cached	.x/fixtures/git/agda_unimath/src/organic-chemistry/alcohols.lagda.md	1	184.11	158.21	11052187648	1391778050064
+native	.x/fixtures/git/agda_unimath/src/organic-chemistry/alcohols.lagda.md	1	170.92	155.21	11054579712	1391615248209
+projection	.x/fixtures/git/agda_unimath/src/organic-chemistry/alcohols.lagda.md	1	153.01	145.25	11048648704	1412419212499
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/arithmetically-located-dedekind-cuts.lagda.md	56	161.58	149.30	11553177600	1392327605328
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/arithmetically-located-dedekind-cuts.lagda.md	56	167.03	152.44	11556880384	1396475343745
+native	.x/fixtures/git/agda_unimath/src/real-numbers/arithmetically-located-dedekind-cuts.lagda.md	56	188.96	162.48	11557584896	1396837695137
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/arithmetically-located-dedekind-cuts.lagda.md	56	156.96	147.94	11562434560	1421297968419
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/real-numbers-from-upper-dedekind-real-numbers.lagda.md	20	154.35	146.22	11555667968	1391532392366
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/real-numbers-from-upper-dedekind-real-numbers.lagda.md	20	176.45	155.33	11555586048	1392338818940
+native	.x/fixtures/git/agda_unimath/src/real-numbers/real-numbers-from-upper-dedekind-real-numbers.lagda.md	20	182.52	159.65	11555651584	1392416764020
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/real-numbers-from-upper-dedekind-real-numbers.lagda.md	20	152.90	146.07	11564908544	1421549819796
