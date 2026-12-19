@@ -176,10 +176,10 @@ let open_product (r : Values.run) (ctx : Session.ctx) ids written body sort =
    still has the checked field domains with their original names. *)
 let copattern_goal e (p : Session.problem) =
   let core = e.Session.core and ctx = p.ctx in
-  let recover parent data count auxiliary =
+  let recover parent extra data count auxiliary =
     let record = (Term.global core parent).type_ in
     match
-      ( Quotation.signature_in_context core ctx ctx.level record,
+      ( Quotation.signature_in_context core ctx (ctx.level - extra) record,
         Session.datatype_of e data )
     with
     | Some result, Some info when Array.length info.constructors = 1 -> (
@@ -192,21 +192,34 @@ let copattern_goal e (p : Session.problem) =
         | (Term.Def head, args), Some signature
           when head = data && List.length args = parameters ->
             let rec apply self n =
-              if n = 0 then self
+              if n = extra then self
               else (
                 Term.tick core;
                 apply (Term.App (self, Term.var (n - 1))) (n - 1))
             in
             let self = apply (Term.Def parent) ctx.level in
+            (* Hidden arguments after the projection belong to the field.
+               Substitute them with its parameters and earlier fields, but
+               never apply the parent to them. *)
+            let rec goal n given domain =
+              Term.tick core;
+              if n = 0 then
+                Some
+                  (Quotation.substitute ~lambda_annotations:true core given
+                     domain)
+              else
+                match domain with
+                | Term.Pi ({ visibility = Term.Implicit; _ }, _, body)
+                  when Quotation.variable_slot core ctx.level ctx.env (n - 1) ->
+                    goal (n - 1) (Term.var (n - 1) :: given) body
+                | _ -> None
+            in
             let rec field i given signature =
               Term.tick core;
               match signature with
               | Term.Pi (_, _, body) when i < 0 -> field (i + 1) given body
               | Term.Pi (_, domain, body) when i < count ->
-                  if auxiliary i = p.owner then
-                    Some
-                      (Quotation.substitute ~lambda_annotations:true core given
-                         domain)
+                  if auxiliary i = p.owner then goal extra given domain
                   else
                     let earlier = Term.Proj (self, i, info.projections.(i)) in
                     field (i + 1) (earlier :: given) body
@@ -220,7 +233,14 @@ let copattern_goal e (p : Session.problem) =
   | parent :: _ -> (
       match Session.Ids.find_opt e.session.copattern_fields parent with
       | Some (record, fields) ->
-          recover parent record (Array.length fields) (Array.get fields)
+          let rec remaining n = function
+            | Term.Pi (_, _, body) when n > 0 ->
+                Term.tick core;
+                remaining (n - 1) body
+            | _ -> n
+          in
+          let extra = remaining ctx.level (Term.global core parent).type_ in
+          recover parent extra record (Array.length fields) (Array.get fields)
       | None -> (
           (* A lazy copattern stores the auxiliaries in its leaf. Only
              a plain binder prefix preserves the field's context. *)
@@ -228,8 +248,9 @@ let copattern_goal e (p : Session.problem) =
             Term.tick core;
             match tree with
             | Term.Bind rest when n > 0 -> leaf (n - 1) rest
-            | Term.Copattern { record; fields } when n = 0 ->
-                recover parent record (Iarray.length fields) (Iarray.get fields)
+            | Term.Copattern { record; fields } ->
+                recover parent n record (Iarray.length fields)
+                  (Iarray.get fields)
             | _ -> None
           in
           match (Term.global core parent).definition with

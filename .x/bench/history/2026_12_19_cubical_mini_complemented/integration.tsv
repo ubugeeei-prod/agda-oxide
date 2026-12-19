@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Complemented.agda	99	15.27	11.65	440762368	82700089832
+cached	.x/fixtures/git/cubical_mini/src/Order/Complemented.agda	99	15.06	11.73	439779328	82774300050
+native	.x/fixtures/git/cubical_mini/src/Order/Complemented.agda	99	14.49	11.70	439681024	82771701538
+projection	.x/fixtures/git/cubical_mini/src/Order/Complemented.agda	99	14.24	11.87	429916160	84965057375

@@ -118,6 +118,45 @@ result : (n : Nat) → R n
       accepts ~bare:true
         (local "_" "meta _ (arg (arg-info visible _) (var 1 []) ∷ [])");
       rejects ~bare:true (local "_" "var 1 []") "unexpected family");
+  it "should apply the parent only to the slots before hidden field arguments"
+    (fun () ->
+      let source eta index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool using (false; true)
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+F : Nat → Nat → Set
+F n x = Nat
+record R (n : Nat) : Set where
+%s  field
+    k : Nat
+    witness : {x y : Nat} → F x k
+observe : Term → Term → TC ⊤
+observe h (def f
+  (arg _ (var %d []) ∷ arg _ (def (quote R.k)
+    (arg _ _ ∷ arg _ (def _ (arg _ (var 2 []) ∷ [])) ∷ [])) ∷ [])) with primQNameEquality f (quote F)
+... | true = unify h (con (quote zero) [])
+... | false = typeError (strErr "unexpected family" ∷ [])
+observe _ _ = typeError (strErr "unexpected family" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote F ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) (observe h))
+result : (n : Nat) → R n
+result n .R.k = n
+result n .R.witness {x} {y} = solve
+|}
+          eta index
+      in
+      List.iter
+        (fun eta ->
+          accepts ~bare:true (source eta 1);
+          rejects ~bare:true (source eta 0) "unexpected family")
+        [ ""; "  no-eta-equality\n" ]);
   it "should preserve clause indices through nested pattern lambdas" (fun () ->
       let source index answer =
         generating
