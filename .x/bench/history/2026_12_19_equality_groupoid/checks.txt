@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Equality/Groupoid.agda (334 definitions)
+checked .x/fixtures/git/equality/src/Const.agda (955 definitions)

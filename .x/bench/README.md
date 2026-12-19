@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Groupoids and constant functions in Equality](history/2026_12_19_equality_groupoid/README.md) brings the additional projects to 5,492 of 9,424.
+
 [Cardinal equality and decidable complements in agda-unimath](history/2026_12_19_unimath_cardinal_equality/README.md) brings the additional projects to 5,490 of 9,424.
 
 [Cubical Mini displayed univalence](history/2026_12_19_cubical_mini_displayed_univalence/README.md) brings the additional projects to 5,487 of 9,424.

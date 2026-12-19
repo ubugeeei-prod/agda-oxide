@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Equality/Groupoid.agda	334	6.05	5.99	503431168	93388241879
+reference	.x/fixtures/git/equality/src/Const.agda	955	7.12	7.04	763609088	103996592595
+cached	.x/fixtures/git/equality/src/Equality/Groupoid.agda	334	6.10	6.05	502005760	93460611640
+cached	.x/fixtures/git/equality/src/Const.agda	955	7.10	7.02	762642432	104103543059
+native	.x/fixtures/git/equality/src/Equality/Groupoid.agda	334	6.09	6.03	502120448	93477767032
+native	.x/fixtures/git/equality/src/Const.agda	955	206.82	7.03	762593280	104100271680
+projection	.x/fixtures/git/equality/src/Equality/Groupoid.agda	334	206.10	6.36	494256128	98624824952
+projection	.x/fixtures/git/equality/src/Const.agda	955	7.32	7.22	757891072	109525473127
