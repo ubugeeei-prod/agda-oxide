@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda (89 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda (134 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda (134 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda (89 definitions)

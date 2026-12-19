@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda	89	12.30	8.95	386170880	67644632090
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda	89	12.48	8.95	385286144	67692523661
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda	89	12.76	9.06	383320064	67708056905
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda	89	12.93	9.16	419119104	69212759656
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda	134	14.82	10.73	421199872	79424569650
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda	134	14.95	10.79	421019648	79484682621
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda	134	14.94	10.79	420904960	79482124395
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda	134	15.05	10.87	416514048	81231812543
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda	134	14.34	11.14	414908416	80046051988
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda	134	14.27	11.17	413515776	80145894839
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda	134	14.27	11.22	413433856	80146439446
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda	134	14.42	11.37	414466048	81714873416
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda	89	12.00	9.51	382713856	67933682871
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda	89	11.94	9.53	383238144	67978593620
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda	89	11.80	9.50	382681088	67975771336
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda	89	11.80	9.67	421298176	69484693791

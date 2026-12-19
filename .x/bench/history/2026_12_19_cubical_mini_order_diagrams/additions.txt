@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Bottom.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Join.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Top.agda
