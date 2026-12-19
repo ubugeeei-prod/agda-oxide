@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/upper-dedekind-real-numbers.lagda.md	22	165.21	152.53	11238637568	1390934472819
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/upper-dedekind-real-numbers.lagda.md	22	173.90	156.50	11238916096	1391286903461
+native	.x/fixtures/git/agda_unimath/src/real-numbers/upper-dedekind-real-numbers.lagda.md	22	173.74	156.21	11238965248	1391286580080
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/upper-dedekind-real-numbers.lagda.md	22	159.24	152.13	11541200896	1417666122850
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-semirings.lagda.md	29	142.47	131.31	9217146880	1219047828675
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-semirings.lagda.md	29	152.93	136.53	9218932736	1225701144595
+native	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-semirings.lagda.md	29	144.57	135.93	9220063232	1225691109445
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-semirings.lagda.md	29	147.88	135.18	9218686976	1236841433312

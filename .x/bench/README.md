@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Upper Dedekind reals and semiring congruences](history/2026_12_19_unimath_upper_reals/README.md) brings the additional projects to 5,479 of 9,424.
+
 [Cubical Mini ordinal notation](history/2026_12_19_cubical_mini_ordinals/README.md) brings the additional projects to 5,477 of 9,424.
 
 [Cubical Mini strict orders](history/2026_12_19_cubical_mini_strict_orders/README.md) brings the additional projects to 5,476 of 9,424.
