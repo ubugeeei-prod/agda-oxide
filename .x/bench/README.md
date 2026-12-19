@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini surjection and decision properties](history/2026_12_19_cubical_mini_surjection/README.md) brings the additional projects to 5,343 of 9,424.
+
 [Reflected interval lambdas under a reversal](history/2026_12_19_reflected_reversal/README.md) checks how the path target guides the choice of a reversal instance.
 
 [Written endpoints in reduced path goals](history/2026_12_19_reduced_path_endpoints/README.md) checks the name of a definition after reducing its enclosing path.

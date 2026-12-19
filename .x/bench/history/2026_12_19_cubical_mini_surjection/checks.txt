@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda (25 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda (9 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda (78 definitions)
+checked .x/fixtures/git/cubical_mini/src/Functions/Surjection.agda (36 definitions)

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda	25	5.04	3.72	171671552	39249601107
+cached	.x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda	25	4.60	3.72	171737088	39234010086
+native	.x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda	25	4.17	3.73	171507712	39228073487
+projection	.x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda	25	3.81	3.74	170098688	39474140408
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda	9	3.88	3.80	179339264	39811425704
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda	9	3.88	3.81	179191808	39824791685
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda	9	3.90	3.82	178880512	39825387505
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda	9	3.91	3.83	178339840	40112173806
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda	78	3.88	3.81	174325760	39780958561
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda	78	3.89	3.82	174292992	39794355530
+native	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda	78	3.90	3.82	174292992	39798263341
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda	78	3.91	3.83	173867008	40164228447
+reference	.x/fixtures/git/cubical_mini/src/Functions/Surjection.agda	36	3.52	3.46	163528704	36710800214
+cached	.x/fixtures/git/cubical_mini/src/Functions/Surjection.agda	36	3.52	3.46	163528704	36727479785
+native	.x/fixtures/git/cubical_mini/src/Functions/Surjection.agda	36	3.53	3.46	163577856	36730080384
+projection	.x/fixtures/git/cubical_mini/src/Functions/Surjection.agda	36	3.56	3.48	163463168	36965367066

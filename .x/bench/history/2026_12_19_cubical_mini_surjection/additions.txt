@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Data/Dec/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Any.agda
+.x/fixtures/git/cubical_mini/src/Functions/Surjection.agda
