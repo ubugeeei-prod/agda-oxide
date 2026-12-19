@@ -236,6 +236,10 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
          && Expression_context.waits_for_section ~leading:true e expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Section (Mixfix.After, _, ({ form = Parse.Ident; _ } as op), _)
+    when as_operand
+         && Options.cubical e.options <> `None
+         && Expression_context.waits_for_section ~leading:false e expected ->
+      Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator
       ( _,
         ({ form = Parse.Ident; _ } as op),
@@ -304,7 +308,15 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
           | None -> (
               let inner = Session.bind e ctx "" binder domain in
               let body =
-                check_tree rules e inner tree
+                (* A dependent composition supplies a hidden parameter
+                   before the section's missing operand. Keep the section
+                   eligible to wait for the following map. *)
+                let section =
+                  match tree with
+                  | Mixfix.Section (Mixfix.After, _, _, _) -> as_operand
+                  | _ -> false
+                in
+                check_tree rules ~as_operand:section e inner tree
                   (Eval.instantiate e.core closure
                      (Term.VRigid (ctx.level, [])))
               in

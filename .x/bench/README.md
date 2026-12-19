@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Middle types of composed operator sections](history/2026_12_19_composed_sections/README.md) checks two sections separated by dependent composition.
+
 [Nested method arguments after a clause split](history/2026_12_19_nested_method_slots/README.md) checks surviving rigid slots in nested level joins.
 
 [Nested methods for propositional truncation](history/2026_12_19_cubical_mini_nested_methods/README.md) brings the additional projects to 5,331 of 9,424.

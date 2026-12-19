@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the middle type of two function-like sections" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source composition middle =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat using (Nat; zero)
+Action : Bool → Set → Set → Set
+Action true A B = A → B
+Action false A B = B
+record Act (m : Bool) (F A B : Set) : Set₁ where
+  field _#_ : F → Action m A B
+open Act ⦃ ... ⦄
+instance
+  apply : {A B : Set} → Act true (A → B) A B
+  apply ._#_ f = f
+  constant : Act false Bool Bool Bool
+  constant ._#_ b = b
+infixr 5 _∘_
+|}
+        ^ composition ^ {|
+(f ∘ g) x = f (g x)
+test : (Bool → Nat) → (Nat → |}
+        ^ middle ^ {|) → Nat → Nat
+test f g = f #_ ∘ g #_
+|}
+      in
+      let check composition =
+        accepts ~bare:true ~options (source composition "Bool");
+        rejects ~bare:true ~options (source composition "Nat")
+          "No instance of type Act"
+      in
+      check "_∘_ : ∀ {A B C : Set} → (B → C) → (A → B) → A → C";
+      check
+        {|
+_∘_ : ∀ {A : Set} {B : A → Set} {C : (a : A) → B a → Set}
+    → ({a : A} (b : B a) → C a b) → (g : (a : A) → B a) → (x : A) → C x (g x)
+|});
   it "should resolve an overloaded field passed before its receiver" (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in
       let source body =
