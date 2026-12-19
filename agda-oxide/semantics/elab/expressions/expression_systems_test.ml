@@ -81,11 +81,11 @@ opaque
         ^ " i (λ _ → " ^ point ^ "))\n"
       in
       accepts ~bare:true ~options (source "ex" "x");
-      (* An implicit partial element inferred from an absurd lambda
-         still leaves a goal in an opaque signature. *)
+      accepts ~bare:true ~options (source ~partial:"λ ()" "ex" "x");
       rejects ~bare:true ~options
-        (source ~partial:"λ ()" "ex" "x")
+        (source ~partial:"_" "ex" "x")
         "Missing type signature for opaque definition law.";
+      rejects ~bare:true ~options (source ~partial:"λ ()" "ey" "x") "!=";
       rejects ~bare:true ~options (source "ey" "x") "!=";
       rejects ~bare:true ~options (source "ex" "y") "y != x");
   it "should infer a hidden path beneath a later binder" (fun () ->
