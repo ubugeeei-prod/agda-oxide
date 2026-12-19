@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Set/Base.agda

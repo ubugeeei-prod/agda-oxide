@@ -273,15 +273,27 @@ let data (e : Session.state) ctx token name params signature constructors =
                             Eval.apply e.core family (Term.VRigid (depth, []))
                           in
                           match Eval.force e.core target with
-                          (* In erased cubical mode admit one line between
-                             saturated points or constructor fields. The
-                             constructor's own quantity governs its use. *)
+                          (* In erased cubical mode allow direct lines and
+                             a square between two path fields with fixed
+                             endpoints. Constructor quantities still apply. *)
                           | Term.VDef (data, _) as target
                             when cubical = `Erased && data = id
                                  && info.indices = 0 && direct left
                                  && direct right ->
                               (depth + 1, target)
-                          | _ when cubical = `Erased -> higher_inductive ()
+                          | target when cubical = `Erased -> (
+                              match Session.path_type e target with
+                              | Some (_, edge, x, y)
+                                when depth = level && info.indices = 0
+                                     && field_endpoint left
+                                     && field_endpoint right && field_endpoint x
+                                     && field_endpoint y
+                                     && not
+                                          (Term.free_in 0
+                                             (Eval.quote e.core (depth + 1)
+                                                target)) ->
+                                  open_path (depth + 1) edge x y
+                              | _ -> higher_inductive ())
                           | Term.VPi
                               ( {
                                   Term.visibility = Term.Explicit;

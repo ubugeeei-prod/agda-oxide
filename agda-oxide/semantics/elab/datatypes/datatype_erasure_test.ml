@@ -52,8 +52,51 @@ data C : Set where
       reject "C ≡ C" "unsupported: higher inductive types";
       reject "(C → C) → pt ≡ pt" "not strictly positive";
       reject "(X : Set) → pt ≡ pt" "does not fit in the universe";
-      reject "(x y : C) (p q : x ≡ y) → p ≡ q"
+      accepts ~options:erased_cubical ~bare:true
+        (ctor "(x y : C) (p q : x ≡ y) → p ≡ q");
+      reject "(x y : C) (p q : x ≡ y) (u v : p ≡ q) → u ≡ v"
         "unsupported: higher inductive types");
+  it "should check all four boundaries of an erased cubical square" (fun () ->
+      let source =
+        {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1)
+data T (A : Set) : Set where
+  point : A → T A
+  squash : (x y : T A) (p q : x ≡ y) → p ≡ q
+start : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i0 ≡ p
+start x y p q i = p
+end : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i1 ≡ q
+end x y p q i = q
+bottom : {A : Set} (x y : T A) (p q : x ≡ y) (i : I) → squash x y p q i i0 ≡ x
+bottom x y p q i j = x
+top : {A : Set} (x y : T A) (p q : x ≡ y) (i : I) → squash x y p q i i1 ≡ y
+top x y p q i j = y
+|}
+      in
+      accepts ~options:erased_cubical ~bare:true source;
+      rejects ~options:erased_cubical ~bare:true
+        (source
+       ^ {|
+bad : {A : Set} (x y : T A) (p q : x ≡ y) → squash x y p q i1 ≡ p
+bad x y p q i = p
+|}
+        )
+        "at the endpoint i0");
+  it "should require coverage and compatible faces for a live square" (fun () ->
+      let read =
+        {|open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive.Cubical using (I; i0; i1)
+data T (A : Set) : Set where
+  point : A → T A
+  squash : (x y : T A) (p q : x ≡ y) → p ≡ q
+open import Agda.Builtin.Bool
+read : T Bool → Bool
+read (point b) = true
+|}
+      in
+      let reject = rejects ~bare:true ~options:erased_cubical in
+      reject read "incomplete pattern matching";
+      reject (read ^ "read (squash x y p q i j) = true\n") "unsolved constraint");
   it "should check both boundaries and coverage when splitting a live line"
     (fun () ->
       let source quantity argument left right edge =
