@@ -2,6 +2,25 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let run = Metaprograms_sources_test.run
 
 let register it =
+  it "should let the index determine a constructor proof macro" (fun () ->
+      let source n =
+        Metaprograms_sources_test.header
+        ^ {|
+macro
+  prove : Term → TC ⊤
+  prove h = bindTC (withNormalisation true (inferType h)) λ where
+    (def _ _) → unify h (con (quote refl) [])
+    _ → typeError []
+data Pack : Set where
+  pack : (n : ℕ) → n ≡ zero → Pack
+index : Pack → ℕ
+index (pack n _) = n
+postulate project : (p : Pack) → index p ≡ index p
+|}
+        ^ "goal : " ^ n ^ " ≡ " ^ n ^ "\ngoal = project (pack _ prove)\n"
+      in
+      accepts (source "zero");
+      rejects (source "1") "!=");
   it "should count generated slots before adding pattern fields" (fun () ->
       let source head endpoint =
         {|

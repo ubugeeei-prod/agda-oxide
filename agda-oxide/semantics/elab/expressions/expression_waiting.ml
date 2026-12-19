@@ -479,7 +479,7 @@ and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
           (waits_for_telescope ~record_patterns:true e ctx expected))
        clauses
 
-and postpone_lambda ?tree e ctx (expr : Parse.expr) expected =
+and postpone_lambda ?operand ?tree e ctx (expr : Parse.expr) expected =
   Term.set_origin e.Session.core expr.first;
   let constructor_meta = Term.meta_count e.core in
   let term = Metas.typed_meta e ctx expr.first expected in
@@ -501,6 +501,7 @@ and postpone_lambda ?tree e ctx (expr : Parse.expr) expected =
             lambda_notations = e.field_notations;
             lambda_erasing = e.erasing;
             lambda_compile_time = e.compile_time;
+            lambda_operand = operand;
           };
     }
     :: e.constructor_obligations;

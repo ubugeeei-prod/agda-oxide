@@ -207,9 +207,25 @@ and projection_head rules e ctx token candidates arguments expected =
 and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     (tree : Parse.expr Mixfix.tree) expected =
   Instances.postponing e @@ fun () ->
-  match Heads.apply_macro e ctx tree (Some expected) with
-  | Some (term, _) -> term
-  | None -> check_ordinary_tree rules ~as_operand e ctx tree expected
+  (* A later use of [pack _ prove] can determine the first field.
+     Only wait on the direct proof macro marked by [check_operand].
+     Replaying the saved tree checks it outside operand planning. *)
+  match (tree, e.operand_goal) with
+  | ( Mixfix.Leaf ({ form = Parse.Ident; first; _ } as atom),
+      Some ((token, Term.App (Term.Con _, arg), _) as operand) )
+    when as_operand && token = first
+         && (match Eval.force e.core expected with
+            | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+            | _ -> false)
+         &&
+         match Eval.force e.core (Session.eval e ctx arg) with
+         | Term.VFlex _ -> true
+         | _ -> false ->
+      Expression_waiting.postpone_lambda ~operand ~tree e ctx atom expected
+  | _ -> (
+      match Heads.apply_macro e ctx tree (Some expected) with
+      | Some (term, _) -> term
+      | None -> check_ordinary_tree rules ~as_operand e ctx tree expected)
 
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
   let module Arguments = Expression_arguments in

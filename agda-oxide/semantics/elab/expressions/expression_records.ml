@@ -203,6 +203,7 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
         lambda_notations;
         lambda_erasing;
         lambda_compile_time;
+        lambda_operand;
       } -> (
       let ctx = obligation.constructor_ctx in
       let clauses =
@@ -222,6 +223,8 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
       e.field_notations <- lambda_notations;
       e.erasing <- lambda_erasing;
       e.compile_time <- lambda_compile_time;
+      let saved_operand = e.operand_goal in
+      Option.iter (fun goal -> e.operand_goal <- Some goal) lambda_operand;
       let system = leading_variable e clauses <> None in
       let needs_carrier =
         match lambda.form with
@@ -240,35 +243,43 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
         e.fixities <- fixities;
         e.field_notations <- notations;
         e.erasing <- erasing;
+        e.operand_goal <- saved_operand;
         e.compile_time <- compile_time
       in
       if
         (not force)
-        && ((match lambda.form with
-            | Parse.Absurd_lambda visibility ->
-                waits_for_empty_domain e ctx
-                  (Operators.visibility_of visibility)
-                  obligation.constructor_type
-            | Parse.Lambda _
-              when waits_for_instance e obligation.constructor_type ->
-                true
-            | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
-                Expression_waiting.waits_for_record_domain e
-                  obligation.constructor_type
-                || waits_for_telescope e ctx obligation.constructor_type
-                || Options.cubical e.options <> `None
-                   && waits_for_lambda_domain e ctx lambda
-                        obligation.constructor_type
-            | Parse.Lambda _ when Options.cubical e.options <> `None ->
-                waits_for_lambda_domain e ctx lambda obligation.constructor_type
-            | Parse.Raw_app _ | Parse.Ident ->
-                Option.is_some lambda_tree
-                && Expression_waiting.waits_for_map e ctx
-                     obligation.constructor_type
-                || Expression_waiting.waits_for_hidden_head e ctx lambda
-                || Expression_context.waits_for_section ~leading:true e
-                     obligation.constructor_type
-            | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
+        && ((match lambda_operand with
+            | Some (_, Term.App (Term.Con _, arg), _) -> (
+                match Eval.force e.core (Session.eval e ctx arg) with
+                | Term.VFlex _ -> true
+                | _ -> false)
+            | _ -> false)
+           || (match lambda.form with
+              | Parse.Absurd_lambda visibility ->
+                  waits_for_empty_domain e ctx
+                    (Operators.visibility_of visibility)
+                    obligation.constructor_type
+              | Parse.Lambda _
+                when waits_for_instance e obligation.constructor_type ->
+                  true
+              | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
+                  Expression_waiting.waits_for_record_domain e
+                    obligation.constructor_type
+                  || waits_for_telescope e ctx obligation.constructor_type
+                  || Options.cubical e.options <> `None
+                     && waits_for_lambda_domain e ctx lambda
+                          obligation.constructor_type
+              | Parse.Lambda _ when Options.cubical e.options <> `None ->
+                  waits_for_lambda_domain e ctx lambda
+                    obligation.constructor_type
+              | Parse.Raw_app _ | Parse.Ident ->
+                  Option.is_some lambda_tree
+                  && Expression_waiting.waits_for_map e ctx
+                       obligation.constructor_type
+                  || Expression_waiting.waits_for_hidden_head e ctx lambda
+                  || Expression_context.waits_for_section ~leading:true e
+                       obligation.constructor_type
+              | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&
               match Eval.force e.core obligation.constructor_type with
