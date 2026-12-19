@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/Any.agda	47	5.00	2.85	160776192	22090327985
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/Any.agda	47	4.47	2.84	160546816	22111440237
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/Any.agda	47	4.01	2.88	160792576	22096774731
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/Any.agda	47	3.68	2.88	160481280	22331990020
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/All.agda	48	3.95	2.96	161824768	22235357740
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/All.agda	48	3.99	2.94	162152448	22245864737
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/All.agda	48	3.90	2.93	161972224	22249957332
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/All.agda	48	3.87	2.95	160645120	22490998677
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Membership.agda	39	4.43	4.25	169197568	37276341739
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Membership.agda	39	4.52	4.32	169426944	37286343074
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Membership.agda	39	4.49	4.30	169295872	37285578854
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Membership.agda	39	4.40	4.19	167051264	37544588026

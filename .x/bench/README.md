@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Generalized predicates for Maybe in Cubical Mini](history/2026_12_19_cubical_mini_predicates/README.md) brings the additional projects to 5,220 of 9,424.
+
 [Ordering incoherent instances for list paths in Cubical Mini](history/2026_12_19_cubical_mini_list_paths/README.md) brings the additional projects to 5,217 of 9,424.
 
 [Opposite rings and nonunital algebras in agda-unimath](history/2026_12_19_unimath_opposite_rings/README.md) brings the additional projects to 5,214 of 9,424.

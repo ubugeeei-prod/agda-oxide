@@ -193,6 +193,25 @@ private variable
       accepts ~bare:true ~options (source ^ "  f : Family u v\n");
       rejects ~bare:true ~options (source ^ "  f : _\n")
         "CantGeneralizeOverSorts");
+  it "should recover a generalized predicate from its reduced arrow" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+Pred : {a : Level} (A : Set a) (u : Level) → Set (a ⊔ lsuc u)
+Pred A u = A → Set u
+private variable
+  a u : Level
+  A : Set a
+|}
+      in
+      let typed =
+        source ^ "  P : Pred A u\ntest : {x : A} → P x → P x\ntest {x = x} p = "
+      in
+      accepts ~bare:true ~options (typed ^ "p\n");
+      rejects ~bare:true ~options (typed ^ "x\n") "A !=< P x";
+      rejects ~bare:true ~options (source ^ "  P : _\n")
+        "CantGeneralizeOverSorts");
   it "should use the declared sort after a datatype index" (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
       let source =

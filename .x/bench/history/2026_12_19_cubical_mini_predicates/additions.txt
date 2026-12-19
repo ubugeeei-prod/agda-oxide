@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/All.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Correspondences/Unary/Any.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Membership.agda

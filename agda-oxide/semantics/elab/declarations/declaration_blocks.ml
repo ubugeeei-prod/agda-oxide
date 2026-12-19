@@ -234,10 +234,43 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   let level_parameter =
     declared (function Term.Def id -> id = Term.level_type | _ -> false)
   in
+  (* A predicate alias can hide the arrow [A → Set u]. Only reduce
+     applications to known binders, and require the same carrier and
+     result level after reduction. *)
+  let predicate depth id = function
+    | [ Term.Var a; Term.Var x; Term.Var u ]
+      when a >= 0 && a < depth && x >= 0 && x < depth && u >= 0 && u < depth
+           && level_parameter (depth - a - 1) term
+           && carrier (depth - x - 1) term
+           && level_parameter (depth - u - 1) term -> (
+        let core = e.Session.core in
+        let rigid i = Term.VRigid (depth - i - 1, []) in
+        let value =
+          List.fold_left (Eval.apply core)
+            (Eval.eval core [] (Term.Def id))
+            [ rigid a; rigid x; rigid u ]
+        in
+        let domain_matches domain =
+          match Eval.force core domain with
+          | Term.VRigid (slot, []) -> slot = depth - x - 1
+          | _ -> false
+        in
+        match Eval.force core value with
+        | Term.VPi (_, domain, closure) when domain_matches domain -> (
+            let body =
+              Eval.instantiate core closure (Term.VRigid (depth, []))
+            in
+            match Eval.force core body with
+            | Term.VSort (Term.VUniverse level) ->
+                Eval.quote core (depth + 1) level = Term.Var (u + 1)
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   (* A saturated indexed family has the sort declared after its final
      index. Require a variable for every argument, including inferred
      parameters, and trace a variable result level to its actual binder. *)
-  let indexed depth application =
+  let applied depth application =
     let rec result arguments type_ rest =
       Term.tick e.Session.core;
       match (type_, rest) with
@@ -258,6 +291,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
           when indices > 0
                && List.compare_length_with args (parameters + indices) = 0 ->
             result [] family.type_ args
+        | Term.Function _ -> predicate depth id args
         | _ -> false)
     | _ -> false
   in
@@ -329,7 +363,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
           body )
     | Term.Pi (_, Term.App (Term.Var _, Term.Var 0), body) ->
         explicit (depth + 1) body
-    | Term.App _ as application -> indexed depth application
+    | Term.App _ as application -> applied depth application
     | _ -> false
   in
   let named ?(inferred = false) (binder : Parse.binding) =
@@ -379,6 +413,9 @@ let variables e ctx inner =
              creating any metas, even when the sorts differ. *)
           if
             Term.meta_count e.core > mark
+            && Warnings.fatal
+                 (Options.warning_mode e.options)
+                 CantGeneralizeOverSorts
             && not (explicit_level_sort e type_ term)
           then Session.undecided e inner.token CantGeneralizeOverSorts;
           Metas.finish_declaration e mark;
