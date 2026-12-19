@@ -1,6 +1,52 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should use a shared binder index while the effect projection waits"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source one other =
+        {|open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; zero)
+record Wrap : Set₁ where
+  constructor wrap
+  field T : Set → Set
+record F (w : Wrap) : Set₁ where
+  field pure : {A : Set} → A → Wrap.T w A
+open F ⦃ ... ⦄
+instance
+|}
+        ^ one
+        ^ {|
+  two : F (wrap (λ A → Bool))
+  two .F.pure x = true
+Fn : Bool → Set → Set → Set
+Fn true X Y = X → Y
+Fn false X Y = Y
+record Act (b : Bool) (G X Y : Set) : Set where
+  field _#_ : G → Fn b X Y
+open Act ⦃ ... ⦄
+instance
+  app : {X Y : Set} → Act true (X → Y) X Y
+  app .Act._#_ f x = f x
+|}
+        ^ other ^ {|
+test : Nat
+test = pure # zero
+|}
+      in
+      let one = {|  one : F (wrap (λ A → A))
+  one .F.pure x = x|} in
+      let other =
+        {|  other : Act true (Bool → Bool) Bool Bool
+  other .Act._#_ f x = f x|}
+      in
+      accepts ~bare:true ~options (source one other);
+      rejects ~bare:true ~options (source "" other) "No instance of type F";
+      rejects ~bare:true ~options
+        (source ""
+           {|  other : Act false (Bool → Bool) Bool Bool
+  other .Act._#_ f = true|})
+        "not a function type");
   it "should compare methods at the common family inferred by candidate trials"
     (fun () ->
       let source operation =

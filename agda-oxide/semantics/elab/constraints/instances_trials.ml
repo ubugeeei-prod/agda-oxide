@@ -464,9 +464,9 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
   in
   (trial, !solution)
 
-(* Keep only a closed nullary constructor shared by all fitting trials.
-   A waiting candidate could still disagree. No witness or fresh metavariable
-   can escape a rollback via the constructor identifier. *)
+(* A comparison can fix the index before another class argument blocks.
+   Require every surviving trial to expose the same nullary constructor.
+   Only its identifier survives rollback, never the evidence itself. *)
 let common_constructor (e : Session.state) ctx goal index candidates =
   let blocked = pending_blockers e and common = ref None in
   let agrees candidate =
@@ -478,8 +478,7 @@ let common_constructor (e : Session.state) ctx goal index candidates =
     in
     match fst (check ~blocked ~arguments e ctx candidate goal) with
     | Unify.Different -> true
-    | Unify.Waits -> false
-    | Unify.Fits -> (
+    | Unify.Waits | Unify.Fits -> (
         match (!observed, !common) with
         | None, _ -> false
         | Some _, None ->
