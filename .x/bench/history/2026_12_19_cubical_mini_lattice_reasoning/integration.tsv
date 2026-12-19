@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Product.agda	240	15.70	12.14	455098368	87889520745
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Product.agda	240	15.81	12.22	455196672	87916161335
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Product.agda	240	15.66	12.14	455065600	87895118357
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Product.agda	240	15.99	12.40	444284928	90090826580
+reference	.x/fixtures/git/cubical_mini/src/Order/Lattice/Reasoning.agda	103	14.77	12.20	434716672	86878241568
+cached	.x/fixtures/git/cubical_mini/src/Order/Lattice/Reasoning.agda	103	14.66	12.14	439320576	86909000838
+native	.x/fixtures/git/cubical_mini/src/Order/Lattice/Reasoning.agda	103	14.61	12.15	437174272	86909503466
+projection	.x/fixtures/git/cubical_mini/src/Order/Lattice/Reasoning.agda	103	14.87	12.38	436977664	88927988602
