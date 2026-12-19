@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-upper-dedekind-real-numbers.lagda.md	4	148.04	140.46	11546476544	1399852867066
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-upper-dedekind-real-numbers.lagda.md	4	139.74	135.32	11542396928	1400046527773
+native	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-upper-dedekind-real-numbers.lagda.md	4	176.74	159.79	11542380544	1400394943728
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/raising-universe-levels-upper-dedekind-real-numbers.lagda.md	4	173.65	159.42	11550720000	1420672528453
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-rings.lagda.md	40	132.01	126.41	11580751872	1329813373918
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-rings.lagda.md	40	146.74	136.51	11578146816	1330334688303
+native	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-rings.lagda.md	40	164.98	150.54	11578015744	1330588712292
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/congruence-relations-rings.lagda.md	40	163.04	151.66	11959582720	1363170241359

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Universe raising and ring congruences in agda-unimath](history/2026_12_19_unimath_ring_congruences/README.md) brings the additional projects to 5,545 of 9,424.
+
 [Cardinal inequality, metric quotients and W-types in agda-unimath](history/2026_12_19_unimath_cardinal_inequality/README.md) brings the additional projects to 5,543 of 9,424.
 
 [Transparent lets in abstract signatures](history/2026_12_19_unimath_interval_lets/README.md) checks the closed interval caller and a 287-definition control.
