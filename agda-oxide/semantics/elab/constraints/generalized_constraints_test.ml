@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inherit a projected carrier outside the law's local binder"
+    (fun () ->
+      let source arguments =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+private variable
+  A B : Set
+  x : A
+record Mod : Set₁ where
+  field F : Set → Set
+module D (M : Mod) where
+  open Mod M
+  postulate
+    op : {A B : Set} → F A → B → F A
+  opaque
+    law : {y : B} → op x y ≡ op x y
+    law = refl
+  use : (A B : Set) (x : F A) (y : B) → op x y ≡ op x y
+  use A B x y = law %s {x} {y}
+|}
+          arguments
+      in
+      accepts ~bare:true (source "{B} {A}");
+      rejects ~bare:true (source "{A} {B}") "M .F A !=< M .F B");
   it "should share the universe of a carrier inherited by an opaque law"
     (fun () ->
       let source proof =

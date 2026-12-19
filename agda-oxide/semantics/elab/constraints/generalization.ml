@@ -649,6 +649,7 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
   (* A solved dependency can expose a fresh index. In [W (lam t)] the
      type of [t] fixes its length to [suc ?n]. Inherit [?n] before the
      constructor target fixes it to the parameter of [W]. *)
+  Generalized_constraints.projected_carrier e ctx g;
   if g.created <> [] then inherit_open_metas e ctx g;
   Option.iter
     (fun id ->

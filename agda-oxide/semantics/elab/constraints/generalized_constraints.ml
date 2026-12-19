@@ -1,3 +1,46 @@
+(* In [op x y] with [x] generalized outside [y], the inferred carrier
+   of [x] can be [M.F (?A M y)]. Restrict the fresh argument of the
+   projected family before collecting the carrier's dependencies. *)
+let projected_carrier (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) =
+  let st = e.core in
+  let retry (q : Term.postponed) =
+    Term.tick st;
+    q.level = ctx.level + 1
+    && (not q.guarded)
+    &&
+    match (Eval.force st q.left, Eval.force st q.right) with
+    | ( Term.VFlex (m, args),
+        (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs) )
+    | ( (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs),
+        Term.VFlex (m, args) )
+      when m >= g.mark
+           && Rename.full_context ctx.level (Eval.observed_spine st args)
+           && List.exists
+                (fun (id, name, _) ->
+                  Term.tick st;
+                  m = id && String.contains name '.')
+                g.created -> (
+        match Eval.force st (Eval.force_operand st a) with
+        | Term.VFlex (h, spine)
+          when Term.meta_birth st h >= g.mark
+               && (not st.metas.(h).kept)
+               && Rename.full_context q.level (Eval.observed_spine st spine) ->
+            Unify.restrict_datatype_arguments
+              ~projection:(Session.Ids.find_opt e.session.fields)
+              st q.level m args rhs
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    ctx.level > 0 && g.created <> [] && st.postponed <> []
+    && st.operand_capture = None
+    && (not (Eval.rewriting_active st))
+    && List.exists retry st.postponed
+  then (
+    Metas.retry_equations e;
+    Metas.settle e)
+
 (* In [Σ (carrier A) B] the inferred domain of [B] may already be
    assigned to [carrier A]. Its own implicit level must agree with the
    sort of that projection before the telescope becomes rigid. Read the
