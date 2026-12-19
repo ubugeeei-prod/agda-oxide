@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational neighborhood subtypes and metric sequences](history/2026_12_19_unimath_metric_sequences/README.md) brings the additional projects to 5,468 of 9,424.
+
 [Cubical Mini orders as categories](history/2026_12_19_cubical_mini_order_category/README.md) brings the additional projects to 5,466 of 9,424.
 
 [Rational neighborhood relations in agda-unimath](history/2026_12_19_unimath_rational_neighborhoods/README.md) brings the additional projects to 5,465 of 9,424.

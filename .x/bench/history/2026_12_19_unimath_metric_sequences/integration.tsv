@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-subtypes.lagda.md	3	154.52	145.83	11542413312	1393311034487
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-subtypes.lagda.md	3	154.49	145.88	11543543808	1393642609231
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-subtypes.lagda.md	3	159.10	145.41	11538481152	1393609579861
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-neighborhood-subtypes.lagda.md	3	161.24	147.71	11540938752	1418486362255
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/sequences-metric-spaces.lagda.md	1	161.28	147.58	11716526080	1415293048792
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/sequences-metric-spaces.lagda.md	1	161.11	147.39	11716247552	1415429048001
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/sequences-metric-spaces.lagda.md	1	150.99	144.06	11719294976	1415343854815
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/sequences-metric-spaces.lagda.md	1	153.92	146.77	11719655424	1443364336776
