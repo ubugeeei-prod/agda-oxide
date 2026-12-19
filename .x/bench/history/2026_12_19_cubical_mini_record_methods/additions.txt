@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda
+.x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda

@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda	96	14.16	8.84	415694848	64389270173
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda	96	13.58	8.77	414040064	64439353568
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda	96	13.18	8.82	412975104	64480370740
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda	96	12.95	8.96	389906432	65802467072
+reference	.x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda	226	11.36	8.84	417284096	63828460814
+cached	.x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda	226	11.32	8.79	412499968	63892799685
+native	.x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda	226	11.31	8.81	413286400	63893512296
+projection	.x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda	226	11.46	8.90	401113088	65362228829
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda	17	11.70	9.18	413007872	66149116261
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda	17	11.77	9.21	412991488	66200174372
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda	17	11.68	9.14	412876800	66192958350
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda	17	11.94	9.45	414056448	67545687417

@@ -142,7 +142,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
      private arguments still wait. Commit must still check the winner. *)
   let overlap =
     settled
-    || Option.fold ~none:false ~some:( ! ) rankable
+    || Levels.permits_ranking e incoherent rankable goal remaining
     || List.compare_length_with remaining 1 > 0
        && List.exists (fun c -> overlapping c || overlappable c) remaining
        && not (exists_meta (fun _ -> true) (Eval.quote e.core ctx.level goal))

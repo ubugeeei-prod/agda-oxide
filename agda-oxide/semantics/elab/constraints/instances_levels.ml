@@ -382,18 +382,47 @@ let complete_records e ctx before records equate =
     && not (Options.cumulativity e.options || Eval.rewriting_active e.core)
   then infer_record e ctx before records equate
 
+(* Pending levels on a record can distinguish a single specialised
+   method from incoherent defaults. They cannot settle an overlap
+   between two coherent record methods. *)
+let permits_ranking e incoherent rankable goal candidates =
+  Option.fold ~none:false ~some:( ! ) rankable
+  &&
+  match goal with
+  | Term.VDef (_, [ _; Term.EApp carrier; _ ]) -> (
+      let st = e.Session.core in
+      match Eval.force st (Eval.force_operand st carrier) with
+      | Term.VPi _ -> true
+      | Term.VDef _ ->
+          let rec unique seen = function
+            | [] -> seen
+            | c :: rest ->
+                Term.tick st;
+                if incoherent c then unique seen rest
+                else (not seen) && unique true rest
+          in
+          unique false candidates
+      | _ -> false)
+  | _ -> false
+
 (* The first level of [C {u} (A : Set u) ...] is determined by A.
-   When both carriers are functions, comparing their sorts can leave
-   the join pending even though the functions themselves matched.
+   For functions and matching record types the carrier sorts can
+   leave a pending level equation after matching the carriers.
    Under additional binders the method level may also be a join
    waiting on an outer index. Only rank such trials when the index
    is an open prefix and the join uses outer variables and newer
    holes applied to the full context. Commit still checks both levels. *)
 let carrier_join e ~first level before result goal =
   let st = e.Session.core in
-  let function_type carrier =
-    match Eval.force st (Eval.force_operand st carrier) with
-    | Term.VPi _ -> true
+  let matching_carriers x y =
+    let force op = Eval.force st (Eval.force_operand st op) in
+    match (force x, force y) with
+    | Term.VPi _, Term.VPi _ -> true
+    | (Term.VDef (a, _) as l), (Term.VDef (b, _) as r) when a = b && a >= 0 -> (
+        match Session.datatype_of e a with
+        | Some { Term.record = true; defined = true; _ } ->
+            Unify.convertible st level l r
+        | _ -> false)
     | _ -> false
   in
   let matches side u =
@@ -516,7 +545,7 @@ let carrier_join e ~first level before result goal =
     when first.level = level && (not first.guarded) && a = b && a >= 0
          && st.operand_capture = None
          && (not (Options.cumulativity e.options || Eval.rewriting_active st))
-         && function_type x && function_type y -> (
+         && matching_carriers x y -> (
       match (Term.global st a).type_ with
       | Term.Pi
           ( _,

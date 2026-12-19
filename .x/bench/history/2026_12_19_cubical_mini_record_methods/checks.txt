@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Constructions/Types.agda (96 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Functor/FullSubcategory.agda (226 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Constructions/n-Types.agda (17 definitions)

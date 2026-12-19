@@ -266,6 +266,36 @@ test = recall (λ X n e → box |}
       accepts ~bare:true ~options (nested overlap "X");
       rejects ~bare:true ~options (nested "" "X") "unsolved constraint";
       rejects ~bare:true ~options (nested overlap "n") "Nat !=< Set a");
+  it "should rank matching record carriers while the method levels wait"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source pragma body =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Sigma
+record Ext {a} (A : Set a) (r : Level) : Set (a ⊔ lsuc r) where
+  field Out : Set r
+open Ext
+private variable
+  a b r s : Level
+instance
+  fallback : {A : Set a} → Ext A a
+  fallback {A = A} .Out = A
+|}
+        ^ pragma
+        ^ {|
+  point : {A : Set a} {B : Set b} → ⦃ x : Ext A r ⦄ → ⦃ y : Ext B s ⦄ → Ext (Σ A (λ _ → B)) (r ⊔ s)
+  point ⦃ x ⦄ ⦃ y ⦄ .Out = Out x → Out y
+postulate
+  use : {A : Set a} → ⦃ r : Ext A b ⦄ → Out r → A
+test : {A B : Set a} → B → Σ A (λ _ → B)
+test {A = A} {B} x = use {A = Σ A (λ _ → B)} (λ y → |}
+        ^ body ^ ")\n"
+      in
+      let fallback = "  {-# INCOHERENT fallback #-}" in
+      accepts ~bare:true ~options (source fallback "x");
+      rejects ~bare:true ~options (source fallback "y") "A !=< B";
+      rejects ~bare:true ~options (source "" "x") "unsolved constraint");
   it "should retry a single carrier join before ranking a record method"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

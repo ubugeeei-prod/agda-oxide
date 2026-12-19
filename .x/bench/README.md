@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini record method levels](history/2026_12_19_cubical_mini_record_methods/README.md) brings the additional projects to 5,495 of 9,424.
+
 [Groupoids and constant functions in Equality](history/2026_12_19_equality_groupoid/README.md) brings the additional projects to 5,492 of 9,424.
 
 [Cardinal equality and decidable complements in agda-unimath](history/2026_12_19_unimath_cardinal_equality/README.md) brings the additional projects to 5,490 of 9,424.
