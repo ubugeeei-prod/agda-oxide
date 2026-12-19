@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini finite instances and state](history/2026_12_19_cubical_mini_finite_instances/README.md) brings the additional projects to 5,362 of 9,424.
+
 [Cubical Mini manifest finiteness](history/2026_12_19_cubical_mini_bishop_manifest/README.md) brings the additional projects to 5,356 of 9,424.
 
 [Cubical Mini local helper telescopes](history/2026_12_19_cubical_mini_where_helpers/README.md) brings the additional projects to 5,351 of 9,424.

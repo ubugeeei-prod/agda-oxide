@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Bool/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Empty/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Data/Unit/Instances/Finite.agda
+.x/fixtures/git/cubical_mini/src/Meta/Effect/Bind/State.agda

@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Bool/Instances/Finite.agda (7 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Empty/Instances/Finite.agda (1 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/Finite.agda (1 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/Finite.agda (1 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Unit/Instances/Finite.agda (1 definitions)
+checked .x/fixtures/git/cubical_mini/src/Meta/Effect/Bind/State.agda (75 definitions)

@@ -1,0 +1,6 @@
+ef13dda737d232b0cda8a8881d48d0677b8b8963a90759296124e3f797b24a62  .x/fixtures/git/cubical_mini/src/Data/Bool/Instances/Finite.agda
+41732607f09969a2d14e54d27cb583f54600abc6f41d8bd9fd60f602b8c27241  .x/fixtures/git/cubical_mini/src/Data/Empty/Instances/Finite.agda
+578409564f2984dbe9b70bb86bd20769699b8e0b276ac57d413d4ffbb7885414  .x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Instances/Finite.agda
+38bd9d700e21285252d14fad0d8bcb85cb2a4778e22877902109a0f260b85809  .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/Finite.agda
+7c8dcb73fb85b62b0508a3a38336abc2e00203f23129cccea04f9f2308a7ab58  .x/fixtures/git/cubical_mini/src/Data/Unit/Instances/Finite.agda
+705bb0f6a94a34bfabb2b41a691078a26a878aab047f110a94170895abdc047c  .x/fixtures/git/cubical_mini/src/Meta/Effect/Bind/State.agda
