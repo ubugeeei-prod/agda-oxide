@@ -1,3 +1,64 @@
+(* A postfix field of a closed record has just the receiver as an
+   argument. Check the owning datatype before treating a projection
+   as a unary rewrite head. *)
+let unary_field (e : Session.state) field projection =
+  match Session.Ids.find_opt e.session.fields projection with
+  | Some (data, slot) when slot = field -> (
+      match Session.datatype_of e data with
+      | Some
+          ({
+             Term.record = true;
+             parameters = 0;
+             defined = true;
+             eta = false;
+             _;
+           } as info) ->
+          field >= 0
+          && field < Array.length info.projections
+          && info.projections.(field) = projection
+          && not (Term.irrelevant_field info field)
+      | _ -> false)
+  | _ -> false
+
+let same_arguments e ctx terms values =
+  List.compare_lengths terms values = 0
+  && List.for_all2
+       (fun term value ->
+         term == value
+         || Unify.convertible e.Session.core ctx.Context.level term value)
+       terms values
+
+(* Comparing the whole receiver after evaluation would also accept
+   [field (alias x)] when [alias x] reduces to [delay x]. Require
+   the same postulate and compare the original arguments separately. *)
+let unchanged_receiver (e : Session.state) ctx written id spine =
+  let rec original current =
+    Term.tick e.core;
+    let source = Session.copied_from e.session current in
+    if source >= 0 && source < current then original source else current
+  in
+  let applications =
+    List.for_all (function Term.EApp _ -> true | Term.EProj _ -> false)
+  in
+  match written with
+  | [ receiver ] -> (
+      match Term.spine_view [] receiver with
+      | Term.Def subject, args
+        when subject >= 0 && id >= 0 && original subject = id -> (
+          (Term.global e.core id).definition = Term.Axiom
+          && applications spine
+          &&
+          match Eval.force e.core (Session.eval e ctx (Term.Def subject)) with
+          | (Term.VDef (source, prefix) | Term.VBlocked (source, prefix, _))
+            when source = id && applications prefix ->
+              same_arguments e ctx
+                (Eval.arguments_of e.core prefix
+                @ List.map (Session.eval e ctx) args)
+                (Eval.arguments_of e.core spine)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* Agda's [eligibleForProjectionLike] requires a datatype, record or
    postulate applied to exactly the preceding arguments in order. *)
 let projection_like_candidate (e : Session.state) id =

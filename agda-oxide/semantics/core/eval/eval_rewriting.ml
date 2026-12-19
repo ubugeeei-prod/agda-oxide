@@ -219,6 +219,13 @@ and match_rewrite (engine : Operands.engine) st bound pattern value =
       let expected = engine.project st bound.(level) field projection in
       same_value engine st false expected value
   | Term.Rewrite_literal literal -> match_literal engine st literal value
+  | Term.Rewrite_closed_record term -> (
+      Term.tick st;
+      Term.enter st;
+      let expected = engine.eval st [] term in
+      let result = same_value engine st false expected value in
+      st.depth <- st.depth - 1;
+      match result with Matched -> Matched | _ -> Undecided)
   | Term.Rewrite_function (head, patterns) -> (
       (* An opaque function agrees with itself on a fresh argument.
          A lambda or another stuck function could agree after eta expansion.

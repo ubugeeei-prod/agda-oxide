@@ -150,6 +150,7 @@ type rewrite_pattern =
   | Rewrite_function of int * rewrite_pattern list
   | Rewrite_projection of int * int * int
   | Rewrite_literal of literal
+  | Rewrite_closed_record of term
 
 (* [proof] is the rule's name, [head] the symbol it rewrites, and [rhs] the
    right-hand side over the [variables] of its telescope. Agda makes the head

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_calf/src/Examples/Amortized/Simple.agda	52	4.73	4.43	313950208	34798991461
+cached	.x/fixtures/git/agda_calf/src/Examples/Amortized/Simple.agda	52	4.73	4.43	313475072	34796647693
+native	.x/fixtures/git/agda_calf/src/Examples/Amortized/Simple.agda	52	4.76	4.45	314048512	34790688889
+projection	.x/fixtures/git/agda_calf/src/Examples/Amortized/Simple.agda	52	4.89	4.60	315588608	36944958196

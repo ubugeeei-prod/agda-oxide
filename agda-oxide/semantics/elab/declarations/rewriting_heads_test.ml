@@ -2,6 +2,83 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let rewriting = Rewriting_sources_test.rewriting
 
 let register it =
+  it "should retain the module argument of a projected postulate" (fun () ->
+      let options = "{-# OPTIONS --rewriting --guardedness #-}\n" in
+      let source argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+record Stream : Set where
+  coinductive
+  field hd : Nat
+        tl : Stream
+module M (i : Nat) where
+  postulate delay : Nat → Stream → Stream
+open M zero
+postulate head : (n : Nat) (s : Stream) → Stream.hd (delay n s) ≡ n
+{-# REWRITE head #-}
+test : (n : Nat) (s : Stream) → Stream.hd (M.delay %s n s) ≡ n
+test n s = refl
+|}
+          argument
+      in
+      accepts ~bare:true ~options (source "zero");
+      rejects ~bare:true ~options (source "1") "!=<");
+  it "should reject a projected rule whose receiver reduces to another head"
+    (fun () ->
+      rejects ~bare:true ~options:"{-# OPTIONS --rewriting --guardedness #-}\n"
+        {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+record Stream : Set where
+  coinductive
+  field
+    hd : Nat
+    tl : Stream
+postulate delay : Nat → Stream → Stream
+alias : Nat → Stream → Stream
+alias n s = delay n s
+postulate head : (n : Nat) (s : Stream) → Stream.hd (alias n s) ≡ n
+{-# REWRITE head #-}
+test : (n : Nat) (s : Stream) → Stream.hd (delay n s) ≡ n
+test n s = refl
+|}
+        "!=<");
+  it "should rewrite a projected postulate at its closed record argument"
+    (fun () ->
+      let options = "{-# OPTIONS --rewriting --guardedness #-}\n" in
+      let source receiver result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+record Stream : Set where
+  coinductive
+  field
+    hd : Nat
+    tl : Stream
+record Cost : Set where
+  constructor mk
+  field pay : Nat → Nat
+cost : Cost
+cost = mk (λ x → suc x)
+postulate
+  delay : Cost → Nat → Stream → Stream
+  head : (n : Nat) (s : Stream) → Stream.hd (delay cost n s) ≡ n
+{-# REWRITE head #-}
+test : (n : Nat) (s : Stream) → Stream.hd (%s) ≡ %s
+test n s = refl
+|}
+          receiver result
+      in
+      accepts ~bare:true ~options (source "delay cost n s" "n");
+      rejects ~bare:true ~options (source "delay cost n s" "suc n") "!=<";
+      rejects ~bare:true ~options (source "delay (mk (λ x → x)) n s" "n") "!=<";
+      rejects ~bare:true ~options (source "s" "n") "!=<");
   it "should rule out a projection when another argument is split" (fun () ->
       accepts ~bare:true ~options:rewriting
         {|

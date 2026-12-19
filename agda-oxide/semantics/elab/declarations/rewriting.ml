@@ -208,7 +208,7 @@ let constructor_parameters core (info : Term.constructor) relation
       if List.length parameters = info.parameters then Some parameters else None
   | _ -> None
 
-let patterns e token ctx ~bound head_type arguments =
+let patterns e token ctx ~projected ~bound head_type arguments =
   let core = e.Session.core in
   let refuse feature =
     Session.unsupported e token ("a rewrite rule " ^ feature)
@@ -292,6 +292,12 @@ let patterns e token ctx ~bound head_type arguments =
             | _ -> refuse "that compares an unavailable record field")
         | _ -> refuse "that compares a field of an unknown record")
     | _, Term.VLit literal -> Term.Rewrite_literal literal
+    | Term.VDef (data, _), Term.VCon _
+      when projected && data >= 0 && Term.eta_record core data ->
+        let term = Session.quote e ctx value in
+        if contains_meta term || free_variables ctx.level term <> [] then
+          refuse "that captures an open record under a projection";
+        Term.Rewrite_closed_record term
     | _, Term.VCon (constructor, fields) ->
         let info = Term.constructor_info core constructor in
         let parameters =
@@ -422,6 +428,13 @@ let check_rule e token written id =
     | _ -> false
   in
   let written_head, written_arguments = Term.spine_view [] lhs in
+  let written_head, written_arguments =
+    match (written_head, written_arguments) with
+    | Term.Proj (record, field, projection), []
+      when Rewriting_heads.unary_field e field projection ->
+        (Term.Def projection, [ record ])
+    | _ -> (written_head, written_arguments)
+  in
   let no_head () =
     illegal RewriteLHSNotDefinitionOrConstructor
       (not_legal
@@ -512,6 +525,18 @@ let check_rule e token written id =
   in
   let arguments =
     match value with
+    | Term.VDef (id, Term.EProj (field, projection) :: spine)
+      when projection = head
+           && Rewriting_heads.unary_field e field projection
+           && Rewriting_heads.unchanged_receiver e ctx written_arguments id
+                spine ->
+        [ Term.VDef (id, spine) ]
+    | Term.VBlocked (id, Term.EProj (field, projection) :: spine, blocker)
+      when projection = head
+           && Rewriting_heads.unary_field e field projection
+           && Rewriting_heads.unchanged_receiver e ctx written_arguments id
+                spine ->
+        [ Term.VBlocked (id, spine, blocker) ]
     | (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
       when other = head ->
         if
@@ -527,20 +552,14 @@ let check_rule e token written id =
     | reduct -> reduces reduct
   in
   let written = List.map (Session.eval e ctx) written_arguments in
-  if
-    List.compare_lengths written arguments <> 0
-    || not
-         (List.for_all2
-            (fun written argument ->
-              written == argument
-              || Unify.convertible core ctx.level written argument)
-            written arguments)
-  then reduces value;
+  if not (Rewriting_heads.same_arguments e ctx written arguments) then
+    reduces value;
   let bound = ref [] in
   let head_type =
     constructor_field_type core ~missing:missing_parameters head parameters
   in
-  let patterns = patterns e token ctx ~bound head_type written in
+  let projected = Session.Ids.mem e.session.fields head in
+  let patterns = patterns e token ctx ~projected ~bound head_type written in
   if
     Option.is_some constructor && head <> core.nat_suc
     && not

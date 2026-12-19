@@ -242,12 +242,13 @@ and project (engine : Operands.engine) st record field projection =
           result
       | _ -> Term.VDef (id, Term.EProj (field, projection) :: spine))
   | Term.VDef (id, spine) ->
-      Term.VDef (id, Term.EProj (field, projection) :: spine)
+      let stuck = Term.VDef (id, Term.EProj (field, projection) :: spine) in
+      rewrite_projection engine st record projection stuck
   | Term.VFlex _ | Term.VBlocked _ -> (
       match engine.force st record with
       | Term.VFlex (meta, spine) ->
           Term.VFlex (meta, Term.EProj (field, projection) :: spine)
-      | Term.VBlocked (id, spine, blocker) -> (
+      | Term.VBlocked (id, spine, blocker) as forced -> (
           let mapped =
             match spine with
             | Term.EApp arg
@@ -331,10 +332,21 @@ and project (engine : Operands.engine) st record field projection =
               with
               | Some value -> value
               | None ->
-                  Term.VBlocked
-                    (id, Term.EProj (field, projection) :: spine, blocker)))
+                  let stuck =
+                    Term.VBlocked
+                      (id, Term.EProj (field, projection) :: spine, blocker)
+                  in
+                  rewrite_projection engine st forced projection stuck))
       | reduced -> project engine st reduced field projection)
   | _ -> raise (Term.Internal "projected a value that is not a record")
+
+and rewrite_projection engine st record projection stuck =
+  if not (Operands.rewriting_active st) then stuck
+  else
+    match Term.rewrite_rules_for st projection with
+    | [] -> stuck
+    | rules ->
+        Eval_rewriting.try_rewrite engine st [ record ] 1 stuck Term.rigid rules
 
 (* A definition by copatterns applied to all of its arguments is stuck until
    it is projected; the projection runs the function of that field. *)
