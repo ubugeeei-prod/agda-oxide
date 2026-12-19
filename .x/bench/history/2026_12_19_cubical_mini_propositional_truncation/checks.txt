@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Base.agda (19 definitions)
+checked .x/fixtures/git/cubical_mini/src/Logic/Decidability.agda (41 definitions)

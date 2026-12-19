@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Base.agda	19	7.63	2.30	159694848	20887610129
+reference	.x/fixtures/git/cubical_mini/src/Logic/Decidability.agda	41	1.50	1.46	160186368	20973244403
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Base.agda	19	5.31	2.25	159236096	20877729203
+cached	.x/fixtures/git/cubical_mini/src/Logic/Decidability.agda	41	1.47	1.45	160071680	20956593055
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Base.agda	19	5.46	2.23	159055872	20871128164
+native	.x/fixtures/git/cubical_mini/src/Logic/Decidability.agda	41	1.47	1.44	160088064	20954896180
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Base.agda	19	3.03	2.24	157876224	21011793620
+projection	.x/fixtures/git/cubical_mini/src/Logic/Decidability.agda	41	1.44	1.42	158613504	21076494588
