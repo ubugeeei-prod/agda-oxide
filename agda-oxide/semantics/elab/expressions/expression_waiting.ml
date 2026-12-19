@@ -469,6 +469,7 @@ and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
                 &&
                 match Eval.force e.core domain with
                 | Term.VFlex _ -> true
+                | Term.VBlocked (_, _, blocker) -> blocker >= 0
                 | _ -> false)
                 || (List.exists is_absurd rest && next true))
         | _ -> false)
