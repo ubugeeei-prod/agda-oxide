@@ -45,7 +45,9 @@ let open_sort_level e ~first meta =
     | Some solution -> (
         match body 0 solution with
         | Term.VLevel (_, atoms) ->
-            List.exists (fun (atom, _) -> names atom) atoms
+            (* A universe above the open sort can mention its successor.
+               That does not give the binder a written level. *)
+            List.exists (fun (atom, offset) -> offset = 0 && names atom) atoms
         | atom -> names atom)
   in
   let rec written_since other =

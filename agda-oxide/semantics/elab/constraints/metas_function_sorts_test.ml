@@ -1,6 +1,21 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should keep the sort of a constructor argument open until a level is \
+     supplied" (fun () ->
+      let source argument =
+        {|
+data List (A : Set) : Set where
+  [] : List A
+P : ∀ {a} → Set a → Set a
+P A = A → A
+data T : Set₁ where
+  t : ∀ {A K} → (A → K) → |}
+        ^ argument ^ "List A → T\n"
+      in
+      accepts ~bare:true (source "P K → ");
+      rejects ~bare:true (source "") "unsolved metavariable");
   it "should infer a successor level from a transported family" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let prelude =
