@@ -374,6 +374,22 @@ instance
         ^ "\ntest f p = act f p\n"
       in
       accepts ~bare:true ~options (both ^ action "f x ≡ f y");
+      let fields =
+        both
+        ^ {|
+open import Agda.Builtin.Nat using (Nat; suc)
+record Box : Set where field item : Nat
+project : {x y : Box} → x ≡ y → Box.item x ≡ Box.item y
+project p = act Box.item p
+raise : {x y : Nat} → x ≡ y → suc x ≡ suc y
+raise p = act suc p
+|}
+      in
+      accepts ~bare:true ~options fields;
+      rejects ~bare:true ~options
+        (fields
+       ^ "bad : {x y : Nat} → x ≡ y → suc y ≡ suc x\nbad p = act suc p\n")
+        "No instance of type Act";
       accepts ~bare:true ~options
         (both
        ^ "test : {A B : Set} (f : A → B) (p : A) → B\ntest f p = act f p\n");

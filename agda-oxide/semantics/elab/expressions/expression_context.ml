@@ -574,7 +574,7 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
       | _ -> false)
   | _ -> false
 
-(* A local function can act on either a point or a path. The instances
+(* A function can act on either a point or a path. The instances
    can agree on the next binder even when overlap resolution would
    discard the path action before seeing the argument. *)
 let local_function_action (e : Session.state) ctx term argument =
@@ -589,6 +589,18 @@ let local_function_action (e : Session.state) ctx term argument =
       match Eval.force e.core (List.nth ctx.Context.types index) with
       | Term.VPi ({ visibility = Term.Explicit; _ }, _, _) -> true
       | _ -> false)
+  | Term.App (_, subject) ->
+      (* Look past inferred parameters on projections and constructors. *)
+      let rec known budget = function
+        | Term.App (fn, _) when budget > 0 ->
+            Term.tick e.core;
+            known (budget - 1) fn
+        | Term.Con _ -> true
+        | Term.Def id when id >= 0 ->
+            Option.is_some (Session.projection_site e id)
+        | _ -> false
+      in
+      known 12 subject
   | _ -> false
 
 (* A reversed path can supply the function acted on here. Once
