@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a projected record before selecting a reexported field"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source record expected =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record A : Set where
+  field from : Bool
+record B : Set where
+  field aux : A
+  open A aux public
+record Missing : Set where
+  field lost : Bool
+record D : Set where
+  field from : Bool
+open B
+open D
+record Kind (T U : Set) (R : Set₁) : Set₁ where
+  field Arr : T → U → R
+open Kind ⦃ ... ⦄
+record G : Set₁ where
+  field Ob : Set
+  instance
+    base : Kind Ob Ob Set
+    base .Kind.Arr x y = %s
+module _ (C : G) where
+  open G C
+  private variable x y : Ob
+  postulate
+    P : %s → Set
+    use : ∀ {w} (e : Arr x y) (r : P (e .from)) → w ≡ true
+|}
+          record expected
+      in
+      accepts ~bare:true ~options (source "B" "Bool");
+      rejects ~bare:true ~options (source "B" "Set") "Bool !=< Set";
+      rejects ~bare:true ~options (source "Missing" "Bool")
+        "no matching candidate");
   it "should supply the explicit record to an overloaded reexported field"
     (fun () ->
       let source ?(opened = "open Other") ?(extra = "") target =

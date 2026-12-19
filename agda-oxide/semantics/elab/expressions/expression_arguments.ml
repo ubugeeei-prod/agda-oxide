@@ -362,7 +362,8 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
       let candidates = Option.get (Session.overloaded_field e ctx field) in
       let term, type_ =
         match type_ with
-        | Term.VFlex _ when Heads.plain_projections e candidates ->
+        | Term.VFlex _ when Heads.plain_projections ~postfix:true e candidates
+          ->
             postpone_projection e ctx field candidates term type_
         | _ -> select_postfix_projection rules e ctx field candidates term type_
       in

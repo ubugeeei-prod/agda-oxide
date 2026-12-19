@@ -5,12 +5,16 @@ include Head_records
 
 let check_operand = Head_operands.check_operand
 
-(* A postponed projection retains only ordinary record fields. *)
-let plain_projections (e : Session.state) candidates =
+(* Postfix selection can also retain a reexport whose enclosing
+   record and principal argument are known. *)
+let plain_projections ?(postfix = false) (e : Session.state) candidates =
   List.for_all
     (function
       | Session.Global { id; _ } ->
-          Session.Ids.mem e.session.fields id
+          (Session.Ids.mem e.session.fields id
+          || postfix
+             && Session.Ids.mem e.session.field_scoped id
+             && not (Session.Ids.mem e.session.not_projection_like id))
           && not
                (Session.Ids.mem e.session.irrelevant id
                || Session.Ids.mem e.session.erased id)
