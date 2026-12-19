@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/quotient-rings.lagda.md	4	150.84	142.26	10008985600	1327153852137
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/quotient-rings.lagda.md	4	146.63	139.55	10007511040	1327412575657
+native	.x/fixtures/git/agda_unimath/src/ring-theory/quotient-rings.lagda.md	4	152.57	142.57	10009411584	1327511988215
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/quotient-rings.lagda.md	4	153.53	144.58	10026942464	1349836629213
+reference	.x/fixtures/git/agda_unimath/src/set-theory/positive-elements-increasing-binary-sequences.lagda.md	6	151.88	143.01	10115727360	1335168936759
+cached	.x/fixtures/git/agda_unimath/src/set-theory/positive-elements-increasing-binary-sequences.lagda.md	6	146.96	140.48	10129063936	1335413718504
+native	.x/fixtures/git/agda_unimath/src/set-theory/positive-elements-increasing-binary-sequences.lagda.md	6	155.43	144.73	10129227776	1335557246664
+projection	.x/fixtures/git/agda_unimath/src/set-theory/positive-elements-increasing-binary-sequences.lagda.md	6	150.44	142.44	10030956544	1349444587214

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Quotient rings and positive elements](history/2026_12_20_unimath_quotient_rings_and_positive_elements/README.md) brings the additional projects to 5,641 of 9,424.
+
 [Upper Dedekind minima, multisets and spectral theory](history/2026_12_19_unimath_upper_minima_spectral_theory/README.md) brings the additional projects to 5,639 of 9,424.
 
 [Interval spans, strict cardinal inequalities and Lipschitz spaces](history/2026_12_19_unimath_interval_spans_lipschitz_spaces/README.md) brings the additional projects to 5,635 of 9,424.

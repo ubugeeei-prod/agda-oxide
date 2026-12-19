@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/quotient-rings.lagda.md (4 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/positive-elements-increasing-binary-sequences.lagda.md (6 definitions)
