@@ -298,19 +298,32 @@ let carrier_join e level before result goal =
   let matches side u =
     Unify.convertible st level side (Eval.force_operand st u)
   in
-  let rec prefix next = function
-    | [] -> next = 0
-    | Term.EApp op :: rest when next > 0 -> (
-        Term.tick st;
+  (* A clause split can remove inaccessible slots from both spines.
+     Require exactly the same decreasing slots below the extra binder. *)
+  let rec same_slots upper left right =
+    Term.tick st;
+    match (left, right) with
+    | [], [] -> true
+    | Term.EApp a :: xs, Term.EApp b :: ys -> (
+        match (Eval.force_operand st a, Eval.force_operand st b) with
+        | Term.VRigid (i, []), Term.VRigid (j, [])
+          when i = j && i >= 0 && i < upper ->
+            same_slots i xs ys
+        | _ -> false)
+    | _ -> false
+  in
+  let extends args = function
+    | Term.EApp op :: rest -> (
         match Eval.force_operand st op with
-        | Term.VRigid (slot, []) -> slot = next - 1 && prefix slot rest
+        | Term.VRigid (slot, []) when slot = level - 1 ->
+            same_slots slot args rest
         | _ -> false)
     | _ -> false
   in
   let index_join q =
     match (Eval.force st q.Term.left, Eval.force st q.right) with
     | Term.VLevel (0, (_ :: _ :: _ as atoms)), Term.VFlex (m, args)
-      when (not (Term.meta_frozen st m)) && prefix (level - 1) args ->
+      when not (Term.meta_frozen st m) ->
         let flexible = ref false in
         List.for_all
           (fun (atom, offset) ->
@@ -321,7 +334,7 @@ let carrier_join e level before result goal =
             | Term.VFlex (id, spine) when id > m && not (Term.meta_frozen st id)
               ->
                 flexible := true;
-                prefix level spine
+                extends args spine
             | Term.VRigid (slot, []) -> slot >= 0 && slot < level - 1
             | _ -> false)
           atoms
