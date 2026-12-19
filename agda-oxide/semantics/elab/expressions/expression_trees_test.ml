@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer an interval family from a later path before applying a map"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source arg =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat using (Nat)
+Act : Bool → Set
+Act true = Nat → Nat
+Act false = Nat
+record Map (b : Bool) (F : Set) : Set where
+  infixl 30 _#_
+  field _#_ : F → Act b
+open Map ⦃ ... ⦄
+instance
+  mb : Map true Bool
+  mb ._#_ _ n = n
+  mn : Map false Nat
+  mn ._#_ _ = Agda.Builtin.Nat.zero
+open import Agda.Primitive.Cubical using (I; i0; i1)
+open import Agda.Builtin.Cubical.Path
+postulate
+  act : {A : I → Set} → ((i : I) → A i → Nat) → {x : A i0} {y : A i1} → PathP A x y → Nat
+test : (f g : Bool) → f ≡ g → Nat
+test f g p = act (λ i e → e # |}
+        ^ arg ^ ") p\n"
+      in
+      accepts ~bare:true ~options (source "Agda.Builtin.Nat.zero");
+      rejects ~bare:true ~options (source "true") "Bool !=< Nat");
   it "should wait for the instance defining a local relation operand" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source carrier =

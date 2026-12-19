@@ -1,7 +1,7 @@
 (* A path result can determine the family F in a proof on two
    elements of F i1. Instance lookup in its body must see the fields
    of the actual domain. *)
-let waits_for_endpoint (e : Session.state) (expr : Parse.expr) expected =
+let waits_for_endpoint (e : Session.state) ctx (expr : Parse.expr) expected =
   match expr.form with
   | Parse.Lambda
       ( [
@@ -22,8 +22,23 @@ let waits_for_endpoint (e : Session.state) (expr : Parse.expr) expected =
         ],
         { form = Parse.Raw_app _; _ } ) -> (
       match expected with
-      | Term.VPi ({ visibility = Term.Explicit; _ }, domain, _) -> (
+      | Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) -> (
           match Eval.force e.core domain with
+          | Term.VDef (id, []) when Session.builtin e "INTERVAL" = Some id -> (
+              (* In [apP (λ i e → e $ x) p], p can supply the family
+                 at i before the action on e needs its instance. *)
+              let point = Term.VRigid (ctx.Context.level, []) in
+              match Eval.force e.core (Eval.instantiate e.core body point) with
+              | Term.VPi ({ visibility = Term.Explicit; _ }, input, _) -> (
+                  match Eval.force e.core input with
+                  | Term.VFlex (_, Term.EApp arg :: _) -> (
+                      match
+                        Eval.force e.core (Eval.force_operand e.core arg)
+                      with
+                      | Term.VRigid (i, []) -> i = ctx.level
+                      | _ -> false)
+                  | _ -> false)
+              | _ -> false)
           | Term.VFlex (_, Term.EApp arg :: _) -> (
               match
                 Eval.interval_view e.core (Eval.force_operand e.core arg)

@@ -132,7 +132,7 @@ and check e ctx (expr : Parse.expr) expected =
                  && Option.is_some
                       (Scope.find e.scope ("_" ^ Session.text e first ^ "_"))
              | _ -> false)
-             || Expression_waiting.waits_for_endpoint e expr reduced
+             || Expression_waiting.waits_for_endpoint e ctx expr reduced
              || waits_for_lambda_domain e ctx expr expected ->
       (* A later operand can determine whether the binder belongs to
          a path or an ordinary function. *)
