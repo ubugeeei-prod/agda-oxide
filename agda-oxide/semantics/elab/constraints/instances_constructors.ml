@@ -74,7 +74,37 @@ let rec relevant st n = function
       (not (binder.irrelevant || binder.erased)) && closed_index st domain
   | _ -> false
 
-let rigid_index e ~level ~depth value =
+(* In (x : A .carrier) → F x .carrier the projected result still
+   depends on x. Require a relevant function on an abstract type
+   and a genuine projection into a universe. *)
+let projected_index (e : Session.state) (ctx : Context.t) ~depth family arg proj
+    =
+  let st = e.core in
+  family >= 0 && family < ctx.level
+  && (not (Eval.rewriting_active st))
+  &&
+  match
+    (Eval.force st (Context.slot_type ctx family), Eval.force_operand st arg)
+  with
+  | Term.VPi (binder, domain, _), Term.VRigid (i, [])
+    when i >= ctx.level && i < depth && not (binder.irrelevant || binder.erased)
+    -> (
+      (match Eval.force st domain with
+      | Term.VRigid (v, [ Term.EProj _ ]) -> v >= 0 && v < ctx.level
+      | _ -> false)
+      &&
+      match
+        Session.spine_type e
+          (Context.slot_type ctx family)
+          (Term.VRigid (family, []))
+          [ Term.EApp arg; proj ]
+      with
+      | Some (Term.VSort (Term.VUniverse _)) -> true
+      | _ -> false)
+  | _ -> false
+
+let rigid_index e ctx ~depth value =
+  let level = ctx.Context.level in
   let st = e.Session.core and fuel = ref 64 in
   let endpoint v =
     match Eval.force st v with
@@ -134,6 +164,8 @@ let rigid_index e ~level ~depth value =
     | Term.VPi (_, domain, body) ->
         contains n domain
         || contains (n + 1) (Eval.instantiate st body (Term.VRigid (n, [])))
+    | Term.VRigid (family, [ (Term.EProj _ as proj); Term.EApp arg ]) ->
+        projected_index e ctx ~depth family arg proj
     | Term.VDef _ when path n v -> true
     | Term.VDef (id, spine) when id >= 0 -> (
         match Session.datatype_of e id with

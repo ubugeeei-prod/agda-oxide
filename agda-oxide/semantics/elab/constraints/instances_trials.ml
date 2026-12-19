@@ -288,10 +288,11 @@ let reject_escaping_index e ctx first before =
            && depth = level + 1
            && before <> [] && st.operand_capture = None ->
         reject_incompatible_family e level before meta args ~datatype:None
-    | Term.VFlex (meta, args), ((Term.VDef _ | Term.VPi _) as data)
+    | ( Term.VFlex (meta, args),
+        ((Term.VDef _ | Term.VPi _ | Term.VRigid _) as data) )
       when meta >= first && st.operand_capture = None && List.for_all outer args
            && Options.cubical e.options <> `None
-           && Instances_constructors.rigid_index e ~level ~depth data ->
+           && Instances_constructors.rigid_index e ctx ~depth data ->
         raise Term.Mismatch
     | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
       when meta >= first && List.for_all outer args -> (

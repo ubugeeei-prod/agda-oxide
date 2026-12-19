@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should distinguish a projected family from a constant arrow" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source arg tag =
+        Printf.sprintf
+          {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+record Box (ℓ : Level) : Set (lsuc ℓ) where
+  no-eta-equality
+  field carrier : Set ℓ
+open Box
+record Mark {ℓ} (X : Set ℓ) : Set where
+  field tag : Bool
+instance
+  constant : ∀ {a b} {A : Set a} {B : Set b} → Mark (A → B)
+  constant .Mark.tag = true
+  {-# OVERLAPPING constant #-}
+  family : ∀ {a b} {A : Set a} {P : A → Set b} → Mark ((x : A) → P x)
+  family .Mark.tag = false
+  {-# OVERLAPPABLE family #-}
+use : ∀ {a} {X : Set a} ⦃ _ : Mark X ⦄ → Bool
+use ⦃ inst ⦄ = Mark.tag inst
+module _ {a b} (A : Box a) (F : A .carrier → Box b) (y : A .carrier) where
+  S = (x : A .carrier) → F %s .carrier
+  law : use {X = S} ≡ %s
+  law i = %s
+|}
+          arg tag tag
+      in
+      accepts ~bare:true ~options (source "x" "false");
+      accepts ~bare:true ~options (source "y" "true");
+      rejects ~bare:true ~options (source "y" "false")
+        "false != true at the endpoint";
+      rejects ~bare:true ~options (source "x" "true")
+        "true != false at the endpoint");
   it
     "should rule out a constant product when a path endpoint applies the pair \
      index" (fun () ->
