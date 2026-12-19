@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Slice/Construction.lagda	41	48.00	39.59	13274873856	449603307762
+cached	.x/fixtures/git/type_topology/source/Slice/Construction.lagda	41	440.82	29.04	13285801984	438254897845
+native	.x/fixtures/git/type_topology/source/Slice/Construction.lagda	41	30.82	29.88	13285703680	438317326215
+projection	.x/fixtures/git/type_topology/source/Slice/Construction.lagda	41	29.08	28.15	13046251520	439117810587

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Slice/Construction.lagda (41 definitions)
