@@ -233,6 +233,47 @@ let register it =
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:[] (Term.postponed st);
       assert (Unify.convertible st 2 (at j i) (suc j)));
+  it "should meet reciprocal bounds on a join across extra binders" (fun () ->
+      let check reverse =
+        let st = Term.create () in
+        let meta = Term.fresh_meta st in
+        let i = variable 0 and j = variable 1 in
+        let join = Eval.level_maximum st in
+        let m = Term.VFlex (meta, Term.spine_of [ i; j ]) in
+        let bound = join i j in
+        let a, b = if reverse then (m, bound) else (bound, m) in
+        Unify.equate st 2 a (join m bound);
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        assert_eq ~expected:Unify.Fits
+          (Unify.probe_equate st 3 (join bound m) b);
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        Unify.equate st 3 (join bound m) b;
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] (Term.postponed st);
+        assert (Unify.convertible st 2 m bound)
+      in
+      check false;
+      check true);
+  it "should require both levels and the same arguments in reciprocal joins"
+    (fun () ->
+      let i = variable 0 and j = variable 1 and k = variable 2 in
+      let waits ?(guarded = false) other xs ys =
+        let st = Term.create () in
+        let meta = Term.fresh_meta st in
+        let at args = Term.VFlex (meta, Term.spine_of args) in
+        let join = Eval.level_maximum st in
+        let bound = join i j in
+        let first = join (at xs) bound in
+        if guarded then Unify.postpone_guarded st 3 first bound
+        else Unify.equate st 3 first bound;
+        Unify.equate st 4 (at ys) (join (join i other) (at ys));
+        assert_eq ~expected:false (Term.meta_solved st meta)
+      in
+      waits j [ i; j ] [ j; i ];
+      waits j [ i ] [ i ];
+      waits k [ i; j; k ] [ i; j; k ];
+      waits j [ i; j; i ] [ i; j; i ];
+      waits ~guarded:true j [ i; j ] [ i; j ]);
   it "should require the exact reciprocal successor bound" (fun () ->
       let i = variable 0 and j = variable 1 in
       let waits ?(guarded = false) upper lower xs ys =

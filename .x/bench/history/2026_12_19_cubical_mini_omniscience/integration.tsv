@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Logic/Omniscience.agda	61	4.39	4.17	170819584	39322598809
+cached	.x/fixtures/git/cubical_mini/src/Logic/Omniscience.agda	61	4.63	4.27	170688512	39340780592
+native	.x/fixtures/git/cubical_mini/src/Logic/Omniscience.agda	61	4.53	4.27	170770432	39336740254
+projection	.x/fixtures/git/cubical_mini/src/Logic/Omniscience.agda	61	4.56	4.30	174014464	39801903801

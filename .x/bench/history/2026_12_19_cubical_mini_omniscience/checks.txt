@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Logic/Omniscience.agda (61 definitions)
