@@ -543,20 +543,22 @@ let returns_recursive_field core id =
       tail = id
   | _ -> false
 
-(* Without inference from calls, retain only an unfolded function,
-   function type or applied neutral, whose comparison can grow with the
-   definition. Variables, projections and constructors stay visible to
-   pattern and constructor checks. Decide before building the spine. *)
+(* Retain nonempty record builders for split telescopes, and plain
+   functions, Pi types and applied neutrals for conversion. *)
 let unique_retains st id result =
   retains_calls st
   && st.Term.operand_capture = None
   && (not st.scope.reading_line)
-  && (match result with
-     | Term.VLam _ | Term.VPi _ -> true
-     | Term.VRigid (_, elims) | Term.VDef (_, elims) ->
-         List.exists (function Term.EApp _ -> true | _ -> false) elims
-     | _ -> false)
-  && unfolds_without_matching st id
+  &&
+  match result with
+  | Term.VCon (c, _ :: _) ->
+      (not (rewriting_active st))
+      && Term.eta_record st (Term.constructor_info st c).datatype
+  | Term.VLam _ | Term.VPi _ -> unfolds_without_matching st id
+  | Term.VRigid (_, elims) | Term.VDef (_, elims) ->
+      List.exists (function Term.EApp _ -> true | _ -> false) elims
+      && unfolds_without_matching st id
+  | _ -> false
 
 (* Whether [id]'s type ends in [Level]: level arithmetic reads levels
    directly, so a call computing one is not deferred. *)

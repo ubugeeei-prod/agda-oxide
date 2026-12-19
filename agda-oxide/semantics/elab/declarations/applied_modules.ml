@@ -445,6 +445,10 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                         (Term.global e.core member).Term.type_)
                 with
                 | Some type_ -> type_
+                | None
+                  when e.shadowing && Option.is_some site
+                       && e.core.call_inference = Term.Unique ->
+                    Eval.quote_for_split e.core ctx.level type_
                 | None when hidden_member ->
                     Eval.quote_signature e.core ctx.level type_
                 | None -> Session.quote e ctx type_

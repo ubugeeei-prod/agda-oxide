@@ -321,7 +321,7 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
     | _ -> false
   in
   let rec go seen term =
-    let term = zonk ~quote:Eval.quote_signature e ctx term in
+    let term = zonk ~quote:Eval.quote_for_split e ctx term in
     match
       find_meta e
         (fun meta _ _ ->

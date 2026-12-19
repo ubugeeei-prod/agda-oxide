@@ -4,11 +4,8 @@ let absent = -2
 let min_dense_width = 32
 let max_dense_width = 4096
 
-(* A dense table is worthwhile only when both the argument count and the
-   addressable context justify it. Inspect raw values without forcing them:
-   anything that needs reduction or uses a projected key takes the slow path.
-   An unevaluated argument is not a raw variable, so it takes the slow path
-   too, which forces it. *)
+(* Use a dense table only for raw variables in a sufficiently dense
+   context. The slow path forces operands and handles projected keys. *)
 let[@zero_alloc strict] rec dense_width level width = function
   | [] -> if width >= min_dense_width && level <= 4 * width then width else 0
   | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
@@ -435,23 +432,35 @@ and rename_binder st meta domain codomain (inverse @ local) binder closure =
       { binder with Term.transport_levels }
   | _ -> binder
 
-(* Upstream's occurs check fails only for a strongly rigid occurrence. Under
-   another metavariable or a stuck call, the occurrence may still vanish, so
-   the equation waits instead. *)
+(* Under another meta or a stuck call an occurrence can still vanish. *)
 and flexible st meta domain codomain (inverse @ local) head spine =
   try rename_spine st meta domain codomain inverse head spine
   with Term.Mismatch -> raise Exit
 
-and rename_spine st meta domain codomain (inverse @ local) head spine =
+and rename_spine ?(receiver = false) st meta domain codomain (inverse @ local)
+    head spine =
   match spine with
   | [] -> head
   | Term.EApp argument :: rest ->
       let argument = Eval.force_operand st argument in
       let fn = rename_spine st meta domain codomain inverse head rest in
-      Term.App (fn, rename_with st meta domain codomain inverse argument)
+      let arg =
+        match argument with
+        | Term.VCall (id, args, Term.VCon _)
+          when receiver && st.call_inference = Term.Unique -> (
+            let depth = st.depth in
+            (* Keep the projected index only if all call arguments fit. *)
+            try
+              rename_with st meta domain codomain inverse (Term.VDef (id, args))
+            with Exit | Term.Mismatch ->
+              st.depth <- depth;
+              rename_with st meta domain codomain inverse argument)
+        | _ -> rename_with st meta domain codomain inverse argument
+      in
+      Term.App (fn, arg)
   | Term.EProj (field, projection) :: rest ->
       Term.Proj
-        ( rename_spine st meta domain codomain inverse head rest,
+        ( rename_spine ~receiver:true st meta domain codomain inverse head rest,
           field,
           projection )
 

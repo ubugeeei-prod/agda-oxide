@@ -299,7 +299,10 @@ let reference_with_type e ctx id prefix type_value =
       when Hashtbl.mem references id ->
         (* Expose captured metavariables before the signature abstracts them.
            A reference to the wrapper alone would retain the frozen metas. *)
-        quote e ctx (eval e ctx !term)
+        let value = eval e ctx !term in
+        if e.core.call_inference = Term.Unique then
+          Eval.quote_for_split e.core ctx.level value
+        else quote e ctx value
     | _ -> !term
   in
   (term, !type_)

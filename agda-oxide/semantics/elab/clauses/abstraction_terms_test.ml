@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should distinguish a record call from its fields in a projected index"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_)
+postulate
+  P : Nat → Set
+  g : Nat → Nat
+  p : ∀ n → P n
+  law : ∀ n → g n ≡ zero
+record Pack (n : Nat) : Set where
+  field proof : P (g n)
+make : ∀ n → Pack n
+make n = record { proof = p (g n) }
+record Carrier : Set₁ where
+  field
+    D : Set
+    a : D
+postulate H : {D : Set} → D → Set
+postulate X : ∀ n → Pack n → Carrier
+call : Nat → Carrier
+call n = X n (%s)
+data Box (A : Set) : Set where
+  box : A → Box A
+postulate fetch : ∀ n → let open Carrier (call n) in Box (H a)
+test : Nat → Nat
+test n with fetch n
+... | box x rewrite law n = zero
+|}
+          argument
+      in
+      accepts ~bare:true (source "make n");
+      rejects ~bare:true
+        (source "record { proof = p (g n) }")
+        "the type of the generated with-function is not well-formed");
   it "should rewrite evidence passed from a record field lambda" (fun () ->
       let source body =
         {|

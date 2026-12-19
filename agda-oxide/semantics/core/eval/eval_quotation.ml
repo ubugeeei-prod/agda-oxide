@@ -260,7 +260,9 @@ and read_back (engine : Operands.engine) st quotation level value =
   let term =
     match
       match value with
-      | Term.VCall _ when quotation.retain_calls -> value
+      | Term.VCall _
+        when quotation.retain_calls && st.Term.call_inference = Term.Lossy ->
+          value
       | _ -> Readback.force_for_quote engine st value
     with
     | Term.VCall (id, spine, _) ->
@@ -331,16 +333,30 @@ and read_back (engine : Operands.engine) st quotation level value =
   st.Term.depth <- st.depth - 1;
   term
 
-and quote_elims (engine : Operands.engine) st quotation level head spine =
+and quote_elims ?(receiver = false) (engine : Operands.engine) st quotation
+    level head spine =
   match spine with
   | [] -> head
   | Term.EApp argument :: rest ->
       let argument = Operands.force_operand st argument in
       let fn = quote_elims engine st quotation level head rest in
+      (* In [f (make x) .field] read back the actual index. Unfolding
+         [make] can expose a rewrite inside its dependent fields. *)
+      let argument =
+        match argument with
+        | Term.VCall (id, args, Term.VCon _)
+          when receiver && quotation.retain_calls
+               && st.call_inference = Term.Unique ->
+            Term.tick st;
+            Term.VDef (id, args)
+        | _ -> argument
+      in
       Term.App (fn, quote_shared engine st quotation level argument)
   | Term.EProj (field, projection) :: rest ->
       Term.Proj
-        (quote_elims engine st quotation level head rest, field, projection)
+        ( quote_elims ~receiver:true engine st quotation level head rest,
+          field,
+          projection )
 
 let quote (engine : Operands.engine) st level value =
   let table =
@@ -350,13 +366,17 @@ let quote (engine : Operands.engine) st level value =
     { retain_calls = false; remaining = Quoted.threshold; table }
     level value
 
-(* Re-evaluate signatures after a split without losing the family
-   calls used by lossy inference. A discarded argument can mention a
+(* Preserve family calls used by lossy inference. In unique mode,
+   split domains can also request record calls so abstraction sees
+   only the supplied arguments. A discarded argument can mention a
    level outside the telescope. In that case restart ordinary readback
    without sharing entries from the speculative traversal. *)
-let quote_signature (engine : Operands.engine) st level value =
+let quote_signature ?(records = false) (engine : Operands.engine) st level value
+    =
   if
-    st.Term.call_inference = Term.Lossy
+    (st.Term.call_inference = Term.Lossy
+    || (records && st.call_inference = Term.Unique && Operands.retains_calls st)
+    )
     && st.operand_capture = None
     && not (Operands.rewriting_active st)
   then (

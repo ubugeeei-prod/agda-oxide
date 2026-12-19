@@ -1,3 +1,57 @@
+(* PLFA's equality has no level argument. Check both complete types
+   before building a three-argument equation. Primitives still require
+   the universe-polymorphic shape checked by Session.standard_equality. *)
+let small_equality e equality =
+  let core = e.Session.core in
+  let data = Term.datatype_info core equality in
+  match Session.builtin e "REFL" with
+  | Some refl
+    when (not data.Term.record) && data.parameters = 2 && data.indices = 1
+         && data.constructors = [| refl |] ->
+      let info = Term.constructor_info core refl in
+      let hidden name domain body =
+        Term.Pi
+          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
+            domain,
+            body )
+      in
+      let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let relation =
+        hidden "A" set
+          (Term.Pi
+             ( Term.explicit "x",
+               Term.Var 0,
+               Term.Pi (Term.explicit "y", Term.Var 1, set) ))
+      in
+      let reflexivity =
+        hidden "A" set
+          (hidden "x" (Term.Var 0)
+             (List.fold_left
+                (fun fn arg -> Term.App (fn, arg))
+                (Term.Def equality)
+                [ Term.Var 1; Term.Var 0; Term.Var 0 ]))
+      in
+      let has_type id expected =
+        Unify.convertible core 0 (Term.global core id).Term.type_value
+          (Eval.eval core [] expected)
+      in
+      info.Term.datatype = equality
+      && info.fields = 0 && has_type equality relation
+      && has_type refl reflexivity
+  | _ -> false
+
+let equality_type e token =
+  match (Session.builtin e "EQUALITY", Session.standard_equality e) with
+  | _, Some (equality, _) -> equality
+  | Some equality, None when small_equality e equality -> equality
+  | Some _, None ->
+      Session.unsupported e token
+        "an EQUALITY builtin other than _≡_ {a} {A : Set a} (x : A) : A → Set \
+         a or _≡_ {A : Set} (x : A) : A → Set with refl : x ≡ x"
+  | None, None ->
+      Session.fail e token
+        "this needs the EQUALITY builtin (import Agda.Builtin.Equality)"
+
 let free_levels size term =
   (* Each level belongs to this telescope. Mark its first occurrence in
      constant time while keeping the dependency traversal order. *)

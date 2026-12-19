@@ -16,59 +16,7 @@ type item = {
   item_equation : equation;
 }
 
-(* PLFA's equality has no level argument. Check both complete types
-   before building a three-argument equation. Primitives still require
-   the universe-polymorphic shape checked by Session.standard_equality. *)
-let small_equality e equality =
-  let core = e.Session.core in
-  let data = Term.datatype_info core equality in
-  match Session.builtin e "REFL" with
-  | Some refl
-    when (not data.Term.record) && data.parameters = 2 && data.indices = 1
-         && data.constructors = [| refl |] ->
-      let info = Term.constructor_info core refl in
-      let hidden name domain body =
-        Term.Pi
-          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
-            domain,
-            body )
-      in
-      let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
-      let relation =
-        hidden "A" set
-          (Term.Pi
-             ( Term.explicit "x",
-               Term.Var 0,
-               Term.Pi (Term.explicit "y", Term.Var 1, set) ))
-      in
-      let reflexivity =
-        hidden "A" set
-          (hidden "x" (Term.Var 0)
-             (List.fold_left
-                (fun fn arg -> Term.App (fn, arg))
-                (Term.Def equality)
-                [ Term.Var 1; Term.Var 0; Term.Var 0 ]))
-      in
-      let has_type id expected =
-        Unify.convertible core 0 (Term.global core id).Term.type_value
-          (Eval.eval core [] expected)
-      in
-      info.Term.datatype = equality
-      && info.fields = 0 && has_type equality relation
-      && has_type refl reflexivity
-  | _ -> false
-
-let equality_type e token =
-  match (Session.builtin e "EQUALITY", Session.standard_equality e) with
-  | _, Some (equality, _) -> equality
-  | Some equality, None when small_equality e equality -> equality
-  | Some _, None ->
-      Session.unsupported e token
-        "an EQUALITY builtin other than _≡_ {a} {A : Set a} (x : A) : A → Set \
-         a or _≡_ {A : Set} (x : A) : A → Set with refl : x ≡ x"
-  | None, None ->
-      Session.fail e token
-        "this needs the EQUALITY builtin (import Agda.Builtin.Equality)"
+let equality_type = Abstraction_terms.equality_type
 
 (* Abstract the clause's own variables and goal into [aux Δ₁ w… Δ₂].
    [rows] builds clauses from the parent-to-auxiliary slot map. *)
@@ -116,8 +64,21 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   let own_bound = List.filter is_bound own in
   let types = Array.make size (Term.Var 0) in
+  (* A neutral scrutinee can occur in the implementation of a record
+     builder without occurring in the call. Structural patterns and
+     functions still need matching against the fully reduced domain. *)
+  let exposes_fields item =
+    match Eval.force core item.item_value with
+    | Term.VCon _ | Term.VLam _ -> true
+    | _ -> false
+  in
+  let quote_domain =
+    if core.call_inference <> Term.Unique || Array.exists exposes_fields items
+    then quote_here
+    else Eval.quote_for_split core size
+  in
   List.iter
-    (fun level -> types.(level) <- quote_here (Context.slot_type ctx level))
+    (fun level -> types.(level) <- quote_domain (Context.slot_type ctx level))
     own_bound;
   let target = quote_here p.target in
   let target =
@@ -150,7 +111,13 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   let target = ref target in
   let needles = Array.map (fun item -> quote_here item.item_value) items in
-  let item_types = Array.map (fun item -> quote_here item.item_type) items in
+  (* Later item types must expose occurrences of earlier scrutinees. *)
+  let item_types =
+    Array.mapi
+      (fun i item ->
+        (if i = 0 then quote_domain else quote_here) item.item_type)
+      items
+  in
   let equality = lazy (equality_type e token) in
   let equation_terms =
     Array.map

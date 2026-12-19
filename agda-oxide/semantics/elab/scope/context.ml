@@ -443,7 +443,7 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
             }
           else cell)
         env;
-    types = renew_recent Eval.quote_signature (-1) ctx.types;
+    types = renew_recent Eval.quote_for_split (-1) ctx.types;
     bound;
   }
 
