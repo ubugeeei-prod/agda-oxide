@@ -38,6 +38,45 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should compare a relation at both fresh indices with its required result"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source candidates =
+        {|
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Primitive using (Level; _⊔_; lsuc)
+record Refl {a ℓ} {A : Set a} (R : A → A → Set ℓ) : Set (a ⊔ ℓ) where
+  no-eta-equality
+  field point : ∀ {x} → R x x
+instance
+  path : ∀ {a} {A : Set a} → Refl {A = A} _≡_
+  path .Refl.point {x} i = x
+postulate
+  act : ∀ {a ℓ} {A : Set a} {R : A → A → Set ℓ} ⦃ r : Refl R ⦄ {x y : A} → x ≡ y → R x y
+private variable
+  u : Level
+  A : Set u
+  x y : A
+record Order (a ℓ : Level) : Set (lsuc (a ⊔ ℓ)) where
+  no-eta-equality
+  field
+    Ob : Set a
+    Le : Ob → Ob → Set ℓ
+    unit : Le x x
+|}
+        ^ candidates ^ {|
+  cast : x ≡ y → Le x y
+  cast = act
+|}
+      in
+      accepts ~bare:true ~options
+        (source
+           {|
+  instance
+    local : Refl Le
+    local .Refl.point = unit
+|});
+      rejects ~bare:true ~options (source "") "No instance of type Refl");
   it "should distinguish interval families from constant path instances"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

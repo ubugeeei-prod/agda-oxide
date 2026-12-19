@@ -163,12 +163,10 @@ let index_variable st = function
       | _ -> None)
   | Term.EProj _ -> None
 
-(* A trial that forces [M xs i] to have a datatype head at a fresh
-   index [i] also fixes that head at any [M xs a] with the same outer
-   variables. Compare older equations in the original context as well
-   as under one binder. A local head can still reduce after substitution,
-   so keep its comparison restricted to variable indices. *)
-let reject_incompatible_family e level before meta args ~datatype =
+(* A rigid head at fresh indices fixes the same head at older
+   applications of the family with identical outer variables. A local
+   head can reduce after substitution, so require a variable index. *)
+let reject_incompatible_family e level depth before meta args ~datatype =
   let st = e.Session.core in
   let local_head = Option.is_none datatype in
   let variable = index_variable st in
@@ -194,20 +192,29 @@ let reject_incompatible_family e level before meta args ~datatype =
         | _ -> false)
     | _ -> false
   in
+  let rec matches i xs ys =
+    if i = level then same_outer xs ys
+    else
+      match ys with
+      | (Term.EApp _ as y) :: ys ->
+          ((not local_head)
+          || match variable y with Some v -> v >= 0 && v < level | _ -> false)
+          && matches (i - 1) xs ys
+      | _ -> false
+  in
   let check xs left right =
     match Eval.force st left with
-    | Term.VFlex (id, arg :: ys)
-      when id = meta && clashes (Eval.force st right) && same_outer xs ys -> (
-        match arg with
-        | Term.EApp _ when not local_head -> raise Term.Mismatch
-        | _ -> (
-            match variable arg with
-            | Some a when a >= 0 && a < level -> raise Term.Mismatch
-            | _ -> ()))
+    | Term.VFlex (id, ys)
+      when id = meta && clashes (Eval.force st right) && matches depth xs ys ->
+        raise Term.Mismatch
     | _ -> ()
   in
-  match args with
-  | index :: xs when variable index = Some level ->
+  let rec fresh i xs =
+    if i > level then
+      match xs with
+      | index :: xs when variable index = Some (i - 1) -> fresh (i - 1) xs
+      | _ -> ()
+    else
       List.iter
         (fun (q : Term.postponed) ->
           Term.tick st;
@@ -218,14 +225,13 @@ let reject_incompatible_family e level before meta args ~datatype =
             check xs q.left q.right;
             check xs q.right q.left))
         before
-  | _ -> ()
+  in
+  fresh depth args
 
-(* A candidate parameter introduced outside a family cannot depend on
-   the family's index. Check a relevant final datatype argument or
-   [B x] for an abstract family [B : A → Set u] over an abstract
-   type or the primitive interval.
-   The fresh x can sit under other binders, e.g. a path interval.
-   A record index admitting eta or a reducible family may still agree. *)
+(* An outer parameter cannot depend on a fresh index, even under
+   further binders. Check relevant datatype arguments and abstract
+   families over abstract types or the interval. Record eta and
+   reducible families may still make the two sides agree. *)
 let reject_escaping_index e ctx first before =
   let st = e.Session.core in
   let level = ctx.Context.level in
@@ -267,18 +273,22 @@ let reject_escaping_index e ctx first before =
         raise Term.Mismatch
     | Term.VFlex (meta, args), Term.VDef (id, _)
       when meta < first
-           && depth = level + 1
-           && before <> [] && st.operand_capture = None -> (
-        match Session.datatype_of e id with
-        | Some { defined = true; _ } ->
-            reject_incompatible_family e level before meta args
-              ~datatype:(Some id)
-        | _ -> ())
+           && depth <= level + 2
+           && before <> [] && st.operand_capture = None ->
+        if
+          (id >= 0 && id = st.faces.path)
+          ||
+          match Session.datatype_of e id with
+          | Some { defined = true; _ } -> true
+          | _ -> false
+        then
+          reject_incompatible_family e level depth before meta args
+            ~datatype:(Some id)
     | Term.VFlex (meta, args), Term.VRigid (v, _)
       when meta < first && v >= 0 && v < level
            && depth = level + 1
            && before <> [] && st.operand_capture = None ->
-        reject_incompatible_family e level before meta args ~datatype:None
+        reject_incompatible_family e level depth before meta args ~datatype:None
     | ( Term.VFlex (meta, args),
         ((Term.VDef _ | Term.VPi _ | Term.VRigid _) as data) )
       when meta >= first && st.operand_capture = None && List.for_all outer args
@@ -310,8 +320,6 @@ let reject_escaping_index e ctx first before =
           inspect rest
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
-
-let infer_carrier_level = Levels.infer_carrier_level
 
 (* The initial level join of a class can wait for the parameters of
    a later argument. Once those parameters have been solved, retry only
@@ -463,7 +471,7 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
           (Unify.equate e.core ctx.level);
         let settle = bound && e.core.solved <> solved in
         if settle && !levels <> [] && not (Options.cumulativity e.options) then
-          List.iter (infer_carrier_level e ctx) !levels;
+          List.iter (Levels.infer_carrier_level e ctx) !levels;
         (* Wake only older equations blocked on a solution from this
            comparison. They can fix a path family needed by the trial. *)
         (match !blocked with

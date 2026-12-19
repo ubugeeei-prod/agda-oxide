@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Relation instances at two fresh indices](history/2026_12_19_relation_instances/README.md) checks candidate heads against earlier relation applications.
+
 [Cubical Mini displayed morphisms](history/2026_12_19_cubical_mini_displayed_morphisms/README.md) brings the additional projects to 5,453 of 9,424.
 
 [Cubical Mini sliced objects](history/2026_12_19_cubical_mini_sliced/README.md) brings the additional projects to 5,452 of 9,424.
