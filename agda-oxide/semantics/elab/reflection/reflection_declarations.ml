@@ -468,7 +468,18 @@ let reduced_path (r : Values.run) ctx value =
 
 let reduced_head (r : Values.run) ctx checked value type_ =
   let e = r.e in
-  match reduced_path r ctx value with
+  let path =
+    match checked with
+    | Some term
+      when r.excluded = Values.No_exclusions
+           && Option.is_some (Session.path_type e value) -> (
+        let term = Unify.instantiate_solved e.core ctx.Context.level term in
+        match Terms.restricted_path r ctx term type_ with
+        | Some _ as result -> result
+        | None -> reduced_path r ctx value)
+    | _ -> reduced_path r ctx value
+  in
+  match path with
   | Some _ as result -> result
   | None when r.excluded <> Values.No_exclusions -> None
   | None -> (

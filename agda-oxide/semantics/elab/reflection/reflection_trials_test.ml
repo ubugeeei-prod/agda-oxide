@@ -25,6 +25,32 @@ answer = unquote λ h → bindTC (runSpeculative
       rejects ~bare:true
         (source "bindTC (checkType unknown unknown) λ _ → returnTC (4 , false)")
         "runSpeculative with pending obligations");
+  it "should preserve an endpoint definition when reducing a path goal"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+mark : Bool → Bool
+mark b = b
+{-# NOINLINE mark #-}
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inferType h) λ t → bindTC (reduce t) λ where
+    (def (quote PathP) (_ ∷ _ ∷ arg _ (def (quote mark) _) ∷ _ ∷ [])) →
+      unify h (lam visible (abs "i" (con (quote true) [])))
+    _ → typeError []
+goal : mark true ≡ |}
+        ^ endpoint ^ {|
+goal = inspect
+|}
+      in
+      accepts ~bare:true ~options (source "true");
+      rejects ~bare:true ~options (source "false") "true != false");
   it "should expose the path goal under an unchanged module telescope"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
