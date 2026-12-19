@@ -1,0 +1,13 @@
+.x/fixtures/git/cubical_mini/src/Data/Char/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Float/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Id/Inductive.agda
+.x/fixtures/git/cubical_mini/src/Data/Int.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflection/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Star/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/String/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/These.agda
+.x/fixtures/git/cubical_mini/src/Data/These/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Word/Properties.agda

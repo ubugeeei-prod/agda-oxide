@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Data properties and paths in Cubical Mini](history/2026_12_19_cubical_mini_data_properties/README.md) brings the additional projects to 5,197 of 9,424.
+
 [Inferred witness macro in Cubical Mini](history/2026_12_19_cubical_mini_witness/README.md) brings the additional projects to 5,184 of 9,424.
 
 [Order and absolute value of rational numbers in agda-unimath](history/2026_12_19_unimath_rational_order/README.md) brings the additional projects to 5,183 of 9,424.

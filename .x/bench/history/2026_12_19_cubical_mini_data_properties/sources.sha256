@@ -1,0 +1,13 @@
+4665f969611864977f3de3d990b7bc5bf513797ac1685558fcc02ba86e6ba471  .x/fixtures/git/cubical_mini/src/Data/Char/Properties.agda
+f5e7877570d84ed1fa593a77cf26b6dd77030b2962b786ec4abb25bcfb928aec  .x/fixtures/git/cubical_mini/src/Data/Fin/Path.agda
+be37d543ae58954abd0950f3c3dfa30993ab28b78abdbb3fd9fd557b414d367a  .x/fixtures/git/cubical_mini/src/Data/Float/Properties.agda
+8cf852aa770ea147754d24f17e789746ad92bc9bcab44f5504d89b9899379dd3  .x/fixtures/git/cubical_mini/src/Data/Id/Inductive.agda
+2727c3334ad34282acce529d8713f79dcc9a5fb74cd4597d40a2455cd19e7d42  .x/fixtures/git/cubical_mini/src/Data/Int.agda
+38b4719d82d17a0af7517590655d93dfb1e6d12fb32641eb723011cd33138d98  .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind/Properties.agda
+40a7081b5a7f551fa8c1aef869cae766fd18ee9e648cd842198ac938629a033b  .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map/Properties.agda
+e880c5e29dc4e94639e6c2eab4b081397b1ef5a95433c61e2a0c85e0c5f1d778  .x/fixtures/git/cubical_mini/src/Data/Reflection/Properties.agda
+47f9ef9d2e6e7035245e3c310d579a8f6070e04ca3af891f4f5246710b9d7bf1  .x/fixtures/git/cubical_mini/src/Data/Star/Path.agda
+69b18f96bc973124eb395014c641d9b034510bd279c17e600b2a1e7d6f6eddf1  .x/fixtures/git/cubical_mini/src/Data/String/Properties.agda
+2c5d9a5b07d02725e4a4afb7b7a9dc67aa4d8d0ee832e806b087d60450ac58c7  .x/fixtures/git/cubical_mini/src/Data/These.agda
+74dcb68ee1ed6ec28ec877b60ad1b87edefd2467cd1cfe591b3bcd3e8dd91343  .x/fixtures/git/cubical_mini/src/Data/These/Properties.agda
+2f32fec9476acf4a99ff3c71e97aa4f07c15a2c742995309c862ee9d6528b852  .x/fixtures/git/cubical_mini/src/Data/Word/Properties.agda
