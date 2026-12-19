@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[A forward declaration in a case motive](history/2026_12_19_pending_case_motive/README.md) compares the cost of deferring an overloaded constructor.
+
 [Comparing a case motive before the branches](history/2026_12_19_case_motive/README.md) measures the application order change.
 
 [Closure operators and dependent products in agda-unimath](history/2026_12_19_unimath_large_products/README.md) brings the additional projects to 5,227 of 9,424.

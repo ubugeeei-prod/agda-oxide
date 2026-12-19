@@ -3,7 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let register it =
   it "should infer the case motive before checking overloaded constructors"
     (fun () ->
-      let source scrutinee =
+      let source ?(declaration = "postulate ") scrutinee =
         {|
 open import Agda.Builtin.List
 open import Agda.Builtin.Nat
@@ -20,7 +20,9 @@ case x B f = f x
 record Box (A : Set) : Set where
   constructor box
   field get : A
-postulate test : List Bool → List Bool → Bool
+|}
+        ^ declaration
+        ^ {|test : List Bool → List Bool → Bool
 ok : (b : Bool) → ∀ {x x′ : Nat} {y y′ : List Bool} → x ≡ x′ → y ≡ y′ → Box (_≡_ {A = P} (con x y) (con x′ y′))
 ok b {x} {x′} {y} {y′} p q = case |}
         ^ scrutinee
@@ -31,7 +33,12 @@ ok b {x} {x′} {y} {y′} p q = case |}
       in
       accepts ~bare:true (source "b");
       accepts ~bare:true (source "(test y y′)");
-      rejects ~bare:true (source "true") "ambiguous constructor");
+      rejects ~bare:true (source "true") "ambiguous constructor";
+      let pending = source ~declaration:"" "(test y y′)" in
+      accepts ~bare:true (pending ^ "test [] _ = false\ntest (_ ∷ _) _ = true\n");
+      rejects ~bare:true
+        (pending ^ "test _ _ = false\n")
+        "ambiguous constructor");
   it "should infer a named continuation before checking the final clauses"
     (fun () ->
       let source clauses =

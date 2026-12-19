@@ -3,6 +3,41 @@
 let mutual_block_open e waiting =
   List.exists (fun (other, _) -> not (List.mem other waiting)) e.Session.pending
 
+(* A case result [?T Γ (f xs) = D] may determine an overloaded
+   constructor only after f receives its clauses. A split on a variable
+   can leave a neutral call, while a constant body may expose a constructor. *)
+let pending_motive (e : Session.state) id =
+  let awaits meta (choice : Session.constructor_obligation) =
+    Term.tick e.core;
+    match choice.constructor_candidates with
+    | _ :: _ :: _ -> (
+        match Eval.force e.core choice.constructor_type with
+        | Term.VFlex (other, _) -> meta = other
+        | _ -> false)
+    | _ -> false
+  in
+  let blocked left right =
+    match (Eval.force e.core left, Eval.force e.core right) with
+    | Term.VFlex (meta, Term.EApp index :: _), Term.VDef (data, _)
+      when data >= 0 && Option.is_some (Session.datatype_of e data) -> (
+        match Eval.force e.core (Eval.force_operand e.core index) with
+        | Term.VBlocked (head, Term.EApp _ :: _, blocker) ->
+            head >= 0 && head <> id
+            && blocker = Term.undefined head
+            && Session.is_pending e head
+            && List.exists (awaits meta) e.constructor_obligations
+        | _ -> false)
+    | _ -> false
+  in
+  e.constructor_obligations <> []
+  && e.pending <> []
+  && List.exists
+       (fun (eq : Term.postponed) ->
+         Term.tick e.core;
+         (not eq.guarded)
+         && (blocked eq.left eq.right || blocked eq.right eq.left))
+       (Term.postponed e.core)
+
 (* A synthetic signature shares its token with the clause. Its implicit
    arguments can depend on the type of a later bare definition. A later
    proof whose type is this definition can also constrain its body.
