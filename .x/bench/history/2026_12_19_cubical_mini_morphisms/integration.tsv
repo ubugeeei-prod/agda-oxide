@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Morphism.agda	125	4.28	4.19	203161600	42889394938
+cached	.x/fixtures/git/cubical_mini/src/Cat/Morphism.agda	125	4.27	4.19	203292672	42897545601
+native	.x/fixtures/git/cubical_mini/src/Cat/Morphism.agda	125	4.29	4.20	202981376	42901539223
+projection	.x/fixtures/git/cubical_mini/src/Cat/Morphism.agda	125	4.31	4.22	207175680	43434812825
