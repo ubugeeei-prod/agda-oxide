@@ -44,6 +44,44 @@ ok = refl
       rejects ~bare:true
         (source "Box" "box 1" "box 1")
         "copattern translation of an inline non-eta record constructor");
+  it "should keep a projected instance opaque after solving the macro"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+data Color : Set where
+  red blue : Color
+record R : Set where
+  field out : Color
+instance opaque
+  value : R
+  value .R.out = red
+auto : {A : Set} → ⦃ x : A ⦄ → A
+auto ⦃ x ⦄ = x
+vArg : Term → Arg Term
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+macro
+  emit : Term → TC ⊤
+  emit h = unify h (def (quote R.out)
+    (vArg (def (quote auto) []) ∷ []))
+example : Color → Color
+example red = emit
+example blue = red
+|}
+      in
+      accepts ~bare:true (source ^ "ok : example red ≡ R.out value\nok = refl\n");
+      rejects ~bare:true
+        (source ^ "wrong : example red ≡ red\nwrong = refl\n")
+        "!=");
   it "should expose a completed polymorphic method only by projection"
     (fun () ->
       let source =

@@ -70,7 +70,9 @@ let field e owner term =
 (* Instance insertion in a macro can leave a solved alias or a method
    projected from one. Inspect the result under fresh rigid arguments
    only for those heads. A fixed ordinary data constructor cannot turn
-   into an inline record constructor when the arguments are supplied. *)
+   into an inline record constructor when the arguments are supplied.
+   A projection from a sealed global also stays neutral under substitution.
+   Leave projections blocked on open arguments to the caller. *)
 let ordinary_result (e : Session.state) solution =
   let core = e.core in
   let rec solved fuel = function
@@ -99,6 +101,11 @@ let ordinary_result (e : Session.state) solution =
     | Term.VCon (id, _) ->
         let data = (Session.constructor_of e id).Term.datatype in
         not (Term.datatype_info core data).record
+    | Term.VBlocked (id, Term.EProj _ :: _, blocker)
+      when id >= 0 && blocker = Term.undefined id ->
+        (Term.global core id).sealed
+    | Term.VDef (id, Term.EProj _ :: _) when id >= 0 ->
+        (Term.global core id).sealed
     | _ -> false
   in
   match solution with
