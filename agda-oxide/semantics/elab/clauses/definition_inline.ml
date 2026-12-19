@@ -106,6 +106,27 @@ let ordinary_result (e : Session.state) solution =
         (Term.global core id).sealed
     | Term.VDef (id, Term.EProj _ :: _) when id >= 0 ->
         (Term.global core id).sealed
+    | Term.VDef (id, spine)
+      when id >= 0
+           && Term.rewrite_rules_for core id = []
+           && List.compare_length_with spine 32 <= 0
+           && List.for_all (function Term.EApp _ -> true | _ -> false) spine
+      -> (
+        (* Reaching a Bind without another argument leaves a named
+           application. A blocked split is a VBlocked instead. Require
+           a remaining function domain before keeping the application. *)
+        let global = Term.global core id in
+        match global.definition with
+        | Term.Function { tree = Some _; builtin = None; _ } -> (
+            match
+              Session.spine_type e global.type_value
+                (Term.VDef (id, []))
+                (List.rev spine)
+            with
+            | Some ty -> (
+                match Eval.force core ty with Term.VPi _ -> true | _ -> false)
+            | None -> false)
+        | _ -> false)
     | _ -> false
   in
   match solution with

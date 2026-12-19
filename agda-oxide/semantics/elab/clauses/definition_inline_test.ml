@@ -44,6 +44,48 @@ ok = refl
       rejects ~bare:true
         (source "Box" "box 1" "box 1")
         "copattern translation of an inline non-eta record constructor");
+  it "should retain a partially applied method selected by a macro" (fun () ->
+      let source expected =
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+data Color : Set where
+  red blue : Color
+record R : Set where
+  field out : Nat → Color
+pick : Nat → Nat → Color
+pick zero = λ _ → blue
+pick (suc n) k = red
+instance
+  value : R
+  value .R.out = pick 1
+auto : {A : Set} → ⦃ x : A ⦄ → A
+auto ⦃ x ⦄ = x
+vArg : Term → Arg Term
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+macro
+  emit : Term → TC ⊤
+  emit h = unify h (def (quote R.out)
+    (vArg (def (quote auto) []) ∷ []))
+example : Color → Nat → Color
+example red = emit
+example blue = pick 0
+ok : example red 2 ≡ |}
+        ^ expected ^ {|
+ok = refl
+|}
+      in
+      accepts ~bare:true (source "red");
+      rejects ~bare:true (source "blue") "!=");
   it "should keep a projected instance opaque after solving the macro"
     (fun () ->
       let source =

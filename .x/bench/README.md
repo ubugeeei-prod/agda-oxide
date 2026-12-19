@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini n-types](history/2026_12_19_cubical_mini_n_type/README.md) brings the additional projects to 5,322 of 9,424.
+
 [Restricted reduction in a constructor field](history/2026_12_19_constructor_parameter_goals/README.md) retains the written type of an erased argument.
 
 [Projecting from a family application](history/2026_12_19_projected_families/README.md) preserves the dependent index during reflection.
