@@ -383,6 +383,35 @@ test A B p q r i k = primHComp {φ = i} (λ j o → p j) A
       reject (source "B r" "i" "loop j");
       reject (source "A p" "primINeg i" "loop j");
       reject (source "A p" "i" "base"));
+  it
+    "should transport the walls and base of a parameterized higher inductive \
+     type" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source extent value =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_; primHComp to hcomp; primTransp to tr)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+data H {ℓ} (A : Set ℓ) (n : Nat) : Set ℓ where
+  pt : A → H A n
+  hub : (Bool → H A n) → H A n
+  spoke : (f : Bool → H A n) (x : Bool) → hub f ≡ f x
+module _ (A : I → Set) (n : Nat) (x y : H (A i0) n) (k : I) where
+  move = tr (λ i → H (A i) n) i0
+  test : move (hcomp {φ = k ∨ ~ k} (λ _ _ → x) x) ≡
+         hcomp {φ = %s} (λ _ _ → move %s) (move %s)
+  test _ = hcomp {φ = %s} (λ _ _ → move %s) (move %s)
+|}
+          extent value value extent value value
+      in
+      Source_cases.accepts ~options ~bare:true (source "k ∨ ~ k" "x");
+      let reject source =
+        Source_cases.rejects ~options ~bare:true source "at the endpoint i0"
+      in
+      reject (source "k" "x");
+      reject (source "k ∨ ~ k" "y"));
   it "should expose the computed domain of a split over a composition"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in

@@ -470,10 +470,35 @@ and transport_path_at engine st id names size line ~level ~face ~base point rest
         rest
   | _ -> stuck_transport id arguments face line
 
-(* Keep this rule to one wall over a unary type parameter, optionally
-   preceded by its universe level. More general extents would require
-   comparing mapped systems on their faces for applied carriers. *)
+(* Agda's compData distributes transport over a homogeneous composition
+   of a higher inductive type. Require a visible path constructor and
+   bound both the constructor scan and the telescope of each candidate. *)
 and is_hit_box (engine : Operands.engine) st data carrier extent =
+  (* Comparing mapped walls over several coordinates still requires
+     restricting their systems on each face. Admit one coordinate. *)
+  let rec coordinate fuel v =
+    if fuel = 0 then -1
+    else (
+      Term.tick st;
+      match engine.force st v with
+      | Term.VRigid (i, []) -> i
+      | value -> (
+          match Interval.interval_view st value with
+          | Interval.Interval_complement (Term.VRigid (i, [])) -> i
+          | Interval.Interval_join (x, _) | Interval.Interval_meet (x, _) ->
+              coordinate (fuel - 1) x
+          | _ -> -1))
+  in
+  let single v =
+    match engine.force st v with
+    | Term.VRigid (_, []) -> true
+    | value -> (
+        match Interval.interval_view st value with
+        | Interval.Interval_complement (Term.VRigid (_, [])) -> true
+        | _ ->
+            let i = coordinate 32 value in
+            i >= 0 && Function.endpoint_faces engine st i value)
+  in
   let rec path n = function
     | Term.Pi (_, _, body) when n > 0 ->
         Term.tick st;
@@ -485,39 +510,25 @@ and is_hit_box (engine : Operands.engine) st data carrier extent =
         | _ -> false)
   in
   let info = Term.datatype_info st data in
-  let coordinates = function
-    | Term.VRigid (_, []) -> true
-    | v -> (
-        match Interval.interval_view st v with
-        | Interval.Interval_complement (Term.VRigid (_, [])) -> true
-        | _ -> false)
-  in
-  let unary =
-    match (Term.global st data).type_ with
-    | Term.Pi (_, Term.Sort (Term.Universe _), Term.Sort (Term.Universe _)) ->
-        true
-    | Term.Pi
-        ( _,
-          Term.Def l,
-          Term.Pi (_, Term.Sort (Term.Universe _), Term.Sort (Term.Universe _))
-        ) ->
-        l = Term.level_type
-    | _ -> false
-  in
   match engine.force st (Operands.force_operand st carrier) with
   | Term.VDef (head, params)
-    when head = data && unary
-         && Array.length info.constructors = 2
+    when head = data
+         && (not (Term.global st data).sealed)
+         && info.defined && (not info.record) && info.indices = 0
+         && info.parameters > 0 && info.parameters <= 32
+         && Array.length info.constructors <= 32
          && List.compare_length_with params info.parameters = 0
-         && coordinates (engine.force st (Operands.force_operand st extent)) ->
-      let point = info.constructors.(0) and edge = info.constructors.(1) in
-      let con = Term.constructor_info st edge in
-      let n = con.parameters + con.fields in
-      (Term.constructor_info st point).fields = 1
-      && (not (Term.global st point).sealed)
-      && (not (Term.global st edge).sealed)
-      && n <= 64
-      && path n (Term.global st edge).type_
+         && single (Operands.force_operand st extent)
+         && List.for_all (function Term.EApp _ -> true | _ -> false) params ->
+      Array.exists
+        (fun edge ->
+          Term.tick st;
+          let con = Term.constructor_info st edge in
+          let n = con.parameters + con.fields in
+          n <= 64
+          && (not (Term.global st edge).sealed)
+          && path n (Term.global st edge).type_)
+        info.constructors
   | _ -> false
 
 (* Agda's [compData] transports a box by mapping the same transport

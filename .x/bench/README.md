@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport boxes of parameterized higher inductive types](history/2026_12_20_cubical_parameterized_walls/README.md) tracks the one-coordinate wall restriction and truncation control.
+
 [Track both endpoint faces through joins and meets](history/2026_12_20_cubical_endpoint_meets/README.md) checks transport along a lattice expression in one coordinate.
 
 [Project types from parameterized recursors over compositions](history/2026_12_20_cubical_projected_recursor/README.md) checks projected types for fixed recursor parameters.
