@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inline translation of macro results](history/2026_12_19_inline_macro_results/README.md) checks the record macro workload.
+
 [Large locales and rational inequalities in agda-unimath](history/2026_12_19_unimath_large_locales/README.md) brings the additional projects to 5,275 of 9,424.
 
 [List predicates in Cubical Mini](history/2026_12_19_cubical_mini_list_predicates/README.md) brings the additional projects to 5,270 of 9,424.

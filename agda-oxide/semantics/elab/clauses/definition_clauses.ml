@@ -431,6 +431,8 @@ let translate_inline_constructors e id tree =
         | Some (Term.VCon (con, _)) when unmarked con -> false
         | Some (Term.VLam (_, closure)) when unmarked_head 32 closure.body ->
             false
+        | Some solution when Definition_inline.ordinary_result e solution ->
+            false
         | Some (Term.VSort _ | Term.VPi _ | Term.VLit _) -> false
         | Some (Term.VDef (data, _))
           when Option.is_some (Session.datatype_of e data) ->

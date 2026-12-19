@@ -66,3 +66,42 @@ let field e owner term =
     | term -> call term
   in
   parameter e.core term || method_body term
+
+(* Instance insertion in a macro can leave a solved alias or a method
+   projected from one. Inspect the result under fresh rigid arguments
+   only for those heads. A fixed ordinary data constructor cannot turn
+   into an inline record constructor when the arguments are supplied. *)
+let ordinary_result (e : Session.state) solution =
+  let core = e.core in
+  let rec solved fuel = function
+    | Term.App (fn, _) when fuel > 0 ->
+        Term.tick core;
+        solved (fuel - 1) fn
+    | Term.Meta m -> Term.meta_solved core m
+    | _ -> false
+  in
+  let rec projected fuel term =
+    if fuel = 0 then false
+    else
+      match term with
+      | Term.Lam (_, body) | Term.App (body, _) ->
+          Term.tick core;
+          projected (fuel - 1) body
+      | Term.Proj (receiver, _, _) -> solved (fuel - 1) receiver
+      | _ -> false
+  in
+  let rec result level value =
+    match Eval.force core value with
+    | Term.VLam (_, closure) when level < 32 ->
+        Term.tick core;
+        result (level + 1)
+          (Eval.instantiate core closure (Term.VRigid (level, [])))
+    | Term.VCon (id, _) ->
+        let data = (Session.constructor_of e id).Term.datatype in
+        not (Term.datatype_info core data).record
+    | _ -> false
+  in
+  match solution with
+  | Term.VFlex (id, _) when Term.meta_solved core id -> result 0 solution
+  | Term.VLam (_, closure) when projected 32 closure.body -> result 0 solution
+  | _ -> false

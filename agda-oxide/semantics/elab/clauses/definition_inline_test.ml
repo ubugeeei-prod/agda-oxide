@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should follow a solved instance through a macro result" (fun () ->
+      let source ty value expected =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+data Color : Set where
+  red blue : Color
+record R : Set where
+  field out : Nat → %s
+instance
+  value : R
+  value .R.out _ = %s
+auto : {A : Set} → ⦃ x : A ⦄ → A
+auto ⦃ x ⦄ = x
+vArg : Term → Arg Term
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+macro
+  emit : Term → TC ⊤
+  emit h = unify h (def (quote R.out)
+    (vArg (def (quote auto) []) ∷ vArg (lit (nat 2)) ∷ []))
+example : Color → %s
+example red = emit
+example blue = %s
+ok : example red ≡ %s
+ok = refl
+|}
+          ty value ty value expected
+      in
+      accepts ~bare:true (source "Color" "red" "red");
+      rejects ~bare:true (source "Color" "red" "blue") "!=";
+      rejects ~bare:true
+        (source "Box" "box 1" "box 1")
+        "copattern translation of an inline non-eta record constructor");
   it "should expose a completed polymorphic method only by projection"
     (fun () ->
       let source =
