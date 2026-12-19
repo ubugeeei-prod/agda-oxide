@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini finite operations and dependent decisions](history/2026_12_19_cubical_mini_dec_sigma/README.md) brings the additional projects to 5,374 of 9,424.
+
 [Cubical Mini finite instances and exports](history/2026_12_19_cubical_mini_finite_exports/README.md) brings the additional projects to 5,369 of 9,424.
 
 [Cubical Mini weak Bishop finiteness](history/2026_12_19_cubical_mini_bishop_weak/README.md) brings the additional projects to 5,363 of 9,424.
