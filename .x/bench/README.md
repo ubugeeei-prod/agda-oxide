@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Division rings and the poset of right ideals in agda-unimath](history/2026_12_19_unimath_division_rings/README.md) brings the additional projects to 5,292 of 9,424.
+
 [Localizations and powers of ring elements in agda-unimath](history/2026_12_19_unimath_ring_powers/README.md) brings the additional projects to 5,290 of 9,424.
 
 [Recursive display instances in Cubical Mini](history/2026_12_19_cubical_mini_recursive_show/README.md) brings the additional projects to 5,286 of 9,424.
