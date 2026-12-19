@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/planar-binary-trees.lagda.md	8	161.96	148.39	11224023040	1386673835429
+cached	.x/fixtures/git/agda_unimath/src/trees/planar-binary-trees.lagda.md	8	149.01	141.78	11224924160	1386804830088
+native	.x/fixtures/git/agda_unimath/src/trees/planar-binary-trees.lagda.md	8	147.78	141.40	11223728128	1386790620758
+projection	.x/fixtures/git/agda_unimath/src/trees/planar-binary-trees.lagda.md	8	175.79	160.04	11225415680	1411070053363
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sigma-decompositions.lagda.md	60	139.91	135.05	10245685248	1350663762871
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sigma-decompositions.lagda.md	60	161.92	149.65	10243227648	1351331799175
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sigma-decompositions.lagda.md	60	180.88	155.25	10237493248	1351433825056
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sigma-decompositions.lagda.md	60	154.85	147.27	10242342912	1371775809043
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-cauchy-pseudocompletions-of-pseudometric-spaces.lagda.md	33	145.37	140.12	11276812288	1388273389008
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-cauchy-pseudocompletions-of-pseudometric-spaces.lagda.md	33	168.97	155.78	11245305856	1389842710447
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-cauchy-pseudocompletions-of-pseudometric-spaces.lagda.md	33	184.65	159.95	11247828992	1389930602766
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-cauchy-pseudocompletions-of-pseudometric-spaces.lagda.md	33	163.58	154.05	11216404480	1419305700318
