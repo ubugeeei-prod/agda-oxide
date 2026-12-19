@@ -2,6 +2,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should keep the function name and argument count under a module parameter"
+    (fun () ->
+      let source args =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Reflection
+
+data At (n : Nat) : Set where
+  at : At n
+postulate two : At 2
+module _ (k : Nat) where
+  f : {n : Nat} → At n → Nat
+  f {n} _ = n
+  macro
+    inspect : Nat → Term → TC ⊤
+    inspect x hole = bindTC (quoteTC x) λ where
+      (def (quote f) |}
+        ^ args
+        ^ {|) → unify hole (lit (nat 2))
+      _ → typeError (strErr "bad arity" ∷ [])
+  got : Nat
+  got = inspect (f two)
+  ok : got ≡ 2
+  ok = refl
+|}
+      in
+      accepts ~bare:true (source "(_ ∷ _ ∷ [])");
+      rejects ~bare:true (source "(_ ∷ [])") "bad arity";
+      rejects ~bare:true (source "(_ ∷ _ ∷ _ ∷ [])") "bad arity");
   it "should preserve an excluded function at the head of a reflected goal"
     (fun () ->
       let source names =

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_prelude/src/Numeric/Nat/Pow.agda (12 definitions)
+checked .x/fixtures/git/agda_prelude/src/Numeric/Nat.agda (0 definitions)

@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_prelude/src/Numeric/Nat.agda
+.x/fixtures/git/agda_prelude/src/Numeric/Nat/Pow.agda

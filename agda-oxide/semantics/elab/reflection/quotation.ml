@@ -503,11 +503,29 @@ let reflect_fields e (ctx : Context.t) kit token ~withhold ~domain source type_
               (arg kit binder body :: acc)
         | _ -> raise Unavailable)
   in
+  let source =
+    match Term.spine_view [] source with
+    | Term.Meta m, _ when not domain -> (
+        match List.assoc_opt m e.unquoted with
+        | Some (hole, solution, level)
+          when level = ctx.level
+               && Term.equal_terms hole source
+               && Unify.convertible core level
+                    (Eval.eval core ctx.env source)
+                    (Eval.eval core ctx.env solution) ->
+            solution
+        | _ -> source)
+    | _ -> source
+  in
   match Term.spine_view [] source with
   | Term.Con _, _ -> ( try Some (field source type_) with Unavailable -> None)
   | Term.Def id, args
-    when domain && id <> Term.erased
-         && free_parameters e kit id = 0
+    when id <> Term.erased
+         && (domain
+            ||
+            match (Term.global core id).definition with
+            | Term.Function _ | Term.Primitive _ -> true
+            | _ -> false)
          && (not (Session.Ids.mem e.session.let_values id))
          && (not (Session.Ids.mem e.session.fields id))
          && (not
@@ -517,7 +535,22 @@ let reflect_fields e (ctx : Context.t) kit token ~withhold ~domain source type_
       (* Implicit arguments solved without syntax remain opaque. The
          checked domain still records the unreduced head and its spine. *)
       try
-        let args = arguments (Term.global core id).Term.type_value args [] in
+        let free = free_parameters e kit id in
+        let rec supply i ty args =
+          if i = free then arguments ty args []
+          else
+            match (Eval.force core ty, args) with
+            | Term.VPi (_, _, body), (Term.Var v as arg) :: rest
+              when (not domain) && v >= 0
+                   && v = ctx.level - 1 - i
+                   && variable_slot core ctx.level ctx.env v ->
+                Term.tick core;
+                supply (i + 1)
+                  (Eval.instantiate core body (Eval.eval core ctx.env arg))
+                  rest
+            | _ -> raise Unavailable
+        in
+        let args = supply 0 (Term.global core id).Term.type_value args in
         Some
           (construct kit.def
              [ Term.Lit (Term.Name (Term.Defined_name id)); list kit args ])
