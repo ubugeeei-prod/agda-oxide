@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Opposite rings and nonunital algebras in agda-unimath](history/2026_12_19_unimath_opposite_rings/README.md) brings the additional projects to 5,214 of 9,424.
+
 [Commuting, idempotent and invertible ring elements in agda-unimath](history/2026_12_19_unimath_ring_elements/README.md) brings the additional projects to 5,211 of 9,424.
 
 [Multiplication of rational numbers in agda-unimath](history/2026_12_19_unimath_rational_products/README.md) brings the additional projects to 5,208 of 9,424.

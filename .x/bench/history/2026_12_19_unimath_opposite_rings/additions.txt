@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/multiples-of-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/nonunital-left-algebras-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/opposite-rings.lagda.md
