@@ -4,6 +4,37 @@ let require, equal_int, raises, fail, assert_eq =
 let cells, set, add, booleans = Eval_fixture_test.(cells, set, add, booleans)
 
 let register it =
+  it "should share a blocked solution without skipping its final argument"
+    (fun () ->
+      let st = Term.create () in
+      st.faces <- { st.faces with path = Term.erased };
+      let meta = Term.fresh_meta st in
+      let blocked args =
+        Term.VBlocked (Term.erased, Term.spine_of args, Term.rigid)
+      in
+      let v = Term.VRigid (0, []) in
+      let rec tree = function
+        | 0 -> v
+        | n ->
+            let child = tree (n - 1) in
+            blocked [ child; child ]
+      in
+      let shared = tree 14 in
+      let read last =
+        Eval.quote_full_solution st meta 1 (blocked [ shared; shared; last ])
+      in
+      (match read v with
+      | This (Term.App (Term.App (Term.App (_, left), right), Term.Var 0)) ->
+          require (left == right) "duplicated a blocked argument"
+      | _ -> fail "missing application");
+      let reject v =
+        match read v with
+        | Null -> ()
+        | This _ -> fail "missed a scope or occurrence check"
+      in
+      reject (Term.VFlex (meta, []));
+      reject (Term.VRigid (1, []));
+      equal_int ~expected:0 (Term.depth st));
   it "should keep two path handlers inside a full solution without opening them"
     (fun () ->
       let st = Term.create () in

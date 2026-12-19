@@ -450,7 +450,9 @@ and quote_spine (engine : Operands.engine) st recent level head spine =
    optional transport levels. Only this read owns any completed subterms. *)
 let quote_full_solution (engine : Operands.engine) st meta level value =
   match value with
-  | (Term.VCon _ | Term.VDef (_, _ :: _))
+  | Term.VCon _
+  | Term.VDef (_, _ :: _)
+  | Term.VBlocked (_, Term.EApp _ :: _, _)
     when st.Term.faces.path >= 0 && st.operand_capture = None
          && st.call_inference <> Term.Lossy
          && not (Operands.rewriting_active st) -> (

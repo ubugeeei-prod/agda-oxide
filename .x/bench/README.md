@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Blocked call solutions](history/2026_12_19_blocked_call_solutions/README.md) measure shared arguments in full-context readback.
+
 [Stop a transparent alias at an excluded function](history/2026_12_19_restricted_alias/README.md) checks a partially applied family with an excluded head.
 
 [Rank method levels under two additional binders](history/2026_12_19_nested_method_joins/README.md) checks a map instance inside a nested box.
