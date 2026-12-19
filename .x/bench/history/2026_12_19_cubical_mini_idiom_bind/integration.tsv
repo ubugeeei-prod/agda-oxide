@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Idiom.agda	25	1.16	1.13	129974272	16320687813
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Idiom.agda	26	1.21	1.18	130367488	16828546569
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind.agda	23	5.13	1.78	127713280	16600518818
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Idiom.agda	25	1.17	1.13	130105344	16329892051
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Idiom.agda	26	1.22	1.18	130564096	16837498728
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind.agda	23	5.27	1.83	130777088	16592805600
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Idiom.agda	25	1.17	1.14	130203648	16328582697
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Idiom.agda	26	1.30	1.20	130596864	16861549415
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind.agda	23	2.49	1.76	131055616	16585341739
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Idiom.agda	25	1.45	1.22	129138688	16540245676
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Idiom.agda	26	1.44	1.32	130121728	16960734881
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind.agda	23	1.94	1.70	129351680	16696361014

@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Idiom.agda (25 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Idiom.agda (26 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Bind.agda (23 definitions)
