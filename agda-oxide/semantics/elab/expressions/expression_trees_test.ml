@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the hole in a trailing relation section before transport"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Nat using (Nat; suc; _+_)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+Rel : Set → Set₁
+Rel A = A → A → Set
+opaque
+  _≤_ : Nat → Nat → Set
+  m ≤ n = Σ Nat (λ k → m + k ≡ n)
+  _<_ : Rel Nat
+  m < n = suc m ≤ n
+record Ref {a} (P : Set a) : Set a where
+  field absurd : P → Nat
+postulate
+  inst : {m : Nat} → Ref (suc m ≤ m)
+instance
+  registered : {m : Nat} → Ref (suc m ≤ m)
+  registered = inst
+use : ∀ {a} {P : Set a} → ⦃ Ref P ⦄ → P → Nat
+use ⦃ r ⦄ = Ref.absurd r
+postulate subst : {A : Set} {x y : A} → (B : A → Set) → x ≡ y → B x → B y
+
+opaque
+  unfolding _<_
+  example : {x y z : Nat} → x < y → y ≡ |}
+        ^ endpoint ^ {| → Nat
+  example p q = use (subst (_ <_) q p)
+|}
+      in
+      accepts ~options ~bare:true (source "x");
+      rejects ~options ~bare:true (source "z") "No instance of type Ref");
   it
     "should infer a local helper with a predicate and an element in either \
      order" (fun () ->

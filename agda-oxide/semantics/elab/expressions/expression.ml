@@ -260,7 +260,7 @@ and check e ctx (expr : Parse.expr) expected =
               | Mixfix.Section
                   (((Mixfix.Before | Mixfix.After) as side), name, origin, _)
                 when Options.cubical e.options <> `None
-                     && Expression_waiting.waits_for_section
+                     && Expression_trees.waits_for_section
                           ~leading:(side = Mixfix.Before) e ctx name origin
                           reduced ->
                   postpone_lambda e ctx expr family

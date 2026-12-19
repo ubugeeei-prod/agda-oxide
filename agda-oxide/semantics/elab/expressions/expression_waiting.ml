@@ -564,27 +564,6 @@ let open_map (e : Session.state) ctx expected =
       | _ -> false)
   | _ -> false
 
-(* A trailing section like [xs !_] can identify the element type
-   of a generalized variable before a pending instance is searched.
-   Keep waiting for actions that need an instance argument themselves. *)
-let waits_for_section ~leading e ctx name origin expected =
-  Expression_context.waits_for_section ~leading e expected
-  && (leading || e.generalizing = None
-     || e.instance_obligations = []
-     ||
-     match Operators.operator_entry e ctx name origin with
-     | Some { entity = Session.Global { id; _ }; _ } ->
-         let rec needs_instance ty =
-           Term.tick e.core;
-           match ty with
-           | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
-               needs_instance body
-           | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
-           | _ -> true
-         in
-         needs_instance (Term.global e.core id).type_
-     | _ -> true)
-
 (* In [F # f ∙ η y], f may have a relation type whose projected
    operator still waits for the type of y. Let later operands constrain
    the relation before collecting instance fields for the action. *)

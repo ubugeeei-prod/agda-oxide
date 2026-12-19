@@ -6,6 +6,44 @@ let relation_on_hidden_variables, specialize_relation =
 
 let grouped_application = Expression_waiting.grouped_application
 
+(* For [subst (_ <_) p q] a binary relation supplies its own domain.
+   Expose aliases before deciding to wait for the type of [p]. *)
+let binary_relation (e : Session.state) (ctx : Context.t) ty =
+  let rec inspect level ty =
+    match Eval.force e.core ty with
+    | Term.VPi ({ visibility = Term.Explicit; _ }, _, body)
+      when level < ctx.level + 2 ->
+        inspect (level + 1)
+          (Eval.instantiate e.core body (Term.VRigid (level, [])))
+    | Term.VSort _ -> level = ctx.level + 2
+    | _ -> false
+  in
+  inspect ctx.level ty
+
+(* A trailing section like [xs !_] can identify the element type
+   of a generalized variable before a pending instance is searched.
+   Keep waiting for actions that need an instance argument themselves. *)
+let waits_for_section ~leading e ctx name origin expected =
+  Expression_context.waits_for_section ~leading e expected
+  && (leading
+     ||
+     match Operators.operator_entry e ctx name origin with
+     | Some { entity = Session.Global { id; _ }; _ } ->
+         let op = Term.global e.core id in
+         let rec needs_instance ty =
+           Term.tick e.core;
+           match ty with
+           | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
+               needs_instance body
+           | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
+           | _ -> true
+         in
+         (not (binary_relation e ctx op.type_value))
+         && (e.generalizing = None
+            || e.instance_obligations = []
+            || needs_instance op.type_)
+     | _ -> true)
+
 (* Agda checks [♯ e] against [∞ A] as a fresh definition by copatterns,
    [♭ (♯-n Γ) = e] over the context, in the mutual block of the definition
    being checked. Its clause is guarded by [♭], and [e] is not evaluated
@@ -256,8 +294,7 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
   | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), _)
     when as_operand
          && Options.cubical e.options <> `None
-         && Expression_waiting.waits_for_section ~leading:false e ctx name op
-              expected ->
+         && waits_for_section ~leading:false e ctx name op expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator
       ( _,
