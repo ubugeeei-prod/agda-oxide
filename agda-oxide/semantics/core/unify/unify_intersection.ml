@@ -1,0 +1,74 @@
+module Metavariables = Unify_metavariables
+
+(* In [?f Γ r = ?f Γ (record fields)], the newest variable r is
+   arbitrary. When the record and the shared prefix are independent
+   of r, the equation requires a constant function in that slot. *)
+let independent st level meta left right =
+  let rec shared (xs @ local) (ys @ local) =
+    match (xs, ys) with
+    | [], [] -> true
+    | x :: xs, y :: ys ->
+        Term.tick st;
+        x = y && shared xs ys
+    | _ -> false
+  in
+  match (left, right) with
+  | Term.EApp x :: xs, Term.EApp y :: ys -> (
+      match
+        ( Eval.force st (Eval.force_operand st x),
+          Eval.force st (Eval.force_operand st y) )
+      with
+      | Term.VRigid (slot, []), (Term.VCon (id, fields) as value)
+        when slot >= 0 && slot = level - 1 -> (
+          let info = Term.constructor_info st id in
+          Term.eta_record st info.datatype
+          && List.compare_length_with fields info.fields = 0
+          &&
+          match
+            ( Metavariables.argument_heads st [] 0 true xs,
+              Metavariables.argument_heads st [] 0 true ys )
+          with
+          | ( Metavariables.Variables (arity, a, true),
+              Metavariables.Variables (_, b, true) )
+            when shared a b
+                 && (not (Metavariables.contains st slot a))
+                 && not
+                      (Metavariables.contains st slot
+                         (Rename.free_variables level
+                            (Eval.quote st level value))) ->
+              let solved = st.solved in
+              let rec keep n = exclave_
+                if n = 0 then [ false ] else true :: keep (n - 1)
+              in
+              Metavariables.narrow st meta (arity + 1) (keep arity) (fun x -> x);
+              solved <> st.solved
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* For [?f x y = ?f x z], a solution can only use the common slots.
+     Require distinct bare variables here, so neither repetition
+     nor pattern matching can identify two different arguments. *)
+let intersect st level meta left right =
+  let rec common (xs @ local) (ys @ local) @ local =
+    match (xs, ys) with
+    | x :: xs, y :: ys ->
+        Term.tick st;
+        exclave_ (x = y) :: common xs ys
+    | _ -> []
+  in
+  if st.Term.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
+  else
+    match
+      ( Metavariables.argument_heads st [] 0 true left,
+        Metavariables.argument_heads st [] 0 true right )
+    with
+    | ( Metavariables.Variables (arity, xs, true),
+        Metavariables.Variables (other, ys, true) )
+      when arity = other ->
+        let solved = st.solved in
+        Metavariables.narrow st meta arity (common xs ys) (fun keep -> keep);
+        st.solved <> solved
+    | _ ->
+        independent st level meta left right
+        || independent st level meta right left

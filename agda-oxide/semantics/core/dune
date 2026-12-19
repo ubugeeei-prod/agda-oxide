@@ -72,6 +72,7 @@
   unify_conversion
   unify_faces
   unify_inference
+  unify_intersection
   unify_injectivity
   unify_interval
   unify_level_order
@@ -186,6 +187,7 @@
   unify_metavariables_test
   unify_retry_test
   unify_inference_test
+  unify_intersection_test
   unify_injectivity_test
   unify_clause_heads_test
   unify_relations_test
@@ -260,6 +262,7 @@
   unify/unify_conversion.agda
   unify/unify_faces.agda
   unify/unify_inference.agda
+  unify/unify_intersection.agda
   unify/unify_injectivity.agda
   unify/unify_interval.agda
   unify/unify_level_completeness.agda

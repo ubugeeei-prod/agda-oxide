@@ -28,31 +28,6 @@ let rec uses_field child index field = function
 (* Once the ordinary equations have settled, try the remaining family
    equations by intersecting variable spines or inverting an eta record. *)
 let try_stuck_family ~same ?(projection = fun _ -> None) st =
-  (* For [?f x y = ?f x z], a solution can only use the common slots.
-     Require distinct bare variables on both sides, so neither repetition
-     nor pattern matching can identify two different arguments. *)
-  let intersect meta left right =
-    let rec common (xs @ local) (ys @ local) @ local =
-      match (xs, ys) with
-      | x :: xs, y :: ys ->
-          Term.tick st;
-          exclave_ (x = y) :: common xs ys
-      | _ -> []
-    in
-    if st.Term.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
-    else
-      match
-        ( Metavariables.argument_heads st [] 0 true left,
-          Metavariables.argument_heads st [] 0 true right )
-      with
-      | ( Metavariables.Variables (arity, xs, true),
-          Metavariables.Variables (other, ys, true) )
-        when arity = other ->
-          let solved = st.solved in
-          Metavariables.narrow st meta arity (common xs ys) (fun keep -> keep);
-          st.solved <> solved
-      | _ -> false
-  in
   let relevant field id =
     match projection id with
     | Some (data, index) when index = field && Term.eta_record st data ->
@@ -648,7 +623,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
             with
             | Term.VFlex (meta, left), Term.VFlex (other, right)
               when meta = other ->
-                intersect meta left right
+                Unify_intersection.intersect st equation.level meta left right
             | Term.VFlex (meta, spine), value | value, Term.VFlex (meta, spine)
               ->
                 candidate same equation.level meta spine value
