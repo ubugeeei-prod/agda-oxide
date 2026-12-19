@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/right-ideals-generated-by-subsets-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/sequences-rings.lagda.md

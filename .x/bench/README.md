@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ring sequences and generated right ideals in agda-unimath](history/2026_12_19_unimath_ring_sequences/README.md) brings the additional projects to 5,309 of 9,424.
+
 [Blocking on a normalized goal](history/2026_12_19_blocked_normalized_goal/README.md) checks the fast factorisation proof.
 
 [Ring isomorphisms and generated left ideals in agda-unimath](history/2026_12_19_unimath_ring_isomorphisms/README.md) brings the additional projects to 5,307 of 9,424.
