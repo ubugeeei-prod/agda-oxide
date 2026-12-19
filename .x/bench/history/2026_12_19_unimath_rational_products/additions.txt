@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-and-negative-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-positive-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-monoid-of-nonnegative-rational-numbers.lagda.md

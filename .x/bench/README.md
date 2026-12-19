@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Multiplication of rational numbers in agda-unimath](history/2026_12_19_unimath_rational_products/README.md) brings the additional projects to 5,208 of 9,424.
+
 [Character, word and float paths in Cubical Mini](history/2026_12_19_cubical_mini_scalar_paths/README.md) brings the additional projects to 5,205 of 9,424.
 
 [Indexed paths in Cubical Mini](history/2026_12_19_cubical_mini_indexed_paths/README.md) brings the additional projects to 5,199 of 9,424.
