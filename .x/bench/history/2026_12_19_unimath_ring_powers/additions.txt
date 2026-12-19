@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/localizations-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-left-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/powers-of-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/precategory-of-rings.lagda.md
