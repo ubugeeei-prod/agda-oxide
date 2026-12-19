@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve the declared endpoints of inferred record paths](history/2026_12_20_cubical_copattern_lines/README.md) records the CupProductTensor inference fix and remaining resource limit.
+
 [Observe composed paths at higher inductive splits](history/2026_12_20_cubical_composed_split/README.md) records the circle control and the remaining PinSn failure.
 
 [Infer path endpoints before checking an induction motive](history/2026_12_20_cubical_path_motive/README.md) raises upstream Cubical to 1,038 of 1,257 modules.

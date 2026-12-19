@@ -39,7 +39,7 @@ let forwarded_path st arguments image =
 let projected_line st x rhs =
   let rec projected = function
     | Term.Bind t -> projected t
-    | Term.Copattern { record; _ } -> not (Term.eta_record st record)
+    | Term.Copattern _ -> true
     | _ -> false
   in
   match Eval.observed st rhs with
@@ -406,6 +406,15 @@ let rec assign_path ~(unify : Spines.convert) ?(pending = false) st level
           = Trials.Fits
       | _ -> false)
   | _ -> collect (if transposed then level - 2 else level - 1) [] [] blocked
+
+(* Prefer a copattern call with its declared faces to the fields
+   exposed by record eta. Keep the constructor trial as a fallback. *)
+let assign_point ~(unify : Spines.convert) st level blocked original rhs =
+  let attempt value = assign_path ~unify st level blocked value in
+  (match Eval.force st original with
+  | Term.VBlocked (_, _, k) as call when k = Term.rigid -> attempt call
+  | _ -> false)
+  || attempt rhs
 
 (* In lossy mode the original call can hide the blocker. For a pending
    definition use its forced image, check all faces and replay the entire

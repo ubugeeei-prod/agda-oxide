@@ -2,6 +2,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should keep both endpoints when inferring a copattern path" (fun () ->
+      let source premise proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+refl : {A : Set} {x : A} → x ≡ x
+refl {x = x} _ = x
+module _ {A : Set} (b : A) (F : A → b ≡ b) (d : (a : A) → F a ≡ refl) where
+  pt : Σ (A → A) (λ g → g b ≡ b)
+  pt = (λ _ → b) , refl
+  f : Nat → A → pt ≡ pt
+  fst (f m a i) x = F a i
+  snd (f zero a i) j = d a j i
+  snd (f (suc m) a i) j = d a j i
+  postulate
+    square : {a : Σ (A → A) (λ g → g b ≡ b)} {p q r s : a ≡ a}
+      → %s → PathP (λ i → p i ≡ q i) r s
+  test : (m : Nat) (g : A) → PathP (λ i → f m g i ≡ f m b i) refl refl
+  test m g = square %s
+|}
+          premise proof
+      in
+      List.iter
+        (fun options ->
+          accepts ~bare:true ~options (source "r ≡ r" "refl");
+          rejects ~bare:true ~options (source "p ≡ q" "refl") "!=";
+          rejects ~bare:true ~options (source "r ≡ r" "_")
+            "unsolved metavariable")
+        [
+          "{-# OPTIONS --cubical #-}\n";
+          "{-# OPTIONS --cubical --lossy-unification #-}\n";
+        ]);
   it "should check forced arguments in repeated with-clause heads" (fun () ->
       let options = "{-# OPTIONS --safe -Werror #-}\n" in
       let source forced =

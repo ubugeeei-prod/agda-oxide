@@ -332,11 +332,16 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     (* Try the whole line before record eta. Literal points, like
        constructors, must satisfy both faces of the proposed solution. *)
     | Term.VBlocked (id, blocked, _), ((Term.VCon _ | Term.VLit _) as rhs)
+      when st.faces.path >= 0
+           && Spines.path_application st id
+           && Spines.can_solve mode
+           && Paths.assign_point ~unify:engine.unify st level blocked y rhs ->
+        ()
     | ((Term.VCon _ | Term.VLit _) as rhs), Term.VBlocked (id, blocked, _)
       when st.faces.path >= 0
            && Spines.path_application st id
            && Spines.can_solve mode
-           && Paths.assign_path ~unify:engine.unify st level blocked rhs ->
+           && Paths.assign_point ~unify:engine.unify st level blocked x rhs ->
         ()
     | Term.VCon (constructor, fields), other
       when Term.eta_record st
