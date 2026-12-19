@@ -258,10 +258,10 @@ and check e ctx (expr : Parse.expr) expected =
               let family = Heads.comparison_family e expected reduced in
               match tree with
               | Mixfix.Section
-                  (((Mixfix.Before | Mixfix.After) as side), name, origin, _)
+                  (((Mixfix.Before | Mixfix.After) as side), name, origin, args)
                 when Options.cubical e.options <> `None
                      && Expression_trees.waits_for_section
-                          ~leading:(side = Mixfix.Before) e ctx name origin
+                          ~leading:(side = Mixfix.Before) e ctx name origin args
                           reduced ->
                   postpone_lambda e ctx expr family
               | _ -> check_tree e ctx tree family)

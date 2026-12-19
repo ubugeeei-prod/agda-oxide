@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a section with one explicit hole before its path](history/2026_12_20_quotient_group_sections/README.md) restores Cubical QuotientGroup and records the group properties control.
+
 [Recognize repeated hidden patterns after base clauses](history/2026_12_20_nested_hidden_patterns/README.md) keeps repeated clause heads through hidden arguments and records the character order control.
 
 [Ideal operations and shifting increasing binary sequences](history/2026_12_20_unimath_ideal_joins_and_binary_shifts/README.md) brings the additional projects to 5,667 of 9,424.

@@ -23,7 +23,7 @@ let binary_relation (e : Session.state) (ctx : Context.t) ty =
 (* A trailing section like [xs !_] can identify the element type
    of a generalized variable before a pending instance is searched.
    Keep waiting for actions that need an instance argument themselves. *)
-let waits_for_section ~leading e ctx name origin expected =
+let waits_for_section ~leading e ctx name origin args expected =
   Expression_context.waits_for_section ~leading e expected
   && (leading
      ||
@@ -38,9 +38,16 @@ let waits_for_section ~leading e ctx name origin expected =
            | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
            | _ -> true
          in
+         (* In [cong (_ ·_) p] the operator can fix the domain of
+            the section before checking the endpoints of [p]. *)
+         let hole =
+           match args with
+           | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
+           | _ -> false
+         in
          (not (binary_relation e ctx op.type_value))
-         && (e.generalizing = None
-            || e.instance_obligations = []
+         && ((not hole)
+             && (e.generalizing = None || e.instance_obligations = [])
             || needs_instance op.type_)
      | _ -> true)
 
@@ -291,10 +298,10 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
          && Options.cubical e.options <> `None
          && Expression_context.waits_for_section ~leading:true e expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
-  | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), _)
+  | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), args)
     when as_operand
          && Options.cubical e.options <> `None
-         && waits_for_section ~leading:false e ctx name op expected ->
+         && waits_for_section ~leading:false e ctx name op args expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator
       ( _,
