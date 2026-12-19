@@ -127,29 +127,33 @@ and try_rewrite (engine : Operands.engine) st arguments count stuck blocker =
         try_rewrite engine st arguments count stuck blocker rest
       else
         let bound = Array.make rule.variables (Term.VDef (Term.erased, [])) in
-        (* A repeated index may be inconclusive while the continuation
-           definitely differs. Skip no binding, and never turn a later
-           match into permission to use this rule. *)
+        (* A continuation can refute an inconclusive index or wait on a
+           definition still being checked. Keep that blocker for the next
+           rule. A match cannot discharge the earlier comparison. *)
         let repeat pattern =
           Term.tick st;
           match pattern with
           | Term.Rewrite_repeat _ | Term.Rewrite_opaque_repeat _ -> true
           | _ -> false
         in
-        let rec refute patterns arguments =
+        let rec continuation patterns arguments =
           Term.tick st;
           match (patterns, arguments) with
           | Term.Rewrite_variable i :: ps, argument :: args ->
               bound.(i) <- argument;
-              refute ps args
+              continuation ps args
           | [ (Term.Rewrite_function (_, captures) as fn) ], argument :: _
             when List.for_all repeat captures
                  &&
                  match engine.force st argument with
                  | Term.VLam _ -> true
-                 | _ -> false ->
-              match_rewrite engine st bound fn argument = Unmatched
-          | _ -> false
+                 | _ -> false -> (
+              match match_rewrite engine st bound fn argument with
+              | Unmatched -> Unmatched
+              | Waiting blocker when Term.is_undefined blocker ->
+                  Waiting blocker
+              | _ -> Undecided)
+          | _ -> Undecided
         in
         let rec consume patterns arguments =
           match (patterns, arguments) with
@@ -159,9 +163,8 @@ and try_rewrite (engine : Operands.engine) st arguments count stuck blocker =
               | Undecided -> (
                   match pattern with
                   | Term.Rewrite_application (_, indices)
-                    when List.for_all repeat indices
-                         && refute patterns arguments ->
-                      (Unmatched, arguments)
+                    when List.for_all repeat indices ->
+                      (continuation patterns arguments, arguments)
                   | _ -> (Undecided, arguments))
               | outcome -> (outcome, arguments))
           | _, arguments -> (Matched, arguments)

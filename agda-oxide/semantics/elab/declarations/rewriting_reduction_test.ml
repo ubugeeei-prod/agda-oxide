@@ -4,6 +4,30 @@ let rewriting, relation, fatal_rejects =
   Rewriting_sources_test.(rewriting, relation, fatal_rejects)
 
 let register it =
+  it "should try the next rule when a continuation awaits a mutual definition"
+    (fun () ->
+      let source result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality.Rewrite
+postulate
+  Tag : Set
+  tag : (ℕ → ℕ) → Tag
+  ret : ℕ → ℕ
+  run : (ℕ → ℕ) → Tag → ℕ → (ℕ → ℕ) → ℕ
+  beta : (g : ℕ → ℕ) (t : Tag) (n : ℕ) (f : ℕ → ℕ) → run g t n f ≡ 0
+  eta : (g : ℕ → ℕ) (n : ℕ) → run g (tag g) n ret ≡ 1
+{-# REWRITE beta eta #-}
+mutual
+  later : ℕ → ℕ
+  test : run (λ _ → 0) (tag (λ _ → 1)) 0 (λ x → later x) ≡ %d
+  test = refl
+  later x = ret x
+|}
+          result
+      in
+      accepts ~options:rewriting (source 0);
+      rejects ~options:rewriting (source 1) "!=<");
   it "should leave a constructor in a Prop field proof irrelevant" (fun () ->
       rejects ~options:"{-# OPTIONS --prop --rewriting #-}\n"
         {|
