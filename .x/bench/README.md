@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Large subsuplattices and similarity in strict preorders](history/2026_12_19_unimath_strict_preorders/README.md) brings the additional projects to 5,472 of 9,424.
+
 [Closed intervals and squares of Galois connections](history/2026_12_19_unimath_order_intervals/README.md) brings the additional projects to 5,470 of 9,424.
 
 [Rational neighborhood subtypes and metric sequences](history/2026_12_19_unimath_metric_sequences/README.md) brings the additional projects to 5,468 of 9,424.

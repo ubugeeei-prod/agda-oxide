@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/large-subsuplattices.lagda.md	15	130.45	124.45	9336193024	1211753299981
+cached	.x/fixtures/git/agda_unimath/src/order-theory/large-subsuplattices.lagda.md	15	129.49	123.58	9337339904	1211936993889
+native	.x/fixtures/git/agda_unimath/src/order-theory/large-subsuplattices.lagda.md	15	139.53	129.81	9338191872	1212108719556
+projection	.x/fixtures/git/agda_unimath/src/order-theory/large-subsuplattices.lagda.md	15	140.59	131.68	9368715264	1247226814922
+reference	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-preorders.lagda.md	21	130.25	124.19	9176612864	1207286971058
+cached	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-preorders.lagda.md	21	129.07	123.11	9174859776	1207383522970
+native	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-preorders.lagda.md	21	139.30	129.52	9177743360	1207607615788
+projection	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-preorders.lagda.md	21	139.01	130.33	9226862592	1237006259397
