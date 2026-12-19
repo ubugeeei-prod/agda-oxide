@@ -1,13 +1,13 @@
-# Cardinal inequality, metric quotients and W-types in agda-unimath
+# Cardinal inequality, strict orders and binary sequences
 
 ## Additional projects
 
-The [5,543 successes](current.txt) cover 58.82% of 9,424 paths.
-All [5,540 previous paths](../2026_12_19_unimath_short_maps/current.txt) are retained.
+The [5,598 successes](current.txt) cover 59.40% of 9,424 paths.
+All [5,595 previous paths](../2026_12_19_cubical_mini_boolean_order/current.txt) are retained.
 
-The [three additions](additions.txt) cover complemented inequality of
-cardinals, the unit map of a pseudometric space into its metric quotient
-and the elementhood relation on W-types. Agda-unimath reaches 2,544 of 3,071 files.
+The [three modules](additions.txt) cover similarity of elements of
+strict orders, inequality of cardinals and finite elements of
+increasing binary sequences. Agda-unimath reaches 2,572 of 3,071 files.
 
 The [fresh release processes](integration.tsv) at 292301ff0 agreed on all
 [definition counts](checks.txt) in reference, cached, native and projection
@@ -18,8 +18,8 @@ in a separate export with `--no-libraries` and the
 
 ## Pinned inventory
 
-The [52 pinned projects](projects.tsv) have **7,500 / 12,343** cumulative
-successes (60.76%). The [previous counts](../2026_12_19_unimath_short_maps/README.md#pinned-inventory)
+The [52 pinned projects](projects.tsv) have **7,555 / 12,343** cumulative
+successes (61.21%). The [previous counts](../2026_12_19_cubical_mini_boolean_order/README.md#pinned-inventory)
 change only for the [new paths](additions.txt). This count spans multiple revisions.
 
 ## Coverage by project
@@ -34,7 +34,7 @@ The counts are cumulative lower bounds over each project's
 | `agda_core` | 25 | 25 | 100% |
 | `agda_frp_js` | 0 | 33 | 0.00% |
 | `agda_prelude` | 139 | 139 | 100.00% |
-| `agda_unimath` | 2544 | 3071 | 82.84% |
+| `agda_unimath` | 2572 | 3071 | 83.75% |
 | `agdarsec` | 27 | 27 | 100% |
 | `algebraic_graphs` | 12 | 12 | 100% |
 | `aopa` | 10 | 64 | 15.62% |
@@ -46,7 +46,7 @@ The counts are cumulative lower bounds over each project's
 | `cs410_14` | 15 | 48 | 31.25% |
 | `cs410_17` | 8 | 24 | 33.33% |
 | `cubical_categorical_logic` | 67 | 404 | 16.58% |
-| `cubical_mini` | 482 | 546 | 88.28% |
+| `cubical_mini` | 509 | 546 | 93.22% |
 | `equality` | 77 | 203 | 37.93% |
 | `from_nothing` | 6 | 7 | 85.71% |
 | `generic_syntax` | 1 | 60 | 1.67% |
@@ -76,4 +76,4 @@ The counts are cumulative lower bounds over each project's
 | `system_f_omega` | 17 | 17 | 100% |
 | `type_topology` | 800 | 1,035 | 77.29% |
 | `x86_agda` | 5 | 10 | 50.00% |
-| **All 47** | **5,543** | **9,424** | **58.82%** |
+| **All 47** | **5,598** | **9,424** | **59.40%** |
