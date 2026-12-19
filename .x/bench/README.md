@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Decidable equivalence, subtype unions, uniform limits and closed intervals](history/2026_12_19_unimath_subtype_unions/README.md) brings the additional projects to 5,520 of 9,424.
+
 [Reflexive neighborhoods, alkanes and rational upper Dedekind reals](history/2026_12_19_unimath_reflexive_neighborhoods/README.md) brings the additional projects to 5,516 of 9,424.
 
 [Groups and commutative monoids in Cubical Mini](history/2026_12_19_cubical_mini_abelian_groups/README.md) brings the additional projects to 5,513 of 9,424.

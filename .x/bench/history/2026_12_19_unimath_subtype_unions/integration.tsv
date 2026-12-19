@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/decidable-equivalence-relations.lagda.md	20	178.73	156.48	10870571008	1393721347997
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/decidable-equivalence-relations.lagda.md	20	162.54	150.94	10863296512	1389239279125
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/decidable-equivalence-relations.lagda.md	20	150.93	144.09	10862510080	1389110777771
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/decidable-equivalence-relations.lagda.md	20	151.85	144.33	10868604928	1413512584330
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/unions-subtypes.lagda.md	2	160.96	147.51	9876881408	1329768247184
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/unions-subtypes.lagda.md	2	149.63	141.64	9877749760	1330043203086
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/unions-subtypes.lagda.md	2	147.77	138.92	9879158784	1330075213018
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/unions-subtypes.lagda.md	2	141.65	136.57	9886384128	1352395899440
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-limit-theorem-pointwise-continuous-maps-metric-spaces.lagda.md	14	181.80	159.65	11572461568	1394810168067
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-limit-theorem-pointwise-continuous-maps-metric-spaces.lagda.md	14	157.70	149.30	11576344576	1394842438278
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-limit-theorem-pointwise-continuous-maps-metric-spaces.lagda.md	14	155.49	146.34	11572133888	1394847650699
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-limit-theorem-pointwise-continuous-maps-metric-spaces.lagda.md	14	148.00	142.91	11578327040	1420088259070
+reference	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-posets.lagda.md	11	153.39	135.06	9613606912	1221787260127
+cached	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-posets.lagda.md	11	147.36	135.08	9614770176	1221941414548
+native	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-posets.lagda.md	11	138.11	130.45	9615294464	1221981813985
+projection	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-posets.lagda.md	11	136.67	128.52	9485238272	1235067211193

@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/decidable-equivalence-relations.lagda.md (20 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/unions-subtypes.lagda.md (2 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/uniform-limit-theorem-pointwise-continuous-maps-metric-spaces.lagda.md (14 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-posets.lagda.md (11 definitions)
