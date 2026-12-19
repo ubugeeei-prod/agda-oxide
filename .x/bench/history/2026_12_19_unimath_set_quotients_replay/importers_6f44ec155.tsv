@@ -1,0 +1,21 @@
+build	mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions	diagnostic
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-rational-numbers.lagda.md	42	143.35	139.52	11541315584	1389408790230	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-rational-numbers.lagda.md	42	161.00	147.60	11538710528	1389490044810	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-rational-numbers.lagda.md	42	191.08	164.26	11538644992	1389812726355	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-positive-rational-numbers.lagda.md	-	62.66	61.29	5415862272	692844226705	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:353:7: resource: checking resource budget exhausted
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-posets.lagda.md	17	125.61	122.38	9308487680	1215137731373	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-posets.lagda.md	17	128.50	121.40	9457696768	1201798573220	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-posets.lagda.md	17	166.23	139.82	9458532352	1202257456174	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-posets.lagda.md	-	50.27	49.17	3856007168	555258306404	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:353:7: resource: checking resource budget exhausted
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/ring-theory/rings.lagda.md	109	128.05	125.70	10463608832	1374976447186	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/ring-theory/rings.lagda.md	109	199.33	162.61	10457399296	1376210233383	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/ring-theory/rings.lagda.md	109	184.53	157.64	10460135424	1376250298199	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/ring-theory/rings.lagda.md	-	87.66	79.73	5677465600	698215712113	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:353:7: resource: checking resource budget exhausted
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md	14	129.71	127.28	11543396352	1390345119184	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md	14	190.52	164.80	11537219584	1388580562295	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md	14	162.03	146.34	11542331392	1388257727425	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md	-	105.23	79.80	5269536768	695177093294	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:353:7: resource: checking resource budget exhausted
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/real-numbers/lower-dedekind-real-numbers.lagda.md	22	128.24	125.86	11538759680	1389430742815	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/real-numbers/lower-dedekind-real-numbers.lagda.md	22	185.82	163.78	11538644992	1390793307872	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/real-numbers/lower-dedekind-real-numbers.lagda.md	22	202.26	164.81	11538677760	1390564796586	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/real-numbers/lower-dedekind-real-numbers.lagda.md	-	91.35	77.43	5415288832	693450887225	.x/fixtures/git/agda_unimath/src/foundation/fundamental-theorem-of-equivalence-relations.lagda.md:353:7: resource: checking resource budget exhausted

@@ -19,3 +19,20 @@ These are resource failures. They add no successes and leave the
 historical cumulative count unchanged. It remains open which change
 first made the module exceed its budget and how much work is repeated
 while checking the section proof.
+
+## Recheck in four modes
+
+At `6f44ec155`, [the quotient](quotient_replay.tsv) and all
+[five importers](importers_6f44ec155.tsv) passed in reference, cached
+and native modes. Projection mode exhausted its budget on the quotient
+and reported the same resource diagnostic at line 353 of
+`foundation/fundamental-theorem-of-equivalence-relations.lagda.md`
+in each importer. All six entrypoint hashes matched the original run.
+This comparison does not identify the first change in reference mode.
+
+After [retaining calls in projection mode](../../../decisions/2661_retained_projection_calls.md),
+the quotient passed with 60 definitions in all four modes. The release
+build used the production sources in `704f7e33b`. Each check ran alone
+in its own process with one job and unchanged limits. Other processes
+ran concurrently. The original cumulative ledger already included this
+path.

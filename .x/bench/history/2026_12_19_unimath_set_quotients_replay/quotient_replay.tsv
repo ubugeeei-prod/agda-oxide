@@ -1,0 +1,9 @@
+build	mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions	diagnostic
+6f44ec155	reference	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	89.75	87.37	8772698112	890541618354	-
+6f44ec155	cached	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	89.35	87.27	8794390528	889727589386	-
+6f44ec155	native	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	90.01	87.61	8794996736	889670166771	-
+6f44ec155	projection	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	-	77.28	74.30	19046957056	724303104142	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md:1:1: resource: checking resource budget exhausted
+704f7e33b	reference	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	118.98	104.38	8787509248	893894000129	-
+704f7e33b	cached	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	135.34	105.83	8777760768	895295596925	-
+704f7e33b	native	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	117.49	104.85	8777302016	895307065775	-
+704f7e33b	projection	.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md	60	122.83	103.73	8796717056	904452976557	-
