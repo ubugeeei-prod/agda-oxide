@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Lower Dedekind reals in agda-unimath](history/2026_12_19_unimath_lower_reals/README.md) brings the additional projects to 5,178 of 9,424.
+
 [Bounds and maps of large posets in agda-unimath](history/2026_12_19_unimath_large_posets/README.md) brings the additional projects to 5,176 of 9,424.
 
 [Five agda-unimath set quotient importers](history/2026_12_19_unimath_quotient_importers/README.md) brings the additional projects to 5,171 of 9,424.
