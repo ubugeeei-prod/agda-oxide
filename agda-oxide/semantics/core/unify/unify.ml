@@ -377,6 +377,25 @@ let equate_retried st (equation : Term.postponed) =
         let left_value = Eval.force st equation.left
         and right_value = Eval.force st equation.right in
         match (left_value, right_value) with
+        | Term.VDef (fn, args), Term.VRigid (_, Term.EProj _ :: _)
+        | Term.VRigid (_, Term.EProj _ :: _), Term.VDef (fn, args)
+          when fn >= 0 && st.faces.path >= 0
+               && Paths.awaits_argument st fn
+               && st.operand_capture = None
+               && not (Eval.rewriting_active st) -> (
+            (* A checked line supplies the type lost by record eta.
+               Compare at a fresh point so singleton eta can apply. *)
+            match Spines.applied_type st (Term.global st fn) args with
+            | Term.VDef (id, [ _; _; Term.EApp family; _ ]) as path
+              when id = st.faces.path
+                   && eta_unit_type st (level + 1)
+                        (Eval.apply st
+                           (Eval.force_operand st family)
+                           (Term.VRigid (level, []))) ->
+                equate_argument st
+                  ~variable_type:(fun _ -> raise Term.Mismatch)
+                  level path left_value right_value
+            | _ -> raise Term.Mismatch)
         | Term.VDef (head, left), Term.VDef (other, right)
         | Term.VBlocked (head, left, _), Term.VBlocked (other, right, _)
           when head = other

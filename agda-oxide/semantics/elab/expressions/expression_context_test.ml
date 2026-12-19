@@ -1,6 +1,57 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare projected paths at the inferred singleton carrier"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let common =
+        {|
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Sigma using (Σ; fst; snd; _,_)
+open import Agda.Builtin.Bool using (Bool)
+line : ∀ {ℓ} {T : Set ℓ} {x : T} → x ≡ x
+line {x = x} i = x
+postulate
+  use : ∀ {ℓ} {A : Set ℓ} {B : Set} (g : B → A)
+      → (b : B) (v : Σ A (λ _ → ⊤)) → (g b , tt) ≡ v
+|}
+      in
+      accepts ~options ~bare:true
+        (common
+       ^ {|
+test : (x y : ⊤) (b : ⊤) (v : Σ (x ≡ y) (λ _ → ⊤)) → v ≡ v
+test x y = use (λ _ → line)
+|}
+        );
+      let reject carrier =
+        let source =
+          Printf.sprintf
+            {|
+record E : Set where
+  no-eta-equality
+test : (x : %s) (b : ⊤) (v : Σ (x ≡ x) (λ _ → ⊤)) → v ≡ v
+test x = use (λ _ → line)
+|}
+            carrier
+        in
+        rejects ~options ~bare:true (common ^ source) "!=<"
+      in
+      reject "Bool";
+      reject "E");
+  it "should expose a section in a result type before splitting a constructor"
+    (fun () ->
+      accepts ~bare:true ~options:"{-# OPTIONS --erased-cubical --erasure #-}\n"
+        {|
+Π[_] : {A : Set} → (A → Set) → Set
+Π[_] {A} P = (a : A) → P a
+data Acc {A : Set} (_<_ : A → A → Set) (x : A) : Set where
+  acc : ((y : A) → y < x) → Acc _<_ x
+module _ {A : Set} (_<_ : A → A → Set) (x : A) where
+  test : Acc _<_ x → Π[ _< x ]
+  test (acc r) = r
+|});
   it "should learn branch domains before resolving actions in their bodies"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

@@ -81,6 +81,19 @@ and check e ctx (expr : Parse.expr) expected =
                  ( [
                      {
                        visibility = Explicit;
+                       names = [ name ];
+                       type_ = None;
+                       pattern = None;
+                       _;
+                     };
+                   ],
+                   { form = Parse.Ident; _ } )
+               when Lex.kind e.tokens name = Underscore ->
+                 Expression_waiting.open_map e ctx reduced
+             | Parse.Lambda
+                 ( [
+                     {
+                       visibility = Explicit;
                        names = [ _ ];
                        type_ = None;
                        pattern = None;
