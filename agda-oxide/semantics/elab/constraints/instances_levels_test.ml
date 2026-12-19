@@ -1,12 +1,8 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
-let register it =
-  it "should rank a local method over an overlappable function instance"
-    (fun () ->
-      let options = "{-# OPTIONS --erased-cubical #-}\n" in
-      let source local overlap =
-        Printf.sprintf
-          {|
+let eliminators overlap =
+  Printf.sprintf
+    {|
 open import Agda.Primitive using (Level; _⊔_; lsuc)
 record C {a} (A : Set a) m : Set (a ⊔ lsuc m) where
   field
@@ -23,6 +19,17 @@ instance
   fun ⦃ r ⦄ .Arg = ∀ x → r {x} .Arg
   fun ⦃ r ⦄ .run f x = r .run (f x)
 %s
+|}
+    overlap
+
+let register it =
+  it "should rank a local method over an overlappable function instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source local overlap =
+        eliminators overlap
+        ^ Printf.sprintf
+            {|
 use : ∀ {a b m} {A : Set a} {P : A → Set b}
   → ⦃ r : C ((x : A) → P x) m ⦄ → r .Arg → (x : A) → P x
 use ⦃ r ⦄ = r .run
@@ -30,13 +37,37 @@ test : ∀ {a b m} {A : Set a} (x : A) (P : A → Set b)
   → ⦃ %s : C ((x : A) → P x) m ⦄ → r .Arg → P x
 test x P f = use f x
 |}
-          overlap local
+            local
       in
       let overlap = "  {-# OVERLAPPABLE fun #-}" in
       accepts ~bare:true ~options (source "r" overlap);
       rejects ~bare:true ~options (source "r s" overlap)
         "Resolve instance argument";
       rejects ~bare:true ~options (source "r" "") "Resolve instance argument");
+  it "should rank a global eliminator over the general function instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source overlap result =
+        eliminators overlap
+        ^ {|
+data Box {a} (A : Set a) : Set a where
+  box : A → Box A
+instance
+  boxed : ∀ {a b m} {A : Set a} {P : Box A → Set b}
+    → ⦃ r : C ((x : A) → P (box x)) m ⦄ → C ((x : Box A) → P x) m
+  boxed ⦃ r ⦄ .Arg = r .Arg
+  boxed ⦃ r ⦄ .run f (box x) = r .run f x
+recall : ∀ {a b m} {A : Set a} {B : Set b}
+  → ⦃ r : C (A → B) m ⦄ → r .Arg → A → B
+recall ⦃ r ⦄ = r .run
+test : ∀ {a} {A : Set a} → Box A → A
+test = recall (λ x → |}
+        ^ result ^ ")\n"
+      in
+      let overlap = "  {-# OVERLAPPABLE fun #-}" in
+      accepts ~bare:true ~options (source overlap "x");
+      rejects ~bare:true ~options (source "" "x") "unsolved constraint";
+      rejects ~bare:true ~options (source overlap "box x") "!=< A");
   it "should recover an eta record from both projected fields of an instance"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in

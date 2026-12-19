@@ -380,20 +380,17 @@ let carrier_conflict st left right =
   | _ -> false
 
 let track_carrier_joins (e : Session.state) ~backtracking candidates =
-  let rec scan local general = function
-    | [] -> None
-    | (c : Instances_candidates.instance_candidate) :: rest ->
-        Term.tick e.core;
-        let local = local || c.candidate_global = None
-        and general = general || overlappable c in
-        if local && general then Some (ref true) else scan local general rest
+  let general c =
+    Term.tick e.core;
+    overlappable c
   in
   if
     backtracking
     || List.compare_length_with candidates 1 <= 0
     || Options.cubical e.options = `None
+    || not (List.exists general candidates)
   then None
-  else scan false false candidates
+  else Some (ref true)
 
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
