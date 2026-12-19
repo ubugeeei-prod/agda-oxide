@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should share the universe of a carrier inherited by an opaque law"
+    (fun () ->
+      let source proof =
+        {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Primitive using (Level)
+private variable
+  a : Level
+  A B : Set a
+  m f x : A
+record Mod (a : Level) : Set (Agda.Primitive.lsuc a) where
+  field
+    Modal : Set a → Set a
+module D (M : Mod a) where
+  open Mod M
+  opaque
+    rec : Modal B → (A → B) → A → B
+    rec _ f = f
+
+    law : rec m f x ≡ f x
+    law = |}
+        ^ proof ^ "\n"
+      in
+      accepts ~bare:true (source "refl");
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should inherit a pair's carriers together with their universe levels"
     (fun () ->
       let source arguments =

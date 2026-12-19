@@ -587,9 +587,9 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
                 (mentions_inner (level - ctx.level) 0
                    (Eval.quote e.core level obligation.obligation_type))
             then (
-              if level > ctx.level then
-                Metas.link_outer_sort e ctx g.token meta spine
-                  obligation.obligation_type;
+              (* Aliasing an implicit carrier also links its universe. *)
+              Metas.link_outer_sort e ctx g.token meta spine
+                obligation.obligation_type;
               Some (List.length spine, obligation.obligation_type))
             else None
         | _ -> None)
