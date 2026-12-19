@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/set-theory/dependent-sums-cardinals.lagda.md (11 definitions)
+checked .x/fixtures/git/agda_unimath/src/trees/induction-w-types.lagda.md (15 definitions)

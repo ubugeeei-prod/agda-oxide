@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent cardinal sums and W-type induction](history/2026_12_19_unimath_cardinal_sums_and_induction/README.md) brings the additional projects to 5,624 of 9,424.
+
 [Use the domain of a trailing relation section](history/2026_12_19_trailing_relations/README.md) checks Cubical Mini's natural solver while exposing relation domains.
 
 [Interval order, eigenvectors and the rational metric](history/2026_12_19_unimath_interval_order_eigenvectors/README.md) brings the additional projects to 5,622 of 9,424.
