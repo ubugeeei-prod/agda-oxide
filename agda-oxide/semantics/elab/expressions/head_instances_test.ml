@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head instances" @@ fun it ->
+  it "should use a function target before checking a lambda after an instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source instance argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+record T : Set where
+  constructor witness
+%s
+postulate
+  use : ∀ {A : Set} → ⦃ T ⦄ → ({x y : A} → x ≡ y → Bool) → A → Bool
+test : ({b : Bool} → Bool) → Bool
+test = use λ {x} {y} p → x {b = %s}
+|}
+          instance argument
+      in
+      let ready = "instance\n  ready : T\n  ready = witness" in
+      accepts ~bare:true ~options (source ready "true");
+      rejects ~bare:true ~options
+        (source ready "λ z → z")
+        "a lambda cannot have the type Bool";
+      rejects ~bare:true ~options (source "" "true") "No instance of type T");
   it "should use the record target to check a path in a pattern lambda"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in

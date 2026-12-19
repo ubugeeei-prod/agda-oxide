@@ -21,6 +21,25 @@ let continue (e : Session.state) ctx expected argument rest =
   Order.has_clauses argument
   ||
   match rest with
+  (* The result of an injectivity proof can identify the domains of
+     hidden binders inside its last argument. Check that lambda once
+     the explicit function target has constrained those domains. *)
+  | []
+    when Options.cubical e.options <> `None
+         &&
+         match argument with
+         | {
+          Operators.arg_tree = Mixfix.Leaf atom;
+          arg_checker = None;
+          arg_binders = [];
+          _;
+         }
+           when Head_operands.written_function atom -> (
+             match Eval.force e.core expected with
+             | Term.VPi ({ visibility = Term.Explicit; _ }, _, _) -> true
+             | _ -> false)
+         | _ -> false ->
+      true
   | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ] -> true
   | [ { Operators.arg_visibility = Explicit; arg_checker = None; _ } ]
     when Options.cubical e.options <> `None

@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Order/Displayed.agda
+.x/fixtures/git/cubical_mini/src/Order/Morphism.agda

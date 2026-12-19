@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini order morphisms](history/2026_12_19_cubical_mini_order_morphisms/README.md) brings the additional projects to 5,536 of 9,424.
+
 [Finite subtypes, congruences and strict orders in agda-unimath](history/2026_12_19_unimath_finite_subtypes/README.md) brings the additional projects to 5,534 of 9,424.
 
 [Commutative rigs and semiring categories in Cubical Mini](history/2026_12_19_cubical_mini_commutative_rigs/README.md) brings the additional projects to 5,527 of 9,424.
