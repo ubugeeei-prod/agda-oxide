@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Order/Total.agda

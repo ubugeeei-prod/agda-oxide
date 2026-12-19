@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Total orders and diagram reasoning in Cubical Mini](history/2026_12_19_cubical_mini_total_orders/README.md) brings the additional projects to 5,558 of 9,424.
+
 [Joins, meets and extremal elements in Cubical Mini](history/2026_12_19_cubical_mini_order_diagrams/README.md) brings the additional projects to 5,554 of 9,424.
 
 [Closed intervals, binary sequences and quotient locales](history/2026_12_19_unimath_intervals_and_locales/README.md) brings the additional projects to 5,550 of 9,424.

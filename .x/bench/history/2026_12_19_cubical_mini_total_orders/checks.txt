@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda (35 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda (69 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda (69 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Total.agda (369 definitions)

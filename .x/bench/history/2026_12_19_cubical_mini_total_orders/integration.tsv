@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda	35	15.10	11.53	442728448	82684507309
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda	35	15.36	11.63	442843136	82752285255
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda	35	15.53	11.64	442597376	82748965310
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Props.agda	35	15.85	11.73	433520640	84588088573
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda	69	16.35	11.64	459161600	83591787643
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda	69	16.36	11.67	459522048	83630544074
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda	69	16.17	11.56	459423744	83614655280
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Join/Reasoning.agda	69	16.45	11.81	438157312	85289559565
+reference	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda	69	15.91	11.72	458784768	83822861312
+cached	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda	69	16.09	11.80	458768384	83898738928
+native	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda	69	16.07	11.75	458752000	83897670485
+projection	.x/fixtures/git/cubical_mini/src/Order/Diagram/Meet/Reasoning.agda	69	16.40	11.96	436600832	85574334378
+reference	.x/fixtures/git/cubical_mini/src/Order/Total.agda	369	15.83	11.51	425771008	82586302134
+cached	.x/fixtures/git/cubical_mini/src/Order/Total.agda	369	15.87	11.55	425426944	82638302399
+native	.x/fixtures/git/cubical_mini/src/Order/Total.agda	369	15.77	11.58	426246144	82641244536
+projection	.x/fixtures/git/cubical_mini/src/Order/Total.agda	369	15.52	11.65	426508288	84441702203
