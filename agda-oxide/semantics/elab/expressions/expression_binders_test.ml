@@ -1,6 +1,40 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a hidden domain projected through an instance carrier"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source argument =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Sigma
+record Underlying {ℓ} (T : Set ℓ) : Setω where
+  field
+    level : Level
+    El : T → Set level
+open Underlying ⦃ ... ⦄
+instance
+  types : ∀ {ℓ} → Underlying (Set ℓ)
+  types {ℓ} .Underlying.level = ℓ
+  types .Underlying.El A = A
+record Pack {a b r} (A : Set a) ⦃ _ : Underlying A ⦄ (B : Set b) (R : Set r) : Setω where
+  field pack : (X : A) (F : El X → B) → R
+  syntax pack X (λ x → F) = Pack[ x ∈ X ] F
+open Pack ⦃ ... ⦄
+instance
+  sums : ∀ {a b} {A : Set a} ⦃ u : Underlying A ⦄ → Pack A (Set b) (Set (Underlying.level u ⊔ b))
+  sums .Pack.pack X = Σ (El X)
+record WESet (o ℓ : Level) : Set (lsuc (o ⊔ ℓ)) where
+  no-eta-equality
+  field
+    Ob : Set o
+    _<_ : Ob → Ob → Set ℓ
+Ordinal : ∀ ℓ → Set (lsuc ℓ)
+Ordinal ℓ = Pack[ W ∈ WESet ℓ ℓ ] (∀ {x} → WESet._<_ W x |}
+        ^ argument ^ ")\n"
+      in
+      accepts ~bare:true ~options (source "x");
+      rejects ~bare:true ~options (source "W") "!=<");
   it "should wait for a later equality before splitting a blocked record domain"
     (fun () ->
       let options = "{-# OPTIONS --rewriting #-}\n" in

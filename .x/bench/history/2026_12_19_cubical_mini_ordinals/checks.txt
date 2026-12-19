@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Ordinal.agda (82 definitions)

@@ -520,9 +520,21 @@ and pi_type rules ?(shared = None) e ctx names body =
         match domain_sort with
         | Some sort -> sort
         | None -> (
-            match
-              Option.map (Eval.force e.core) (Session.type_of e ctx domain)
-            with
+            (* The type of a projected domain can wait for the instance
+               giving the receiver its carrier. Retry before introducing
+               a fresh level which would escape the enclosing lambda. *)
+            let inferred_type =
+              match Session.type_of e ctx domain with
+              | None
+                when e.instance_obligations <> []
+                     && Options.cubical e.options <> `None
+                     && Option.is_none e.core.solution_trail
+                     && Metas.settle_instances e ->
+                  Metas.retry_equations e;
+                  Session.type_of e ctx domain
+              | other -> other
+            in
+            match Option.map (Eval.force e.core) inferred_type with
             | Some (Term.VSort sort) -> sort
             | _ ->
                 Term.set_origin e.core name;
