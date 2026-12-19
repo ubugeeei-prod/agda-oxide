@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-total-orders.lagda.md	49	173.82	156.91	10965991424	1376735806182
+cached	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-total-orders.lagda.md	49	168.54	154.41	10969726976	1376951053590
+native	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-total-orders.lagda.md	49	160.48	149.71	10968432640	1376662999557
+projection	.x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-total-orders.lagda.md	49	192.96	162.10	10973085696	1398781203219
+reference	.x/fixtures/git/agda_unimath/src/set-theory/increasing-binary-sequences.lagda.md	47	150.69	140.29	10527260672	1342235498066
+cached	.x/fixtures/git/agda_unimath/src/set-theory/increasing-binary-sequences.lagda.md	47	167.03	152.31	10519969792	1342800152664
+native	.x/fixtures/git/agda_unimath/src/set-theory/increasing-binary-sequences.lagda.md	47	161.21	148.82	10520395776	1342752487994
+projection	.x/fixtures/git/agda_unimath/src/set-theory/increasing-binary-sequences.lagda.md	47	177.79	155.63	10486841344	1368781440606
+reference	.x/fixtures/git/agda_unimath/src/order-theory/large-quotient-locales.lagda.md	31	158.79	141.73	9343107072	1226021210221
+cached	.x/fixtures/git/agda_unimath/src/order-theory/large-quotient-locales.lagda.md	31	147.67	136.49	9279913984	1217015835934
+native	.x/fixtures/git/agda_unimath/src/order-theory/large-quotient-locales.lagda.md	31	140.74	132.54	9281110016	1216794353887
+projection	.x/fixtures/git/agda_unimath/src/order-theory/large-quotient-locales.lagda.md	31	167.52	144.51	9334226944	1245718888437

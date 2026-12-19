@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/closed-intervals-total-orders.lagda.md (49 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/increasing-binary-sequences.lagda.md (47 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/large-quotient-locales.lagda.md (31 definitions)
