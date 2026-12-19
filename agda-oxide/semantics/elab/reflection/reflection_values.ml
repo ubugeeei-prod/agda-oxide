@@ -55,6 +55,7 @@ type run = {
   (* The holes that this run gave the computation, by metavariable: their
      term, their type, and the environment they belong to. *)
   holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
+  queried : int ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -94,6 +95,7 @@ let checkpoint r =
   let first = Term.meta_count core in
   let limit = ref first in
   let holes = !(r.holes)
+  and queried = !(r.queried)
   and withheld = !(r.withheld)
   and stand_ins = Hashtbl.length r.stand_ins
   and obligations = e.obligations
@@ -109,6 +111,7 @@ let checkpoint r =
   and captured = core.operand_capture in
   let restore () =
     r.holes := holes;
+    r.queried := queried;
     r.withheld := withheld;
     for key = Hashtbl.length r.stand_ins - 1 downto stand_ins do
       Hashtbl.remove r.stand_ins key

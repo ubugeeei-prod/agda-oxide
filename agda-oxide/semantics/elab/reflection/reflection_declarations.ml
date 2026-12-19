@@ -312,6 +312,82 @@ let reflect_hole (r : Values.run) ctx hole type_ =
   in
   Session.eval r.e ctx reflected
 
+let checked_hole (r : Values.run) ctx type_ =
+  let e = r.e in
+  let domain =
+    match Values.view r type_ with
+    | Term.VCon (ty, []) when ty = r.kit.unknown ->
+        (* The descriptor can live in Setω. Infer it from use. *)
+        Session.eval e ctx (Session.fresh_meta e ctx)
+    | _ -> Session.eval e ctx (fst (Terms.type_of r ctx type_))
+  in
+  reflect_hole r ctx (Metas.typed_meta e ctx r.token domain) domain
+
+(* Inspect closed class goals with at most one matching global. More
+   general sets need Agda's specialization order and overlap rules. *)
+let get_instances (r : Values.run) (ctx : Session.ctx) meta =
+  let e = r.e in
+  let refuse () =
+    Session.unsupported e r.token "getInstances outside a closed global search"
+  in
+  let goal =
+    match Values.view r meta with
+    | Term.VLit (Term.Metavariable id) -> (
+        match Session.Generated.find_opt id !(r.holes) with
+        | Some (_, goal, env)
+          when env == ctx.env && not (Term.meta_solved e.core id) ->
+            r.queried := id;
+            goal
+        | _ -> refuse ())
+    | _ -> refuse ()
+  in
+  let quoted = Eval.quote e.core ctx.level goal in
+  if
+    Term.free_in_prefix ctx.level quoted
+    || Instances.exists_meta (fun _ -> true) quoted
+  then refuse ();
+  let head =
+    match Eval.force e.core goal with
+    | Term.VDef (id, _) when Option.is_some (Session.datatype_of e id) ->
+        Instances.Head_def id
+    | _ -> refuse ()
+  in
+  let candidates =
+    match Instances.collect e ctx ~relevant:true head with
+    | Some candidates -> candidates
+    | None -> refuse ()
+  in
+  let matches =
+    List.filter_map
+      (fun (c : Instances.instance_candidate) ->
+        Term.tick e.core;
+        match
+          ( c.candidate_term,
+            c.candidate_global,
+            Eval.force e.core c.candidate_type )
+        with
+        | Term.Def id, Some global, Term.VDef _
+          when id = global && not (Session.erased_reference e c.candidate_term)
+          -> (
+            match Unify.probe_equate e.core ctx.level c.candidate_type goal with
+            | Unify.Fits -> Some id
+            | Unify.Different -> None
+            | Unify.Waits -> refuse ())
+        | _ -> refuse ())
+      candidates
+  in
+  let terms =
+    match matches with
+    | [] -> []
+    | [ id ] ->
+        [
+          Quotation.construct r.kit.def
+            [ Term.Lit (Term.Name (Term.Defined_name id)); Term.Con r.kit.nil ];
+        ]
+    | _ -> refuse ()
+  in
+  Session.eval e ctx (Quotation.list r.kit terms)
+
 (* A constructor candidate can require a constant family to depend on a
    fresh binder. Fail that candidate before recursing on its arguments.
    Only a spine of bare variables gives an exact scope. *)
@@ -393,6 +469,18 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   | None when r.excluded <> Values.No_exclusions -> None
   | None -> (
       match Eval.force e.core value with
+      | Term.VRigid (slot, [ Term.EProj (_, field) ])
+        when slot >= 0 && slot < ctx.Context.level
+             && Quotation.variable_slot e.core ctx.level ctx.env
+                  (ctx.level - 1 - slot)
+             && Session.Ids.mem e.session.fields field
+             && Term.rewrite_rules_for e.core field = [] ->
+          (* The receiver is a variable. There are no redexes under the
+             projection whose reduction could change the reflected term. *)
+          Option.map (Session.eval e ctx)
+            (Quotation.reflect_tc_term ~operand:true e ctx r.kit
+               (Eval.quote e.core ctx.level value)
+               type_)
       | Term.VDef (id, spine) -> (
           match Session.datatype_of e id with
           | Some { Term.record = false; defined = true; parameters; indices; _ }
@@ -425,6 +513,32 @@ let sigma_pair (r : Values.run) =
   let e = r.e in
   (Term.datatype_info e.Session.core (Values.need e r.token "SIGMA"))
     .Term.constructors.(0)
+
+(* A discarded search can leave its own question unanswered. Only
+   exclude the fresh queried hole, and only after the rollback flag
+   has reduced. The caller still checks the result for escaping data. *)
+let discarded_query (r : Values.run) first operation result earlier boolean =
+  let id = !(r.queried) and e = r.e in
+  if id < first || operation <> "runSpeculative" || Term.meta_solved e.core id
+  then -1
+  else
+    match Values.view r (returned_value result) with
+    | Term.VCon (pair, [ _; flag ])
+      when pair = sigma_pair r
+           && not (boolean r (Eval.force_operand e.core flag)) ->
+        let rec remove = function
+          | tail when tail == earlier -> tail
+          | { Session.obligation_meta = Term.VFlex (m, _); _ } :: rest
+            when m = id ->
+              rest
+          | head :: rest ->
+              Term.tick e.core;
+              head :: remove rest
+          | [] -> []
+        in
+        e.obligations <- remove e.obligations;
+        id
+    | _ -> -1
 
 (* Proper field access is a projection elimination. Suppressing a
    definition's unfolding does not suppress record beta. Only accept

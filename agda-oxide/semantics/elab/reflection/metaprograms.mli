@@ -77,6 +77,7 @@ type run = {
   token : int;
   kit : Quotation.kit;
   holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
+  queried : int ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;

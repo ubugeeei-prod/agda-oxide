@@ -2,6 +2,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should reduce a projection on a variable without changing its index"
+    (fun () ->
+      let source index =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+record Box (n : Nat) : Set₁ where
+  field carrier : Set
+macro
+  inspect : Set → Term → TC ⊤
+  inspect A h = bindTC (quoteTC A) λ t → bindTC (reduce t) λ where
+    (def (quote Box.carrier) (_ ∷ arg _ (var |}
+        ^ index
+        ^ {| []) ∷ [])) → unify h (lit (nat 7))
+    _ → typeError (strErr "unexpected projection" ∷ [])
+test : (n : Nat) → Box n → Nat
+test n b = inspect (Box.carrier b)
+|}
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "unexpected projection");
   it "should run a chosen instance's tactic with its inferred index" (fun () ->
       let source =
         {|

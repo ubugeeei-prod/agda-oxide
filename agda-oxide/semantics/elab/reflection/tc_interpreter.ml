@@ -105,17 +105,12 @@ let rec run (r : Values.run) ctx computation continuations =
           in
           proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
-        when match (Values.view r term, Values.view r type_) with
-             | Term.VCon (t, []), Term.VCon (ty, []) ->
-                 t = r.kit.unknown && ty = r.kit.unknown
+        when match Values.view r term with
+             | Term.VCon (id, []) -> id = r.kit.unknown
              | _ -> false ->
-          (* The descriptor can live in Setω. Infer its type from use,
-             and check the solution against that type like a tactic hole. *)
-          let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
-          let hole = Metas.typed_meta e ctx r.token domain in
-          proceed r ctx
-            (Declarations.reflect_hole r ctx hole domain)
-            continuations
+          proceed r ctx (Declarations.checked_hole r ctx type_) continuations
+      | Some "AGDATCMGETINSTANCES", [ meta ] ->
+          proceed r ctx (Declarations.get_instances r ctx meta) continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
           let normalising = !(r.normalising) && Queries.can_reflect r term in
           let type_ = Session.eval e ctx (fst (Terms.type_of r ctx type_)) in
@@ -401,6 +396,10 @@ and settled operation (r : Values.run) ctx computation =
     ~finally:(fun () -> core.postponed <- outer)
     (fun () ->
       let result = run r ctx computation Declarations.Done in
+      let discard =
+        Declarations.discarded_query r first operation result obligations
+          Queries.boolean
+      in
       settle_new r obligations constructors;
       if Option.is_some (Unify.retry core) || core.postponed <> [] then
         unsupported ();
@@ -413,7 +412,7 @@ and settled operation (r : Values.run) ctx computation =
       then unsupported ();
       for i = first to Term.meta_count core - 1 do
         Term.tick core;
-        if not (Term.meta_solved core i) then unsupported ()
+        if i <> discard && not (Term.meta_solved core i) then unsupported ()
       done;
       result)
 

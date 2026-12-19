@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspecting instance candidates](history/2026_12_19_reflected_candidates/README.md) checks closed searches in a discarded action.
+
 [Right ideal operations and centralizing sequences in agda-unimath](history/2026_12_19_unimath_right_ideal_operations/README.md) brings the additional projects to 5,319 of 9,424.
 
 [Hidden instance tactics](history/2026_12_19_instance_tactic/README.md) checks inference after choosing a candidate.
