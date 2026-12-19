@@ -419,6 +419,15 @@ let collect (e : Session.state) ctx ~relevant head =
     Term.tick e.core;
     match Eval.force e.core type_ with
     | Term.VFlex (meta, _) when bound meta -> ()
+    (* A signature goal may acquire its carrier from the body after
+       generalization. A frozen type variable has no instance fields. *)
+    | Term.VFlex (meta, []) as carrier
+      when Term.meta_frozen e.core meta
+           &&
+           match Session.type_of e ctx carrier with
+           | Some (Term.VSort (Term.VUniverse _)) -> true
+           | _ -> false ->
+        ()
     | Term.VFlex (meta, args)
       when depth = 0
            && Options.cubical e.options <> `None

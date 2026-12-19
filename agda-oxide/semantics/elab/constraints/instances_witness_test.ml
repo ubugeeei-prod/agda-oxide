@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resume search after the body fixes a generalized carrier"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source proof =
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Refl {a b} {A : Set a} (R : A → A → Set b) : Set (a ⊔ b) where
+  field refl : {x : A} → R x x
+open Refl ⦃ ... ⦄
+instance
+  paths : ∀ {a} {A : Set a} → Refl {A = A} _≡_
+  paths .Refl.refl {x} i = x
+record TestR {a b} {A : Set a} (R : A → A → Set b)
+             (r : (x : A) → R x x) : Set a where
+data Empty : Set where
+NN : ∀ {a} → Set a → Set a
+NN X = (X → Empty) → Empty
+private variable
+  A : Set
+pack : {X : Set} → TestR (λ (x y : X) → NN (x ≡ y)) (λ _ k → k refl)
+pack = record {}
+proof : A → TestR (λ x y → NN (x ≡ y)) (λ _ k → k refl)
+proof {A} v = |}
+        ^ proof ^ "\n"
+      in
+      accepts ~bare:true ~options (source "pack {A}");
+      rejects ~bare:true ~options (source "v") "A !=< TestR");
   it "should keep a private instance available to later siblings only"
     (fun () ->
       let source =
