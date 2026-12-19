@@ -21,6 +21,24 @@ let register it =
       match (expression "f p@(a , b)").form with
       | Concrete.Raw_app [ _; { form = Concrete.As _; _ } ] -> ()
       | _ -> fail "an as-pattern among arguments");
+  it "should retain unrestricted quantities on grouped lambda patterns"
+    (fun () ->
+      (match (expression "λ (@ω x y p@(a , b) (c , d)) → p").form with
+      | Concrete.Lambda ([ x; y; named; pair ], _) ->
+          List.iter
+            (fun (binding : Concrete.binding) ->
+              match binding.erasure with
+              | Some { quantity = Omega; _ } -> ()
+              | _ -> fail "missing unrestricted quantity")
+            [ x; y; named; pair ];
+          equal_int ~expected:1 (List.length named.names);
+          assert_eq ~expected:[] pair.names;
+          require
+            (Option.is_some named.pattern && Option.is_some pair.pattern)
+            "missing pair patterns"
+      | _ -> fail "grouped patterns");
+      rejects "∀ (@ω (a , b)) → A" "expected a binder name";
+      rejects "λ (@0 (a , b)) → a" "expected a binder name");
   it "should distinguish lambda binders, clauses, and absurdity" (fun () ->
       (match (expression "λ {x} y → x").form with
       | Concrete.Lambda ([ hidden; plain ], _) ->

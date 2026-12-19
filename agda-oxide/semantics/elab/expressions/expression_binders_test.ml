@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check grouped unrestricted pair patterns against the domain"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source domain =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat)
+P = Σ Nat (λ _ → Nat)
+fst : %s → Nat
+fst = λ (@ω (a , b)) → a
+third : Nat → Nat → P → Nat
+third = λ (@ω x y p@(a , b)) → b
+|}
+          domain
+      in
+      accepts ~bare:true ~options (source "P");
+      rejects ~bare:true ~options (source "@0 P") "WrongQuantityInLambda");
   it "should infer a hidden domain projected through an instance carrier"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

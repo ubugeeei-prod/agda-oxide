@@ -269,10 +269,7 @@ and binders ?(lambda_patterns = false) ?(stop_at_let = false) cursor =
              && Cursor.raw_kind cursor (cursor.position + 1) = Lex.At
              && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Left_paren ->
           (* [λ p@(a , b) → …] names the argument and takes it apart. *)
-          let name = Cursor.take cursor in
-          ignore (Cursor.take cursor);
-          let binding = pattern_binding cursor Concrete.Explicit in
-          bindings := { binding with names = [ name ] } :: !bindings
+          bindings := as_pattern_binding cursor None :: !bindings
       | Lex.Name | Lex.Underscore ->
           bindings :=
             free_binding cursor Concrete.Explicit ~irrelevant:false None
@@ -302,7 +299,8 @@ and binders ?(lambda_patterns = false) ?(stop_at_let = false) cursor =
         when Cursor.raw_kind cursor (cursor.position + 1) = Lex.At ->
           ignore (Cursor.take cursor);
           bindings :=
-            free_group cursor Concrete.Explicit ~irrelevant:false !bindings
+            free_group ~lambda_patterns cursor Concrete.Explicit
+              ~irrelevant:false !bindings
       | Lex.Left_paren when Cursor.matches cursor (cursor.position + 1) "open"
         ->
           (* [(open M e)]: left to the module header, which knows
@@ -348,6 +346,12 @@ and pattern_binding cursor visibility : Concrete.binding =
     local = None;
   }
 
+and as_pattern_binding cursor erasure =
+  let name = Cursor.take cursor in
+  ignore (Cursor.take cursor);
+  let binding = pattern_binding cursor Concrete.Explicit in
+  { binding with names = [ name ]; erasure }
+
 and named_binding cursor visibility : Concrete.binding =
   let argument = Cursor.take cursor in
   ignore (Cursor.take cursor);
@@ -386,12 +390,27 @@ and free_group ?(lambda_patterns = false) cursor visibility ~irrelevant bindings
   let irrelevant, erasure, tactic =
     attributes ~binder:true ~irrelevant cursor
   in
+  let unrestricted =
+    match erasure with
+    | Some { quantity = Concrete.Omega; _ } -> visibility = Concrete.Explicit
+    | _ -> false
+  in
+  let patterns =
+    lambda_patterns && (not irrelevant)
+    &&
+    if visibility = Concrete.Explicit then unrestricted && tactic = None
+    else erasure = None
+  in
   let rec read bindings =
     if closes_group cursor visibility then bindings
+    else if patterns && Cursor.kind cursor = Lex.Left_paren then
+      read ({ (pattern_binding cursor visibility) with erasure } :: bindings)
     else if
-      lambda_patterns && (not irrelevant) && erasure = None
-      && Cursor.kind cursor = Lex.Left_paren
-    then read (pattern_binding cursor visibility :: bindings)
+      patterns && unrestricted
+      && Cursor.kind cursor = Lex.Name
+      && Cursor.raw_kind cursor (cursor.position + 1) = Lex.At
+      && Cursor.raw_kind cursor (cursor.position + 2) = Lex.Left_paren
+    then read (as_pattern_binding cursor erasure :: bindings)
     else if
       (not irrelevant) && erasure = None && tactic = None
       && visibility <> Concrete.Explicit
