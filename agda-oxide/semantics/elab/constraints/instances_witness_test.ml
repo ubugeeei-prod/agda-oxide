@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a private instance available to later siblings only"
+    (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+read : ⦃ Nat ⦄ → Nat
+read ⦃ x ⦄ = x
+module Parent where
+  instance
+    private
+      n : Nat
+      n = zero
+    proof : read ≡ zero
+    proof = refl
+law : zero ≡ zero
+law = Parent.proof
+|}
+      in
+      accepts ~bare:true source;
+      rejects ~bare:true
+        (source ^ "bad : Nat\nbad = Parent.n\n")
+        "not in scope: Parent.n";
+      rejects ~bare:true
+        (source ^ "bad : Nat\nbad = read\n")
+        "No instance of type Nat");
   it "should retry a bind payload before collecting local instance fields"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in

@@ -421,12 +421,17 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
                     | _ -> false)
                   body ->
           ()
-      | Parse.Block (Parse.Private, modules)
+      (* A private member registers at the enclosing instance nesting.
+         The private block still owns visibility at the module boundary. *)
+      | Parse.Block (Parse.Private, members)
         when (not local)
              && List.for_all
                   (fun (d : Parse.declaration) ->
-                    match d.decl with Parse.Module _ -> true | _ -> false)
-                  modules ->
+                    match d.decl with
+                    | Parse.Module _ | Parse.Signature _ | Parse.Clause _ ->
+                        true
+                    | _ -> false)
+                  members ->
           ()
       | Parse.Block (Parse.Postulate, _) -> ()
       (* An overlap pragma may follow the instance it marks, as in Agda's
