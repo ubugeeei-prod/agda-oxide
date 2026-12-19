@@ -209,7 +209,24 @@ let checked_positions tokens declarations relevance_attributes =
   and signature (type_ : Parse.expr) =
     match type_.form with
     | Pi (params, body) ->
-        List.iter parameter params;
+        (* The parser retains the leading at-sign of a tactic separately
+           from its arguments. Only a hidden Pi binder uses that tactic. *)
+        List.iter
+          (fun (p : Parse.binding) ->
+            match p with
+            | {
+             visibility = Implicit;
+             type_ = Some domain;
+             tactic = Some t;
+             pattern = None;
+             erasure = None;
+             irrelevant = false;
+             _;
+            } ->
+                mark t.first;
+                signature domain
+            | _ -> parameter p)
+          params;
         signature body
     | Erased_arrow (erasure, domain, body) ->
         quantity erasure;

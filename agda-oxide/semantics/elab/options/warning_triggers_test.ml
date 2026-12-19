@@ -153,6 +153,15 @@ let () =
       assert_eq ~expected:refused (check nested "a@(arg x y)");
       assert_eq ~expected:refused (check "(pi .(arg i@(info _ m) t) b)" "b");
       assert_eq ~expected:refused (check "(pi a@_ b)" "b"));
+  it "should recognize a tactic on a hidden function argument" (fun () ->
+      let check ty =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\nf : " ^ ty ^ " → Nat\n")
+      in
+      assert_eq ~expected:None (check "{@(tactic (solve x)) n : Nat}");
+      let refused = Some ("MisplacedAttributes", "@") in
+      assert_eq ~expected:refused (check "(@(tactic solve) n : Nat)");
+      assert_eq ~expected:refused (check "{@(tactic solve (x@_)) n : Nat}"));
   it "should mark only the outer at-sign of a typed pattern binder" (fun () ->
       let check binder =
         refusal ~parsed:true "MisplacedAttributes"
