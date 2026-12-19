@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md	31	173.78	156.25	11460771840	1399513310611
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md	31	171.50	157.25	11461738496	1399795469821
+native	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md	31	178.06	158.75	11461787648	1400281408547
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md	31	218.05	166.23	11542970368	1428490821976
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md	22	169.20	154.99	11356389376	1396154237458
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md	22	175.81	158.99	11356798976	1396379342814
+native	.x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md	22	187.64	159.34	11355488256	1396868500761
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md	22	192.82	156.70	11357650944	1418623589571
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md	16	160.74	147.92	9819275264	1329264965796
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md	16	169.66	152.89	11369119744	1335487732963
+native	.x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md	16	178.03	152.72	11368644608	1336067782445
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md	16	194.26	153.91	10892951552	1356384056052
+reference	.x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md	13	164.45	151.32	10699292672	1361463829860
+cached	.x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md	13	172.20	155.05	10707648512	1362205790876
+native	.x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md	13	183.80	155.76	10708090880	1362811597970
+projection	.x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md	13	192.09	154.66	10703749120	1385803526146

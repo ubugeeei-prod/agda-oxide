@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ideal operations and shifting increasing binary sequences](history/2026_12_20_unimath_ideal_joins_and_binary_shifts/README.md) brings the additional projects to 5,667 of 9,424.
+
 [Cubical Mini natural order imports](history/2026_12_20_cubical_mini_natural_order_imports/README.md) brings the additional projects to 5,663 of 9,424.
 
 [Cubical Mini natural order](history/2026_12_20_cubical_mini_natural_order/README.md) brings the additional projects to 5,657 of 9,424.

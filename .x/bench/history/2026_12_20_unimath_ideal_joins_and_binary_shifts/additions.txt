@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md

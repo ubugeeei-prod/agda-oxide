@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/intersections-ideals-rings.lagda.md (31 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/joins-ideals-rings.lagda.md (22 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/products-ideals-rings.lagda.md (16 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/shifting-increasing-binary-sequences.lagda.md (13 definitions)
