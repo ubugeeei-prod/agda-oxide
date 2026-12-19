@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should infer both universe levels from a later family argument" (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source index =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+P : {ℓ : Level} → Set ℓ → Set ℓ
+P A = (x y : A) → x ≡ y
+F : {ℓ : Level} → Nat → Set ℓ → Set ℓ
+F 0 A = A
+F 1 A = P A
+F (suc (suc n)) A = (x y : A) → F (suc n) (x ≡ y)
+postulate
+  T : ∀ {ℓ ℓ'} → Set ℓ → Set ℓ' → Nat → Set (ℓ ⊔ ℓ')
+  h : ∀ {ℓ ℓ'} {C : Set ℓ} {D : Set ℓ'} (n m : Nat) → F (2 + n) (T C D m)
+test : ∀ {ℓ ℓ'} {C : Set ℓ} {D : Set ℓ'} (m : Nat)
+  → (f : Nat → T C D m) (b : T C D m)
+  → (g : {B : Nat → Set (ℓ ⊔ ℓ')} → ((x : Nat) → F 1 (B x)) → B zero → (x : Nat) → B x)
+  → f zero ≡ b → (x : Nat) → f x ≡ b
+test m f b g p = g (λ _ → h |}
+        ^ index ^ {| _ _ _) p
+|}
+      in
+      accepts ~options ~bare:true (source "_");
+      rejects ~options ~bare:true (source "1") "!=<");
   it "should count a reexported record method once per original receiver"
     (fun () ->
       let source extra =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retry a universe join after comparing the carrier](history/2026_12_20_cubical_level_join/README.md) advances the Eilenberg–Mac Lane example past the two unknown levels.
+
 [Polynomials in zero variables](history/2026_12_20_cubical_poly_zero/README.md) brings upstream Cubical to 1,033 of 1,257 recorded checks.
 
 [Check unambiguous trailing constructor sections immediately](history/2026_12_20_matrix_sections/README.md) recovers the matrix module in four modes.

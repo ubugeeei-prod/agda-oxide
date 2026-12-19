@@ -11,6 +11,14 @@ let[@inline] observed_arguments st =
   scope.argument_reads <- scope.argument_reads + 1;
   st.argument_depth
 
+(* A later carrier can determine both unknowns in its universe join. *)
+let joined_levels left right =
+  let open_pair = function
+    | Term.VLevel (0, [ (Term.VFlex _, 0); (Term.VFlex _, 0) ]) -> true
+    | _ -> false
+  in
+  open_pair left || open_pair right
+
 (* A single direct flexible operand can be retried after a later
    argument solves its head. Nested trials may retract their own suffix
    of the queue, but cannot discharge an earlier sibling's equation. *)
@@ -24,7 +32,7 @@ let retryable st level before =
          && q.arguments = observed_arguments st + 1 -> (
       match (q.left, q.right) with
       | Term.VFlex _, _ | _, Term.VFlex _ -> true
-      | _ -> false)
+      | _ -> joined_levels q.left q.right)
   | _ -> false
 
 (* A dependent argument can carry both endpoint types before it carries

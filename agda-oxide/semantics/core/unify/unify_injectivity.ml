@@ -600,10 +600,9 @@ let compare_calls (engine : Spines.engine) st level left right =
             let before = st.postponed and solved = st.solved in
             let metas = st.meta_count in
             engine.unify_call_spines st level id xs ys;
-            (* Pruning an argument can solve its head but leave that same
-               equation pending. Retry that single direct argument once
-               before checking the image. Any remaining delay still
-               rolls the trial back, including the pruning. *)
+            (* Retry one direct equation after pruning its head or
+               learning the components of a join from a later argument.
+               A remaining delay still rolls back the whole trial. *)
             (match st.postponed with
             | q :: _
               when st.solved > solved
@@ -612,7 +611,7 @@ let compare_calls (engine : Spines.engine) st level left right =
                    match (q.left, q.right) with
                    | Term.VFlex (m, _), _ | _, Term.VFlex (m, _) ->
                        Term.meta_solved st m
-                   | _ -> false ->
+                   | _ -> Trials.joined_levels q.left q.right ->
                 st.postponed <- before;
                 engine.unify_argument st Spines.Solve level q.left q.right
             | _ -> ());
