@@ -131,7 +131,17 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
            Refine the expected type as for a written explicit lambda. *)
         let other =
           match (other, synonym.stands_for) with
-          | Term.VFlex _, Session.P_con ([ _ ], _, _) ->
+          | Term.VFlex _, Session.P_con (ids, fields, _)
+            when match ids with
+                 | [ _ ] -> true
+                 | _ ->
+                     (* The expansion can supply more fields than some
+                   overloaded constructors accept. Require a unique
+                   candidate before introducing argument callbacks. *)
+                     Option.is_some
+                       (Heads.constructor_from_arguments e ctx ids
+                          (synonym_operands ~apply ~check e place ~reference
+                             given ids fields)) ->
               Option.value ~default:other
                 (Metas.refine_to_function e ctx token (Term.explicit parameter)
                    other)

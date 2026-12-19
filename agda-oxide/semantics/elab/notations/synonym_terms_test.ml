@@ -4,6 +4,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let () =
   describe "synonym_terms" @@ fun it ->
   it
+    "should use the arity of a synonym before checking its enclosing \
+     application" (fun () ->
+      let source extra result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+data Pattern : Set where
+  var : Nat → Pattern
+data Term : Set where
+  var : Nat → Nat → Term
+%s
+pattern plain n = var n 0
+use : {A : Set} → A → A
+use f = f
+result : %s
+result = (use plain) 1
+|}
+          extra result
+      in
+      accepts ~bare:true
+        (source "" "Term" ^ "ok : result ≡ var 1 0\nok = refl\n");
+      rejects ~bare:true (source "" "Pattern") "Term !=< Pattern";
+      rejects ~bare:true
+        (source "data Other : Set where\n  var : Nat → Nat → Other" "Term")
+        "the pattern synonym plain needs 1 more argument");
+  it
     "should check named fields in telescope order with their declared \
      visibility" (fun () ->
       let source =
