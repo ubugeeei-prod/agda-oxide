@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negation-closed-intervals-rational-numbers.lagda.md	3	141.27	136.94	11551621120	1392575888019
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negation-closed-intervals-rational-numbers.lagda.md	3	148.97	140.60	11550867456	1392897106516
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negation-closed-intervals-rational-numbers.lagda.md	3	175.29	159.06	11551342592	1393161159873
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/negation-closed-intervals-rational-numbers.lagda.md	3	171.25	155.94	11547967488	1418647360881
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/characteristics-rings.lagda.md	1	139.59	136.51	11535106048	1404671282302
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/characteristics-rings.lagda.md	1	152.44	142.85	11537006592	1404938357963
+native	.x/fixtures/git/agda_unimath/src/ring-theory/characteristics-rings.lagda.md	1	176.16	159.77	11536875520	1405330163339
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/characteristics-rings.lagda.md	1	170.44	155.86	11540037632	1425264686705
+reference	.x/fixtures/git/agda_unimath/src/trees/lower-types-w-types.lagda.md	4	131.15	128.38	10210033664	1326394382301
+cached	.x/fixtures/git/agda_unimath/src/trees/lower-types-w-types.lagda.md	4	145.78	136.58	10207510528	1326686987198
+native	.x/fixtures/git/agda_unimath/src/trees/lower-types-w-types.lagda.md	4	167.87	151.83	10209722368	1326946477963
+projection	.x/fixtures/git/agda_unimath/src/trees/lower-types-w-types.lagda.md	4	160.94	147.39	10042392576	1345902855803

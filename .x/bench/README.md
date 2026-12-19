@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval negation, ring characteristics and lower types of W-types](history/2026_12_20_unimath_interval_negation_ring_characteristics/README.md) brings the additional projects to 5,651 of 9,424.
+
 [Radical ideals and bounded multisets](history/2026_12_20_unimath_radical_ideals_bounded_multisets/README.md) brings the additional projects to 5,648 of 9,424.
 
 [Interval addition, full ideals and König's theorem](history/2026_12_20_unimath_intervals_konig/README.md) brings the additional projects to 5,646 of 9,424.
