@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-real-numbers.lagda.md	21	151.26	144.25	13238468608	1392506917595
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-real-numbers.lagda.md	21	160.76	149.90	13248446464	1392714948183
+native	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-real-numbers.lagda.md	21	158.99	148.59	13248774144	1392670909755
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-real-numbers.lagda.md	21	166.30	153.40	11724390400	1407306559423

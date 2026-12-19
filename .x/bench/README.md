@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Similarity of real numbers in agda-unimath](history/2026_12_19_unimath_real_similarity/README.md) brings the additional projects to 5,475 of 9,424.
+
 [Interval intersections and saturated carbons in agda-unimath](history/2026_12_19_unimath_interval_intersections/README.md) brings the additional projects to 5,474 of 9,424.
 
 [Large subsuplattices and similarity in strict preorders](history/2026_12_19_unimath_strict_preorders/README.md) brings the additional projects to 5,472 of 9,424.
