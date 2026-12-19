@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/intersections-closed-intervals-rational-numbers.lagda.md	9	174.23	156.74	11558109184	1393785969888
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/intersections-closed-intervals-rational-numbers.lagda.md	9	173.97	156.92	11558109184	1394135410734
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/intersections-closed-intervals-rational-numbers.lagda.md	9	170.64	157.39	11558092800	1394117748015
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/intersections-closed-intervals-rational-numbers.lagda.md	9	179.51	160.60	11568971776	1420323964707
+reference	.x/fixtures/git/agda_unimath/src/trees/universal-multiset.lagda.md	3	167.89	150.68	10015260672	1339967762505
+cached	.x/fixtures/git/agda_unimath/src/trees/universal-multiset.lagda.md	3	166.21	149.61	10013425664	1340337607304
+native	.x/fixtures/git/agda_unimath/src/trees/universal-multiset.lagda.md	3	161.66	149.59	10015948800	1340239949424
+projection	.x/fixtures/git/agda_unimath/src/trees/universal-multiset.lagda.md	3	173.39	154.50	10014490624	1359955823960
+reference	.x/fixtures/git/agda_unimath/src/trees/transitive-multisets.lagda.md	2	167.54	151.91	10787782656	1378077505552
+cached	.x/fixtures/git/agda_unimath/src/trees/transitive-multisets.lagda.md	2	176.63	157.48	10786373632	1378364312307
+native	.x/fixtures/git/agda_unimath/src/trees/transitive-multisets.lagda.md	2	167.74	153.15	10788995072	1378304169879
+projection	.x/fixtures/git/agda_unimath/src/trees/transitive-multisets.lagda.md	2	173.68	158.39	10767351808	1402859171614
