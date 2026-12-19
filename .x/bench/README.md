@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Eigenmodules of linear endomaps in agda-unimath](history/2026_12_19_unimath_eigenmodules/README.md) brings the additional projects to 5,461 of 9,424.
+
 [Floors of nonnegative integer fractions in agda-unimath](history/2026_12_19_unimath_fraction_floor/README.md) brings the additional projects to 5,460 of 9,424.
 
 [Actions over generalized records](history/2026_12_19_generalized_record_actions/README.md) checks instance collection over rigid fields.

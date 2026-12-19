@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenmodules-linear-endomaps-left-modules-commutative-rings.lagda.md	3	131.82	128.19	11545755648	1406162271803
+cached	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenmodules-linear-endomaps-left-modules-commutative-rings.lagda.md	3	131.98	128.33	11543740416	1406504770901
+native	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenmodules-linear-endomaps-left-modules-commutative-rings.lagda.md	3	138.08	132.78	11544576000	1406533221057
+projection	.x/fixtures/git/agda_unimath/src/spectral-theory/eigenmodules-linear-endomaps-left-modules-commutative-rings.lagda.md	3	139.42	134.08	11672092672	1426140073363
