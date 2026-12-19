@@ -529,9 +529,13 @@ and expression e ~where (expr : Parse.expr) =
   | Record_update (record, fields) ->
       expression record;
       List.iter (fun (_, value) -> expression value) fields
-  | Record_from_modules (fields, _) ->
-      Session.undecided e expr.first DuplicateFields;
-      Session.undecided e expr.first TooManyFields;
+  | Record_from_modules (fields, modules) ->
+      (* Head_records checks explicit fields against the chosen record
+         before filling missing entries from the module scopes. *)
+      List.iter
+        (fun (entry : Parse.module_assignment) ->
+          List.iter expression entry.arguments)
+        modules;
       List.iter (fun (_, value) -> expression value) fields
   | Do (statements, last) | Do_continuation (statements, last) -> (
       List.iter

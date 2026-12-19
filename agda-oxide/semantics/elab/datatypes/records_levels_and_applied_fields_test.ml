@@ -201,6 +201,24 @@ inferred = make {ℕ} 1
       rejects
         (record [ "bogus = let y = 0 in y" ])
         "an ignored record field value of this form");
+  it "should diagnose written fields when a module supplies the rest" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source extra =
+        {|
+open import Agda.Builtin.Nat using (Nat)
+record R : Set where
+  field x y : Nat
+module M (k : Nat) where
+  x = k
+  y = k
+  extra = k
+r : R
+r = record { M 2 ; x = 7|}
+        ^ extra ^ " }\n"
+      in
+      accepts ~options ~bare:true (source "");
+      rejects ~options ~bare:true (source " ; x = 8") "[DuplicateFields]";
+      rejects ~options ~bare:true (source " ; z = 9") "[TooManyFields]");
   it "should fill record fields from applied modules" (fun () ->
       let prefix =
         {|

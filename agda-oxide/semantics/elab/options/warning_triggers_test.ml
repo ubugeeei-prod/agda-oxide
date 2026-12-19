@@ -239,6 +239,14 @@ let () =
       assert_eq ~expected:None (check "f x" "f .zero");
       assert_eq ~expected:None (check "f x" "f {n = n} .(suc x)");
       let mismatch = Some (flag, ".") in
+      let nested head =
+        refusal ~parsed:true flag
+          ("module M where\nf : A → B\nf x .proj with view x\n"
+         ^ "f x .proj | yes with other x\n... | y = x\n" ^ head ^ " | no = x\n"
+          )
+      in
+      assert_eq ~expected:None (nested "f x .proj");
+      assert_eq ~expected:mismatch (nested "proj (f x)");
       assert_eq ~expected:mismatch (check "f x" "f .zero .proj");
       assert_eq ~expected:mismatch (check "f .proj" "proj f");
       assert_eq ~expected:mismatch (check "proj f" "f .proj"));

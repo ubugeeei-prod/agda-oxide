@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Boolean sets in Cubical Mini](history/2026_12_19_cubical_mini_boolean_sets/README.md) brings the additional projects to 5,257 of 9,424.
+
 [Composition at a declared universe field](history/2026_12_19_record_universe_composition/README.md) records the univalence control.
 
 [Rational powers and geometric sequences in agda-unimath](history/2026_12_19_unimath_rational_powers/README.md) brings the additional projects to 5,256 of 9,424.
