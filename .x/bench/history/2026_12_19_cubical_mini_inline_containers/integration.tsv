@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Container.agda	13	1.05	1.03	128466944	15191259022
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Container.agda	15	1.09	1.07	129171456	15614302227
+reference	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map.agda	6	2.32	1.67	128892928	15256831557
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Map.agda	6	2.42	1.75	129974272	15701219183
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Container.agda	13	1.10	1.07	128532480	15185833128
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Container.agda	15	1.18	1.15	129171456	15622595111
+cached	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map.agda	6	1.71	1.60	129318912	15246019166
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Map.agda	6	1.58	1.52	130039808	15692181185
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Container.agda	13	1.10	1.08	128483328	15186002092
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Container.agda	15	1.10	1.08	129122304	15621145017
+native	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map.agda	6	1.18	1.15	128876544	15229610776
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Map.agda	6	1.16	1.14	129974272	15681493516
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Container.agda	13	1.07	1.06	128745472	15332755473
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Container.agda	15	1.10	1.08	133349376	15787424856
+projection	.x/fixtures/git/cubical_mini/src/Data/Maybe/Instances/Map.agda	6	1.08	1.06	128532480	15339273897
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Instances/Map.agda	6	1.12	1.10	129040384	15798988886
