@@ -473,3 +473,34 @@ let irrelevant_meta e ctx token ~erased type_ =
   e.erasing <- e.erasing - 1;
   Term.mark_irrelevant_goal e.core id;
   Term.App (Term.Def Term.erased, meta)
+
+(* A family argument of type [A → Set ℓ] can be solved to
+   [λ x → ?B Γ x]. The obligation supplies the type of the entire
+   family only when the application preserves every slot in order. *)
+let eta_family_type (e : Session.state) (ctx : Session.ctx)
+    (o : Session.obligation) meta body =
+  let st = e.core in
+  let n = ctx.level in
+  Term.tick st;
+  match o.obligation_meta with
+  | Term.VFlex (_, args)
+    when o.obligation_ctx.bound == ctx.bound
+         && (not o.obligation_irrelevant)
+         && Rename.full_context n (Eval.observed_spine st args)
+         && not (Eval.rewriting_active st) -> (
+      match Eval.force st o.obligation_type with
+      | Term.VPi (binder, _, result)
+        when binder.visibility = Term.Explicit
+             && not (binder.erased || binder.irrelevant) -> (
+          let x = Term.VRigid (n, []) in
+          match Eval.force st (Eval.instantiate st body x) with
+          | Term.VFlex (h, spine)
+            when h = meta
+                 && Rename.full_context (n + 1) (Eval.observed_spine st spine)
+            -> (
+              match Eval.force st (Eval.instantiate st result x) with
+              | Term.VSort (Term.VUniverse _) -> Some (n, o.obligation_type)
+              | _ -> None)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None

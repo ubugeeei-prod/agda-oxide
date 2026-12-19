@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inherit the domain and an eta-expanded family in order" (fun () ->
+      let source family =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+private variable
+  A : Set
+  m f : A
+module D (F M : Set → Set) where
+  postulate
+    η : {A : Set} → A → F A
+    stable : {A : Set} → M A → F A → A
+  op : {A : Set} {P : A → Set} →
+       ((x : A) → M (P x)) → ((x : A) → F (P x)) → F ((x : A) → P x)
+  op m f = η (λ x → stable (m x) (f x))
+  law : op m f ≡ η (λ x → stable (m x) (f x))
+  law = refl
+  use : (A : Set) (P : A → Set) (m : (x : A) → M (P x)) (f : (x : A) → F (P x)) →
+    op m f ≡ η (λ x → stable (m x) (f x))
+  use A P m f = law {A} {%s} {m} {f}
+|}
+          family
+      in
+      accepts ~bare:true (source "P");
+      rejects ~bare:true (source "λ _ → A") "!=< A → M A");
   it "should infer a constant codomain from a generalized argument" (fun () ->
       let source proof =
         Printf.sprintf

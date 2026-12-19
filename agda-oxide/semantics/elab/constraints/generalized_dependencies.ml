@@ -559,8 +559,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
         | _ -> ())
     | _ -> ()
   in
-  (* A split can define some slots of the captured context. Accept a
-     shorter spine only for the same slots, outside any new binder. *)
+  (* A split may define some slots. Shorter spines must match the rest. *)
   let same_scope (origin : Session.ctx) spine =
     let arity = List.length spine in
     arity = ctx.level
@@ -586,6 +585,8 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
                 obligation.obligation_type;
               Some (List.length spine, obligation.obligation_type))
             else None
+        | Term.VLam (_, body) when level = ctx.level ->
+            Metas.eta_family_type e ctx obligation meta body
         | _ -> None)
       e.obligations
   in
