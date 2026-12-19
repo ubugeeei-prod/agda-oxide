@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini Boolean exports and vectors](history/2026_12_19_cubical_mini_boolean_vectors/README.md) brings the additional projects to 5,406 of 9,424.
+
 [Cubical Mini Boolean properties](history/2026_12_19_cubical_mini_boolean_properties/README.md) brings the additional projects to 5,403 of 9,424.
 
 [Inspect macro lambdas after solving instance premises](history/2026_12_19_instance_lambda_heads/README.md) checks solved instance arguments in reflected definitions.

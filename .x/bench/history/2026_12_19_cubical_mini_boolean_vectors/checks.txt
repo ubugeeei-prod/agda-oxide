@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Bool.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda (21 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda (8 definitions)

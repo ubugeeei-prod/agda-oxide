@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Bool.agda	0	8.31	8.03	410632192	72694649854
+cached	.x/fixtures/git/cubical_mini/src/Data/Bool.agda	0	8.47	8.17	410550272	72760297892
+native	.x/fixtures/git/cubical_mini/src/Data/Bool.agda	0	8.64	8.34	410648576	72768077304
+projection	.x/fixtures/git/cubical_mini/src/Data/Bool.agda	0	8.80	8.47	378535936	74601040573
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda	21	8.98	8.57	410091520	72729946325
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda	21	9.10	8.63	410370048	72928379615
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda	21	9.18	8.73	410271744	72929148555
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda	21	9.51	8.99	416481280	74314543649
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda	8	8.16	7.95	408535040	73535612784
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda	8	8.27	8.09	408485888	73604265620
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda	8	8.37	8.16	409092096	73618709558
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda	8	8.39	8.17	390840320	75148476175

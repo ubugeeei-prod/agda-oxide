@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Data/Bool.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Properties.agda
