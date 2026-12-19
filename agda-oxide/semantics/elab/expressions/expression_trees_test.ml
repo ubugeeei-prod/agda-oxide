@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should infer a local helper with a predicate and an element in either \
+     order" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source inputs binders result =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat using (Nat)
+Act : Bool → Set → Set → Set
+Act true A B = A → B
+Act false A B = A
+record Map (b : Bool) (F A B : Set) : Set where
+  infixl 30 _#_
+  field _#_ : F → Act b A B
+open Map ⦃ ... ⦄
+instance
+  mn : Map false Nat Bool Nat
+  mn ._#_ _ = true
+  mb : Map true Bool Nat Nat
+  mb ._#_ _ n = n
+record Inv (A B : Set) : Set where
+  field inv : A → B
+open Inv ⦃ ... ⦄
+instance
+  ib : Inv Bool Bool
+  ib .inv b = b
+postulate
+  use : {A B : Set} → (A → B) → (|}
+        ^ inputs ^ {| → Bool) → A → B → Bool
+test : Bool → Bool → Nat → |}
+        ^ result ^ {| → Bool
+test f g = h where
+  h = use (f #_) (λ |} ^ binders
+        ^ {| → p (inv g # y))
+|}
+      in
+      let forward = source "(A → Bool) → B" "p y" in
+      accepts ~bare:true ~options (forward "Nat");
+      accepts ~bare:true ~options (source "B → (A → Bool)" "y p" "Nat");
+      rejects ~bare:true ~options (forward "Bool") "Bool !=< Nat");
   it "should infer an interval family from a later path before applying a map"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

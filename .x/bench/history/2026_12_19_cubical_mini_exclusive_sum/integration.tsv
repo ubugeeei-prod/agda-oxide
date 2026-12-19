@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Properties.agda	26	5.18	3.64	165363712	38295738780
+cached	.x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Properties.agda	26	4.73	3.65	164855808	38318611834
+native	.x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Properties.agda	26	4.29	3.65	165167104	38305082953
+projection	.x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Properties.agda	26	3.86	3.66	164806656	38513072922

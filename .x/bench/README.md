@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini exclusive sums](history/2026_12_19_cubical_mini_exclusive_sum/README.md) brings the additional projects to 5,396 of 9,424.
+
 [Cubical Mini natural transformations](history/2026_12_19_instance_join_replay/README.md) brings the additional projects to 5,395 of 9,424.
 
 [Check projected domains after inferring action indices](history/2026_12_19_projected_action_domains/README.md) checks a projected local domain with a later inferred parameter.

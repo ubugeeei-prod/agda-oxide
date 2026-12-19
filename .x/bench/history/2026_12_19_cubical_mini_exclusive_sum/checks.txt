@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Sum/Exclusive/Properties.agda (26 definitions)

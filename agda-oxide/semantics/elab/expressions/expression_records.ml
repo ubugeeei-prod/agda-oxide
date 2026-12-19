@@ -187,6 +187,51 @@ and check_record_operand rules e ctx token head expected =
       Trees.check_application_head rules e ctx origin token (head ctx) []
         expected
 
+(* A local helper can infer A and B from its use. In a lambda over
+   a predicate on A and an element of B (in either order), wait for
+   that information before looking up instance fields on the element. *)
+let open_pair_domains (e : Session.state) ctx (expr : Parse.expr) expected =
+  let flexible = function
+    | Term.VFlex (meta, _) -> not (Term.meta_frozen e.core meta)
+    | _ -> false
+  in
+  match (expr.form, Eval.force e.core expected) with
+  | ( Parse.Lambda
+        ( [
+            {
+              visibility = Explicit;
+              type_ = None;
+              pattern = None;
+              names = [ _ ];
+              _;
+            };
+            {
+              visibility = Explicit;
+              type_ = None;
+              pattern = None;
+              names = [ _ ];
+              _;
+            };
+          ],
+          _ ),
+      Term.VPi ({ visibility = Term.Explicit; _ }, domain, body) ) -> (
+      let open_function = function
+        | Term.VPi ({ visibility = Term.Explicit; _ }, input, _) ->
+            flexible (Eval.force e.core input)
+        | _ -> false
+      in
+      let first = Eval.force e.core domain in
+      match
+        Eval.force e.core
+          (Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, [])))
+      with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, next, _) ->
+          let second = Eval.force e.core next in
+          (open_function first && flexible second)
+          || (flexible first && open_function second)
+      | _ -> false)
+  | _ -> false
+
 (* Check a postponed lambda once its domain is known, or, with [force],
    as it stands. *)
 let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
@@ -270,8 +315,9 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                      && waits_for_lambda_domain e ctx lambda
                           obligation.constructor_type
               | Parse.Lambda _ when Options.cubical e.options <> `None ->
-                  waits_for_lambda_domain e ctx lambda
-                    obligation.constructor_type
+                  open_pair_domains e ctx lambda obligation.constructor_type
+                  || waits_for_lambda_domain e ctx lambda
+                       obligation.constructor_type
               | Parse.Ident when Option.is_none lambda_tree -> (
                   match Eval.force e.core obligation.constructor_type with
                   | Term.VFlex _ -> true
