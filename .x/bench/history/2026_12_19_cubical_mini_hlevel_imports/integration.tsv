@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Strong.agda	15	3.81	3.76	170901504	38949343830
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Strong.agda	15	3.80	3.76	170278912	38962397698
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Strong.agda	15	3.80	3.75	170131456	38964224381
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Strong.agda	15	3.82	3.77	170147840	39235488249
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Path.agda	45	3.82	3.76	169771008	39055049215
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Path.agda	45	3.83	3.77	169754624	39066776283
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Path.agda	45	3.83	3.78	170229760	39066844102
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Computational/Path.agda	45	3.84	3.78	170573824	39344280888
+reference	.x/fixtures/git/cubical_mini/src/Homotopy/Connectedness.agda	20	3.80	3.75	171212800	39143402009
+cached	.x/fixtures/git/cubical_mini/src/Homotopy/Connectedness.agda	20	3.81	3.76	171540480	39151818763
+native	.x/fixtures/git/cubical_mini/src/Homotopy/Connectedness.agda	20	3.81	3.76	171474944	39149353130
+projection	.x/fixtures/git/cubical_mini/src/Homotopy/Connectedness.agda	20	3.82	3.77	171573248	39437604850

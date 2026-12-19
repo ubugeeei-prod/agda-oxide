@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini countability, finite paths and connectedness](history/2026_12_19_cubical_mini_hlevel_imports/README.md) brings the additional projects to 5,329 of 9,424.
+
 [Cubical Mini h-level derivation](history/2026_12_19_cubical_mini_hlevel/README.md) brings the additional projects to 5,326 of 9,424.
 
 [Cubical Mini functors](history/2026_12_19_cubical_mini_functors/README.md) brings the additional projects to 5,325 of 9,424.
