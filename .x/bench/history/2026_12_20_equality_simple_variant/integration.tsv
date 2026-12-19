@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Simple/Variant.agda	1104	13.13	6.66	494239744	92088145564
+cached	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Simple/Variant.agda	1104	6.86	6.57	498221056	92004422363
+native	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Simple/Variant.agda	1104	6.90	6.33	493731840	92293291869
+projection	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Simple/Variant.agda	1104	8.09	7.46	495665152	97311661232

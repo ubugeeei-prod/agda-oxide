@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Simple structure variant in Equality](history/2026_12_20_equality_simple_variant/README.md) brings the additional projects to 5,668 of 9,424.
+
 [Infer the universe of a transported family](history/2026_12_20_cubical_successor_family/README.md) covers the Freudenthal generalization and its level constraints.
 
 [Compare path constructors under blocked recursors](history/2026_12_20_cubical_path_constructor_fields/README.md) records the Whitehead proof and two rejected constructor variants.
