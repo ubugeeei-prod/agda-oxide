@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Operations.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Operations/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/OPE.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Prefix.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Two/Properties.agda
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Char.agda

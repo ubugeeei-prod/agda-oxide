@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Operations.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/OPE.agda (35 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Two/Properties.agda (25 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Char.agda (37 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Operations/Properties.agda (3 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Prefix.agda (29 definitions)
