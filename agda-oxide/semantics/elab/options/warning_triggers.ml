@@ -454,6 +454,13 @@ let checked_positions tokens declarations relevance_attributes =
             | Signature _ | Clause _ -> visit ~exports item
             | _ -> ())
           body
+    | Block (Macro, body) ->
+        (* Agda's mkMacro changes function signatures. A clause alone
+           does not show that the block affects any declaration. *)
+        let signature (item : Parse.declaration) =
+          match item.decl with Signature _ -> true | _ -> false
+        in
+        if List.exists signature body then mark declaration.token
     | Block (Instance_block, body) -> List.iter (visit ~exports:false) body
     | Signature { type_; erasure; tactic; _ } ->
         if Option.is_none tactic then Option.iter quantity erasure;
@@ -533,7 +540,7 @@ let marks tokens declarations relevance_attributes =
         let resolved =
           match text with
           | "public" | "constructor" | "eta-equality" | "no-eta-equality"
-          | "inductive" | "pattern" ->
+          | "inductive" | "pattern" | "macro" ->
               checked index
           | "renaming" ->
               let left = next (index + 1) in
