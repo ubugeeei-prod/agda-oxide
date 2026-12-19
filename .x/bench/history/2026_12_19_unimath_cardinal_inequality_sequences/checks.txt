@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-orders.lagda.md (18 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/inequality-cardinals.lagda.md (32 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/finite-elements-increasing-binary-sequences.lagda.md (20 definitions)

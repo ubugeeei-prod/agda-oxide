@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-orders.lagda.md	18	143.95	131.52	9334521856	1207073566477
+cached	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-orders.lagda.md	18	147.09	135.52	9174450176	1207282051146
+native	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-orders.lagda.md	18	143.19	132.60	9175891968	1207288002742
+projection	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-strict-orders.lagda.md	18	151.37	136.58	9247588352	1237030095880
+reference	.x/fixtures/git/agda_unimath/src/set-theory/inequality-cardinals.lagda.md	32	144.68	137.20	10166632448	1340103557723
+cached	.x/fixtures/git/agda_unimath/src/set-theory/inequality-cardinals.lagda.md	32	169.28	152.79	10169237504	1340798281870
+native	.x/fixtures/git/agda_unimath/src/set-theory/inequality-cardinals.lagda.md	32	157.78	146.85	10168123392	1340735904006
+projection	.x/fixtures/git/agda_unimath/src/set-theory/inequality-cardinals.lagda.md	32	166.60	150.65	10170728448	1360888529883
+reference	.x/fixtures/git/agda_unimath/src/set-theory/finite-elements-increasing-binary-sequences.lagda.md	20	170.46	152.90	10131619840	1335634438885
+cached	.x/fixtures/git/agda_unimath/src/set-theory/finite-elements-increasing-binary-sequences.lagda.md	20	159.01	147.65	10118266880	1335613146348
+native	.x/fixtures/git/agda_unimath/src/set-theory/finite-elements-increasing-binary-sequences.lagda.md	20	168.52	150.53	10117218304	1335833555238
+projection	.x/fixtures/git/agda_unimath/src/set-theory/finite-elements-increasing-binary-sequences.lagda.md	20	159.47	147.93	10157932544	1356240175272
