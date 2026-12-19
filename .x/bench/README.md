@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Univalence in Equality](history/2026_12_19_equality_univalence/README.md) brings the additional projects to 5,451 of 9,424.
+
 [Cubical Mini indexed categories](history/2026_12_19_cubical_mini_indexed_categories/README.md) brings the additional projects to 5,450 of 9,424.
 
 [Cubical Mini initial and terminal objects](history/2026_12_19_cubical_mini_initial_terminal/README.md) brings the additional projects to 5,447 of 9,424.

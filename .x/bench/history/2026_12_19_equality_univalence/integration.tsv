@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Univalence-axiom.agda	1169	6.63	5.71	483246080	89026084864
+cached	.x/fixtures/git/equality/src/Univalence-axiom.agda	1169	5.76	5.71	483131392	89101500296
+native	.x/fixtures/git/equality/src/Univalence-axiom.agda	1169	5.75	5.70	483131392	89096142482
+projection	.x/fixtures/git/equality/src/Univalence-axiom.agda	1169	6.63	6.56	490668032	94101844179
