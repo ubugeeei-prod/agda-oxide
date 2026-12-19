@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini quotient paths](history/2026_12_19_cubical_mini_quotient_paths/README.md) brings the additional projects to 5,425 of 9,424.
+
 [Product goals for proof macros](history/2026_12_19_product_macro_operands/README.md) records the cubical operand order control and the full Cubical Mini export check.
 
 [Cubical Mini morphism instances](history/2026_12_19_cubical_mini_morphism_instances/README.md) brings the additional projects to 5,424 of 9,424.

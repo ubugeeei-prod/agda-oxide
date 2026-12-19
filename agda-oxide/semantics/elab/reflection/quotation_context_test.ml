@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should keep the excluded family when reducing a product notation field"
+    (fun () ->
+      let source name =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Bool using (false; true)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+record Arrow : Set₁ where
+  field arr : (A : Set) → (A → Set) → Set
+open Arrow
+make : (A : Set) → (A → Set) → Set
+make A B = (x : A) → B x
+F : Nat → Set
+F _ = Nat
+use : {A : Set} → arr (record { arr = make }) A (λ n → F zero) → (Nat → A) → Nat
+use f g = f (g zero)
+proof : (n : Nat) → F n
+proof n = n
+observe : Term → Term → TC ⊤
+observe h (pi _ (abs _ (def f _))) with primQNameEquality f (quote %s)
+... | true = unify h (def (quote proof) [])
+... | false = typeError (strErr "unexpected family" ∷ [])
+observe _ _ = typeError (strErr "unexpected family" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote F ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) (observe h))
+result : Nat
+result = use solve (λ x → x)
+|}
+          name
+      in
+      accepts ~bare:true (source "F");
+      rejects ~bare:true (source "make") "unexpected family");
   it "should pass a reflected polymorphic variable at its full type" (fun () ->
       let source result =
         {|

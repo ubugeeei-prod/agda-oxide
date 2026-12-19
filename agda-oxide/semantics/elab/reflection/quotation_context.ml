@@ -302,6 +302,61 @@ let path_domain ?(builtin = false) e ctx term =
       else term
   | _ -> term
 
+(* A notation field can be a product former. Contract the projection
+   on an actual constructor and the plain clause implementing that field.
+   In particular do not evaluate the family under the product binder. *)
+let projected_product e level excluded id args =
+  let core = e.Session.core in
+  let exception Stuck in
+  let plain id =
+    id >= 0
+    && (not (Term.global core id).sealed)
+    && (not (List.mem id excluded))
+    && Term.rewrite_rules_for core id = []
+  in
+  let rec apply args body =
+    Term.tick core;
+    match (args, body) with
+    | arg :: rest, Term.Lam (_, body) ->
+        apply rest (substitute core [ arg ] body)
+    | [], Term.Pi (b, dom, Term.App (Term.Lam (_, body), Term.Var 0)) ->
+        Term.Pi (b, dom, substitute core [ Term.var 0 ] body)
+    | [], Term.Pi _ -> body
+    | _ -> raise Stuck
+  in
+  let rec clause env args tree =
+    Term.tick core;
+    match (args, tree) with
+    | arg :: rest, Term.Bind next -> clause (arg :: env) rest next
+    | _, Term.Body body -> apply args (substitute core env body)
+    | _ -> raise Stuck
+  in
+  let implement impl args =
+    match Term.spine_view [] impl with
+    | Term.Def fn, params when plain fn -> (
+        match (Term.global core fn).definition with
+        | Term.Function { tree = Some tree; builtin = None; _ } ->
+            clause [] (params @ args) tree
+        | _ -> raise Stuck)
+    | _ -> apply args impl
+  in
+  let need = function Some x -> x | None -> raise Stuck in
+  try
+    if not (plain id) then raise Stuck;
+    let origin, width = need (Session.projection_site e id) in
+    let record, field = need (Session.Ids.find_opt e.session.fields origin) in
+    if not (plain origin) then raise Stuck;
+    match Context.drop width args with
+    | receiver :: rest -> (
+        match Term.spine_view [] receiver with
+        | Term.Con ctor, fields
+          when (Term.constructor_info core ctor).datatype = record ->
+            let result = implement (need (List.nth_opt fields field)) rest in
+            Some (Unify.instantiate_solved core level result)
+        | _ -> None)
+    | [] -> None
+  with Stuck -> None
+
 let wrapped_domain core term =
   (* A transparent arrow wrapper may put its last parameter directly
        in domain position. Never unfold an arbitrary field type here. *)

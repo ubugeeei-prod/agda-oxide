@@ -65,14 +65,16 @@ let restricted_application (r : Values.run) ctx source ids =
    Only use checked syntax here, never read back a reduced stand-in. *)
 let restricted_syntax (r : Values.run) ctx checked type_ ids =
   let checked = Unify.instantiate_solved r.e.core ctx.Context.level checked in
-  let reflect () =
-    Option.map (Session.eval r.e ctx)
-      (Quotation.reflect_tc_term ~operand:true r.e ctx r.kit checked
-         (lazy type_))
+  let e = r.e in
+  let reflect t =
+    Option.map (Session.eval e ctx)
+      (Quotation.reflect_tc_term ~operand:true e ctx r.kit t (lazy type_))
   in
   match Term.spine_view [] checked with
-  | Term.Pi _, [] -> reflect ()
-  | Term.Def id, _ when List.mem id ids -> reflect ()
+  | Term.Pi _, [] -> reflect checked
+  | Term.Def id, _ when List.mem id ids -> reflect checked
+  | Term.Def id, args when ids <> [] ->
+      Option.bind (Quotation.projected_product e ctx.level ids id args) reflect
   | _ -> None
 
 (* Reduction exposes the projection but does not normalize the arguments
