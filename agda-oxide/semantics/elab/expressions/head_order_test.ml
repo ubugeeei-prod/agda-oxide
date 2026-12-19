@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it
+    "should use the missing pair in a dependent section before running a proof \
+     macro" (fun () ->
+      let source carrier =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Bool using (Bool; false)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+unpair : {A : Set} {B : A → Set} {C : (x : A) → B x → Set}
+       → ((x : A) → (y : B x) → C x y) → (p : Σ A B) → C (p .fst) (p .snd)
+unpair f (x , y) = f x y
+_$_ = unpair
+Pred : Set → Set
+Pred X = X → X
+g : {A : Set} → Pred A → A → A → A
+g p x y = p y
+step : Pred %s
+step n = n
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote Pred ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) λ _ → unify h (def (quote step) []))
+result : Σ Nat (λ _ → Nat) → Nat
+result = g solve $_
+|}
+          carrier
+      in
+      accepts ~bare:true (source "Nat");
+      rejects ~bare:true (source "Bool") "Bool → Bool !=< Nat → Nat");
   it "should infer projected endpoints before checking their common image"
     (fun () ->
       let source field codomain =

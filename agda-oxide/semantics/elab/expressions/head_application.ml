@@ -319,7 +319,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && argument.arg_name = None && argument.arg_binders = []
            && argument.arg_checker = None
            && Order.operand argument
-           && Order.supplies_input e ctx operands domain ->
+           && Order.supplies_input e ctx operands domain argument ->
         check_final term applied_family defer_functions operands argument domain
           closure
     | Term.VPi (binder, domain, closure), argument :: rest

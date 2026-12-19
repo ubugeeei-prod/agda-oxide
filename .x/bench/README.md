@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent sections with proof macros](history/2026_12_19_section_macro_inputs/README.md) measures the effect of checking a section's pair before a proof macro.
+
 [Result levels of binary relations](history/2026_12_19_relation_result_levels/README.md) checks the projected carrier in a signature with a generalized relation.
 
 [Cubical Mini split quotients](history/2026_12_19_cubical_mini_quotient_split/README.md) brings the additional projects to 5,426 of 9,424.

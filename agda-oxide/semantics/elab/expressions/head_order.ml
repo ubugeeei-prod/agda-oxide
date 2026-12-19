@@ -447,7 +447,8 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
    [{z : Z}]. Instance search must wait while [Z] could be a record
    with instance fields. The independent map [f : (z : Z) → ...] and
    the result can give that binder its type before we open the proof. *)
-let supplies_input (e : Session.state) (ctx : Context.t) operands producer =
+let supplies_input (e : Session.state) (ctx : Context.t) operands producer
+    argument =
   let shared hidden input =
     match (Eval.force e.core hidden, Eval.force e.core input) with
     | Term.VFlex (a, _), Term.VFlex (b, _) when a = b ->
@@ -455,6 +456,21 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer =
     | _ -> false
   in
   match (operands, producer) with
+  | ( Waiting
+        ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
+          Term.VPi ({ visibility = Term.Explicit; _ }, _, _),
+          false,
+          false )
+      :: _,
+      _ )
+    when Options.cubical e.options <> `None
+         && (match argument.Operators.arg_tree with
+            | Mixfix.Section_operand _ -> true
+            | _ -> false)
+         && Head_operands.macro_consumer e ctx arg_tree ->
+      (* In [rec proof $_], the missing argument has a known type.
+         It can fix the domain of rec before the macro examines its goal. *)
+      true
   | ( Waiting
         ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
           Term.VPi ({ Term.visibility = Term.Implicit; _ }, hidden, _),
