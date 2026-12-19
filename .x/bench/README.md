@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini natural solver](history/2026_12_19_cubical_mini_natural_solver/README.md) brings the additional projects to 5,604 of 9,424.
+
 [Strict complemented cardinal inequality and W-type inequality](history/2026_12_19_unimath_strict_complemented_cardinals/README.md) brings the additional projects to 5,603 of 9,424.
 
 [Upper Dedekind inequality and closed intervals](history/2026_12_19_unimath_upper_inequality_interval_interiors/README.md) brings the additional projects to 5,601 of 9,424.

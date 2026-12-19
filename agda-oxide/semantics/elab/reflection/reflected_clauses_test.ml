@@ -4,6 +4,41 @@ let header, run, generating, declared, identity =
   Metaprograms_sources_test.(header, run, generating, declared, identity)
 
 let register it =
+  it "should preserve both endpoints when checking an excluded sum in a path"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Sigma
+P = PathP
+Eq : (A : Set) → A → A → Set
+Eq A x y = P (λ _ → A) x y
+v : Term → Arg Term
+v = arg (arg-info visible (modality relevant quantity-ω))
+inspect : Term → Term → TC ⊤
+inspect h t@(def (quote PathP) (_ ∷ _ ∷ arg _ x ∷ arg _ y ∷ [])) =
+  bindTC (unify t (def (quote Eq) (v (def (quote Nat) []) ∷ v x ∷ v %s ∷ [])))
+    λ _ → noConstraints (unify h (lam visible (abs "i" x)))
+inspect _ _ = typeError (strErr "unexpected path" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote _+_ ∷ quote _*_ ∷ [])
+    (bindTC (inferType h) λ t → bindTC (reduce t) (inspect h))
+example : 1 + 2 ≡ 1 + 2
+example = solve
+|}
+          endpoint
+      in
+      accepts ~options ~bare:true (source "y");
+      rejects ~options ~bare:true (source "(lit (nat 3))")
+        "restricted definition reduction outside a fresh goal");
   it "should preserve hidden and visible operands after a reduced projection"
     (fun () ->
       let source argument =

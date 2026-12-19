@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Nat/Solver.agda (79 definitions)

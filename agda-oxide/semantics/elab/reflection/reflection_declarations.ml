@@ -551,13 +551,23 @@ let exclusions (r : Values.run) options =
               match seen with
               | Values.No_exclusions -> Values.One_exclusion id
               | Values.One_exclusion prior when prior = id -> seen
+              | Values.Functions ids
+                when List.compare_length_with ids 16 < 0
+                     && Reflected_clauses.arithmetic e (id :: ids) ->
+                  Values.Functions (id :: ids)
               | Values.Functions _ -> unsupported ()
               | _ -> Values.Several_exclusions)
           | Term.VLit (Term.Name (Term.Defined_name _)), None, _
             when Term.rewrite_rules_for e.core id = []
                  &&
                  match (Term.global e.core id).definition with
-                 | Term.Function { tree = Some _; builtin = None; _ } -> true
+                 | Term.Function
+                     {
+                       tree = Some _;
+                       builtin = None | Some (Term.Nat_plus | Term.Nat_times);
+                       _;
+                     } ->
+                     true
                  | _ -> false -> (
               match seen with
               | Values.No_exclusions -> Values.Functions [ id ]
@@ -596,7 +606,7 @@ let excluded_names (r : Values.run) ctx =
 
 let check_operation (r : Values.run) operation =
   match r.excluded with
-  | Values.Functions _ -> (
+  | Values.Functions ids -> (
       match operation with
       | Some "AGDATCMINFERTYPE" when !(r.normalising) -> restricted r
       | Some
@@ -604,19 +614,30 @@ let check_operation (r : Values.run) operation =
           | "AGDATCMINFERTYPE" | "AGDATCMREDUCE" | "AGDATCMTYPEERROR"
           | "AGDATCMCATCHERROR" | "AGDATCMWITHREDUCEDEFS" ) ->
           ()
+      | Some
+          ( "AGDATCMCHECKTYPE" | "AGDATCMDEBUGPRINT" | "AGDATCMNOCONSTRAINTS"
+          | "AGDATCMUNQUOTETERM" | "AGDATCMQUOTETERM" )
+        when (not !(r.normalising)) && Reflected_clauses.arithmetic r.e ids ->
+          ()
       | _ ->
           Session.unsupported r.e r.token
             ("restricted definition reduction in "
             ^ Option.value ~default:"unknown" operation))
   | _ -> ()
 
-let check_hole (r : Values.run) term =
+let check_hole ?unifying (r : Values.run) term =
   match r.excluded with
-  | Values.Functions _ -> (
+  | Values.Functions ids -> (
       match Term.spine_view [] term with
       | Term.Meta m, _
         when (not (Term.meta_solved r.e.core m))
              && Session.Generated.mem m !(r.holes) ->
+          ()
+      | _
+        when Option.fold ~none:false
+               ~some:(fun (level, right) ->
+                 Reflected_clauses.same_path r level ids term right)
+               unifying ->
           ()
       | _ ->
           Session.unsupported r.e r.token

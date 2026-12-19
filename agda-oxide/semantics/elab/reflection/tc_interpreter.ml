@@ -113,6 +113,7 @@ let rec run (r : Values.run) ctx computation continuations =
       | Some "AGDATCMGETINSTANCES", [ meta ] ->
           proceed r ctx (Declarations.get_instances r ctx meta) continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
+          if Values.restricts_functions r then Declarations.restricted r;
           let normalising = !(r.normalising) && Queries.can_reflect r term in
           let type_ = Session.eval e ctx (fst (Terms.type_of r ctx type_)) in
           let term = Terms.unreflect r ctx term type_ in
@@ -204,6 +205,7 @@ let rec run (r : Values.run) ctx computation continuations =
       | Some "AGDATCMUNQUOTETERM", [ _; type_; term ] ->
           let has_syntax = Queries.can_reflect r term in
           let body = Terms.unreflect r ctx term type_ in
+          Reflected_clauses.check_operand r type_ body;
           let value = Session.eval e ctx body in
           if has_syntax then
             proceed_result r ctx
@@ -483,9 +485,8 @@ and context (r : Values.run) ctx =
   in
   Quotation.list r.kit (Values.context_entries r ctx entry)
 
-(* Agda's [tcUnify] checks the two sides at a common type. A projected
-   lambda needs the record type before its clauses can be planned. Use
-   the type supplied by the hole on the right in that case. *)
+(* Check both sides at a common type. A projected lambda needs the
+   record type supplied by the hole on the right. *)
 and unify (r : Values.run) ctx left right =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
@@ -503,7 +504,7 @@ and unify (r : Values.run) ctx left right =
         let left = Terms.unreflect r ctx left type_ in
         (left, Terms.unreflect r ctx right type_)
   in
-  Declarations.check_hole r left;
+  Declarations.check_hole ~unifying:(ctx.level, right) r left;
   (try
      Unify.equate e.core ctx.Context.level (Session.eval e ctx left)
        (Session.eval e ctx right)
@@ -528,8 +529,7 @@ and remember (r : Values.run) ctx hole term =
       | _ -> ())
   | _ -> ()
 
-(* Check what the computation left that can be checked now: the types of
-   the solutions it found and the lambdas whose domains they settled. Agda
+(* Check new solutions and lambdas whose domains they settled. Agda
    checks both at once, inside [catchTC]; agx defers them. The obligations
    from before the computation, [earlier] and [constructors], are left for
    later. *)

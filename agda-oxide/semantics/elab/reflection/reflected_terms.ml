@@ -87,6 +87,11 @@ let restricted_syntax (r : Values.run) ctx checked type_ ids =
   in
   match Term.spine_view [] checked with
   | Term.Pi _, [] -> reflect checked
+  | Term.Def id, _
+    when (Session.builtin e "PATH" = Some id
+         || Session.builtin e "PATHP" = Some id)
+         && Reflected_clauses.arithmetic e ids ->
+      restricted_path r ctx checked (lazy type_)
   | Term.Def id, _ when List.mem id ids -> reflect checked
   | Term.Def id, args when ids <> [] ->
       Option.bind

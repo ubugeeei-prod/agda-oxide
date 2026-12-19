@@ -102,9 +102,9 @@ let direct_slots (p : Session.problem) =
   in
   ordered p.ctx.level p.exposed
 
-(* Reduce a single transparent clause only as far as an excluded head.
+(* Stop at an excluded head, or at a named alias for a path comparison.
    A partial application in the body keeps the caller's trailing arguments. *)
-let restricted_clause e level excluded id args =
+let restricted_clause ?(alias = false) e level excluded id args =
   let core = e.Session.core in
   let rec expose given args tree =
     Term.tick core;
@@ -112,7 +112,7 @@ let restricted_clause e level excluded id args =
     | Term.Bind next, arg :: rest -> expose (arg :: given) rest next
     | Term.Body body, _ -> (
         match Term.spine_view [] body with
-        | Term.Def target, _ when List.mem target excluded ->
+        | Term.Def target, _ when alias || List.mem target excluded ->
             let partial =
               Quotation.substitute ~lambda_annotations:true core given body
             in
@@ -138,6 +138,56 @@ let restricted_clause e level excluded id args =
     } ->
         expose [] args tree
     | _ -> None
+
+let arithmetic e ids =
+  let builtin id =
+    match (Term.global e.Session.core id).definition with
+    | Term.Function { builtin = Some (Term.Nat_plus | Term.Nat_times); _ } ->
+        true
+    | _ -> id = Interface.literal_converter e.session.view Interface.From_nat
+  in
+  ids <> [] && List.for_all builtin ids
+
+(* A homogeneous path and its syntax alias can each be a single
+   clause. Compare the entire expanded type before conversion can
+   compute an excluded operation in either endpoint. *)
+let same_path (r : Values.run) level ids left right =
+  let e = r.e in
+  let instantiate = Unify.instantiate_solved e.core level in
+  let left = instantiate left in
+  match Term.spine_view [] left with
+  | Term.Def path, [ _; Term.Lam (_, Term.Def data); _; _ ]
+    when Session.builtin e "PATHP" = Some path
+         && Session.builtin e "NATURAL" = Some data
+         && arithmetic e ids ->
+      let rec compare n term =
+        match Term.spine_view [] term with
+        | Term.Def id, _ when id = path -> Term.equal_terms left term
+        | Term.Def fn, args when n > 0 -> (
+            match restricted_clause ~alias:true e level ids fn args with
+            | Some body -> compare (n - 1) body
+            | None -> false)
+        | _ -> false
+      in
+      compare 2 (instantiate right)
+  | _ -> false
+
+let check_operand (r : Values.run) type_ term =
+  if Values.restricts_functions r then
+    let e = r.e in
+    match (Eval.force e.core type_, Term.spine_view [] term) with
+    | Term.VDef (ty, []), (Term.Var _, [])
+      when Session.builtin e "NATURAL" = Some ty ->
+        ()
+    | ( Term.VDef (ty, []),
+        (Term.Def fn, [ _; _; _; Term.Lit (Term.Nat _ | Term.Wide_nat _); _ ]) )
+      when Session.builtin e "NATURAL" = Some ty
+           && fn = Interface.literal_converter e.session.view Interface.From_nat
+      ->
+        ()
+    | _ ->
+        Session.unsupported e r.token
+          "restricted unquoteTC outside natural operands"
 
 let restricted_head e level ids id args =
   match Quotation.projected_product e level ids id args with
