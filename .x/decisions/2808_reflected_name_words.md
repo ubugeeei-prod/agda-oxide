@@ -18,3 +18,11 @@ Agda and the tests accept both repeated components. They reject a
 false answer for the first, equality of the two components of the
 tested Nat name, and reflexivity by computation on a variable name. See the
 [control](../bench/history/2026_12_19_reflected_name_words/README.md).
+
+## HIR compatibility
+
+Both native CI jobs on 4bb229ea9 reported HIR snapshot failures.
+The conversion still has no standalone reduction. Keep its existing
+`unevaluated` spelling in HIR v2. The release binary with this
+correction matched all 22 owned semantic snapshots that contain the
+primitive, without changing any baseline.
