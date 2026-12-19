@@ -269,6 +269,35 @@ private variable
       accepts ~bare:true ~options (source ^ "  f : Family u v\n");
       rejects ~bare:true ~options (source ^ "  f : _\n")
         "CantGeneralizeOverSorts");
+  it "should recover a record sort through a predicate alias" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+record R (u : Level) (n : Nat) : Set (lsuc u) where
+  field Carrier : Set u
+Pred : {a : Level} → Set a → (u : Level) → Set (a ⊔ lsuc u)
+Pred A u = A → R u 1
+private variable
+  a u : Level
+  A : Set a
+|}
+      in
+      let typed =
+        source
+        ^ {|
+  P Q : Pred A u
+value : (x : A) → R.Carrier (P x) → R.Carrier (P x)
+|}
+      in
+      accepts ~bare:true ~options (typed ^ "value _ p = p\n");
+      rejects ~bare:true ~options (typed ^ "value x _ = x\n") "A !=<";
+      rejects ~bare:true ~options (source ^ "  P Q : _\n")
+        "CantGeneralizeOverSorts");
   it "should recover a generalized predicate from its reduced arrow" (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
       let source =

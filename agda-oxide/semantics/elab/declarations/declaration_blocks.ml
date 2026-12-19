@@ -263,6 +263,36 @@ let explicit_level_sort e (type_ : Parse.expr) term =
             match Eval.force core body with
             | Term.VSort (Term.VUniverse level) ->
                 Eval.quote core (depth + 1) level = Term.Var (u + 1)
+            (* A family of predicates may return a record of propositions
+               at the written level. Its checked signature fixes the sort. *)
+            | Term.VDef (record, ([ Term.EApp _; Term.EApp level ] as args))
+              when record >= 0 -> (
+                match
+                  ( Session.datatype_of e record,
+                    Eval.force core (Eval.force_operand core level) )
+                with
+                | ( Some
+                      {
+                        Term.record = true;
+                        defined = true;
+                        parameters = 2;
+                        indices = 0;
+                        _;
+                      },
+                    Term.VRigid (slot, []) )
+                  when slot = depth - u - 1 -> (
+                    match
+                      Session.spine_type e (Term.global core record).type_value
+                        (Eval.eval core [] (Term.Def record))
+                        (List.rev args)
+                    with
+                    | Some (Term.VSort (Term.VUniverse l)) ->
+                        not
+                          (Eval.readback_has_meta core (depth + 1)
+                             (fun _ -> true)
+                             l)
+                    | _ -> false)
+                | _ -> false)
             | _ -> false)
         | _ -> false)
     | _ -> false
