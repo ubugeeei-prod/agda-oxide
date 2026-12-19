@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational means and squares in agda-unimath](history/2026_12_19_unimath_rational_squares/README.md) brings the additional projects to 5,294 of 9,424.
+
 [Constructor proof macros in Agda Prelude](history/2026_12_19_constructor_proof_macros/README.md) rechecks all 132 previously passing paths.
 
 [Division rings and the poset of right ideals in agda-unimath](history/2026_12_19_unimath_division_rings/README.md) brings the additional projects to 5,292 of 9,424.

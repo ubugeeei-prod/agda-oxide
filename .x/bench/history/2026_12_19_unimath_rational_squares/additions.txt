@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/inequality-arithmetic-geometric-means-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/unsolvability-of-squaring-to-two-in-rational-numbers.lagda.md
