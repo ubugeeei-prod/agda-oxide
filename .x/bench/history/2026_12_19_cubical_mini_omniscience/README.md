@@ -1,5 +1,11 @@
 # Cubical Mini omniscience
 
+**Withdrawn.** [Decision 2729](../../../decisions/2729_preserve_open_level_joins.md)
+records the failed negative control. The measurements and counts below
+describe the rejected implementation. Use the
+[preceding inventory](../2026_12_19_cubical_mini_dependent_pairs/README.md)
+for the corrected count.
+
 ## Additional projects
 
 The [5,339 successes](current.txt) cover 56.65% of 9,424 paths.

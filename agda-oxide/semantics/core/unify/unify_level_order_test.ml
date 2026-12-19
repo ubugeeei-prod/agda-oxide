@@ -233,7 +233,7 @@ let register it =
       assert_eq ~expected:None (Unify.retry st);
       assert_eq ~expected:[] (Term.postponed st);
       assert (Unify.convertible st 2 (at j i) (suc j)));
-  it "should meet reciprocal bounds on a join across extra binders" (fun () ->
+  it "should leave reciprocal joins open without type evidence" (fun () ->
       let check reverse =
         let st = Term.create () in
         let meta = Term.fresh_meta st in
@@ -244,17 +244,17 @@ let register it =
         let a, b = if reverse then (m, bound) else (bound, m) in
         Unify.equate st 2 a (join m bound);
         assert_eq ~expected:false (Term.meta_solved st meta);
-        assert_eq ~expected:Unify.Fits
+        assert_eq ~expected:Unify.Waits
           (Unify.probe_equate st 3 (join bound m) b);
         assert_eq ~expected:false (Term.meta_solved st meta);
         Unify.equate st 3 (join bound m) b;
         assert_eq ~expected:None (Unify.retry st);
-        assert_eq ~expected:[] (Term.postponed st);
-        assert (Unify.convertible st 2 m bound)
+        assert (Term.postponed st <> []);
+        assert_eq ~expected:false (Term.meta_solved st meta)
       in
       check false;
       check true);
-  it "should require both levels and the same arguments in reciprocal joins"
+  it "should postpone guarded and mismatched reciprocal joins"
     (fun () ->
       let i = variable 0 and j = variable 1 and k = variable 2 in
       let waits ?(guarded = false) other xs ys =

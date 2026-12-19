@@ -447,62 +447,7 @@ and absorb_level_maximum (engine : Spines.engine) st level left right =
             true
         | _ -> false)
   in
-  (* A bound may itself be the join of two local levels. Require
-     the same three atoms on both maxima and the same application of
-     the unknown. Either equation can be the first one encountered. *)
-  let split = function
-    | Term.VLevel (0, [ (a, 0); (b, 0); (c, 0) ]) -> (
-        match (a, b, c) with
-        | ( (Term.VFlex _ as m),
-            (Term.VRigid (_, []) as x),
-            (Term.VRigid (_, []) as y) )
-        | ( (Term.VRigid (_, []) as x),
-            (Term.VFlex _ as m),
-            (Term.VRigid (_, []) as y) )
-        | ( (Term.VRigid (_, []) as x),
-            (Term.VRigid (_, []) as y),
-            (Term.VFlex _ as m) ) ->
-            Some (m, x, y)
-        | _ -> None)
-    | _ -> None
-  in
-  let joined side maximum =
-    match split maximum with
-    | Some (m, x, y) when supported m x && supported m y ->
-        let pair a b = (same a x && same b y) || (same a y && same b x) in
-        let rigid = function
-          | Term.VLevel (0, [ (a, 0); (b, 0) ]) -> pair a b
-          | _ -> false
-        in
-        let opposite other total =
-          match split total with
-          | Some (n, a, b) when same m n && pair a b ->
-              (same m side && rigid other) || (rigid side && same m other)
-          | _ -> false
-        in
-        let rec find fuel = function
-          | _ when fuel = 0 -> false
-          | [] -> false
-          | (q : Term.postponed) :: rest ->
-              Term.tick st;
-              (not q.guarded)
-              && (opposite q.left q.right || opposite q.right q.left)
-              || find (fuel - 1) rest
-        in
-        if find 32 st.postponed then (
-          engine.unify st Spines.Solve level m
-            (Term.VLevel (0, [ (x, 0); (y, 0) ]));
-          true)
-        else false
-    | _ -> false
-  in
   match (left, right) with
-  | (Term.VFlex _ | Term.VLevel (0, [ _; _ ])), Term.VLevel (0, [ _; _; _ ])
-    when joined left right ->
-      true
-  | Term.VLevel (0, [ _; _; _ ]), (Term.VFlex _ | Term.VLevel (0, [ _; _ ]))
-    when joined right left ->
-      true
   | ( ( Term.VFlex _
       | Term.VRigid (_, [])
       | Term.VLevel (0, [ (Term.VRigid (_, []), 1) ]) ),
