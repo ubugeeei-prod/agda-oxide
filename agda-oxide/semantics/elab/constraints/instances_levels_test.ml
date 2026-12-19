@@ -455,6 +455,7 @@ private variable
   u : Level
   A : Set u
   P : A → Set u
+  R : A → A → Set u
 instance
 |}
         ^ candidates
@@ -476,6 +477,20 @@ law f x i = f x
 law : (f : Fn A) (x : A) → P x → f x ≡ f x
 law f x p i = f x
 |});
+      accepts ~bare:true ~options
+        (prefix general
+       ^ {|
+law : (f : Fn A) (x : A) → R x x → f x ≡ f x
+law f x p i = f x
+|});
+      rejects ~bare:true ~options
+        (prefix general
+       ^ {|
+law : (f : Fn A) (x : A) → R (f x) (f x) → R (f x) (f x)
+law f x p = p
+|}
+        )
+        "not a function type";
       rejects ~bare:true ~options
         (prefix general
        ^ {|

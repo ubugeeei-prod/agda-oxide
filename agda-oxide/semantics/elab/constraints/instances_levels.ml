@@ -11,7 +11,7 @@ let rec written_levels e levels instances =
       && written_levels e levels instances
   | _ -> false
 
-(* A written type or unary family cannot contribute instance fields.
+(* A written type, family or binary relation has no instance fields.
    Protect both the variable and its result level. A level introduced
    for the inferred domain of a family may still depend on an earlier
    projection, so leave it for ordinary generalization. *)
@@ -19,12 +19,14 @@ let family_parameters (e : Session.state) (g : Session.generalization) =
   let core = e.core in
   let protect acc (_, variable, type_) =
     Term.tick core;
-    let type_ =
-      match Eval.force core type_ with
-      | Term.VPi ({ visibility = Term.Explicit; _ }, _, body) ->
-          Eval.instantiate core body (Term.VRigid (0, []))
+    let rec result slot ty =
+      match Eval.force core ty with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, _, body) when slot < 2 ->
+          result (slot + 1)
+            (Eval.instantiate core body (Term.VRigid (slot, [])))
       | other -> other
     in
+    let type_ = result 0 type_ in
     match (variable, type_) with
     | Term.VFlex (id, []), Term.VSort (Term.VUniverse (Term.VFlex (level, [])))
       when (not (Term.meta_solved core id || Term.meta_solved core level))

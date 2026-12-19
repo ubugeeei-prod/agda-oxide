@@ -6,11 +6,12 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat)
 
 -- Model the selection of identities after recognition of written
--- types and unary families. A family also has an inferred input level.
+-- types and unary or binary families. Keep input levels separate.
 -- Recognition and instance resolution are outside this specification.
 data Written : Set where
   type-var : Nat → Nat → Written
   family : Nat → Nat → Nat → Written
+  relation : Nat → Nat → Nat → Nat → Written
 
 data Member {A : Set} (x : A) : List A → Set where
   here : ∀ {xs} → Member x (x ∷ xs)
@@ -19,10 +20,12 @@ data Member {A : Set} (x : A) : List A → Set where
 variable-id : Written → Nat
 variable-id (type-var x _) = x
 variable-id (family x _ _) = x
+variable-id (relation x _ _ _) = x
 
 result-level : Written → Nat
 result-level (type-var _ ℓ) = ℓ
 result-level (family _ _ ℓ) = ℓ
+result-level (relation _ _ _ ℓ) = ℓ
 
 select : List Written → List Nat → List Nat
 select [] acc = acc

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Result levels of binary relations](history/2026_12_19_relation_result_levels/README.md) checks the projected carrier in a signature with a generalized relation.
+
 [Cubical Mini split quotients](history/2026_12_19_cubical_mini_quotient_split/README.md) brings the additional projects to 5,426 of 9,424.
 
 [Cubical Mini quotient paths](history/2026_12_19_cubical_mini_quotient_paths/README.md) brings the additional projects to 5,425 of 9,424.
