@@ -80,6 +80,7 @@
   (constraints/metas.agda as metas.agda)
   (reflection/metaprograms.agda as metaprograms.agda)
   (reflection/reflection_values.agda as reflection_values.agda)
+  (reflection/reflection_trials.agda as reflection_trials.agda)
   (reflection/reflected_terms.agda as reflected_terms.agda)
   (reflection/reflected_clauses.agda as reflected_clauses.agda)
   (reflection/reflection_declarations.agda as reflection_declarations.agda)

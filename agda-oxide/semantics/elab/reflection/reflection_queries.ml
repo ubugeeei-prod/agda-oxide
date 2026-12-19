@@ -1,7 +1,6 @@
 module Values = Reflection_values
 module Terms = Reflected_terms
 
-(* Whether [value] holds a withheld term. *)
 let mentions_stand_in (r : Values.run) value =
   let e = r.e in
   let rec go value =
@@ -27,7 +26,6 @@ let mentions_stand_in (r : Values.run) value =
   and captures closure = Quotation.captures e.core go closure in
   go value
 
-(* Whether [value] mentions the variable at [level]. *)
 let mentions_level e value level =
   let quoted = Eval.quote e.Session.core (level + 1) value in
   Term.free_in 0 quoted
@@ -44,17 +42,14 @@ let quote_value (r : Values.run) ctx ~normalising value type_ =
   | Some term -> Session.eval r.e ctx term
   | None -> Values.withhold r ctx value type_
 
-(* Keep the checked application alongside its type. *)
 let inferred (r : Values.run) ctx term =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   let checked = Terms.unreflect ~infer:true r ctx term type_ in
   (checked, type_)
 
-(* Preserve the written tail of a definition's telescope after checking
-   its application, including inserted implicits and module parameters.
-   A tail that mentions any argument would require its unreduced syntax.
-   Keep that case withheld, as well as eliminations through aliases. *)
+(* Preserve a checked telescope tail only if independent of the supplied
+   operands. A dependent tail would require their unreduced syntax. *)
 let inferred_signature (r : Values.run) ctx checked sort =
   let core = r.e.core in
   let rec apply supplied arguments signature =
@@ -588,6 +583,14 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                         (fun term -> fixed_head term [])
                 | result, _, _ -> result)
         | _ -> None)
+    | _, This ({ rows = row :: _; _ } as p), _
+      when p.flexible > 0 && Terms.direct_slots p && clause_goal p row
+           && direct ~initial:true p.target
+           && Option.is_some (Session.path_type e type_) ->
+        Option.bind
+          (Quotation.signature_in_context core ctx ctx.level
+             (Term.global core p.owner).type_)
+          reflect
     | _, This ({ rows = row :: _; _ } as p), _
       when clause_goal p row
            && (p.flexible = 0 || Values.single_pattern p

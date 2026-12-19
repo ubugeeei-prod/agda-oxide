@@ -1,0 +1,53 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
+let register it =
+  it "should discard unused local domains only when the trial rolls back"
+    (fun () ->
+      let source action =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+v : Arg Term
+v = arg (arg-info visible (modality relevant quantity-ω)) unknown
+answer : Nat
+answer = unquote λ h → bindTC (runSpeculative
+  (extendContext "i" v (|}
+        ^ action ^ {|))) (λ n → unify h (lit (nat n)))
+|}
+      in
+      accepts ~bare:true (source "returnTC (4 , false)");
+      accepts ~bare:true (source {|extendContext "j" v (returnTC (4 , false))|});
+      rejects ~bare:true
+        (source "returnTC (4 , true)")
+        "runSpeculative with pending obligations";
+      rejects ~bare:true
+        (source "bindTC (checkType unknown unknown) λ _ → returnTC (4 , false)")
+        "runSpeculative with pending obligations");
+  it "should expose the path goal under an unchanged module telescope"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source goal =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inferType h) λ where
+    (def _ (_ ∷ _ ∷ arg _ x ∷ _ ∷ [])) →
+      unify h (lam visible (abs "i" (var 1 [])))
+    _ → typeError []
+module _ (x : Bool) where
+|}
+        ^ goal ^ "\n"
+      in
+      accepts ~bare:true ~options (source "  proof : x ≡ x\n  proof = inspect");
+      accepts ~bare:true ~options
+        (source "  proof : (y : Bool) → y ≡ y\n  proof y = inspect");
+      rejects ~bare:true ~options
+        (source "  proof : (y : Bool) → x ≡ y\n  proof y = inspect")
+        "y != x")

@@ -60,6 +60,7 @@ type run = {
      term, their type, and the environment they belong to. *)
   holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
   queried : (int * int option) ref;
+  local_domains : int Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -101,6 +102,7 @@ let checkpoint r =
   let limit = ref first in
   let holes = !(r.holes)
   and queried = !(r.queried)
+  and local_domains = !(r.local_domains)
   and withheld = !(r.withheld)
   and stand_ins = Hashtbl.length r.stand_ins
   and obligations = e.obligations
@@ -117,6 +119,7 @@ let checkpoint r =
   let restore () =
     r.holes := holes;
     r.queried := queried;
+    r.local_domains := local_domains;
     r.withheld := withheld;
     for key = Hashtbl.length r.stand_ins - 1 downto stand_ins do
       Hashtbl.remove r.stand_ins key
@@ -162,49 +165,6 @@ let checkpoint r =
     action ()
   in
   (within, restore)
-
-(* A discarded action may return ordinary data, but no captured
-   environment, new metavariable or private reflection key can escape.
-   Inspect raw operands conservatively, without forcing a meta through a
-   solution about to be rolled back. *)
-let rec require_data r value =
-  let core = r.e.core in
-  let depth = Term.depth core in
-  Term.tick core;
-  Term.enter core;
-  (match value with
-  | Term.VCon (_, fields) ->
-      List.iter (fun field -> require_data r field.Term.operand_raw) fields
-  | Term.VLit (Term.Metavariable _) ->
-      Session.unsupported r.e r.token "a metavariable escaping runSpeculative"
-  | Term.VLit _ -> ()
-  | _ ->
-      Session.unsupported r.e r.token
-        "a non-data result escaping runSpeculative");
-  Term.restore_depth core depth
-
-(* A discarded instance lookup can return the selected closed record.
-   Reload the original global instead of retaining any trial closures. *)
-let discarded_value r first (ctx : Session.ctx) item =
-  let core = r.e.core in
-  let data () =
-    require_data r item;
-    item
-  in
-  match !(r.queried) with
-  | id, Some global when id >= first -> (
-      match Eval.force core item with
-      | Term.VCon (head, _) as value -> (
-          let original = Eval.eval core [] (Term.Def global) in
-          match Eval.force core original with
-          | Term.VCon (other, _) when head = other ->
-              let expected = Eval.quote core 0 original in
-              if Term.equal_terms (Eval.quote core ctx.level value) expected
-              then original
-              else data ()
-          | _ -> data ())
-      | _ -> data ())
-  | _ -> data ()
 
 (* A withheld term: the reflection of [value], of type [type_], which Agda
    would build from the unreduced term it holds and agx cannot. It is an

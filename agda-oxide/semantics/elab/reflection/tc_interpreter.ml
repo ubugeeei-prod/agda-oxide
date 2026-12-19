@@ -3,6 +3,7 @@ module Terms = Reflected_terms
 module Declarations = Reflection_declarations
 module Queries = Reflection_queries
 module ReflectedData = Reflection_datatypes
+module Trials = Reflection_trials
 
 let rec run (r : Values.run) ctx computation continuations =
   let e = r.e in
@@ -219,7 +220,7 @@ let rec run (r : Values.run) ctx computation continuations =
             continuations
       | Some "AGDATCMEXTENDCONTEXT", [ _; _; text; argument; computation ] ->
           let (binder : Term.binder), domain =
-            Queries.context_entry r ctx text argument
+            Trials.context_entry r ctx text argument
           in
           let inner = Session.bind e ctx binder.Term.name binder domain in
           (* Agda normalises the result before checking for an escape. *)
@@ -358,7 +359,7 @@ and speculative (r : Values.run) ctx computation =
               Eval.force_operand core item
             else
               let value =
-                Values.discarded_value r first ctx item.Term.operand_raw
+                Trials.discarded_value r first ctx item.Term.operand_raw
               in
               raise (Discard value)
         | value -> Values.non_canonical r ~value "runSpeculative result")
@@ -398,8 +399,7 @@ and settled operation (r : Values.run) ctx computation =
     (fun () ->
       let result = run r ctx computation Declarations.Done in
       let discard =
-        Declarations.discarded_query r first operation result obligations
-          Queries.boolean
+        Trials.discarded_holes r first operation result obligations
       in
       settle_new r obligations constructors;
       if Option.is_some (Unify.retry core) || core.postponed <> [] then
@@ -413,7 +413,7 @@ and settled operation (r : Values.run) ctx computation =
       then unsupported ();
       for i = first to Term.meta_count core - 1 do
         Term.tick core;
-        if i <> discard && not (Term.meta_solved core i) then unsupported ()
+        if not (discard i || Term.meta_solved core i) then unsupported ()
       done;
       result)
 

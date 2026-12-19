@@ -518,32 +518,6 @@ let sigma_pair (r : Values.run) =
   (Term.datatype_info e.Session.core (Values.need e r.token "SIGMA"))
     .Term.constructors.(0)
 
-(* A discarded search can leave its own question unanswered. Only
-   exclude the fresh queried hole, and only after the rollback flag
-   has reduced. The caller still checks the result for escaping data. *)
-let discarded_query (r : Values.run) first operation result earlier boolean =
-  let id = fst !(r.queried) and e = r.e in
-  if id < first || operation <> "runSpeculative" || Term.meta_solved e.core id
-  then -1
-  else
-    match Values.view r (returned_value result) with
-    | Term.VCon (pair, [ _; flag ])
-      when pair = sigma_pair r
-           && not (boolean r (Eval.force_operand e.core flag)) ->
-        let rec remove = function
-          | tail when tail == earlier -> tail
-          | { Session.obligation_meta = Term.VFlex (m, _); _ } :: rest
-            when m = id ->
-              rest
-          | head :: rest ->
-              Term.tick e.core;
-              head :: remove rest
-          | [] -> []
-        in
-        e.obligations <- remove e.obligations;
-        id
-    | _ -> -1
-
 (* Proper field access is a projection elimination. Suppressing a
    definition's unfolding does not suppress record beta. Only accept
    original, relevant fields without rewrite rules. *)

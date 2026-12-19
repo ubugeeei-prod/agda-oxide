@@ -99,6 +99,7 @@
   metaprograms_test
   reflection_queries_test
   reflection_values_test
+  reflection_trials_test
   tc_interpreter_test
   reflected_terms_test
   metaprograms_tactics_test

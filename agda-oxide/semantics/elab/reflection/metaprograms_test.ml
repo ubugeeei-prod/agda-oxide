@@ -2,6 +2,7 @@ let () =
   Test.describe "metaprograms" @@ fun it ->
   Reflection_queries_test.register it;
   Reflection_values_test.register it;
+  Reflection_trials_test.register it;
   Tc_interpreter_test.register it;
   Reflected_terms_test.register it;
   Metaprograms_tactics_test.register it;

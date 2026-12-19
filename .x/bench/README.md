@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local domains in speculative path macros](history/2026_12_19_speculative_path_goals/README.md) checks which obligations can be discarded on rollback.
+
 [Explicit interval lambdas in reflected paths](history/2026_12_19_reflected_path_lambdas/README.md) checks both ends of a path produced by a macro.
 
 [Cubical Mini family universes](history/2026_12_19_cubical_mini_family_universes/README.md) brings the additional projects to 5,339 of 9,424.

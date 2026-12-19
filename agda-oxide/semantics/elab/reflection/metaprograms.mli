@@ -82,6 +82,7 @@ type run = {
   kit : Quotation.kit;
   holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
   queried : (int * int option) ref;
+  local_domains : int Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
