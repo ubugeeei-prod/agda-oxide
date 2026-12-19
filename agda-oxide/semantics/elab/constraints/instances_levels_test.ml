@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should rank a local method over an overlappable function instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source local overlap =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; _⊔_; lsuc)
+record C {a} (A : Set a) m : Set (a ⊔ lsuc m) where
+  field
+    Arg : Set m
+    run : Arg → A
+open C
+instance
+  fallback : ∀ {a} {A : Set a} → C A a
+  fallback .Arg = _
+  fallback .run x = x
+  {-# INCOHERENT fallback #-}
+  fun : ∀ {a b m} {A : Set a} {P : A → Set b}
+    → ⦃ r : {x : A} → C (P x) m ⦄ → C ((x : A) → P x) (a ⊔ m)
+  fun ⦃ r ⦄ .Arg = ∀ x → r {x} .Arg
+  fun ⦃ r ⦄ .run f x = r .run (f x)
+%s
+use : ∀ {a b m} {A : Set a} {P : A → Set b}
+  → ⦃ r : C ((x : A) → P x) m ⦄ → r .Arg → (x : A) → P x
+use ⦃ r ⦄ = r .run
+test : ∀ {a b m} {A : Set a} (x : A) (P : A → Set b)
+  → ⦃ %s : C ((x : A) → P x) m ⦄ → r .Arg → P x
+test x P f = use f x
+|}
+          overlap local
+      in
+      let overlap = "  {-# OVERLAPPABLE fun #-}" in
+      accepts ~bare:true ~options (source "r" overlap);
+      rejects ~bare:true ~options (source "r s" overlap)
+        "Resolve instance argument";
+      rejects ~bare:true ~options (source "r" "") "Resolve instance argument");
   it "should recover an eta record from both projected fields of an instance"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in

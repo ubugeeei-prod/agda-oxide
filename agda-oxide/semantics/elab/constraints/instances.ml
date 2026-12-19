@@ -97,9 +97,10 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let specialize =
     List.compare_length_with candidates 1 > 0 && non_rigid_argument e goal
   in
+  let rankable = track_carrier_joins e ~backtracking candidates in
   let check candidate =
     if not backtracking then
-      check ~specialize ~retry ~bound ~blocked e ctx candidate goal
+      check ?rankable ~specialize ~retry ~bound ~blocked e ctx candidate goal
     else
       (* What the searches for arguments record is undone with the trial. *)
       let obligations = e.obligations and instances = e.instance_obligations in
@@ -141,6 +142,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
      private arguments still wait. Commit must still check the winner. *)
   let overlap =
     settled
+    || Option.fold ~none:false ~some:( ! ) rankable
     || List.compare_length_with remaining 1 > 0
        && List.exists (fun c -> overlapping c || overlappable c) remaining
        && not (exists_meta (fun _ -> true) (Eval.quote e.core ctx.level goal))

@@ -280,3 +280,32 @@ let complete_records e ctx before records equate =
     && e.core.operand_capture = None
     && not (Options.cumulativity e.options || Eval.rewriting_active e.core)
   then infer_record e ctx before records equate
+
+(* The first level of [C {u} (A : Set u) ...] is determined by A.
+   When both carriers are functions, comparing their sorts can leave
+   the join pending even though the functions themselves matched.
+   Recognize just that equation for overlap ranking. *)
+let carrier_join e level before result goal =
+  let st = e.Session.core in
+  let matches side u carrier =
+    match Eval.force st (Eval.force_operand st carrier) with
+    | Term.VPi _ -> Unify.convertible st level side (Eval.force_operand st u)
+    | _ -> false
+  in
+  match (st.postponed, result, goal) with
+  | ( q :: rest,
+      Term.VDef (a, [ Term.EApp _; Term.EApp x; Term.EApp u ]),
+      Term.VDef (b, [ Term.EApp _; Term.EApp y; Term.EApp v ]) )
+    when rest == before && q.level = level && (not q.guarded) && a = b && a >= 0
+         && st.operand_capture = None
+         && not (Options.cumulativity e.options || Eval.rewriting_active st)
+    -> (
+      match (Term.global st a).type_ with
+      | Term.Pi
+          ( _,
+            Term.Def l,
+            Term.Pi (binder, Term.Sort (Term.Universe (Term.Var 0)), _) )
+        when l = Term.level_type && not binder.irrelevant ->
+          matches q.left u x && matches q.right v y
+      | _ -> false)
+  | _ -> false

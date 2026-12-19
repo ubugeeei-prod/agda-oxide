@@ -379,10 +379,26 @@ let carrier_conflict st left right =
       conflict id xs ys
   | _ -> false
 
+let track_carrier_joins (e : Session.state) ~backtracking candidates =
+  let rec scan local general = function
+    | [] -> None
+    | (c : Instances_candidates.instance_candidate) :: rest ->
+        Term.tick e.core;
+        let local = local || c.candidate_global = None
+        and general = general || overlappable c in
+        if local && general then Some (ref true) else scan local general rest
+  in
+  if
+    backtracking
+    || List.compare_length_with candidates 1 <= 0
+    || Options.cubical e.options = `None
+  then None
+  else scan false false candidates
+
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?(retry = false) ?(lookup = true) ?(bound = false)
+let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
     ?(specialize = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
     goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
@@ -454,6 +470,10 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
             if List.exists older (Option.get e.core.solution_trail) then
               raise Need_blockers);
         arguments instances;
+        (match rankable with
+        | Some ok when !ok && e.core.postponed != before ->
+            ok := Levels.carrier_join e ctx.level before result goal
+        | _ -> ());
         solution := Instances_witness.capture e ctx ~specialize ~first term goal)
   in
   let trial =
