@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Power.agda	0	9.76	9.10	403652608	73679287286
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Power.agda	0	9.79	9.16	404013056	73646134384
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Power.agda	0	9.76	9.09	403849216	73665045385
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Power.agda	0	9.83	9.16	406765568	75184348690
