@@ -513,7 +513,7 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
         arguments instances;
         (match rankable with
         | Some ok when !ok && e.core.postponed != before ->
-            ok := Levels.carrier_join e ctx.level before result goal
+            ok := Levels.carrier_join e ~first ctx.level before result goal
         | _ -> ());
         solution := Instances_witness.capture e ctx ~specialize ~first term goal)
   in

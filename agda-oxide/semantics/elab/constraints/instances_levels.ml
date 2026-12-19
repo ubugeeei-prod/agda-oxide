@@ -295,7 +295,7 @@ let complete_records e ctx before records equate =
    waiting on an outer index. Only rank such trials when the index
    is an open prefix and the join uses outer variables and newer
    holes applied to the full context. Commit still checks both levels. *)
-let carrier_join e level before result goal =
+let carrier_join e ~first level before result goal =
   let st = e.Session.core in
   let function_type carrier =
     match Eval.force st (Eval.force_operand st carrier) with
@@ -348,7 +348,49 @@ let carrier_join e level before result goal =
         && !flexible
     | _ -> false
   in
-  match (st.postponed, result, goal) with
+  (* A dependent pair method compares [P (fst z) (snd z)] with a
+     result that mentions z. Test reconstruction of the candidate's
+     own family in isolation. Leave the original queue and assignments
+     untouched for commit, including the carrier universe equation. *)
+  let pending =
+    match st.postponed with
+    | q :: rest as saved
+      when rest != before
+           && q.level = level + 1
+           && (not q.guarded) && st.operand_capture = None
+           && not (Options.cumulativity e.options || Eval.rewriting_active st)
+      -> (
+        match (Eval.force st q.left, Eval.force st q.right) with
+        | Term.VFlex (m, Term.EApp a :: Term.EApp b :: _), Term.VDef _
+          when m >= first
+               &&
+               match (Eval.force_operand st a, Eval.force_operand st b) with
+               | ( Term.VRigid (x, [ Term.EProj (1, _) ]),
+                   Term.VRigid (y, [ Term.EProj (0, _) ]) ) ->
+                   x = level && y = x
+               | _ -> false ->
+            let fits =
+              Unify.trial ~commit:false st (fun () ->
+                  let isolated = [ q ] in
+                  st.postponed <- isolated;
+                  if
+                    not
+                      (Unify.try_stuck_family
+                         ~projection:(Session.Ids.find_opt e.session.fields)
+                         st
+                      && st.postponed == isolated && Term.meta_solved st m
+                      && (match st.solution_trail with
+                         | Some [ (id, _) ] -> id = m
+                         | _ -> false)
+                      && Unify.convertible st q.level q.left q.right)
+                  then raise Term.Mismatch;
+                  st.postponed <- saved)
+            in
+            if fits = Unify.Fits then rest else saved
+        | _ -> saved)
+    | qs -> qs
+  in
+  match (pending, result, goal) with
   | ( first :: rest,
       Term.VDef (a, [ Term.EApp i; Term.EApp x; Term.EApp u ]),
       Term.VDef (b, [ Term.EApp j; Term.EApp y; Term.EApp v ]) )

@@ -73,6 +73,31 @@ postulate
       accepts ~bare:true ~options (source "true");
       accepts ~bare:true ~options (source "zero");
       rejects ~bare:true ~options (source "X") "No instance of type Act");
+  it "should rank a dependent pair method under an outer eliminator" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source overlap result =
+        boxed_eliminators overlap
+        ^ {|
+open import Agda.Builtin.Sigma
+instance
+  pairs : ∀ {a b c m} {A : Set a} {B : A → Set b} {P : (x : A) → B x → Set c}
+    → ⦃ r : C ((x : A) (y : B x) → P x y) m ⦄ → C ((z : Σ A B) → P (fst z) (snd z)) m
+  pairs ⦃ r ⦄ .Arg = r .Arg
+  pairs ⦃ r ⦄ .run f (x , y) = r .run f x y
+
+apply : ∀ {a b m} {A : Set a} {P : A → Set b}
+  → ⦃ r : C ((x : A) → P x) m ⦄ → r .Arg → (x : A) → P x
+apply ⦃ r ⦄ = r .run
+
+test : ∀ {a b c} {A : Set a} {B : A → Set b} {P : Box (Σ A B) → Set c}
+  → (∀ x y → P (box (x , y))) → (z : Box (Σ A B)) → Box (P z)
+test {P = P} f = apply {P = λ z → Box (P z)} (λ x y → box (f x |}
+        ^ result ^ "))\n"
+      in
+      let overlap = "  {-# OVERLAPPABLE fun #-}" in
+      accepts ~bare:true ~options (source overlap "y");
+      rejects ~bare:true ~options (source overlap "x") "A !=< B x";
+      rejects ~bare:true ~options (source "" "y") "unsolved constraint");
   it "should compare the surviving slots under a split" (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in
       let source result =

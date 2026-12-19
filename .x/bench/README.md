@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini dependent pair methods](history/2026_12_19_cubical_mini_dependent_pairs/README.md) brings the additional projects to 5,338 of 9,424.
+
 [Opaque instances in record modules](history/2026_12_19_opaque_record_instances/README.md) checks the diagnostics for sealed members in a record module.
 
 [Cubical Mini morphisms](history/2026_12_19_cubical_mini_morphisms/README.md) brings the additional projects to 5,335 of 9,424.

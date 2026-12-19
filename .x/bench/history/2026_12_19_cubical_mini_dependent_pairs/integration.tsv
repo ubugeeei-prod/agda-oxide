@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Properties.agda	75	3.89	3.77	170917888	38922577883
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Properties.agda	75	3.87	3.76	171196416	38907910581
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Properties.agda	75	3.83	3.74	170639360	38904471164
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Properties.agda	75	3.84	3.75	169836544	39262802003
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Base.agda	16	4.05	3.97	184385536	41300965308
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Base.agda	16	4.05	3.97	185171968	41308595590
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Base.agda	16	4.05	3.97	184991744	41306526747
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Countability/Base.agda	16	4.09	4.01	188514304	41713947547
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional.agda	0	3.77	3.70	169476096	38969028009
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional.agda	0	3.78	3.70	169328640	38983124638
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional.agda	0	3.78	3.71	169230336	38981610105
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional.agda	0	3.80	3.73	171966464	39342157211
