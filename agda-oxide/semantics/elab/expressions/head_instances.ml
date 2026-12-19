@@ -17,11 +17,16 @@ let rec pattern_lambda core (atom : Parse.expr) =
 
 (* Preserve planning across the instance for clauses, do continuations
    and cubical record laws whose binders need the result type. *)
-let continue (e : Session.state) expected argument rest =
+let continue (e : Session.state) ctx expected argument rest =
   Order.has_clauses argument
   ||
   match rest with
   | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ] -> true
+  | [ { Operators.arg_visibility = Explicit; arg_checker = None; _ } ]
+    when Options.cubical e.options <> `None
+         && Head_operands.macro_operand e ctx argument
+         && Option.is_some (Session.path_type e expected) ->
+      true
   | _ when Options.cubical e.options <> `None -> (
       let pattern (a : Operators.argument) =
         Term.tick e.core;

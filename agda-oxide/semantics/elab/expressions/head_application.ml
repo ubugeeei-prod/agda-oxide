@@ -509,7 +509,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         ({ Operators.arg_visibility = Term.Explicit; _ } as argument) :: rest )
       when binder.visibility = Term.Instance
            && (not binder.irrelevant)
-           && InstanceOrder.continue e expected argument rest ->
+           && InstanceOrder.continue e ctx expected argument rest ->
         let term, next =
           Elimination.insert_instance e ctx
             (Operators.tree_token e argument.arg_tree)
