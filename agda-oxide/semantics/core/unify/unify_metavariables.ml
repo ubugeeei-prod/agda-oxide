@@ -308,10 +308,12 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
     | Term.VCon (id, _ :: _) -> rigid_constructor id
     | Term.VBlocked (id, arguments, blocker) -> neutral id arguments blocker
     | Term.VRigid (_, Term.EApp _ :: _) -> true
-    (* The sort of [λ i → A i → Set _] compares [?p Γ] directly
-       with [a ⊔ lsuc (?l Γ i)]. The level [a] is already in Γ.
-       Drop just the last binder from [?l], leaving the endpoints
-       to determine its value. Avoid pruning arbitrary level bounds. *)
+    (* [?p Γ = lsuc (?l Γ i)] drops only i. A rigid outer
+       summand is also allowed. Endpoints still determine ?l. *)
+    | Term.VLevel (0, [ (Term.VFlex (other, args), 1) ]) ->
+        other <> meta && level > 0
+        && Rename.full_context level (Eval.observed_spine st args)
+        && Rename.full_context (level - 1) (Eval.observed_spine st spine)
     | Term.VLevel (0, [ (x, a); (y, b) ]) -> (
         match (Eval.force st x, a, Eval.force st y, b) with
         | Term.VRigid (local, []), 0, Term.VFlex (other, args), 1
@@ -322,9 +324,7 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
             && local < level - 1
         | Term.VRigid (local, []), 1, Term.VFlex (other, args), 1
         | Term.VFlex (other, args), 1, Term.VRigid (local, []), 1 ->
-            (* [?p Γ = lsuc (a ⊔ ?b Γ i)] also fixes a single universe.
-               Generalization can move [i] past earlier arguments. Removing
-               exactly that slot must recover the complete outer context. *)
+            (* Generalization can reorder the extended context. *)
             let rec extended size = function
               | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest ->
                   Term.tick st;

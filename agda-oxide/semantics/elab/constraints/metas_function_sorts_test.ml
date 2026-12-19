@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a successor level from a transported family" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let prelude =
+        {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Unit
+transport : ∀ {ℓ} {A B : Set ℓ} → A ≡ B → A → B
+transport p a = primTransp (λ i → p i) i0 a
+P : ∀ {ℓ} (A : ⊤ → Set ℓ) → ((b : ⊤) → A b) → A tt
+P A f = f tt
+|}
+      in
+      let signature =
+        "test : ∀ {ℓ} (A : ⊤ → Set ℓ) → ((b : ⊤) → A b) → A tt\n"
+      in
+      let body =
+        " = transport (λ i → (A : ⊤ → Set _) → ((b : ⊤) → A b) → A tt) "
+      in
+      accepts ~options ~bare:true (prelude ^ signature ^ "test" ^ body ^ "P");
+      rejects ~options ~bare:true
+        (prelude ^ signature ^ "test {ℓ}" ^ body ^ "(P {lsuc ℓ})")
+        "!=";
+      rejects ~options ~bare:true
+        (prelude ^ "test" ^ body ^ "P")
+        "unsolved metavariable");
   it "should infer level pairs only after stronger equations settle" (fun () ->
       let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in
       let graded join =

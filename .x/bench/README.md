@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer the universe of a transported family](history/2026_12_20_cubical_successor_family/README.md) covers the Freudenthal generalization and its level constraints.
+
 [Compare path constructors under blocked recursors](history/2026_12_20_cubical_path_constructor_fields/README.md) records the Whitehead proof and two rejected constructor variants.
 
 [Transport boxes of parameterized higher inductive types](history/2026_12_20_cubical_parameterized_walls/README.md) tracks the one-coordinate wall restriction and truncation control.
