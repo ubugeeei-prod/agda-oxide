@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini list membership](history/2026_12_19_cubical_mini_list_membership/README.md) brings the additional projects to 5,376 of 9,424.
+
 [Preserve checked products through reflection](history/2026_12_19_reflected_products/README.md) records the four-mode replay of 359 Cubical Mini paths.
 
 [Cubical Mini power sets](history/2026_12_19_cubical_mini_power/README.md) brings the additional projects to 5,375 of 9,424.

@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer generalized membership from a trailing index section"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source result =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.List
+record Member {l e} (A : Set e) (B : Set l) (m : Level) : Set (l ⊔ lsuc (e ⊔ m)) where
+  field inside : A → B → Set m
+open Member ⦃ ... ⦄
+private variable
+  u v : Level
+  A : Set u
+  x : A
+instance
+  list : {A : Set v} → Member A (List A) v
+  list {A = T} .inside x xs = T
+open import Agda.Builtin.Nat
+postulate
+  _!_ : List A → Nat → |}
+        ^ result
+        ^ {|
+  Fibre : ∀ {l r} {A : Set l} {B : Set r} → (A → B) → B → Set (l ⊔ r)
+  Equiv : ∀ {l r} → Set l → Set r → Set (l ⊔ r)
+  f : {xs : List A} → Equiv (inside x xs) (Fibre (xs !_) x)
+|}
+      in
+      accepts ~bare:true ~options (source "A");
+      rejects ~bare:true ~options (source "Nat") "No instance of type Member");
   it "should infer the middle type of two function-like sections" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source composition middle =

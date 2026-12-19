@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Membership.agda	125	4.10	4.01	180256768	41245390401
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Membership.agda	125	4.09	4.00	179879936	41225763760
+native	.x/fixtures/git/cubical_mini/src/Data/List/Membership.agda	125	4.06	3.99	180207616	41222675566
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Membership.agda	125	4.10	4.02	180289536	41558535319

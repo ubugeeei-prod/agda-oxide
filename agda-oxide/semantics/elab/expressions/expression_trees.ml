@@ -235,10 +235,11 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
          && Options.cubical e.options <> `None
          && Expression_context.waits_for_section ~leading:true e expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
-  | Mixfix.Section (Mixfix.After, _, ({ form = Parse.Ident; _ } as op), _)
+  | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), _)
     when as_operand
          && Options.cubical e.options <> `None
-         && Expression_context.waits_for_section ~leading:false e expected ->
+         && Expression_waiting.waits_for_section ~leading:false e ctx name op
+              expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Operator
       ( _,
