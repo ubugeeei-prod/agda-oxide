@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/set-theory/strict-complemented-inequality-cardinals.lagda.md	11	174.09	152.16	9946857472	1338903423682
+cached	.x/fixtures/git/agda_unimath/src/set-theory/strict-complemented-inequality-cardinals.lagda.md	11	174.45	154.44	9940664320	1338772552410
+native	.x/fixtures/git/agda_unimath/src/set-theory/strict-complemented-inequality-cardinals.lagda.md	11	162.75	150.67	9937387520	1338556437295
+projection	.x/fixtures/git/agda_unimath/src/set-theory/strict-complemented-inequality-cardinals.lagda.md	11	162.12	149.53	9940353024	1362169024077
+reference	.x/fixtures/git/agda_unimath/src/trees/inequality-w-types.lagda.md	15	174.23	154.94	10623287296	1377815129733
+cached	.x/fixtures/git/agda_unimath/src/trees/inequality-w-types.lagda.md	15	161.92	150.66	10615324672	1378758013612
+native	.x/fixtures/git/agda_unimath/src/trees/inequality-w-types.lagda.md	15	185.04	160.35	10615275520	1378436006954
+projection	.x/fixtures/git/agda_unimath/src/trees/inequality-w-types.lagda.md	15	172.05	157.48	10643865600	1397530810999
