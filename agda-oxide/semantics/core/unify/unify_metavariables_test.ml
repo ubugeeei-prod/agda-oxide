@@ -28,6 +28,9 @@ let register it =
             [ zero; one; i ]
       in
       List.iter (fun v -> check x y reversed v true) [ x; y ];
+      let nat, _, _ = Unify_fixture_test.naturals st in
+      check x y reversed (Term.VDef (nat, [])) true;
+      check x y (negate y) (Term.VDef (nat, [])) false;
       check x z reversed (Eval.apply st z x) true;
       List.iter (fun v -> check x z reversed v false) [ y; i ];
       let family z = Eval.apply st y (Eval.apply st x z) in
@@ -628,15 +631,11 @@ let register it =
       equal_int ~expected:1 (List.length (Term.postponed st));
       let st = Term.create () in
       let meta = Term.fresh_meta st in
-      let x = variable 0 in
-      (* ?m x =?= ?m x → Set mentions ?m itself. *)
+      let applied = Term.VFlex (meta, Term.spine_of [ variable 0 ]) in
       mismatch (fun () ->
-          Unify.equate st 1
-            (Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]))
+          Unify.equate st 1 applied
             (Term.VPi
-               ( Term.explicit "_",
-                 Term.VFlex (meta, [ Term.EApp { Term.operand_raw = x } ]),
-                 { Term.env = []; Term.body = set } ))));
+               (Term.explicit "_", applied, { Term.env = []; Term.body = set }))));
   it "should ensure that undecided equations are postponed, not guessed"
     (fun () ->
       let st = Term.create () in

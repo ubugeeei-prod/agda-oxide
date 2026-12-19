@@ -53,11 +53,8 @@ let install st meta domain body =
   set_solution st meta (Eval.eval st [] (wrap domain body));
   true
 
-(* A generalizable variable is an explicit parameter of the eventual
-   signature. Return its unique occurrence in an otherwise non-pattern
-   spine. Once frozen, the result may select fields of that parameter.
-   Rebuild the reversed projections from the slot outward. An application
-   would need a separate scope check for its argument. *)
+(* Find the unique parameter in a non-pattern spine. Once frozen,
+   rebuild projections from its slot. Applications need a scope check. *)
 let project_kept_argument st meta spine = function
   | Term.VFlex (parameter, projections)
     when parameter < meta && st.Term.metas.(parameter).Term.kept
@@ -98,6 +95,11 @@ let project_kept_argument st meta spine = function
 let constant_reversed_line st level meta spine value =
   let eligible = function
     | Term.VRigid _ -> true
+    | Term.VDef (id, []) when id >= 0 && id < st.Term.global_count -> (
+        match st.globals.(id).definition with
+        | Term.Datatype { defined = true; parameters = 0; indices = 0; _ } ->
+            true
+        | _ -> false)
     | Term.VDef (p, [ _; _; _; _ ]) -> p >= 0 && p = st.Term.faces.path
     | _ -> false
   in
@@ -131,8 +133,7 @@ let constant_reversed_line st level meta spine value =
       | _ -> false)
   | _ -> false
 
-(* Solve [meta spine := value] when the spine is a pattern and the value stays
-   within the metavariable's scope. *)
+(* Solve a pattern only within the metavariable's scope. *)
 let assign st level meta spine value =
   if st.Term.metas.(meta).Term.frozen then false
   else
