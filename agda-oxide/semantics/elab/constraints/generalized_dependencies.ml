@@ -1,9 +1,3 @@
-(* Generalizable variables. A name declared in a [variable] block may be
-   used in a signature without being bound there; it becomes a hidden
-   argument of what the signature declares. *)
-
-(* Extend the context with a declaration telescope. Untyped binders get a
-   metavariable type that the rest of the declaration must determine. *)
 (* Generalizable variables mentioned by a signature, with the spelling of
    their first use. *)
 let generalized_name e ctx bound name found =
@@ -627,9 +621,14 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
    a fresh field is also distinct from every parameter. *)
 let check_written_variables e ~constructor (g : Session.generalization) =
   List.iter
-    (fun (_, value, _) ->
+    (fun (_, value, ty) ->
       Term.tick e.Session.core;
       match Eval.force e.core value with
+      | (Term.VLevel (_, []) | Term.VRigid (_, []))
+        when match ty with
+             | Term.VDef (id, []) -> id = Term.level_type
+             | _ -> false ->
+          Session.fail e g.token "a written universe level cannot be fixed"
       | Term.VCon (id, _) -> (
           match
             Session.datatype_of e (Session.constructor_of e id).Term.datatype

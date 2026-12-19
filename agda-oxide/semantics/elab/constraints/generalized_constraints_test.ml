@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep written universe levels distinct from fixed levels" (fun () ->
+      let source level domain =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level)
+variable b : Level
+module D (a : Level) (F : Set %s → Set a) where
+  postulate
+    law : (Q : Set %s) → F Q
+|}
+          level domain
+      in
+      accepts ~bare:true (source "a" "a");
+      List.iter
+        (fun level ->
+          rejects ~bare:true (source level "b")
+            "a written universe level cannot be fixed")
+        [ "a"; "" ]);
   it "should infer the result level of a family after freezing its applications"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
