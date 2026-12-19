@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transparent lets in abstract signatures](history/2026_12_19_unimath_interval_lets/README.md) checks the closed interval caller and a 287-definition control.
+
 [Short maps, alcohols and Dedekind reals in agda-unimath](history/2026_12_19_unimath_short_maps/README.md) brings the additional projects to 5,540 of 9,424.
 
 [Cubical Mini order morphisms](history/2026_12_19_cubical_mini_order_morphisms/README.md) brings the additional projects to 5,536 of 9,424.

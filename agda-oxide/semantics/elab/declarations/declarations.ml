@@ -598,14 +598,10 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   e.shadowing <- shadowing;
   e.defer_local_types <- defer_local_types || defer_types;
   e.where_prefix <- prefix;
-  let scope = e.scope in
-  let exports = e.exports in
-  let pending = e.pending in
-  let defined = e.defined in
-  let declared = e.declared in
-  let private_ = e.private_ in
+  let scope, exports = (e.scope, e.exports) in
+  let pending, defined, declared = (e.pending, e.defined, e.declared) in
+  let private_, let_outer = (e.private_, e.let_outer) in
   let scoped_instances = e.scoped_instances in
-  let let_outer = e.let_outer in
   if shadowing then e.let_outer <- scope;
   e.pending <- [];
   e.defined <- [];
@@ -618,7 +614,17 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
      Check the enclosing expression once and still check every clause
      and the pending list before returning. *)
   let inner, checked =
-    if shadowing || not defer_types then (declarations e ctx list, None)
+    if
+      shadowing
+      && e.sealing = Session.Sealing_abstract
+      && not e.unfolding.abstract
+    then (
+      (* A let in an abstract signature is part of the public type. *)
+      e.sealing <- Session.Transparent;
+      Fun.protect
+        ~finally:(fun () -> e.sealing <- Session.Sealing_abstract)
+        (fun () -> (declarations e ctx list, None)))
+    else if shadowing || not defer_types then (declarations e ctx list, None)
     else
       let checked = ref None in
       let before_retry inner =

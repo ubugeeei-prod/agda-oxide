@@ -599,6 +599,42 @@ test p = use path
   Declaration_modules_test.register it;
   Declaration_order_test.register_fixities it;
   Declaration_blocks_test.register_sealing it;
+  it "should unfold a signature let while keeping abstract bodies sealed"
+    (fun () ->
+      let calls argument =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+abstract
+  call : (b : Bool) →
+    let is = b ≡_
+    in (is b → Bool) → Bool
+  call b k = k refl
+take : |}
+        ^ argument
+        ^ {| → Bool
+take _ = true
+test : Bool
+test = call true (λ p → take p)
+|}
+      in
+      let valid = calls "∀ {b : Bool} → b ≡ b" in
+      accepts ~bare:true valid;
+      rejects ~bare:true (calls "true ≡ false") "!=<";
+      rejects ~bare:true (valid ^ "leak : test ≡ true\nleak = refl\n") "!=<";
+      rejects ~bare:true
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+abstract
+  secret : Bool
+  secret = true
+  call : let x = secret in x ≡ true → Bool
+  call _ = false
+leak : Bool
+leak = call refl
+|}
+        "!=<");
   it "should check an inferred macro signature under warning errors" (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
       let source value =
