@@ -168,3 +168,115 @@ let infer_class_level e ctx target =
           constrain level carrier
       | _ -> ())
   | _ -> ()
+
+(* In the interpretation of a container, comparison sees only the
+   shape and the position at a fresh shape. Together these observations
+   determine an eta pair. Its type also determines the two levels which
+   can occur only under joins in the class. *)
+let remember_record records fresh (binder : Term.binder) domain =
+  let argument = fresh binder domain in
+  (match domain with
+  | Term.VDef (id, _) when id >= 0 && binder.visibility = Term.Implicit ->
+      records := (argument, domain) :: !records
+  | _ -> ());
+  argument
+
+let track ~bound records fresh =
+  if bound then remember_record records fresh else fresh
+
+let infer_record e (ctx : Context.t) before records equate =
+  let st = e.Session.core in
+  let rec equations remaining acc pending =
+    if pending == before || remaining = 0 then acc
+    else
+      match pending with
+      | [] -> acc
+      | (eq : Term.postponed) :: rest ->
+          Term.tick st;
+          let acc =
+            if eq.guarded then acc
+            else
+              (eq.level, Eval.force st eq.left, Eval.force st eq.right) :: acc
+          in
+          equations (remaining - 1) acc rest
+  in
+  let pending = equations 32 [] st.postponed in
+  let project depth = function
+    | Term.EApp point :: Term.EProj (1, p) :: rest -> (
+        match Eval.force st (Eval.force_operand st point) with
+        | Term.VRigid (i, []) when i = depth - 1 -> Some (p, rest)
+        | _ -> None)
+    | _ -> None
+  in
+  let rec same_inputs xs ys =
+    match (xs, ys) with
+    | [], [] -> true
+    | Term.EApp x :: xs, Term.EApp y :: ys -> (
+        Term.tick st;
+        match (Eval.force_operand st x, Eval.force_operand st y) with
+        | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b && same_inputs xs ys
+        | _ -> false)
+    | _ -> false
+  in
+  let check (arg, domain) =
+    Term.tick st;
+    match (Session.eval e ctx arg, domain) with
+    | (Term.VFlex (m, inputs) as input), Term.VDef (data, _)
+      when not (Term.meta_solved st m) -> (
+        let field i p =
+          Session.Ids.find_opt e.session.fields p = Some (data, i)
+        in
+        let matching owner level (depth, left, right) =
+          Term.tick st;
+          let matches xs ys =
+            match (project depth xs, project depth ys) with
+            | Some (p, xs), Some (q, []) ->
+                p = q && field 1 p && same_inputs inputs xs
+            | _ -> false
+          in
+          depth = level + 1
+          &&
+          match (left, right, owner) with
+          | Term.VFlex (a, xs), Term.VFlex (b, ys), Term.VFlex (n, [])
+          | Term.VFlex (a, xs), Term.VRigid (b, ys), Term.VRigid (n, []) ->
+              m = a && b = n && matches xs ys
+          | _ -> false
+        in
+        let solve (level, left, right) =
+          Term.tick st;
+          match (left, right) with
+          | ( Term.VFlex (a, Term.EProj (0, p) :: xs),
+              Term.VFlex (b, [ Term.EProj (0, q) ]) )
+            when m = a && p = q && field 0 p && same_inputs inputs xs
+                 && Term.meta_frozen st b ->
+              Some (level, Term.VFlex (b, []))
+          | ( Term.VFlex (a, Term.EProj (0, p) :: xs),
+              Term.VRigid (b, [ Term.EProj (0, q) ]) )
+            when m = a && p = q && field 0 p && same_inputs inputs xs && b >= 0
+                 && b < ctx.level ->
+              Some (level, Term.VRigid (b, []))
+          | _ -> None
+        in
+        match (List.find_map solve pending, Session.datatype_of e data) with
+        | ( Some (level, owner),
+            Some ({ record = true; eta = true; defined = true; _ } as info) )
+          when (Session.constructor_of e info.constructors.(0)).fields = 2
+               && List.exists (matching owner level) pending -> (
+            match Session.type_of e ctx owner with
+            | Some (Term.VDef (id, _) as actual) when id = data ->
+                equate domain actual;
+                equate input owner
+            | _ -> ())
+        | _ -> ())
+    | _ -> ()
+  in
+  List.iter check records
+
+let complete_records e ctx before records equate =
+  if
+    records <> []
+    && e.Session.core.postponed != before
+    && Options.cubical e.options <> `None
+    && e.core.operand_capture = None
+    && not (Options.cumulativity e.options || Eval.rewriting_active e.core)
+  then infer_record e ctx before records equate

@@ -1,3 +1,5 @@
+module Levels = Instances_levels
+
 let instantiate, hidden, overlapping, overlappable, incoherent =
   Instances_candidates.
     (instantiate, hidden, overlapping, overlappable, incoherent)
@@ -62,6 +64,15 @@ let argument_meta e ctx token (binder : Term.binder) domain =
     Session.erased_position e true (fun () ->
         Metas.typed_meta e ctx token domain)
   else Metas.typed_meta e ctx token domain
+
+let commit_arguments e ctx token ~bound candidate goal =
+  let records = ref [] and fresh = argument_meta e ctx token in
+  let fresh = Levels.track ~bound records fresh in
+  let term, result, instances = instantiate e ctx ~fresh candidate in
+  let before = e.Session.core.postponed in
+  Session.unify e ctx token result goal;
+  Levels.complete_records e ctx before !records (Session.unify e ctx token);
+  (term, instances)
 
 (* Whether a metavariable of [term] satisfies [p]. *)
 let rec exists_meta p = function
@@ -324,7 +335,7 @@ let reject_escaping_index e level first before =
   in
   if not (Eval.rewriting_active st) then inspect st.postponed
 
-let infer_carrier_level = Instances_levels.infer_carrier_level
+let infer_carrier_level = Levels.infer_carrier_level
 
 (* The initial level join of a class can wait for the parameters of
    a later argument. Once those parameters have been solved, retry only
@@ -429,7 +440,7 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
   let solution = ref None in
   let attempt () =
     Unify.trial ~commit:false e.core (fun () ->
-        let levels = ref [] in
+        let levels = ref [] and records = ref [] in
         let fresh binder domain =
           let argument = Context.fresh_meta e.core ctx in
           (if bound && binder.Term.visibility = Term.Implicit then
@@ -440,6 +451,7 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
              | _ -> ());
           argument
         in
+        let fresh = Levels.track ~bound records fresh in
         let term, result, instances = instantiate e ctx ~fresh candidate in
         let before = e.core.postponed and solved = e.core.solved in
         if
@@ -457,6 +469,8 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
           ctx.Context.level result goal;
         if e.core.postponed != before then
           reject_escaping_index e ctx.level first before;
+        Levels.complete_records e ctx before !records
+          (Unify.equate e.core ctx.level);
         if bound && e.core.solved <> solved then (
           if !levels <> [] && not (Options.cumulativity e.options) then
             List.iter (infer_carrier_level e ctx) !levels;

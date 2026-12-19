@@ -230,10 +230,7 @@ and commit e ctx token ~bound ~depth candidate goal =
           uses an erased definition"
          (candidate_name e ctx candidate));
   Term.set_origin e.core token;
-  let term, result, instances =
-    instantiate e ctx ~fresh:(argument_meta e ctx token) candidate
-  in
-  Session.unify e ctx token result goal;
+  let term, instances = commit_arguments e ctx token ~bound candidate goal in
   List.iter
     (fun ((binder : Term.binder), domain, argument) ->
       let meta =
