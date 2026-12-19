@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reconstruct a lifted unit in a pruned function body" (fun () ->
+      let source eta carrier =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Bool using (Bool)
+open import Agda.Primitive using (Level; _⊔_)
+record Lift {a} (l : Level) (A : Set a) : Set (a ⊔ l) where
+%s  constructor lift
+  field lower : A
+module D (a : Level) (F M : Set a → Set a) (eta : {A : Set a} → A → F A) where
+  Stable : Set a → Set a
+  Stable A = F A → A
+  postulate law : {A : Set a} (s : Stable A) → (∀ x → s (eta x) ≡ x) → M A
+  test : M (Lift a %s)
+  test = law _ (λ x → refl)
+|}
+          eta carrier
+      in
+      accepts ~bare:true (source "" "⊤");
+      rejects ~bare:true (source "" "Bool") "unsolved metavariable";
+      rejects ~bare:true
+        (source "  no-eta-equality\n" "⊤")
+        "unsolved metavariable");
   it "should reconstruct a nested eta pair inside a unary constructor"
     (fun () ->
       let source last result =

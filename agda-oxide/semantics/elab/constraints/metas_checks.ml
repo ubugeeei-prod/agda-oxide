@@ -274,9 +274,9 @@ let function_clause (e : Session.state) ctx blocker family =
   | _ -> false
 
 (* Pruning replaces a metavariable with one that uses fewer variables.
-   Its type can become known later. For an empty eta record the unique
-   constructor needs no new fields in the smaller context. *)
-let pruned_unit e original found type_ =
+   Its type can become known later. Limit the candidate record before
+   inspecting the types of any fields in the smaller context. *)
+let pruned_record e original found type_ ~max_fields =
   Term.meta_birth e.Session.core found = original
   && (not (Session.Ids.mem e.session.kept_types original))
   &&
@@ -291,22 +291,26 @@ let pruned_unit e original found type_ =
             Term.constructors = [| id |];
             _;
           } ->
-          (Session.constructor_of e id).Term.fields = 0
+          (Session.constructor_of e id).Term.fields <= max_fields
       | _ -> false)
   | _ -> false
 
+let pruned_unit e original found type_ =
+  pruned_record e original found type_ ~max_fields:0
+
 (* Pruning under a lambda can leave its body as a fresh hole with
-   the original birth. Only a fieldless eta record has a canonical
-   constructor that needs no new obligations in the smaller scope. *)
+   the original birth. A fieldless eta record and a wrapper of one
+   both have closed constructor terms. Do not synthesize erased
+   placeholders or introduce field obligations in the smaller scope. *)
 let solve_pruned_body e ctx original found value expected =
   original >= 0 && original <> found
   && (not (Term.meta_frozen e.Session.core found))
-  && pruned_unit e original found expected
+  && pruned_record e original found expected ~max_fields:1
   &&
   match Unify.singleton_term e.core ctx.Context.level expected with
-  | Some term ->
+  | Some ((Term.Con _ | Term.App (Term.Con _, Term.Con _)) as term) ->
       Unify.try_equate e.core ctx.level value (Session.eval e ctx term)
-  | None -> false
+  | _ -> false
 
 (* A solved value may still contain unsolved metas. Generalizable
    variables kept by the session do not delay the obligation. *)
