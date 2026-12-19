@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Closure of finite types in Cubical Mini](history/2026_12_19_cubical_mini_finite_closure/README.md) brings the additional projects to 5,258 of 9,424.
+
 [Boolean sets in Cubical Mini](history/2026_12_19_cubical_mini_boolean_sets/README.md) brings the additional projects to 5,257 of 9,424.
 
 [Composition at a declared universe field](history/2026_12_19_record_universe_composition/README.md) records the univalence control.

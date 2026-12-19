@@ -38,6 +38,18 @@ postulate _∘_ : ∀ {A B C : Set} → (B → C) → (A → B) → A → C
         common ^ "test : " ^ input
         ^ " → Bool\ntest = [ id ∘ f #_ , id ∘ f #_ ]\n"
       in
+      let leading arg =
+        common
+        ^ {|
+apply : (Nat → Nat) → Nat
+apply f = f zero
+test : (Nat → Nat) → Nat
+test = ff where
+  ff = [ _# |}
+        ^ arg ^ " , apply ]\n"
+      in
+      accepts ~options ~bare:true (leading "zero");
+      rejects ~options ~bare:true (leading "true") "No instance of type";
       accepts ~options ~bare:true (branch "zero");
       rejects ~options ~bare:true (branch "true") "Bool !=< Nat";
       accepts ~options ~bare:true (section "Nat");

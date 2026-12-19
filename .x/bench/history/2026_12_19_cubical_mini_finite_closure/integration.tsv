@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Closure.agda	40	7.39	4.81	166428672	38652142351
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Closure.agda	40	7.52	4.82	166412288	38664875643
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Closure.agda	40	7.64	4.86	166723584	38683597986
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Closure.agda	40	7.53	4.84	169164800	39092841423

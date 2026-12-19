@@ -214,6 +214,11 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
   let module Arguments = Expression_arguments in
   match tree with
+  | Mixfix.Section (Mixfix.Before, _, ({ form = Parse.Ident; _ } as op), _)
+    when as_operand
+         && Options.cubical e.options <> `None
+         && Expression_context.waits_for_section ~leading:true e expected ->
+      Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Section (Mixfix.After, _, ({ form = Parse.Ident; _ } as op), _)
   | Mixfix.Operator
       ( _,
