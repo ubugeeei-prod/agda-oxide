@@ -478,11 +478,7 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
         | Some { equations = []; constructors = [] } -> ()
         | Some blocked ->
             if blocked.equations <> [] then (
-              let awake equation =
-                match List.assq_opt equation blocked.equations with
-                | Some metas -> List.exists (Term.meta_solved e.core) metas
-                | None -> false
-              in
+              let awake = Levels.awake e blocked.equations in
               let prior = e.core.solved in
               Unify.wake ~awake e.core;
               if

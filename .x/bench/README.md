@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini magma composition](history/2026_12_19_cubical_mini_magmas/README.md) brings the additional projects to 5,504 of 9,424.
+
 [Finite cycles, symmetric differences, similarity and large subframes](history/2026_12_19_unimath_large_subframes/README.md) brings the additional projects to 5,503 of 9,424.
 
 [Infinite sets, species, partitions and rational floors in agda-unimath](history/2026_12_19_unimath_infinite_sets/README.md) brings the additional projects to 5,499 of 9,424.

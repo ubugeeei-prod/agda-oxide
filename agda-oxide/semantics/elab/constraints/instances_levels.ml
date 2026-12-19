@@ -1,3 +1,33 @@
+(* A flexible domain can suspend comparison of the whole function
+   type. Its result can already exclude an arrow when the other
+   side is a bare parameter. Inspect only the first codomain. *)
+let result_conflict st (q : Term.postponed) =
+  match (Eval.force st q.left, Eval.force st q.right) with
+  | Term.VPi (_, _, x), Term.VPi (_, _, y) -> (
+      let body b =
+        Eval.force st (Eval.instantiate st b (Term.VRigid (q.level, [])))
+      in
+      match (body x, body y) with
+      | Term.VPi _, Term.VRigid (_, []) | Term.VRigid (_, []), Term.VPi _ ->
+          true
+      | Term.VPi _, Term.VFlex (id, []) | Term.VFlex (id, []), Term.VPi _ ->
+          Term.meta_frozen st id
+      | _ -> false)
+  | _ -> false
+
+let awake (e : Session.state) blockers equation =
+  match List.assq_opt equation blockers with
+  | Some metas when List.exists (Term.meta_solved e.core) metas ->
+      if
+        (not equation.Term.guarded)
+        && e.core.operand_capture = None
+        && Options.cubical e.options <> `None
+        && (not (Eval.rewriting_active e.core))
+        && result_conflict e.core equation
+      then raise Term.Mismatch;
+      true
+  | _ -> false
+
 (* In a telescope of plain written levels there are no inferred
    dependencies to distinguish from the written parameters. *)
 let rec written_levels e levels instances =

@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should exclude a binary relation only for a rigid function result"
+    (fun () ->
+      let st = Term.create () in
+      let a = Term.fresh_meta st and b = Term.fresh_meta st in
+      let arrow result =
+        Term.VPi
+          ( Term.explicit "x",
+            Term.VFlex (a, []),
+            { env = [ { Term.operand_raw = result } ]; body = Term.Var 1 } )
+      in
+      let param = Term.VRigid (0, []) and hole = Term.VFlex (b, []) in
+      let relation = arrow (arrow param) in
+      Unify.postpone st Unify.Solve 1 relation (arrow hole);
+      let q = List.hd st.postponed in
+      let check expected right =
+        let test left right =
+          Test.assert_eq ~expected
+            (Instances.Levels.result_conflict st { q with left; right })
+        in
+        test relation right;
+        test right relation
+      in
+      check false (arrow hole);
+      check true (arrow param);
+      check false relation;
+      Term.freeze_meta st b;
+      check true (arrow hole));
   it "should distinguish a projected family from a constant arrow" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source arg tag =
