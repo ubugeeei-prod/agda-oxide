@@ -464,13 +464,13 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
       (* A branch placeholder can get its type from a later dependent
          field. Check coverage now and leave its obligation to the enclosing
          definition, whose metavariable range includes this helper. *)
-      let rec awaits_result level type_ =
+      let rec awaits_result ~signature level type_ =
         Term.tick e.core;
         match Eval.force e.core type_ with
         | Term.VPi (_, _, body) ->
-            awaits_result (level + 1)
+            awaits_result ~signature (level + 1)
               (Eval.instantiate e.core body (Term.VRigid (level, [])))
-        | Term.VFlex _ -> true
+        | Term.VFlex _ -> not signature
         (* Comparing a type family with the other endpoint of an
            equality can determine levels in its branches. The helper
            has to be available before conversion can open them. *)
@@ -478,18 +478,25 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
         | _ -> false
       in
       let defer_metas =
-        e.nesting > 0
-        && ((before <> [] && feeds_constructor e ctx expected)
-           (* A later operand or the expected result can still select
+        (* With a known domain the family is checked in the signature
+           itself. Its levels are still in the signature's pending range. *)
+        (match e.generalizing with
+        | Some { created = []; _ } when Option.is_none e.quoted_patterns ->
+            awaits_result ~signature:true ctx.level expected
+        | _ -> false)
+        || e.nesting > 0
+           && ((before <> [] && feeds_constructor e ctx expected)
+              (* A later operand or the expected result can still select
               a branch's instance. Its obligations remain due in the
               enclosing declaration. *)
-           || (Option.is_none e.generalizing && awaits_result ctx.level expected)
-           || List.exists
-                (fun (clause : Session.node) ->
-                  match clause.body with
-                  | Some { Parse.form = Parse.Underscore; _ } -> true
-                  | _ -> false)
-                nodes)
+              || Option.is_none e.generalizing
+                 && awaits_result ~signature:false ctx.level expected
+              || List.exists
+                   (fun (clause : Session.node) ->
+                     match clause.body with
+                     | Some { Parse.form = Parse.Underscore; _ } -> true
+                     | _ -> false)
+                   nodes)
       in
       Definitions.define_function ~defer_metas e ctx id expr.first nodes;
       (match e.quoted_patterns with

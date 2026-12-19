@@ -2,7 +2,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
   it "should infer branch levels when comparing a pattern family" (fun () ->
-      let source level proof =
+      let source ?(domain = "(Σ (↑ _ ⊤) λ _ → Set)") level proof =
         Printf.sprintf
           {|
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -17,12 +17,13 @@ T : Set₁
 T = Σ (↑ (lsuc lzero) ⊤) λ _ → Set
 M : Set₁
 M = Σ T λ { (_ , A) → ↑ (lsuc lzero) A → ↑ (lsuc lzero) A → ↑ (lsuc lzero) A }
-law : M ≡ Σ (Σ (↑ _ ⊤) λ _ → Set) λ { (_ , A) → ↑ %s A → ↑ _ A → ↑ _ A }
+law : M ≡ Σ %s λ { (_ , A) → ↑ %s A → ↑ _ A → ↑ _ A }
 law = %s
 |}
-          level proof
+          domain level proof
       in
       accepts ~bare:true (source "_" "refl");
+      accepts ~bare:true (source ~domain:"T" "_" "refl");
       rejects ~bare:true (source "lzero" "refl")
         "lambda conflicts with the expected result";
       rejects ~bare:true (source "_" "_") "unsolved metavariable";
