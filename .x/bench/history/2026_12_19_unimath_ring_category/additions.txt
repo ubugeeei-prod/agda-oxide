@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/category-of-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/invariant-basis-property-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/joins-left-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/products-left-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/transporting-ring-structure-along-isomorphisms-abelian-groups.lagda.md
