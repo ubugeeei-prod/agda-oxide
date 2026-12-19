@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Order/Complemented/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Nat/Inductive.agda
