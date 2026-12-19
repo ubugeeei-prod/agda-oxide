@@ -238,17 +238,17 @@ let checked_positions tokens declarations relevance_attributes =
       | kind when Lex.is_trivia kind -> separator (token - 1)
       | _ -> ()
   in
+  let explicit_pattern (argument : Parse.expr) =
+    match argument.form with
+    | As (name, { form = Paren _; first; _ }) -> as_pattern name first
+    | _ -> ()
+  in
   let with_separators (clause : Parse.clause) =
     (match clause.lhs.form with
     | Raw_app (_ :: arguments) ->
         (* A parsed explicit as-pattern is not an attribute. The
            pattern checker resolves the name in the clause's scope. *)
-        List.iter
-          (fun (argument : Parse.expr) ->
-            match argument.form with
-            | As (name, { form = Paren _; first; _ }) -> as_pattern name first
-            | _ -> ())
-          arguments
+        List.iter explicit_pattern arguments
     | Ellipsis ->
         List.iter
           (fun (pattern : Parse.expr) -> separator (pattern.first - 1))
@@ -324,7 +324,16 @@ let checked_positions tokens declarations relevance_attributes =
     | Lambda (bindings, body) ->
         List.iter parameter bindings;
         rhs body
-    | Paren body | Do (_, Do_result body) -> rhs body
+    | Paren body -> rhs body
+    | Do (statements, Do_result body) ->
+        (* A match before a bind arrow introduces a pattern. The action
+           and any fallback clauses have their own attribute positions. *)
+        List.iter
+          (function
+            | Parse.Do_match { pattern; _ } -> explicit_pattern pattern
+            | _ -> ())
+          statements;
+        rhs body
     | _ -> ()
   in
   (* A signed prefix function applied to plain arguments has no

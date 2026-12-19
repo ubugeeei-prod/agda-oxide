@@ -150,6 +150,16 @@ let () =
       assert_eq
         ~expected:(Some ("MisplacedAttributes", "@"))
         (check "a@(box (b@(box m)))"));
+  it "should distinguish a do match from attributes in the action" (fun () ->
+      let check pattern action =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\nf = do\n  " ^ pattern ^ " ← " ^ action
+         ^ "\n    where _ → fallback\n  pure x\n")
+      in
+      assert_eq ~expected:None (check "x@(box n)" "read");
+      let refused = Some ("MisplacedAttributes", "@") in
+      assert_eq ~expected:refused (check "x@(box (y@(box n)))" "read");
+      assert_eq ~expected:refused (check "x@(box n)" "read (y@_)"));
   it "should check quantities and named absurd patterns in nested blocks"
     (fun () ->
       let check flag body =
