@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Plane trees, kernels and similarity in large strict orders](history/2026_12_19_unimath_plane_trees/README.md) brings the additional projects to 5,588 of 9,424.
+
 [Infinite cyclic types, necklaces and eigenvalues in agda-unimath](history/2026_12_19_unimath_cyclic_types/README.md) brings the additional projects to 5,585 of 9,424.
 
 [Lower sets and subsets in Cubical Mini](history/2026_12_19_cubical_mini_lower_sets/README.md) brings the additional projects to 5,582 of 9,424.

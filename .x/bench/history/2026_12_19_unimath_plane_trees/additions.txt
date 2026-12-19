@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md
+.x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md
+.x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md

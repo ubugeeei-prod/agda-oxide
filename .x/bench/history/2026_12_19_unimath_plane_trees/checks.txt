@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md (22 definitions)
+checked .x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md (14 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md (32 definitions)

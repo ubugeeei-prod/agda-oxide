@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md	22	177.14	153.64	10456481792	1359139795667
+cached	.x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md	22	151.57	144.36	10463936512	1362581856992
+native	.x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md	22	157.19	146.62	10465574912	1362372257564
+projection	.x/fixtures/git/agda_unimath/src/trees/plane-trees.lagda.md	22	138.73	134.48	10457251840	1381657642783
+reference	.x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md	14	145.08	135.81	9839001600	1261007164347
+cached	.x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md	14	130.14	123.64	9838444544	1260643718432
+native	.x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md	14	125.79	121.91	9835397120	1260578979909
+projection	.x/fixtures/git/agda_unimath/src/universal-algebra/kernels.lagda.md	14	115.86	113.61	9835249664	1274459419021
+reference	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md	32	145.80	134.96	9190572032	1222228179664
+cached	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md	32	121.20	117.17	9183739904	1221599166968
+native	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md	32	118.66	116.19	9181315072	1221704335524
+projection	.x/fixtures/git/agda_unimath/src/order-theory/similarity-of-elements-large-strict-orders.lagda.md	32	112.11	110.10	9254944768	1231300761378
