@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md	6	148.61	142.17	10297999360	1350731598361
+cached	.x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md	6	158.94	148.86	10285105152	1350134015572
+native	.x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md	6	164.29	149.48	10282303488	1350162411207
+projection	.x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md	6	164.09	153.02	10294312960	1376716612037
+reference	.x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md	17	154.85	146.35	10888822784	1372335277967
+cached	.x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md	17	158.30	149.77	10889363456	1372612273199
+native	.x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md	17	170.22	154.30	10893262848	1372666729874
+projection	.x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md	17	164.63	153.30	10894704640	1393365212049
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md	1	156.63	148.75	11577917440	1398865788443
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md	1	163.75	153.53	11584913408	1398160247372
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md	1	168.47	154.52	11584880640	1398306798101
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md	1	172.72	160.20	11591204864	1420841190773
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md	22	147.12	140.56	11921981440	1331741784886
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md	22	153.91	144.23	9497903104	1314634562452
+native	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md	22	158.78	145.25	9497903104	1314824708760
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md	22	163.93	151.55	11320983552	1344365488976

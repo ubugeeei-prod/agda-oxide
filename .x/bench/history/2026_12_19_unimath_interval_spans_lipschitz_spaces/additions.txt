@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md

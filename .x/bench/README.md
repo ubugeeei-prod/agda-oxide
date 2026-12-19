@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Interval spans, strict cardinal inequalities and Lipschitz spaces](history/2026_12_19_unimath_interval_spans_lipschitz_spaces/README.md) brings the additional projects to 5,635 of 9,424.
+
 [Retry proof macros that block on applied relations](history/2026_12_19_blocked_relations/README.md) compares the natural solver while preserving explicit macro failures.
 
 [MacNeille inequality, W-type ranks and small multisets](history/2026_12_19_unimath_macneille_inequality_ranks/README.md) brings the additional projects to 5,631 of 9,424.

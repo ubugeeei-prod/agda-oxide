@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/spans-closed-intervals-total-orders.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/strict-inequality-cardinals.lagda.md (17 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-lipschitz-maps-metric-spaces.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/poset-of-ideals-rings.lagda.md (22 definitions)
