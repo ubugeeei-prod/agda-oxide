@@ -557,6 +557,24 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
   let inner =
     if local && List.exists nested inner then flatten [] inner else inner
   in
+  let member (d : Parse.declaration) =
+    Term.tick e.core;
+    match d.decl with
+    | Parse.Signature _ | Parse.Clause _ -> true
+    | Parse.Pragma -> (
+        match Pragmas.pragma_words (Pragmas.pragma_body e d.token) with
+        | ("OVERLAPPABLE" | "OVERLAPPING" | "OVERLAPS" | "INCOHERENT") :: _ :: _
+          ->
+            true
+        | _ -> false)
+    | _ -> false
+  in
+  let opaque (d : Parse.declaration) =
+    match d.decl with
+    | Parse.Unfolding _ -> true
+    | Parse.Block (Parse.Private, members) -> List.for_all member members
+    | _ -> member d
+  in
   List.iter
     (fun (declaration : Parse.declaration) ->
       match declaration.decl with
@@ -566,23 +584,7 @@ let instance_members (e : Session.state) ~local (inner : Parse.declaration list)
       (* Sealing controls reduction. Signatures still register instances
          at the enclosing nesting level, including during unfolding. *)
       | Parse.Block (Parse.Opaque, body)
-        when (not local)
-             && List.for_all
-                  (fun (d : Parse.declaration) ->
-                    match d.decl with
-                    | Parse.Unfolding _ | Parse.Signature _ | Parse.Clause _ ->
-                        true
-                    | Parse.Pragma -> (
-                        match
-                          Pragmas.pragma_words (Pragmas.pragma_body e d.token)
-                        with
-                        | ( "OVERLAPPABLE" | "OVERLAPPING" | "OVERLAPS"
-                          | "INCOHERENT" )
-                          :: _ :: _ ->
-                            true
-                        | _ -> false)
-                    | _ -> false)
-                  body ->
+        when (not local) && List.for_all opaque body ->
           ()
       (* A private member registers at the enclosing instance nesting.
          The private block still owns visibility at the module boundary. *)

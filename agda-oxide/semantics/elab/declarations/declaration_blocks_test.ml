@@ -27,29 +27,29 @@ ok = refl
       accepts ~bare:true (source "instance′" "7");
       rejects ~bare:true (source "instance′" "8") "!=<";
       rejects ~bare:true (source "visible" "7") "No instance of type");
-  it "should register overlap pragmas without unfolding opaque instances"
-    (fun () ->
-      let source pragma =
-        {|
-instance opaque
+  it "should keep opaque instances sealed with overlap pragmas" (fun () ->
+      let check visibility =
+        let source pragma =
+          Printf.sprintf
+            {|instance opaque%s
   selected : ℕ
   selected = zero
-  {-# |} ^ pragma
-        ^ {| selected #-}
+  {-# %s selected #-}
 read : ⦃ ℕ ⦄ → ℕ
 read ⦃ n ⦄ = n
 law : read ≡ selected
 law = refl
 |}
+            visibility pragma
+        in
+        List.iter
+          (fun p -> accepts ~options:without_k (source p))
+          [ "INCOHERENT"; "OVERLAPPING"; "OVERLAPPABLE"; "OVERLAPS" ];
+        let reject = rejects ~options:without_k in
+        reject (source "INCOHERENT" ^ "bad : read ≡ zero\nbad = refl\n") "!=";
+        reject (source "INLINE") "this declaration in an instance block"
       in
-      List.iter
-        (fun pragma -> accepts ~options:without_k (source pragma))
-        [ "INCOHERENT"; "OVERLAPPING"; "OVERLAPPABLE"; "OVERLAPS" ];
-      rejects ~options:without_k
-        (source "INCOHERENT" ^ "bad : read ≡ zero\nbad = refl\n")
-        "!=";
-      rejects ~options:without_k (source "INLINE")
-        "this declaration in an instance block");
+      List.iter check [ ""; " private" ]);
   it "should stop instance marking at a module and resume after it" (fun () ->
       let read = "read : ⦃ ℕ ⦄ → ℕ\nread ⦃ n ⦄ = n\n" in
       accepts ~options:without_k

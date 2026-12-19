@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini morphism instances](history/2026_12_19_cubical_mini_morphism_instances/README.md) brings the additional projects to 5,424 of 9,424.
+
 [Cubical Mini square dependents](history/2026_12_19_cubical_mini_square_dependents/README.md) brings the additional projects to 5,423 of 9,424.
 
 [Cubical Mini set truncation and quotient](history/2026_12_19_cubical_mini_erased_squares/README.md) brings the additional projects to 5,414 of 9,424.

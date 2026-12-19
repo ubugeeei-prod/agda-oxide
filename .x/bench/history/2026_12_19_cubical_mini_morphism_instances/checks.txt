@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Morphism/Instances.agda (98 definitions)
