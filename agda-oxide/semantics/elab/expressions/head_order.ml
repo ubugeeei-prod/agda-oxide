@@ -152,6 +152,23 @@ let has_clauses (argument : Operators.argument) =
       Operands.clause_lambda atom
   | _ -> false
 
+(* After a named hidden argument, intervening indices can leave holes
+   in a continuation. The application result may determine those holes
+   before the final pattern lambda opens a nested definition. *)
+let clause_suffix (e : Session.state) arguments =
+  let rec split count = function
+    | [ last ] when has_clauses last -> Some (List.take count arguments, last)
+    | _ :: (_ :: _ as rest) ->
+        Term.tick e.core;
+        split (count + 1) rest
+    | _ -> None
+  in
+  match arguments with
+  | { Operators.arg_visibility = Term.Implicit; arg_name = Some _; _ }
+    :: _ :: _ :: _ ->
+      split 0 arguments
+  | _ -> None
+
 (* In [fold step (λ x → ...) xs y], the result B is itself applied.
    The seed can reveal B's telescope before the pattern lambda tries
    to match an extra argument. Check the trailing arguments against

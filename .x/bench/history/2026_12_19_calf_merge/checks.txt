@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Sorting/Sequential/MergeSort/Merge.agda (154 definitions)

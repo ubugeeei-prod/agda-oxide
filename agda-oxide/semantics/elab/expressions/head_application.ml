@@ -1,13 +1,9 @@
 include Head_operands.Plan
 
 (* Check a term applied to arguments against the type the application is to
-   have. While the rest of the function type does not depend on an argument,
-   the argument is set aside; the result type is compared with the expected
-   one first, and the arguments are checked after, so that they know what
-   the result determines: [of λ ()] against [Reflects ⊥ false] learns from
-   the result which type the absurd function is to have. An argument that
-   the rest of the type depends on checks the pending arguments. Later
-   independent arguments can still wait for an explicit function result.
+   have. Independent arguments can wait until the result is compared with
+   the target. For example, [of λ ()] against [Reflects ⊥ false] learns
+   the domain of the absurd function from the target.
    An overloaded constructor, section, or lambda with clauses can wait
    for the result through a typed metavariable.
    [check] checks one argument and [apply] applies a term to the arguments. *)
@@ -663,4 +659,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     plan term applied_family defer_functions result []
       (Ready argument :: operands)
   in
-  plan term false false type_ arguments []
+  match Order.clause_suffix e arguments with
+  | None -> plan term false false type_ arguments []
+  | Some (prefix, last) ->
+      let term, type_ = apply e ctx token term type_ prefix in
+      plan term false false type_ [ last ] []

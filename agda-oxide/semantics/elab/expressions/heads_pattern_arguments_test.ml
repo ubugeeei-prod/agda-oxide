@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a named continuation before checking the final clauses"
+    (fun () ->
+      let source clauses =
+        {|
+open import Agda.Builtin.Bool
+postulate p : Bool → Bool
+choose : Bool → Bool → Bool → Bool
+choose a b true = a
+choose a b false = b
+postulate
+  Witness : Bool → Set
+  at : (x : Bool) → Witness (p x)
+  Map : (Bool → Bool) → Set
+  prove : {f : Bool → Bool} → Bool → ((b : Bool) → Witness (f b)) → Map f
+test : Map (choose (p false) (p false))
+test = prove {f = choose _ _} false λ { |}
+        ^ clauses ^ " }\n"
+      in
+      accepts (source "true → at _ ; false → at _");
+      rejects (source "true → at true ; false → at _") "!=<";
+      rejects (source "true → at _") "incomplete pattern matching");
   it "should infer both endpoints before checking a pointwise record field"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical --lossy-unification #-}\n" in

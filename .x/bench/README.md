@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sequential merge bounds in Calf](history/2026_12_19_calf_merge/README.md) brings the additional projects to 5,164 of 9,424.
+
 [Calls after projection dispatch](history/2026_12_19_projection_calls/README.md) compares call retention in agda-unimath.
 
 [Sequential sorting proofs in Calf](history/2026_12_19_calf_sorting/README.md) brings the additional projects to 5,163 of 9,424.
