@@ -65,7 +65,9 @@ test = refl
       rejects ~bare:true (source "G" 3) "unexpected family");
   it "should retain the family, parameter and earlier field of a copattern goal"
     (fun () ->
-      let source slot =
+      let source ?(eta = "")
+          ?(definition = "result n .R.k = n\nresult n .R.witness = solve")
+          argument =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero)
@@ -77,14 +79,14 @@ open import Agda.Builtin.Sigma
 F : Nat → Nat → Set
 F n x = Nat
 record R (n : Nat) : Set where
-  field
+%s  field
     k : Nat
     witness : (x : Nat) → F n k
 proof : Nat → Nat
 proof x = x
 observe : Term → Term → TC ⊤
 observe h (pi _ (abs _ (def f
-  (arg _ (var %d []) ∷ arg _ (def (quote R.k) _) ∷ [])))) with primQNameEquality f (quote F)
+  (arg _ (%s) ∷ arg _ (def (quote R.k) _) ∷ [])))) with primQNameEquality f (quote F)
 ... | true = unify h (def (quote proof) [])
 ... | false = typeError (strErr "unexpected family" ∷ [])
 observe _ _ = typeError (strErr "unexpected family" ∷ [])
@@ -93,13 +95,29 @@ macro
   solve h = withReduceDefs (false , quote F ∷ []) (bindTC (inferType h) λ t →
     bindTC (reduce t) (observe h))
 result : (n : Nat) → R n
-result n .R.k = n
-result n .R.witness = solve
+%s
 |}
-          slot
+          eta argument definition
       in
-      accepts ~bare:true (source 1);
-      rejects ~bare:true (source 0) "unexpected family");
+      let local ?eta index argument =
+        let definition =
+          Printf.sprintf
+            {|result n = go where
+  go : R %s
+  go .R.k = n
+  go .R.witness = solve|}
+            index
+        in
+        source ?eta ~definition argument
+      in
+      accepts ~bare:true (source "var 1 []");
+      rejects ~bare:true (source "var 0 []") "unexpected family";
+      let lazy_field = local ~eta:"  no-eta-equality\n" "n" in
+      accepts ~bare:true (lazy_field "var 1 []");
+      rejects ~bare:true (lazy_field "var 0 []") "unexpected family";
+      accepts ~bare:true
+        (local "_" "meta _ (arg (arg-info visible _) (var 1 []) ∷ [])");
+      rejects ~bare:true (local "_" "var 1 []") "unexpected family");
   it "should preserve clause indices through nested pattern lambdas" (fun () ->
       let source index answer =
         generating

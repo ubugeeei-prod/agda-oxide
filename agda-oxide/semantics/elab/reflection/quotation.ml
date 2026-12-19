@@ -15,6 +15,12 @@ let rec reflect e kit level env types term expected =
   Term.tick e.Session.core;
   let head, arguments = Term.spine_view [] term in
   match head with
+  | Term.Meta m when not (Term.meta_solved e.core m) ->
+      construct kit.meta
+        [
+          Term.Lit (Term.Metavariable m);
+          list kit (spine e kit level env types None arguments);
+        ]
   | Term.Var index ->
       construct kit.var
         [
@@ -304,7 +310,8 @@ let quote_term ?withhold e ctx token term type_ =
   in
   (reflected, Term.VDef (kit.term_type, []))
 
-let reflect_tc_term ?(operand = false) e ctx kit term type_ =
+let reflect_tc_term ?(operand = false) ?(parameter = fun _ _ -> false) e ctx kit
+    term type_ =
   let path_apply = Session.builtin e "PATHAPPLY" in
   let rec representable term =
     Term.tick e.Session.core;
@@ -330,6 +337,7 @@ let reflect_tc_term ?(operand = false) e ctx kit term type_ =
           | _ -> arguments
         in
         match head with
+        | Term.Meta m -> parameter m arguments
         | Term.Lam _ | Term.Pi _ | Term.Lit _ | Term.Sort _ -> false
         | _ -> representable head && List.for_all representable visible)
     | Term.Pi (_, head, argument) ->

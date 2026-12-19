@@ -85,11 +85,11 @@ let unmarked_lambda core unmarked = function
    Leave projections blocked on open arguments to the caller. *)
 let ordinary_result (e : Session.state) solution =
   let core = e.core in
-  let rec solved fuel = function
+  let rec receiver fuel = function
     | Term.App (fn, _) when fuel > 0 ->
         Term.tick core;
-        solved (fuel - 1) fn
-    | Term.Meta m -> Term.meta_solved core m
+        receiver (fuel - 1) fn
+    | Term.Meta _ -> true
     | _ -> false
   in
   let rec projected fuel term =
@@ -99,7 +99,7 @@ let ordinary_result (e : Session.state) solution =
       | Term.Lam (_, body) | Term.App (body, _) ->
           Term.tick core;
           projected (fuel - 1) body
-      | Term.Proj (receiver, _, _) -> solved (fuel - 1) receiver
+      | Term.Proj (term, _, _) -> receiver (fuel - 1) term
       | _ -> false
   in
   let rec result level value =
@@ -108,6 +108,22 @@ let ordinary_result (e : Session.state) solution =
         Term.tick core;
         result (level + 1)
           (Eval.instantiate core closure (Term.VRigid (level, [])))
+    | Term.VFlex (m, (Term.EProj _ as field) :: args) -> (
+        (* An instance can still be open when the macro returns its
+           method. Only a function type rules out a constructor here. *)
+        match Instances.find_instance e m with
+        | Some goal
+          when goal.instance_ctx.level = level
+               && Unify.convertible core level goal.instance_meta
+                    (Term.VFlex (m, args)) -> (
+            match
+              Session.spine_type e goal.instance_goal goal.instance_meta
+                [ field ]
+            with
+            | Some ty -> (
+                match Eval.force core ty with Term.VPi _ -> true | _ -> false)
+            | None -> false)
+        | _ -> false)
     | Term.VCon (id, _) ->
         let data = (Session.constructor_of e id).Term.datatype in
         not (Term.datatype_info core data).record

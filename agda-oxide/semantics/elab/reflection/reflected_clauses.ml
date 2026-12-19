@@ -144,11 +144,39 @@ let restricted_head e level ids id args =
   | Some _ as product -> product
   | None -> restricted_clause e level ids id args
 
+(* Agda exposes the still-open parameter of a local signature
+   applied to its original explicit variables. Under one binder each
+   outer index is shifted by one. Preserve the application for inspection
+   only. The tactic does not acquire a new hole it can solve. *)
+let open_product (r : Values.run) (ctx : Session.ctx) ids written body sort =
+  let core = r.e.core in
+  let parameter m args =
+    let rec slots n = function
+      | [] -> n = 0
+      | Term.Var i :: rest when i = n && n > 0 ->
+          Term.tick core;
+          slots (n - 1) rest
+      | _ -> false
+    in
+    (not (Term.meta_solved core m || Session.Generated.mem m !(r.holes)))
+    && slots ctx.level args
+  in
+  match Term.spine_view [] body with
+  | Term.Def id, _
+    when List.mem id ids
+         && List.for_all
+              (fun (b : Term.binder) -> b.visibility = Term.Explicit)
+              ctx.binders ->
+      Option.map
+        (fun term -> (id, term))
+        (Quotation.reflect_tc_term ~parameter r.e ctx r.kit written sort)
+  | _ -> None
+
 (* A copattern auxiliary has a read-back type. Its record constructor
    still has the checked field domains with their original names. *)
 let copattern_goal e (p : Session.problem) =
   let core = e.Session.core and ctx = p.ctx in
-  let recover parent (data, auxiliaries) =
+  let recover parent data count auxiliary =
     let record = (Term.global core parent).type_ in
     match
       ( Quotation.signature_in_context core ctx ctx.level record,
@@ -174,8 +202,8 @@ let copattern_goal e (p : Session.problem) =
               Term.tick core;
               match signature with
               | Term.Pi (_, _, body) when i < 0 -> field (i + 1) given body
-              | Term.Pi (_, domain, body) when i < Array.length auxiliaries ->
-                  if auxiliaries.(i) = p.owner then
+              | Term.Pi (_, domain, body) when i < count ->
+                  if auxiliary i = p.owner then
                     Some
                       (Quotation.substitute ~lambda_annotations:true core given
                          domain)
@@ -189,10 +217,24 @@ let copattern_goal e (p : Session.problem) =
     | _ -> None
   in
   match e.active_copatterns with
-  | parent :: _ ->
-      Option.bind
-        (Session.Ids.find_opt e.session.copattern_fields parent)
-        (recover parent)
+  | parent :: _ -> (
+      match Session.Ids.find_opt e.session.copattern_fields parent with
+      | Some (record, fields) ->
+          recover parent record (Array.length fields) (Array.get fields)
+      | None -> (
+          (* A lazy copattern stores the auxiliaries in its leaf. Only
+             a plain binder prefix preserves the field's context. *)
+          let rec leaf n tree =
+            Term.tick core;
+            match tree with
+            | Term.Bind rest when n > 0 -> leaf (n - 1) rest
+            | Term.Copattern { record; fields } when n = 0 ->
+                recover parent record (Iarray.length fields) (Iarray.get fields)
+            | _ -> None
+          in
+          match (Term.global core parent).definition with
+          | Term.Function { tree = Some tree; _ } -> leaf ctx.level tree
+          | _ -> None))
   | [] -> None
 
 (* The names of a reflected clause telescope, outermost first, made

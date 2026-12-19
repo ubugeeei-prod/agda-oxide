@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Semiring.agda	417	9.37	8.80	405209088	65703572778
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Semiring.agda	417	9.44	8.92	406405120	65717963322
+native	.x/fixtures/git/cubical_mini/src/Algebra/Semiring.agda	417	9.44	8.86	405078016	65712353392
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Semiring.agda	417	9.50	8.96	404144128	66862046307

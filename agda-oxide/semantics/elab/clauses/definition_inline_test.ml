@@ -1,6 +1,54 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a function projection pending until its instance is known"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Unit
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+F : ∀ {a} → Set a → Set a
+F X = X → X
+record Has {a} (X : Set a) : Set a where
+  field run : F X
+open Has ⦃ ... ⦄
+method : ∀ {a} {X : Set a} → ⦃ Has X ⦄ → F X
+method ⦃ inst ⦄ = Has.run inst
+record R {a} (X : Set a) : Set a where
+  no-eta-equality
+  field witness : F X
+observe : Term → Term → TC ⊤
+observe h (def (quote F) _) = unify h (def (quote method) [])
+observe _ _ = typeError (strErr "unexpected family" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote F ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) (observe h))
+instance
+  natural : Has Nat
+  natural .Has.run x = x
+  boolean : Has Bool
+  boolean .Has.run x = x
+result : Nat → R %s
+result n = go where
+  go : R _
+  go .R.witness = solve
+|}
+          target
+      in
+      accepts ~bare:true (source "Nat");
+      rejects ~bare:true (source "⊤") "No instance of type Has");
   it "should inspect a macro lambda after solving its instance argument"
     (fun () ->
       let source expected =

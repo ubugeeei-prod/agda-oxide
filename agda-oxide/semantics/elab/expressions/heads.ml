@@ -3,7 +3,7 @@ include Head_elimination
 include Head_application
 include Head_records
 
-let check_operand = Head_operands.check_operand
+let check_operand, macro_head = Head_operands.(check_operand, macro_head)
 
 (* Postfix selection can also retain a reexport whose enclosing
    record and principal argument are known. *)

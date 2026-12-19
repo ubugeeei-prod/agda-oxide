@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini semiring field macros](history/2026_12_19_cubical_mini_semiring/README.md) brings the additional projects to 5,521 of 9,424.
+
 [Decidable equivalence, subtype unions, uniform limits and closed intervals](history/2026_12_19_unimath_subtype_unions/README.md) brings the additional projects to 5,520 of 9,424.
 
 [Reflexive neighborhoods, alkanes and rational upper Dedekind reals](history/2026_12_19_unimath_reflexive_neighborhoods/README.md) brings the additional projects to 5,516 of 9,424.

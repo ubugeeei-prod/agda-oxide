@@ -496,6 +496,9 @@ let check ?boundary ?resume
                && List.for_all
                     (fun ((_, (source : Parse.clause), lhs) as clause) ->
                       (Copatterns.projected clause
+                       && not
+                            (Option.fold ~none:false
+                               ~some:(Heads.macro_head e !ctx) source.rhs)
                       || Option.is_some before_final_clauses
                          &&
                          match source.rhs with

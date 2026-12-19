@@ -23,18 +23,40 @@ let restricted_path (r : Values.run) ctx term type_ =
    context. Failed trials also roll back the argument keys. *)
 let partial_type (r : Values.run) ctx written type_ sort =
   let e = r.e in
+  let keep sort (id, term) =
+    Session.quote e ctx
+      (Values.withhold_as
+         (Values.Restricted_application (id, term))
+         r ctx type_ sort)
+  in
   match (r.excluded, Term.spine_view [] written) with
-  | Values.Functions ids, (Term.Def id, _)
+  | Values.Functions ids, (Term.Pi (_, _, body), [])
+    when ctx.Context.env == r.origin.env ->
+      Option.map (keep sort)
+        (Reflected_clauses.open_product r ctx ids written body sort)
+  | Values.Functions ids, (Term.Def id, args)
     when List.mem id ids && ctx.Context.env == r.origin.env ->
+      (* Reading back the reduced goal loses the checked sort if
+         the parameters of the written family are still open. *)
+      let sort =
+        lazy
+          (let rec apply ty args =
+             Term.tick e.core;
+             match (Eval.force e.core ty, args) with
+             | Term.VPi (_, _, body), arg :: rest ->
+                 apply
+                   (Eval.instantiate e.core body (Session.eval e ctx arg))
+                   rest
+             | (Term.VSort _ as result), [] -> result
+             | _ -> Lazy.force sort
+           in
+           apply (Term.global e.core id).type_value args)
+      in
       let withhold value domain =
         Session.quote e ctx (Values.withhold r ctx value (lazy domain))
       in
       Option.map
-        (fun term ->
-          Session.quote e ctx
-            (Values.withhold_as
-               (Values.Restricted_application (id, term))
-               r ctx type_ sort))
+        (fun term -> keep sort (id, term))
         (Quotation.reflect_fields e ctx r.kit r.token ~withhold ~domain:true
            written type_)
   | _ -> None
