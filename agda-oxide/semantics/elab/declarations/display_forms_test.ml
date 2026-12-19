@@ -1,6 +1,23 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve a named helper displayed as a binary operator" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let program rhs =
+        {|
+open import Agda.Builtin.Nat
+_⊙_ : Nat → Nat → Nat
+x ⊙ y = result
+  module Aux where
+    result : Nat
+    result = x
+{-# DISPLAY Aux.result a b = |}
+        ^ rhs ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (program "a ⊙ b");
+      List.iter
+        (fun rhs -> rejects ~bare:true ~options (program rhs) "UselessPragma")
+        [ "a ⊙ a"; "a ⊗ b" ]);
   it "should resolve displays through the imported record that owns a field"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
