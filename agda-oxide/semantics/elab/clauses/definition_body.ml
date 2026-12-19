@@ -314,10 +314,6 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
   check_catchalls e id nodes;
   (* The enclosing definition's mark also covers its where declarations. *)
   let also = signature_ranges e id in
-  (* The enclosing declaration already covers nested auxiliary ranges. *)
-  let defer_metas =
-    defer_metas || (e.nesting > 0 && Definition_ranges.pending_motive e id)
-  in
   let defer = declaration_deferral e ~defer_metas in
   (* At a nested point such as node (node x), the outer clause can
      run during splitting. The inner call still waits for this tree.
@@ -406,7 +402,7 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
        || Term.postponed e.core <> []
           && (waits_for_body ()
              || mutual_block_open e [ id ]
-                && (Definition_ranges.pending_motive e id
+                && (Metas.pending_motive e id
                    || List.exists
                         (fun (eq : Term.postponed) ->
                           Term.tick e.core;
@@ -420,7 +416,7 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
       :: List.fold_left
            (fun acc (first, limit) -> (id, first, limit) :: acc)
            e.deferred also)
-  else Metas.finish_declaration ?wait_for ?defer e mark ~also;
+  else Metas.finish_declaration ?wait_for ?defer ~owner:id e mark ~also;
   install_function e id ctx.Context.level tree;
   (match tree with Term.Body _ -> Session.capture_let_value e id | _ -> ());
   (match field_modules with

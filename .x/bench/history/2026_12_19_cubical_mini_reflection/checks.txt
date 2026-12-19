@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Discrete.agda (353 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Reflection.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Meta/Deriving/Elim.agda (97 definitions)
+checked .x/fixtures/git/cubical_mini/src/Meta/Reflection/Variables.agda (28 definitions)
+checked .x/fixtures/git/cubical_mini/src/Meta/Reflection/Solver.agda (68 definitions)

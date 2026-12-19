@@ -1,0 +1,5 @@
+100381c35fd6706703375401a97ef85b4200a744d35900e424bb9bcb5cc56082  .x/fixtures/git/cubical_mini/src/Data/Reflection.agda
+50278192c8ec39bb4fafdfffaa4ffabd3c92d244af99ca74789a03676e8bf53c  .x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Discrete.agda
+0b40ec79522304408991fd80d408da9ae6a941a2c3e0957601fcc7a832d94fca  .x/fixtures/git/cubical_mini/src/Meta/Deriving/Elim.agda
+1cc751ec241e3e49a4c7d8a25b78f634d8c82c4fe1a929fd36cfa099fef644d1  .x/fixtures/git/cubical_mini/src/Meta/Reflection/Solver.agda
+bcdb7ff2913f6064d308f811dd6556cc403061090b55633aa4ef0b3bbecfbed2  .x/fixtures/git/cubical_mini/src/Meta/Reflection/Variables.agda

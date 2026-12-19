@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Data/Reflection.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflection/Instances/Discrete.agda
+.x/fixtures/git/cubical_mini/src/Meta/Deriving/Elim.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection/Solver.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection/Variables.agda

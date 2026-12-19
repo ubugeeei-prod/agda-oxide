@@ -355,21 +355,21 @@ let default_levels e first due =
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
    signature; the caller must check them then. *)
-let finish_declaration ?wait_for ?(defer = false) ?(also = [])
+let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
     (e : Session.state) mark =
   let settle_and_retry () = settle_pending ~defer e in
+  let in_range meta =
+    meta >= mark
+    || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
+  in
   settle_and_retry ();
   (if Options.cumulativity e.options && Option.is_none e.cumulative_mutual then
      let first =
        List.fold_left (fun first (other, _) -> min first other) mark also
      in
-     let due meta =
-       meta >= mark
-       || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
-     in
      let rec default () =
        let solved = Term.solved_count e.core in
-       default_levels e first due;
+       default_levels e first in_range;
        if Term.solved_count e.core <> solved then (
          settle_and_retry ();
          default ())
@@ -389,10 +389,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
     let complete =
       e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
     in
-    let due meta =
-      complete || meta >= mark
-      || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
-    in
+    let due meta = complete || in_range meta in
     let finish_search () =
       if e.instance_obligations <> [] then (
         finish_instances e due;
@@ -403,11 +400,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
     let generalizing = Option.is_some e.generalizing in
     if generalizing then finish_search ();
     (* Ranges left open by an earlier signature are due now as well. *)
-    let due_obligation obligation =
-      let meta = obligation.Session.constructor_meta in
-      meta >= mark
-      || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
-    in
+    let due_obligation o = in_range o.Session.constructor_meta in
     (* A postponed lambda is checked as it stands, and what it solves can
        settle the rest. *)
     let rec force_lambdas () =
@@ -430,62 +423,71 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = [])
       | None -> ()
     in
     force_lambdas ();
-    (* The body of a postponed lambda can fix the class parameters of an
+    (* Forcing a nested lambda can expose a pending motive. The enclosing
+       body checks its range. A prior signature must still finish here. *)
+    if owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner then
+      ()
+    else (
+      (* The body of a postponed lambda can fix the class parameters of an
        earlier instance argument. Report unresolved goals after its check. *)
-    if not generalizing then finish_search ();
-    List.iter
-      (fun obligation ->
-        if due_obligation obligation then ambiguous_constructor e obligation)
-      e.constructor_obligations;
-    if
-      complete
-      && Term.postponed e.core <> []
-      && e.core.call_inference = Term.Lossy
-      && e.core.operand_capture = None
-      && not (Eval.rewriting_active e.core)
-    then
-      while List.exists (try_level_pair e.core mark) (Term.postponed e.core) do
-        settle_and_retry ()
-      done;
-    List.iter (fun (first, limit) -> unsolved e first limit) also;
-    unsolved e mark (Term.meta_count e.core);
-    Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
-    if complete then (
-      (* A solution awaiting its quantity check may have a blocked head
+      if not generalizing then finish_search ();
+      List.iter
+        (fun obligation ->
+          if due_obligation obligation then ambiguous_constructor e obligation)
+        e.constructor_obligations;
+      if
+        complete
+        && Term.postponed e.core <> []
+        && e.core.call_inference = Term.Lossy
+        && e.core.operand_capture = None
+        && not (Eval.rewriting_active e.core)
+      then
+        while
+          List.exists (try_level_pair e.core mark) (Term.postponed e.core)
+        do
+          settle_and_retry ()
+        done;
+      List.iter (fun (first, limit) -> unsolved e first limit) also;
+      unsolved e mark (Term.meta_count e.core);
+      Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
+      if complete then (
+        (* A solution awaiting its quantity check may have a blocked head
          whose clauses are still to come. Keep such checks until the group
          can no longer learn anything from a following declaration. *)
-      e.obligations <- List.filter needs_erasure_check e.obligations;
-      if e.pending = [] then (
-        List.iter (finish_solution_erasure e) (List.rev e.obligations);
-        e.obligations <- []);
-      (match !(e.size_constraints) with
-      | c :: _ -> Sizes.cannot_solve e c "unsolved"
-      | [] -> ());
-      match Term.postponed e.core with
-      | equation :: _ as pending ->
-          let rec blocked = function
-            (* Lossy unification retains the original call around the
+        e.obligations <- List.filter needs_erasure_check e.obligations;
+        if e.pending = [] then (
+          List.iter (finish_solution_erasure e) (List.rev e.obligations);
+          e.obligations <- []);
+        (match !(e.size_constraints) with
+        | c :: _ -> Sizes.cannot_solve e c "unsolved"
+        | [] -> ());
+        match Term.postponed e.core with
+        | equation :: _ as pending ->
+            let rec blocked = function
+              (* Lossy unification retains the original call around the
                blocked value. Only the same pending definition can wait. *)
-            | Term.VCall (_, _, value) when Option.is_some wait_for ->
-                Term.tick e.core;
-                blocked value
-            | Term.VBlocked (_, _, blocker) -> (
-                match wait_for with
-                | Some id -> blocker = Term.undefined id
-                | None -> false)
-            | _ -> false
-          in
-          let waits (eq : Term.postponed) =
-            Term.tick e.core;
-            ((not eq.Term.guarded) && (blocked eq.left || blocked eq.right))
-            || Option.is_some e.cumulative_mutual
-               && Unify.is_level_equation e.core eq
-          in
-          if
-            not
-              (List.for_all (fun eq -> waits eq || waits_on_goal e eq) pending)
-          then Session.fail e equation.Term.origin "unsolved constraint"
-      | [] -> ()))
+              | Term.VCall (_, _, value) when Option.is_some wait_for ->
+                  Term.tick e.core;
+                  blocked value
+              | Term.VBlocked (_, _, blocker) -> (
+                  match wait_for with
+                  | Some id -> blocker = Term.undefined id
+                  | None -> false)
+              | _ -> false
+            in
+            let waits (eq : Term.postponed) =
+              Term.tick e.core;
+              ((not eq.Term.guarded) && (blocked eq.left || blocked eq.right))
+              || Option.is_some e.cumulative_mutual
+                 && Unify.is_level_equation e.core eq
+            in
+            if
+              not
+                (List.for_all
+                   (fun eq -> waits eq || waits_on_goal e eq)
+                   pending)
+            then Session.fail e equation.Term.origin "unsolved constraint"
+        | [] -> ())))
 
 (* In a local map [λ f x → f x] both the target of the second lambda
    and the type of [f] can project hidden records. Expand only the typed
