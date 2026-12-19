@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Manifest.agda (114 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Empty.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Computational.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Unit.agda (0 definitions)

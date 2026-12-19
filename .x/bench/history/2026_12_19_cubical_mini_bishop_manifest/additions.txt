@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Combinatorics/Finiteness/Bishop/Manifest.agda
+.x/fixtures/git/cubical_mini/src/Data/Empty.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Computational.agda
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive.agda
+.x/fixtures/git/cubical_mini/src/Data/Unit.agda
