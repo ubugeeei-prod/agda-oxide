@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Right ideal operations and centralizing sequences in agda-unimath](history/2026_12_19_unimath_right_ideal_operations/README.md) brings the additional projects to 5,319 of 9,424.
+
 [Hidden instance tactics](history/2026_12_19_instance_tactic/README.md) checks inference after choosing a candidate.
 
 [Category of rings and left ideal operations in agda-unimath](history/2026_12_19_unimath_ring_category/README.md) brings the additional projects to 5,316 of 9,424.

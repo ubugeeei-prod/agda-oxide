@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/joins-right-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/mutually-centralizing-sequences-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/products-right-ideals-rings.lagda.md
