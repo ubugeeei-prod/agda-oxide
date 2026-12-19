@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/absolute-value-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/archimedean-property-positive-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonpositive-rational-numbers.lagda.md
