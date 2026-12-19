@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Proof macros inside a chain suffix](history/2026_12_19_nested_path_macros/README.md) checks nested proof steps with an open relation.
+
 [Written endpoints in Cubical Mini Meta.Marker](history/2026_12_19_cubical_mini_marker/README.md) brings the additional projects to 5,332 of 9,424.
 
 [A common action index after a generalized projection](history/2026_12_19_projected_action_index/README.md) checks an action on a projected local at a written level.

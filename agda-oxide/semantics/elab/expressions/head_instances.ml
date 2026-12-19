@@ -53,7 +53,8 @@ let proof_chain (e : Session.state) ctx expected first proof last =
   Options.cubical e.options <> `None
   && plain first && plain proof && plain last
   && Head_operands.macro_operand e ctx proof
-  && Option.is_some (Session.path_type e expected)
+  && (Option.is_some (Session.path_type e expected)
+     || Option.is_some (Head_operands.open_relation e expected))
 
 let applied_pattern (e : Session.state) (first : Operators.argument)
     (last : Operators.argument) =
