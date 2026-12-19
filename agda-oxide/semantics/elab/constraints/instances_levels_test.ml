@@ -38,6 +38,41 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should wake path endpoints before settling a generalized instance"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source extra p =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical using (I; primINeg)
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+record Dual {l} {A B : Set l} (R : A → B → Set l) (S : B → A → Set l) : Set l where
+  no-eta-equality
+  field rev : {x : A} {y : B} → R x y → S y x
+open Dual ⦃ ... ⦄ using (rev)
+sym : ∀ {l} {A : Set l} {R : A → A → Set l} ⦃ d : Dual R R ⦄ {x y : A} → R x y → R y x
+sym = rev
+instance
+  dual : ∀ {l} {A : I → Set l} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  dual .rev p i = p (primINeg i)
+%sopen import Agda.Primitive using (Level)
+private variable
+  l : Level
+  S : Set l → Set l
+postulate
+  act : ∀ {l} (S : Set l → Set l) {X Y : Set l} → X ≡ Y → S X → S Y
+  law : {X Y : Set l} (p : X ≡ Y) (t : S Y) → act S %s t ≡ act S %s t
+|}
+          extra p p
+      in
+      accepts ~bare:true ~options (source "" "(sym p)");
+      rejects ~bare:true ~options (source "" "p") "S !=< S";
+      rejects ~bare:true ~options
+        (source
+           {|  duplicate : ∀ {l} {A : I → Set l} → Dual (λ x y → PathP A x y) (λ x y → PathP (λ i → A (primINeg i)) x y)
+  duplicate .rev p i = p (primINeg i)
+|}
+           "(sym p)")
+        "Resolve instance argument of type Dual");
   it "should rank a specialised pair method after matching carrier levels"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

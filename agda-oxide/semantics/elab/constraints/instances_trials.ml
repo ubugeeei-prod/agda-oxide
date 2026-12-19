@@ -469,14 +469,11 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
           reject_escaping_index e ctx first before;
         Levels.complete_records e ctx before !records
           (Unify.equate e.core ctx.level);
-        if bound && e.core.solved <> solved then (
-          if !levels <> [] && not (Options.cumulativity e.options) then
-            List.iter (infer_carrier_level e ctx) !levels;
-          if e.core.postponed != before then settle_bound_trial e.core before);
-        (* As upstream's [checkCandidateForMeta], an equation postponed
-           before the search may now fail and rule the candidate out. Only
-           an equation that waited on a metavariable the comparison solved
-           is woken: another one may still be decided otherwise later. *)
+        let settle = bound && e.core.solved <> solved in
+        if settle && !levels <> [] && not (Options.cumulativity e.options) then
+          List.iter (infer_carrier_level e ctx) !levels;
+        (* Wake only older equations blocked on a solution from this
+           comparison. They can fix a path family needed by the trial. *)
         (match !blocked with
         | Some { equations = []; constructors = [] } -> ()
         | Some blocked ->
@@ -501,6 +498,8 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
             in
             if List.exists older (Option.get e.core.solution_trail) then
               raise Need_blockers);
+        if settle && e.core.postponed != before then
+          settle_bound_trial e.core before;
         arguments instances;
         (* A carrier level can already be reflexive after matching the
            family itself, without waking any older equations. *)
