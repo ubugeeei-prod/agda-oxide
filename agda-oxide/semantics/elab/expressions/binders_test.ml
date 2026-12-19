@@ -336,6 +336,12 @@ both r = let s = r
          in x + y
 twice : both (record { to = 2 ; from = 1 }) ≡ 2
 twice = refl
+alias : R → Nat
+alias r = let s = r
+              both@(record { from = x }) = s
+          in x + R.to both
+sum : alias (record { from = 1 ; to = 2 }) ≡ 3
+sum = refl
 record Outer : Set where
   field inner : R
 read : Outer → Nat
@@ -347,6 +353,10 @@ read outer = let record { inner = record { from = x } } = outer in x
           (source ^ "test : R → Nat\ntest r = let record { " ^ pattern
          ^ " } = r in " ^ body ^ "\n")
       in
+      rejects ~bare:true ~options
+        (source
+       ^ "bad : R → Nat\nbad r = let x@(record { from = x }) = r in 0\n")
+        "repeated pattern variable: x";
       reject "from = x ; to = x" "x" "repeated pattern variable: x";
       reject "from = x ; from = y" "x" "duplicate record field";
       reject "unknown = x" "x" "not a field of this record: unknown";

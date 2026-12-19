@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Let pattern aliases](history/2026_12_19_let_pattern_aliases/README.md) compares declaration grouping.
+
 [Restricted reduction of macro goals](history/2026_12_19_restricted_goal_heads/README.md) includes the Cubical Mini replay.
 
 [Minimum of lower Dedekind reals in agda-unimath](history/2026_12_19_unimath_lower_minimum/README.md) brings the additional projects to 5,268 of 9,424.

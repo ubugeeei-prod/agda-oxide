@@ -384,11 +384,11 @@ let check ?boundary ?resume
     e.defined <- [];
     Session.conceal e
   in
-  (* A literal record pattern binds its fields immediately in a let. It
-     cannot be grouped with the clauses of a surrounding definition. *)
+  (* Record literals and as-patterns bind names directly in a let.
+     Neither has a function head for grouping clauses. *)
   let record_binding (clause : Parse.clause) =
     e.shadowing
-    && match clause.lhs.form with Record_expr _ -> true | _ -> false
+    && match clause.lhs.form with Record_expr _ | As _ -> true | _ -> false
   in
   let rec loop (list : Parse.declaration list) (on_anonymous @ local) =
     (match (boundary, list, !waiting_projections) with
