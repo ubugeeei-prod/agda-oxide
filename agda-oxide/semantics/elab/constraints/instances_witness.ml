@@ -16,6 +16,28 @@ let rec exists_meta p = function
 
 let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 
+(* The postponed equations, each with the metavariables it waits on. *)
+let equation_blockers core =
+  List.map
+    (fun (equation : Term.postponed) ->
+      Term.tick core;
+      let found = ref [] in
+      let note meta =
+        if not (List.mem meta !found) then found := meta :: !found;
+        false
+      in
+      let side value =
+        (* Visit every dependency, even after the first hit. Keep the
+           original forcing order when observing operands or rewriting. *)
+        if core.operand_capture <> None || Eval.rewriting_active core then
+          ignore (exists_meta note (Eval.quote core equation.level value))
+        else ignore (Eval.readback_has_meta core equation.level note value)
+      in
+      side equation.left;
+      side equation.right;
+      (equation, !found))
+    (Term.postponed core)
+
 (* A constant instance such as [fn {{p}} {{q}} = trust] has no
    dependencies in its witness. Compare that constructor even when the
    premises are pending. Committing the chosen candidate still requires

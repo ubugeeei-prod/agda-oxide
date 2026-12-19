@@ -16,7 +16,9 @@ module Visited = struct
   (* Probe consecutive applications so that siblings can reuse work.
      Over a mostly distinct tree, a lookup at every node costs more
      than the traversal itself. Outside each window, still walk both
-     children. Only a completed physical match can skip a subtree. *)
+     children. Only a completed physical match can skip a subtree.
+     After a hit, keep probing until a whole window goes by without
+     finding another shared application. *)
   let window_size = 32
   let period = 1024
 
@@ -48,7 +50,10 @@ module Visited = struct
       let rec visited i =
         i < ways && (seen.entries.(base + i) == term || visited (i + 1))
       in
-      if visited 0 then hit
+      if visited 0 then (
+        seen.remaining <- 0;
+        seen.window <- 0;
+        hit)
       else
         let result = scan () in
         let slot = seen.cursors.(bucket) in

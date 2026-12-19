@@ -3,6 +3,24 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination term visits" @@ fun it ->
+  it "should find a later member after a run of shared subtrees" (fun () ->
+      let core = Term.create ~max_steps:4096 () in
+      let rec repeat n id =
+        if n = 0 then Term.Def id
+        else
+          let child = repeat (n - 1) id in
+          Term.App (child, child)
+      in
+      let clause =
+        List.fold_right
+          (fun term rest -> Term.App (term, rest))
+          (List.init 40 (repeat 17))
+          (Term.Def 40)
+      in
+      Test.assert_eq ~expected:[ 40; 0 ]
+        (Termination.mentioned_members core
+           [ (0, (), (), ()); (40, (), (), ()) ]
+           [] clause));
   it "should count a shared solved argument once without losing later calls"
     (fun () ->
       let core = Term.create ~max_steps:256 () in

@@ -90,24 +90,7 @@ let commit_arguments e ctx token ~bound candidate goal =
   (term, instances)
 
 let exists_meta, mentions_fresh = Instances_witness.(exists_meta, mentions_fresh)
-
-(* The postponed equations, each with the metavariables it waits on. *)
-let equation_blockers e =
-  List.map
-    (fun (equation : Term.postponed) ->
-      Term.tick e.Session.core;
-      let found = ref [] in
-      let note meta =
-        if not (List.mem meta !found) then found := meta :: !found;
-        false
-      in
-      let side value =
-        ignore (exists_meta note (Eval.quote e.core equation.level value))
-      in
-      side equation.left;
-      side equation.right;
-      (equation, !found))
-    (Term.postponed e.core)
+let equation_blockers = Instances_witness.equation_blockers
 
 type blocked = {
   equations : (Term.postponed * int list) list;
@@ -143,7 +126,10 @@ let constructor_blockers e =
       e.constructor_obligations
 
 let blockers e =
-  { equations = equation_blockers e; constructors = constructor_blockers e }
+  {
+    equations = equation_blockers e.Session.core;
+    constructors = constructor_blockers e;
+  }
 
 let reject_wrong_constructor_heads = Instances_constructors.reject_incompatible
 

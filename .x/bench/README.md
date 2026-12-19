@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini finite ordinals](history/2026_12_19_cubical_mini_finite_ordinals/README.md) brings the additional projects to 5,429 of 9,424.
+
 [Projected families in arrow instance search](history/2026_12_19_projected_family_arrows/README.md) compares constant and dependent codomains in cubical notation.
 
 [Cubical Mini quotient export](history/2026_12_19_cubical_mini_quotient_export/README.md) brings the additional projects to 5,428 of 9,424.

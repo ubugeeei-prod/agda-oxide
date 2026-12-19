@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Structures/FinOrd.agda (55 definitions)

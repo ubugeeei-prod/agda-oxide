@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should collect both sides of a shared equation again after assignment"
+    (fun () ->
+      let core = Term.create () in
+      let hole = Term.fresh_meta core and tail = Term.fresh_meta core in
+      let rec shared = function
+        | 0 -> Term.VFlex (hole, [])
+        | n ->
+            let arg = shared (n - 1) in
+            Term.VRigid (0, Term.spine_of [ arg; arg ])
+      in
+      Unify.postpone core Unify.Solve 1 (shared 14) (Term.VFlex (tail, []));
+      let check expected =
+        match Instances.equation_blockers core with
+        | [ (_, ids) ] -> Test.assert_eq ~expected (List.sort Int.compare ids)
+        | _ -> assert false
+      in
+      check [ hole; tail ];
+      core.metas.(hole).solution <- Some (Term.VRigid (0, []));
+      check [ tail ];
+      core.metas.(hole).solution <- None;
+      check [ hole; tail ]);
   it "should resume search after the body fixes a generalized carrier"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in
