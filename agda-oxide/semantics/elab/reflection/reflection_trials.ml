@@ -2,6 +2,103 @@ module Values = Reflection_values
 module Queries = Reflection_queries
 module Declarations = Reflection_declarations
 
+(* Ask only whether a tactic blocks on this applied relation or on a
+   fresh endpoint of a path it unifies with it. Keep the argument spine
+   opaque. A tactic that inspects the spine must take the normal route.
+   No solution or newly created hole can leave this trial. *)
+let blocks_on_relation (r : Values.run) ctx tactic hole ty target =
+  let e = r.e in
+  let core = e.core in
+  let first = Term.meta_count core in
+  let exception Stop of bool in
+  let stop () = raise (Stop false) in
+  let within, restore = Values.checkpoint r in
+  let probe () =
+    let h = Declarations.reflect_hole r ctx hole ty in
+    let goal =
+      Session.eval e ctx
+        (Quotation.construct r.kit.meta
+           [ Term.Lit (Term.Metavariable target); Term.Def Term.erased ])
+    in
+    let unit = Term.VCon (r.unit, []) in
+    let endpoint value =
+      match Eval.force core value with
+      | Term.VFlex (m, _) when m >= first && Session.Generated.mem m !(r.holes)
+        ->
+          m
+      | _ -> stop ()
+    in
+    let rec run fuel normalising endpoints stack computation =
+      if fuel = 0 then stop ();
+      Term.tick core;
+      let step = run (fuel - 1) normalising in
+      let next endpoints value =
+        match stack with
+        | [] -> stop ()
+        | fn :: rest -> step endpoints rest (Eval.apply core fn value)
+      in
+      let id, args =
+        match Eval.force core computation with
+        | Term.VDef (id, spine) ->
+            (List.assoc_opt id r.operations, Values.arguments r spine)
+        | _ -> stop ()
+      in
+      match (id, args) with
+      | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; body ] when stack = [] ->
+          run (fuel - 1) (Queries.boolean r flag) endpoints [] body
+      | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; body ]
+        when stack = [] && not normalising -> (
+          match Declarations.exclusions r options with
+          | Values.Functions ids when Reflected_clauses.arithmetic e ids ->
+              step endpoints [] body
+          | _ -> stop ())
+      | Some "AGDATCMBIND", [ _; _; _; _; action; fn ] ->
+          step endpoints (fn :: stack) action
+      | Some "AGDATCMRETURN", [ _; _; value ] -> next endpoints value
+      | Some "AGDATCMINFERTYPE", [ arg ] when arg == h -> next endpoints goal
+      | Some "AGDATCMREDUCE", [ arg ] when arg == goal -> next endpoints goal
+      | Some "AGDATCMCHECKTYPE", [ value; domain ]
+        when (not normalising)
+             &&
+             match Values.view r value with
+             | Term.VCon (id, []) -> id = r.kit.unknown
+             | _ -> false ->
+          next endpoints (Declarations.checked_hole r ctx domain)
+      | Some "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
+          Declarations.debug_print r ctx key level parts;
+          next endpoints unit
+      | Some "AGDATCMUNIFY", [ arg; path ] when arg == goal && endpoints = []
+        -> (
+          let checked, _ = Reflected_terms.type_of r ctx path in
+          let value = Session.eval e ctx checked in
+          match Session.path_type e value with
+          | Some (_, _, x, y) ->
+              let ends = [ endpoint x; endpoint y ] in
+              Unify.equate core ctx.Context.level ty value;
+              next ends unit
+          | _ -> stop ())
+      | Some "AGDATCMBLOCK", [ _; _; arg ] -> (
+          match Values.view r arg with
+          | Term.VCon (id, [ m ])
+            when Some id = Session.builtin e "AGDABLOCKERMETA" -> (
+              match Eval.force_operand core m with
+              | Term.VLit (Term.Metavariable id) ->
+                  raise
+                    (Stop
+                       ((id = target || List.mem id endpoints)
+                       && not (Term.meta_solved core id)))
+              | _ -> stop ())
+          | _ -> stop ())
+      | _ -> stop ()
+    in
+    run 64 false [] [] (Eval.apply_tactic core ctx.Context.env tactic h)
+  in
+  Fun.protect ~finally:restore (fun () ->
+      match Unify.undo_on_error core (fun () -> within probe) with
+      | _ -> false
+      | exception Stop result -> result
+      | exception (Term.Mismatch | Values.Failed _) -> false)
+
 (* An untyped lambda traversed under extendContext can introduce an
    unused domain and universe. Track only the exact fresh pair created
    by an unknown domain. The trial checkpoint covers reused indices. *)

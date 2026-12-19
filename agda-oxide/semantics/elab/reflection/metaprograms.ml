@@ -472,6 +472,24 @@ let macro e ctx token entity trees expected =
       let hole = Metas.typed_meta e ctx token expected in
       let atom = { Parse.first = token; last = token; form = Parse.Ident } in
       (match Eval.force e.core expected with
+      | Term.VFlex (target, Term.EApp _ :: Term.EApp _ :: _)
+        when trees = []
+             && e.core.solution_trail = None
+             && e.core.operand_capture = None
+             && (not
+                   (Term.meta_frozen e.core target
+                   || Eval.rewriting_active e.core))
+             && (match e.operand_goal with
+                | Some (origin, _, _) -> origin = token
+                | _ -> false)
+             && (match Session.find_entity e atom with
+                | Some (Session.Global { id = found; _ }) -> id = found
+                | _ -> false)
+             && Reflection_trials.blocks_on_relation r ctx tactic hole expected
+                  target ->
+          ignore
+            (Expression.postpone_lambda ?operand:e.operand_goal
+               ~placeholder:(m, hole) e ctx atom expected)
       | Term.VFlex (target, spine)
         when trees = []
              && e.core.solution_trail = None

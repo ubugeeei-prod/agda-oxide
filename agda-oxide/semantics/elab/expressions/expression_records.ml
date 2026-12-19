@@ -295,6 +295,10 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
       if
         (not force)
         && ((match lambda_operand with
+            | Some (_, _, (Term.VFlex _ as ty)) -> (
+                match Eval.force e.core ty with
+                | Term.VFlex _ -> true
+                | _ -> false)
             | Some (_, Term.App (Term.Con _, arg), _) -> (
                 match Eval.force e.core (Session.eval e ctx arg) with
                 | Term.VFlex _ -> true

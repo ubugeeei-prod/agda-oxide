@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retry proof macros that block on applied relations](history/2026_12_19_blocked_relations/README.md) compares the natural solver while preserving explicit macro failures.
+
 [MacNeille inequality, W-type ranks and small multisets](history/2026_12_19_unimath_macneille_inequality_ranks/README.md) brings the additional projects to 5,631 of 9,424.
 
 [Bounded distances, interval intersections and kernels](history/2026_12_19_unimath_bounded_distances_and_kernels/README.md) brings the additional projects to 5,628 of 9,424.
