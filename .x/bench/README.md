@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini well-foundedness and closure properties](history/2026_12_19_cubical_mini_well_foundedness/README.md) brings the additional projects to 5,394 of 9,424.
+
 [Cubical Mini pointwise relations](history/2026_12_19_cubical_mini_pointwise_relations/README.md) brings the additional projects to 5,387 of 9,424.
 
 [Cubical Mini Ramsey properties and string operations](history/2026_12_19_cubical_mini_ramsey/README.md) brings the additional projects to 5,385 of 9,424.

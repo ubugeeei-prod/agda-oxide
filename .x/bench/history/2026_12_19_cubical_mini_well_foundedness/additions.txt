@@ -1,0 +1,7 @@
+.x/fixtures/git/cubical_mini/src/Data/AF/Prop/WF.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/WF.agda
+.x/fixtures/git/cubical_mini/src/Data/Acc.agda
+.x/fixtures/git/cubical_mini/src/Data/Plus.agda
+.x/fixtures/git/cubical_mini/src/Data/Plus/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Star.agda
+.x/fixtures/git/cubical_mini/src/Data/Star/Properties.agda

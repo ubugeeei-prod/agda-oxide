@@ -1,0 +1,7 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Acc.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Star/Properties.agda (23 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Plus/Properties.agda (19 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Star.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Prop/WF.agda (20 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/WF.agda (21 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Plus.agda (0 definitions)
