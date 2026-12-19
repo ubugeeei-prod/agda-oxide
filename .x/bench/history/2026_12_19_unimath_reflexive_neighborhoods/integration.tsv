@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/reflexive-rational-neighborhood-relations.lagda.md	3	129.97	127.27	11538366464	1391918407564
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/reflexive-rational-neighborhood-relations.lagda.md	3	153.47	146.83	11539185664	1393755050235
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/reflexive-rational-neighborhood-relations.lagda.md	3	165.61	150.97	11539169280	1393805032715
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/reflexive-rational-neighborhood-relations.lagda.md	3	174.73	157.77	11548540928	1417277428492
+reference	.x/fixtures/git/agda_unimath/src/organic-chemistry/alkanes.lagda.md	1	146.25	140.08	10026614784	1334935839793
+cached	.x/fixtures/git/agda_unimath/src/organic-chemistry/alkanes.lagda.md	1	151.51	141.81	10029678592	1336948948271
+native	.x/fixtures/git/agda_unimath/src/organic-chemistry/alkanes.lagda.md	1	174.70	152.96	10028843008	1337102817212
+projection	.x/fixtures/git/agda_unimath/src/organic-chemistry/alkanes.lagda.md	1	153.48	145.14	10032922624	1358436669875
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/rational-upper-dedekind-real-numbers.lagda.md	14	153.47	146.96	11541725184	1399826992971
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/rational-upper-dedekind-real-numbers.lagda.md	14	163.75	150.63	11541741568	1400309568148
+native	.x/fixtures/git/agda_unimath/src/real-numbers/rational-upper-dedekind-real-numbers.lagda.md	14	176.45	157.64	11543527424	1400316826115
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/rational-upper-dedekind-real-numbers.lagda.md	14	161.45	151.83	11547803648	1417630226218
