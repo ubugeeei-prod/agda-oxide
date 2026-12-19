@@ -336,7 +336,7 @@ let get_instances (r : Values.run) (ctx : Session.ctx) meta =
         match Session.Generated.find_opt id !(r.holes) with
         | Some (_, goal, env)
           when env == ctx.env && not (Term.meta_solved e.core id) ->
-            r.queried := id;
+            r.queried := (id, None);
             goal
         | _ -> refuse ())
     | _ -> refuse ()
@@ -380,6 +380,7 @@ let get_instances (r : Values.run) (ctx : Session.ctx) meta =
     match matches with
     | [] -> []
     | [ id ] ->
+        r.queried := (fst !(r.queried), Some id);
         [
           Quotation.construct r.kit.def
             [ Term.Lit (Term.Name (Term.Defined_name id)); Term.Con r.kit.nil ];
@@ -483,7 +484,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
                type_)
       | Term.VDef (id, spine) -> (
           match Session.datatype_of e id with
-          | Some { Term.record = false; defined = true; parameters; indices; _ }
+          | Some { Term.defined = true; parameters; indices; _ }
             when Quotation.free_parameters e r.kit id = 0
                  && List.compare_length_with spine (parameters + indices) = 0
                  && List.for_all
@@ -518,7 +519,7 @@ let sigma_pair (r : Values.run) =
    exclude the fresh queried hole, and only after the rollback flag
    has reduced. The caller still checks the result for escaping data. *)
 let discarded_query (r : Values.run) first operation result earlier boolean =
-  let id = !(r.queried) and e = r.e in
+  let id = fst !(r.queried) and e = r.e in
   if id < first || operation <> "runSpeculative" || Term.meta_solved e.core id
   then -1
   else

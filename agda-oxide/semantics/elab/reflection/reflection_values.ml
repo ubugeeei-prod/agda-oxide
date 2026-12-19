@@ -55,7 +55,7 @@ type run = {
   (* The holes that this run gave the computation, by metavariable: their
      term, their type, and the environment they belong to. *)
   holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
-  queried : int ref;
+  queried : (int * int option) ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -177,6 +177,29 @@ let rec require_data r value =
       Session.unsupported r.e r.token
         "a non-data result escaping runSpeculative");
   Term.restore_depth core depth
+
+(* A discarded instance lookup can return the selected closed record.
+   Reload the original global instead of retaining any trial closures. *)
+let discarded_value r first (ctx : Session.ctx) item =
+  let core = r.e.core in
+  let data () =
+    require_data r item;
+    item
+  in
+  match !(r.queried) with
+  | id, Some global when id >= first -> (
+      match Eval.force core item with
+      | Term.VCon (head, _) as value -> (
+          let original = Eval.eval core [] (Term.Def global) in
+          match Eval.force core original with
+          | Term.VCon (other, _) when head = other ->
+              let expected = Eval.quote core 0 original in
+              if Term.equal_terms (Eval.quote core ctx.level value) expected
+              then original
+              else data ()
+          | _ -> data ())
+      | _ -> data ())
+  | _ -> data ()
 
 (* A withheld term: the reflection of [value], of type [type_], which Agda
    would build from the unreduced term it holds and agx cannot. It is an

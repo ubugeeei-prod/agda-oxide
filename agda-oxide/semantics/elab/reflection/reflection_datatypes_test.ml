@@ -22,6 +22,69 @@ let naturals =
     ("item z (def D []) ∷ item s (" ^ arrow "def D []" "def D []" ^ ") ∷ []")
 
 let register it =
+  it "should reveal a record head and retain its parameter on reduction"
+    (fun () ->
+      let source expected =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+record Box (n : Nat) : Set where
+  field size : Nat
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inferType (var 0 [])) λ t → bindTC (reduce t) λ where
+    (def (quote Box) (arg _ n ∷ [])) → unify h n
+    _ → typeError (strErr "unexpected type" ∷ [])
+test : Box 3 → Nat
+test b = inspect
+open import Agda.Builtin.Equality
+law : (b : Box 3) → test b ≡ |}
+        ^ expected ^ {|
+law b = refl
+|}
+      in
+      accepts ~bare:true (source "3");
+      rejects ~bare:true (source "4") "!=<");
+  it "should recover only the selected record with a function field" (fun () ->
+      let source result =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool using (false)
+open import Agda.Builtin.Sigma using (_,_)
+record C : Set where
+  constructor wrap
+  field n : Nat → Nat
+instance
+  witness : C
+  witness = wrap (λ _ → 3)
+query : Term → TC (Agda.Builtin.Sigma.Σ C λ _ → Agda.Builtin.Bool.Bool)
+query (meta m []) = bindTC (getInstances m) λ where
+  (tm ∷ []) → bindTC (normalise tm) λ norm → bindTC (unquoteTC {A = C} norm) λ c → returnTC (|}
+        ^ result
+        ^ {| , false)
+  _ → typeError (strErr "wrong candidates" ∷ [])
+query _ = typeError (strErr "wrong hole" ∷ [])
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (runSpeculative (bindTC (checkType unknown (quoteTerm C)) query)) λ n → unify h (lit (nat (C.n n 0)))
+test : Nat
+test = inspect
+open import Agda.Builtin.Equality
+law : test ≡ 3
+law = refl
+|}
+      in
+      accepts ~bare:true (source "c");
+      rejects ~bare:true
+        (source "wrap (λ _ → 4)")
+        "a non-data result escaping runSpeculative");
   it "should define a datatype that later clauses match and compute on"
     (fun () ->
       accepts

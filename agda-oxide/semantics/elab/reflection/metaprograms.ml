@@ -22,7 +22,7 @@ let start e ctx token =
     token;
     kit = Quotation.kit e token ~outer:ctx.Context.level;
     holes = ref (Session.Generated.of_list []);
-    queried = ref (-1);
+    queried = ref (-1, None);
     unit = (Term.datatype_info e.Session.core unit_type).Term.constructors.(0);
     operations =
       List.filter_map

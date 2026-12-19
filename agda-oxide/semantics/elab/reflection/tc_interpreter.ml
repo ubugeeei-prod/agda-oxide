@@ -293,9 +293,7 @@ let rec run (r : Values.run) ctx computation continuations =
             (Queries.bool_value r
                (Session.Ids.mem e.session.macros (Values.name r name_value)))
             continuations
-      (* Agda's [NeedOptionAllowExec], which [catchTC] catches. agx refuses
-         the option itself: the checker would run a program while it checks,
-         and agx keeps process I/O out of it. *)
+      (* Agda's NeedOptionAllowExec is recoverable through catchTC. *)
       | Some "AGDATCMEXEC", [ _; _; _ ] ->
           raise
             (Values.Failed
@@ -344,6 +342,7 @@ let rec run (r : Values.run) ctx computation continuations =
    Unwinding the nested trail also undoes committed inner actions. *)
 and speculative (r : Values.run) ctx computation =
   let core = r.e.core in
+  let first = Term.meta_count core in
   let within, restore = Values.checkpoint r in
   let exception Discard of Term.value in
   match
@@ -357,9 +356,11 @@ and speculative (r : Values.run) ctx computation =
         | Term.VCon (id, [ item; flag ]) when id = Declarations.sigma_pair r ->
             if Queries.boolean r (Eval.force_operand core flag) then
               Eval.force_operand core item
-            else (
-              Values.require_data r item.Term.operand_raw;
-              raise (Discard item.operand_raw))
+            else
+              let value =
+                Values.discarded_value r first ctx item.Term.operand_raw
+              in
+              raise (Discard value)
         | value -> Values.non_canonical r ~value "runSpeculative result")
   with
   | value -> value
