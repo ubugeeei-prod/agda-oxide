@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/free-rings-with-one-generator.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/integer-multiples-of-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/large-rings.lagda.md
