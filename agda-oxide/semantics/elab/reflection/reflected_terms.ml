@@ -312,30 +312,24 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
               unreflect r inner body
                 (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
             )
-      | _, Term.VCon (_, [ text; _ ]) ->
-          (* Agda's [checkLambda] without a usable target type: the lambda
-             has a function type of new metavariables, which must equal the
-             expected type. *)
-          let text = Eval.force_operand r.e.Session.core text in
-          let type_in inner =
-            Metas.typed_meta e inner r.token
-              (Term.VSort
-                 (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
-          in
-          let binder =
-            { (Term.explicit (Values.text_of r text)) with Term.visibility }
-          in
-          let domain = type_in ctx in
-          let codomain =
-            type_in
-              (Session.bind e ctx binder.Term.name binder
-                 (Session.eval e ctx domain))
-          in
-          let function_type =
-            Session.eval e ctx (Term.Pi (binder, domain, codomain))
-          in
-          Session.unify e ctx r.token function_type expected;
-          unreflect r ctx value function_type
+      | target, Term.VCon (_, [ text; body ]) -> (
+          let name = Values.text_of r (Eval.force_operand e.core text) in
+          let binder = { (Term.explicit name) with Term.visibility } in
+          match Session.path_type e target with
+          | Some (_, family, x, y) when visibility = Term.Explicit ->
+              let inner =
+                Session.bind e ctx name binder (Session.interval_type e r.token)
+              in
+              let ty = Eval.apply e.core family (Term.VRigid (ctx.level, [])) in
+              let body =
+                unreflect r inner (Eval.force_operand e.core body) ty
+              in
+              Expression.path_boundary e ctx r.token family body x y;
+              Term.Lam (binder, body)
+          | _ ->
+              let ty = Expression.open_lambda_type e ctx r.token binder in
+              Session.unify e ctx r.token ty expected;
+              unreflect r ctx value ty)
       | _, value -> Values.non_canonical r ~value "abstraction")
   | Term.VCon (id, [ _; _ ]) when id = kit.pi ->
       let term, sort = type_of r ctx value in

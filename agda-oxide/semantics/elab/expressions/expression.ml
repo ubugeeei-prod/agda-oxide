@@ -1,5 +1,18 @@
-let face_clause, check_kan_application =
-  Expression_systems.(face_clause, check_kan_application)
+let face_clause, check_kan_application, path_boundary =
+  Expression_systems.(face_clause, check_kan_application, path_boundary)
+
+(* A reflected lambda without a usable target still needs an ordinary
+   function type with a domain and codomain in their own contexts. *)
+let open_lambda_type e ctx token (binder : Term.binder) =
+  let type_in inner =
+    Metas.typed_meta e inner token
+      (Term.VSort (Sizes.open_sort e (Metas.fresh_universe_level e inner)))
+  in
+  let domain = type_in ctx in
+  let inner =
+    Session.bind e ctx binder.Term.name binder (Session.eval e ctx domain)
+  in
+  Session.eval e ctx (Term.Pi (binder, domain, type_in inner))
 
 let postpone_lambda, waits_for_telescope =
   Expression_waiting.(postpone_lambda, waits_for_telescope)

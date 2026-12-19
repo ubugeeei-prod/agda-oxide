@@ -2,6 +2,16 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should check both endpoints of a reflected path lambda" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source left right =
+        header ^ "open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≈_)\n"
+        ^ "p : " ^ left ^ " ≈ " ^ right ^ "\n"
+        ^ {|p = unquote λ h → unify h (lam visible (abs "i" (con (quote true) [])))|}
+      in
+      accepts ~options (source "true" "true");
+      rejects ~options (source "false" "true") "true != false";
+      rejects ~options (source "true" "false") "true != false");
   it "should reduce a projection on a variable without changing its index"
     (fun () ->
       let source index =
