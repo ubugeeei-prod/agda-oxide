@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/NT.agda (318 definitions)

@@ -73,6 +73,37 @@ test x (n , p) = case p of λ q → fst q |}
       accepts ~bare:true ~options (source overlap "x");
       rejects ~bare:true ~options (source "" "x") "unsolved constraint";
       rejects ~bare:true ~options (source overlap "true") "Bool !=< A");
+  it "should retry a single carrier join before ranking a record method"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source pragma body =
+        {|
+open import Agda.Primitive
+record Box {a b} (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  field run : A → B
+record Ext {a} (A : Set a) (r : Level) : Set (a ⊔ lsuc r) where
+  field Out : Set r
+open Ext
+private variable
+  a b c : Level
+instance
+  fallback : {A : Set a} → Ext A a
+  fallback {A = A} .Out = A
+|}
+        ^ pragma
+        ^ {|
+  point : {A : Set a} {B : Set b} → ⦃ t : Ext B c ⦄ → Ext (Box A B) (a ⊔ c)
+  point {A = A} ⦃ t ⦄ .Out = A → Out t
+postulate
+  use : {A : Set a} → ⦃ r : Ext A b ⦄ → Out r → A
+test : {A : Set a} {B : Set b} → B → Box A B
+test {A = A} {B} x = use {A = Box A B} (λ y → |}
+        ^ body ^ ")\n"
+      in
+      let fallback = "  {-# INCOHERENT fallback #-}" in
+      accepts ~bare:true ~options (source fallback "x");
+      rejects ~bare:true ~options (source fallback "y") "A !=< B";
+      rejects ~bare:true ~options (source "" "x") "unsolved constraint");
   it "should infer local domains without choosing ambiguous evidence" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let prefix =

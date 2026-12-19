@@ -506,10 +506,12 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
            family itself, without waking any older equations. *)
         (match e.core.postponed with
         | q :: tail
-          when tail == before && (not q.guarded) && Option.is_some rankable
-               && overlapping candidate -> (
+          when tail == before && (not q.guarded) && Option.is_some rankable -> (
             match (Eval.force e.core q.left, Eval.force e.core q.right) with
-            | Term.VRigid (i, []), Term.VRigid (j, []) when i = j ->
+            | Term.VRigid (i, []), Term.VRigid (j, [])
+              when i = j && overlapping candidate ->
+                discard_settled e.core before
+            | Term.VLevel _, Term.VLevel _ when q.level = ctx.level ->
                 discard_settled e.core before
             | _ -> ())
         | _ -> ());
