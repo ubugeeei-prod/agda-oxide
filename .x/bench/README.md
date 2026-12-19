@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport through nested copattern projections](history/2026_12_19_copattern_transport/README.md) checks the retraction boundary in Cat.Univalent.
+
 [Cubical Mini finite sets](history/2026_12_19_cubical_mini_finite_sets/README.md) brings the additional projects to 5,430 of 9,424.
 
 [Blocked call solutions](history/2026_12_19_blocked_call_solutions/README.md) measure shared arguments in full-context readback.

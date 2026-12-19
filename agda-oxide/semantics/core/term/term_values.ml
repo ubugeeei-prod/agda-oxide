@@ -455,7 +455,10 @@ module Values = struct
     | Type_parameter of int
     | Family_parameter of { position : int; first_level : term }
     | Independent_field of { level : term; domain : term }
-    | Function_field of { level : term; domain : term }
+    (* Explicit no-eta records without pattern matching compute on
+       projections. An enclosing dependency may disappear further down. *)
+    | Copattern_filler
+    | Copattern_field of { level : term; domain : term }
 
   type datatype = {
     parameters : int;

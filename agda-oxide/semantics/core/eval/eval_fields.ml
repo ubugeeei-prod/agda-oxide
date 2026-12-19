@@ -396,10 +396,11 @@ and project_transport (engine : Operands.engine) st ~defer id spine family face
 
 and project_transport_line (engine : Operands.engine) st ~defer id spine family
     face base field projection =
-  let parent =
+  let parents =
     match spine with
-    | Term.EProj (index, name) :: _ -> Some (index, name)
-    | _ -> None
+    | Term.EProj (j, q) :: Term.EProj (i, p) :: _ -> [ (i, p); (j, q) ]
+    | Term.EProj (i, p) :: _ -> [ (i, p) ]
+    | _ -> []
   in
   let stuck () = Term.VDef (id, Term.EProj (field, projection) :: spine) in
   let #(size, record) = open_record_line engine st family in
@@ -407,9 +408,9 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
     match engine.force st type_ with
     | Term.VSort (Term.VUniverse level) ->
         let base =
-          match parent with
-          | None -> base
-          | Some (index, name) -> engine.project st base index name
+          List.fold_left
+            (fun base (i, p) -> engine.project st base i p)
+            base parents
         in
         Function.transport_field engine st id size face level arg
           { Term.operand_raw = engine.project st base field projection }
@@ -464,18 +465,21 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
         follow first (remaining - 1) (engine.instantiate st closure arg) rest
     | _ -> stuck ()
   in
-  (* The second projection may discard the dependency of its parent.
-     Open the parent on a fresh record. Neither the final field domain
-     nor its universe may mention this record. *)
-  let target =
-    match (parent, record) with
-    | None, _ -> record
-    | Some (index, outer), Term.VDef (head, params)
-      when not st.globals.(head).Term.sealed -> (
+  (* Instantiate each parent on the corresponding projection of one
+     fresh record. The final domain and universe must omit that record. *)
+  let descend receiver record (index, outer) =
+    match record with
+    | Term.VDef (head, params)
+      when head >= 0 && not st.globals.(head).Term.sealed -> (
         match st.globals.(head).Term.definition with
         | Term.Datatype info
-          when info.Term.record && info.eta && info.defined
+          when info.Term.record && info.defined
                && index < Array.length info.transport_parameters
+               && (info.eta
+                  ||
+                  match info.transport_parameters.(index) with
+                  | Term.Copattern_field _ | Term.Copattern_filler -> true
+                  | _ -> false)
                && info.projections.(index) = outer
                && List.compare_length_with params info.parameters = 0
                && List.for_all
@@ -491,22 +495,32 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
                   | _ -> Term.VDef (Term.erased, []))
             in
             instantiate_args st.globals.(outer).Term.type_value
-              (Operands.arguments_of st params @ [ Term.VRigid (size + 1, []) ])
+              (Operands.arguments_of st params @ [ receiver ])
         | _ -> Term.VDef (Term.erased, []))
     | _ -> Term.VDef (Term.erased, [])
   in
+  let target =
+    let receiver = Term.VRigid (size + 1, []) in
+    match parents with
+    | [] -> record
+    | [ p ] -> descend receiver record p
+    | [ ((i, p) as first); second ] ->
+        let middle = descend receiver record first in
+        descend (Term.VRigid (size + 1, [ Term.EProj (i, p) ])) middle second
+    | _ -> assert false
+  in
   match target with
-  | Term.VDef (head, parameters) when not st.globals.(head).Term.sealed -> (
+  | Term.VDef (head, parameters)
+    when head >= 0 && not st.globals.(head).Term.sealed -> (
       match st.globals.(head).Term.definition with
       | Term.Datatype info
         when info.Term.record && info.defined
              && field < Array.length info.transport_parameters
              && (info.eta
-                || parent = None
-                   &&
-                   match info.transport_parameters.(field) with
-                   | Term.Function_field _ -> true
-                   | _ -> false)
+                ||
+                match info.transport_parameters.(field) with
+                | Term.Copattern_field _ -> true
+                | _ -> false)
              && info.transport_parameters.(field) <> Term.Needs_filler
              && info.projections.(field) = projection
              && List.compare_length_with parameters info.parameters = 0
@@ -514,9 +528,9 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
                   (function Term.EApp _ -> true | _ -> false)
                   parameters -> (
           match info.transport_parameters.(field) with
-          | Term.Needs_filler -> stuck ()
-          | (Term.Family_parameter _ | Term.Type_parameter _)
-            when parent <> None ->
+          | Term.Needs_filler | Term.Copattern_filler -> stuck ()
+          | (Term.Family_parameter _ | Term.Type_parameter _) when parents <> []
+            ->
               stuck ()
           | Term.Family_parameter { position; first_level } ->
               let args = Operands.arguments_of st parameters in
@@ -525,14 +539,14 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
           | Term.Type_parameter position ->
               follow None position st.globals.(head).Term.type_value
                 (Operands.arguments_of st parameters)
-          | Term.Function_field _
-            when defer && parent = None
+          | Term.Copattern_field { domain = Term.Pi _; _ }
+            when defer && parents = []
                  && st.call_inference = Term.Unique
                  && st.operand_capture = None
                  && not (Operands.rewriting_active st) ->
               Term.VField_transport (id, Term.EProj (field, projection) :: spine)
           | Term.Independent_field { level; domain }
-          | Term.Function_field { level; domain } ->
+          | Term.Copattern_field { level; domain } ->
               Term.charge st info.parameters;
               let env =
                 { Term.operand_raw = Term.VDef (Term.erased, []) }
@@ -547,7 +561,7 @@ and project_transport_line (engine : Operands.engine) st ~defer id spine family
                 (engine.eval st env level, engine.eval st env domain)
               in
               if
-                parent <> None
+                parents <> []
                 && (Readback.mentions_parent engine st (size + 1) level
                    || Readback.mentions_parent engine st (size + 1) domain)
               then stuck ()

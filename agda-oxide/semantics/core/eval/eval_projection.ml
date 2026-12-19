@@ -196,6 +196,14 @@ and project (engine : Operands.engine) st record field projection =
       ( id,
         (( [
              Term.EProj _;
+             Term.EProj _;
+             Term.EApp base;
+             Term.EApp face;
+             Term.EApp family;
+             Term.EApp _;
+           ]
+         | [
+             Term.EProj _;
              Term.EApp base;
              Term.EApp face;
              Term.EApp family;

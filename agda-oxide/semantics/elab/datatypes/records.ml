@@ -428,6 +428,17 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
             else Session.quote e with_record field_type
           in
           (match field_term with
+          | _
+            when !eta = Some false && (not !pattern)
+                 && Array.length transport_parameters > 0 ->
+              transport_parameters.(index) <-
+                (match field_sorts.(count - index - 1) with
+                | Term.VUniverse level, _, _
+                  when not (Term.free_in 0 field_term) ->
+                    let level = Session.quote e with_record level in
+                    if Term.free_in 0 level then Term.Copattern_filler
+                    else Term.Copattern_field { level; domain = field_term }
+                | _ -> Term.Copattern_filler)
           | Term.App (Term.Var slot, Term.Proj (Term.Var 0, 0, first))
             when index = 1
                  && first = projections.(0)
@@ -447,16 +458,6 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
                  && Array.length transport_parameters > 0 ->
               transport_parameters.(index) <-
                 Term.Type_parameter (inner.level - slot)
-          | Term.Pi _
-            when !eta = Some false && (not !pattern)
-                 && Array.length transport_parameters > 0
-                 && not (Term.free_in 0 field_term) -> (
-              match field_sorts.(count - index - 1) with
-              | Term.VUniverse level, _, _ ->
-                  let level = Session.quote e with_record level in
-                  transport_parameters.(index) <-
-                    Term.Function_field { level; domain = field_term }
-              | _ -> ())
           | (Term.App _ | Term.Proj _ | Term.Pi _)
             when Array.length transport_parameters > 0
                  && not (Term.free_in 0 field_term) -> (

@@ -2,6 +2,39 @@ let accepts, rejects, cubical, interval =
   Elab_check_support_test.(accepts, rejects, cubical, interval)
 
 let register it =
+  it "should transport a field through two enclosing copattern projections"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source inner outer value =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical using (I; i0; i1; primTransp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; fst)
+record Inner (A : Set) (x : A) : Set where
+  no-eta-equality%s
+  field val : A
+record Outer (A : Set) : Set where
+  no-eta-equality%s
+  field hd : A
+        pack : Σ (Inner A hd) (λ _ → A)
+open Outer
+open Inner
+module _ (A : I → Set) (x : Outer (A i0)) where
+  y = primTransp (λ i → Outer (A i)) i0 x
+  first : hd y ≡ primTransp A i0 (hd x)
+  first i = primTransp A i0 (hd x)
+  third : val (fst (pack y)) ≡ primTransp A i0 (%s)
+  third i = primTransp A i0 (%s)
+|}
+          inner outer value value
+      in
+      let selected = "val (fst (pack x))" in
+      let pattern = "\n  pattern" in
+      Source_cases.accepts ~bare:true ~options (source "" "" selected);
+      Source_cases.rejects ~bare:true ~options (source "" "" "hd x") "!=";
+      Source_cases.rejects ~bare:true ~options (source pattern "" selected) "!=";
+      Source_cases.rejects ~bare:true ~options (source "" pattern selected) "!=");
   it "should fill the first field when transporting a dependent second field"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

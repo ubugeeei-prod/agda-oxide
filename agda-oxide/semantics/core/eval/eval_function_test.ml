@@ -405,7 +405,7 @@ let register it =
               Term.Pi (binder, Term.Def names.interval, codomain) )
         in
         let plan =
-          Term.Function_field { level = Term.Def Term.level_zero; domain }
+          Term.Copattern_field { level = Term.Def Term.level_zero; domain }
         in
         (match (Term.global st record).Term.definition with
         | Term.Datatype info -> info.Term.transport_parameters <- [| plan |]
