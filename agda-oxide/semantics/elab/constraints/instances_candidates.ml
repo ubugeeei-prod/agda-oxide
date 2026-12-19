@@ -214,35 +214,8 @@ let instantiate ?tactics e ctx ~fresh candidate =
   go candidate.candidate_term candidate.candidate_type
     candidate.candidate_parameters []
 
-let open_family, infer_class_level =
-  Instances_levels.(open_family, infer_class_level)
-
-(* A pending equality can already show that a lambda parameter is a
-   function. Its type then supplies no instance fields. Compare only
-   the same application to bare variables in the same scope. *)
-let function_parameter st level meta args =
-  let rec same xs ys =
-    Term.tick st;
-    match (xs, ys) with
-    | [], [] -> true
-    | ( Term.EApp { operand_raw = Term.VRigid (x, []) } :: xs,
-        Term.EApp { operand_raw = Term.VRigid (y, []) } :: ys ) ->
-        x = y && same xs ys
-    | _ -> false
-  in
-  st.operand_capture = None
-  && (not (Eval.rewriting_active st))
-  && List.exists
-       (fun (q : Term.postponed) ->
-         Term.tick st;
-         (not q.guarded) && q.level = level
-         &&
-         match (Eval.force st q.left, Eval.force st q.right) with
-         | Term.VFlex (m, other), Term.VPi _ | Term.VPi _, Term.VFlex (m, other)
-           ->
-             m = meta && same args other
-         | _ -> false)
-       st.postponed
+let open_family, infer_class_level, function_parameter =
+  Instances_levels.(open_family, infer_class_level, function_parameter)
 
 (* The class a type ends in, under its hidden binders. *)
 let class_of e start type_ =
@@ -374,7 +347,7 @@ let register_copy e token ~prefix ~member ~copy =
 let relevant_candidate e ~relevant irrelevant =
   (not irrelevant) || (not relevant) || e.Session.erasing > 0
 
-let collect (e : Session.state) ctx ~relevant head =
+let collect ?(index_only = false) (e : Session.state) ctx ~relevant head =
   let found = ref [] in
   let add c = found := c :: !found in
   let waiting = ref false in
@@ -431,6 +404,19 @@ let collect (e : Session.state) ctx ~relevant head =
       when depth = 0
            && Options.cubical e.options <> `None
            && function_parameter e.core ctx.level meta args ->
+        ()
+    (* A common constructor can expose the argument type of an action
+       on an untyped local. Leave the evidence pending. Full search
+       must still inspect this local's fields after the application. *)
+    | Term.VFlex (_, spine)
+      when index_only && depth = 0
+           && List.for_all
+                (fun elim ->
+                  Term.tick e.core;
+                  match elim with
+                  | Term.EApp { operand_raw = Term.VRigid (_, []) } -> true
+                  | _ -> false)
+                spine ->
         ()
     | Term.VFlex _ -> waiting := true
     | Term.VDef (record, spine) when depth < 16 -> (
@@ -623,6 +609,10 @@ let collect (e : Session.state) ctx ~relevant head =
         candidates
   | Head_var _ -> ());
   if !waiting then None else Some (List.rev !found)
+
+let index_candidates e ctx head =
+  let index_only = Options.cubical e.Session.options <> `None in
+  collect ~index_only e ctx ~relevant:true (Head_def head)
 
 let projected e spine =
   List.exists

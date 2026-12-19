@@ -80,6 +80,33 @@ let freeze (e : Session.state) ~projection (g : Session.generalization) =
     && Options.cubical e.options <> `None
     && family_parameters e g
 
+(* A pending equality can already show that a lambda parameter is a
+   function. Its type then supplies no instance fields. Compare only
+   the same application to bare variables in the same scope. *)
+let function_parameter st level meta args =
+  let rec same xs ys =
+    Term.tick st;
+    match (xs, ys) with
+    | [], [] -> true
+    | ( Term.EApp { operand_raw = Term.VRigid (x, []) } :: xs,
+        Term.EApp { operand_raw = Term.VRigid (y, []) } :: ys ) ->
+        x = y && same xs ys
+    | _ -> false
+  in
+  st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  && List.exists
+       (fun (q : Term.postponed) ->
+         Term.tick st;
+         (not q.guarded) && q.level = level
+         &&
+         match (Eval.force st q.left, Eval.force st q.right) with
+         | Term.VFlex (m, other), Term.VPi _ | Term.VPi _, Term.VFlex (m, other)
+           ->
+             m = meta && same args other
+         | _ -> false)
+       st.postponed
+
 (* In a chain of instances, an earlier choice can leave a level
    variable inside a join. The following premises determine it. *)
 let open_family st level = function

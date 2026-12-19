@@ -73,6 +73,35 @@ test x (n , p) = case p of λ q → fst q |}
       accepts ~bare:true ~options (source overlap "x");
       rejects ~bare:true ~options (source "" "x") "unsolved constraint";
       rejects ~bare:true ~options (source overlap "true") "Bool !=< A");
+  it "should infer local domains without choosing ambiguous evidence" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source extra =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat using (Nat)
+Act : Bool → Set
+Act true = Nat → Nat
+Act false = Nat
+record Map (b : Bool) (F : Set) : Set where
+  infixl 30 _#_
+  field _#_ : F → Act b
+open Map ⦃ ... ⦄
+instance
+  mb : Map true Bool
+  mb ._#_ _ n = n
+|}
+        ^ extra
+        ^ {|postulate
+  P : Nat → Nat → Set
+test : (F G : Bool) → Set
+test F G = ∀ x y → P (F # x) (G # y)
+|}
+      in
+      accepts ~options ~bare:true (source "");
+      rejects ~options ~bare:true
+        (source
+           "  other : Map true Bool\n  other ._#_ _ n = Agda.Builtin.Nat.zero\n")
+        "candidates mb, other");
   it "should use the common index after a generalized projection" (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
       let source argument =

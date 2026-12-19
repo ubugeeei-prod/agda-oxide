@@ -543,7 +543,7 @@ let common_index ~after_projection e obligation index =
          && ((not (awaits_generalization e obligation))
             || (after_projection && Instances_levels.frozen_levels e))
          && not (Options.backtracking_instance_search e.options) -> (
-      let candidates () = collect e ctx ~relevant:true (Head_def head) in
+      let candidates () = index_candidates e ctx head in
       match candidates () with
       | Some candidates -> common_constructor e ctx goal index candidates
       | None

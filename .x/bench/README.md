@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer action indices with untyped locals](history/2026_12_19_instance_index_locals/README.md) checks ambiguous evidence after domain inference.
+
 [Check actions after their local relation is known](history/2026_12_19_local_relation_operands/README.md) covers naturality laws with inferred domains.
 
 [Cubical Mini well-foundedness and closure properties](history/2026_12_19_cubical_mini_well_foundedness/README.md) brings the additional projects to 5,394 of 9,424.
