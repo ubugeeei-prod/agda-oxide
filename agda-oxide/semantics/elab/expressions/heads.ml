@@ -5,6 +5,41 @@ include Head_records
 
 let check_operand, macro_head = Head_operands.(check_operand, macro_head)
 
+(* The other operands of a substitution can still determine the path
+   inspected by an applied proof macro. Keep the application intact, so
+   replay quotes the written arguments in their original scope. *)
+let pending_macro (e : Session.state) ctx tree expected =
+  let open_goal () =
+    match Eval.force e.core expected with
+    | Term.VDef (id, [ Term.EApp y; Term.EApp _; Term.EApp _; Term.EApp _ ])
+      when Session.builtin e "PATHP" = Some id -> (
+        match Eval.force e.core (Eval.force_operand e.core y) with
+        | Term.VFlex _ -> true
+        | _ -> false)
+    | _ -> false
+  in
+  match tree with
+  | Mixfix.Apply (Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom), _ :: _)
+  | Mixfix.Leaf
+      {
+        form =
+          Parse.Paren
+            {
+              form =
+                Parse.Raw_app (({ form = Parse.Ident; _ } as atom) :: _ :: _);
+              _;
+            };
+        _;
+      }
+    when Session.Ids.length e.session.macros > 0
+         && Options.cubical e.options <> `None
+         && e.core.solution_trail = None
+         && e.core.operand_capture = None
+         && (not (Eval.rewriting_active e.core))
+         && macro_head e ctx atom && open_goal () ->
+      Some atom
+  | _ -> None
+
 (* Postfix selection can also retain a reexport whose enclosing
    record and principal argument are known. *)
 let plain_projections ?(postfix = false) (e : Session.state) candidates =

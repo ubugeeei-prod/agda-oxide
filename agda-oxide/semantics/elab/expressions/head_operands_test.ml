@@ -65,6 +65,23 @@ boxed P z = lift P (solve tt) z
       in
       accepts ~bare:true (source "0");
       rejects ~bare:true (source "1") "0 0 !=< PathP");
+  it "should let an enclosing argument determine a substitution endpoint"
+    (fun () ->
+      let source index =
+        path_macro
+        ^ Printf.sprintf
+            {|
+module _ (P : Nat → Set) where
+  join : {y : Nat} → P y → P y → P 0 → P 0
+  join _ _ z = z
+
+  example : P 0 → P %s → P 0
+  example z o = join (move P (solve tt) z) o z
+|}
+            index
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
   it "should infer the middle endpoint before an unparenthesized path macro"
     (fun () ->
       let source start operand =

@@ -329,9 +329,14 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                   | Term.VFlex _ -> true
                   | _ -> false)
               | Parse.Raw_app _ | Parse.Ident ->
-                  Option.is_some lambda_tree
-                  && Expression_waiting.waits_for_map e ctx
-                       obligation.constructor_type
+                  (match lambda_tree with
+                  | None -> false
+                  | Some tree ->
+                      Option.is_some
+                        (Heads.pending_macro e ctx tree
+                           obligation.constructor_type)
+                      || Expression_waiting.waits_for_map e ctx
+                           obligation.constructor_type)
                   || Expression_waiting.waits_for_hidden_head e ctx lambda
                   || Expression_context.waits_for_section ~leading:true e
                        obligation.constructor_type

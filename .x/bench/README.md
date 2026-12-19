@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Wait for a substitution endpoint before reflecting a path](history/2026_12_20_cubical_substitution_endpoint/README.md) records the four modes for CommAlgebra.Quotient.Base.
+
 [Categories and the structure identity principle in Equality](history/2026_12_20_equality_category_and_structure/README.md) brings the additional projects to 5,671 of 9,424.
 
 [Simple structures in Equality](history/2026_12_20_equality_simple_structures/README.md) brings the additional projects to 5,669 of 9,424.

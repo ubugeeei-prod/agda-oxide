@@ -628,8 +628,7 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
               body = Session.quote e inner body_type;
             } ) )
 
-(* Infer [subst _ eq (λ {x y} → ...)] at the whole function type
-   before introducing the expected hidden arguments. *)
+(* Infer a transported lambda before inserting hidden arguments. *)
 let check_operand (rules : Expression_context.checker) (e : Session.state) ctx
     tree expected =
   let hidden (expr : Parse.expr) =
@@ -661,4 +660,7 @@ let check_operand (rules : Expression_context.checker) (e : Session.state) ctx
     let term, inferred = rules.infer_tree e ctx tree in
     Session.unify e ctx (Operators.tree_token e tree) inferred expected;
     term)
-  else rules.check_tree ~as_operand:true e ctx tree expected
+  else
+    match Heads.pending_macro e ctx tree expected with
+    | Some atom -> postpone_lambda ~tree e ctx atom expected
+    | None -> rules.check_tree ~as_operand:true e ctx tree expected

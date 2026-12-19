@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/Quotient/Base.agda	84	151.58	60.08	1472544768	285260016617
+cached	Cubical/Algebra/CommAlgebra/Quotient/Base.agda	84	151.73	60.36	1515700224	285713458940
+native	Cubical/Algebra/CommAlgebra/Quotient/Base.agda	84	150.20	60.07	1515454464	285711219116
+projection	Cubical/Algebra/CommAlgebra/Quotient/Base.agda	84	151.37	61.02	1435893760	290449873296
