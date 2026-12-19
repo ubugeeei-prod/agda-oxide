@@ -42,6 +42,23 @@ x ⊙ y = result
       List.iter
         (fun rhs -> rejects ~bare:true ~options (program rhs) "UselessPragma")
         [ "a ⊙ a"; "a ⊗ b" ]);
+  it "should check a helper displayed through its enclosing mixfix operator"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let program rhs =
+        {|
+open import Agda.Builtin.Nat
+Pair[_,_] : Nat → Nat → Nat
+Pair[ x , y ] = result module Pair[_,_] where
+  result : Nat
+  result = x
+{-# DISPLAY Pair[_,_].result a b = |}
+        ^ rhs ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (program "Pair[ a , b ]");
+      List.iter
+        (fun rhs -> rejects ~bare:true ~options (program rhs) "UselessPragma")
+        [ "Pair[ a , a ]"; "Pair[ a , c ]"; "Pair[ a , b" ]);
   it "should resolve displays through the imported record that owns a field"
     (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in

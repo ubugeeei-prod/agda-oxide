@@ -536,24 +536,26 @@ let helper_display e body =
 (* A named where helper can display through a binary operator.
    Resolve the right side with the same notation table as source terms.
    Keep the two variables in order and record the edge for cycle checks. *)
-let infix_display e body =
+let binary_display e body =
   try
     let c = start body in
     let owner = take c Lex.Name in
     ignore (take c Lex.Dot);
     let fn = take c Lex.Name in
-    require (bare owner && bare fn);
+    require (bare fn);
     let source = global (owner_scope e owner) fn in
     require (application_target ~owner e (owner ^ "." ^ fn) source);
     let variables = names c 2 in
     require (List.length variables = 2);
     check_variables e variables;
     ignore (take c Lex.Equals);
-    let rhs = names c 3 in
-    require (kind c = Lex.End && List.length rhs = 3);
+    let rhs = names c 5 in
+    let infix = List.length rhs = 3 && bare owner in
+    require (kind c = Lex.End && (infix || List.length rhs = 5));
     match resolve_rhs e.scope rhs with
     | Ok (Mixfix.Operator (name, _, args))
-      when args = List.map (fun name -> Mixfix.Leaf name) variables ->
+      when args = List.map (fun name -> Mixfix.Leaf name) variables
+           && (infix || String.equal owner name) ->
         let dest = global e.scope name in
         application_target e name dest && add_display e source dest
     | _ -> false
@@ -562,8 +564,9 @@ let infix_display e body =
   | Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
 let checked e body = function
-  | [ "DISPLAY"; head; _; _; "="; _; _; _ ]
-    when String.contains head '.' && infix_display e body ->
+  | "DISPLAY" :: head :: _ :: _ :: "=" :: [ _; _; _ ]
+  | "DISPLAY" :: head :: _ :: _ :: "=" :: [ _; _; _; _; _ ]
+    when String.contains head '.' && binary_display e body ->
       true
   | "DISPLAY" :: _ :: nested :: _
     when String.starts_with ~prefix:"(" nested && nested_display e body ->

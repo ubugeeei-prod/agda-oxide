@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pointwise orders in Cubical Mini](history/2026_12_19_cubical_mini_pointwise/README.md) brings the additional projects to 5,580 of 9,424.
+
 [Planar trees, sigma decompositions and short maps in agda-unimath](history/2026_12_19_unimath_planar_trees/README.md) brings the additional projects to 5,579 of 9,424.
 
 [Minima and maxima in Cubical Mini](history/2026_12_19_cubical_mini_minmax/README.md) brings the additional projects to 5,576 of 9,424.

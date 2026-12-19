@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Pointwise.agda (108 definitions)

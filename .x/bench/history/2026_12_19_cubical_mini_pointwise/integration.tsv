@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Pointwise.agda	108	15.87	12.35	458113024	86931918271
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Pointwise.agda	108	15.36	12.32	458342400	87014755145
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Pointwise.agda	108	14.76	12.26	458113024	87017241140
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Pointwise.agda	108	14.46	12.45	438845440	89167138481
