@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Cat/Diagram/Initial.agda
+.x/fixtures/git/cubical_mini/src/Cat/Diagram/Terminal.agda

@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should display a qualified field as another instance projection"
+    (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source form =
+        {|
+record Notation (A : Set) : Set where
+  field bottom : A
+open Notation ⦃ ... ⦄
+module _ (A : Set) where
+  record Initial : Set where
+    field bot : A
+|}
+        ^ "{-# DISPLAY " ^ form ^ " #-}\n"
+      in
+      accepts ~bare:true ~options (source "Initial.bot = bottom");
+      List.iter
+        (fun form ->
+          rejects ~bare:true ~options (source form)
+            "unsupported: --warning=error")
+        [
+          "Initial.bot = missing";
+          "Initial.missing = bottom";
+          "Initial.bot = bottom extra";
+        ]);
   it "should resolve a named helper displayed as a binary operator" (fun () ->
       let options = "{-# OPTIONS -Werror #-}\n" in
       let program rhs =

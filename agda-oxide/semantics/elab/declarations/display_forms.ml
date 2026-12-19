@@ -257,6 +257,36 @@ let qualified_alias e body =
     | _ -> false
   with Other -> false
 
+(* An unapplied projection can print as a different record's
+   instance-opened field. Check both owners before adding the edge. *)
+let projection_alias e body =
+  try
+    let c = start body in
+    let owner = take c Lex.Name in
+    ignore (take c Lex.Dot);
+    let field = take c Lex.Name in
+    ignore (take c Lex.Equals);
+    let name = take c Lex.Name in
+    require (kind c = Lex.End && bare owner && bare field && bare name);
+    let source = global (owner_scope e owner) field in
+    let target = global e.scope name in
+    require (Scope.notations e.scope name = []);
+    require (Session.copied_from e.session source < 0);
+    match
+      ( Session.Ids.find_opt e.session.fields source,
+        Session.Ids.find_opt e.session.field_origins target )
+    with
+    | Some (record, _), Some (origin, _) ->
+        record = global e.scope owner
+        && String.equal (Term.global e.core source).name
+             ((Term.global e.core record).name ^ "." ^ field)
+        && origin <> source
+        && Session.Ids.mem e.session.fields origin
+        && Session.copied_field_visibility e target 0 = Term.Instance
+        && add_display e source target
+    | _ -> false
+  with Other -> false
+
 let alias_display e head target =
   bare head && bare target
   &&
@@ -539,7 +569,7 @@ let checked e body = function
     when String.starts_with ~prefix:"(" nested && nested_display e body ->
       true
   | [ "DISPLAY"; head; "="; _ ] when String.contains head '.' ->
-      qualified_alias e body
+      qualified_alias e body || projection_alias e body
   | [ "DISPLAY"; head; "="; target ] -> alias_display e head target
   | "DISPLAY" :: head :: "_" :: _
     when field_display ~helper:(application_target e) e body head ->

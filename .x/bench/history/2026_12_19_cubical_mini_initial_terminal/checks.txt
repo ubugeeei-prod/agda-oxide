@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Diagram/Initial.agda (154 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Diagram/Terminal.agda (156 definitions)

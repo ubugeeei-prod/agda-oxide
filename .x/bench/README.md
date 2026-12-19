@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini initial and terminal objects](history/2026_12_19_cubical_mini_initial_terminal/README.md) brings the additional projects to 5,447 of 9,424.
+
 [Cubical Mini category constructions](history/2026_12_19_cubical_mini_category_constructions/README.md) brings the additional projects to 5,445 of 9,424.
 
 [Cubical Mini univalent categories](history/2026_12_19_cubical_mini_univalent/README.md) brings the additional projects to 5,432 of 9,424.
