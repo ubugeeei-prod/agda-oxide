@@ -160,6 +160,16 @@ let () =
       let refused = Some ("MisplacedAttributes", "@") in
       assert_eq ~expected:refused (check "x@(box (y@(box n)))" "read");
       assert_eq ~expected:refused (check "x@(box n)" "read (y@_)"));
+  it "should recognize explicit pattern names in extended lambdas" (fun () ->
+      let check pattern body =
+        refusal ~parsed:true "MisplacedAttributes"
+          ("module M where\nf = read >>= λ where\n  " ^ pattern ^ " → " ^ body
+         ^ "\n  x@(suc n) → x\n")
+      in
+      assert_eq ~expected:None (check "z@(zero)" "z");
+      let refused = Some ("MisplacedAttributes", "@") in
+      assert_eq ~expected:refused (check "x@(suc (y@(suc n)))" "x");
+      assert_eq ~expected:refused (check "z@(zero)" "z@_"));
   it "should check quantities and named absurd patterns in nested blocks"
     (fun () ->
       let check flag body =

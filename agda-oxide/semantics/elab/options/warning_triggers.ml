@@ -324,6 +324,11 @@ let checked_positions tokens declarations relevance_attributes =
     | Lambda (bindings, body) ->
         List.iter parameter bindings;
         rhs body
+    | Ext_lambda (_, clauses) ->
+        List.iter
+          (fun (clause : Parse.lam_clause) ->
+            List.iter explicit_pattern clause.patterns)
+          clauses
     | Paren body -> rhs body
     | Do (statements, Do_result body) ->
         (* A match before a bind arrow introduces a pattern. The action
