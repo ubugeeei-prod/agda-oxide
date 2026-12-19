@@ -1,0 +1,8 @@
+.x/fixtures/git/cubical_mini/src/Meta/Extensionality.agda
+.x/fixtures/git/cubical_mini/src/Meta/Projection.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection.agda
+.x/fixtures/git/cubical_mini/src/Functions/Embedding.agda
+.x/fixtures/git/cubical_mini/src/Data/Dec/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflects/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflects/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/Reflects.agda
