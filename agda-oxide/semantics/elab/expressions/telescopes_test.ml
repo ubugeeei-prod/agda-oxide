@@ -3,6 +3,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "telescopes" @@ fun it ->
+  it "should retain a named pair predicate below a generalized parameter"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source predicate =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+variable
+  ℓ : Level
+
+record Extra (A : Set ℓ) : Set ℓ where
+  field
+    val : A
+    hidden : Nat
+P : {A : Set ℓ} → Extra A → A → Set ℓ
+P x y = Extra.val x ≡ y
+T : {A : Set ℓ} → Extra A → Set ℓ
+T {A = A} x = Σ A (λ y → |}
+        ^ predicate
+        ^ {|)
+postulate
+  use : {A : Set ℓ} {x : Extra A} → T x → Nat
+module _ {A : Set ℓ} (x : Extra A) (e : T x) where
+  test : Nat
+  test = use e
+|}
+      in
+      let named = source "P x y" in
+      accepts ~bare:true ~options named;
+      rejects ~bare:true ~options
+        (source "Extra.val x ≡ y")
+        "unsolved metavariable";
+      rejects ~bare:true ~options:"{-# OPTIONS --cubical #-}\n" named
+        "unsolved metavariable");
   it "should infer a module parameter type from an earlier erased parameter"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

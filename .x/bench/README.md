@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep named predicates in generalized parameter types](history/2026_12_20_cubical_em_properties/README.md) raises upstream Cubical to 1,036 of 1,257.
+
 [Compare direct and applied composition images](history/2026_12_20_mixed_hit_compositions/README.md) reaches the isomorphism in the Eilenberg–Mac Lane properties.
 
 [Compare a constant motive after applying a higher inductive eliminator](history/2026_12_20_applied_hit_motives/README.md) checks constant motives and an applied eliminator against Agda.

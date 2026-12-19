@@ -372,7 +372,14 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
           | binder :: binders, type_ :: types ->
               Term.tick e.core;
               let level = level - 1 in
-              let domain = Eval.quote e.core level type_ in
+              (* Generalization exposes the parameter's head. Keep family
+                 applications below it, such as the predicate of a Sigma,
+                 available to lossy comparison under the binder. *)
+              let domain =
+                if e.core.call_inference = Term.Lossy then
+                  Eval.quote_signature e.core level (Eval.force e.core type_)
+                else Eval.quote e.core level type_
+              in
               wrap level binders types (Term.Pi (binder, domain, tail))
           | _ -> raise (Term.Internal "module parameter telescope")
       in
