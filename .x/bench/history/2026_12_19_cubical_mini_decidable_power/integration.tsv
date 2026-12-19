@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Combinatorics/Power/Decidable.agda	20	11.48	8.39	416759808	73678535152
+cached	.x/fixtures/git/cubical_mini/src/Combinatorics/Power/Decidable.agda	20	11.69	8.56	416874496	73740521780
+native	.x/fixtures/git/cubical_mini/src/Combinatorics/Power/Decidable.agda	20	11.72	8.59	417366016	73741411394
+projection	.x/fixtures/git/cubical_mini/src/Combinatorics/Power/Decidable.agda	20	11.65	8.64	410222592	75072760647

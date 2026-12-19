@@ -187,6 +187,18 @@ apply f a = f a
 |}
         ^ body
       in
+      let later value =
+        source
+          ({|first : {X : Set} → X → X → X
+first x _ = x
+test : Nat
+test = first key |}
+         ^ value ^ "\n")
+      in
+      accepts ~bare:true ~options (later "(λ (x : Count) → zero) (count zero)");
+      rejects ~bare:true ~options
+        (later "(λ (x : Nat) → zero) zero")
+        "not a record";
       accepts ~bare:true ~options (source "test = apply key (count zero)\n");
       accepts ~bare:true ~options (source "test = apply key (flag true)\n");
       rejects ~bare:true ~options

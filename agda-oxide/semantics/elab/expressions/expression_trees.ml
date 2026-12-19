@@ -416,7 +416,7 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
                     (Eval.instantiate e.core closure
                        (Term.VRigid (ctx.level, []))) )
           | _ -> raise (Term.Internal "not a section"))
-      | reduced ->
+      | reduced -> (
           let tree = grouped_application e ctx tree reduced in
           let token = Operators.tree_token e tree in
           let head, arguments = Arguments.head_of_tree rules e ctx tree in
@@ -425,7 +425,18 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
             | Heads.Head_term _ -> Heads.comparison_family e expected reduced
             | _ -> reduced
           in
-          check_application_head rules e ctx tree token head arguments expected)
+          match (head, arguments, tree, expected) with
+          | ( Heads.Head_projections _,
+              [],
+              Mixfix.Leaf ({ form = Parse.Ident; _ } as atom),
+              Term.VFlex _ )
+            when as_operand && Options.cubical e.options <> `None ->
+              (* A later operand can fix the entire function type. Replay
+                 without operand planning so a forced retry still checks it. *)
+              Expression_waiting.postpone_lambda e ctx atom expected
+          | _ ->
+              check_application_head rules e ctx tree token head arguments
+                expected))
 
 and check_application_head rules (e : Session.state) ctx tree token head
     arguments expected =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini decidable subobjects](history/2026_12_19_cubical_mini_decidable_power/README.md) brings the additional projects to 5,411 of 9,424.
+
 [Cubical Mini inductive vector membership](history/2026_12_19_cubical_mini_inductive_membership/README.md) brings the additional projects to 5,410 of 9,424.
 
 [Cubical Mini universal vector predicates](history/2026_12_19_cubical_mini_inductive_all/README.md) brings the additional projects to 5,408 of 9,424.
