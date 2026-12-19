@@ -26,10 +26,8 @@ let restricted_path (r : Values.run) ctx term type_ =
         (Quotation.reflect_tc_term ~operand:true e ctx r.kit term type_)
   | _ -> None
 
-(* A goal with unresolved arguments still has a written head. Keep its
-   argument syntax private until reduce asks for that same excluded
-   definition in the original context. The stand-in table rolls back
-   both the application and its argument keys on failed trials. *)
+(* Retain argument syntax only for the excluded head in its original
+   context. Failed trials also roll back the argument keys. *)
 let partial_type (r : Values.run) ctx written type_ sort =
   let e = r.e in
   match (r.excluded, Term.spine_view [] written) with
@@ -253,20 +251,24 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
             Session.Set_name arguments
         in
         typed term type_
-      else (
-        (match (Term.global e.core id).Term.definition with
-        | Term.Constructor _ ->
-            raise (Values.Failed "def applied to a constructor")
-        | Term.Primitive (Term.Kan _) ->
-            (* Its side condition is checked only for written applications. *)
-            Session.unsupported e r.token
-              "a cubical Kan operation in a reflected term"
-        | _ -> ());
+      else
+        let transport =
+          match (Term.global e.core id).Term.definition with
+          | Term.Constructor _ ->
+              raise (Values.Failed "def applied to a constructor")
+          | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
+          | Term.Primitive (Term.Kan _) ->
+              Session.unsupported e r.token
+                "a cubical Kan operation in a reflected term"
+          | _ -> false
+        in
         let term, type_ =
           Session.global_reference e ctx id
             (Quotation.free_parameters e { kit with outer = ctx.level } id)
         in
-        apply ~infer r ctx term type_ spine expected)
+        let checked = apply ~infer r ctx term type_ spine expected in
+        if transport then Expression.check_kan_application e ctx r.token checked;
+        checked
   | Term.VCon (id, [ constructor; spine ]) when id = kit.con -> (
       let constructor = Eval.force_operand r.e.Session.core constructor in
       let spine = Eval.force_operand r.e.Session.core spine in
@@ -636,10 +638,7 @@ and argument (r : Values.run) value =
       }
   | value -> Values.non_canonical r ~value "argument"
 
-(* What the application checker sees of a reflected argument: a
-   pattern-matching lambda is a lambda, which it checks once the arguments
-   after it have settled its domain, as Agda postpones it; anything else is
-   an underscore. *)
+(* Postpone pattern lambdas until later arguments settle their domains. *)
 and stand_in (r : Values.run) item =
   match Values.view r item with
   | Term.VCon (id, _) when id = Lazy.force r.pattern_lambda ->

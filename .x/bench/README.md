@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Constancy checks for reflected transport](history/2026_12_19_reflected_transport/README.md) measures the cost of checking the face of an unquoted transport.
+
 [Proof macros on the left of a path composition](history/2026_12_19_binary_path_macros/README.md) checks how the right proof constrains a tactic on the left.
 
 [Cubical Mini omniscience](history/2026_12_19_cubical_mini_omniscience/README.md) brings the additional projects to 5,339 of 9,424.

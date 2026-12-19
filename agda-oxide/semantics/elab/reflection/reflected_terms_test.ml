@@ -482,6 +482,18 @@ first-ok = refl
         (header
        ^ "module _ (m : TC ⊤) where\n  x : ℕ\n  x = unquote (λ h → m)\n")
         "non-canonical type checking computation");
+  it "should check the extent of a reflected transport" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source face =
+        header
+        ^ "open import Agda.Primitive.Cubical\n\
+           f : (A : I → Set) → A i0 → A i1\n\
+           f A x = unquote (λ h → unify h (def (quote primTransp)\n\
+          \  (vArg (var 1 []) ∷ vArg (quoteTerm " ^ face
+        ^ ") ∷ vArg (var 0 []) ∷ [])))\n"
+      in
+      accepts ~options (source "i0");
+      rejects ~options (source "i1") "A i != A i0");
   it "should report failures and refuse what it cannot run" (fun () ->
       rejects
         (run
@@ -510,9 +522,9 @@ first-ok = refl
       rejects ~options:"{-# OPTIONS --cubical #-}\n"
         (header
        ^ "open import Agda.Primitive.Cubical\n\
-          x : ℕ → ℕ\n\
+          x : (A : I → Set) → I → A i0 → A i1\n\
           x = unquote (λ h → unify h (def (quote primTransp) []))\n")
-        "unsupported: a cubical Kan operation in a reflected term";
+        "must be fully applied";
       rejects
         (run
            "unify h (def (quote _+_) (arg (arg-info visible (modality \
@@ -535,7 +547,6 @@ first-ok = refl
         (run "unify h (agda-sort unknown)")
         "unsupported: unquoting this sort";
       rejects "x : ℕ\nx = unquote zero\n" "builtin (Agda.Builtin.Reflection)";
-      (* A failure that is a refusal is not caught. *)
       rejects
         (run
            "catchTC (bindTC (blockTC (blockerAll [])) (λ _ → returnTC tt)) \

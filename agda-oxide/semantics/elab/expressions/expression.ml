@@ -1,4 +1,5 @@
-let face_clause = Expression_systems.face_clause
+let face_clause, check_kan_application =
+  Expression_systems.(face_clause, check_kan_application)
 
 let postpone_lambda, waits_for_telescope =
   Expression_waiting.(postpone_lambda, waits_for_telescope)
