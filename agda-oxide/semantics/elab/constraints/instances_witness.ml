@@ -65,7 +65,9 @@ let restrict_overlap st before = function
 let permits_overlap st level goal remaining = function
   | Some { independent = true; _ } -> true
   | _ ->
-      let open Instances_candidates in
+      let overlapping, overlappable =
+        Instances_candidates.(overlapping, overlappable)
+      in
       List.compare_length_with remaining 1 > 0
       && List.exists (fun c -> overlapping c || overlappable c) remaining
       && not (exists_meta (fun _ -> true) (Eval.quote st level goal))

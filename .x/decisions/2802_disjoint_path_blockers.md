@@ -25,3 +25,8 @@ Agda and the release build accept the Boolean and unit actions in
 the native regression. Both reject mismatched endpoints and removal
 of the incoherence pragma. The previous checker delayed all four.
 See the [package checks and control](../bench/history/2026_12_19_cubical_mini_bounds/README.md).
+
+The [first CI run](https://github.com/ubugeeei-prod/agda-oxide/actions/runs/50492349410)
+failed the import audit on a local module open. Bind the two candidate
+predicates explicitly. The import audit passed locally for the three
+changed production modules with these bindings.
