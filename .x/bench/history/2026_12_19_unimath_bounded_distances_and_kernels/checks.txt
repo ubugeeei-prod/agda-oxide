@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-total-orders.lagda.md (19 definitions)
+checked .x/fixtures/git/agda_unimath/src/set-theory/bounded-increasing-binary-sequences.lagda.md (27 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/bounded-distance-decompositions-of-metric-spaces.lagda.md (37 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/kernels-of-ring-homomorphisms.lagda.md (19 definitions)

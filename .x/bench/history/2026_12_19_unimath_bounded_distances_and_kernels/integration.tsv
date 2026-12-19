@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-total-orders.lagda.md	19	150.62	139.76	11154898944	1377273104385
+cached	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-total-orders.lagda.md	19	158.34	147.57	11151097856	1377822878991
+native	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-total-orders.lagda.md	19	146.52	140.46	11150966784	1377443812650
+projection	.x/fixtures/git/agda_unimath/src/order-theory/intersections-closed-intervals-total-orders.lagda.md	19	155.13	146.19	11152375808	1400036062678
+reference	.x/fixtures/git/agda_unimath/src/set-theory/bounded-increasing-binary-sequences.lagda.md	27	157.58	145.99	11645222912	1428396388603
+cached	.x/fixtures/git/agda_unimath/src/set-theory/bounded-increasing-binary-sequences.lagda.md	27	161.10	151.21	11641995264	1428881959961
+native	.x/fixtures/git/agda_unimath/src/set-theory/bounded-increasing-binary-sequences.lagda.md	27	153.98	146.44	11642404864	1428681100885
+projection	.x/fixtures/git/agda_unimath/src/set-theory/bounded-increasing-binary-sequences.lagda.md	27	158.35	150.68	11647844352	1449947186581
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/bounded-distance-decompositions-of-metric-spaces.lagda.md	37	149.40	143.69	12162514944	1428947879758
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/bounded-distance-decompositions-of-metric-spaces.lagda.md	37	168.55	153.49	12165185536	1429549396223
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/bounded-distance-decompositions-of-metric-spaces.lagda.md	37	160.39	150.79	12163678208	1429705521537
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/bounded-distance-decompositions-of-metric-spaces.lagda.md	37	157.76	150.06	12163596288	1454420286331
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/kernels-of-ring-homomorphisms.lagda.md	19	147.25	135.33	11693015040	1314468267522
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/kernels-of-ring-homomorphisms.lagda.md	19	148.83	139.50	11672895488	1314493975506
+native	.x/fixtures/git/agda_unimath/src/ring-theory/kernels-of-ring-homomorphisms.lagda.md	19	140.23	134.20	11672240128	1314219857399
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/kernels-of-ring-homomorphisms.lagda.md	19	147.48	138.91	11699093504	1338241676665
