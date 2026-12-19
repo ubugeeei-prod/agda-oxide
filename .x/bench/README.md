@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Polynomials in zero variables](history/2026_12_20_cubical_poly_zero/README.md) brings upstream Cubical to 1,033 of 1,257 recorded checks.
+
 [Check unambiguous trailing constructor sections immediately](history/2026_12_20_matrix_sections/README.md) recovers the matrix module in four modes.
 
 [Infer a membership predicate before a transport tactic](history/2026_12_20_ideal_membership/README.md) restores ideal membership proofs in four modes.
