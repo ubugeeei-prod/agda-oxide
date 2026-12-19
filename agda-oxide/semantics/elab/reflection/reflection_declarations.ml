@@ -470,18 +470,18 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   | None when r.excluded <> Values.No_exclusions -> None
   | None -> (
       match Eval.force e.core value with
-      | Term.VRigid (slot, [ Term.EProj (_, field) ])
+      | Term.VRigid (slot, Term.EProj (_, field) :: spine)
         when slot >= 0 && slot < ctx.Context.level
              && Quotation.variable_slot e.core ctx.level ctx.env
                   (ctx.level - 1 - slot)
              && Session.Ids.mem e.session.fields field
              && Term.rewrite_rules_for e.core field = [] ->
-          (* The receiver is a variable. There are no redexes under the
-             projection whose reduction could change the reflected term. *)
-          Option.map (Session.eval e ctx)
-            (Quotation.reflect_tc_term ~operand:true e ctx r.kit
-               (Eval.quote e.core ctx.level value)
-               type_)
+          if spine <> [] then Terms.projected_receiver r ctx slot spine field
+          else
+            Option.map (Session.eval e ctx)
+              (Quotation.reflect_tc_term ~operand:true e ctx r.kit
+                 (Eval.quote e.core ctx.level value)
+                 type_)
       | Term.VDef (id, spine) -> (
           match Session.datatype_of e id with
           | Some { Term.defined = true; parameters; indices; _ }

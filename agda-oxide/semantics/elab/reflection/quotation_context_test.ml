@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should infer the index of a projected family application" (fun () ->
+      let source result =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+record Box (n : Nat) : Set₁ where
+  field carrier : Set
+macro
+  inspect : Set → Term → TC ⊤
+  inspect A h = bindTC (quoteTC A) λ t → bindTC (reduce t) λ where
+    (def (quote Box.carrier) (_ ∷ arg _ x ∷ [])) → bindTC (inferType x) λ ty →
+      bindTC (reduce ty) λ where
+        (def (quote Box) (arg _ k ∷ [])) → unify h k
+        _ → typeError (strErr "wrong type" ∷ [])
+    _ → typeError (strErr "unexpected projection" ∷ [])
+test : (f : (n : Nat) → Box n) → Nat → Nat
+test f n = inspect (Box.carrier (f n))
+ok : (f : (n : Nat) → Box n) → test f 7 ≡ |}
+        ^ result ^ {|
+ok f = refl
+|}
+      in
+      accepts ~bare:true (source "7");
+      rejects ~bare:true (source "8") "!=");
   it "should contract an inferred path in a generated projection clause"
     (fun () ->
       let generated codomain =

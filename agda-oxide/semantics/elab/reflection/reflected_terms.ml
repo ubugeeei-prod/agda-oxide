@@ -2,6 +2,45 @@ module Values = Reflection_values
 
 let telescope_names = Reflected_clauses.telescope_names
 
+(* Reduction exposes the projection but does not normalize the arguments
+   of its rigid receiver. Keep the receiver opaque with its actual type. *)
+let projected_receiver (r : Values.run) ctx slot spine field =
+  let e = r.e and core = r.e.core in
+  let index = ctx.Context.level - 1 - slot in
+  let type_ = List.nth ctx.types index in
+  match
+    Session.spine_type e type_ (Term.VRigid (slot, [])) (List.rev spine)
+  with
+  | None -> None
+  | Some ty -> (
+      let record, _ = Session.Ids.find e.session.fields field in
+      let count = (Term.datatype_info core record).Term.parameters in
+      let free =
+        Quotation.free_parameters e { r.kit with outer = ctx.level } record
+      in
+      let binders, rest =
+        Quotation.skip e count (Term.global core field).type_value
+      in
+      match Eval.force core rest with
+      | Term.VPi (binder, _, _) when not binder.irrelevant ->
+          let arg =
+            Values.withhold r ctx (Term.VRigid (slot, spine)) (lazy ty)
+          in
+          let omitted =
+            List.map
+              (fun b -> Quotation.arg r.kit b (Term.Con r.kit.unknown))
+              (Context.drop free binders)
+          in
+          let args =
+            omitted @ [ Quotation.arg r.kit binder (Session.quote e ctx arg) ]
+          in
+          let name = Term.Lit (Term.Name (Term.Defined_name field)) in
+          Some
+            (Session.eval e ctx
+               (Quotation.construct r.kit.def
+                  [ name; Quotation.list r.kit args ]))
+      | _ -> None)
+
 (* A tactic can leave instance projections in a type that must compute
    before a trial or a reflected absurd split. Resolve them outside the
    trial so termination checking retains the instance evidence. *)

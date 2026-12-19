@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Projecting from a family application](history/2026_12_19_projected_families/README.md) preserves the dependent index during reflection.
+
 [Opaque instance fields](history/2026_12_19_opaque_instance_fields/README.md) keeps the method body sealed in a solved macro.
 
 [Cubical Mini binary tree exports](history/2026_12_19_cubical_mini_binary_tree/README.md) brings the additional projects to 5,321 of 9,424.
