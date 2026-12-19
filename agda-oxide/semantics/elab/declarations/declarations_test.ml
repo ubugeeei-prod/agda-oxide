@@ -193,6 +193,28 @@ private variable
       accepts ~bare:true ~options (source ^ "  f : Family u v\n");
       rejects ~bare:true ~options (source ^ "  f : _\n")
         "CantGeneralizeOverSorts");
+  it "should use the declared sort after a datatype index" (fun () ->
+      let options = "{-# OPTIONS -Werror #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Nat
+open import Agda.Primitive using (Level)
+data Ix : Nat → Set where
+  point : (n : Nat) → Ix n
+data V {u : Level} (A : Set u) : Nat → Set u where
+  one : A → V A 1
+private variable
+  n : Nat
+  u : Level
+  A : Set u
+  i : Ix n
+|}
+      in
+      let typed = source ^ "  xs : V A n\nid : Ix n → Ix n\nid x = " in
+      accepts ~bare:true ~options (typed ^ "x\n");
+      rejects ~bare:true ~options (typed ^ "point 0\n") "Ix 0 !=< Ix n";
+      rejects ~bare:true ~options (source ^ "  xs : _\n")
+        "CantGeneralizeOverSorts");
   it "should infer the carrier of a reflexivity witness under warning errors"
     (fun () ->
       let options =

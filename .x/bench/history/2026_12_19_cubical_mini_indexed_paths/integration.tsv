@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Path.agda	15	4.29	4.09	164659200	36563088935
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Path.agda	15	4.40	4.19	164773888	36576569099
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Path.agda	15	4.49	4.25	164986880	36577065221
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Path.agda	15	4.52	4.30	162594816	36785313439
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Path.agda	23	4.41	4.26	165216256	36708253523
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Path.agda	23	4.45	4.31	165314560	36722707542
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Path.agda	23	4.38	4.24	165789696	36722702017
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Path.agda	23	4.36	4.22	165806080	36932707001

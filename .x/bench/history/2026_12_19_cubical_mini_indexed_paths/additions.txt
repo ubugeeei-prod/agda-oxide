@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Path.agda

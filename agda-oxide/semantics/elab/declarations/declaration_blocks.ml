@@ -234,6 +234,33 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   let level_parameter =
     declared (function Term.Def id -> id = Term.level_type | _ -> false)
   in
+  (* A saturated indexed family has the sort declared after its final
+     index. Require a variable for every argument, including inferred
+     parameters, and trace a variable result level to its actual binder. *)
+  let indexed depth application =
+    let rec result arguments type_ rest =
+      Term.tick e.Session.core;
+      match (type_, rest) with
+      | Term.Pi (_, _, body), Term.Var i :: rest when i >= 0 && i < depth ->
+          result (i :: arguments) body rest
+      | Term.Sort (Term.Universe (Term.Def zero)), [] -> zero = Term.level_zero
+      | Term.Sort (Term.Universe (Term.Var level)), [] when level >= 0 -> (
+          match List.nth_opt arguments level with
+          | Some i -> level_parameter (depth - i - 1) term
+          | None -> false)
+      | _ -> false
+    in
+    match Term.spine_view [] application with
+    | Term.Def id, args when id >= 0 && id < e.core.global_count -> (
+        let family = Term.global e.core id in
+        match family.definition with
+        | Term.Datatype { defined = true; parameters; indices; _ }
+          when indices > 0
+               && List.compare_length_with args (parameters + indices) = 0 ->
+            result [] family.type_ args
+        | _ -> false)
+    | _ -> false
+  in
   let rec explicit depth = function
     | Term.Def id -> id = Term.level_type
     | Term.Sort (Term.Universe (Term.Var _)) -> true
@@ -302,6 +329,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
           body )
     | Term.Pi (_, Term.App (Term.Var _, Term.Var 0), body) ->
         explicit (depth + 1) body
+    | Term.App _ as application -> indexed depth application
     | _ -> false
   in
   let named ?(inferred = false) (binder : Parse.binding) =
