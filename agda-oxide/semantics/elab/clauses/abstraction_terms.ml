@@ -288,18 +288,71 @@ let relevel ~size ~base ~of_level ~of_placeholder term =
 
 (* An anonymous record pattern leaves a definition assembling the fields.
    A rewrite changes their types independently of the surrounding record,
-   so a nested helper must take the original record as an argument. *)
-let anonymous_record (e : Session.state) (ctx : Context.t) level =
+   so a nested helper must take the original record as an argument.
+   An intervening split needs the constructor arguments beneath the
+   record too. Reassembling them can mix old indices with new proofs. *)
+let anonymous_constructor ?(fields = false) (e : Session.state)
+    (ctx : Context.t) level =
   let index = ctx.level - level - 1 in
   List.nth ctx.names index = ""
   &&
   match Eval.force e.core (Context.slot_value e.core ctx level) with
   | Term.VCon (ctor, _ :: _) ->
-      Term.eta_record e.core (Term.constructor_info e.core ctor).datatype
+      fields
+      || Term.eta_record e.core (Term.constructor_info e.core ctor).datatype
   | _ -> false
 
+(* A local split closes over both the original record and the rewritten
+   fields. If an intervening with repeats the record pattern by ellipsis,
+   carry the names forward instead of splitting the original record again. *)
+let rewrite_records (e : Session.state) (p : Session.problem) (ctx : Context.t)
+    (rhs : Session.rhs) token ~reflexive =
+  let rec splits = function
+    | None -> false
+    | Some (Parse.Local_where declarations)
+    | Some (Parse.Named_where { body = declarations; _ }) ->
+        List.exists
+          (fun (d : Parse.declaration) ->
+            Term.tick e.core;
+            match d.decl with
+            | Parse.Clause c -> c.withs <> [] || splits c.where_
+            | _ -> false)
+          declarations
+  in
+  let rec nested (node : Session.node) =
+    Term.tick e.core;
+    splits node.where_ || List.exists nested node.children
+  in
+  let single = List.compare_length_with rhs.node.rewrites 1 = 0 in
+  if reflexive then (`None, [])
+  else if rhs.node.withs = [] then
+    if not (splits rhs.node.where_) then (`None, [])
+    else if single then (`All, [])
+    else (`Nested, [])
+  else if single && List.exists nested rhs.node.children then (
+    let captures = ref [] and found = ref false in
+    List.iteri
+      (fun i name ->
+        let slot = ctx.level - i - 1 in
+        if slot >= p.flexible then (
+          Term.tick e.core;
+          if name <> "" then
+            captures := { Session.name; slot; token } :: !captures
+          else if anonymous_constructor e ctx slot then found := true))
+      ctx.names;
+    if !found then (`Through, !captures) else (`None, []))
+  else (`None, [])
+
+let expose e ctx of_parent token through (entry : Session.exposed) =
+  let level = entry.exposed_slot in
+  let retained_at =
+    if through && anonymous_constructor e ctx level then Some token
+    else entry.retained_at
+  in
+  { entry with exposed_slot = of_parent.(level); retained_at }
+
 let nested_record e (ctx : Context.t) level =
-  anonymous_record e ctx level
+  anonymous_constructor e ctx level
   &&
   match Eval.force e.core (Context.slot_value e.core ctx level) with
   | Term.VCon (_, args) ->

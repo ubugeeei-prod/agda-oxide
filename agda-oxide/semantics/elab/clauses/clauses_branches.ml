@@ -145,6 +145,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
           Session.exposed_slot = slot;
           Session.exposed_visibility = binder.visibility;
           Session.exposed_name = binder.name;
+          retained_at = None;
         }
       in
       Term.Bind
@@ -204,6 +205,7 @@ and path_slot ~(compile : compiler) e p token family x y =
       Session.exposed_slot = slot;
       Session.exposed_visibility = Term.Explicit;
       Session.exposed_name = "";
+      retained_at = None;
     }
   in
   Term.Bind

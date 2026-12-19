@@ -56,6 +56,7 @@ and cover_missing (e : Session.state) p (patterns : Session.arg_pattern list) =
             Session.exposed_slot = slot;
             Session.exposed_visibility = binder.Term.visibility;
             Session.exposed_name = binder.name;
+            retained_at = None;
           }
         in
         Term.Bind

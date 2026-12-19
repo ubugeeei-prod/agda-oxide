@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent record fields in Mint.Soundness.Pi](history/2026_12_19_intervening_split/README.md) brings the additional projects to 5,100 of 9,424.
+
 [Maybe and vector containers in Cubical Mini](history/2026_12_19_cubical_mini_inline_containers/README.md) brings the additional projects to 5,099 of 9,424.
 
 [Cubical Mini container re-exports](history/2026_12_19_cubical_mini_container/README.md) brings the additional projects to 5,095 of 9,424.

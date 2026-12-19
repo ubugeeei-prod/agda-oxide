@@ -190,28 +190,11 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
                   enclosing_arguments e ctx p.flexible next found)
                 arguments rhs.rewrites
           in
-          (* A local helper with its own split closes its generated
-             telescope over the record as well as its rewritten fields. *)
-          let rec splits = function
-            | None -> false
-            | Some (Parse.Local_where declarations)
-            | Some (Parse.Named_where { body = declarations; _ }) ->
-                List.exists
-                  (fun (d : Parse.declaration) ->
-                    Term.tick e.core;
-                    match d.decl with
-                    | Parse.Clause c -> c.withs <> [] || splits c.where_
-                    | _ -> false)
-                  declarations
+          let retain_records, captures =
+            Abstraction.rewrite_records e p ctx rhs token ~reflexive
           in
-          let retain_records =
-            if reflexive || rhs.node.withs <> [] || not (splits rhs.node.where_)
-            then `None
-            else if List.compare_length_with rhs.node.rewrites 1 = 0 then `All
-            else `Nested
-          in
-          Abstraction.abstract ~retain_records ~inline_count ?capture ~arguments
-            e p ctx token [ item ]
+          Abstraction.abstract ~retain_records ~captures ~inline_count ?capture
+            ~arguments e p ctx token [ item ]
             (fun of_parent _ equation_slots value_slots _ ->
               let refl =
                 match Session.builtin e "REFL" with
@@ -625,10 +608,20 @@ let with_ e p ctx (rhs : Session.rhs) =
                        match pattern.argument with
                        | None -> true
                        | Some name -> String.equal name argument.exposed_name ->
-                    align
-                      (Patterns.absorb row
-                         (pattern.pattern, argument.exposed_slot))
-                      exposed rest
+                    let row =
+                      match (argument.retained_at, pattern.pattern) with
+                      | Some at, Session.P_con (_, _, origin) when origin < at
+                        ->
+                          row
+                      | Some _, _ ->
+                          Session.unsupported e pattern.origin
+                            "a new pattern for a record retained across a \
+                             rewrite"
+                      | None, _ ->
+                          Patterns.absorb row
+                            (pattern.pattern, argument.exposed_slot)
+                    in
+                    align row exposed rest
                 | argument :: exposed, _
                   when argument.Session.exposed_visibility <> Term.Explicit ->
                     align row exposed patterns

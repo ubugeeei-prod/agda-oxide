@@ -155,9 +155,46 @@ module M (k : Nat) (B : Nat → Set) (eq : K k ≡ B)%s where
       let single = source "" "" in
       accepts ~bare:true (single "B");
       rejects ~bare:true (single "K k") "B n !=< K k n";
+      let split = source "" " with view n\n  ... | view j" in
+      accepts ~bare:true (split "B");
+      rejects ~bare:true (split "K k") "!=< K k";
       let chain = source " (C : Nat → Set) (eq′ : B ≡ C)" " | eq′" in
       accepts ~bare:true (chain "C");
       rejects ~bare:true (chain "K k") "C n !=< K k n");
+  it "should keep dependent constructor fields across an intervening split"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+postulate P : Nat → Set
+data Box : Set where
+  box : ∀ n → P n → Box
+record Pack : Set where
+  field wrapped : Box
+data View : Nat → Set where
+  view : ∀ n → View n
+postulate law : ∀ n → n ≡ zero
+test : Pack → Nat
+test b with b
+... | record { wrapped = box n p } rewrite law n with view zero
+... | view j = outer j
+  where
+    checked : P %s
+    checked = p
+    f : Nat → Nat
+    f m with m
+    ... | zero = j
+    ... | suc k = k
+    outer : ∀ i → Nat
+    outer i with view (f i)
+    ... | view k = k
+|}
+          index
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "n") "!=< P n");
   it "should retain the rewritten proof in a nested with clause unless shadowed"
     (fun () ->
       let source pattern =

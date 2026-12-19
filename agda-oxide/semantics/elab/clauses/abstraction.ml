@@ -1,3 +1,5 @@
+let rewrite_records = Abstraction_terms.rewrite_records
+
 let free_levels, same_shifted, replace, relevel =
   Abstraction_terms.(free_levels, same_shifted, replace, relevel)
 
@@ -96,15 +98,21 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   let items = Array.of_list items in
   let quote_here value = Eval.quote core size value in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
+  let through = retain_records = `Through in
   let retain_records =
-    retain_records = `All
+    through || retain_records = `All
     || retain_records = `Nested
        && List.exists (Abstraction_terms.nested_record e ctx) own
+  in
+  let exposed_level level =
+    List.exists (fun exposed -> exposed.Session.exposed_slot = level) p.exposed
   in
   let is_bound level =
     List.nth ctx.bound (size - 1 - level)
     || retain_records && level >= prefix
-       && Abstraction_terms.anonymous_record e ctx level
+       && Abstraction_terms.anonymous_constructor
+            ~fields:(through && not (exposed_level level))
+            e ctx level
   in
   let own_bound = List.filter is_bound own in
   let types = Array.make size (Term.Var 0) in
@@ -469,9 +477,6 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   let transport value = Eval.eval core transport_env (quote_here value) in
   let definitions = ref [] in
   let ill_typed = ref [] in
-  let exposed_level level =
-    List.exists (fun exposed -> exposed.Session.exposed_slot = level) p.exposed
-  in
   List.iter
     (fun level ->
       if not (is_bound level) then (
@@ -534,13 +539,7 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   (* Only [with] exposes new patterns. A rewrite already supplies [refl]. *)
   let original =
-    List.map
-      (fun exposed ->
-        {
-          exposed with
-          Session.exposed_slot = of_parent.(exposed.Session.exposed_slot);
-        })
-      p.exposed
+    List.map (Abstraction_terms.expose e ctx of_parent token through) p.exposed
   in
   let exposed =
     List.rev
@@ -557,6 +556,7 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
                       Session.exposed_visibility =
                         items.(index).item_binder.visibility;
                       Session.exposed_name = "w";
+                      retained_at = None;
                     };
                   ])
             (Array.to_list value_slots)))

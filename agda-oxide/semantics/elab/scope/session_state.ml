@@ -49,6 +49,7 @@ type exposed = {
   exposed_slot : int;
   exposed_visibility : Term.visibility;
   exposed_name : string;
+  retained_at : int option;
 }
 
 type path_boundary = {
