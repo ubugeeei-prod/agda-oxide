@@ -272,6 +272,10 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               | Parse.Lambda _ when Options.cubical e.options <> `None ->
                   waits_for_lambda_domain e ctx lambda
                     obligation.constructor_type
+              | Parse.Ident when Option.is_none lambda_tree -> (
+                  match Eval.force e.core obligation.constructor_type with
+                  | Term.VFlex _ -> true
+                  | _ -> false)
               | Parse.Raw_app _ | Parse.Ident ->
                   Option.is_some lambda_tree
                   && Expression_waiting.waits_for_map e ctx

@@ -479,10 +479,16 @@ and waits_for_domain e (ctx : Context.t) (clauses : Parse.lam_clause list)
           (waits_for_telescope ~record_patterns:true e ctx expected))
        clauses
 
-and postpone_lambda ?operand ?tree e ctx (expr : Parse.expr) expected =
+and postpone_lambda ?placeholder ?operand ?tree e ctx (expr : Parse.expr)
+    expected =
   Term.set_origin e.Session.core expr.first;
-  let constructor_meta = Term.meta_count e.core in
-  let term = Metas.typed_meta e ctx expr.first expected in
+  let constructor_meta, term =
+    match placeholder with
+    | Some pair -> pair
+    | None ->
+        let m = Term.meta_count e.core in
+        (m, Metas.typed_meta e ctx expr.first expected)
+  in
   e.constructor_obligations <-
     {
       Session.constructor_ctx = ctx;

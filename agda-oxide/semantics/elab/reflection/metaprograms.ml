@@ -111,6 +111,65 @@ let unquote e ctx token tactic expected =
     hole expected;
   hole
 
+(* Only recognize an explicit request to block on the inferred goal.
+   Follow the initial binds without executing any other TC operations.
+   A tactic that rejects a flexible goal must not see its later solution. *)
+let blocks_on_goal (r : Reflection_values.run) ctx tactic hole target =
+  let core = r.e.core in
+  let operation value =
+    Term.tick core;
+    match Eval.force core value with
+    | Term.VDef (id, spine) ->
+        (List.assoc_opt id r.operations, Reflection_values.arguments r spine)
+    | _ -> (None, [])
+  in
+  let reflected meta =
+    Session.eval r.e ctx
+      (Term.App
+         ( Term.App (Term.Con r.kit.meta, Term.Lit (Term.Metavariable meta)),
+           Term.Con r.kit.nil ))
+  in
+  let rec blocked fuel computation =
+    if fuel = 0 then false
+    else
+      match operation computation with
+      | Some "AGDATCMBIND", [ _; _; _; _; first; _ ] -> blocked (fuel - 1) first
+      | Some "AGDATCMBLOCK", [ _; _; arg ] -> (
+          match Reflection_values.view r arg with
+          | Term.VCon (id, [ m ])
+            when Some id = Session.builtin r.e "AGDABLOCKERMETA" -> (
+              match Eval.force_operand core m with
+              | Term.VLit (Term.Metavariable meta) -> meta = target
+              | _ -> false)
+          | _ -> false)
+      | _ -> false
+  in
+  let h = reflected hole in
+  match operation (Eval.apply_tactic core ctx.Context.env tactic h) with
+  | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; body ]
+    when Reflection_queries.boolean r flag -> (
+      match operation body with
+      | Some "AGDATCMBIND", [ _; _; _; _; first; next ] -> (
+          match operation first with
+          | Some "AGDATCMINFERTYPE", [ arg ] when arg == h ->
+              blocked 8 (Eval.apply core next (reflected target))
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* A metavariable applied to further arguments would need those
+   arguments in its reflected spine. Only handle the original hole. *)
+let bare_goal (e : Session.state) target spine =
+  List.for_all (function Term.EApp _ -> true | _ -> false) spine
+  && List.exists
+       (fun (o : Session.obligation) ->
+         Term.tick e.core;
+         match o.obligation_meta with
+         | Term.VFlex (m, args) when m = target ->
+             List.compare_lengths spine args = 0
+         | _ -> false)
+       e.obligations
+
 (* Agda's application of a macro: [m a₁ … aₙ] is [unquote (m a₁' … aₖ')]
    applied to [aₖ₊₁ … aₙ], where [a₁ … aₖ] are the arguments that fill the
    macro's telescope without its last argument, the hole. An argument whose
@@ -267,8 +326,26 @@ let macro e ctx token entity trees expected =
         else if e.operand_goal <> None && e.obligations <> [] then
           Metas.settle_pending ~defer:true e
         else ignore (Metas.settle_instances e);
+      let m = Term.meta_count e.core in
       let hole = Metas.typed_meta e ctx token expected in
-      run_on_hole r ctx (Eval.apply_tactic e.core ctx.env tactic) hole expected;
+      let atom = { Parse.first = token; last = token; form = Parse.Ident } in
+      (match Eval.force e.core expected with
+      | Term.VFlex (target, spine)
+        when trees = []
+             && e.core.solution_trail = None
+             && e.core.operand_capture = None
+             && bare_goal e target spine
+             && (match Session.find_entity e atom with
+                | Some (Session.Global { id = found; _ }) -> id = found
+                | _ -> false)
+             && blocks_on_goal r ctx tactic m target ->
+          ignore
+            (Expression.postpone_lambda ~placeholder:(m, hole) e ctx atom
+               expected)
+      | _ ->
+          run_on_hole r ctx
+            (Eval.apply_tactic e.core ctx.env tactic)
+            hole expected);
       (hole, expected)
   | _ ->
       (* Agda's [unquote v a b]: the hole is a function of new types, the

@@ -2,6 +2,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should retry a normalized goal only when the tactic blocks on it"
+    (fun () ->
+      let source block right =
+        {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Bool using (true)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Reflection
+macro
+  prove : Term → TC ⊤
+  prove h = withNormalisation true (bindTC (inferType h) λ where
+    (def (quote _≡_) _) → unify h (con (quote refl) [])
+|}
+        ^ block
+        ^ {|
+    _ → typeError (strErr "wrong goal" ∷ []))
+infixr 0 bind
+syntax bind e (λ x → b) = let[ x := e ] b
+bind : ∀ {A B : Set} → A → (A → B) → B
+bind x f = f x
+ok : zero ≡ |}
+        ^ right ^ {|
+ok = let[ _ := zero ] let[ _ := zero ] prove
+|}
+      in
+      let wait = "    (meta m _) → blockOnMeta m" in
+      accepts ~bare:true (source wait "zero");
+      rejects ~bare:true (source wait "suc zero") "!=";
+      rejects ~bare:true (source "" "zero") "withheld reflection");
   it "should count hypotheses refined by a later variable" (fun () ->
       let source pattern =
         {|

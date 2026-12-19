@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Blocking on a normalized goal](history/2026_12_19_blocked_normalized_goal/README.md) checks the fast factorisation proof.
+
 [Ring isomorphisms and generated left ideals in agda-unimath](history/2026_12_19_unimath_ring_isomorphisms/README.md) brings the additional projects to 5,307 of 9,424.
 
 [Refined context dependencies](history/2026_12_19_refined_context/README.md) covers the prefix guard.
