@@ -64,6 +64,13 @@ let family_parameters (e : Session.state) (g : Session.generalization) =
       (List.iter (Term.freeze_meta core) ids;
        true)
 
+let frozen_levels (e : Session.state) =
+  match e.generalizing with
+  | Some ({ created = _ :: _; _ } as g) ->
+      written_levels e g.created g.instances
+      && List.for_all (fun (id, _, _) -> Term.meta_frozen e.core id) g.created
+  | _ -> false
+
 let freeze (e : Session.state) ~projection (g : Session.generalization) =
   if written_levels e g.created g.instances then (
     List.iter (fun (id, _, _) -> Term.freeze_meta e.core id) g.created;

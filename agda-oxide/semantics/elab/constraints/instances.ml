@@ -411,10 +411,8 @@ let attempt_now e ~final goal =
 let resolve_obligation e ~final obligation =
   run_obligation (attempt ~record_from:max_int) e ~final obligation
 
-(* An intermediate result type can compute its next binder from a field
-   of an instance, for example an overloaded numeral used as an index.
-   Search only for that blocker. Other operands can still constrain the
-   remaining goals before the enclosing application finishes. *)
+(* Search only for the instance blocking the next binder.
+   Later operands can still constrain the other goals. *)
 let find_instance e blocker =
   List.find_opt
     (fun goal ->
@@ -435,10 +433,8 @@ let try_instance e blocker accepts =
 let try_blocker e blocker = try_instance e blocker (fun _ -> true)
 let resolve_blocker e blocker = try_blocker e blocker = `Resolved
 
-(* In nested dependent pairs, a local variable's type can itself be
-   projected from earlier evidence. Candidate collection must inspect
-   such variables for instance fields. Visit the original context once,
-   oldest first, and retry only if one of those projections can reduce. *)
+(* Retry candidate collection when an earlier projection exposes
+   the fields of a local, including those inside dependent pairs. *)
 let resolve_candidate (e : Session.state) meta accepts =
   match try_instance e meta accepts with
   | `Waiting -> (
@@ -456,7 +452,13 @@ let level_projection ?(projection = false) (e : Session.state) meta =
       Some goal )
     when meta >= mark && goal.instance_relevant
          && (not goal.instance_deferred)
-         && (awaits_generalization e goal || Term.postponed e.core <> [])
+         && (awaits_generalization e goal
+            || Term.postponed e.core <> []
+            || (not projection)
+               && resolve_earlier e goal ~resolve:(fun id ->
+                      match find_instance e id with
+                      | Some prior -> awaits_generalization e prior
+                      | None -> false))
          && Instances_levels.freeze e ~projection scope ->
       (* Keep these levels rigid through postponed equations. Keep the
          obligation too, so the ordinary search must agree once all
@@ -530,7 +532,7 @@ let resolve_projection (e : Session.state) meta spine =
 (* The domain of the next binder can distinguish witnesses which
    agree on the constructor selecting that binder. Keep the instance
    pending so its evidence is still required after checking the operand. *)
-let common_index e obligation index =
+let common_index ~after_projection e obligation index =
   let e = instance_origin e obligation in
   let ctx = obligation.Session.instance_ctx
   and goal = obligation.instance_goal in
@@ -538,7 +540,8 @@ let common_index e obligation index =
   | Term.VDef (head, _), Term.VFlex (meta, elims)
     when (not (projected e elims))
          && (not obligation.instance_deferred)
-         && (not (awaits_generalization e obligation))
+         && ((not (awaits_generalization e obligation))
+            || (after_projection && Instances_levels.frozen_levels e))
          && not (Options.backtracking_instance_search e.options) -> (
       let candidates () = collect e ctx ~relevant:true (Head_def head) in
       match candidates () with
@@ -558,9 +561,8 @@ let common_index e obligation index =
       | None -> false)
   | _ -> false
 
-(* A pending instance in this application can determine a rigid index of
-   the result family, including which binder the result exposes. Only try
-   goals whose class directly takes that index as an argument. *)
+(* Only try goals that directly take the blocking index. A projected
+   argument can reveal a common index under frozen written levels. *)
 let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
   let find_index goal =
     match Eval.force e.core goal.Session.instance_goal with
@@ -577,10 +579,12 @@ let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
           spine
     | _ -> None
   in
-  let shared id =
+  let shared ?(after_projection = false) id =
     match find_instance e id with
     | Some goal when goal.instance_relevant ->
-        Option.fold ~none:false ~some:(common_index e goal) (find_index goal)
+        Option.fold ~none:false
+          ~some:(common_index ~after_projection e goal)
+          (find_index goal)
     | _ -> false
   in
   let rec evidence = function
@@ -595,7 +599,13 @@ let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
          with
         | `Resolved -> true
         | `Other -> false
-        | `Waiting -> shared id || level_projection e id)
+        | `Waiting ->
+            shared id
+            ||
+            let solved = Term.solved_count e.core in
+            level_projection e id
+            || Term.solved_count e.core <> solved
+               && shared ~after_projection:true id)
         && Term.meta_solved e.core blocker
     | _ -> false
   in
@@ -607,11 +617,8 @@ let resolve_index ?(prefer_common = false) (e : Session.state) term blocker =
   in
   e.instance_obligations <> [] && find term
 
-(* The metavariable of an irrelevant instance argument, which stands under
-   [Term.erased] in the application. Conversion can solve it from a checked
-   witness, as Agda's [compareIrrelevant] assigns an irrelevant
-   metavariable, and the search then compares what it finds with that
-   solution. *)
+(* Conversion may solve an erased argument from a checked witness.
+   Search still compares its result with that solution. *)
 let irrelevant_evidence e ctx token =
   Term.set_origin e.Session.core token;
   let id = Term.meta_count e.core in
@@ -619,11 +626,8 @@ let irrelevant_evidence e ctx token =
   Term.mark_irrelevant_goal e.core id;
   meta
 
-(* Inside a signature that is being generalized, an irrelevant goal waits
-   until the generalizable variables are bound, as Agda's
-   [computeGeneralization] runs under [postponeInstanceConstraints]: until
-   then a candidate for [NonZero m] would fit [NonZero ?n] by unifying the
-   two variables. *)
+(* As in Agda's [computeGeneralization], defer irrelevant goals until
+   variables are bound, lest [NonZero m] specialize [NonZero ?n]. *)
 let resolve ?meta e ctx token ~irrelevant domain =
   let meta =
     match meta with

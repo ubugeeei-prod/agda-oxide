@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[A common action index after a generalized projection](history/2026_12_19_projected_action_index/README.md) checks an action on a projected local at a written level.
+
 [Middle types of composed operator sections](history/2026_12_19_composed_sections/README.md) checks two sections separated by dependent composition.
 
 [Nested method arguments after a clause split](history/2026_12_19_nested_method_slots/README.md) checks surviving rigid slots in nested level joins.
