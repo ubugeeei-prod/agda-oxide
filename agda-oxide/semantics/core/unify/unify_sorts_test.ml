@@ -5,6 +5,28 @@ let set, variable = Unify_fixture_test.(set, variable)
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should compare flat maxima inside repeated projections" (fun () ->
+      let st = Term.create () in
+      let _, first, _ = Unify_fixture_test.pair st ~irrelevant:false in
+      let i = variable 1 and j = variable 2 and k = variable 3 in
+      let at constant atoms =
+        Eval.apply st
+          (Eval.project st (variable 0) 0 first)
+          (Term.VLevel (constant, atoms))
+      in
+      let a = at 0 [ (i, 0); (j, 1) ] in
+      let check expected b =
+        let maximum = Term.VLevel (0, [ (a, 0); (b, 0) ]) in
+        assert_eq ~expected (Unify.probe_equate st 4 a maximum);
+        assert_eq ~expected (Unify.probe_equate st 4 maximum a)
+      in
+      check Unify.Fits (at 0 [ (j, 1); (i, 0) ]);
+      check Unify.Different (at 0 [ (j, 0); (i, 0) ]);
+      check Unify.Different (at 0 [ (i, 0); (k, 1) ]);
+      check Unify.Different (at 0 [ (i, 0); (j, 1); (k, 0) ]);
+      check Unify.Different (at 0 [ (j, 1) ]);
+      check Unify.Different (at 2 [ (i, 0); (j, 1) ]);
+      assert_eq ~expected:[] (Term.postponed st));
   it "should collapse duplicate projected levels only at matching arguments"
     (fun () ->
       let st = Term.create () in

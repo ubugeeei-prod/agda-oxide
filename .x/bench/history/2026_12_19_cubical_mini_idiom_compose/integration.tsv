@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom/Compose.agda	28	3.02	2.94	215334912	30870511326
+cached	.x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom/Compose.agda	28	3.02	2.95	220037120	30945147110
+native	.x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom/Compose.agda	28	3.01	2.94	220233728	30944453789
+projection	.x/fixtures/git/cubical_mini/src/Meta/Effect/Idiom/Compose.agda	28	3.05	2.97	225918976	31440278482

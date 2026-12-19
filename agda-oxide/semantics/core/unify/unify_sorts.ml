@@ -19,6 +19,32 @@ let unify_sort (engine : Spines.engine) st (mode @ local) level left right =
       ()
   | _ -> raise Term.Mismatch
 
+(* A projected level can take a maximum such as [a ⊔ b]. Compare
+   small flat maxima as sets of shifted rigid variables. Do not
+   recurse into applications or solve any metas in this comparison. *)
+let same_variables st xs ys =
+  let subset left right =
+    List.for_all
+      (fun (atom, offset) ->
+        Term.tick st;
+        match Eval.force st atom with
+        | Term.VRigid (i, []) ->
+            List.exists
+              (fun (other, shift) ->
+                Term.tick st;
+                offset = shift
+                &&
+                match Eval.force st other with
+                | Term.VRigid (j, []) -> i = j
+                | _ -> false)
+              right
+        | _ -> false)
+      left
+  in
+  List.compare_length_with xs 8 <= 0
+  && List.compare_length_with ys 8 <= 0
+  && subset xs ys && subset ys xs
+
 let rec settled_operands st left right =
   match (left, right) with
   | [], [] -> true
@@ -32,6 +58,8 @@ let rec settled_operands st left right =
           | Term.VRigid (x, []), Term.VRigid (y, [])
           | Term.VLevel (x, []), Term.VLevel (y, []) ->
               x = y && settled_operands st left right
+          | Term.VLevel (x, xs), Term.VLevel (y, ys) ->
+              x = y && same_variables st xs ys && settled_operands st left right
           | _ -> false)
       | Term.EProj (field, projection), Term.EProj (other, id) ->
           field = other && projection = id && settled_operands st left right
@@ -40,7 +68,7 @@ let rec settled_operands st left right =
 
 (* A rigid level function can retain duplicate copies in its maximum
    after its arguments settle. Require each operand to be the same
-   variable or closed level and every projection to match before
+   variable or settled maximum and every projection to match before
    treating the copies as one. *)
 let settled_level_atoms st _level atom other =
   Term.tick st;
