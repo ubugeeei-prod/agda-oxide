@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-macneille-real-numbers.lagda.md	30	150.98	143.32	11152703488	1381757711214
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-macneille-real-numbers.lagda.md	30	150.97	143.02	11155374080	1380928564283
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-macneille-real-numbers.lagda.md	30	155.49	147.06	11150835712	1380987388789
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-macneille-real-numbers.lagda.md	30	157.45	150.14	11149541376	1405656061987
+reference	.x/fixtures/git/agda_unimath/src/trees/ranks-of-elements-w-types.lagda.md	33	142.76	136.72	9944072192	1328155760006
+cached	.x/fixtures/git/agda_unimath/src/trees/ranks-of-elements-w-types.lagda.md	33	147.95	139.56	9947381760	1326917460005
+native	.x/fixtures/git/agda_unimath/src/trees/ranks-of-elements-w-types.lagda.md	33	146.21	139.88	9948217344	1326875430580
+projection	.x/fixtures/git/agda_unimath/src/trees/ranks-of-elements-w-types.lagda.md	33	158.95	148.56	9965060096	1349699654203
+reference	.x/fixtures/git/agda_unimath/src/trees/small-multisets.lagda.md	18	159.82	144.83	10263379968	1345380194892
+cached	.x/fixtures/git/agda_unimath/src/trees/small-multisets.lagda.md	18	150.35	141.37	10254614528	1345729105784
+native	.x/fixtures/git/agda_unimath/src/trees/small-multisets.lagda.md	18	145.29	138.51	10253762560	1345645610232
+projection	.x/fixtures/git/agda_unimath/src/trees/small-multisets.lagda.md	18	154.23	145.87	10145087488	1375428517544

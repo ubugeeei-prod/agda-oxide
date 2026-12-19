@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[MacNeille inequality, W-type ranks and small multisets](history/2026_12_19_unimath_macneille_inequality_ranks/README.md) brings the additional projects to 5,631 of 9,424.
+
 [Bounded distances, interval intersections and kernels](history/2026_12_19_unimath_bounded_distances_and_kernels/README.md) brings the additional projects to 5,628 of 9,424.
 
 [Dependent cardinal sums and W-type induction](history/2026_12_19_unimath_cardinal_sums_and_induction/README.md) brings the additional projects to 5,624 of 9,424.
