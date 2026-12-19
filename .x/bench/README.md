@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite literals and Flip in Cubical Mini](history/2026_12_19_cubical_mini_finite_literals/README.md) brings the additional projects to 5,246 of 9,424.
+
 [Branch functions and sections in Cubical Mini](history/2026_12_19_cubical_mini_branch_actions/README.md) brings the additional projects to 5,243 of 9,424.
 
 [Reflection and elimination in Cubical Mini](history/2026_12_19_cubical_mini_reflection/README.md) brings the additional projects to 5,238 of 9,424.

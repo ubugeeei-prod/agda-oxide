@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromNat.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromNat.agda (4 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/Flip.agda (0 definitions)

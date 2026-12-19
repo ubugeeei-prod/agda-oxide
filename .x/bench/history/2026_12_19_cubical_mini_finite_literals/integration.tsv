@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromNat.agda	4	5.33	4.51	160366592	37021815345
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromNat.agda	4	5.26	4.54	160317440	37036545459
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromNat.agda	4	5.39	4.54	160202752	37030535254
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Inductive/Instances/FromNat.agda	4	5.25	4.55	162643968	37355217888
+reference	.x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromNat.agda	4	5.40	4.55	160448512	37037753692
+cached	.x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromNat.agda	4	5.34	4.52	160579584	37032547286
+native	.x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromNat.agda	4	5.30	4.48	161038336	37030531901
+projection	.x/fixtures/git/cubical_mini/src/Data/Fin/Instances/FromNat.agda	4	5.36	4.55	162381824	37367448631
+reference	.x/fixtures/git/cubical_mini/src/Data/Flip.agda	0	5.12	4.62	166559744	37429407963
+cached	.x/fixtures/git/cubical_mini/src/Data/Flip.agda	0	5.28	4.70	166019072	37443822516
+native	.x/fixtures/git/cubical_mini/src/Data/Flip.agda	0	5.17	4.62	165953536	37437879442
+projection	.x/fixtures/git/cubical_mini/src/Data/Flip.agda	0	5.17	4.70	163741696	37715529740
