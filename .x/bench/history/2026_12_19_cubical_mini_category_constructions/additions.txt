@@ -1,0 +1,13 @@
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Discrete.agda
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Lift.agda
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Product.agda
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/StrictCats.agda
+.x/fixtures/git/cubical_mini/src/Cat/Diagram/Coproduct.agda
+.x/fixtures/git/cubical_mini/src/Cat/Diagram/Product.agda
+.x/fixtures/git/cubical_mini/src/Cat/Diagram/Pullback.agda
+.x/fixtures/git/cubical_mini/src/Cat/Functor/Properties.agda
+.x/fixtures/git/cubical_mini/src/Cat/Gaunt.agda
+.x/fixtures/git/cubical_mini/src/Cat/Groupoid.agda
+.x/fixtures/git/cubical_mini/src/Cat/Skeletal.agda
+.x/fixtures/git/cubical_mini/src/Cat/Strict.agda
+.x/fixtures/git/cubical_mini/src/Cat/Thin.agda

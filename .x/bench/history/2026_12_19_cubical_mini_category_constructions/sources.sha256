@@ -1,0 +1,13 @@
+337ab5e513d1e132085e2782ecb9825e6c25197375460e64d6ff20fee7dc1a86  .x/fixtures/git/cubical_mini/src/Cat/Constructions/Discrete.agda
+c9a840368d86fbe716b3ba20d7457912b0047af8dd08f403e6a44c9dcd236990  .x/fixtures/git/cubical_mini/src/Cat/Constructions/Lift.agda
+d969cfaf1f9e301ac0fcabf9694e303712451ad6f1e9feb4a45f73edfefcca2e  .x/fixtures/git/cubical_mini/src/Cat/Constructions/Product.agda
+5c26165b6b7b5faab8a60f75f32b4b0bab20ccabe6cb16ee85195497fc82456a  .x/fixtures/git/cubical_mini/src/Cat/Constructions/StrictCats.agda
+90e29dfc943368bcfdf9cae44851a2da4e29d4ca9ba931b6c2bb528a560081db  .x/fixtures/git/cubical_mini/src/Cat/Diagram/Coproduct.agda
+0e52babe7ab5564e3c1d26e393b02659ba97514a219149438e6417396fdadd6c  .x/fixtures/git/cubical_mini/src/Cat/Diagram/Product.agda
+50c59486d572044551fa03843623bc620ffcb648553fe9e3ed692a50f0c8c306  .x/fixtures/git/cubical_mini/src/Cat/Diagram/Pullback.agda
+d4bf19b77a1442f4c814d06ff1b176c79ee1af8ebeebf211ab99f20bc54a643d  .x/fixtures/git/cubical_mini/src/Cat/Functor/Properties.agda
+9bc94fb14ce9ff54ee86b1bbf39dfb3360a46d6a020a2094d5b742eeb4de8e84  .x/fixtures/git/cubical_mini/src/Cat/Gaunt.agda
+284722660e521d87204cbeaf087e8534ecfdce25bb63f1792798b4cb0fc0b6a0  .x/fixtures/git/cubical_mini/src/Cat/Groupoid.agda
+a8f9b6d8a13aea6ab7db0e3e920b75e072c1e977b5d3a8820f8b91e6b2b16554  .x/fixtures/git/cubical_mini/src/Cat/Skeletal.agda
+7747a7b44477d3d057ce317be634340ba45a25a622e5bfddd7b77c29308da909  .x/fixtures/git/cubical_mini/src/Cat/Strict.agda
+84faf5dbf4062654787c362667545b1e01e80df1db7776ae5061ababafbde0e2  .x/fixtures/git/cubical_mini/src/Cat/Thin.agda
