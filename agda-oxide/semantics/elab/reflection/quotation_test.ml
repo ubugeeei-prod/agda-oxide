@@ -3,6 +3,28 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "quotation" @@ fun it ->
+  it "should reflect the inferred levels of a partial application" (fun () ->
+      accepts ~bare:true
+        {|
+module Test where
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Reflection using (Term)
+open import Agda.Primitive using (Level; lzero)
+open import Agda.Builtin.Equality
+private
+  variable
+    a b : Level
+    A : Set a
+    B : Set b
+map : (A → B) → List A → List B
+map f [] = []
+map f (x ∷ xs) = f x ∷ map f xs
+t : Term
+t = quoteTerm (map suc)
+same : t ≡ quoteTerm (map {lzero} {Nat} {lzero} {Nat} suc)
+same = refl
+|});
   it
     "should preserve pattern lambda row order, telescopes and de Bruijn indices"
     (fun () ->

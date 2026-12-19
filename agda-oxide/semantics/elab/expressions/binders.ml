@@ -61,8 +61,6 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   match pattern with
   | Session.P_wild -> ()
   | Session.P_var (name, token) -> variable token name binder term type_
-  | Session.P_con ([], _, token) ->
-      Session.fail e token "no record in scope has the written fields"
   | Session.P_con (ids, arguments, token)
   | Session.P_forced (ids, arguments, token) -> (
       (* Eta justifies projecting a record's fields, but it does not grant
@@ -76,7 +74,12 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
           | Some ({ Term.record = true; _ } as info)
             when (info.eta
                  || (info.defined && permits_pattern e ctx data receiver))
-                 && List.mem info.Term.constructors.(0) ids ->
+                 && (List.mem info.Term.constructors.(0) ids
+                    || Lex.matches e.tokens token "record"
+                       && info.defined
+                       && not (Session.Ids.mem e.session.unmatchable data)) ->
+              (* The record can be private even when a public function
+                 returns it. Check the named fields against the receiver. *)
               (* A record can allow patterns without eta.
                  Bind the projections and keep the original scrutinee.
                  Never equate it with its constructor reconstruction. *)

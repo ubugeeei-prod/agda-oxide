@@ -36,6 +36,7 @@ and ordinary_head rules e ctx tree =
           ~finally:(fun () -> e.quoted_patterns <- outer)
           (fun () ->
             let term, type_ = rules.infer_tree e ctx quoted in
+            Metas.settle_pending ~defer:true e;
             Quotation.quote_term e ctx keyword.first term type_)
       in
       ( Heads.Head_term (reflected, term_type),

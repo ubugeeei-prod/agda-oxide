@@ -3,6 +3,24 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "binders" @@ fun it ->
+  it "should resolve a private record pattern from the let scrutinee" (fun () ->
+      let source field =
+        Printf.sprintf
+          {|
+module Test where
+open import Agda.Builtin.Nat
+module Api where
+  private
+    record Hidden (A : Set) : Set where
+      field answer : A
+  postulate get : Nat → Hidden Nat
+f : Nat → Nat
+f x = let record { %s = n } = Api.get x in n
+|}
+          field
+      in
+      accepts ~bare:true (source "answer");
+      rejects ~bare:true (source "other") "not a field of this record: other");
   it "should project a matchable record without assuming eta" (fun () ->
       let source directive =
         Printf.sprintf
@@ -331,7 +349,7 @@ read outer = let record { inner = record { from = x } } = outer in x
       in
       reject "from = x ; to = x" "x" "repeated pattern variable: x";
       reject "from = x ; from = y" "x" "duplicate record field";
-      reject "unknown = x" "x" "no record in scope";
+      reject "unknown = x" "x" "not a field of this record: unknown";
       reject "from = zero" "zero" "record with eta";
       reject "to = _" "from" "not in scope: from";
       reject "to = f x" "zero" "only a constructor";
