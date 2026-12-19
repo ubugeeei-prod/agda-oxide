@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/trees/extensional-w-types.lagda.md (16 definitions)
+checked .x/fixtures/git/agda_unimath/src/organic-chemistry/methane.lagda.md (16 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/closed-interval-preserving-maps-total-orders.lagda.md (2 definitions)

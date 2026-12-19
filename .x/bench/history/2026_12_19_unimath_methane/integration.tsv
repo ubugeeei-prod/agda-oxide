@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/extensional-w-types.lagda.md	16	133.88	129.77	9886433280	1330840184378
+cached	.x/fixtures/git/agda_unimath/src/trees/extensional-w-types.lagda.md	16	122.16	120.01	9882173440	1330805114834
+native	.x/fixtures/git/agda_unimath/src/trees/extensional-w-types.lagda.md	16	164.39	149.27	9884532736	1331290231435
+projection	.x/fixtures/git/agda_unimath/src/trees/extensional-w-types.lagda.md	16	161.41	149.75	9897967616	1357149739733
+reference	.x/fixtures/git/agda_unimath/src/organic-chemistry/methane.lagda.md	16	166.86	149.20	10029940736	1336096147567
+cached	.x/fixtures/git/agda_unimath/src/organic-chemistry/methane.lagda.md	16	150.80	142.87	10030874624	1336111523052
+native	.x/fixtures/git/agda_unimath/src/organic-chemistry/methane.lagda.md	16	152.50	142.60	10028531712	1336009767731
+projection	.x/fixtures/git/agda_unimath/src/organic-chemistry/methane.lagda.md	16	135.10	130.94	10027401216	1357202653232
+reference	.x/fixtures/git/agda_unimath/src/order-theory/closed-interval-preserving-maps-total-orders.lagda.md	2	133.54	129.22	11313610752	1328873268816
+cached	.x/fixtures/git/agda_unimath/src/order-theory/closed-interval-preserving-maps-total-orders.lagda.md	2	123.52	121.04	12123635712	1331035242174
+native	.x/fixtures/git/agda_unimath/src/order-theory/closed-interval-preserving-maps-total-orders.lagda.md	2	129.23	126.21	12122505216	1331330655070
+projection	.x/fixtures/git/agda_unimath/src/order-theory/closed-interval-preserving-maps-total-orders.lagda.md	2	173.65	154.56	12111364096	1353677925599
