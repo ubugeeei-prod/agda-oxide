@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini quotient properties](history/2026_12_19_cubical_mini_quotient_properties/README.md) brings the additional projects to 5,427 of 9,424.
+
 [Applied function indices in path endpoints](history/2026_12_19_applied_pair_indices/README.md) checks a pair whose second component compares applications of the first.
 
 [Dependent sections with proof macros](history/2026_12_19_section_macro_inputs/README.md) measures the effect of checking a section's pair before a proof macro.

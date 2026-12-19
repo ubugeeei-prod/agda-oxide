@@ -74,29 +74,151 @@ let check_generated r generation =
         | _ -> ())
     (List.rev generation.told)
 
+(* Keep other instance goals pending. A second binder tactic may itself
+   need to see an unsolved instance. Retain the recorded terms of nested
+   witnesses, including their hidden lambda binders. *)
+let quoted_instance (r : Reflection_values.run) (ctx : Context.t) first_meta m
+    spine instance ty =
+  let e = r.e in
+  let core = e.core in
+  let unavailable () =
+    Session.unsupported e r.token "quotation of a blocked instance"
+  in
+  let owned, earlier =
+    List.partition
+      (fun goal ->
+        Term.tick core;
+        Metas.instance_meta goal >= first_meta)
+      e.instance_obligations
+  in
+  e.instance_obligations <- owned;
+  Fun.protect
+    ~finally:(fun () ->
+      e.instance_obligations <- e.instance_obligations @ earlier)
+    (fun () -> Metas.settle_pending ~defer:true e);
+  let witness id args =
+    match Session.Ids.find_opt e.session.instance_terms id with
+    | Some (count, term) when List.compare_length_with args count = 0 ->
+        Some (Quotation.substitute core args term)
+    | _ -> None
+  in
+  let expand head args =
+    match head with
+    | Term.Meta id when id >= first_meta -> witness id (List.rev args)
+    | _ -> None
+  in
+  let variable = function
+    | Term.EApp arg -> (
+        match Eval.force_operand core arg with
+        | Term.VRigid (i, []) when i >= 0 && i < ctx.level ->
+            Term.var (ctx.level - 1 - i)
+        | _ -> unavailable ())
+    | _ -> unavailable ()
+  in
+  match witness m (List.map variable spine) with
+  | None -> unavailable ()
+  | Some term -> (
+      let term =
+        Quotation.map_variables ~expand core (fun d i -> Term.var (d + i)) term
+      in
+      let term =
+        Quotation.instantiate ~read_back:true e r.token ctx.level ctx.env term
+      in
+      if
+        not
+          (Unify.convertible core ctx.level instance (Session.eval e ctx term))
+      then unavailable ();
+      match
+        Quotation.reflect_tc_term ~operand:true e ctx r.kit term (lazy ty)
+      with
+      | Some source -> Session.eval e ctx source
+      | None -> unavailable ())
+
+(* Only the initial bind prefix is replayable. A tactic can ask for an
+   earlier instance and immediately block on that same meta. Keep its
+   argument list opaque during this probe. No TC operation is executed. *)
+let waiting_instance (r : Reflection_values.run) ctx computation =
+  let e = r.e in
+  let core = e.core in
+  let inspect value =
+    Term.tick core;
+    match Eval.force core value with
+    | Term.VDef (id, spine) ->
+        (List.assoc_opt id r.operations, Reflection_values.arguments r spine)
+    | _ -> (None, [])
+  in
+  let waits next m =
+    let meta = Term.Lit (Term.Metavariable m) in
+    let reflected =
+      Session.eval e ctx
+        (Quotation.construct r.kit.meta [ meta; Term.Def Term.erased ])
+    in
+    match inspect (Eval.apply core next reflected) with
+    | Some "AGDATCMBLOCK", [ _; _; blocker ] -> (
+        match Eval.force core blocker with
+        | Term.VCon (id, [ arg ])
+          when Some id = Session.builtin e "AGDABLOCKERMETA" -> (
+            match Eval.force_operand core arg with
+            | Term.VLit (Term.Metavariable id) -> id = m
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  let rec prefix fuel (continuations : Reflection_declarations.continuation)
+      value =
+    match (inspect value, continuations) with
+    | (Some "AGDATCMBIND", [ _; _; _; _; first; next ]), _ when fuel > 0 ->
+        prefix (fuel - 1) (Then (next, continuations)) first
+    | ( (Some "AGDATCMQUOTETERM", [ _; ty; (Term.VFlex (m, spine) as instance) ]),
+        Then (next, _) )
+      when (not (Term.meta_solved core m)) && waits next m ->
+        let first_meta = Term.meta_count core in
+        if not (Instances.resolve_blocker e m) then None
+        else
+          Some
+            (quoted_instance r ctx first_meta m spine instance ty, continuations)
+    | _ -> None
+  in
+  prefix 8 Done computation
+
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
-let run_on_hole r ctx (tactic @ local) hole type_ =
+let execute_on_hole ~omitted r ctx (tactic @ local) hole type_ =
   let e = r.e in
   let module Values = Reflection_values in
   let reflected = reflect_hole r ctx hole type_ in
   let execute () =
-    let computation = tactic reflected in
-    ignore (Tc_interpreter.run r ctx computation Done);
+    let resumed =
+      if
+        omitted
+        && e.instance_obligations <> []
+        && Option.is_none e.core.solution_trail
+        && Option.is_none e.core.operand_capture
+      then waiting_instance r ctx (tactic reflected)
+      else None
+    in
+    capture_operands e (fun () ->
+        match resumed with
+        | Some (source, rest) ->
+            ignore (Tc_interpreter.proceed r ctx source rest)
+        | None -> ignore (Tc_interpreter.run r ctx (tactic reflected) Done));
     if Lazy.is_val r.generation then check_generated r (Lazy.force r.generation)
   in
   let generated = e.Session.generated in
   Fun.protect
     ~finally:(fun () -> e.generated <- generated)
     (fun () ->
-      try capture_operands e execute with
+      try execute () with
       | Values.Failed message -> Session.fail e r.token message
       | Values.Commit_after_definition ->
           Session.fail e r.token Values.commit_error) [@nontail]
 
+let run_on_hole r ctx (tactic @ local) hole type_ =
+  execute_on_hole ~omitted:false r ctx tactic hole type_ [@nontail]
+
 (* The tactic of an omitted argument. *)
 let run_tactic e ctx token tactic hole type_ =
-  run_on_hole (start e ctx token) ctx
+  execute_on_hole ~omitted:true (start e ctx token) ctx
     (Eval.apply e.Session.core tactic)
     hole type_
 

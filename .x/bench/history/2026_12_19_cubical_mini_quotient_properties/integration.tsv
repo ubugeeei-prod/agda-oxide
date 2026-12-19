@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Properties.agda	18	5.51	4.21	192626688	41694988150
+cached	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Properties.agda	18	5.53	4.24	193069056	41693184186
+native	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Properties.agda	18	5.58	4.26	193085440	41690093600
+projection	.x/fixtures/git/cubical_mini/src/Data/Quotient/Set/Properties.agda	18	5.69	4.30	191791104	42007375270
