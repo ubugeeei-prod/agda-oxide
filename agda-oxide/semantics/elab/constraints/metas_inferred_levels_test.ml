@@ -438,8 +438,8 @@ step (suc n)%s = elim (λ x p → %s , p) (step %s)
       let reject src = rejects ~bare:true src "unsolved metavariable" in
       reject (source ~extra:"" "suc x" "n");
       reject (source "suc x" "n n");
-      reject (source "suc x" "k n");
-      reject (source "suc (suc x)" "n k"));
+      rejects ~bare:true (source "suc x" "k n") "bound x1 x2 !=< bound x1 x4";
+      rejects ~bare:true (source "suc (suc x)" "n k") "!=< bound (suc x1)");
 
   it "should reconstruct a pair inside an inferred family" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

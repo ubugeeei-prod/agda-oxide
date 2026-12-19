@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retry a family applied to projections of its recursive call"
+    (fun () ->
+      let source arg k =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+postulate B : Nat → Set
+shift : {P : Nat → Set} {Q : {a : Nat} → P a → Nat → Set}
+      → (∀ {a} (b : P a) → Q b (suc a))
+      → ((a , b) : Σ Nat P)
+      → Σ Nat (Q b)
+shift f (a , b) = suc a , f b
+step : Nat → Nat
+step zero = zero
+step (suc x) = x
+postulate seed : B zero
+F : Nat → Nat → Set
+F zero a = B a
+F (suc n) a = F n (step a)
+go : (n : Nat) → %sΣ Nat (F n)
+go zero%s = zero , seed
+go (suc n)%s = shift (λ x → x) (go n%s)
+|}
+          arg k k k
+      in
+      accepts ~bare:true (source "Nat → " " k");
+      rejects ~bare:true (source "" "")
+        "this implicit argument cannot be inferred");
   it "should preserve erasure when a local pair split waits for its use"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical --erasure #-}\n" in

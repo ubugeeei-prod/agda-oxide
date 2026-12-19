@@ -363,37 +363,42 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
   (* [?m (fst (go k)) = n] can prune its argument when [go] splits
      on [k], but it can also reduce to a constructor. Keep the equation
      until the missing clauses decide, without assuming neutrality. *)
-  let pending_argument = function
+  let pending_argument ~own = function
     | Term.EApp operand -> (
         Term.tick e.core;
         match Eval.force e.core (Eval.force_operand e.core operand) with
         | Term.VBlocked (head, Term.EProj _ :: _, blocker) ->
-            head >= 0 && head <> id
+            head >= 0
+            && (if own then head = id else head <> id)
             && blocker = Term.undefined head
             && Session.is_pending e head
         | _ -> false)
     | _ -> false
   in
-  let blocked = function
-    | Term.VFlex (_, spine) -> List.exists pending_argument spine
+  let blocked ~own = function
+    | Term.VFlex (_, spine) -> List.exists (pending_argument ~own) spine
     | _ -> false
   in
-  (* Only the last transparent owner can supply its own pending
-     telescope. Retry the declaration's full range at group closure,
+  (* The last transparent owner can supply its own pending telescope
+     or projected call. Retry the declaration's full range at group closure,
      before termination inspects the instantiated clauses. *)
   let waits_for_body () =
     match e.pending with
     | [ (owner, _) ]
       when owner = id && e.deferred = []
-           && Options.cubical e.options = `None
            && not (Session.Ids.mem e.session.seals id) ->
         List.exists
           (fun (eq : Term.postponed) ->
             Term.tick e.core;
             match (eq.left, eq.right) with
             | Term.VBlocked (head, _, blocker), Term.VPi _ ->
-                head = id && blocker = Term.undefined id && not eq.guarded
-            | _ -> false)
+                head = id
+                && blocker = Term.undefined id
+                && (not eq.guarded)
+                && Options.cubical e.options = `None
+            | _ ->
+                (not eq.guarded)
+                && (blocked ~own:true eq.left || blocked ~own:true eq.right))
           (Term.postponed e.core)
     | _ -> false
   in
@@ -409,7 +414,8 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
                         (fun (eq : Term.postponed) ->
                           Term.tick e.core;
                           (not eq.guarded)
-                          && (blocked eq.left || blocked eq.right))
+                          && (blocked ~own:false eq.left
+                             || blocked ~own:false eq.right))
                         (Term.postponed e.core))))
   then (
     Metas.finish_declaration ~defer:true e mark;
