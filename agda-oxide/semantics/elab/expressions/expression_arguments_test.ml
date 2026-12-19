@@ -347,63 +347,6 @@ use : {A : I → Set} {B : Set} {f : A i0 → B} {g : A i1 → B}
            )
            reversed)
         "candidates point, other");
-  it "should keep the action on paths available until checking the operand"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let source =
-        {|
-open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Cubical.Path using (_≡_)
-Apply : Bool → Set → Set → Set
-Apply true A B = A → B
-Apply false A B = B
-record Act (m : Bool) (F A : Set) (B : F → Set) : Set₁ where
-  no-eta-equality
-  field act : (f : F) → Apply m A (B f)
-open Act ⦃ ... ⦄ using (act)
-instance
-  point : {A B : Set} → Act true (A → B) A (λ _ → B)
-  point .act f x = f x
-  lift : {A B : Set} {x y : A} → Act true (A → B) (x ≡ y) (λ f → f x ≡ f y)
-  lift .act f p i = f (p i)
-|}
-      in
-      let both = source ^ "  {-# INCOHERENT lift #-}\n" in
-      let action result =
-        "test : {A B : Set} {x y : A} (f : A → B) (p : x ≡ y) → " ^ result
-        ^ "\ntest f p = act f p\n"
-      in
-      accepts ~bare:true ~options (both ^ action "f x ≡ f y");
-      let fields =
-        both
-        ^ {|
-open import Agda.Builtin.Nat using (Nat; suc)
-record Box : Set where field item : Nat
-project : {x y : Box} → x ≡ y → Box.item x ≡ Box.item y
-project p = act Box.item p
-raise : {x y : Nat} → x ≡ y → suc x ≡ suc y
-raise p = act suc p
-|}
-      in
-      accepts ~bare:true ~options fields;
-      rejects ~bare:true ~options
-        (fields
-       ^ "bad : {x y : Nat} → x ≡ y → suc y ≡ suc x\nbad p = act suc p\n")
-        "No instance of type Act";
-      accepts ~bare:true ~options
-        (both
-       ^ "test : {A B : Set} (f : A → B) (p : A) → B\ntest f p = act f p\n");
-      rejects ~bare:true ~options
-        (both ^ action "f y ≡ f x")
-        "No instance of type Act";
-      rejects ~bare:true ~options
-        (source
-       ^ {|
-  second : {A B : Set} {x y : A} → Act true (A → B) (x ≡ y) (λ f → f x ≡ f y)
-  second .act f p i = f (p i)
-|}
-       ^ action "f x ≡ f y")
-        "Resolve instance argument");
   it "should resolve a result family before applying it to an interval"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

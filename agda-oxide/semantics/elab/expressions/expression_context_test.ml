@@ -1,6 +1,72 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep the action on paths available until checking the operand"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --cubical #-}\n" in
+      let source =
+        {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+Apply : Bool → Set → Set → Set
+Apply true A B = A → B
+Apply false A B = B
+record Act (m : Bool) (F A : Set) (B : F → Set) : Set₁ where
+  no-eta-equality
+  field act : (f : F) → Apply m A (B f)
+open Act ⦃ ... ⦄ using (act)
+instance
+  point : {A B : Set} → Act true (A → B) A (λ _ → B)
+  point .act f x = f x
+  lift : {A B : Set} {x y : A} → Act true (A → B) (x ≡ y) (λ f → f x ≡ f y)
+  lift .act f p i = f (p i)
+|}
+      in
+      let both = source ^ "  {-# INCOHERENT lift #-}\n" in
+      let action result =
+        "test : {A B : Set} {x y : A} (f : A → B) (p : x ≡ y) → " ^ result
+        ^ "\ntest f p = act f p\n"
+      in
+      accepts ~bare:true ~options (both ^ action "f x ≡ f y");
+      let fields =
+        both
+        ^ {|
+open import Agda.Builtin.Nat using (Nat; suc)
+record Box : Set where field item : Nat
+project : {x y : Box} → x ≡ y → Box.item x ≡ Box.item y
+project p = act Box.item p
+record Wide (a b c d e f g h i j k l m : Bool) : Set where field item : Nat
+WideBox = Wide true true true true true true true true true true true true true
+projectWide : {x y : WideBox} → x ≡ y → Wide.item x ≡ Wide.item y
+projectWide p = act Wide.item p
+raise : {x y : Nat} → x ≡ y → suc x ≡ suc y
+raise p = act suc p
+|}
+      in
+      accepts ~bare:true ~options fields;
+      rejects ~bare:true ~options
+        (fields
+       ^ "bad : {x y : WideBox} → x ≡ y → Wide.item y ≡ Wide.item x\n\
+          bad p = act Wide.item p\n")
+        "No instance of type Act";
+      rejects ~bare:true ~options
+        (fields
+       ^ "bad : {x y : Nat} → x ≡ y → suc y ≡ suc x\nbad p = act suc p\n")
+        "No instance of type Act";
+      accepts ~bare:true ~options
+        (both
+       ^ "test : {A B : Set} (f : A → B) (p : A) → B\ntest f p = act f p\n");
+      rejects ~bare:true ~options
+        (both ^ action "f y ≡ f x")
+        "No instance of type Act";
+      rejects ~bare:true ~options
+        (source
+       ^ {|
+  second : {A B : Set} {x y : A} → Act true (A → B) (x ≡ y) (λ f → f x ≡ f y)
+  second .act f p i = f (p i)
+|}
+       ^ action "f x ≡ f y")
+        "Resolve instance argument");
   it "should infer a later field after comparing a singleton by eta" (fun () ->
       let source domain =
         {|

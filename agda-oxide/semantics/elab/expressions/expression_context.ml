@@ -591,16 +591,16 @@ let local_function_action (e : Session.state) ctx term argument =
       | _ -> false)
   | Term.App (_, subject) ->
       (* Look past inferred parameters on projections and constructors. *)
-      let rec known budget = function
-        | Term.App (fn, _) when budget > 0 ->
+      let rec known = function
+        | Term.App (fn, _) ->
             Term.tick e.core;
-            known (budget - 1) fn
+            known fn
         | Term.Con _ -> true
         | Term.Def id when id >= 0 ->
             Option.is_some (Session.projection_site e id)
         | _ -> false
       in
-      known 12 subject
+      known subject
   | _ -> false
 
 (* A reversed path can supply the function acted on here. Once

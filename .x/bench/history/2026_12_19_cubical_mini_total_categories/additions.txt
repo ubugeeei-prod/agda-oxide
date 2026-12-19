@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Cat/Displayed/Reasoning.agda
+.x/fixtures/git/cubical_mini/src/Cat/Displayed/Total.agda
