@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/inequality-upper-dedekind-real-numbers.lagda.md (25 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-total-orders.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/interior-closed-intervals-rational-numbers.lagda.md (2 definitions)

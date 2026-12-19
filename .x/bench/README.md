@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Upper Dedekind inequality and closed intervals](history/2026_12_19_unimath_upper_inequality_interval_interiors/README.md) brings the additional projects to 5,601 of 9,424.
+
 [Compare repeated word projections of quoted names](history/2026_12_19_reflected_name_words/README.md) checks both word projections without exposing Agda's numeric codes.
 
 [Cardinal inequality, strict orders and binary sequences](history/2026_12_19_unimath_cardinal_inequality_sequences/README.md) brings the additional projects to 5,598 of 9,424.

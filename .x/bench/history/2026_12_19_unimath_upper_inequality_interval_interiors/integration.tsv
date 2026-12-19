@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-upper-dedekind-real-numbers.lagda.md	25	177.22	159.00	11538743296	1391428672747
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-upper-dedekind-real-numbers.lagda.md	25	164.35	153.45	11538939904	1391650002653
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-upper-dedekind-real-numbers.lagda.md	25	175.38	157.12	11538808832	1391803043313
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-upper-dedekind-real-numbers.lagda.md	25	171.70	157.21	11549523968	1420688940715
+reference	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-total-orders.lagda.md	10	154.24	144.68	9927114752	1333670963651
+cached	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-total-orders.lagda.md	10	167.94	149.68	9925574656	1334235001112
+native	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-total-orders.lagda.md	10	166.70	149.07	9926541312	1334919172257
+projection	.x/fixtures/git/agda_unimath/src/order-theory/poset-closed-intervals-total-orders.lagda.md	10	177.59	156.02	9932619776	1356679084851
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/interior-closed-intervals-rational-numbers.lagda.md	2	177.95	159.56	11550801920	1392824948794
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/interior-closed-intervals-rational-numbers.lagda.md	2	164.27	153.56	11544002560	1393909179037
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/interior-closed-intervals-rational-numbers.lagda.md	2	175.56	157.05	11544297472	1393981005226
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/interior-closed-intervals-rational-numbers.lagda.md	2	171.70	157.38	11552817152	1422656654076
