@@ -300,35 +300,13 @@ and project (engine : Operands.engine) st record field projection =
                     st.depth <- st.depth - 1;
                     result
                 | _ -> Null)
-            | [ Term.EApp composition ] when blocker = Term.rigid && id >= 0
-              -> (
-                match
-                  Operands.observed st (Operands.force_operand st composition)
-                with
-                | Term.VDef
-                    ( comp,
-                      [
-                        Term.EApp base;
-                        Term.EApp sides;
-                        Term.EApp face;
-                        Term.EApp { Term.operand_raw = Term.VDef (data, _) };
-                        Term.EApp _;
-                      ] )
-                  when comp >= 0 && data >= 0 && comp = st.faces.hcomp
-                       && st.operand_capture = None ->
-                    let base = Operands.force_operand st base in
-                    let sides = Operands.force_operand st sides in
-                    let face = Operands.force_operand st face in
-                    Term.enter st;
-                    let result =
-                      Faces.split_composition engine st id data comp face sides
-                        base [] 0 []
-                        (Some (field, projection))
-                    in
-                    st.depth <- st.depth - 1;
-                    result
-                | _ -> Null)
             | _ -> Null
+          in
+          let mapped =
+            match mapped with
+            | Null when blocker = Term.rigid ->
+                project_split engine st id spine field projection
+            | _ -> mapped
           in
           match mapped with
           | This value -> value
@@ -347,6 +325,54 @@ and project (engine : Operands.engine) st record field projection =
                   rewrite_projection engine st forced projection stuck))
       | reduced -> project engine st reduced field projection)
   | _ -> raise (Term.Internal "projected a value that is not a record")
+
+(* A projected recursor can take parameters before the argument
+   that splits. Its application spine lists the latest argument first,
+   in the same order as the environment at the split. *)
+and project_split (engine : Operands.engine) st id spine field projection =
+  match spine with
+  | Term.EApp operand :: prefix when id >= 0 && st.Term.operand_capture = None
+    -> (
+      let raw = Operands.force_operand st operand in
+      let box = match raw with Term.VCall (_, _, v) -> v | _ -> raw in
+      match box with
+      | Term.VDef
+          ( comp,
+            [
+              Term.EApp base;
+              Term.EApp sides;
+              Term.EApp face;
+              Term.EApp carrier;
+              Term.EApp _;
+            ] )
+        when comp >= 0 && comp = st.faces.hcomp
+             && List.compare_length_with prefix 32 <= 0 -> (
+          let rec collect count = function
+            | Term.EApp cell :: rest -> (
+                match collect (count + 1) rest with
+                | #(slot, This cells) -> #(slot, This (cell :: cells))
+                | _ -> #(0, Null))
+            | [] -> #(count, This [])
+            | _ -> #(0, Null)
+          in
+          let #(slot, env) = collect 0 prefix in
+          match (engine.force st (Operands.force_operand st carrier), env) with
+          | Term.VDef (data, _), This env when data >= 0 ->
+              Term.enter st;
+              let result =
+                Faces.split_composition engine st id data comp
+                  (Operands.force_operand st face)
+                  (Operands.force_operand st sides)
+                  (Operands.force_operand st base)
+                  [] slot
+                  (if slot = 0 then [] else operand :: env)
+                  (Some (field, projection))
+              in
+              st.depth <- st.depth - 1;
+              result
+          | _ -> Null)
+      | _ -> Null)
+  | _ -> Null
 
 and rewrite_projection engine st record projection stuck =
   if not (Operands.rewriting_active st) then stuck

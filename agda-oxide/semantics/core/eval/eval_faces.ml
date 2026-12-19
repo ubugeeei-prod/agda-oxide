@@ -549,6 +549,8 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
           in
           let result = engine.force st (engine.instantiate st codomain base) in
           let closed = function
+            | Term.VSort (Term.VUniverse level) as target ->
+                map (Levels.level_successor engine st level) target
             | Term.VDef (id, []) as target -> (
                 match
                   ( (Term.global st id).Term.definition,

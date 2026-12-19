@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Project types from parameterized recursors over compositions](history/2026_12_20_cubical_projected_recursor/README.md) checks projected types for fixed recursor parameters.
+
 [Follow recursive captures across both copattern fields](history/2026_12_20_cubical_sphere_product/README.md) checks the cup product equality on a product of spheres.
 
 [Infer path endpoints before splitting nested clauses](history/2026_12_20_cubical_mapped_endpoints/README.md) checks congruence over an uncurried pattern lambda.

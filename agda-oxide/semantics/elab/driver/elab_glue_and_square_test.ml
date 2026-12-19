@@ -3,6 +3,34 @@ let accepts, rejects, cubical, interval, universe, standing_in =
     (accepts, rejects, cubical, interval, universe, standing_in)
 
 let register it =
+  it "should project a type from a parameterized recursor on a composition"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source path =
+        {|module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+data S : Set where
+  base : S
+  loop : base ≡ base
+module _ (p q : Bool ≡ Bool) where
+  rec : S → Σ Set (λ A → A → A)
+  rec base = Bool , (λ z → z)
+  rec (loop i) = |}
+        ^ path
+        ^ {| i , (λ z → z)
+  box : I → S
+  box i = primHComp {φ = i} (λ j _ → loop j) base
+  test : (i : I) →
+    fst (rec (box i)) ≡
+    primHComp {φ = i} (λ j _ → p j) Bool
+  test i k = primHComp {φ = i} (λ j _ → p j) Bool
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "p");
+      Source_cases.rejects ~options ~bare:true (source "q") "at the endpoint i0");
   it "should check both coordinates of successive and nested line patterns"
     (fun () ->
       let source both inner =
