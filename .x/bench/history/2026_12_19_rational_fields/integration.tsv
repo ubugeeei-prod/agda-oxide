@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_prelude/src/Numeric/Rational.agda	56	4.20	4.06	103579648	34612635486
+cached	.x/fixtures/git/agda_prelude/src/Numeric/Rational.agda	56	4.33	4.19	103743488	34742411911
+native	.x/fixtures/git/agda_prelude/src/Numeric/Rational.agda	56	4.37	4.23	103776256	34747043991
+projection	.x/fixtures/git/agda_prelude/src/Numeric/Rational.agda	56	4.73	4.56	102842368	36879773403

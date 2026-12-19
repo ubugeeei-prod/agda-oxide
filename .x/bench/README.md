@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Congruence on rational numbers in Agda Prelude](history/2026_12_19_rational_fields/README.md) brings the additional projects to 5,310 of 9,424.
+
 [Reordered reflection](history/2026_12_19_reordered_reflection/README.md) checks the effect of numbering refined hypotheses.
 
 [Ring sequences and generated right ideals in agda-unimath](history/2026_12_19_unimath_ring_sequences/README.md) brings the additional projects to 5,309 of 9,424.

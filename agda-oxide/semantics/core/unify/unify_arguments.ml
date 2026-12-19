@@ -462,7 +462,15 @@ struct
                       Conversion.cancel_offsets st a b
                     else #(a, b)
                   in
-                  equate_argument st ~variable_type level domain x y;
+                  (* Untyped conversion may stop at a singleton field
+                     before reaching an inferred field. After comparing
+                     the prefix at its types, resume that assignment. *)
+                  (match (Eval.force st x, Eval.force st y) with
+                  | Term.VFlex _, Term.VRigid (_, [])
+                  | Term.VRigid (_, []), Term.VFlex _
+                    when Conversion.try_equate st level x y ->
+                      ()
+                  | _ -> equate_argument st ~variable_type level domain x y);
                   let result = Eval.instantiate st codomain a in
                   st.depth <- st.depth - 1;
                   result

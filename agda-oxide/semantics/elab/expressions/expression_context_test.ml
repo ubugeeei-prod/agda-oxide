@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a later field after comparing a singleton by eta" (fun () ->
+      let source domain =
+        {|
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+record R : Set where
+  no-eta-equality
+  constructor mk
+  field
+    u : |}
+        ^ domain
+        ^ {|
+    n : Nat
+postulate ap : ∀ {A B : Set} (f : A → B) {x y} → x ≡ y → f x ≡ f y
+test : ∀ {u v x y} → x ≡ y → mk u x ≡ mk v y
+test {u} p = ap (mk u) p
+|}
+      in
+      accepts ~bare:true (source "⊤");
+      rejects ~bare:true (source "Nat") "!=<");
   it "should compare projected paths at the inferred singleton carrier"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
