@@ -48,6 +48,8 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMTYPEERROR", [ _; _; parts ] ->
           raise (Values.Failed (Declarations.message r ctx parts))
+      | Some "AGDATCMFORMATERRORPARTS", [ parts ] ->
+          proceed r ctx (Declarations.format_parts r ctx parts) continuations
       | Some "AGDATCMCATCHERROR", [ _; _; first; handler ] ->
           proceed_result r ctx (catch r ctx first handler) continuations
       | Some "AGDATCMGETCONTEXT", [] ->
@@ -271,18 +273,7 @@ let rec run (r : Values.run) ctx computation continuations =
             in
             proceed_result r ctx result continuations
       | Some "AGDATCMASKREDUCEDEFS", [] ->
-          let names =
-            match r.excluded with
-            | Values.No_exclusions -> Term.VCon (r.kit.nil, [])
-            | Values.Functions _ -> Declarations.restricted r
-            | Values.One_exclusion id ->
-                Session.eval e ctx
-                  (Quotation.list r.kit
-                     [ Term.Lit (Term.Name (Term.Defined_name id)) ])
-            | Values.Several_exclusions ->
-                Session.unsupported e r.token
-                  "the order of multiple excluded projections"
-          in
+          let names = Declarations.excluded_names r ctx in
           proceed r ctx
             (Term.VCon
                ( Declarations.sigma_pair r,

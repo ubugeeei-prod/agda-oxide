@@ -206,6 +206,47 @@ let message_part (r : Values.run) ctx part =
 let message (r : Values.run) ctx parts =
   String.concat "" (List.map (message_part r ctx) (Values.items r parts))
 
+(* The result of formatErrorParts is program input. For an unapplied
+   head, return its short spelling only if it resolves to the same name. *)
+let format_parts (r : Values.run) ctx parts =
+  let e = r.e in
+  let refuse () =
+    Session.unsupported e r.token "formatErrorParts outside a visible head"
+  in
+  let view op = Values.view r (Eval.force_operand e.core op) in
+  let empty op =
+    match view op with Term.VCon (id, []) -> id = r.kit.nil | _ -> false
+  in
+  let part =
+    match Values.view r parts with
+    | Term.VCon (id, [ part; rest ]) when id = r.kit.cons && empty rest ->
+        view part
+    | _ -> refuse ()
+  in
+  let head =
+    match part with
+    | Term.VCon (id, [ term ])
+      when Some id = Session.builtin e "AGDAERRORPARTTERM" ->
+        view term
+    | _ -> refuse ()
+  in
+  match head with
+  | Term.VCon (tag, [ name; args ])
+    when (tag = r.kit.con || tag = r.kit.def) && empty args ->
+      let id = Values.name r (Eval.force_operand e.core name) in
+      let spelling = spelling_of r id in
+      let visible =
+        match Scope.find e.scope spelling with
+        | Some { entity = Session.Global g; _ } -> tag = r.kit.def && g.id = id
+        | Some { entity = Session.Constructors [ c ]; _ } ->
+            tag = r.kit.con && c.constructor = id
+        | _ -> false
+      in
+      if (not visible) || Context.lookup ctx spelling >= 0 then
+        Session.unsupported e r.token ("formatErrorParts name " ^ spelling);
+      Term.VLit (Term.text spelling)
+  | _ -> refuse ()
+
 (* Debug output is observational. Keep it separate from warnings and
    retain only the root's messages, so imported cache hits and misses
    behave alike. Disabled traces need not evaluate any message parts. *)
@@ -446,6 +487,17 @@ let exclusions (r : Values.run) options =
 
 let restricted (r : Values.run) =
   Session.unsupported r.e r.token "restricted definition reduction"
+
+let excluded_names (r : Values.run) ctx =
+  match r.excluded with
+  | Values.No_exclusions -> Term.VCon (r.kit.nil, [])
+  | Values.Functions _ -> restricted r
+  | Values.One_exclusion id ->
+      Session.eval r.e ctx
+        (Quotation.list r.kit [ Term.Lit (Term.Name (Term.Defined_name id)) ])
+  | Values.Several_exclusions ->
+      Session.unsupported r.e r.token
+        "the order of multiple excluded projections"
 
 let check_operation (r : Values.run) operation =
   match r.excluded with
