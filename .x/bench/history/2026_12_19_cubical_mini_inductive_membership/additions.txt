@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Membership.agda

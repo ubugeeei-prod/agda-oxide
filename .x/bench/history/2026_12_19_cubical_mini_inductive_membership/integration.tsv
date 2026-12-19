@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Membership.agda	23	8.60	8.22	405422080	73403553529
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Membership.agda	23	8.71	8.31	405438464	73461322033
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Membership.agda	23	8.76	8.36	405585920	73459093621
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Membership.agda	23	8.89	8.51	407748608	74721681035
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive.agda	0	8.13	7.95	404766720	74486765148
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive.agda	0	8.27	8.06	413483008	74552347945
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive.agda	0	8.18	7.98	413564928	74547786698
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive.agda	0	8.36	8.18	410107904	75937422329
