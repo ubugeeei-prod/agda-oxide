@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a constant codomain from a generalized argument" (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Primitive using (Level)
+private variable
+  a : Level
+  A B : Set a
+  s f x : A
+module D (a : Level) (F : Set a → Set a) where
+  postulate
+    η : A → F A
+    rec : (F B → B) → (A → B) → F A → B
+    rule : {A B : Set a} {s : F B → B} {f : A → B} {x : A} →
+      s (η (f x)) ≡ f x → rec s f (η x) ≡ f x
+  opaque
+    law : s (η (f x)) ≡ f x → rec s f (η x) ≡ f x
+    law {s = s} = %s
+|}
+          proof
+      in
+      accepts ~bare:true (source "rule {s = s}");
+      rejects ~bare:true (source "λ _ → refl") "!=< rec");
   it "should keep written universe levels distinct from fixed levels" (fun () ->
       let source level domain =
         Printf.sprintf

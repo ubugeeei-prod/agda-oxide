@@ -1,3 +1,46 @@
+(* If the result of [f] at a fresh binder agrees with the result
+   at an outer variable [x], the inferred codomain is constant.
+   Only drop the final argument of an unsolved type family with an
+   outer application at [x]. Retry the original equation afterwards. *)
+let constant_codomain (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) m endpoint =
+  let st = e.core in
+  let witness (o : Session.obligation) =
+    Term.tick st;
+    o.obligation_ctx.level = ctx.level
+    &&
+    match Eval.force st o.obligation_meta with
+    | Term.VFlex (h, Term.EApp a :: rest)
+      when h = m && Rename.full_context ctx.level (Eval.observed_spine st rest)
+      -> (
+        match
+          ( Eval.force st (Eval.force_operand st a),
+            Eval.force st o.obligation_type )
+        with
+        | Term.VFlex (id, args), Term.VSort (Term.VUniverse _) ->
+            id = endpoint
+            && Rename.full_context ctx.level (Eval.observed_spine st args)
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    List.exists
+      (fun (_, x, _) ->
+        Term.tick st;
+        match Eval.force st x with
+        | Term.VFlex (id, _) -> id = endpoint
+        | _ -> false)
+      g.instances
+    && List.exists witness e.obligations
+  then (
+    let rec keep n @ local =
+      Term.tick st;
+      if n = 0 then exclave_ [ false ] else exclave_ true :: keep (n - 1)
+    in
+    Unify.narrow st m (ctx.level + 1) (keep ctx.level) (fun x -> x);
+    Term.meta_solved st m)
+  else false
+
 (* In [op x y] with [x] generalized outside [y], the inferred carrier
    of [x] can be [M.F (?A M y)]. Restrict the fresh argument of the
    projected family before collecting the carrier's dependencies. *)

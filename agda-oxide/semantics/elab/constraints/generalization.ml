@@ -549,11 +549,8 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
   defer_instances e first;
   e.generalizing <- enclosing;
   Option.iter (fun name -> variable_parameters e g first name term) variable;
-  (* In [subst (λ z → x ≡ z → z ≡ x) xy id xy], the type of an endpoint
-     [y : A] can become [A : Set (?ℓ Γ y)]. The pending [?ℓ Γ z = ?ℓ Γ y]
-     already implies independence from the lambda variable [z]. Restrict
-     only that local level before ordering the telescope, then retry the
-     original constraints. Other holes keep their declared scope. *)
+  (* A pending [?F Γ z = ?F Γ x] can force independence from
+     the fresh [z] in a level cycle or an inferred codomain. *)
   let st = e.core in
   (if
      g.created <> []
@@ -608,20 +605,21 @@ let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
      let restrict m x y =
        match (Eval.force st x, outer y) with
        | Term.VRigid (z, []), Some endpoint
-         when z >= ctx.level && cycle m endpoint ->
-           distinct [] g.instances
-           && List.exists
-                (fun o ->
-                  Term.tick st;
-                  match o.Session.obligation_meta with
-                  | Term.VFlex (h, spine)
-                    when h = m
-                         && o.obligation_ctx.level = ctx.level + 1
-                         && Rename.full_context (ctx.level + 1)
-                              (Eval.observed_spine st spine) ->
-                      Option.is_some (open_level e ctx first o)
-                  | _ -> false)
-                e.obligations
+         when z >= ctx.level && distinct [] g.instances ->
+           Generalized_constraints.constant_codomain e ctx g m endpoint
+           || cycle m endpoint
+              && List.exists
+                   (fun o ->
+                     Term.tick st;
+                     match o.Session.obligation_meta with
+                     | Term.VFlex (h, spine)
+                       when h = m
+                            && o.obligation_ctx.level = ctx.level + 1
+                            && Rename.full_context (ctx.level + 1)
+                                 (Eval.observed_spine st spine) ->
+                         Option.is_some (open_level e ctx first o)
+                     | _ -> false)
+                   e.obligations
        | _ -> false
      in
      let resolve (q : Term.postponed) =
