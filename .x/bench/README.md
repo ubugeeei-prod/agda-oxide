@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infinite sets, species, partitions and rational floors in agda-unimath](history/2026_12_19_unimath_infinite_sets/README.md) brings the additional projects to 5,499 of 9,424.
+
 [Cubical Mini record method levels](history/2026_12_19_cubical_mini_record_methods/README.md) brings the additional projects to 5,495 of 9,424.
 
 [Groupoids and constant functions in Equality](history/2026_12_19_equality_groupoid/README.md) brings the additional projects to 5,492 of 9,424.

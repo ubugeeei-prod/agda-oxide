@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/set-theory/infinite-sets.lagda.md	6	160.01	147.15	10642292736	1373301835826
+cached	.x/fixtures/git/agda_unimath/src/set-theory/infinite-sets.lagda.md	6	168.80	153.09	10645569536	1373837656279
+native	.x/fixtures/git/agda_unimath/src/set-theory/infinite-sets.lagda.md	6	163.37	151.04	10640146432	1373693847877
+projection	.x/fixtures/git/agda_unimath/src/set-theory/infinite-sets.lagda.md	6	181.46	157.19	10657349632	1400840659328
+reference	.x/fixtures/git/agda_unimath/src/species/hasse-weil-species.lagda.md	1	160.18	149.87	11575476224	1398867312078
+cached	.x/fixtures/git/agda_unimath/src/species/hasse-weil-species.lagda.md	1	175.91	157.25	11655905280	1405810695806
+native	.x/fixtures/git/agda_unimath/src/species/hasse-weil-species.lagda.md	1	171.30	155.20	11653087232	1405833211779
+projection	.x/fixtures/git/agda_unimath/src/species/hasse-weil-species.lagda.md	1	182.50	159.83	11579129856	1422592817240
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/partitions.lagda.md	32	154.54	145.85	10510057472	1352751924742
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/partitions.lagda.md	32	168.41	150.54	11201658880	1355367658523
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/partitions.lagda.md	32	165.23	150.73	11199250432	1355412228867
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/partitions.lagda.md	32	172.97	150.93	10540023808	1375109037642
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-rational-numbers.lagda.md	9	182.10	159.71	11684691968	1400609565168
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-rational-numbers.lagda.md	9	166.01	153.82	11550539776	1395165488414
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-rational-numbers.lagda.md	9	166.38	152.23	11550588928	1395287346114
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-rational-numbers.lagda.md	9	169.38	150.29	11566088192	1416908586583
