@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Record reflection in Cubical Mini](history/2026_12_19_cubical_mini_record_reflection/README.md) brings the additional projects to 5,252 of 9,424.
+
 [Reflected member types](history/2026_12_19_reflected_member_types/README.md) compares reflection imports across the module prefix change.
 
 [Bodyless absurd branches in Cubical Mini](history/2026_12_19_cubical_mini_absurd_branches/README.md) brings the additional projects to 5,247 of 9,424.

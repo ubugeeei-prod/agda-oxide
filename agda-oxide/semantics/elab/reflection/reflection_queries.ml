@@ -129,9 +129,9 @@ let context_entry (r : Values.run) ctx text argument =
   | Term.VCon (id, [ info; type_ ]) when id = r.kit.arg ->
       let info = Eval.force_operand r.e.Session.core info in
       let type_ = Eval.force_operand r.e.Session.core type_ in
-      let visibility = Values.argument_info r info in
+      let visibility, erased = Values.argument_mode r info in
       let domain, _ = Terms.type_of r ctx type_ in
-      ( { (Term.explicit (Values.text_of r text)) with Term.visibility },
+      ( { (Term.explicit (Values.text_of r text)) with Term.visibility; erased },
         Session.eval r.e ctx domain )
   | value -> Values.non_canonical r ~value "argument"
 

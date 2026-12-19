@@ -2,6 +2,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let header = Metaprograms_sources_test.header
 
 let register it =
+  it "should preserve quantity in reflected types and use the callee's quantity"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source body =
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+
+er : ArgInfo
+er = arg-info visible (modality relevant quantity-0)
+ty : Term
+ty = pi (arg er (quoteTerm Nat)) (abs "x" (quoteTerm Nat))
+
+T : Set
+T = unquote λ h → unify h ty
+f : T
+f n = |}
+        ^ body ^ "\n"
+      in
+      let application domain =
+        source "zero"
+        ^ Printf.sprintf
+            {|
+keep : %s → Nat
+keep n = zero
+apply : (@0 n : Nat) → Nat
+apply n = unquote λ h → unify h (def (quote keep) (arg er (var 0 []) ∷ []))
+|}
+            domain
+      in
+      accepts ~options ~bare:true (application "(@0 k : Nat)");
+      rejects ~options ~bare:true (source "n") "VariableIsErased";
+      rejects ~options ~bare:true (application "Nat") "VariableIsErased");
   it "should preserve a projection in the domain of a transparent arrow"
     (fun () ->
       let source name =

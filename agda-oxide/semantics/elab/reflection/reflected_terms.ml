@@ -118,6 +118,7 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
       let spine = Eval.force_operand r.e.Session.core spine in
       match Values.variable r ctx (Values.natural r index) with
       | Some index ->
+          Heads.relevant_use e ctx r.token index;
           apply ~infer r ctx (Term.var index) (List.nth ctx.types index) spine
             expected
       | None -> raise (Values.Failed "a reflected variable is out of scope"))
@@ -438,6 +439,9 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
 (* A dependent product can live in Setω even when both sides have
    finite levels. Compute its sort before checking any enclosing type. *)
 and type_of (r : Values.run) ctx value =
+  Session.erased_position r.e true (fun () -> type_in_context r ctx value)
+
+and type_in_context (r : Values.run) ctx value =
   let e = r.e and kit = r.kit in
   match Values.view r value with
   | Term.VCon (id, [ domain; codomain ]) when id = kit.pi -> (
@@ -449,14 +453,12 @@ and type_of (r : Values.run) ctx value =
           let domain = Eval.force_operand r.e.Session.core domain in
           let text = Eval.force_operand r.e.Session.core text in
           let codomain = Eval.force_operand r.e.Session.core codomain in
+          let visibility, erased = Values.argument_mode r info in
           let binder =
             {
-              Term.name = Values.text_of r text;
-              Term.visibility = Values.argument_info r info;
-              Term.irrelevant = false;
-              Term.erased = false;
-              Term.tactic = None;
-              Term.transport_levels = Term.Unknown_levels;
+              (Term.explicit (Values.text_of r text)) with
+              Term.visibility;
+              erased;
             }
           in
           let domain, domain_sort = type_of r ctx domain in
@@ -506,7 +508,7 @@ and argument (r : Values.run) value =
       let info = Eval.force_operand r.e.Session.core info in
       let item = Eval.force_operand r.e.Session.core item in
       {
-        Operators.arg_visibility = Values.argument_info r info;
+        Operators.arg_visibility = fst (Values.argument_mode r info);
         arg_name = None;
         arg_tree = Mixfix.Leaf (stand_in r item);
         arg_binders = [];

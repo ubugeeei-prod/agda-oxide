@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_mini/src/Meta/Record.agda (222 definitions)
+checked .x/fixtures/git/cubical_mini/src/Functions/Equiv/Biinv.agda (18 definitions)
+checked .x/fixtures/git/cubical_mini/src/Structures/Map.agda (104 definitions)
+checked .x/fixtures/git/cubical_mini/src/Structures/Set/Base.agda (97 definitions)
+checked .x/fixtures/git/cubical_mini/src/Structures/Set.agda (0 definitions)

@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_mini/src/Functions/Equiv/Biinv.agda
+.x/fixtures/git/cubical_mini/src/Meta/Record.agda
+.x/fixtures/git/cubical_mini/src/Structures/Map.agda
+.x/fixtures/git/cubical_mini/src/Structures/Set.agda
+.x/fixtures/git/cubical_mini/src/Structures/Set/Base.agda

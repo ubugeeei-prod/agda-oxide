@@ -287,9 +287,9 @@ let visibility r value =
   | Term.VCon (id, []) when id = r.kit.instance -> Term.Instance
   | value -> non_canonical r ~value "visibility"
 
-(* The visibility of a reflected [arg-info]. agx checks relevant arguments
-   of quantity ω only. *)
-let argument_info r value =
+(* Keep quantity on binders. For an application the checked function
+   type determines whether the operand is checked at compile time. *)
+let argument_mode r value =
   match view r value with
   | Term.VCon (_, [ visibility_value; modality ]) -> (
       let visibility_value =
@@ -303,12 +303,23 @@ let argument_info r value =
           match (view r relevance, view r quantity) with
           | Term.VCon (relevant, []), Term.VCon (omega, [])
             when relevant = r.kit.relevant && omega = r.kit.quantity ->
-              visibility r visibility_value
+              (visibility r visibility_value, false)
+          | Term.VCon (relevant, []), Term.VCon (zero, [])
+            when relevant = r.kit.relevant && zero = r.kit.quantity_zero
+                 && Options.erasure r.e.options ->
+              (visibility r visibility_value, true)
           | _ ->
               Session.unsupported r.e r.token
                 "unquoting an irrelevant or erased argument")
       | _ -> non_canonical r "modality")
   | _ -> non_canonical r "argument information"
+
+let argument_info r value =
+  match argument_mode r value with
+  | visibility, false -> visibility
+  | _, true ->
+      Session.unsupported r.e r.token
+        "unquoting an irrelevant or erased argument"
 
 (* The index in [ctx] of the variable that Agda numbers [index]. Agda
    numbers the variables of the context only, and not the hidden lambdas
