@@ -151,3 +151,20 @@ module EmptyElimination where
 
   recover : (f : Empty → Empty) → Image (λ x → rec (f x))
   recover f = image _
+
+-- Each recursive field calls the other through the owning pair.
+-- Neither field inspects the Boolean captured by the local definition.
+module RecursiveFields where
+  open import Agda.Builtin.Sigma using (Σ; fst; snd)
+
+  observe : Bool → ℕ → Bool
+  observe b n = fst (pair n)
+    where
+    pair : ℕ → Σ Bool (λ _ → Bool)
+    fst (pair zero) = true
+    fst (pair (suc k)) = snd (pair k)
+    snd (pair zero) = false
+    snd (pair (suc k)) = fst (pair k)
+
+  same : (n : ℕ) → observe true n ≡ observe false n
+  same n = refl

@@ -129,11 +129,24 @@ let rec alias_parameters count = function
   | Term.Lam (_, body) -> alias_parameters (count + 1) body
   | body -> (count, body)
 
-type calls = Inspect | Stop | Return_to of int
+type calls =
+  | Inspect
+  | Stop
+  | Return_to of int
+  | Pair of {
+      owner : int;
+      first : int;
+      second : int;
+      unused : int;
+      arity : int;
+    }
+
 type forwarding = Alias of Term.term list | Branch of Term.term list | Other
 
 let returns_to calls callee =
-  match calls with Return_to owner -> owner = callee | Inspect | Stop -> false
+  match calls with
+  | Return_to owner -> owner = callee
+  | Inspect | Stop | Pair _ -> false
 
 (* A lifted let receives its entire context. A pattern lambda also
    receives a final scrutinee, supplied later by the consumer. *)
@@ -190,14 +203,33 @@ let rec compute_nonvariant ~calls st id =
             if Term.meta_solved st meta then solved slots depth mask term
             else mask
         | Term.Lam (_, body) -> mentions slots (depth + 1) mask body
-        | Term.Pi (_, domain, body) ->
+        | Term.Pi (binder, domain, body) ->
+            let mask =
+              match calls with
+              | Pair _ ->
+                  let found = ref mask in
+                  ignore
+                    (Term.binder_uses
+                       (fun t ->
+                         found := mentions slots depth !found t;
+                         false)
+                       binder);
+                  !found
+              | _ -> mask
+            in
             mentions slots (depth + 1) (mentions slots depth mask domain) body
         | Term.App _ as call -> (
-            match application_head call with
-            | Term.Def callee when callee = id || returns_to calls callee ->
+            match (application_head call, calls) with
+            | Term.Def callee, Pair p
+              when callee = p.owner || callee = p.first || callee = p.second ->
+                let args = snd (Term.spine_view [] call) in
+                if List.compare_length_with args p.arity >= 0 then
+                  forwarded slots depth mask p.unused args
+                else mentions_spine slots depth mask call
+            | Term.Def callee, _ when callee = id || returns_to calls callee ->
                 recursive slots depth mask 0 (-1)
                   (snd (Term.spine_view [] call))
-            | Term.Def callee when calls = Inspect && callee >= 0 -> (
+            | Term.Def callee, Inspect when callee >= 0 -> (
                 match forwarding st callee call with
                 | Alias arguments ->
                     let unused = compute_nonvariant ~calls:Stop st callee in
@@ -210,7 +242,7 @@ let rec compute_nonvariant ~calls st id =
                     in
                     recursive slots depth mask 0 unused arguments
                 | Branch _ | Other -> mentions_spine slots depth mask call)
-            | Term.Meta meta when Term.meta_solved st meta ->
+            | Term.Meta meta, _ when Term.meta_solved st meta ->
                 solved slots depth mask call
             | _ -> mentions_spine slots depth mask call)
         | Term.Proj (record, _, _)
@@ -308,6 +340,9 @@ let rec compute_nonvariant ~calls st id =
       let arity =
         if !patterns = max_int then 0 else min !patterns max_polarity_arguments
       in
+      (* Field clauses can bind extra path coordinates after the shared
+         telescope. Check their full result type at the shared arity. *)
+      let arity = match calls with Pair p -> min p.arity arity | _ -> arity in
       if arity = 0 then 0
       else
         let unused = lnot !used land ((1 lsl arity) - 1) in
@@ -327,7 +362,11 @@ let rec compute_nonvariant ~calls st id =
                   in
                   collect (index + 1) mask rest
             in
-            collect 0 0 slots
+            (* A dependent second field can mention the first field in
+               its type. Use the same approximation as in the clauses. *)
+            match calls with
+            | Pair _ -> mentions slots 0 0 term
+            | _ -> collect 0 0 slots
           in
           (* Upstream [dependentPolarity]: an argument that the type of a
              later used argument or the result mentions is used. A blocked
@@ -390,7 +429,7 @@ let field_nonvariant st id =
   match (field.Term.call_plan, field.definition) with
   | ( Term.Pair_member member,
       Term.Function { Term.tree = Some tree; Term.builtin = None; _ } )
-    when mask <> 0 && tree == member.source && not field.sealed -> (
+    when tree == member.source && not field.sealed -> (
       let owner = Term.global st member.owner in
       match (owner.Term.call_plan, owner.definition) with
       | ( Term.Pair_call pair,
@@ -407,9 +446,48 @@ let field_nonvariant st id =
              Term.Function { Term.tree = Some body; Term.builtin = None; _ };
            _;
           }
-            when body == member.sibling && mask land shared <> 0 ->
-              mask
-              land (lnot shared lor compute_nonvariant ~calls:Inspect st other)
+            when body == member.sibling ->
+              let ordinary =
+                if mask land shared = 0 then mask
+                else
+                  mask
+                  land (lnot shared
+                       lor compute_nonvariant ~calls:Inspect st other)
+              in
+              if
+                ordinary land shared = shared
+                || Term.rewrite_rules_for st id <> []
+                || Term.rewrite_rules_for st other <> []
+                || Term.rewrite_rules_for st member.owner <> []
+              then ordinary
+              else
+                (* Start with all shared slots provisionally unused.
+                   Remove observations in either field and repeat so a
+                   forwarded argument can carry a newly discovered use.
+                   Only a stable mask is evidence. *)
+                let rec close fuel unused =
+                  if fuel = 0 then ordinary
+                  else
+                    let calls =
+                      Pair
+                        {
+                          owner = member.owner;
+                          first = id;
+                          second = other;
+                          unused;
+                          arity = pair.arity;
+                        }
+                    in
+                    let next =
+                      unused
+                      land compute_nonvariant ~calls st id
+                      land compute_nonvariant ~calls st other
+                    in
+                    if next = unused then ordinary lor next
+                    else if next = 0 then ordinary
+                    else close (fuel - 1) next
+                in
+                close 4 shared
           | _ -> mask)
       | _ -> mask)
   | _ -> mask

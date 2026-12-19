@@ -2,6 +2,60 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should ignore a capture forwarded through both recursive fields"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source first second =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+outer : Bool → Nat → Bool
+outer b n = fst (cup n)
+  where
+  cup : Nat → Σ Bool (λ _ → Bool)
+  fst (cup zero) = %s
+  fst (cup (suc k)) = fst (cup k)
+  snd (cup zero) = %s
+  snd (cup (suc k)) = snd (cup k)
+test : (n : Nat) → outer true n ≡ outer false n
+test n _ = outer true n
+|}
+          first second
+      in
+      accepts ~options ~bare:true (source "true" "false");
+      let reject source =
+        rejects ~options ~bare:true source "at the endpoint i1"
+      in
+      reject (source "b" "false");
+      reject (source "true" "b"));
+  it "should follow a recursive field in its sibling's path type" (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source value =
+        {|module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+outer : Bool → Nat → Bool
+outer b n = fst (cup n) true
+  where
+  cup : Nat → Σ (Bool → Bool) (λ f → f false ≡ false)
+  fst (cup zero) true = |}
+        ^ value
+        ^ {|
+  fst (cup zero) false = false
+  fst (cup (suc k)) x = fst (cup k) x
+  snd (cup zero) i = false
+  snd (cup (suc k)) i = snd (cup k) i
+test : (n : Nat) → outer true n ≡ outer false n
+test n _ = outer true n
+|}
+      in
+      accepts ~options ~bare:true (source "true");
+      rejects ~options ~bare:true (source "b") "at the endpoint i1");
   it "should keep both endpoints when inferring a copattern path" (fun () ->
       let source premise proof =
         Printf.sprintf

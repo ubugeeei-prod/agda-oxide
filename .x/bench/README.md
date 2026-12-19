@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Follow recursive captures across both copattern fields](history/2026_12_20_cubical_sphere_product/README.md) checks the cup product equality on a product of spheres.
+
 [Infer path endpoints before splitting nested clauses](history/2026_12_20_cubical_mapped_endpoints/README.md) checks congruence over an uncurried pattern lambda.
 
 [Retain uniform walls in universe transport](history/2026_12_20_cubical_uniform_universe/README.md) compares both walls of a composition with an outer face.

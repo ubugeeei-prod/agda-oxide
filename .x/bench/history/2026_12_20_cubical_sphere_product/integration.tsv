@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/ZCohomology/Groups/SphereProduct.agda	45	16.55	13.61	1191542784	182146099149
+cached	Cubical/ZCohomology/Groups/SphereProduct.agda	45	16.09	13.60	1176977408	182198862065
+native	Cubical/ZCohomology/Groups/SphereProduct.agda	45	15.69	13.62	1176420352	182193480683
+projection	Cubical/ZCohomology/Groups/SphereProduct.agda	45	15.51	13.80	1176633344	184559698528
