@@ -1,0 +1,8 @@
+2fb65246bd635f5bf574c9f5ce0939a6d467423a636937e81abb81542463b8d5  .x/fixtures/git/cubical_mini/src/Meta/Inductive.agda
+b46b9c6792299f3b89adc3031feeee9dc712a565b4bca5ca02302c5b1a7e9bf3  .x/fixtures/git/cubical_mini/src/Meta/Prelude.agda
+2e9ea70f5265eb2710881ce77ab1c057ab765b84d317785c7c34c59c3f744d50  .x/fixtures/git/cubical_mini/src/Data/Nat.agda
+98c5109b87a79f3d24123d7c9f8fed454555326f4459245e4c8b5fac0e0e97e7  .x/fixtures/git/cubical_mini/src/Meta/Show.agda
+c3d4274a6b24dddd38b38721aee32727ace1cafbfea14a7b9a2baf3df2046ba1  .x/fixtures/git/cubical_mini/src/Logic/DoubleNegation.agda
+a010155c9540347149212a3baecd2f62135e28c027cadc47a6c44a8dc09c3589  .x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Decidability.agda
+bdf30c90c4a56979779ecd028c8caaa9e0cd5b8066127ef6448ac980c77532a5  .x/fixtures/git/cubical_mini/src/Data/Acc/Path.agda
+e8ba11106fb20e5c3570017b3aa6b3ec055739d715078028732dc008ec424703  .x/fixtures/git/cubical_mini/src/Data/HVec/Properties.agda

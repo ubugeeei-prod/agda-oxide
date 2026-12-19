@@ -1,0 +1,8 @@
+.x/fixtures/git/cubical_mini/src/Meta/Inductive.agda
+.x/fixtures/git/cubical_mini/src/Meta/Prelude.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat.agda
+.x/fixtures/git/cubical_mini/src/Meta/Show.agda
+.x/fixtures/git/cubical_mini/src/Logic/DoubleNegation.agda
+.x/fixtures/git/cubical_mini/src/Data/Nat/Order/Inductive/Decidability.agda
+.x/fixtures/git/cubical_mini/src/Data/Acc/Path.agda
+.x/fixtures/git/cubical_mini/src/Data/HVec/Properties.agda
