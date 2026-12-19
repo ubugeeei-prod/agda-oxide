@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Data/Bool/Properties.agda (73 definitions)

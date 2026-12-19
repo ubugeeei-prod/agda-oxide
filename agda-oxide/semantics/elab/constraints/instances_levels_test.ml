@@ -38,6 +38,40 @@ recall ⦃ r ⦄ = r .run
 |}
 
 let register it =
+  it "should distinguish a path endpoint from an inner function binder"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source goal tag =
+        Printf.sprintf
+          {|open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record C (A : Set) : Set where
+  no-eta-equality
+  field tag : Bool
+open C ⦃ ... ⦄
+instance
+  arrow : {A B : Set} → C (A → B)
+  arrow .C.tag = false
+  {-# OVERLAPPABLE arrow #-}
+  dep : {A : Set} {B : A → Set} → C ((a : A) → B a)
+  dep .C.tag = true
+  {-# OVERLAPPABLE dep #-}
+neg : Bool → Bool
+neg true = false
+neg false = true
+postulate Empty : Set
+chosen : tag {A = %s} ≡ %s
+chosen i = %s
+|}
+          goal tag tag
+      in
+      let dependent = "(x y : Bool) → (x ≡ y → Empty) → x ≡ neg y" in
+      let constant = "Bool → (y : Bool) → (true ≡ y → Empty) → true ≡ neg y" in
+      accepts ~bare:true ~options (source dependent "true");
+      accepts ~bare:true ~options (source "(x y : Bool) → neg x ≡ neg y" "true");
+      accepts ~bare:true ~options (source constant "false");
+      rejects ~bare:true ~options (source dependent "false") "endpoint i0";
+      rejects ~bare:true ~options (source constant "true") "endpoint i0");
   it "should wake path endpoints before settling a generalized instance"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

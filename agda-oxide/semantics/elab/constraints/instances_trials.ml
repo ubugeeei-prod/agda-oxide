@@ -288,7 +288,7 @@ let reject_escaping_index e ctx first before =
            && depth = level + 1
            && before <> [] && st.operand_capture = None ->
         reject_incompatible_family e level before meta args ~datatype:None
-    | Term.VFlex (meta, args), (Term.VDef _ as data)
+    | Term.VFlex (meta, args), ((Term.VDef _ | Term.VPi _) as data)
       when meta >= first && st.operand_capture = None && List.for_all outer args
            && Options.cubical e.options <> `None
            && Instances_constructors.rigid_index e ~level ~depth data ->

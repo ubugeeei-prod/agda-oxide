@@ -76,6 +76,46 @@ let rec relevant st n = function
 
 let rigid_index e ~level ~depth value =
   let st = e.Session.core and fuel = ref 64 in
+  let endpoint v =
+    match Eval.force st v with
+    | Term.VRigid (slot, []) -> slot >= level && slot < depth
+    | _ -> false
+  in
+  (* A rigid call on a closed data index remains stuck under the
+     binder. Only inspect relevant, nondependent arguments. *)
+  let rec path_endpoint v =
+    decr fuel;
+    Term.tick st;
+    !fuel >= 0
+    &&
+    match Eval.force st v with
+    | Term.VBlocked (id, spine, blocker)
+      when id >= 0 && blocker = Term.rigid
+           && List.compare_length_with spine 8 <= 0 ->
+        let rec arguments ty spine =
+          match (ty, spine) with
+          | Term.Pi (b, Term.Def data, rest), Term.EApp arg :: more
+            when closed_index st data && not (b.irrelevant || b.erased) ->
+              path_endpoint (Eval.force_operand st arg) || arguments rest more
+          | _ -> false
+        in
+        arguments (Term.global st id).type_ (List.rev spine)
+    | v -> endpoint v
+  in
+  let path n v =
+    match Session.path_type e v with
+    | Some (_, family, x, y) -> (
+        match Eval.force st family with
+        | Term.VLam (_, closure) -> (
+            match
+              Eval.force st (Eval.instantiate st closure (Term.VRigid (n, [])))
+            with
+            | Term.VDef (id, []) when closed_index st id ->
+                path_endpoint x || path_endpoint y
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
   let rec contains n v =
     Term.tick st;
     decr fuel;
@@ -85,6 +125,7 @@ let rigid_index e ~level ~depth value =
     | Term.VPi (_, domain, body) ->
         contains n domain
         || contains (n + 1) (Eval.instantiate st body (Term.VRigid (n, [])))
+    | Term.VDef _ when path n v -> true
     | Term.VDef (id, spine) when id >= 0 -> (
         match Session.datatype_of e id with
         | Some { defined = true; _ } ->
@@ -106,10 +147,8 @@ let rigid_index e ~level ~depth value =
         ((not binder.irrelevant)
         &&
         match domain with
-        | Term.Def id when closed_index st id -> (
-            match Eval.force st (Eval.force_operand st arg) with
-            | Term.VRigid (slot, []) -> slot >= level && slot < depth
-            | _ -> false)
+        | Term.Def id when closed_index st id ->
+            endpoint (Eval.force_operand st arg)
         | Term.Sort (Term.Universe _) -> contains n (Eval.force_operand st arg)
         | _ -> false)
         || arguments n body rest
