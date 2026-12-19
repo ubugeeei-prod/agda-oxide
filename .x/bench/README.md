@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Typed lambdas as instance indices](history/2026_12_19_typed_lambda_instance/README.md) checks a recursive function instance without increasing the depth limit.
+
 [Cubical Mini computational finite type closure](history/2026_12_19_cubical_mini_fin_closure/README.md) brings the additional projects to 5,349 of 9,424.
 
 [Cubical Mini regularity](history/2026_12_19_cubical_mini_regularity/README.md) brings the additional projects to 5,348 of 9,424.

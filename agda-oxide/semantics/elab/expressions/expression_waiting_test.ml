@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should constrain a recursive instance from a typed cubical lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source endpoint =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+
+record Choose (A : Set) : Set where
+  field decide : A → Bool
+open Choose ⦃ ... ⦄
+instance
+  base : ∀ {A : Set} → Choose A
+  base .decide _ = true
+  {-# OVERLAPPABLE base #-}
+  lift : ∀ {A : Set} ⦃ _ : Choose A ⦄ → Choose (Bool → A)
+  lift .decide f = false
+  {-# OVERLAPPING lift #-}
+
+test : decide (λ (b : Bool) → b) ≡ |}
+        ^ endpoint ^ {|
+test i = false
+|}
+      in
+      accepts ~bare:true ~options (source "false");
+      rejects ~bare:true ~options (source "true") "false != true");
   it "should wait for the fields of a constructor in an erased index" (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
       let source result =

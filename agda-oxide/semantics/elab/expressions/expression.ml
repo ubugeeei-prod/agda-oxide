@@ -84,11 +84,18 @@ and check e ctx (expr : Parse.expr) expected =
       check_do e ctx expr statements result expected
   | Parse.Do_continuation (statements, result) ->
       check_do e ctx expr statements result expected
-  | Parse.Lambda _
+  | Parse.Lambda (bindings, _)
     when Options.cubical e.options <> `None
          &&
          match Eval.force e.core expected with
-         | Term.VFlex _ -> true
+         | Term.VFlex (meta, spine) -> (
+             match bindings with
+             | { type_ = Some _; visibility = Explicit; pattern = None; _ } :: _
+               when List.for_all
+                      (function Term.EApp _ -> true | _ -> false)
+                      spine ->
+                 not (Expression_waiting.indexes_instance e meta)
+             | _ -> true)
          | reduced ->
              (match expr.form with
              | Parse.Lambda

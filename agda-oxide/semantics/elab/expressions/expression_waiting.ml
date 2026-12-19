@@ -169,6 +169,27 @@ let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
       | _ -> fallback ())
   | _ -> tree
 
+(* A typed lambda must be a function. When its type is an instance
+   index, let its body constrain the codomain before a recursive
+   function instance can specialize the still unknown index. *)
+let indexes_instance (e : Session.state) meta =
+  List.exists
+    (fun (goal : Session.instance_obligation) ->
+      Term.tick e.core;
+      match Eval.force e.core goal.instance_goal with
+      | Term.VDef (_, args) ->
+          List.exists
+            (function
+              | Term.EApp arg -> (
+                  Term.tick e.core;
+                  match Eval.force e.core (Eval.force_operand e.core arg) with
+                  | Term.VFlex (id, _) -> meta = id
+                  | _ -> false)
+              | Term.EProj _ -> false)
+            args
+      | _ -> false)
+    e.instance_obligations
+
 (* An instance may compute the very first binder of a lambda. Inside
    another lambda its search can wait for the outer domain to settle,
    since that domain might expose instance fields. Keep the goal live
