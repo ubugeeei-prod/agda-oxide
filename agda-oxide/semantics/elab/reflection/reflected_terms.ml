@@ -2,6 +2,30 @@ module Values = Reflection_values
 
 let telescope_names = Reflected_clauses.telescope_names
 
+let direct_slots (p : Session.problem) =
+  let rec ordered n = function
+    | [] -> n = p.flexible
+    | (x : Session.exposed) :: rest ->
+        x.exposed_slot = n - 1 && ordered (n - 1) rest
+  in
+  ordered p.ctx.level p.exposed
+
+let copied_field (r : Values.run) id args =
+  let e = r.e in
+  match Session.Ids.find_opt e.session.bound_copies id with
+  | Some n when List.compare_length_with args n >= 0 ->
+      Some (Quotation.let_body e r.token id args)
+  | _ -> None
+
+let restricted_path (r : Values.run) ctx term type_ =
+  let e = r.e in
+  let term = Quotation.path_domain ~builtin:true e ctx term in
+  match Term.spine_view [] term with
+  | Term.Def id, [ _; _; _; _ ] when Session.builtin e "PATHP" = Some id ->
+      Option.map (Session.eval e ctx)
+        (Quotation.reflect_tc_term ~operand:true e ctx r.kit term type_)
+  | _ -> None
+
 (* A goal with unresolved arguments still has a written head. Keep its
    argument syntax private until reduce asks for that same excluded
    definition in the original context. The stand-in table rolls back

@@ -250,6 +250,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
      solved metas would expose its record value. *)
   let expand head args =
     match head with
+    | Term.Def id when r.excluded <> Values.No_exclusions ->
+        Terms.copied_field r id args
     | Term.Meta m -> (
         match Session.Ids.find_opt e.session.instance_terms m with
         | Some (count, (Term.Def _ as found)) when List.length args = count ->
@@ -465,9 +467,9 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
   in
   try
     match (e.operand_goal, e.clause_source, checked) with
-    | _, This ({ rows = row :: _; exposed = []; _ } as p), _
-      when Values.restricts_functions r
-           && clause_goal p row && p.flexible = ctx.level
+    | _, This ({ rows = row :: _; _ } as p), _
+      when r.excluded <> Values.No_exclusions
+           && clause_goal p row && Terms.direct_slots p
            && direct ~initial:true p.target ->
         let signature = (Term.global core p.owner).type_ in
         Option.bind

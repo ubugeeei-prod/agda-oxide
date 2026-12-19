@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should expose the original field under an applied module in a path goal"
+    (fun () ->
+      let source field =
+        {|{-# OPTIONS --cubical #-}
+module test where
+open import Agda.Builtin.Cubical.Path using (PathP; _≡_)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Bool using (false)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; typeError; strErr; def; arg; unify; inferType; reduce; bindTC; withReduceDefs)
+
+record R (A : Set) : Set where
+  field op other : A → A
+
+refl : {n : Nat} → n ≡ n
+refl {n} i = n
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote PathP) (_ ∷ _ ∷ arg _ (def (quote R.|}
+        ^ field
+        ^ {|) (_ ∷ _ ∷ _ ∷ [])) ∷ _ ∷ [])) h =
+  unify h (def (quote refl) [])
+inspect _ _ = typeError (strErr "wrong field" ∷ [])
+
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote R.op ∷ []) (
+    bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h)
+
+module _ (r : R Nat) where
+  open module X = R r
+  test : {x : Nat} → op x ≡ op x
+  test = solve
+|}
+      in
+      accepts ~bare:true (source "op");
+      rejects ~bare:true (source "other") "wrong field");
   it "should preserve a written endpoint while solving a path relation"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

@@ -656,4 +656,7 @@ let restricted_head (r : Values.run) ctx source checked type_ =
       with
       | Some _ as result -> result
       | None -> restricted r)
+  | (Values.One_exclusion _ | Values.Several_exclusions)
+    when Reflection_queries.can_reflect r source ->
+      Terms.restricted_path r ctx checked (lazy type_)
   | _ -> None

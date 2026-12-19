@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Solver.agda	65	4.15	4.06	201359360	41658723669
+cached	.x/fixtures/git/cubical_mini/src/Cat/Solver.agda	65	4.13	4.05	201228288	41666952227
+native	.x/fixtures/git/cubical_mini/src/Cat/Solver.agda	65	4.13	4.04	201211904	41667706099
+projection	.x/fixtures/git/cubical_mini/src/Cat/Solver.agda	65	4.17	4.07	204259328	42017689767

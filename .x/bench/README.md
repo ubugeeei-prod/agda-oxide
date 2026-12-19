@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini category solver](history/2026_12_19_cubical_mini_category_solver/README.md) brings the additional projects to 5,334 of 9,424.
+
 [Local definitions in a reflected proof operand](history/2026_12_19_captured_clause_parameters/README.md) checks a marked local definition after a pattern split.
 
 [Constant lines at closed datatypes](history/2026_12_19_reversed_datatype_lines/README.md) checks constant lines over a reversed interval at Nat.
