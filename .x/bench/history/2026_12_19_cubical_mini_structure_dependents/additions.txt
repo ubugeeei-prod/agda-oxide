@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Meta/SIP.agda
+.x/fixtures/git/cubical_mini/src/Structures/Fibration.agda
+.x/fixtures/git/cubical_mini/src/Structures/Subtype.agda

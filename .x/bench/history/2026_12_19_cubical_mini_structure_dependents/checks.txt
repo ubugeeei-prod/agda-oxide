@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Meta/SIP.agda (30 definitions)
+checked .x/fixtures/git/cubical_mini/src/Structures/Fibration.agda (10 definitions)
+checked .x/fixtures/git/cubical_mini/src/Structures/Subtype.agda (16 definitions)

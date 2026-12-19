@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/SIP.agda	30	4.03	3.95	183123968	41076223844
+cached	.x/fixtures/git/cubical_mini/src/Meta/SIP.agda	30	4.06	3.98	182927360	41094041958
+native	.x/fixtures/git/cubical_mini/src/Meta/SIP.agda	30	4.03	3.95	182386688	41087716836
+projection	.x/fixtures/git/cubical_mini/src/Meta/SIP.agda	30	4.09	4.01	183025664	41347191246
+reference	.x/fixtures/git/cubical_mini/src/Structures/Fibration.agda	10	4.04	3.95	183386112	41112261186
+cached	.x/fixtures/git/cubical_mini/src/Structures/Fibration.agda	10	4.02	3.94	184549376	41133281010
+native	.x/fixtures/git/cubical_mini/src/Structures/Fibration.agda	10	4.04	3.96	184025088	41131657256
+projection	.x/fixtures/git/cubical_mini/src/Structures/Fibration.agda	10	4.04	3.96	183779328	41378557914
+reference	.x/fixtures/git/cubical_mini/src/Structures/Subtype.agda	16	6.51	6.39	408076288	65824806211
+cached	.x/fixtures/git/cubical_mini/src/Structures/Subtype.agda	16	6.52	6.41	408158208	65861272666
+native	.x/fixtures/git/cubical_mini/src/Structures/Subtype.agda	16	6.56	6.44	408059904	65862778984
+projection	.x/fixtures/git/cubical_mini/src/Structures/Subtype.agda	16	6.63	6.51	407830528	67006831413
