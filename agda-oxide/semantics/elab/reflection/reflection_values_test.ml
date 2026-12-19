@@ -34,8 +34,8 @@ ok = let[ _ := zero ] let[ _ := zero ] prove
       accepts ~bare:true (source wait "zero");
       rejects ~bare:true (source wait "suc zero") "!=";
       rejects ~bare:true (source "" "zero") "withheld reflection");
-  it "should count hypotheses refined by a later variable" (fun () ->
-      let source pattern =
+  it "should number refined hypotheses after their dependencies" (fun () ->
+      let source index =
         {|
 module test where
 open import Agda.Builtin.Nat using (Nat; zero; suc)
@@ -45,22 +45,20 @@ open import Agda.Builtin.List using ([]; _∷_)
 open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.Equality
-Alias : Set
-Alias = Nat
 macro
   inspect : Term → TC ⊤
   inspect h = bindTC (withNormalisation true getContext) λ where
-    |}
-        ^ pattern
-        ^ {| → unify h (lit (nat 1))
+    (("q" , _) ∷ ("z" , _) ∷ ("p" , _) ∷ ("m" , _) ∷ ("k" , _) ∷ []) → unify h (var |}
+        ^ index
+        ^ {| [])
     _ → typeError (strErr "wrong head" ∷ [])
 postulate substCase : ∀ {n m : Nat} → n ≡ m → (n ≡ m → Nat) → Nat
-sample : (n : Nat) → n ≡ n → (m : Nat) → suc m ≡ n → Nat
-sample n p m q = substCase q λ where refl → inspect
+sample : (n : Nat) → n ≡ n → (k m z : Nat) → suc m ≡ n → Nat
+sample n p k m z q = substCase q λ where refl → inspect
 |}
       in
-      accepts ~bare:true (source "(_ ∷ _ ∷ _ ∷ [])");
-      rejects ~bare:true (source "(_ ∷ _ ∷ [])") "wrong head");
+      accepts ~bare:true (source "3");
+      rejects ~bare:true (source "2") "!=< Nat");
   it "should normalize context domains before their own binders" (fun () ->
       let source mode pattern signature =
         {|

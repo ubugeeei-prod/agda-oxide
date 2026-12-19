@@ -42,6 +42,71 @@ let agda_index core level env index =
   in
   count 0 0 env
 
+(* A split may refine an early variable with a later one. Visit the
+   dependencies of each surviving binder before numbering that binder.
+   Use the same permutation for goals, context entries and solutions. *)
+let context_order e (ctx : Session.ctx) =
+  let n = ctx.level and core = e.Session.core in
+  if n > 256 || List.for_all Fun.id ctx.bound then None
+  else
+    let ranks = Array.make n (-1) in
+    let live =
+      Array.init n (fun slot -> variable_slot core n ctx.env (n - 1 - slot))
+    in
+    let changed = ref false and count = ref 0 in
+    let pending = Array.make n 0 and users = Array.make n [] in
+    Array.iteri
+      (fun slot present ->
+        Term.tick core;
+        if present then (
+          incr count;
+          let domain = Lazy.force (List.nth ctx.telescope (n - 1 - slot)) in
+          let value = Session.eval e (Context.truncate ctx slot) domain in
+          let seen = Array.make n false in
+          Context.iter_free_levels n
+            (fun i ->
+              Term.tick core;
+              if not seen.(i) then (
+                seen.(i) <- true;
+                if i > slot then changed := true;
+                pending.(slot) <- pending.(slot) + 1;
+                users.(i) <- slot :: users.(i)))
+            (Eval.quote core n value)))
+      live;
+    if not !changed then None
+    else
+      (* Prefer the earliest ready binder, including independent variables
+       between the refined hypothesis and its new dependency. *)
+      let exception Unavailable in
+      let rec ready i =
+        Term.tick core;
+        if i = n then raise Unavailable
+        else if live.(i) && ranks.(i) < 0 && pending.(i) = 0 then i
+        else ready (i + 1)
+      in
+      try
+        let slots =
+          Array.init !count (fun rank ->
+              let slot = ready 0 in
+              ranks.(slot) <- rank;
+              List.iter (fun i -> pending.(i) <- pending.(i) - 1) users.(slot);
+              slot)
+        in
+        Some Quotation_kit.{ slots; ranks; prefix = !count }
+      with Unavailable -> None
+
+let reflected_index e (kit : Quotation_kit.kit) level env index =
+  let slot = level - 1 - index in
+  match kit.order with
+  | Some order when slot < Array.length order.ranks ->
+      let rank = order.ranks.(slot) in
+      if level < Array.length order.ranks || rank < 0 || rank >= order.prefix
+      then
+        Session.unsupported e kit.token
+          "a variable outside the reflected telescope";
+      level - Array.length order.ranks + order.prefix - rank - 1
+  | _ -> agda_index e.Session.core level env index
+
 (* The index of the variable that Agda numbers [index], if there is one. *)
 let agx_index core level env index =
   let rec find remaining position = function

@@ -433,55 +433,55 @@ and proceed_result (r : Values.run) ctx result continuations =
     ->
       result
 
-(* Agda's [getContext]: the variables of the context, innermost first. A
-   slot that a clause defines to a value is not a variable. The names and
-   argument information are Agda's. A request for normal forms can use
-   the evaluated type in the prefix before its binder. Otherwise keep
-   the type opaque, since evaluation can have erased its written head. *)
+(* Reordered entries need the full environment but only their own
+   prefix of the reflected telescope. Withhold escaping domains when
+   that order is unavailable. *)
 and context (r : Values.run) ctx =
   let e = r.e in
   let pair = Declarations.sigma_pair r in
-  let rec entries slot binders telescope env =
-    match (binders, telescope, env) with
-    | ( (binder : Term.binder) :: binders,
-        (type_ : Term.term Lazy.t) :: telescope,
-        value :: env ) -> (
-        let value = Eval.force_operand r.e.Session.core value in
-        Term.tick e.core;
-        let rest () = entries (slot - 1) binders telescope env in
-        match value with
-        | Term.VRigid (found, []) when found = slot ->
-            let name = if binder.Term.name = "" then "_" else binder.name in
-            let type_ = Lazy.force type_ in
-            let inner = Context.truncate ctx slot in
+  let entry slot (binder : Term.binder) type_ =
+    Term.tick e.core;
+    let name = if binder.name = "" then "_" else binder.name in
+    let type_ = Lazy.force type_ in
+    let inner = Context.truncate ctx slot in
+    let value = Session.eval e inner type_ in
+    let normalising =
+      r.excluded = Values.No_exclusions
+      && !(r.normalising)
+      && Queries.can_reflect r value
+    in
+    let domain =
+      match r.kit.order with
+      | Some order -> (
+          let kit =
+            {
+              r.kit with
+              order = Some { order with prefix = order.ranks.(slot) };
+            }
+          in
+          match
+            if normalising then
+              Quotation.reflect_normal_form e ctx kit value
+                (lazy (Queries.sort_of r ctx value))
+            else None
+          with
+          | Some term -> term
+          | None -> Eval.quote e.core ctx.level (Values.withheld_value r))
+      | None ->
+          let escapes = ref false in
+          Context.iter_free_levels ctx.level
+            (fun i -> if i >= slot then escapes := true)
+            (Eval.quote e.core ctx.level value);
+          if !escapes then Eval.quote e.core ctx.level (Values.withheld_value r)
+          else
             let sort = lazy (Queries.reflected_sort r inner type_) in
-            let value = Session.eval e inner type_ in
-            (* A later split may replace a preceding variable by a term
-               mentioning a newer slot. Never quote it in the short prefix. *)
-            let escapes = ref false in
-            Context.iter_free_levels ctx.level
-              (fun i -> if i >= slot then escapes := true)
-              (Eval.quote e.core ctx.level value);
-            let domain =
-              if !escapes then
-                Eval.quote e.core ctx.level (Values.withheld_value r)
-              else
-                let normalising =
-                  r.excluded = Values.No_exclusions
-                  && !(r.normalising)
-                  && Queries.can_reflect r value
-                in
-                Eval.quote e.core ctx.level
-                  (Queries.quote_value r inner ~normalising value sort)
-            in
-            Quotation.construct pair
-              [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
-            :: rest ()
-        | _ -> rest ())
-    | _ -> []
+            Eval.quote e.core ctx.level
+              (Queries.quote_value r inner ~normalising value sort)
+    in
+    Quotation.construct pair
+      [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
   in
-  Quotation.list r.kit
-    (entries (ctx.level - 1) ctx.binders ctx.telescope ctx.env)
+  Quotation.list r.kit (Values.context_entries r ctx entry)
 
 (* Agda's [tcUnify] checks the two sides at a common type. A projected
    lambda needs the record type before its clauses can be planned. Use

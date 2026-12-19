@@ -343,6 +343,16 @@ let macro e ctx token entity trees expected =
             (Expression.postpone_lambda ~placeholder:(m, hole) e ctx atom
                expected)
       | _ ->
+          (* Explicit macro arguments have already been quoted in their
+             original scope. Only remap a closed tactic. *)
+          let r =
+            if trees = [] then
+              {
+                r with
+                kit = { r.kit with order = Quotation.context_order e ctx };
+              }
+            else r
+          in
           run_on_hole r ctx
             (Eval.apply_tactic e.core ctx.env tactic)
             hole expected);

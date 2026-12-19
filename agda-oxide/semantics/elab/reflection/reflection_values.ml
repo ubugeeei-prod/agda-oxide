@@ -349,12 +349,23 @@ let variable r (ctx : Session.ctx) index =
         | _ -> find limit remaining (position + 1) count rest)
     | _ -> Either.Right count
   in
-  match r.clause with
-  | None -> (
+  match (r.clause, r.kit.order) with
+  | None, Some order -> (
+      let extra = ctx.level - Array.length order.ranks in
+      if extra < 0 then None
+      else
+        match find extra index 0 0 ctx.env with
+        | Either.Left position -> Some position
+        | Either.Right count ->
+            let rank = order.prefix - 1 - (index - count) in
+            if rank < 0 then None else Some (ctx.level - 1 - order.slots.(rank))
+      )
+  | Some _, Some _ -> None
+  | None, None -> (
       match find ctx.level index 0 0 ctx.env with
       | Either.Left position -> Some position
       | Either.Right _ -> None)
-  | Some scope -> (
+  | Some scope, None -> (
       match find (ctx.level - scope.base) index 0 0 ctx.env with
       | Either.Left position -> Some position
       | Either.Right count ->
@@ -367,6 +378,28 @@ let variable r (ctx : Session.ctx) index =
               (fun position -> ctx.level - scope.outer.level + position)
               (Quotation.agx_index r.e.Session.core scope.outer.level
                  scope.outer.env (index - telescope)))
+
+let context_entries (r : run) (ctx : Session.ctx) entry =
+  let rec entries slot binders telescope env =
+    match (binders, telescope, env) with
+    | binder :: bs, type_ :: ts, value :: vs -> (
+        let rest () = entries (slot - 1) bs ts vs in
+        match Eval.force_operand r.e.core value with
+        | Term.VRigid (found, []) when found = slot ->
+            entry slot binder type_ :: rest ()
+        | _ -> rest ())
+    | _ -> []
+  in
+  match r.kit.order with
+  | Some order ->
+      if ctx.env != r.origin.env then
+        Session.unsupported r.e r.token "extending a reordered context";
+      Array.fold_left
+        (fun rest slot ->
+          let i = ctx.level - 1 - slot in
+          entry slot (List.nth ctx.binders i) (List.nth ctx.telescope i) :: rest)
+        [] order.slots
+  | None -> entries (ctx.level - 1) ctx.binders ctx.telescope ctx.env
 
 let short_name name =
   List.nth

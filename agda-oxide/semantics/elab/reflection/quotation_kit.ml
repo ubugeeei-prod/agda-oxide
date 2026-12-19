@@ -1,6 +1,9 @@
+type context_order = { slots : int array; ranks : int array; prefix : int }
+
 (* The constructors that a reflected term is made of. *)
 type kit = {
   token : int;
+  order : context_order option;
   (* The size of the context in which the term is quoted. *)
   outer : int;
   term_type : int;
@@ -64,6 +67,7 @@ let kit e token ~outer =
   let nil = constructors.(0) and cons = constructors.(1) in
   {
     token;
+    order = None;
     outer;
     term_type = need "AGDATERM";
     var = need "AGDATERMVAR";

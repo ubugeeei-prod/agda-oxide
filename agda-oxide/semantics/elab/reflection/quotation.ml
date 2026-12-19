@@ -18,7 +18,7 @@ let rec reflect e kit level env types term expected =
   | Term.Var index ->
       construct kit.var
         [
-          Term.Lit (Term.Nat (agda_index e.Session.core level env index));
+          Term.Lit (Term.Nat (reflected_index e kit level env index));
           list kit
             (spine e kit level env types (List.nth types index) arguments);
         ]

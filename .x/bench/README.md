@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reordered reflection](history/2026_12_19_reordered_reflection/README.md) checks the effect of numbering refined hypotheses.
+
 [Ring sequences and generated right ideals in agda-unimath](history/2026_12_19_unimath_ring_sequences/README.md) brings the additional projects to 5,309 of 9,424.
 
 [Blocking on a normalized goal](history/2026_12_19_blocked_normalized_goal/README.md) checks the fast factorisation proof.
