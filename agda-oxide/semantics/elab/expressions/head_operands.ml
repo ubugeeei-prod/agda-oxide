@@ -1,7 +1,5 @@
 module Plan = struct
-  (* An argument of an application that is being checked against a type: one
-     that is already a term, or one that waits to be checked against the
-     domain it was matched with. *)
+  (* An operand has a term or waits for its domain. *)
   type operand =
     | Ready of Term.term
     | Waiting of Operators.argument * Term.value * bool * bool
@@ -459,12 +457,15 @@ let equality_goal e domain =
   | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
   | _ -> false
 
-(* A tactic proving an indexed relation can need the shared index
-   determined by another argument of the same application. *)
+(* A later argument can determine a shared index or the carrier of
+   a product inspected by a proof macro. *)
 let indexed_proof e domain =
   equality_goal e domain
   ||
   match Eval.force e.Session.core domain with
+  | Term.VPi ({ visibility = Term.Explicit; _ }, _, _)
+    when Options.cubical e.options <> `None ->
+      true
   | Term.VDef (id, Term.EApp _ :: Term.EApp _ :: _) when id <> Term.erased -> (
       match (Term.global e.core id).definition with
       | Term.Datatype _ -> true

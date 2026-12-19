@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Product goals for proof macros](history/2026_12_19_product_macro_operands/README.md) records the cubical operand order control and the full Cubical Mini export check.
+
 [Cubical Mini morphism instances](history/2026_12_19_cubical_mini_morphism_instances/README.md) brings the additional projects to 5,424 of 9,424.
 
 [Cubical Mini square dependents](history/2026_12_19_cubical_mini_square_dependents/README.md) brings the additional projects to 5,423 of 9,424.

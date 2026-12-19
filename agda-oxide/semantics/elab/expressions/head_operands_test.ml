@@ -177,6 +177,36 @@ module _ (f : Nat → Nat) where
       in
       accepts ~bare:true (source "0");
       rejects ~bare:true (source "1") "0 0 !=< PathP");
+  it
+    "should give a proof macro its product after the following map fixes the \
+     carrier" (fun () ->
+      let source carrier =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+data Box (A : Set) : Set where
+  box : A → Box A
+f : {A : Set} → (Box A → Nat) → (Nat → A) → Nat
+f k x = k (box (x zero))
+proof : Box %s → Nat
+proof _ = zero
+open import Agda.Builtin.Sigma
+macro
+  solve : Term → TC ⊤
+  solve h = withReduceDefs (false , quote proof ∷ []) (bindTC (inferType h) λ t →
+    bindTC (reduce t) λ _ → unify h (def (quote proof) []))
+result : Nat
+result = f solve (λ x → x)
+|}
+          carrier
+      in
+      accepts ~bare:true (source "Nat");
+      rejects ~bare:true (source "Bool") "Box Bool → Nat !=< Box Nat → Nat");
   it "should infer a lambda domain from the operand that follows it" (fun () ->
       let source result =
         Printf.sprintf
