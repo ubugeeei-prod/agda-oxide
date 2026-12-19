@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational intervals, eigenspaces and finite quotients in agda-unimath](history/2026_12_19_unimath_rational_intervals/README.md) brings the additional projects to 5,571 of 9,424.
+
 [W-type functoriality and natural numbers in agda-unimath](history/2026_12_19_unimath_w_type_functoriality/README.md) brings the additional projects to 5,565 of 9,424.
 
 [Join semilattices and trichotomy in Cubical Mini](history/2026_12_19_cubical_mini_join_semilattices/README.md) brings the additional projects to 5,563 of 9,424.

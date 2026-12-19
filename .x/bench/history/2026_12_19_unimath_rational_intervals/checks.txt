@@ -1,0 +1,6 @@
+checked .x/fixtures/git/agda_unimath/src/spectral-theory/eigenspaces-linear-endomaps-vector-spaces.lagda.md (2 definitions)
+checked .x/fixtures/git/agda_unimath/src/species/cycle-index-series-species-of-types.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/cycle-partitions.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/quotients-finite-types.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/uniformly-continuous-maps-metric-spaces.lagda.md (29 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/closed-intervals-rational-numbers.lagda.md (24 definitions)
