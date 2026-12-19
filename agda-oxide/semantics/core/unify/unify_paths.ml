@@ -598,41 +598,46 @@ let force_record st value =
       | _ -> value)
   | value -> value
 
-(* Suspended prefixes end in rigid variables. Different prefix lengths
-   leave a successor against a variable, and a literal cannot have that
-   variable as its tail. Equal lengths still require comparing the tails
-   at the caller's type, including their spines. *)
-
 let unify_constructor_function (engine : Spines.engine) st (mode @ local) level
     id spine constructor =
   match Spines.applied_type st (Term.global st id) spine with
-  | Term.VPi (binder, _, codomain)
-    when binder.visibility = Term.Explicit
-         && (not (binder.irrelevant || binder.erased))
-         && st.operand_capture = None
-         && not (Eval.rewriting_active st) -> (
-      (* A constructor missing one field can be the function compared to
-         a substitution. Require the same visible result datatype before
-         comparing the two applications at a fresh variable. *)
+  | Term.VPi _ as ty
+    when st.operand_capture = None && not (Eval.rewriting_active st) -> (
+      (* A path constructor may be passed to a recursor alongside its
+         eta expansion. Supply each missing field to both functions and
+         require the expansion to compute the same constructor. *)
       match constructor with
-      | Term.VCon (c, fields) when c >= 0 && not (Term.global st c).sealed -> (
+      | Term.VCon (c, fields) when c >= 0 && not (Term.global st c).sealed ->
           let info = Term.constructor_info st c in
-          if
-            info.fields = 0
-            || List.compare_length_with fields (info.fields - 1) <> 0
+          let target = info.datatype in
+          let data = Term.datatype_info st target in
+          if (not data.defined) || data.record || (Term.global st target).sealed
           then raise Term.Mismatch;
-          let fresh = Term.VRigid (level, []) in
-          match Eval.force st (Eval.instantiate st codomain fresh) with
-          | Term.VDef (target, _)
-            when target = info.datatype
-                 && (not (Term.global st target).sealed)
-                 &&
-                 let data = Term.datatype_info st target in
-                 data.defined && not data.record ->
-              engine.unify st mode (level + 1)
-                (Eval.apply st (Term.VDef (id, spine)) fresh)
-                (Eval.apply st constructor fresh)
-          | _ -> raise Term.Mismatch)
+          let rec compare n level ty lhs rhs =
+            match ty with
+            | Term.VPi (b, _, codomain)
+              when n > 0
+                   && b.visibility = Term.Explicit
+                   && not (b.irrelevant || b.erased) ->
+                Term.tick st;
+                let z = Term.VRigid (level, []) in
+                compare (n - 1) (level + 1)
+                  (Eval.force st (Eval.instantiate st codomain z))
+                  (Eval.apply st lhs z) (Eval.apply st rhs z)
+            | Term.VDef (d, _)
+              when n = 0
+                   && (d = target
+                      || d >= 0 && d = st.faces.path
+                         &&
+                         match Eval.force st lhs with
+                         | Term.VCon (k, _) -> k = c
+                         | _ -> false) ->
+                engine.unify st mode level lhs rhs
+            | _ -> raise Term.Mismatch
+          in
+          let n = info.fields - List.length fields in
+          if n <= 0 || n > 32 then raise Term.Mismatch;
+          compare n level ty (Term.VDef (id, spine)) constructor [@nontail]
       | _ -> raise Term.Mismatch)
   (* A named path such as [cong f p] may reduce at a generic point to
      a path constructor. Preserve its boundary wrapper. *)
@@ -658,7 +663,3 @@ let unify_constructor_function (engine : Spines.engine) st (mode @ local) level
           engine.postpone st mode level (Term.VDef (id, spine)) constructor
       | _ -> raise Term.Mismatch)
   | _ -> raise Term.Mismatch
-
-(* Compare checked functions at a Pi type by applying them to a fresh
-   argument. The applications can determine universes left open by the
-   telescope equations. Distinct datatype heads remain nominal. *)

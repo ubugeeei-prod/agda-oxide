@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Homotopy/WhiteheadsLemma.agda	22	13.14	10.81	1086603264	143264771315
+cached	Cubical/Homotopy/WhiteheadsLemma.agda	22	10.79	10.60	1092124672	143356604548
+native	Cubical/Homotopy/WhiteheadsLemma.agda	22	10.78	10.58	1087569920	143350174310
+projection	Cubical/Homotopy/WhiteheadsLemma.agda	22	10.86	10.67	1075216384	144759220095

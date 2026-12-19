@@ -2,6 +2,33 @@ let accepts, rejects, cubical, interval =
   Elab_check_support_test.(accepts, rejects, cubical, interval)
 
 let register it =
+  it "should compare a path constructor with a function under a stuck recursor"
+    (fun () ->
+      let source body =
+        Printf.sprintf
+          {|open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
+data T : Set where
+  pt : T
+  squash : (x y : T) (p q : x ≡p y) → p ≡p q
+  other : (x y : T) (p q : x ≡p y) → p ≡p q
+S = (x y : T) (p q : x ≡p y) → p ≡p q
+copy : S
+copy x y p q %s
+rec : S → Bool → S
+rec h false = h
+rec h true = h
+test : (b : Bool) → rec squash b ≡p rec copy b
+test b i = rec squash b
+|}
+          body
+      in
+      accepts ~options:cubical (source "= squash x y p q");
+      let reject body =
+        rejects ~options:cubical (source body) "at the endpoint i1"
+      in
+      reject "= other x y p q";
+      reject "i = squash x y q p (primINeg i)");
   it "should check recursive path constructors and their boundaries" (fun () ->
       let data =
         interval
