@@ -434,9 +434,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   in
   written type_ && explicit 0 term
 
-(* Read a projected family in the original module context. A saturated
-   record application may instead bind level parameters and functions
-   between universes. Its full telescope can then live in Setω. *)
+(* A saturated record telescope may itself live in Setω. *)
 let fixed_family e ctx (source : Parse.expr) term =
   let core = e.Session.core in
   let rec record_application depth term =
@@ -480,6 +478,10 @@ let fixed_family e ctx (source : Parse.expr) term =
     | _ -> false
   in
   match (source.form, term) with
+  | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ], _ -> (
+      match Eval.force core (Session.eval e ctx term) with
+      | Term.VRigid (_, [ Term.EProj _ ]) -> known_sort ~large:false
+      | _ -> false)
   | ( Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ],
       Term.Pi
         ( _,

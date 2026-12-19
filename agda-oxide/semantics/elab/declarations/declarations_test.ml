@@ -4,6 +4,31 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should read the sort of a type projected from a module parameter"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source receiver endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Cat (o h : Level) : Set (lsuc o) where
+  field Ob : Set o
+module _ {o h} {C : Cat o h} where
+  private variable a b : Cat.Ob %s
+  id : (x : Cat.Ob C) → Cat.Ob C
+  id x = x
+  test : a ≡ %s
+  test {a} i = a
+|}
+          receiver endpoint
+      in
+      accepts ~bare:true ~options (source "C" "a");
+      rejects ~bare:true ~options (source "o" "a") "!=<";
+      rejects ~bare:true ~options (source "C" "b") "endpoint i1");
   it "should check the generalized sort of a record indexed by a universe map"
     (fun () ->
       let options =

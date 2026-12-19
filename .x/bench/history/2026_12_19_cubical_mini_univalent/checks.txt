@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Univalent.agda (287 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Prelude.agda (0 definitions)

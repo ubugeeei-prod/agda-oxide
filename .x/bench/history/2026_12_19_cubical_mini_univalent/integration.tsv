@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Univalent.agda	287	6.24	6.11	402702336	58134543416
+cached	.x/fixtures/git/cubical_mini/src/Cat/Univalent.agda	287	6.35	6.19	402849792	58188941425
+native	.x/fixtures/git/cubical_mini/src/Cat/Univalent.agda	287	6.36	6.22	399491072	58194159799
+projection	.x/fixtures/git/cubical_mini/src/Cat/Univalent.agda	287	6.44	6.30	404373504	59288071690
+reference	.x/fixtures/git/cubical_mini/src/Cat/Prelude.agda	0	7.28	7.05	407289856	62211910971
+cached	.x/fixtures/git/cubical_mini/src/Cat/Prelude.agda	0	7.37	7.15	403865600	62253972261
+native	.x/fixtures/git/cubical_mini/src/Cat/Prelude.agda	0	7.23	7.05	405061632	62243145307
+projection	.x/fixtures/git/cubical_mini/src/Cat/Prelude.agda	0	7.42	7.18	409485312	63368613940
