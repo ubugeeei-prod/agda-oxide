@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve an overloaded field passed before its receiver" (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true)
+record Count : Set where
+  constructor count
+  field key : Nat
+record Flag : Set where
+  constructor flag
+  field key : Bool
+open Count
+open Flag
+apply : ∀ {A B : Set} → (A → B) → A → B
+apply f a = f a
+|}
+        ^ body
+      in
+      accepts ~bare:true ~options (source "test = apply key (count zero)\n");
+      accepts ~bare:true ~options (source "test = apply key (flag true)\n");
+      rejects ~bare:true ~options
+        (source "test = apply key zero\n")
+        "not a record");
   it "should reject synthesis through an unsupplied instance parameter"
     (fun () ->
       rejects

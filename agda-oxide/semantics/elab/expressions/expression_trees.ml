@@ -129,12 +129,35 @@ and projection_head rules e ctx token candidates arguments expected =
     | _ -> raise (Term.Internal "an overloaded projection names a definition")
   in
   match (split [] arguments, expected) with
-  | None, Some expected ->
-      let term, type_ =
-        projection
-          (Heads.projection_for_expected e ctx token candidates expected)
-      in
-      (term, type_, arguments)
+  | None, Some expected -> (
+      match Eval.force e.core expected with
+      | Term.VPi (binder, domain, body)
+        when arguments = []
+             && binder.visibility = Term.Explicit
+             && (not (binder.irrelevant || binder.erased))
+             && Heads.plain_projections e candidates
+             &&
+             match Eval.force e.core domain with
+             | Term.VFlex _ -> true
+             | _ -> false ->
+          (* A later operand can select the record for a field passed as
+             a function. Delay its application to the bound receiver. *)
+          let inner = Session.bind e ctx "" binder domain in
+          let result =
+            Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
+          in
+          let field = { Parse.first = token; last = token; form = Ident } in
+          let term, _ =
+            Expression_arguments.postpone_projection ~expected:result e inner
+              field candidates (Term.Var 0) domain
+          in
+          (Term.Lam (binder, term), expected, [])
+      | _ ->
+          let term, type_ =
+            projection
+              (Heads.projection_for_expected e ctx token candidates expected)
+          in
+          (term, type_, arguments))
   | None, None ->
       Heads.refuse_projection e token "it is not applied to a visible argument"
   | Some (before, principal, after), _ -> (
