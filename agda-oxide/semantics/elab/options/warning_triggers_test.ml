@@ -220,6 +220,11 @@ let () =
         ~expected:(Some ("MisplacedAttributes", "@"))
         (method_ "f (x@_) = x");
       let flag = "AbsurdPatternRequiresAbsentRHS" in
+      let branch rhs =
+        check flag ("f : E → B\nf = keep λ { ()" ^ rhs ^ " }\n")
+      in
+      assert_eq ~expected:None (branch "");
+      assert_eq ~expected:(Some (flag, "(")) (branch " → yes");
       let clause = "opaque\n  f : {x : E} → E\n  f {x = ()}" in
       assert_eq ~expected:None (check flag (clause ^ "\n"));
       assert_eq ~expected:(Some (flag, "(")) (check flag (clause ^ " = f\n")));

@@ -349,6 +349,15 @@ let checked_positions tokens declarations relevance_attributes =
         | _ -> ())
       body
   in
+  (* No right-hand side is present. Emptiness still needs checking. *)
+  let rec bodyless (atom : Parse.expr) =
+    match atom.form with
+    | Absurd -> mark atom.first
+    | Raw_app parts -> List.iter bodyless parts
+    | Paren inner | Braces inner | Double_braces inner | Named (_, inner) ->
+        bodyless inner
+    | _ -> ()
+  in
   let rec rhs (expr : Parse.expr) =
     match expr.form with
     | Absurd_lambda Explicit | Pi _ | Erased_arrow _ | Arrow _ -> signature expr
@@ -360,7 +369,9 @@ let checked_positions tokens declarations relevance_attributes =
         List.iter
           (fun (clause : Parse.lam_clause) ->
             List.iter explicit_pattern clause.patterns;
-            Option.iter rhs clause.body)
+            match clause.body with
+            | None -> List.iter bodyless clause.patterns
+            | Some body -> rhs body)
           clauses
     | Paren body -> rhs body
     | Do (statements, Do_result body) ->
@@ -519,18 +530,7 @@ let checked_positions tokens declarations relevance_attributes =
           rewrites = [];
           _;
         } ->
-        (* The clause has no right-hand side. A constructor may enclose
-           the absurd pattern. The pattern checker still proves emptiness. *)
-        let rec pattern (atom : Parse.expr) =
-          match atom.form with
-          | Absurd -> mark atom.first
-          | Raw_app parts -> List.iter pattern parts
-          | Paren inner | Braces inner | Double_braces inner | Named (_, inner)
-            ->
-              pattern inner
-          | _ -> ()
-        in
-        List.iter pattern atoms
+        List.iter bodyless atoms
     | Data { signature = Some type_; _ } -> signature type_
     | Record { params; body; _ } ->
         List.iter parameter params;

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bodyless absurd branches in Cubical Mini](history/2026_12_19_cubical_mini_absurd_branches/README.md) brings the additional projects to 5,247 of 9,424.
+
 [Finite literals and Flip in Cubical Mini](history/2026_12_19_cubical_mini_finite_literals/README.md) brings the additional projects to 5,246 of 9,424.
 
 [Branch functions and sections in Cubical Mini](history/2026_12_19_cubical_mini_branch_actions/README.md) brings the additional projects to 5,243 of 9,424.
