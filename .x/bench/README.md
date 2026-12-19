@@ -1,6 +1,6 @@
-Warning: truncated output (original token count: 67018)
-Total output lines: 3932
+# Work, allocation and timing measurements
 
+[Actions over generalized records](history/2026_12_19_generalized_record_actions/README.md) checks instance collection over rigid fields.
 
 [Pointed types and isomorphisms in Equality](history/2026_12_19_equality_pointed_types/README.md) brings the additional projects to 5,459 of 9,424.
 
