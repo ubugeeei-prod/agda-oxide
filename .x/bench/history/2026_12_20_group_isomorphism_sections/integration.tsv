@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	5.65	5.50	673644544	54795184072
+cached	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	7.26	6.77	671711232	54795736525
+native	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	7.57	6.96	672235520	54782618283
+projection	Cubical/Algebra/Group/IsomorphismTheorems.agda	75	7.60	7.04	673906688	55526991724

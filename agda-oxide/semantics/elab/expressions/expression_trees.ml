@@ -25,31 +25,35 @@ let binary_relation (e : Session.state) (ctx : Context.t) ty =
    Keep waiting for actions that need an instance argument themselves. *)
 let waits_for_section ~leading e ctx name origin args expected =
   Expression_context.waits_for_section ~leading e expected
-  && (leading
-     ||
-     match Operators.operator_entry e ctx name origin with
-     | Some { entity = Session.Global { id; _ }; _ } ->
-         let op = Term.global e.core id in
-         let rec needs_instance ty =
-           Term.tick e.core;
-           match ty with
-           | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
-               needs_instance body
-           | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
-           | _ -> true
-         in
-         (* In [cong (_ ·_) p] the operator can fix the domain of
+  &&
+  match Operators.operator_entry e ctx name origin with
+  | Some { entity = Session.Global { id; _ }; _ } ->
+      let op = Term.global e.core id in
+      let rec needs_instance ty =
+        Term.tick e.core;
+        match ty with
+        | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) ->
+            needs_instance body
+        | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
+        | _ -> true
+      in
+      (* In [cong (_ ·_) p] the operator can fix the domain of
             the section before checking the endpoints of [p]. *)
-         let hole =
-           match args with
-           | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
-           | _ -> false
-         in
-         (not (binary_relation e ctx op.type_value))
-         && ((not hole)
-             && (e.generalizing = None || e.instance_obligations = [])
-            || needs_instance op.type_)
-     | _ -> true)
+      let hole =
+        match args with
+        | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
+        | _ -> false
+      in
+      if leading then
+        (not hole) || needs_instance op.type_
+        ||
+        match Eval.force e.core expected with Term.VPi _ -> false | _ -> true
+      else
+        (not (binary_relation e ctx op.type_value))
+        && ((not hole)
+            && (e.generalizing = None || e.instance_obligations = [])
+           || needs_instance op.type_)
+  | _ -> true
 
 (* Agda checks [♯ e] against [∞ A] as a fresh definition by copatterns,
    [♭ (♯-n Γ) = e] over the context, in the mutual block of the definition
@@ -293,10 +297,10 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
         when Expression_waiting.waits_for_action e ctx expected arg ->
           Expression_waiting.postpone_lambda ~tree:action e ctx op expected
       | _ -> rules.check e ctx atom expected)
-  | Mixfix.Section (Mixfix.Before, _, ({ form = Parse.Ident; _ } as op), _)
+  | Mixfix.Section (Mixfix.Before, name, ({ form = Parse.Ident; _ } as op), args)
     when as_operand && e.defer_local_types
          && Options.cubical e.options <> `None
-         && Expression_context.waits_for_section ~leading:true e expected ->
+         && waits_for_section ~leading:true e ctx name op args expected ->
       Expression_waiting.postpone_lambda ~tree e ctx op expected
   | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), args)
     when as_operand

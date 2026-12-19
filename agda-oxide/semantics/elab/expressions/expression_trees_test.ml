@@ -3,7 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let register it =
   it "should infer a section operand from dependent path endpoints" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
-      let source args =
+      let source ~leading args =
         {|
 open import Agda.Builtin.Sigma
 open import Agda.Builtin.Cubical.Path
@@ -18,13 +18,23 @@ module _ (g : Σ Set R) (P : fst g → Set) where
   open R (snd g)
   postulate
     dist : (x y : fst g) → inv y · inv x ≡ inv (x · y)
+|}
+        ^ (if leading then
+             {|
+  result : (a b : fst g) → P ((inv b · inv a) · (a · b)) → P (inv (a · b) · (a · b))
+  result a b p = subst P (cong (_· _) (dist |}
+           else
+             {|
   result : (a b : fst g) → P ((a · b) · (inv b · inv a)) → P ((a · b) · inv (a · b))
-  result a b p = subst P (cong (_ ·_) (dist |}
+  result a b p = subst P (cong (_ ·_) (dist |})
         ^ args ^ {|)) p
 |}
       in
-      accepts ~options ~bare:true (source "_ _");
-      rejects ~options ~bare:true (source "b a") "!=<");
+      List.iter
+        (fun leading ->
+          accepts ~options ~bare:true (source ~leading "_ _");
+          rejects ~options ~bare:true (source ~leading "b a") "!=<")
+        [ false; true ]);
   it "should infer the hole in a trailing relation section before transport"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

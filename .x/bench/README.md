@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer leading section holes at known function types](history/2026_12_20_group_isomorphism_sections/README.md) restores Cubical group isomorphism theorems and compares quotient groups.
+
 [Infer a section with one explicit hole before its path](history/2026_12_20_quotient_group_sections/README.md) restores Cubical QuotientGroup and records the group properties control.
 
 [Recognize repeated hidden patterns after base clauses](history/2026_12_20_nested_hidden_patterns/README.md) keeps repeated clause heads through hidden arguments and records the character order control.
