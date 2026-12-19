@@ -551,7 +551,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                       | _ -> raise Unavailable)
                     domain
                 with
-                | checked -> reflect checked
+                | checked -> reflect (Quotation.path_domain e ctx checked)
                 | exception Unavailable ->
                     Term.restore_depth core depth;
                     field_at (List.length args) signature))

@@ -1,12 +1,8 @@
 include Head_operands.Plan
 
-(* Check a term applied to arguments against the type the application is to
-   have. Independent arguments can wait until the result is compared with
-   the target. For example, [of λ ()] against [Reflects ⊥ false] learns
-   the domain of the absurd function from the target.
-   An overloaded constructor, section, or lambda with clauses can wait
-   for the result through a typed metavariable.
-   [check] checks one argument and [apply] applies a term to the arguments. *)
+(* Independent arguments can wait for the target. For example,
+   [of λ ()] against [Reflects ⊥ false] learns the absurd domain.
+   Dependent operands can wait through typed placeholders. *)
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
   let module Order = Head_order in
@@ -493,6 +489,12 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
              (Session.eval e ctx (Term.App (Term.Def Term.erased, evidence))))
           arguments
           (Erased_instance (token, binder, domain, evidence) :: operands)
+    | Term.VPi ({ visibility = Term.Instance; _ }, _, _), [ first; proof; last ]
+      when InstanceOrder.proof_chain e ctx expected first proof last ->
+        let term, next =
+          apply e ctx token (build term operands) type_ [ first ]
+        in
+        plan term applied_family defer_functions next [ proof; last ] []
     | Term.VPi ({ visibility = Term.Instance; _ }, _, _), [ first; last ]
       when InstanceOrder.applied_pattern e first last -> (
         let term, next =
@@ -635,11 +637,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
                ] ) ->
                Operands.applied_lambda atom
            | _ -> false ->
-        (* A written hidden argument can skip earlier binders by name.
-           An explicit index can also determine a following instance.
-           Consume it with the ordinary insertion rules, then let the
-           result determine the type of the following clauses or the
-           domain of a lambda in the final application. *)
+        (* Insert omitted binders before the written argument. Its index
+           can determine an instance and the result can guide the clauses. *)
         let term, result =
           apply e ctx token (build term operands) type_ [ argument ]
         in

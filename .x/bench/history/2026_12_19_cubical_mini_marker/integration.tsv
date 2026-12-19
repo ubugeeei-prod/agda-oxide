@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Marker.agda	17	4.95	2.39	155893760	21263967813
+cached	.x/fixtures/git/cubical_mini/src/Meta/Marker.agda	17	4.53	2.41	156123136	21250296912
+native	.x/fixtures/git/cubical_mini/src/Meta/Marker.agda	17	4.00	2.41	155926528	21269016031
+projection	.x/fixtures/git/cubical_mini/src/Meta/Marker.agda	17	3.55	2.43	158253056	21514397296

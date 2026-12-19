@@ -350,10 +350,20 @@ let macro_operand e ctx = function
       macro_head e ctx atom
   | _ -> false
 
+(* A proof macro can need both endpoints before a composition instance
+   determines the relation. Search only for this direct class argument. *)
+let open_relation (e : Session.state) domain =
+  match Eval.force e.core domain with
+  | Term.VFlex (id, Term.EApp _ :: Term.EApp _ :: _)
+    when Options.cubical e.options <> `None ->
+      Some id
+  | _ -> None
+
 let check_operand check (e : Session.state) ctx fn arg domain =
-  (* A direct proof macro can inspect its own domain before unification.
-     Retain the application only during this argument check. *)
   if Session.Ids.length e.session.macros > 0 && macro_operand e ctx arg then (
+    Option.iter
+      (fun id -> ignore (Instances.resolve_index e fn id))
+      (open_relation e domain);
     let rec first (expr : Parse.expr) =
       match expr.form with
       | Parse.Paren inner -> first inner
@@ -517,8 +527,6 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
         false )
     when wrapped_function e domain ->
       true
-  (* A proof macro in an infix operand can depend on the shared
-     endpoint supplied by the next step of an equality chain. *)
   | Waiting
       ( ({ Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ } as arg),
         domain,
@@ -527,19 +535,10 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
     when Session.Ids.length e.session.macros > 0
          && proof_operand e ctx arg && equality_goal e domain ->
       true
-  (* [solve R ∙ q] exposes the application directly. Check q before
-     the macro inspects the shared endpoint, as for [(solve R) ∙ q]. *)
-  | Waiting
-      ( {
-          Operators.arg_tree = Mixfix.Apply (Mixfix.Leaf head, _);
-          arg_binders = [];
-          arg_checker = None;
-          _;
-        },
-        domain,
-        _,
-        _ )
-    when macro_head e ctx head && indexed_proof e domain ->
+  | Waiting (argument, domain, _, _)
+    when macro_operand e ctx argument
+         && (indexed_proof e domain || Option.is_some (open_relation e domain))
+    ->
       true
   | Constrained _ | Erased_instance _ -> true
   (* Checking an eliminator branch against an open motive can postpone

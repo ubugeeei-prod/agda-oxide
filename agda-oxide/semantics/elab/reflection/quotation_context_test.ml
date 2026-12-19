@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register_contraction it =
+  it "should preserve a written endpoint while solving a path relation"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source point =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+record Comp (P Q R : Bool → Bool → Set) : Set where
+  field comp : ∀ {x y z} → P x y → Q y z → R x z
+postulate
+  join : Comp _≡_ _≡_ _≡_
+instance
+  paths : Comp _≡_ _≡_ _≡_
+  paths = join
+step : ∀ {P Q R} ⦃ c : Comp P Q R ⦄ (x : Bool) {y z} → P x y → Q y z → R x z
+step ⦃ c ⦄ x p q = Comp.comp c p q
+done : (x : Bool) → x ≡ x
+done x i = x
+mark : Bool → Bool
+mark b = b
+{-# NOINLINE mark #-}
+macro
+  inspect : Bool → Term → TC ⊤
+  inspect b h = bindTC (inferType h) λ where
+    (def _ (_ ∷ _ ∷ arg _ (def n _) ∷ _)) → bindTC (quoteTC (done b)) (unify h)
+    (meta m _) → blockOnMeta m
+    _ → typeError []
+goal : true ≡ true
+goal = step (mark true) (inspect |}
+        ^ point ^ {|) (done true)
+|}
+      in
+      accepts ~bare:true ~options (source "true");
+      rejects ~bare:true ~options (source "false") "false false !=< PathP");
   it "should expose only the available arguments of an excluded goal" (fun () ->
       let source action tail =
         {|

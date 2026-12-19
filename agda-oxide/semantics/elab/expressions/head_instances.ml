@@ -45,6 +45,16 @@ let continue (e : Session.state) expected argument rest =
       | _ -> false)
   | _ -> false
 
+let proof_chain (e : Session.state) ctx expected first proof last =
+  let plain (a : Operators.argument) =
+    a.arg_visibility = Term.Explicit
+    && a.arg_name = None && a.arg_binders = [] && a.arg_checker = None
+  in
+  Options.cubical e.options <> `None
+  && plain first && plain proof && plain last
+  && Head_operands.macro_operand e ctx proof
+  && Option.is_some (Session.path_type e expected)
+
 let applied_pattern (e : Session.state) (first : Operators.argument)
     (last : Operators.argument) =
   let plain (a : Operators.argument) =

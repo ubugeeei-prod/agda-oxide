@@ -261,6 +261,28 @@ let substitute ?(lambda_annotations = false) core arguments body =
               arguments.(index))
         body
 
+(* Read a solved binary relation at fresh endpoints before substituting
+   the written operands. Evaluating the whole application would unfold
+   definitions that a proof macro can observe inside its path. *)
+let path_domain e ctx term =
+  let core = e.Session.core and level = ctx.Context.level in
+  match term with
+  | Term.App (Term.App (rel, left), right)
+    when Options.cubical e.options <> `None -> (
+      match Term.spine_view [] rel with
+      | Term.Meta m, _ when Term.meta_solved core m -> (
+          let first =
+            Eval.apply core (Session.eval e ctx rel) (Term.VRigid (level, []))
+          in
+          let both = Eval.apply core first (Term.VRigid (level + 1, [])) in
+          match Eval.force core both with
+          | Term.VDef (id, _) as path when Session.builtin e "PATHP" = Some id
+            ->
+              substitute core [ right; left ] (Eval.quote core (level + 2) path)
+          | _ -> term)
+      | _ -> term)
+  | _ -> term
+
 (* Only let definitions have substitution semantics. A user definition,
    including an INLINE one, remains observable by its own name. *)
 let let_body e token id arguments =

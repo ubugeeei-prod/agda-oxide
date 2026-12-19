@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Written endpoints in Cubical Mini Meta.Marker](history/2026_12_19_cubical_mini_marker/README.md) brings the additional projects to 5,332 of 9,424.
+
 [A common action index after a generalized projection](history/2026_12_19_projected_action_index/README.md) checks an action on a projected local at a written level.
 
 [Middle types of composed operator sections](history/2026_12_19_composed_sections/README.md) checks two sections separated by dependent composition.
