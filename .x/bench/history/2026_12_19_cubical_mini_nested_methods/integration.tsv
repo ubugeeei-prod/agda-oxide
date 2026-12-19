@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Idiom.agda	24	3.27	2.09	158302208	21301695074
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Idiom.agda	24	2.83	2.09	158515200	21305077512
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Idiom.agda	24	2.38	2.09	158302208	21314578310
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Idiom.agda	24	2.17	2.11	158744576	21577328352
+reference	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Bind.agda	26	2.15	2.10	158269440	21312309682
+cached	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Bind.agda	26	2.14	2.09	158859264	21326247501
+native	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Bind.agda	26	2.15	2.09	158498816	21324026913
+projection	.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Bind.agda	26	2.16	2.11	157073408	21606449402

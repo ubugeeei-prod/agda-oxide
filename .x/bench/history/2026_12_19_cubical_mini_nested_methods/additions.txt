@@ -1,0 +1,2 @@
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Bind.agda
+.x/fixtures/git/cubical_mini/src/Data/Truncation/Propositional/Instances/Idiom.agda

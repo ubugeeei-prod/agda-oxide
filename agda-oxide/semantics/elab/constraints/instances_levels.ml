@@ -284,28 +284,82 @@ let complete_records e ctx before records equate =
 (* The first level of [C {u} (A : Set u) ...] is determined by A.
    When both carriers are functions, comparing their sorts can leave
    the join pending even though the functions themselves matched.
-   Recognize just that equation for overlap ranking. *)
+   Under one additional binder the method level may also be a join
+   waiting on an outer index. Only rank such trials when the index
+   is an open prefix and the join uses outer variables and newer
+   holes applied to the full context. Commit still checks both levels. *)
 let carrier_join e level before result goal =
   let st = e.Session.core in
-  let matches side u carrier =
+  let function_type carrier =
     match Eval.force st (Eval.force_operand st carrier) with
-    | Term.VPi _ -> Unify.convertible st level side (Eval.force_operand st u)
+    | Term.VPi _ -> true
+    | _ -> false
+  in
+  let matches side u =
+    Unify.convertible st level side (Eval.force_operand st u)
+  in
+  let rec prefix next = function
+    | [] -> next = 0
+    | Term.EApp op :: rest when next > 0 -> (
+        Term.tick st;
+        match Eval.force_operand st op with
+        | Term.VRigid (slot, []) -> slot = next - 1 && prefix slot rest
+        | _ -> false)
+    | _ -> false
+  in
+  let index_join q =
+    match (Eval.force st q.Term.left, Eval.force st q.right) with
+    | Term.VLevel (0, (_ :: _ :: _ as atoms)), Term.VFlex (m, args)
+      when (not (Term.meta_frozen st m)) && prefix (level - 1) args ->
+        let flexible = ref false in
+        List.for_all
+          (fun (atom, offset) ->
+            Term.tick st;
+            offset = 0
+            &&
+            match Eval.force st atom with
+            | Term.VFlex (id, spine) when id > m && not (Term.meta_frozen st id)
+              ->
+                flexible := true;
+                prefix level spine
+            | Term.VRigid (slot, []) -> slot >= 0 && slot < level - 1
+            | _ -> false)
+          atoms
+        && !flexible
     | _ -> false
   in
   match (st.postponed, result, goal) with
-  | ( q :: rest,
-      Term.VDef (a, [ Term.EApp _; Term.EApp x; Term.EApp u ]),
-      Term.VDef (b, [ Term.EApp _; Term.EApp y; Term.EApp v ]) )
-    when rest == before && q.level = level && (not q.guarded) && a = b && a >= 0
+  | ( first :: rest,
+      Term.VDef (a, [ Term.EApp i; Term.EApp x; Term.EApp u ]),
+      Term.VDef (b, [ Term.EApp j; Term.EApp y; Term.EApp v ]) )
+    when first.level = level && (not first.guarded) && a = b && a >= 0
          && st.operand_capture = None
-         && not (Options.cumulativity e.options || Eval.rewriting_active st)
-    -> (
+         && (not (Options.cumulativity e.options || Eval.rewriting_active st))
+         && function_type x && function_type y -> (
       match (Term.global st a).type_ with
       | Term.Pi
           ( _,
             Term.Def l,
-            Term.Pi (binder, Term.Sort (Term.Universe (Term.Var 0)), _) )
-        when l = Term.level_type && not binder.irrelevant ->
-          matches q.left u x && matches q.right v y
+            Term.Pi (binder, Term.Sort (Term.Universe (Term.Var 0)), tail) )
+        when l = Term.level_type && not binder.irrelevant -> (
+          let carrier (q : Term.postponed) =
+            matches q.left u && matches q.right v
+          in
+          (rest == before && carrier first)
+          ||
+          match tail with
+          | Term.Pi (_, Term.Def l, _) when l = Term.level_type ->
+              index_join first
+              && Unify.convertible st level first.left (Eval.force_operand st i)
+              && Unify.convertible st level first.right
+                   (Eval.force_operand st j)
+              && (rest == before
+                 ||
+                 match rest with
+                 | q :: tail
+                   when tail == before && q.level = level && not q.guarded ->
+                     carrier q
+                 | _ -> false)
+          | _ -> false)
       | _ -> false)
   | _ -> false

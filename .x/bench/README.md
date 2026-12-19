@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nested methods for propositional truncation](history/2026_12_19_cubical_mini_nested_methods/README.md) brings the additional projects to 5,331 of 9,424.
+
 [Cubical Mini countability, finite paths and connectedness](history/2026_12_19_cubical_mini_hlevel_imports/README.md) brings the additional projects to 5,329 of 9,424.
 
 [Cubical Mini h-level derivation](history/2026_12_19_cubical_mini_hlevel/README.md) brings the additional projects to 5,326 of 9,424.
