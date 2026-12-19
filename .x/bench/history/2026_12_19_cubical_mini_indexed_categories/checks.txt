@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda (102 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda (140 definitions)
+checked .x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda (19 definitions)

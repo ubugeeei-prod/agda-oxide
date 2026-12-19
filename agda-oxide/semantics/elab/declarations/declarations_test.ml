@@ -4,6 +4,56 @@ let without_k = "{-# OPTIONS --safe --without-K #-}\n"
 
 let () =
   describe "declarations" @@ fun it ->
+  it "should check a slice indexed by a projected module object" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Graph (o : Level) : Set (lsuc o) where
+  field Ob : Set o
+module _ {o} (C : Graph o) where
+  open Graph C
+  private variable x : Ob
+  record Slice (a : Ob) : Set o where
+    field point : Ob
+  private variable s t : Slice x
+  test : s ≡ %s
+  test {s = r} i = r
+|}
+          endpoint
+      in
+      accepts ~bare:true ~options (source "s");
+      rejects ~bare:true ~options (source "t") "endpoint i1");
+  it "should read a record sort under generalized record parameters" (fun () ->
+      let options =
+        "{-# OPTIONS --safe --erased-cubical -Werror \
+         -WnoUnsupportedIndexedMatch #-}\n"
+      in
+      let source endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+record Graph (o : Level) : Set (lsuc o) where
+  field Ob : Set o
+record Map {o} (C D : Graph o) : Set o where
+  field act : Graph.Ob C → Graph.Ob D
+private variable
+  o : Level
+  C D : Graph o
+  f g : Map C D
+test : f ≡ %s
+test {f = r} i = r
+|}
+          endpoint
+      in
+      accepts ~bare:true ~options (source "f");
+      rejects ~bare:true ~options (source "g") "endpoint i1");
   it "should read the sort of a type projected from a module parameter"
     (fun () ->
       let options =

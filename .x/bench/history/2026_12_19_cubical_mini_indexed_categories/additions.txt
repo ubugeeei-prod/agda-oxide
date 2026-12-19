@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda
+.x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda
+.x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda

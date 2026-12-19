@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda	102	7.49	6.44	394444800	62717243847
+cached	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda	102	7.02	6.44	393969664	62778285745
+native	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda	102	6.58	6.44	393412608	62753912454
+projection	.x/fixtures/git/cubical_mini/src/Cat/Constructions/Slice.agda	102	6.66	6.52	399294464	63949865991
+reference	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda	140	6.67	6.52	417628160	62838026010
+cached	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda	140	6.69	6.55	416645120	62891520157
+native	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda	140	6.67	6.52	416808960	62891524948
+projection	.x/fixtures/git/cubical_mini/src/Cat/Displayed/Cartesian.agda	140	6.78	6.62	410255360	63876261196
+reference	.x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda	19	6.40	6.27	410025984	62347652831
+cached	.x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda	19	6.42	6.29	403767296	62448872939
+native	.x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda	19	6.42	6.29	404226048	62447974220
+projection	.x/fixtures/git/cubical_mini/src/Cat/Functor/Equivalence.agda	19	6.54	6.41	409124864	63612327244

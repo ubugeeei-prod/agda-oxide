@@ -434,14 +434,24 @@ let explicit_level_sort e (type_ : Parse.expr) term =
   in
   written type_ && explicit 0 term
 
-(* A saturated record telescope may itself live in Setω. *)
+(* Read back the checked family so an opened projection and its
+   qualified use have the same head. Record telescopes can live in Setω. *)
 let fixed_family e ctx (source : Parse.expr) term =
   let core = e.Session.core in
-  let rec record_application depth term =
+  let known_sort ~large value =
+    match Session.type_of e ctx value with
+    | Some (Term.VSort (Term.VUniverse u)) ->
+        not (Eval.readback_has_meta core ctx.level (fun _ -> true) u)
+    | Some (Term.VSort (Term.VOmega _)) -> large
+    | _ -> false
+  in
+  let rec applied value depth term =
     Term.tick core;
     match term with
+    | Term.Pi (_, (Term.Proj _ | Term.App _), body) ->
+        applied value (depth + 1) body
     | Term.Pi (_, Term.Def id, body) when id = Term.level_type ->
-        record_application (depth + 1) body
+        applied value (depth + 1) body
     | Term.Pi
         ( _,
           Term.Pi
@@ -449,10 +459,16 @@ let fixed_family e ctx (source : Parse.expr) term =
               Term.Sort (Term.Universe (Term.Var _)),
               Term.Sort (Term.Universe (Term.Var _)) ),
           body ) ->
-        record_application (depth + 1) body
+        applied value (depth + 1) body
     | Term.App _ -> (
-        match Term.spine_view [] term with
-        | Term.Def id, args when id >= 0 -> (
+        let head, args = Term.spine_view [] term in
+        Term.charge core (List.length args);
+        List.for_all
+          (function Term.Var i -> i >= 0 && i < depth | _ -> false)
+          args
+        &&
+        match head with
+        | Term.Def id when id >= 0 -> (
             match Session.datatype_of e id with
             | Some
                 {
@@ -463,36 +479,20 @@ let fixed_family e ctx (source : Parse.expr) term =
                   _;
                 } ->
                 List.compare_length_with args parameters = 0
-                && List.for_all
-                     (function Term.Var i -> i >= 0 && i < depth | _ -> false)
-                     args
+                && known_sort ~large:true value
             | _ -> false)
+        | Term.Proj (Term.Var _, _, _) -> known_sort ~large:false value
         | _ -> false)
     | _ -> false
   in
-  let known_sort ~large =
-    match Session.type_of e ctx (Session.eval e ctx term) with
-    | Some (Term.VSort (Term.VUniverse u)) ->
-        not (Eval.readback_has_meta core ctx.level (fun _ -> true) u)
-    | Some (Term.VSort (Term.VOmega _)) -> large
-    | _ -> false
-  in
-  match (source.form, term) with
-  | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ], _ -> (
-      match Eval.force core (Session.eval e ctx term) with
-      | Term.VRigid (_, [ Term.EProj _ ]) -> known_sort ~large:false
-      | _ -> false)
-  | ( Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ],
-      Term.Pi
-        ( _,
-          Term.Proj _,
-          Term.Pi
-            (_, Term.Proj _, Term.App (Term.App (_, Term.Var 1), Term.Var 0)) )
-    ) ->
-      known_sort ~large:false
-  | Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ], _
-    ->
-      record_application 0 term && known_sort ~large:true
+  match source.form with
+  | Raw_app [ { form = Ident; _ }; { form = Ident; _ } ]
+  | Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ]
+    -> (
+      let value = Session.eval e ctx term in
+      match Eval.force core value with
+      | Term.VRigid (_, [ Term.EProj _ ]) -> known_sort ~large:false value
+      | _ -> applied value ctx.level (Session.quote e ctx value))
   | _ -> false
 
 let variables e ctx inner =
