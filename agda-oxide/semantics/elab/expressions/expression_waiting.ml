@@ -349,6 +349,18 @@ and flexible_index (e : Session.state) n = function
       Term.tick e.core;
       match Eval.force e.core (Eval.force_operand e.core arg) with
       | Term.VFlex _ -> true
+      | Term.VCon (_, fields) when Options.erasure e.options ->
+          (* A known cons can still hide an open element. A split can
+             force a runtime binder to that meta applied to erased
+             locals. Give the surrounding application a chance to
+             determine the immediate fields before checking erasure. *)
+          Eval.exists_value e.core
+            (fun field ->
+              match Eval.force e.core field with
+              | Term.VFlex _ -> true
+              | _ -> false)
+            fields
+          || flexible_index e (n - 1) rest
       | _ -> flexible_index e (n - 1) rest)
   | _ -> false
 

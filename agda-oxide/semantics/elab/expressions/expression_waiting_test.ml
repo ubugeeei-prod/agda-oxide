@@ -1,6 +1,26 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the fields of a constructor in an erased index" (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+data All : @0 List Nat → Set where
+  nil : All []
+  cons : {x : Nat} {@0 xs : List Nat} → Nat → All xs → All (x ∷ xs)
+use : {x : Nat} {@0 xs : List Nat} →
+      (All (x ∷ xs) → Nat) → All (x ∷ xs) → Nat
+use f a = f a
+pick : {x : Nat} {@0 xs : List Nat} → All (x ∷ xs) → Nat
+pick a = (use (λ where (cons n _) → %s)) a
+|}
+          result
+      in
+      accepts ~options ~bare:true (source "n");
+      rejects ~options ~bare:true (source "Set") "Set₁ !=< Nat");
   it "should wait for a later operand to determine a constructor index"
     (fun () ->
       let source result =

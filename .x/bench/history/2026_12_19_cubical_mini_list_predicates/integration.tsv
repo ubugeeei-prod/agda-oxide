@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/All.agda	69	4.04	3.89	170557440	37149848674
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/All.agda	69	4.21	4.02	169689088	37166044915
+native	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/All.agda	69	4.23	4.06	169885696	37159807592
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/All.agda	69	4.37	4.14	167903232	37428363597
+reference	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Pairwise.agda	12	4.12	3.94	161693696	37087007820
+cached	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Pairwise.agda	12	4.20	4.02	161775616	37101323487
+native	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Pairwise.agda	12	4.28	4.07	161710080	37100424432
+projection	.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Pairwise.agda	12	4.29	4.07	164380672	37383990497
