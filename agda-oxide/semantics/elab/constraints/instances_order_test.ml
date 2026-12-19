@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare methods at the common family inferred by candidate trials"
+    (fun () ->
+      let source operation =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+record Act (A : Nat → Set) (R : Nat → Nat → Set) : Set where
+  field act : ∀ {c d} → A d → R c d → A c
+open Act {{...}}
+postulate S R : Nat → Nat → Set
+F : Nat → Bool → Nat → Set
+F n false m = R m n
+F n true m = S m n
+postulate
+  other : ∀ {n a b} → S b n → R a b → S a n
+  op : ∀ {n a b} → S b n → R a b → S a n
+  rel : ∀ {n a b} → R b n → R a b → R a n
+run : ∀ {n} i {a b} → F n i b → R a b → F n i a
+run false s r = rel s r
+run true s r = %s s r
+instance
+  direct : ∀ {n} → Act (λ m → S m n) R
+  direct = record { act = op }
+  general : ∀ {n i} → Act (F n i) R
+  general {i = i} = record { act = run i }
+test : ∀ {n a b} → S b n → R a b → S a n
+test s r = act s r
+|}
+          operation
+      in
+      accepts ~bare:true (source "op");
+      rejects ~bare:true (source "other") "Resolve instance argument");
   it "should compare incoherent globals in their defining modules" (fun () ->
       let modules =
         [

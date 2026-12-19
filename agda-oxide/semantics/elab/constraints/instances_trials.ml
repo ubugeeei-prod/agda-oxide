@@ -74,23 +74,7 @@ let commit_arguments e ctx token ~bound candidate goal =
   Levels.complete_records e ctx before !records (Session.unify e ctx token);
   (term, instances)
 
-(* Whether a metavariable of [term] satisfies [p]. *)
-let rec exists_meta p = function
-  | Term.Meta meta -> p meta
-  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
-  | Term.Sort
-      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
-      false
-  | Term.Lam (_, body) -> exists_meta p body
-  | Term.Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
-  | Term.App (fn, argument) -> exists_meta p fn || exists_meta p argument
-  | Term.Proj (record, _, _) -> exists_meta p record
-  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
-    ->
-      exists_meta p level
-
-let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
+let exists_meta, mentions_fresh = Instances_witness.(exists_meta, mentions_fresh)
 
 (* The postponed equations, each with the metavariables it waits on. *)
 let equation_blockers e =
@@ -147,41 +131,6 @@ let blockers e =
   { equations = equation_blockers e; constructors = constructor_blockers e }
 
 let reject_wrong_constructor_heads = Instances_constructors.reject_incompatible
-
-(* A constant instance such as [fn {{p}} {{q}} = trust] has no
-   dependencies in its witness. Compare that constructor even when the
-   premises are pending. Committing the chosen candidate still requires
-   every premise. Never reduce through a split or inspect an open field. *)
-let constant_witness e term =
-  let rec body count = function
-    | Term.Body (Term.Con id as witness)
-      when count = 0
-           && (Term.constructor_info e.Session.core id).Term.fields = 0
-           && Term.rewrite_rules_for e.core id = [] ->
-        Some witness
-    | Term.Bind tree when count > 0 ->
-        Term.tick e.core;
-        body (count - 1) tree
-    | _ -> None
-  in
-  let rec head count = function
-    | Term.App (fn, _) ->
-        Term.tick e.core;
-        head (count + 1) fn
-    | Term.Def id when id >= 0 -> (
-        match Term.global e.core id with
-        | {
-         Term.definition =
-           Term.Function { Term.tree = Some tree; Term.builtin = None; _ };
-         Term.sealed = false;
-         _;
-        }
-          when Term.rewrite_rules_for e.core id = [] ->
-            body count tree
-        | _ -> None)
-    | _ -> None
-  in
-  head 0 term
 
 (* A failed candidate or one that only solves its own fresh parameters
    cannot wake an earlier equation. Discover dependencies only on the first
@@ -434,7 +383,8 @@ let carrier_conflict st left right =
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
 let check ?(retry = false) ?(lookup = true) ?(bound = false)
-    ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
+    ?(specialize = false) ?(arguments = fun _ -> ()) ?blocked e ctx candidate
+    goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -504,20 +454,7 @@ let check ?(retry = false) ?(lookup = true) ?(bound = false)
             if List.exists older (Option.get e.core.solution_trail) then
               raise Need_blockers);
         arguments instances;
-        (* Inspect the applied candidate before normalizing. A record
-           body can hide a fresh dependency under a field. Only a direct
-           constant constructor supplies a witness in that case. *)
-        let rec open_meta meta =
-          meta >= first
-          && exists_meta
-               (fun inner -> inner = meta || open_meta inner)
-               (Eval.quote e.core ctx.level
-                  (Session.eval e ctx (Term.Meta meta)))
-        in
-        if not (exists_meta open_meta term) then
-          solution :=
-            Some (Eval.quote e.core ctx.level (Session.eval e ctx term))
-        else solution := constant_witness e term)
+        solution := Instances_witness.capture e ctx ~specialize ~first term goal)
   in
   let trial =
     try attempt ()

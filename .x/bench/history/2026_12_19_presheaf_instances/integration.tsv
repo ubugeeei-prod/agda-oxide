@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/mech_type_theories/src/CLayered/Presheaf.agda	256	2.91	1.56	208420864	11836287583
+cached	.x/fixtures/git/mech_type_theories/src/CLayered/Presheaf.agda	256	1.92	1.70	208306176	11823307295
+native	.x/fixtures/git/mech_type_theories/src/CLayered/Presheaf.agda	256	1.84	1.70	208650240	11809172925
+projection	.x/fixtures/git/mech_type_theories/src/CLayered/Presheaf.agda	256	1.89	1.70	206716928	11807536520
+reference	.x/fixtures/git/mech_type_theories/src/Layered/Presheaf.agda	149	2.12	1.31	198262784	9712783315
+cached	.x/fixtures/git/mech_type_theories/src/Layered/Presheaf.agda	149	1.65	1.46	198213632	9700099446
+native	.x/fixtures/git/mech_type_theories/src/Layered/Presheaf.agda	149	1.61	1.45	198754304	9690962188
+projection	.x/fixtures/git/mech_type_theories/src/Layered/Presheaf.agda	149	1.63	1.46	197476352	9700456833
+reference	.x/fixtures/git/mech_type_theories/src/CLayered/README.agda	0	1.97	1.55	208486400	11832464560
+cached	.x/fixtures/git/mech_type_theories/src/CLayered/README.agda	0	1.90	1.68	208650240	11826397154
+native	.x/fixtures/git/mech_type_theories/src/CLayered/README.agda	0	1.91	1.71	209076224	11815703985
+projection	.x/fixtures/git/mech_type_theories/src/CLayered/README.agda	0	1.85	1.66	206422016	11801710929
+reference	.x/fixtures/git/mech_type_theories/src/Layered/README.agda	0	1.44	1.30	198410240	9704138801
+cached	.x/fixtures/git/mech_type_theories/src/Layered/README.agda	0	1.69	1.47	198131712	9705016441
+native	.x/fixtures/git/mech_type_theories/src/Layered/README.agda	0	1.60	1.45	198524928	9694287895
+projection	.x/fixtures/git/mech_type_theories/src/Layered/README.agda	0	1.61	1.44	197951488	9698590026

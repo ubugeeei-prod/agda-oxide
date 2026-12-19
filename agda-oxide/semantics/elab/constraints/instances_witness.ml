@@ -1,0 +1,133 @@
+(* Whether a metavariable of [term] satisfies [p]. *)
+let rec exists_meta p = function
+  | Term.Meta meta -> p meta
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+      false
+  | Term.Lam (_, body) -> exists_meta p body
+  | Term.Pi (_, domain, body) -> exists_meta p domain || exists_meta p body
+  | Term.App (fn, argument) -> exists_meta p fn || exists_meta p argument
+  | Term.Proj (record, _, _) -> exists_meta p record
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
+    ->
+      exists_meta p level
+
+let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
+
+(* A constant instance such as [fn {{p}} {{q}} = trust] has no
+   dependencies in its witness. Compare that constructor even when the
+   premises are pending. Committing the chosen candidate still requires
+   every premise. Never reduce through a split or inspect an open field. *)
+let constant_witness e term =
+  let rec body count = function
+    | Term.Body (Term.Con id as witness)
+      when count = 0
+           && (Term.constructor_info e.Session.core id).Term.fields = 0
+           && Term.rewrite_rules_for e.core id = [] ->
+        Some witness
+    | Term.Bind tree when count > 0 ->
+        Term.tick e.core;
+        body (count - 1) tree
+    | _ -> None
+  in
+  let rec head count = function
+    | Term.App (fn, _) ->
+        Term.tick e.core;
+        head (count + 1) fn
+    | Term.Def id when id >= 0 -> (
+        match Term.global e.core id with
+        | {
+         Term.definition =
+           Term.Function { Term.tree = Some tree; Term.builtin = None; _ };
+         Term.sealed = false;
+         _;
+        }
+          when Term.rewrite_rules_for e.core id = [] ->
+            body count tree
+        | _ -> None)
+    | _ -> None
+  in
+  head 0 term
+
+(* Snapshot the inferred class only for constructor witnesses. No trial
+   metavariable can survive the rollback, even in the method types. *)
+let snapshot e ctx goal body =
+  let rec constructed = function
+    | Term.App (fn, _) ->
+        Term.tick e.Session.core;
+        constructed fn
+    | Term.Con _ -> true
+    | _ -> false
+  in
+  if not (constructed body) then None
+  else
+    let target = Eval.quote e.core ctx.Context.level goal in
+    if exists_meta (fun _ -> true) target then None else Some target
+
+let capture e ctx ~specialize ~first term goal =
+  (* Inspect the applied candidate before normalizing. A record
+     body can hide a fresh dependency under a field. Only a direct
+     constant constructor supplies a witness in that case. *)
+  let rec open_meta meta =
+    meta >= first
+    && exists_meta
+         (fun inner -> inner = meta || open_meta inner)
+         (Eval.quote e.Session.core ctx.Context.level
+            (Session.eval e ctx (Term.Meta meta)))
+  in
+  let witness =
+    if not (exists_meta open_meta term) then
+      Some (Eval.quote e.core ctx.level (Session.eval e ctx term))
+    else constant_witness e term
+  in
+  (* Only an instantiated candidate has a trial-specific family.
+     A fixed instance cannot supply the missing class arguments
+     for comparing unrelated overloaded methods. *)
+  Option.map
+    (fun body ->
+      ( body,
+        if specialize && mentions_fresh first term then snapshot e ctx goal body
+        else None ))
+    witness
+
+(* Type-directed equality can use proof irrelevance under a field or a
+   function. As in Agda's [pureEqualTermB], test it without committing
+   assignments. *)
+let agrees e ctx ~settled ~flexible goal (solution, target) =
+  let core = e.Session.core and level = ctx.Context.level in
+  let left = Session.eval e ctx solution in
+  let pure check =
+    Unify.trial ~commit:false core (fun () ->
+        let solved = Term.solved_count core in
+        check ();
+        if Term.solved_count core <> solved then raise Term.Mismatch)
+    = Unify.Fits
+  in
+  let equal goal right =
+    Unify.convertible core level left right
+    || settled
+       && (not (exists_meta (fun _ -> true) (Eval.quote core level goal)))
+       && pure (fun () ->
+              Unify.equate_argument core
+                ~variable_type:(stack_ fun variable ->
+                  Context.slot_type ctx variable)
+                level goal left right [@nontail])
+  in
+  fun (other, type_) ->
+    if (not flexible) || Term.equal_terms solution other then
+      equal goal (Session.eval e ctx other)
+    else
+      (* Two record literals can compute the same methods after the trials
+         fix an open family. Compare them only at a common, meta-free type. *)
+      match (target, type_) with
+      | Some a, Some b ->
+          let common = Session.eval e ctx a in
+          pure (fun () ->
+              Unify.equate_types core
+                ~variable_type:(stack_ fun variable ->
+                  Context.slot_type ctx variable)
+                level common (Session.eval e ctx b) [@nontail])
+          && equal common (Session.eval e ctx other)
+      | _ -> false

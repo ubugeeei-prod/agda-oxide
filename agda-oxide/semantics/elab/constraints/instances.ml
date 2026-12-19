@@ -9,23 +9,6 @@ exception Depth_exhausted of string
 let candidate_name e ctx candidate =
   Session.show_term e ctx candidate.candidate_term
 
-(* Type-directed equality can use proof irrelevance under a field or a
-   function. As in Agda's [pureEqualTermB], test it without committing
-   assignments. Wait for a common goal type that needs no trial solutions. *)
-let same_witness e ctx ~settled goal left right =
-  let core = e.Session.core and level = ctx.Context.level in
-  Unify.convertible core level left right
-  || settled
-     && (not (exists_meta (fun _ -> true) (Eval.quote core level goal)))
-     && Unify.trial ~commit:false core (fun () ->
-            let solved = Term.solved_count core in
-            Unify.equate_argument core
-              ~variable_type:(stack_ fun variable ->
-                Context.slot_type ctx variable)
-              level goal left right;
-            if Term.solved_count core <> solved then raise Term.Mismatch)
-        = Unify.Fits
-
 let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
   Term.tick e.Session.core;
   match Eval.force e.core goal with
@@ -111,8 +94,12 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let backtracking = Options.backtracking_instance_search e.options in
   let blocked = pending_blockers e in
   let retry = e.core.postponed <> [] && List.exists incoherent candidates in
+  let specialize =
+    List.compare_length_with candidates 1 > 0 && non_rigid_argument e goal
+  in
   let check candidate =
-    if not backtracking then check ~retry ~bound ~blocked e ctx candidate goal
+    if not backtracking then
+      check ~specialize ~retry ~bound ~blocked e ctx candidate goal
     else
       (* What the searches for arguments record is undone with the trial. *)
       let obligations = e.obligations and instances = e.instance_obligations in
@@ -163,24 +150,19 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
      same solution, or are incoherent, are dropped while they last. *)
   let survivors =
     match survivors with
-    | first :: rest when relevant -> (
+    | first :: (_ :: _ as rest) when relevant -> (
         match List.assq first !solutions with
         | Some solution ->
-            let value = Session.eval e ctx solution in
+            let agrees =
+              Instances_witness.agrees e ctx ~settled ~flexible:specialize goal
+                solution
+            in
             let rec drop = function
               | other :: rest
                 when incoherent other
                      ||
                      match List.assq other !solutions with
-                     | Some other ->
-                         (* A trial's specialized field types disappear
-                            on rollback. Keep distinct methods until the
-                            class arguments are known, while identical
-                            applied terms can still compare directly. *)
-                         ((not (non_rigid_argument e goal))
-                         || Term.equal_terms solution other)
-                         && same_witness e ctx ~settled goal value
-                              (Session.eval e ctx other)
+                     | Some other -> agrees other
                      | None -> false ->
                   drop rest
               | rest -> rest
