@@ -55,6 +55,27 @@ let register_interleaved it =
       rejects (d ^ "  data D B where\n    c : B → D B\n") "not in scope: B")
 
 let register_mutual it =
+  it "should infer an erased where helper telescope from its enclosing use"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source quantity result =
+        {|
+open import Agda.Builtin.Bool
+apply : (Bool → Bool) → Bool
+apply f = f true
+|}
+        ^ quantity
+        ^ {|goal : Bool
+goal = apply helper
+  where
+  @0 helper : _
+  helper true = false
+  helper false = |}
+        ^ result ^ "\n"
+      in
+      accepts ~bare:true ~options (source "@0 " "true");
+      rejects ~bare:true ~options (source "" "true") "[DefinitionIsErased]";
+      rejects ~bare:true ~options (source "@0 " "Bool") "Set !=< Bool");
   it "should retry the index equation before splitting a local helper"
     (fun () ->
       let source index =

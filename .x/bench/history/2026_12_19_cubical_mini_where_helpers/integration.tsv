@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Correspondences/Unary/Any/Computational.agda	14	3.87	3.78	173703168	39440342447
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Correspondences/Unary/Any/Computational.agda	14	3.88	3.79	173490176	39422758413
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Correspondences/Unary/Any/Computational.agda	14	3.87	3.79	173555712	39414259232
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Correspondences/Unary/Any/Computational.agda	14	3.93	3.84	171278336	39674052747
+reference	.x/fixtures/git/cubical_mini/src/Structures/DecProp.agda	69	4.23	4.14	184631296	41286682191
+cached	.x/fixtures/git/cubical_mini/src/Structures/DecProp.agda	69	4.22	4.14	184844288	41301998977
+native	.x/fixtures/git/cubical_mini/src/Structures/DecProp.agda	69	4.20	4.10	184729600	41304400933
+projection	.x/fixtures/git/cubical_mini/src/Structures/DecProp.agda	69	4.19	4.10	183156736	41554565707

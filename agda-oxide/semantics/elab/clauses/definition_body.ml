@@ -132,8 +132,10 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _)
       when pending_record_split e ctx domain nodes ->
         true
+    (* An erased helper with signature [_] also learns its arity from
+       the enclosing use. Retry restores the owner's erased position. *)
+    | Term.VFlex _ -> e.compile_time = 0 || Options.cubical e.options <> `None
     | _ when e.compile_time > 0 -> false
-    | Term.VFlex _ -> true
     | Term.VDef _ as path when Options.cubical e.options = `Full -> (
         (* Untyped lambda endpoints leave the carrier open. A later use
            can decide whether the next pattern binds an ordinary argument

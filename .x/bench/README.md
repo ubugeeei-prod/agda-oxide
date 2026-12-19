@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini local helper telescopes](history/2026_12_19_cubical_mini_where_helpers/README.md) brings the additional projects to 5,351 of 9,424.
+
 [Typed lambdas as instance indices](history/2026_12_19_typed_lambda_instance/README.md) checks a recursive function instance without increasing the depth limit.
 
 [Cubical Mini computational finite type closure](history/2026_12_19_cubical_mini_fin_closure/README.md) brings the additional projects to 5,349 of 9,424.

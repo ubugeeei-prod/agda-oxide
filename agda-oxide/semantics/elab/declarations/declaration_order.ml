@@ -620,16 +620,14 @@ let check ?boundary ?resume
   (match (before_retry, e.postponed_definitions) with
   | Some use, Some (_ :: _) ->
       use !ctx;
-      (* The enclosing use can determine the instance for a literal index.
-         Settle it and its equations before splitting the projected domain.
-         Leave unresolved constraints for the ordinary final checks. *)
+      (* A delayed operand in the enclosing use can supply the entire
+         telescope of a helper. Settle it before the last clause retry,
+         just as for the instance determining a literal index. *)
       if
         Options.cubical e.options <> `None
-        && e.instance_obligations <> []
-        && Term.postponed e.core <> []
+        && (e.constructor_obligations <> []
+           || (e.instance_obligations <> [] && Term.postponed e.core <> []))
       then Metas.settle_pending ~defer:true e
-        (* A use can fix implicit arguments after comparing the index.
-         Retry those equations before the last split or motive check. *)
       else if Term.postponed e.core <> [] then Metas.retry_equations e
   | _ -> ());
   (match !waiting_projections with
