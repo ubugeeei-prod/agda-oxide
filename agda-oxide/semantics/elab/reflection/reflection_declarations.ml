@@ -33,6 +33,17 @@ let reserve e spelling =
 let spelling_of (r : Values.run) id =
   Values.short_name (Term.global r.e.core id).Term.name
 
+(* Agda's tcGetType looks up the name in the signature. A name
+   reserved for an unquoteDecl or by freshName is absent until the
+   declaration runs. The missing lookup is recoverable by catchTC. *)
+let type_query_name (r : Values.run) value =
+  let id = Values.declared_or_reserved r value in
+  if
+    Lazy.is_val r.generation
+    && Hashtbl.mem (Lazy.force r.generation).reserved id
+  then raise (Values.Failed ("Unbound name: " ^ spelling_of r id));
+  Values.name r value
+
 (* Instance search in a generated clause must see the other signatures
    of the same unquoteDecl, even before their clauses have been checked.
    Publish registered candidates at declaration and the rest at completion.

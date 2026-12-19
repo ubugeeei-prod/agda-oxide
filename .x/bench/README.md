@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Looking up a reserved name](history/2026_12_19_reflected_name_lookup/README.md) checks the record macro workload.
+
 [Large rings and dependent products in agda-unimath](history/2026_12_19_unimath_large_rings/README.md) brings the additional projects to 5,279 of 9,424.
 
 [Partial pattern synonyms with overloaded constructors](history/2026_12_19_synonym_arity/README.md) checks the record macro workload.

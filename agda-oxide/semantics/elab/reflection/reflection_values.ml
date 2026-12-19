@@ -272,7 +272,7 @@ let name r value =
     when match (Term.global r.e.core id).Term.type_ with
          | Term.Def head -> head = Term.erased
          | _ -> false ->
-      (* Agda fails internally on a name it has not declared yet. *)
+      (* Only operations with a defined missing-name case can recover. *)
       Session.unsupported r.e r.token "a name that is not declared yet"
   | Term.VLit (Term.Name name) ->
       let e = r.e in

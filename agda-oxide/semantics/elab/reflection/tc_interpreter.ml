@@ -214,7 +214,7 @@ let rec run (r : Values.run) ctx computation continuations =
               continuations
           else proceed r ctx value continuations
       | Some "AGDATCMGETTYPE", [ name_value ] ->
-          let id = Values.name r name_value in
+          let id = Declarations.type_query_name r name_value in
           proceed r ctx (Queries.get_type r ctx id) continuations
       | Some "AGDATCMGETDEFINITION", [ name_value ] ->
           proceed r ctx

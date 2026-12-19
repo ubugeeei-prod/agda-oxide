@@ -466,6 +466,40 @@ ok = refl
    bindTC (unify replacement (lit (nat 2))) λ _ →
    unify h replacement)|}
         ^ "ok : x ≡ 2\nok = refl\n"));
+  it "should let getType distinguish reserved names from declared names"
+    (fun () ->
+      accepts ~bare:true
+        {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+vArg : {A : Set} → A → Arg A
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+known : Name → TC Bool
+known n = catchTC (bindTC (getType n) λ _ → returnTC true) (returnTC false)
+setup : Name → TC ⊤
+setup n = bindTC (known n) λ where
+  true → typeError []
+  false → bindTC (declareDef (vArg n) (quoteTerm Nat)) λ _ →
+    bindTC (known n) λ where
+      true → defineFun n (clause [] [] (lit (nat 1)) ∷ [])
+      false → typeError []
+unquoteDecl answer = setup answer
+ok : answer ≡ 1
+ok = refl
+|};
+      rejects
+        (generating ^ "unquoteDecl x = bindTC (getType x) λ _ → returnTC tt\n")
+        "Unbound name: x";
+      rejects
+        (generating
+       ^ "unquoteDecl x = catchTC (bindTC (getType x) λ _ → returnTC tt) \
+          (returnTC tt)\n")
+        "Unbound name: x");
   it "should refuse generation that agx does not support" (fun () ->
       List.iter
         (fun (body, reason) ->
@@ -474,8 +508,6 @@ ok = refl
           ( "unquoteDecl x = catchTC (bindTC (quoteTC (ℕ → ℕ)) λ t → \
              declareDef (vArg x) t) (returnTC tt)\n",
             "declareDef inside catchTC" );
-          ( "unquoteDecl x = bindTC (getType x) λ _ → returnTC tt\n",
-            "a name that is not declared yet" );
           ( "f : ℕ → ℕ\nunquoteDecl x = defineFun (quote f) " ^ identity ^ "\n",
             "defining a function that the declaration does not" );
           ( define "p" (clause1 "[]" "vArg (var 0) ∷ []" "lit (nat 0)"),
