@@ -1,6 +1,56 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reject constant product candidates with a nested varying index"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
+      let source binder index carrier =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+record Code |}
+        ^ binder
+        ^ {| : Set where
+  field val : Bool
+data Wrap {ℓ} (X : Set ℓ) : Set ℓ where
+  wrap : X → Wrap X
+record Choice {ℓ} (X : Set ℓ) (k : Level) : Set where
+  field tag : Bool
+instance
+  default : ∀ {a} {X : Set a} → Choice X a
+  default .Choice.tag = false
+  {-# INCOHERENT default #-}
+  product : ∀ {a b u v} {X : Set a} {Y : Set b}
+          → ⦃ Choice X u ⦄ → ⦃ Choice Y v ⦄
+          → Choice (Σ X (λ _ → Y)) (u ⊔ v)
+  product .Choice.tag = false
+  {-# OVERLAPPABLE product #-}
+  family : ∀ {a b u} {X : Set a} {P : X → Set b} → ⦃ Choice X u ⦄ → Choice (Σ X (λ x → Wrap (P x))) u
+  family .Choice.tag = true
+  {-# OVERLAPPING family #-}
+S : ∀ {ℓ} → Set ℓ → Set ℓ
+S A = Σ Nat (λ n → Wrap (A → Code |}
+        ^ index
+        ^ {|))
+use : ∀ {a b} {X : Set a} ⦃ _ : Choice X b ⦄ → X → X → Bool
+use ⦃ inst ⦄ _ _ = Choice.tag inst
+test : ∀ {ℓ} {A : Set ℓ} → S A → S A → Bool
+test (m , p) (n , q) = use |}
+        ^ carrier ^ {|(m , p) (n , q)
+|}
+      in
+      let erased = "(@0 n : Nat)" and explicit = "{X = S _} " in
+      accepts ~bare:true ~options (source erased "n" "");
+      accepts ~bare:true ~options (source erased "n" explicit);
+      rejects ~bare:true ~options
+        (source erased "zero" explicit)
+        "Resolve instance";
+      rejects ~bare:true ~options
+        (source ".(n : Nat)" "n" explicit)
+        "Resolve instance");
   it "should count written arguments before accepting a function instance"
     (fun () ->
       let source carrier =

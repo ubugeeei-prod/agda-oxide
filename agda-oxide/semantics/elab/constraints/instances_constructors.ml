@@ -49,3 +49,70 @@ let reject_incompatible e constructors =
             raise Term.Mismatch
         | _ -> ())
     constructors
+
+(* A trial parameter outside a family cannot contain its fresh index.
+   Follow relevant type arguments of rigid datatypes, including a
+   function type stored as a parameter. An erased index still affects
+   conversion. Leave projections, computations and eta indices open. *)
+let closed_index st id =
+  id >= 0
+  &&
+  match Term.global st id with
+  | {
+   definition = Term.Datatype { defined = true; record = false; _ };
+   type_ = Term.Sort (Term.Universe _);
+   _;
+  } ->
+      true
+  | _ -> false
+
+let rec relevant st n = function
+  | Term.Pi (_, _, body) when n > 0 ->
+      Term.tick st;
+      relevant st (n - 1) body
+  | Term.Pi (binder, Term.Def domain, Term.Sort (Term.Universe _)) ->
+      (not (binder.irrelevant || binder.erased)) && closed_index st domain
+  | _ -> false
+
+let rigid_index e ~level ~depth value =
+  let st = e.Session.core and fuel = ref 64 in
+  let rec contains n v =
+    Term.tick st;
+    decr fuel;
+    !fuel >= 0
+    &&
+    match Eval.force st v with
+    | Term.VPi (_, domain, body) ->
+        contains n domain
+        || contains (n + 1) (Eval.instantiate st body (Term.VRigid (n, [])))
+    | Term.VDef (id, spine) when id >= 0 -> (
+        match Session.datatype_of e id with
+        | Some { defined = true; _ } ->
+            let rec order args = function
+              | [] -> arguments n (Term.global st id).type_ args
+              | Term.EApp arg :: rest when !fuel > 0 ->
+                  Term.tick st;
+                  decr fuel;
+                  order (arg :: args) rest
+              | _ -> false
+            in
+            order [] spine
+        | _ -> false)
+    | _ -> false
+  and arguments n ty args =
+    match (ty, args) with
+    | Term.Pi (binder, domain, body), arg :: rest ->
+        Term.tick st;
+        ((not binder.irrelevant)
+        &&
+        match domain with
+        | Term.Def id when closed_index st id -> (
+            match Eval.force st (Eval.force_operand st arg) with
+            | Term.VRigid (slot, []) -> slot >= level && slot < depth
+            | _ -> false)
+        | Term.Sort (Term.Universe _) -> contains n (Eval.force_operand st arg)
+        | _ -> false)
+        || arguments n body rest
+    | _ -> false
+  in
+  contains depth value

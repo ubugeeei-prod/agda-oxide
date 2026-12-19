@@ -245,21 +245,6 @@ let reject_escaping_index e ctx first before =
   let outer x =
     match index_variable st x with Some v -> v < level | None -> false
   in
-  let rec relevant n = function
-    | Term.Pi (_, _, body) when n > 0 ->
-        Term.tick st;
-        relevant (n - 1) body
-    | Term.Pi (binder, Term.Def domain, Term.Sort (Term.Universe _)) -> (
-        (not (binder.irrelevant || binder.erased))
-        &&
-        match (Term.global st domain).definition with
-        | Term.Datatype { defined = true; record = false; _ } -> (
-            match (Term.global st domain).type_ with
-            | Term.Sort (Term.Universe _) -> true
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
-  in
   let universe v =
     match Eval.force st v with
     | Term.VSort (Term.VUniverse _) -> true
@@ -303,13 +288,19 @@ let reject_escaping_index e ctx first before =
            && depth = level + 1
            && before <> [] && st.operand_capture = None ->
         reject_incompatible_family e level before meta args ~datatype:None
+    | Term.VFlex (meta, args), (Term.VDef _ as data)
+      when meta >= first && st.operand_capture = None && List.for_all outer args
+           && Options.cubical e.options <> `None
+           && Instances_constructors.rigid_index e ~level ~depth data ->
+        raise Term.Mismatch
     | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
       when meta >= first && List.for_all outer args -> (
         match Eval.force st (Eval.force_operand st last) with
         | Term.VRigid (v, []) when v >= level -> (
             match Session.datatype_of e id with
             | Some { defined = true; _ }
-              when relevant (List.length rest) (Term.global st id).type_ ->
+              when Instances_constructors.relevant st (List.length rest)
+                     (Term.global st id).type_ ->
                 raise Term.Mismatch
             | _ -> ())
         | _ -> ())
@@ -511,6 +502,17 @@ let check ?rankable ?(retry = false) ?(lookup = true) ?(bound = false)
             if List.exists older (Option.get e.core.solution_trail) then
               raise Need_blockers);
         arguments instances;
+        (* A carrier level can already be reflexive after matching the
+           family itself, without waking any older equations. *)
+        (match e.core.postponed with
+        | q :: tail
+          when tail == before && (not q.guarded) && Option.is_some rankable
+               && overlapping candidate -> (
+            match (Eval.force e.core q.left, Eval.force e.core q.right) with
+            | Term.VRigid (i, []), Term.VRigid (j, []) when i = j ->
+                discard_settled e.core before
+            | _ -> ())
+        | _ -> ());
         (match rankable with
         | Some ok when !ok && e.core.postponed != before ->
             ok := Levels.carrier_join e ~first ctx.level before result goal
