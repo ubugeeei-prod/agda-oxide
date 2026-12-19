@@ -223,6 +223,7 @@ and constructor_operands =
       lambda_notations : (Term.term Lazy.t list * Mixfix.notation) list;
       lambda_erasing : int;
       lambda_compile_time : int;
+      lambda_instances : scoped_instance list;
       lambda_operand : (int * Term.term * Term.value) option;
     }
   (* A record expression matching several records or an update whose

@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should replay a section with the anonymous instance from its let"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source instance =
+        {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Cubical.Path
+record Ring (A : Set) : Set where
+  field
+    unit : A
+    _·_ : A → A → A
+    idL : ∀ x → (unit · x) ≡ x
+Pack = Σ Set Ring
+
+cong : {A : Set} {B : A → Set} {x y : A}
+     → (f : (a : A) → B a) (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+postulate
+  _∙_ : {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
+
+test : (A : Pack) (u : fst A) → u ≡ Ring.unit (snd A)
+     → (x : fst A) → Ring._·_ (snd A) u x ≡ x
+test A u p =
+    let open Ring ⦃ ... ⦄
+|}
+        ^ instance ^ {|    in λ x → cong (_· x) p ∙ Ring.idL (snd A) x
+|}
+      in
+      accepts ~bare:true ~options
+        (source "        instance\n          _ = snd A\n");
+      rejects ~bare:true ~options (source "") "No instance of type Ring");
   it "should infer the endpoint of transport before a proof macro" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source endpoint =

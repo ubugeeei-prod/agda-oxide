@@ -249,6 +249,7 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
         lambda_notations;
         lambda_erasing;
         lambda_compile_time;
+        lambda_instances;
         lambda_operand;
       } -> (
       let ctx = obligation.constructor_ctx in
@@ -347,10 +348,15 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
         let term =
           (* It belongs to the declaration being finished, which settles
              what the lambda leaves, including the equations it waited on. *)
+          (* A section can outlive a let with anonymous instances. Resolve
+             it in the same instance scope as its other operands. *)
+          let instances = e.scoped_instances in
+          e.scoped_instances <- lambda_instances;
           e.nesting <- e.nesting + 1;
           Fun.protect
             ~finally:(fun () ->
               e.nesting <- e.nesting - 1;
+              e.scoped_instances <- instances;
               restore ())
             (fun () ->
               if system then

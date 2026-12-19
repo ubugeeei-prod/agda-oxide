@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/CommAlgebra/Base.agda	234	14.65	13.36	1240973312	187911476596
+cached	Cubical/Algebra/CommAlgebra/Base.agda	234	13.83	13.59	1252114432	188035030213
+native	Cubical/Algebra/CommAlgebra/Base.agda	234	13.89	13.65	1254080512	188047461852
+projection	Cubical/Algebra/CommAlgebra/Base.agda	234	14.05	13.81	1138475008	190991704233
