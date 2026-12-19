@@ -1,6 +1,41 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should infer branch levels when comparing a pattern family" (fun () ->
+      let source level proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Primitive using (Level; _⊔_; lzero; lsuc)
+private variable a : Level
+record ↑ ℓ (A : Set a) : Set (a ⊔ ℓ) where
+  constructor lift
+  field lower : A
+T : Set₁
+T = Σ (↑ (lsuc lzero) ⊤) λ _ → Set
+M : Set₁
+M = Σ T λ { (_ , A) → ↑ (lsuc lzero) A → ↑ (lsuc lzero) A → ↑ (lsuc lzero) A }
+law : M ≡ Σ (Σ (↑ _ ⊤) λ _ → Set) λ { (_ , A) → ↑ %s A → ↑ _ A → ↑ _ A }
+law = %s
+|}
+          level proof
+      in
+      accepts ~bare:true (source "_" "refl");
+      rejects ~bare:true (source "lzero" "refl")
+        "lambda conflicts with the expected result";
+      rejects ~bare:true (source "_" "_") "unsolved metavariable";
+      rejects ~bare:true
+        (source "_" "refl"
+       ^ {|
+K : Set₁ → Set
+K _ = ⊤
+unresolved : K (Σ T λ { (_ , A) → ↑ _ A → ↑ (lsuc lzero) A })
+unresolved = Agda.Builtin.Unit.tt
+|}
+        )
+        "unsolved metavariable");
   it "should let the enclosing call determine a pattern lambda's instance"
     (fun () ->
       let source extra call =

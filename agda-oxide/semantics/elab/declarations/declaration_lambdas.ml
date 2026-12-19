@@ -471,6 +471,10 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
             awaits_result (level + 1)
               (Eval.instantiate e.core body (Term.VRigid (level, [])))
         | Term.VFlex _ -> true
+        (* Comparing a type family with the other endpoint of an
+           equality can determine levels in its branches. The helper
+           has to be available before conversion can open them. *)
+        | Term.VSort (Term.VUniverse _) -> true
         | _ -> false
       in
       let defer_metas =
