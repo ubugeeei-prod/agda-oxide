@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Local rings and left ideals in agda-unimath](history/2026_12_19_unimath_local_rings/README.md) brings the additional projects to 5,262 of 9,424.
+
 [Closure of finite types in Cubical Mini](history/2026_12_19_cubical_mini_finite_closure/README.md) brings the additional projects to 5,258 of 9,424.
 
 [Boolean sets in Cubical Mini](history/2026_12_19_cubical_mini_boolean_sets/README.md) brings the additional projects to 5,257 of 9,424.

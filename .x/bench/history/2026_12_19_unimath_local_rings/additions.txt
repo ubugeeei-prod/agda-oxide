@@ -1,0 +1,4 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/central-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/left-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/local-rings.lagda.md
