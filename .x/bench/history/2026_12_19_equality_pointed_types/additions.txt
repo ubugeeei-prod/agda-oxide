@@ -1,0 +1,6 @@
+.x/fixtures/git/equality/src/Pointed-type.agda
+.x/fixtures/git/equality/src/Fin.agda
+.x/fixtures/git/equality/src/Container/Indexed/Variant.agda
+.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/More.agda
+.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-implies-equality.agda
+.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Monoid.agda

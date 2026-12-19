@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pointed types and isomorphisms in Equality](history/2026_12_19_equality_pointed_types/README.md) brings the additional projects to 5,459 of 9,424.
+
 [The Cubical Mini replay](history/2026_12_19_cubical_mini_displayed_replay/README.md) checks 449 files in four modes after displayed morphisms.
 
 [Reduction of applied projections](history/2026_12_19_applied_projection_reduction/README.md) checks the visibility and order of arguments after a field.

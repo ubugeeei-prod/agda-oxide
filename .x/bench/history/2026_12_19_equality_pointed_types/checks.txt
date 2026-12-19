@@ -1,0 +1,6 @@
+checked .x/fixtures/git/equality/src/Pointed-type.agda (737 definitions)
+checked .x/fixtures/git/equality/src/Fin.agda (1028 definitions)
+checked .x/fixtures/git/equality/src/Container/Indexed/Variant.agda (821 definitions)
+checked .x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/More.agda (789 definitions)
+checked .x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-implies-equality.agda (604 definitions)
+checked .x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Monoid.agda (777 definitions)
