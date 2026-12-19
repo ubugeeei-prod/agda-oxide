@@ -389,7 +389,11 @@ let explicit_level_sort e (type_ : Parse.expr) term =
     | Raw_app [ { form = Ident; _ }; { form = Ident; _ }; { form = Ident; _ } ]
       ->
         true
-    | Arrow ({ form = Ident; _ }, body) -> written body
+    | Arrow ({ form = Ident; _ }, body)
+    | Arrow
+        ( { form = Raw_app [ { form = Ident; _ }; { form = Ident; _ } ]; _ },
+          body ) ->
+        written body
     | Pi ([ binder ], ({ form = Raw_app [ _; _; _ ]; _ } as body)) ->
         named ~inferred:true binder && written body
     | Pi ([ binder ], { form = Arrow (domain, body); _ }) when named binder -> (

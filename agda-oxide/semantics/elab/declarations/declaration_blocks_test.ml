@@ -158,6 +158,7 @@ private variable
   X : Set u
   P : X → Set v
   U : I → Set u
+  S T : Set u → Set v
 postulate
   at-zero : U i0 → U i0
   family : ∀ i → Set (ℓ i)
