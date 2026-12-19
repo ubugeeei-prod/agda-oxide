@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain a function projected from an instance split on a variable"
+    (fun () ->
+      let source expected =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field n : Nat
+{-# INLINE box #-}
+G : Bool → Set
+G true = Nat
+G false = Bool
+F : Bool → Set
+F b = G b → G b
+record Has (b : Bool) : Set where
+  constructor has
+  field run : F b
+instance
+  choose : ∀ {b} → Has b
+  choose {true} = has suc
+  choose {false} = has (λ x → x)
+method : ∀ {b} → ⦃ Has b ⦄ → F b
+method ⦃ r ⦄ = Has.run r
+macro
+  solve : Term → TC ⊤
+  solve h = unify h (def (quote method) [])
+example : (b : Bool) → F b
+example b = solve
+left : example false false ≡ false
+left = refl
+ok : example true zero ≡ |}
+        ^ expected ^ "\nok = refl\n"
+      in
+      accepts ~bare:true (source "suc zero");
+      rejects ~bare:true (source "zero") "!=");
   it "should keep a function projection pending until its instance is known"
     (fun () ->
       let source target =

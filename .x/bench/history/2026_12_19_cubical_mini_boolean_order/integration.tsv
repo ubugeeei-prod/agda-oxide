@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Bool.agda	59	17.83	12.24	440631296	89232677562
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Bool.agda	59	16.37	12.57	440123392	89321840732
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Bool.agda	59	16.49	12.64	440451072	89323062850
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Bool.agda	59	16.55	12.75	447201280	91289903997

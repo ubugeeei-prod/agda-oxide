@@ -82,7 +82,7 @@ let unmarked_lambda core unmarked = function
    only for those heads. A fixed ordinary data constructor cannot turn
    into an inline record constructor when the arguments are supplied.
    A projection from a sealed global also stays neutral under substitution.
-   Leave projections blocked on open arguments to the caller. *)
+   A rigid split can also leave a field of known function type. *)
 let ordinary_result (e : Session.state) solution =
   let core = e.core in
   let rec receiver fuel = function
@@ -101,6 +101,20 @@ let ordinary_result (e : Session.state) solution =
           projected (fuel - 1) body
       | Term.Proj (term, _, _) -> receiver (fuel - 1) term
       | _ -> false
+  in
+  let function_result id spine =
+    let global = Term.global core id in
+    match global.definition with
+    | Term.Function { tree = Some _; builtin = None; _ } -> (
+        match
+          Session.spine_type e global.type_value
+            (Term.VDef (id, []))
+            (List.rev spine)
+        with
+        | Some ty -> (
+            match Eval.force core ty with Term.VPi _ -> true | _ -> false)
+        | None -> false)
+    | _ -> false
   in
   let rec result level value =
     match Eval.force core value with
@@ -132,27 +146,23 @@ let ordinary_result (e : Session.state) solution =
         (Term.global core id).sealed
     | Term.VDef (id, Term.EProj _ :: _) when id >= 0 ->
         (Term.global core id).sealed
+    | Term.VBlocked (id, (Term.EProj _ :: args as spine), blocker)
+      when id >= 0 && blocker = Term.rigid
+           && Term.rewrite_rules_for core id = []
+           && List.compare_length_with spine 32 <= 0
+           && List.for_all (function Term.EApp _ -> true | _ -> false) args ->
+        (* The instance can split on a rigid variable. A final function
+           projection still cannot be an inline record constructor. *)
+        function_result id spine
     | Term.VDef (id, spine)
       when id >= 0
            && Term.rewrite_rules_for core id = []
            && List.compare_length_with spine 32 <= 0
-           && List.for_all (function Term.EApp _ -> true | _ -> false) spine
-      -> (
+           && List.for_all (function Term.EApp _ -> true | _ -> false) spine ->
         (* Reaching a Bind without another argument leaves a named
            application. A blocked split is a VBlocked instead. Require
            a remaining function domain before keeping the application. *)
-        let global = Term.global core id in
-        match global.definition with
-        | Term.Function { tree = Some _; builtin = None; _ } -> (
-            match
-              Session.spine_type e global.type_value
-                (Term.VDef (id, []))
-                (List.rev spine)
-            with
-            | Some ty -> (
-                match Eval.force core ty with Term.VPi _ -> true | _ -> false)
-            | None -> false)
-        | _ -> false)
+        function_result id spine
     | _ -> false
   in
   match solution with

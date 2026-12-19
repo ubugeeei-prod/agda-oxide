@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cubical Mini Boolean order](history/2026_12_19_cubical_mini_boolean_order/README.md) brings the additional projects to 5,595 of 9,424.
+
 [Extensional W-types, methane and interval-preserving maps](history/2026_12_19_unimath_methane/README.md) brings the additional projects to 5,594 of 9,424.
 
 [Cubical Mini complemented reasoning and inductive natural order](history/2026_12_19_cubical_mini_complemented_reasoning/README.md) brings the additional projects to 5,591 of 9,424.

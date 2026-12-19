@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Bool.agda (59 definitions)
