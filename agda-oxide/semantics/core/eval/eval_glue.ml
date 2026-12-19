@@ -153,6 +153,90 @@ let rec transport_universe (engine : Operands.engine) st id
     (engine.apply st system one)
     target
 
+(* For a total system at both ends of the line, unglueU at zero
+   transports back down the initial side. A common face needs both
+   the gcomp walls and the first projection of transpProof. *)
+and uniform_universe (engine : Operands.engine) st id (names : Term.kan_names)
+    size la face sides a base =
+  let exception Unsupported in
+  try
+    let uniform =
+      match Interval.uniform_face engine st names size face with
+      | Some u when Interval.interval_endpoint st u = None -> u
+      | _ -> raise Unsupported
+    in
+    let zero = Term.VDef (names.endpoints.zero, []) in
+    let one = Term.VDef (names.endpoints.one, []) in
+    let line =
+      Function.close_transport_line engine st size
+        (Function.abstract_line engine st size)
+    in
+    let phi = line face in
+    let total point =
+      Interval.interval_endpoint st
+        (engine.force st (engine.apply st phi point))
+      = Some Term.Interval_one
+    in
+    if not (total zero && total one) then raise Unsupported;
+    let levels = line la and system = line sides and types = line a in
+    let b = Build.create () in
+    let cap = Build.capture b in
+    let eval term =
+      let body = term 0 in
+      engine.eval st (Build.environment b) body
+    in
+    let l = cap levels and t = cap system and ty = cap types in
+    let u = cap uniform and x = cap base in
+    let z = cap zero
+    and e = cap one
+    and proof = cap (Term.VDef (Term.erased, [])) in
+    let global, lam, call = Build.(global, lambda, applied) in
+    let neg i = global names.negation <@> i in
+    let join i j = global names.endpoints.max <@> i <@> j in
+    let meet i j = global names.endpoints.min <@> i <@> j in
+    let boundary = join u (neg u) in
+    let partial term = lam ~irrelevant:true "o" (fun _ -> term) in
+    let union level carrier left right =
+      call (global st.faces.union)
+        [ level; u; neg u; partial carrier; partial left; partial right ]
+    in
+    let move level family extent value =
+      call (global id) [ lam "j" level; lam "j" family; extent; value ]
+    in
+    let compose level family walls start =
+      let forward i value =
+        move (fun j -> level (join j i)) (fun j -> family (join j i)) i value
+      in
+      let bottom = cap (eval (forward z start)) in
+      call (global st.faces.hcomp)
+        [ level e; family e; boundary; lam "i" (walls forward bottom); bottom ]
+    in
+    let at i j = t <@> i <@> j <@> proof in
+    let fill i =
+      move (fun j -> l <@> meet i j) (fun j -> at (meet i j) e) (neg i) x
+    in
+    let back i y = move (fun _ -> l <@> i) (fun j -> at i (neg j)) z y in
+    let middle =
+      compose
+        (fun i -> l <@> i)
+        (fun i -> ty <@> i)
+        (fun forward bottom i ->
+          union (l <@> e) (ty <@> e) (forward i (back i (fill i))) bottom)
+        (back z x)
+    in
+    let target = cap (eval middle) in
+    let last _ = l <@> e in
+    let result =
+      compose last (at e)
+        (fun forward _ i ->
+          let left = move last (fun j -> at e (join (neg j) i)) i (fill e) in
+          let right = move last (fun j -> at e (meet j i)) (neg i) target in
+          partial (forward i (union (last i) (at e i) left right <@> proof)))
+        target
+    in
+    Some (eval result)
+  with Unsupported -> None
+
 (* A Glue system with a single common face across the transport
    direction and a total final face. Both base and final side must be
    closed datatypes. On the common face the equivalence stays fixed,

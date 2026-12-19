@@ -2,6 +2,33 @@ let accepts, rejects, cubical, interval =
   Elab_check_support_test.(accepts, rejects, cubical, interval)
 
 let register it =
+  it "should retain the uniform wall of a universe composition during transport"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source face =
+        {|open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_; primHComp to hcomp; primTransp to tr)
+open import Agda.Builtin.Cubical.HCompU
+open import Agda.Builtin.Cubical.Path
+data S : Set where
+  base : S
+  loop : base ≡ base
+module _ (p : S ≡ S) (i : I) (x : S) where
+  square : I → Set
+  square j = hcomp {φ = (j ∨ ~ j) ∨ |}
+        ^ face
+        ^ {|} (λ k _ → p k) S
+  back = tr (λ k → p (~ k)) i0 x
+  middle = hcomp {φ = i ∨ ~ i} (λ _ _ → back) back
+  target = primComp (λ k → p k) (λ k → λ {
+      (i = i1) → tr (λ j → p ((~ j) ∨ k)) k x
+    ; (i = i0) → tr (λ j → p (primIMin j k)) (~ k) middle }) middle
+  test : tr square i0 x ≡ target
+  test _ = target
+|}
+      in
+      Source_cases.accepts ~options ~bare:true (source "i");
+      Source_cases.rejects ~options ~bare:true (source "~ i")
+        "at the endpoint i0");
   it "should transport a field through two enclosing copattern projections"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

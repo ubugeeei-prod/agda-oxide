@@ -197,7 +197,7 @@ and transport_open_line ?(prepare = Null) (engine : Operands.engine) st id names
       transport_data engine st id names size head parameters ~level ~source
         ~family ~face ~base ~rest arguments
   | `Stuck, [] -> (
-      match try_uniform_glue engine st names size line ~face ~base with
+      match try_uniform_glue engine st id names size line ~face ~base with
       | Some value -> value
       | None -> stuck_transport id arguments face line)
   | `Stuck, point :: rest when Interval.path_transport_ready st names ->
@@ -403,8 +403,29 @@ and can_transport st names ~transport ~composition =
   && (not (Term.global st composition).sealed)
   && not (Term.global st transport).sealed
 
-and try_uniform_glue (engine : Operands.engine) st names size line ~face ~base =
+and try_uniform_glue (engine : Operands.engine) st id names size line ~face
+    ~base =
   match line with
+  | Term.VDef
+      (head, [ Term.EApp a; Term.EApp sides; Term.EApp phi; Term.EApp ty; _ ])
+    when head >= 0 && head = st.Term.faces.hcomp && st.transp_proof && size > 0
+         && size < 4096 && st.operand_capture = None
+         && (not (Operands.rewriting_active st))
+         && Interval.interval_endpoint st face = Some Term.Interval_zero
+         && Interval.path_transport_ready st names -> (
+      match engine.force st (Operands.force_operand st ty) with
+      | Term.VSort (Term.VUniverse la) ->
+          Term.enter st;
+          let result =
+            Glue.uniform_universe engine st id names size la
+              (Operands.force_operand st phi)
+              (Operands.force_operand st sides)
+              (Operands.force_operand st a)
+              base
+          in
+          st.depth <- st.depth - 1;
+          result
+      | _ -> None)
   | Term.VDef
       ( head,
         [

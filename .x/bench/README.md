@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain uniform walls in universe transport](history/2026_12_20_cubical_uniform_universe/README.md) compares both walls of a composition with an outer face.
+
 [Expose the computed domain of a composition split](history/2026_12_20_cubical_split_domain/README.md) checks a recursor whose input type reduces to a higher inductive type.
 
 [Preserve the declared endpoints of inferred record paths](history/2026_12_20_cubical_copattern_lines/README.md) records the CupProductTensor inference fix and remaining resource limit.
