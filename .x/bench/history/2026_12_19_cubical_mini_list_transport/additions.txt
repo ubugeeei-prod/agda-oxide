@@ -1,0 +1,9 @@
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Container.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Idiom.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Map.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Operations.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Properties.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection/Argument.agda
+.x/fixtures/git/cubical_mini/src/Meta/Reflection/Base.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Instances/Bind.agda
+.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations/Computational.agda

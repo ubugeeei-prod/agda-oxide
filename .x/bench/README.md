@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[List transport and reflection in Cubical Mini](history/2026_12_19_cubical_mini_list_transport/README.md) brings the additional projects to 5,112 of 9,424.
+
 [Cubical Mini idiom and bind instances](history/2026_12_19_cubical_mini_idiom_bind/README.md) brings the additional projects to 5,103 of 9,424.
 
 [Dependent record fields in Mint.Soundness.Pi](history/2026_12_19_intervening_split/README.md) brings the additional projects to 5,100 of 9,424.
