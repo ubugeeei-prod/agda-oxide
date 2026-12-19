@@ -1,5 +1,99 @@
 module Values = Reflection_values
 
+(* Weak head reduction reveals a rigid type head. Its arguments have
+   no preserved syntax, so keep them opaque until normalisation. *)
+let opaque_arguments (r : Values.run) ctx type_ values =
+  let e = r.e in
+  let rec arguments acc type_ = function
+    | [] -> List.rev acc
+    | argument :: rest -> (
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VPi (binder, domain, closure) when not binder.Term.irrelevant ->
+            let stand = Values.withhold r ctx argument (lazy domain) in
+            let reflected =
+              Quotation.arg r.kit binder
+                (Eval.quote e.core ctx.Context.level stand)
+            in
+            arguments (reflected :: acc)
+              (Eval.instantiate e.core closure argument)
+              rest
+        | _ -> Session.unsupported e r.token "the telescope of a reduced type")
+  in
+  arguments [] type_ values
+
+(* Reduction exposes the projection but does not normalize the arguments
+   of its rigid receiver. Keep the receiver opaque with its actual type. *)
+let projected_receiver (r : Values.run) ctx slot spine field trailing =
+  let e = r.e and core = r.e.core in
+  let index = ctx.Context.level - 1 - slot in
+  let type_ = List.nth ctx.types index in
+  match
+    Session.spine_type e type_ (Term.VRigid (slot, [])) (List.rev spine)
+  with
+  | None -> None
+  | Some ty -> (
+      let record, _ = Session.Ids.find e.session.fields field in
+      let count = (Term.datatype_info core record).Term.parameters in
+      let free =
+        Quotation.free_parameters e { r.kit with outer = ctx.level } record
+      in
+      let binders, rest =
+        Quotation.skip e count (Term.global core field).type_value
+      in
+      match Eval.force core rest with
+      | Term.VPi (binder, _, _) when not binder.irrelevant ->
+          let arg =
+            Values.withhold r ctx (Term.VRigid (slot, spine)) (lazy ty)
+          in
+          let omitted =
+            List.map
+              (fun b -> Quotation.arg r.kit b (Term.Con r.kit.unknown))
+              (Context.drop free binders)
+          in
+          let args =
+            omitted
+            @ (Quotation.arg r.kit binder (Session.quote e ctx arg) :: trailing)
+          in
+          let name = Term.Lit (Term.Name (Term.Defined_name field)) in
+          Some
+            (Session.eval e ctx
+               (Quotation.construct r.kit.def
+                  [ name; Quotation.list r.kit args ]))
+      | _ -> None)
+
+let reduced_projection (r : Values.run) ctx slot spine value type_ =
+  let e = r.e in
+  let rec project args = function
+    | Term.EApp x :: rest ->
+        Term.tick e.core;
+        project (x :: args) rest
+    | Term.EProj (_, field) :: receiver as prefix
+      when Session.Ids.mem e.session.fields field
+           && Term.rewrite_rules_for e.core field = [] -> (
+        match (args, receiver) with
+        | [], [] ->
+            Option.map (Session.eval e ctx)
+              (Quotation.reflect_tc_term ~operand:true e ctx r.kit
+                 (Eval.quote e.core ctx.level value)
+                 type_)
+        | [], _ -> projected_receiver r ctx slot receiver field []
+        | _ ->
+            Option.bind
+              (Session.spine_type e
+                 (Context.slot_type ctx slot)
+                 (Term.VRigid (slot, []))
+                 (List.rev prefix))
+              (fun ty ->
+                let trailing =
+                  opaque_arguments r ctx ty
+                    (List.map (fun x -> Eval.force_operand e.core x) args)
+                in
+                projected_receiver r ctx slot receiver field trailing))
+    | _ -> None
+  in
+  project [] spine
+
 let direct_slots (p : Session.problem) =
   let rec ordered n = function
     | [] -> n = p.flexible

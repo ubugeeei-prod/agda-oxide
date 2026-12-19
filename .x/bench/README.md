@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reduction of applied projections](history/2026_12_19_applied_projection_reduction/README.md) checks the visibility and order of arguments after a field.
+
 [Relation instances at two fresh indices](history/2026_12_19_relation_instances/README.md) checks candidate heads against earlier relation applications.
 
 [Cubical Mini displayed morphisms](history/2026_12_19_cubical_mini_displayed_morphisms/README.md) brings the additional projects to 5,453 of 9,424.

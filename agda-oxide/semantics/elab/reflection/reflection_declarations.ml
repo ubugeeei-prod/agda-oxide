@@ -442,27 +442,12 @@ let wake_branch e =
       then raise Term.Mismatch)
     e.core.postponed
 
-(* Weak head reduction reveals a rigid type head. Its arguments have
-   no preserved syntax, so keep them opaque until normalisation. *)
 let reduced_type (r : Values.run) ctx id values =
   let e = r.e in
-  let rec arguments acc type_ = function
-    | [] -> List.rev acc
-    | argument :: rest -> (
-        Term.tick e.core;
-        match Eval.force e.core type_ with
-        | Term.VPi (binder, domain, closure) when not binder.Term.irrelevant ->
-            let stand = Values.withhold r ctx argument (lazy domain) in
-            let reflected =
-              Quotation.arg r.kit binder
-                (Eval.quote e.core ctx.Context.level stand)
-            in
-            arguments (reflected :: acc)
-              (Eval.instantiate e.core closure argument)
-              rest
-        | _ -> Session.unsupported e r.token "the telescope of a reduced type")
+  let args =
+    Reflected_clauses.opaque_arguments r ctx
+      (Term.global e.core id).Term.type_value values
   in
-  let args = arguments [] (Term.global e.core id).Term.type_value values in
   let term =
     Quotation.construct r.kit.def
       [ Term.Lit (Term.Name (Term.Defined_name id)); Quotation.list r.kit args ]
@@ -498,18 +483,11 @@ let reduced_head (r : Values.run) ctx checked value type_ =
       | Term.VPi _ ->
           Option.bind checked (fun term ->
               Terms.restricted_syntax r ctx term (Lazy.force type_) [])
-      | Term.VRigid (slot, Term.EProj (_, field) :: spine)
+      | Term.VRigid (slot, spine)
         when slot >= 0 && slot < ctx.Context.level
              && Quotation.variable_slot e.core ctx.level ctx.env
-                  (ctx.level - 1 - slot)
-             && Session.Ids.mem e.session.fields field
-             && Term.rewrite_rules_for e.core field = [] ->
-          if spine <> [] then Terms.projected_receiver r ctx slot spine field
-          else
-            Option.map (Session.eval e ctx)
-              (Quotation.reflect_tc_term ~operand:true e ctx r.kit
-                 (Eval.quote e.core ctx.level value)
-                 type_)
+                  (ctx.level - 1 - slot) ->
+          Reflected_clauses.reduced_projection r ctx slot spine value type_
       | Term.VDef (id, spine) -> (
           match Session.datatype_of e id with
           | Some { Term.defined = true; parameters; indices; _ }
