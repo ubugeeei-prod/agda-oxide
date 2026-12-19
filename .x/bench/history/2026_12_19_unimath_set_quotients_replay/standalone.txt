@@ -1,0 +1,21 @@
+.x/fixtures/git/agda_unimath/src/foundation/set-quotients.lagda.md:1:1: resource: checking resource budget exhausted
+real 53.06
+user 51.12
+sys 1.65
+         15976169472  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              975106  page reclaims
+                 184  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                5202  involuntary context switches
+        654546420851  instructions retired
+        148838085603  cycles elapsed
+         15975411256  peak memory footprint
