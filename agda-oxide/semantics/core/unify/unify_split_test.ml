@@ -12,10 +12,9 @@ let register it =
              (Eval.apply st walls (variable point))
              (variable proof))
       in
-      let open Term in
       assert_eq
-        ~expected:(App (Var 3, App (App (Var 2, Var 1), Var 0)))
+        ~expected:Term.(App (Var 3, App (App (Var 2, Var 1), Var 0)))
         (observe 2 3);
       assert_eq
-        ~expected:(App (Var 3, App (App (Var 2, Var 0), Var 1)))
+        ~expected:Term.(App (Var 3, App (App (Var 2, Var 0), Var 1)))
         (observe 3 2))
