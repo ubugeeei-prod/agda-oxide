@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-positive-real-numbers.lagda.md	2	67.90	63.72	2589982720	591265754957
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-positive-real-numbers.lagda.md	2	65.16	61.85	2592145408	591421515325
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-positive-real-numbers.lagda.md	2	70.10	65.19	2591571968	591498710111
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-positive-real-numbers.lagda.md	2	67.04	63.55	2657337344	607254020325
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-positive-real-numbers.lagda.md	2	75.88	66.94	2641821696	591450457943
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-positive-real-numbers.lagda.md	2	63.40	61.45	2642083840	591359914532
+native	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-positive-real-numbers.lagda.md	2	68.12	64.91	2641149952	591430370760
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-positive-real-numbers.lagda.md	2	69.91	66.62	2785918976	607031473317
