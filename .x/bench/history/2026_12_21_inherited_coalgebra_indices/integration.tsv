@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Container/Indexed/Variant/Coalgebra.agda	831	12.85	11.56	515604480	97503219439
+cached	.x/fixtures/git/equality/src/Container/Indexed/Variant/Coalgebra.agda	831	11.90	11.26	514260992	97558687066
+native	.x/fixtures/git/equality/src/Container/Indexed/Variant/Coalgebra.agda	831	10.97	10.56	514916352	97551256015
+projection	.x/fixtures/git/equality/src/Container/Indexed/Variant/Coalgebra.agda	831	11.93	11.52	509018112	102659272338

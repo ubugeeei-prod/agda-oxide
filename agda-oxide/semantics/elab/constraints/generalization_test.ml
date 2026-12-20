@@ -5,6 +5,28 @@ let () =
   describe "generalization" @@ fun it ->
   Generalized_constraints_test.register it;
   Generalized_dependencies_test.register it;
+  it "should inherit a pruned index across a split and a later binder"
+    (fun () ->
+      let use =
+        Printf.sprintf
+          {|module test where
+variable A : Set
+variable s : A
+record C (I : Set) : Set₁ where
+  constructor mk
+  field S : I → Set
+        P : ∀ {o} → S o → I → Set
+use : (I : Set) (c : C I) (j i : I) (a : C.S c i) (f : C.P c a i → I) → I
+use I (mk S P) j i a f = lemma {%s} {a} i f
+  where
+  lemma : ∀ (b : I) (f : P %s i → I) → I
+  lemma b f = b
+|}
+      in
+      accepts ~bare:true (use "i" "s");
+      rejects ~bare:true (use "j" "s") "S i !=< S j";
+      rejects ~bare:true (use "i" "{b} s") "I !=< Set";
+      rejects ~bare:true (use "i" "_") "unexpected hidden argument");
   let levels =
     {|
 open import Agda.Primitive using (Level; lzero; lsuc; _⊔_)

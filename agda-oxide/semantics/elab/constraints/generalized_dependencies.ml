@@ -515,27 +515,6 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
   let known meta =
     List.exists (fun (other, _, _) -> Int.equal other meta) g.created
   in
-  (* A metavariable made under binders of the signature is pruned to one
-     over the context when a variable is solved; its type then must not
-     mention those binders either. *)
-  let rec mentions_inner inner depth = function
-    | Term.Var index -> index >= depth && index - depth < inner
-    | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
-    | Term.Sort
-        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
-        false
-    | Term.App (left, right) ->
-        mentions_inner inner depth left || mentions_inner inner depth right
-    | Term.Pi (_, domain, body) ->
-        mentions_inner inner depth domain
-        || mentions_inner inner (depth + 1) body
-    | Term.Lam (_, body) -> mentions_inner inner (depth + 1) body
-    | Term.Proj (body, _, _)
-    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
-      ->
-        mentions_inner inner depth body
-  in
   (* In [cong f eq], solving the type of [f] prunes the implicit
      codomain to the outer scope. Its universe level was also inserted
      under [eq] and must follow the codomain out. Only restrict an
@@ -559,12 +538,25 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
         | _ -> ())
     | _ -> ()
   in
-  (* A split may define some slots. Shorter spines must match the rest. *)
+  (* A pruned index under a later binder may still have the exact
+     accessible spine of an outer split. Reject projections and aliases. *)
   let same_scope (origin : Session.ctx) spine =
-    let arity = List.length spine in
+    let arity = List.length spine and extra = origin.level - ctx.level in
+    let rec outer level bound args =
+      Term.tick e.core;
+      match (bound, args) with
+      | [], [] -> true
+      | false :: bs, _ -> outer (level - 1) bs args
+      | true :: bs, Term.EApp { operand_raw = Term.VRigid (i, []) } :: rest ->
+          i = level - 1 && outer i bs rest
+      | _ -> false
+    in
     arity = ctx.level
-    || origin.level = ctx.level && origin.bound == ctx.bound
+    || Context.drop extra origin.bound == ctx.bound
        && arity = bound_arity ctx
+       && (extra = 0
+          || Context.drop extra origin.telescope == ctx.telescope
+             && outer ctx.level ctx.bound (Eval.observed_spine e.core spine))
   in
   let type_of meta =
     List.find_map
@@ -577,7 +569,7 @@ let inherit_dependencies e (ctx : Session.ctx) (g : Session.generalization)
             if level > ctx.level then restrict_sort obligation.obligation_type;
             if
               not
-                (mentions_inner (level - ctx.level) 0
+                (Term.free_in_prefix (level - ctx.level)
                    (Eval.quote e.core level obligation.obligation_type))
             then (
               (* Aliasing an implicit carrier also links its universe. *)
