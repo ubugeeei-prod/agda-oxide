@@ -331,4 +331,50 @@ law p = cong (λ f → f _ %s) $ p
         rejects ~bare:true (source family result "(suc zero)") "!=<"
       in
       check "A → Set" "B x";
-      check "Set" "B")
+      check "Set" "B");
+  it
+    "should check reflected pattern clauses after the result fixes their \
+     nested domains" (fun () ->
+      let source remaining result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+
+data Box (A : Set) : Set where
+  box : (A → Bool) → Box A
+use : Box Bool → Bool
+use (box f) = f true
+
+choose : {B : Set} → Bool → (Bool → B) → B
+choose b f = f b
+v : {A : Set} → A → Arg A
+v = arg (arg-info visible (modality relevant quantity-ω))
+
+branch : Name → Term → Clause
+branch b t = clause [] (v (con b []) ∷ []) t
+inner : Term
+inner = pat-lam (branch (quote true) (con (quote true) []) ∷ %s) []
+packed : Term
+packed = con (quote box) (v inner ∷ [])
+outer : Term
+outer = pat-lam (branch (quote true) packed ∷ branch (quote false) packed ∷ []) []
+
+macro
+  generate : Term → TC ⊤
+  generate h = unify h (def (quote choose) (v (con (quote true) []) ∷ v outer ∷ []))
+observed : Box Bool
+observed = generate
+law : use observed ≡ %s
+law = refl
+|}
+          remaining result
+      in
+      let remaining = "branch (quote false) (con (quote false) []) ∷ []" in
+      accepts ~bare:true (source remaining "true");
+      rejects ~bare:true (source remaining "false")
+        "true ≡ true !=< true ≡ false";
+      rejects ~bare:true (source "[]" "true") "incomplete pattern matching")

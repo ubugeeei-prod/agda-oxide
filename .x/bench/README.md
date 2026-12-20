@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Delay reflected clauses with unresolved index types](history/2026_12_21_reflected_clauses/README.md) checks reflected clauses against the inferred result type.
+
 [Verify the binomial theorem over commutative semirings](history/2026_12_21_binomial_theorems/README.md) checks three more Agda Unimath constructions.
 
 [Reduction and universes for conversion in Graded Type Theory](history/2026_12_21_graded_type_theory_conversion_universe/README.md) brings the additional projects to 5,819 of 9,424.

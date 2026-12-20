@@ -595,11 +595,10 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
     when delayed_base e ctx expected arg_tree domain ->
       true
   | Waiting
-      ( { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ },
-        domain,
-        _,
-        _ ) ->
-      (* In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
+      ({ Operators.arg_tree = Mixfix.Leaf atom; arg_checker; _ }, domain, _, _)
+    when arg_checker = None || clause_lambda atom ->
+      (* Reflected clauses also need the result before matching an index.
+         In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
          needs the hidden domain too. Its result may determine ?A as
          an eta record before the body compares x and y. *)
       (macro_head e ctx atom && indexed_proof e domain)
