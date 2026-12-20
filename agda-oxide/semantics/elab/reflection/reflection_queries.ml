@@ -14,9 +14,7 @@ let mentions_stand_in (r : Values.run) value =
     | Term.VBlocked (_, spine, _) ->
         List.exists
           (function
-            | Term.EApp value ->
-                let value = Eval.force_operand r.e.Session.core value in
-                go value
+            | Term.EApp value -> go (Eval.force_operand e.core value)
             | Term.EProj _ -> false)
           spine
     | Term.VCon (_, fields) -> Eval.exists_value r.e.Session.core go fields
@@ -438,19 +436,21 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
   let clause_goal (p : Session.problem) (row : Session.row) =
     p.owner >= 0 && p.boundaries = [] && p.ctx.level = ctx.level
     && r.origin.env == ctx.env
-    &&
-    match row.rhs.node.body with
-    | Some expr -> expr.first = r.token
-    | None -> false
+    && Option.fold ~none:false
+         ~some:(fun (expr : Parse.expr) -> expr.first = r.token)
+         row.rhs.node.body
   in
   try
     match (e.operand_goal, e.clause_source, checked) with
     | _, This ({ rows = row :: _; _ } as p), _
       when r.excluded <> Values.No_exclusions
-           && clause_goal p row && Terms.direct_slots p
+           && clause_goal p row
+           && (Terms.direct_slots p || e.active_copatterns <> [])
            && direct ~initial:true p.target -> (
-        match Option.bind (Reflected_clauses.copattern_goal e p) reflect with
+        let field = Reflected_clauses.copattern_goal e p ~argument in
+        match Option.bind field reflect with
         | Some _ as goal -> goal
+        | None when not (Terms.direct_slots p) -> None
         | None -> (
             match body p.owner with
             | Some term -> reflect term

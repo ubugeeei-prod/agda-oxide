@@ -158,6 +158,42 @@ test = refl
       accepts ~bare:true (source "F" 3);
       rejects ~bare:true (source "F" 4) "!=";
       rejects ~bare:true (source "G" 3) "unexpected family");
+  it "should keep the parent arguments separate from a split field index"
+    (fun () ->
+      let source =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+data Box : Set where
+  box : Bool → Box
+F : Box → Nat → Set
+F b n = Nat
+record R (n : Nat) : Set where
+  field
+    k : Nat
+    witness : {x : Box} → F x k
+inspect : Term → TC Term
+inspect (def (quote F) (arg _ (con (quote %s) (arg _ (var 0 []) ∷ [])) ∷ arg _ (def (quote R.k) _) ∷ [])) = returnTC (lit (nat 1))
+inspect _ = typeError (strErr "wrong constructor" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (withReduceDefs (false , quote F ∷ [])
+    (bindTC (inferType h) λ t → bindTC (reduce t) λ u → inspect u)) (unify h)
+answer : (p : Σ Nat (λ _ → Nat)) → R (fst p)
+answer (n , k) = go where
+  go : R n
+  go .R.k = k
+  go .R.witness {box x} = solve
+|}
+      in
+      accepts ~bare:true (source "box");
+      rejects ~bare:true (source "false") "wrong constructor");
   it "should retain the family, parameter and earlier field of a copattern goal"
     (fun () ->
       let source ?(eta = "")

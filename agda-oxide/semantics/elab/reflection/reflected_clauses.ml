@@ -292,14 +292,29 @@ let open_product (r : Values.run) (ctx : Session.ctx) ids written body sort =
 
 (* A copattern auxiliary has a read-back type. Its record constructor
    still has the checked field domains with their original names. *)
-let copattern_goal e (p : Session.problem) =
+let copattern_goal e (p : Session.problem) ~argument =
   let core = e.Session.core and ctx = p.ctx in
   let recover parent extra data count auxiliary =
     let record = (Term.global core parent).type_ in
-    match
-      ( Quotation.signature_in_context core ctx (ctx.level - extra) record,
-        Session.datatype_of e data )
-    with
+    let first = ctx.level - extra and direct = direct_slots p in
+    let instantiate args ty =
+      Some (Quotation.substitute ~lambda_annotations:true core args ty)
+    in
+    let rec parameters n given ty =
+      if n = first then instantiate given ty
+      else
+        match ty with
+        | Term.Pi (_, _, body) ->
+            Term.tick core;
+            parameters (n + 1) (argument n :: given) body
+        | _ -> None
+    in
+    let result =
+      if direct then Quotation.signature_in_context core ctx first record
+      else if first = p.flexible && p.exposed <> [] then parameters 0 [] record
+      else None
+    in
+    match (result, Session.datatype_of e data) with
     | Some result, Some info when Array.length info.constructors = 1 -> (
         let constructor = info.constructors.(0) in
         let parameters = (Term.constructor_info core constructor).parameters in
@@ -316,28 +331,36 @@ let copattern_goal e (p : Session.problem) =
                 apply (Term.App (self, Term.var (n - 1))) (n - 1))
             in
             let self = apply (Term.Def parent) ctx.level in
-            (* Hidden arguments after the projection belong to the field.
-               Substitute them with its parameters and earlier fields, but
-               never apply the parent to them. *)
-            let rec goal n given domain =
+            (* Keep the parent's variables for implicit module application.
+               After a field split, aliases are not additional arguments. *)
+            let rec goal n slots given ty =
               Term.tick core;
-              if n = 0 then
-                Some
-                  (Quotation.substitute ~lambda_annotations:true core given
-                     domain)
-              else
-                match domain with
-                | Term.Pi ({ visibility = Term.Implicit; _ }, _, body)
-                  when Quotation.variable_slot core ctx.level ctx.env (n - 1) ->
-                    goal (n - 1) (Term.var (n - 1) :: given) body
-                | _ -> None
+              match (n, slots, ty) with
+              | 0, [], _ -> instantiate given ty
+              | _, _, Term.Pi ({ visibility = Term.Implicit; _ }, _, body) -> (
+                  match slots with
+                  | []
+                    when direct && n > 0
+                         && Quotation.variable_slot core ctx.level ctx.env
+                              (n - 1) ->
+                      goal (n - 1) [] (Term.var (n - 1) :: given) body
+                  | (x : Session.exposed) :: rest
+                    when x.exposed_visibility = Term.Implicit
+                         && x.exposed_slot >= first ->
+                      goal 0 rest (argument x.exposed_slot :: given) body
+                  | _ -> None)
+              | _ -> None
+            in
+            let recover_field given ty =
+              if direct then goal extra [] given ty
+              else goal 0 (List.rev p.exposed) given ty
             in
             let rec field i given signature =
               Term.tick core;
               match signature with
               | Term.Pi (_, _, body) when i < 0 -> field (i + 1) given body
               | Term.Pi (_, domain, body) when i < count ->
-                  if auxiliary i = p.owner then goal extra given domain
+                  if auxiliary i = p.owner then recover_field given domain
                   else
                     let earlier = Term.Proj (self, i, info.projections.(i)) in
                     field (i + 1) (earlier :: given) body
