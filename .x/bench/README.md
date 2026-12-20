@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Zariski locale](history/2026_12_21_zariski_locale/README.md) adds the Zariski locale in Agda Unimath.
+
 [Check joins of radical ideals](history/2026_12_21_radical_joins/README.md) checks joins in Agda Unimath.
 
 [Check products and intersections of radical ideals](history/2026_12_21_radical_products/README.md) adds two Agda Unimath results for radical ideals.

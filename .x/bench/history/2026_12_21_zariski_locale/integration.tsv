@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/zariski-locale.lagda.md	6	81.96	73.12	2886123520	632280220102
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/zariski-locale.lagda.md	6	90.05	74.24	2885713920	632687440151
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/zariski-locale.lagda.md	6	76.16	71.94	2886139904	632355750580
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/zariski-locale.lagda.md	6	64.13	63.41	2887286784	647682258832
