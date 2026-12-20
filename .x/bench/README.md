@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check nil ideals, prime cycles and Dirichlet series](history/2026_12_21_nil_ideals/README.md) adds six original Agda Unimath files.
+
 [Avoid expanding closed proof terms during instance retries](history/2026_12_21_instance_dependencies/README.md) checks a Dedekind order proof and the effect on instance dependencies.
 
 [Validity of definitions in Graded Type Theory](history/2026_12_21_graded_type_theory_definition_validity/README.md) brings the additional projects to 5,840 of 9,424.

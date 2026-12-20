@@ -1,0 +1,6 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/nil-ideals-rings.lagda.md (9 definitions)
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/nilradical-commutative-rings.lagda.md (12 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/binomial-theorem-rings.lagda.md (8 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/cycle-prime-decomposition-natural-numbers.lagda.md (3 definitions)
+checked .x/fixtures/git/agda_unimath/src/species/dirichlet-series-species-of-finite-inhabited-types.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-finite-inhabited-types.lagda.md (1 definitions)

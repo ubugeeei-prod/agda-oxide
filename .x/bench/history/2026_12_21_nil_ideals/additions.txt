@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/nil-ideals-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/nilradical-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/binomial-theorem-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/cycle-prime-decomposition-natural-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/species/dirichlet-series-species-of-finite-inhabited-types.lagda.md
+.x/fixtures/git/agda_unimath/src/species/products-dirichlet-series-species-of-finite-inhabited-types.lagda.md
