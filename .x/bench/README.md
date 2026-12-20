@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compute the winding number in the PinSn section](history/2026_12_20_cubical_winding_section/README.md) checks the winding proof through line 271.
+
 [Bound speculative numeral wall specialization](history/2026_12_20_cubical_literal_work/README.md) compares the finite permutation example across eight runs.
 
 [Restrict numeral walls before reading their values](history/2026_12_20_cubical_literal_capture/README.md) checks the recovered finite permutation computation.

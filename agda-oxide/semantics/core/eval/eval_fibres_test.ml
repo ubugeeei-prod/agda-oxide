@@ -19,6 +19,14 @@ let register it =
       let glue r x =
         Eval.Fibres.adjacent ~empty_inner:true st tr i (inner r x) false
       in
+      let retained x = Term.VCall (tr, [], x) in
+      let source x = retained (inner (retained i) (retained x)) in
+      let exposed x =
+        Eval.Fibres.adjacent ~engine:Eval.engine st tr i (source x) false
+      in
+      assert_eq ~expected:true (exposed point);
+      assert_eq ~expected:false (exposed j);
+      assert_eq ~expected:false (head i (source point));
       assert_eq ~expected:false (head i (inner zero point));
       assert_eq ~expected:true (glue zero point);
       assert_eq ~expected:false (glue zero j);

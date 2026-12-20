@@ -4,6 +4,33 @@ let add, set, transport_fixture = Eval_fixture_test.(add, set, transport_fixture
 module Compositions = Eval.Compositions
 
 let register it =
+  it "should restrict both the domain and the captures of a dependent function"
+    (fun () ->
+      let st = Term.create () in
+      let names, _ = transport_fixture st in
+      let i = Term.VRigid (1, []) and j = Term.VRigid (0, []) in
+      let p = Term.explicit "x" and interval = Term.Def names.interval in
+      let a = add st "A" (Term.Pi (p, interval, set)) Term.Axiom in
+      let b =
+        add st "B"
+          (Term.Pi
+             (p, interval, Term.Pi (p, Term.App (Term.Def a, Term.Var 0), set)))
+          Term.Axiom
+      in
+      let body = Term.App (Term.App (Term.Def b, Term.Var 1), Term.Var 0) in
+      let original = { Term.body; env = Eval_fixture_test.cells [ i ] } in
+      let section = Term.VPi (p, Eval.apply_global st a [ i ], original) in
+      let point = Term.VDef (names.endpoints.one, []) in
+      match Compositions.specialize Eval.engine st 1 point section with
+      | Some (Term.VPi (_, domain, c)) ->
+          assert_eq ~expected:(Eval.apply_global st a [ point ]) domain;
+          assert_eq
+            ~expected:(Eval.apply_global st b [ point; j ])
+            (Eval.instantiate st c j);
+          assert_eq
+            ~expected:(Eval.apply_global st b [ i; j ])
+            (Eval.instantiate st original j)
+      | _ -> Test.fail "expected a specialized function");
   it "should read a literal wall without normalizing the other branch"
     (fun () ->
       let st = Term.create () in

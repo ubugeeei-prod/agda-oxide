@@ -11,7 +11,12 @@ type system = Universe | Glue of Term.glue_names * Term.value * Term.value
    may also start at empty extent.
    Inspect only the immediate source, leaving arbitrary nested Glue
    computations neutral until their constructor is available. *)
-let adjacent ?(empty_inner = false) st id extent base eliminate =
+let adjacent ?(empty_inner = false) ?engine st id extent base eliminate =
+  let expose value =
+    match engine with
+    | None -> value
+    | Some (e : Operands.engine) -> e.force st value
+  in
   let slot = function
     | Term.VRigid (k, []) -> k
     | v -> (
@@ -20,18 +25,18 @@ let adjacent ?(empty_inner = false) st id extent base eliminate =
         | _ -> -1)
   in
   let point = function Term.VCon _ | Term.VLit _ -> true | _ -> false in
-  let k = slot extent in
+  let k = slot (expose extent) in
   k >= 0
   &&
-  if eliminate then point base
+  if eliminate then point (expose base)
   else
-    match base with
+    match expose base with
     | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ]) when h = id ->
-        let inner = Operands.force_operand st r in
+        let inner = expose (Operands.force_operand st r) in
         (slot inner = k
         || empty_inner
            && Interval.interval_endpoint st inner = Some Term.Interval_zero)
-        && point (Operands.force_operand st v)
+        && point (expose (Operands.force_operand st v))
     | _ -> false
 
 (* Agda's two transport rules have the same generalized composition
@@ -107,7 +112,7 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
           None
       | Glue (g, lt, equiv) ->
           require
-            (adjacent ~empty_inner:true st id extent base eliminate
+            (adjacent ~engine ~empty_inner:true st id extent base eliminate
             || stationary
             || Interval.interval_endpoint st extent = Some Term.Interval_zero
                &&

@@ -134,9 +134,12 @@ let glue_branches st (names : Term.kan_names) size family snd equiv =
    transports forward up the right edge. *)
 let rec transport_universe (engine : Operands.engine) st id
     (names : Term.kan_names) size la sides a base =
+  let quote =
+    if Quotation.cubical_read st then Quotation.quote_faces else Readback.quote
+  in
   let line =
     Function.close_transport_line engine st size
-      (Function.abstract_line engine st size)
+      (Function.abstract_line ~quote engine st size)
   in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in

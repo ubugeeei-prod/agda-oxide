@@ -125,16 +125,24 @@ let specialize ?(limit = 32768) (engine : Operands.engine) st size point system
           x :: map (mask asr 1) (n - 1) rest
       | _ -> raise Unsupported
     in
+    let close (p : Term.binder) (c : Term.closure) =
+      let slots =
+        match (p.tactic, p.transport_levels) with
+        | None, (Term.Unknown_levels | Term.Closed_levels _) ->
+            Limits.closure_slots c.body
+        | _ -> -1
+      in
+      map slots 512 c.env
+    in
     match value with
     | Term.VLam (p, c) ->
-        let slots =
-          match (p.tactic, p.transport_levels) with
-          | None, (Term.Unknown_levels | Term.Closed_levels _) ->
-              Limits.closure_slots c.body
-          | _ -> -1
-        in
-        let env = map slots 512 c.env in
+        let env = close p c in
         if !changed then Term.VLam (p, { c with env }) else value
+    | Term.VPi (p, domain, c) ->
+        let input = visit depth domain in
+        let env = close p c in
+        if !changed || input != domain then Term.VPi (p, input, { c with env })
+        else value
     | Term.VCon (id, fields) ->
         let fields = map (-1) 64 fields in
         if !changed then Term.VCon (id, fields) else value
