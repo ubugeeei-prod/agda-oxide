@@ -331,6 +331,20 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
                 || depends_through_types e ctx x
                      (Term.Var (ctx.level - 1 - slot))) ->
           solve_projection slot field projection variable
+      | ( Term.VRigid
+            ( slot,
+              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
+               as spine) ),
+          ((Term.VCon _ | Term.VRigid (_, [])) as value) )
+      | ( ((Term.VCon _ | Term.VRigid (_, [])) as value),
+          Term.VRigid
+            ( slot,
+              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
+               as spine) ) )
+        when slot >= flexible && prefer_tail e ctx ~flexible slot value -> (
+          match tail_field e ctx ~domain slot spine value with
+          | Some refined -> refine_record slot refined
+          | None -> undecided ())
       | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right
       | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left
       | ( Term.VRigid
@@ -349,20 +363,6 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->
           solve_nested slot later parent field inner value
-      | ( Term.VRigid
-            ( slot,
-              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
-               as spine) ),
-          Term.VCon (id, fields) )
-      | ( Term.VCon (id, fields),
-          Term.VRigid
-            ( slot,
-              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
-               as spine) ) )
-        when slot >= flexible -> (
-          match tail_constructor e ctx ~domain slot spine id fields with
-          | Some refined -> refine_record slot refined
-          | None -> undecided ())
       | ( Term.VRigid (x, [ Term.EProj (0, a); Term.EProj (1, b) ]),
           Term.VRigid (y, [ Term.EProj (0, c); Term.EProj (1, d) ]) )
         when x <> y && a = c && b = d && max x y >= flexible ->

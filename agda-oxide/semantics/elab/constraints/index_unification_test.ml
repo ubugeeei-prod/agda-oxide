@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine a nested index when the pair depends on the other endpoint"
+    (fun () ->
+      let source equation rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat; zero)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+T : Nat → Set
+T n = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ m → Σ (%s) λ _ → m ≡ m
+law : ∀ n → T n → n ≡ %s
+law n = λ (_ , _ , m , eq , p) → case eq of λ { refl → p }
+|}
+          equation rhs
+      in
+      accepts ~bare:true (source "n ≡ m" "n");
+      accepts ~bare:true (source "m ≡ n" "n");
+      rejects ~bare:true (source "n ≡ m" "zero") "!=<");
   it "should refresh a captured pair after splitting its new index" (fun () ->
       let source constructor =
         Printf.sprintf

@@ -349,10 +349,21 @@ let constructor_fits_field (e : Session.state) ctx expected id fields =
               (arguments @ Eval.rev_values e.core fields []))
   | _ -> false
 
-(* Match a constructor at the head of a dependent pair inside a
+(* Prefer solving a bare variable unless the pair's type already
+   depends on it. In that case solving the variable would create a
+   cycle through the dependent tail. *)
+let prefer_tail e (ctx : Session.ctx) ~flexible slot = function
+  | Term.VCon _ -> true
+  | Term.VRigid (x, []) ->
+      x <> slot
+      && (x < flexible
+         || depends_through_types e ctx x (Term.Var (ctx.level - 1 - slot)))
+  | _ -> false
+
+(* Match an index at the head of a dependent pair inside a
    chain of tails. Recompute the domain from the refined prefix at each
    step and rebuild the pairs from the inside out. *)
-let tail_constructor (e : Session.state) ctx ~domain slot spine id fields =
+let tail_field (e : Session.state) ctx ~domain slot spine replacement =
   let ( let* ) = Option.bind in
   let binder = Context.slot_binder ctx slot in
   let live p =
@@ -387,13 +398,21 @@ let tail_constructor (e : Session.state) ctx ~domain slot spine id fields =
         let* expected =
           Session.spine_type e type_ value [ Term.EProj (0, first) ]
         in
-        let replacement = Term.VCon (id, fields) in
+        let fits =
+          match replacement with
+          | Term.VCon (id, fields) ->
+              constructor_fits_field e ctx expected id fields
+          | Term.VRigid (x, []) ->
+              Unify.convertible e.core ctx.Context.level expected
+                (Context.slot_type ctx x)
+          | _ -> false
+        in
         if
           Option.fold ~none:true
             ~some:(Unify.convertible e.core ctx.Context.level expected)
             domain
-          && constructor_fits_field e ctx expected id fields
-          && (fields = []
+          && fits
+          && ((match replacement with Term.VCon (_, []) -> true | _ -> false)
              ||
              let term = Eval.quote e.core ctx.level replacement in
              not
