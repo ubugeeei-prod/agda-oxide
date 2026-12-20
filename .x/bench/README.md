@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse polarity for completed field groups](history/2026_12_20_cubical_completed_fields/README.md) measures reuse on the sheaf extension and comparison lemma.
+
 [Compare unused parameters of lazy copatterns](history/2026_12_20_cubical_sheaf_comparison/README.md) checks the comparison lemma and measures repeated field analysis.
 
 [Select installed sibling fields in prefix applications](history/2026_12_20_cubical_sheaf_cones/README.md) checks sibling projections in two sheaf modules.

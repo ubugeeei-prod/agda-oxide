@@ -7,6 +7,48 @@ let selection, datatype_family, naturals, addition, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, addition, pair)
 
 let register it =
+  it "should reuse only completed field groups until evidence is withdrawn"
+    (fun () ->
+      let st = Term.create () in
+      let nat, _, _ = naturals st in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      let record = (Term.constructor_info st constructor).Term.datatype in
+      let arrow result = Term.Pi (Term.explicit "x", Term.Def nat, result) in
+      let definition tree =
+        Term.Function
+          {
+            tree = Some (Term.Bind (Term.Bind tree));
+            constant = None;
+            builtin = None;
+          }
+      in
+      let define name result tree =
+        let type_ = arrow (arrow (Term.Def result)) in
+        Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+          (definition tree)
+      in
+      let same = Term.Body (Term.Var 0) in
+      let cases = Iarray.init 80 (fun i -> (Term.Nat i, same)) in
+      let split = Term.Split_literal { slot = 1; cases; fallback = same } in
+      let first = define "first" nat split
+      and second = define "second" nat same in
+      let owner =
+        define "owner" record
+          (Term.Copattern { record; fields = [: first; second :] })
+      in
+      let check () =
+        let before = st.fuel in
+        equal_int ~expected:1 (Unify.nonvariant_arguments st owner);
+        before - st.fuel
+      in
+      require (check () > 64) "missing cold walk";
+      require (check () > 64) "reused an incomplete group";
+      st.scope.completed_globals <- Term.global_count st;
+      require (check () > 64) "published before completion";
+      require (check () < 64) "did not reuse completed fields";
+      Term.withhold_definitions st;
+      (Term.global st second).definition <- definition (Term.Body (Term.Var 1));
+      equal_int ~expected:0 (Unify.nonvariant_arguments st owner));
   it "should require a stable shared prefix across visible lazy fields"
     (fun () ->
       let st = Term.create () in

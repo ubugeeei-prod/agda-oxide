@@ -334,6 +334,7 @@ type evaluation_scope = {
   (* At most one full table for the current post-solve state. *)
   mutable solved_bounds : (int * int * (value array * int array)) or_null;
   mutable nonvariant : (int * tree * int) option array;
+  field_groups : (int * tree * int * int) option array;
   mutable depth_bound : int;
   mutable transport_reads : transport_read list or_null;
 }
@@ -400,6 +401,7 @@ let evaluation_scope () =
     bounds = None;
     solved_bounds = Null;
     nonvariant = [||];
+    field_groups = Array.make 8 None;
     depth_bound = 255;
     transport_reads = Null;
   }

@@ -178,13 +178,34 @@ let forwarding st callee call =
       collect 0 [] tree call
   | _ -> Other
 
-(* The arguments of a function that no clause matches on or mentions, as a
-   bit set over the first [max_polarity_arguments] positions. Upstream calls
-   them [Nonvariant] ([Agda.TypeChecking.Polarity.computePolarity]): their
-   occurrences are [Unused], and no later used argument nor the result type
-   depends on them. Matching on an eta record is not a proper match there;
-   only uses of its fields count. A value computed from arguments uses them
-   when it is used. Arguments beyond a clause's patterns are used. *)
+(* Completed groups depend only on earlier definitions. Withholding
+   or rolling back evidence changes the retraction count. *)
+let completed_fields st owner tree fields (analyse @ local) =
+  let scope = st.Term.scope in
+  let limit = scope.completed_globals in
+  if
+    owner >= limit || st.operand_capture <> None || scope.reading_line
+    || Eval.rewriting_active st
+    || not (Iarray.for_all (fun i -> i < limit) fields)
+  then analyse ()
+  else
+    let slot = owner land 7 in
+    match scope.field_groups.(slot) with
+    | Some (id, source, epoch, result)
+      when id = owner && source == tree && epoch = st.retractions ->
+        Term.tick st;
+        result
+    | _ ->
+        let before = st.fuel in
+        let result = analyse () in
+        if before - st.fuel > 64 then
+          scope.field_groups.(slot) <- Some (owner, tree, st.retractions, result);
+        result
+
+(* [Agda.TypeChecking.Polarity.computePolarity]: a nonvariant slot
+   is unused by every clause, later used domain and the result type.
+   For eta matches and computed values, only observed fields or terms
+   contribute. Slots beyond a clause's patterns are used. *)
 let rec compute_nonvariant ~calls st id =
   match (Term.global st id).Term.definition with
   | Term.Function { Term.tree = Some tree; Term.builtin = None; _ } ->
@@ -343,7 +364,8 @@ let rec compute_nonvariant ~calls st id =
                      && direct tree && visible id
                      && (not (Term.global st record).sealed)
                      && Iarray.for_all visible fields ->
-                  shared_fields ~check_owner:true st id bound fields
+                  completed_fields st id tree fields (fun () ->
+                      shared_fields ~check_owner:true st id bound fields)
               | Fields p when id = p.owner && fields == p.fields -> p.unused
               | _ -> 0
             in
