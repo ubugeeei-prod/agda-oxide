@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep parameters of a retained pair until a map becomes a pattern"
+    (fun () ->
+      let options = "{-# OPTIONS --lossy-unification #-}\n" in
+      let source next proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+
+sub : Set → Nat → Nat → Nat
+sub P n = λ m → n + m
+
+outer : Set → Nat → Σ Nat (λ _ → Nat → Nat)
+outer P n = n , sub P n
+
+postulate
+  use : (P : Set) (g : Nat → Σ Nat (λ _ → Nat → Nat))
+    → ((s : Nat → Nat) (x : Nat) → outer P (s x) ≡ g (s x))
+    → %s Nat
+
+test : Set → Nat
+test P = use P _ (λ s x → refl)%s
+|}
+          next proof
+      in
+      let check image =
+        source ("((x : Nat) → outer P " ^ image ^ " ≡ g x) →") " (λ x → refl)"
+      in
+      accepts ~bare:true ~options (check "x");
+      rejects ~bare:true ~options (check "(suc x)") "!=";
+      rejects ~bare:true ~options (source "" "") "unsolved metavariable");
   it "should reconstruct a lifted unit in a pruned function body" (fun () ->
       let source eta carrier =
         Printf.sprintf

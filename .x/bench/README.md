@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep pair field parameters until the map becomes a pattern](history/2026_12_20_pruned_pair_fields/README.md) adds the descent data map to the pinned Agda Unimath results.
+
 [Keep recursive field witnesses in lifted pattern lambdas](history/2026_12_20_recursive_field_witnesses/README.md) records the recursive instance check and the remaining reflection failure.
 
 [Infer an action subject before its local argument](history/2026_12_20_inferred_subjects/README.md) records four more Cubical Mini files in all four evaluators.

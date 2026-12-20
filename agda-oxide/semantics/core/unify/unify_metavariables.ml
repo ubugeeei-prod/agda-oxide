@@ -430,15 +430,19 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
         engine.unify st Spines.Solve (level + 1) hole image
     | None -> engine.postpone st Spines.Solve level left right)
 
-(* Drop unused rigid heads to recover a pattern. For [(f y).field x] the
-   result may mention [f] without mentioning [x], so inspect both. *)
+(* Inspect both [f] and [x] in [(f y).field x], retaining calls in pairs. *)
 and prune st level meta spine value =
   if not st.Term.metas.(meta).Term.frozen then
     match argument_heads st [] 0 true spine with
     | Variables (arity, arguments, false) ->
-        let mentioned =
-          Rename.free_variables level (Eval.quote st level value)
+        let quote =
+          match value with
+          | Term.VCon (id, [ _; _ ])
+            when Term.eta_record st (Term.constructor_info st id).datatype ->
+              Eval.quote_signature
+          | _ -> Eval.quote
         in
+        let mentioned = Rename.free_variables level (quote st level value) in
         narrow st meta arity arguments (stack_ fun head ->
             contains st head mentioned)
         [@nontail]

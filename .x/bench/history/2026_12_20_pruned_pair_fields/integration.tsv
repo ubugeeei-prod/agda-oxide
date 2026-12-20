@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md	27	12.69	7.73	509968384	63017737909
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md	27	12.33	7.81	509116416	63019543339
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md	27	12.42	7.70	509231104	63042300135
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-function-types-over-pushouts.lagda.md	27	11.09	7.79	501825536	63830386130
