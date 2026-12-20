@@ -337,12 +337,15 @@ and reduce_call (engine : Operands.engine) st id definition arguments =
           let value = apply_definition engine st id definition arguments in
           if before - st.fuel < 1024 then value
           else
-            (* A short spine bounds the free variables of the image even
+            (* Keep lambdas, constructors and primitive transport
+               directly available to the next reduction.
+               A short spine bounds the free variables of the image even
                when that image contains an entire structure equivalence. *)
             let value =
               match value with
-              | (Term.VDef (_, _ :: _) | Term.VLam _ | Term.VCon (_, _ :: _))
-                when List.compare_length_with arguments 24 <= 0 ->
+              | Term.VDef (head, _ :: _)
+                when head <> st.faces.transport
+                     && List.compare_length_with arguments 24 <= 0 ->
                   Term.VCall (id, Term.spine_of arguments, value)
               | _ -> value
             in

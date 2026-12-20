@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep computed transports visible during call sharing](history/2026_12_20_cubical_computed_transport/README.md) restores the permutation example and keeps the algebra structure path check in all four modes.
+
 [Recover a projected carrier before a local split](history/2026_12_20_cubical_ordinal/README.md) checks both ordinal sources in four modes after recovering the constructor domain.
 
 [Check well-order simulations on upstream Cubical](history/2026_12_20_cubical_simulation/README.md) checks 288 definitions in four modes and brings the upstream ledger to 1,054 files.

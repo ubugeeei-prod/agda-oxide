@@ -352,7 +352,28 @@ let register it =
         require (unique () != saved) "aliased two inference modes";
         st.call_inference <- Term.Unique;
         Term.withhold_definitions st;
-        require (unique () != saved) "reused a call after withholding"
+        require (unique () != saved) "reused a call after withholding";
+        (* A computed transport must remain visible to the reader of
+           the next line, even when the call itself is shared. *)
+        Term.release_instances st;
+        st.faces <- { st.faces with transport = pair };
+        let transport = unique () in
+        (match transport with
+        | Term.VDef (head, _ :: _) -> equal_int ~expected:pair head
+        | _ -> fail "hid a transport behind its defining call");
+        require (unique () == transport) "recomputed a shared transport";
+        Term.release_instances st;
+        let constant =
+          fn "constant" (Term.Lam (Term.explicit "y", Term.Var 1))
+        in
+        let make = fn "make" (Term.App (Term.Def constant, body)) in
+        let closure = Eval.apply_global st make [ x ] in
+        (match closure with
+        | Term.VLam _ -> ()
+        | _ -> fail "wrapped an already computed lambda");
+        require
+          (Eval.apply_global st make [ x ] == closure)
+          "recomputed a shared lambda"
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

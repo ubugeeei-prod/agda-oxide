@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Data/Fin/LehmerCode.agda	68	18.14	6.81	363757568	52887260163
+cached	Cubical/Data/Fin/LehmerCode.agda	68	17.77	6.90	364199936	52909594571
+native	Cubical/Data/Fin/LehmerCode.agda	68	17.44	6.87	364724224	52909335794
+projection	Cubical/Data/Fin/LehmerCode.agda	68	18.59	7.06	360267776	53700264131
+reference	Cubical/Algebra/Algebra/Univalence.agda	100	37.27	32.43	2028158976	290761683537
+cached	Cubical/Algebra/Algebra/Univalence.agda	100	37.20	32.53	2028797952	290995618058
+native	Cubical/Algebra/Algebra/Univalence.agda	100	37.26	32.50	2030731264	291041595338
+projection	Cubical/Algebra/Algebra/Univalence.agda	100	37.59	32.80	2119827456	295819656216
