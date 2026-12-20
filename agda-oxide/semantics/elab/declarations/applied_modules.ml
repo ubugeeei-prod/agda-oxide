@@ -179,7 +179,8 @@ let instance_application e namespace (ctx : Session.ctx) token
             Session.install e copy (bound ctx.level (Term.Body term));
             register_copy e ~member ~copy ~prefix:ctx.level ~consumed
               ~last_variable:(fun () -> ctx.level = consumed);
-            Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
+            Instances.register_copy e token ~prefix:ctx.level ~member ~copy
+              ~partial:false;
             (* The record value is an instance argument: the copy projects. *)
             (match site with
             | Some (origin, position) ->
@@ -491,16 +492,16 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                   if closed != as_bound then
                     Session.Ids.replace e.session.section_types copy as_bound);
               Session.install e copy (bound ctx.level (Term.Body term));
-              (* The copy can refer back to an open definition through its
-                 module arguments. Keep it in the same termination group,
-                 including inside a local block that hides the pending list. *)
+              (* Module arguments can refer to an open definition. Keep the
+                 termination group even when a local block hides the list. *)
               if e.pending <> [] || e.nesting > 0 then
                 e.group <- (copy, token) :: e.group;
               register_copy e ~member ~copy ~prefix:ctx.level ~consumed
                 ~last_variable:(fun () ->
                   if count = 0 then ctx.level = consumed
                   else List.nth_opt given (count - 1) = Some (Term.Var 0));
-              Instances.register_copy e token ~prefix:ctx.level ~member ~copy;
+              Instances.register_copy e token ~prefix:ctx.level ~member ~copy
+                ~partial:(count < wanted);
               (match
                  (site, Session.Ids.find_opt e.session.field_scoped member)
                with
@@ -528,13 +529,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                     ->
                       Session.Ids.replace e.session.field_scoped copy site
                   | _ -> ()));
+              let parameters = wanted - count in
               Session.Global
-                {
-                  id = copy;
-                  prefix = ctx.level;
-                  parameters = wanted - count;
-                  reexported;
-                }
+                { id = copy; prefix = ctx.level; parameters; reexported }
           | Session.Constructors uses ->
               Session.Constructors
                 (List.map

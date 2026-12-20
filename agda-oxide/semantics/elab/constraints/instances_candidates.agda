@@ -449,3 +449,29 @@ module RecordInstance where
 
   projects-receiver : (r : Owner) → Owner.method r ≡ Owner.choice r
   projects-receiver r = refl
+
+-- An instance declared in the inner module is still an instance
+-- when its two module arguments are supplied in separate openings.
+module NestedInstance where
+  record Identity (T : Set) : Set where
+    constructor box
+    field action : T → T
+  open Identity {{...}} using (action)
+
+  module Family (A : Set) where
+    module At (B : Set) where
+      instance
+        chosen : Identity B
+        chosen = box (λ b → b)
+
+  open Family Bool using (module At)
+
+  apply : (B : Set) → B → B
+  apply B x = run x
+    where
+      open At B using (chosen)
+      run : B → B
+      run b = action b
+
+  computes : ∀ B (x : B) → apply B x ≡ x
+  computes B x = refl

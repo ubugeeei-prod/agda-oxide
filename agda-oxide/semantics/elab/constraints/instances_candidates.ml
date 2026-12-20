@@ -329,17 +329,24 @@ let is_instance e id =
        (fun scoped -> scoped.Session.instance_id = id)
        e.scoped_instances
 
-(* Agda's [applySection] makes the copy of an instance an instance, and so
-   the copy of the projection of a field declared [field instance]. The
-   copy takes the context of the application, [prefix] variables, first. *)
-let register_copy e token ~prefix ~member ~copy =
+(* Agda's [applySection] copies instances and instance projections
+   under the [prefix] variables of the application. *)
+let register_copy e token ~prefix ~member ~copy ~partial =
+  let instances = e.Session.session.instance_registrations in
+  let origin = Session.Ids.find_opt instances member in
   if
-    Session.Ids.mem e.Session.session.instance_registrations member
+    Option.is_some origin
     || Session.Ids.mem e.session.instance_projections member
   then (
     register ~prefix ~copy:true e token copy;
-    (* Overlap pragmas belong to the instance even after its module
-       arguments have been supplied. *)
+    (* Keep the declaration under unapplied module parameters. Only
+       [register] indexes a candidate once its result has a class. *)
+    if
+      partial
+      && origin = Some Session.Named_instance
+      && not (Session.Ids.mem instances copy)
+    then Session.register_instance e ~copy:true copy Session.Named_instance;
+    (* The copy inherits the instance's overlap pragma. *)
     Option.iter
       (Session.Ids.replace e.session.overlap copy)
       (Session.Ids.find_opt e.session.overlap member))

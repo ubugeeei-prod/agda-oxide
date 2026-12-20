@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain declared instances in a partially applied module](history/2026_12_21_nested_instance_copy/README.md) checks nested module instances in TypeTopology.
+
 [Check ordinal closure and limit points](history/2026_12_21_ordinal_closure/README.md) checks two more ordinal modules in TypeTopology.
 
 [Preserve the original opaque block through module copies](history/2026_12_21_copied_opaque_grants/README.md) checks opaque grants on copied definitions.

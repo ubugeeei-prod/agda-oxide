@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/FormalTopology/Category.lagda	446	2.77	1.52	144244736	10493162834
+cached	.x/fixtures/git/type_topology/source/Locales/FormalTopology/Category.lagda	446	1.55	1.49	142950400	10455320879
+native	.x/fixtures/git/type_topology/source/Locales/FormalTopology/Category.lagda	446	1.66	1.58	144293888	10452333356
+projection	.x/fixtures/git/type_topology/source/Locales/FormalTopology/Category.lagda	446	1.63	1.51	143638528	10735793919

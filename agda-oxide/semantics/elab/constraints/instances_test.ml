@@ -4,6 +4,18 @@ let () =
   Test.describe "instances" @@ fun it ->
   Instances_witness_test.register it;
   Instances_order_test.register it;
+  it "should index a nested instance after its module is applied" (fun () ->
+      let source = Instances_class_sources_test.nested in
+      let opening = "open At B" in
+      accepts ~bare:true (source opening);
+      accepts ~bare:true (source "open At B renaming (chosen to use)");
+      let absent input =
+        rejects ~bare:true input "No instance of type Identity B"
+      in
+      absent (source "");
+      absent (source "open At B hiding (chosen)");
+      absent (source ~decl:"" opening);
+      absent (source ~target:"A" opening));
   it "should rank a singleton above a dependent pair at a fixed path type"
     (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in

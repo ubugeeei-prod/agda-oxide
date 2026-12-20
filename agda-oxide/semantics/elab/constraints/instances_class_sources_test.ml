@@ -22,3 +22,27 @@ instance
   eqNat : Eq ℕ
   eqNat = record { eq = Agda.Builtin.Nat._==_ }
 |}
+
+let nested ?(decl = "instance") ?(target = "B") opening =
+  Printf.sprintf
+    {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool
+record Identity (T : Set) : Set where
+ constructor box
+ field action : T → T
+open Identity {{...}}
+module Family (A : Set) where
+ module At (B : Set) where
+  %s
+   chosen : Identity %s
+   chosen = box (λ b → b)
+open Family Bool
+test : (B : Set) → B → B
+test B x = run x
+ where
+  %s
+  run : B → B
+  run x = action x
+|}
+    decl target opening
