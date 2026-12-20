@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+
+
 [Preserve small instance solutions in HIR](history/2026_12_20_small_witnesses/README.md) checks original snapshots and the readback budget.
 [Follow rigid splits in Calf continuations](history/2026_12_20_nested_rigid_splits/README.md) measures two new agda_calf roots and a prior control.
 

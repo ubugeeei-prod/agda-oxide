@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_calf/src/Examples/Decalf.agda
+.x/fixtures/git/agda_calf/src/Examples/Decalf/HigherOrderFunction.agda

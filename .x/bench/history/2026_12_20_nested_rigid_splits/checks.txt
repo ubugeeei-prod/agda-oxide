@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_calf/src/Examples/Decalf.agda (0 definitions)
+checked .x/fixtures/git/agda_calf/src/Examples/Decalf/HigherOrderFunction.agda (134 definitions)

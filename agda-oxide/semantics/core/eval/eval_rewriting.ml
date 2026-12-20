@@ -385,8 +385,7 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
     | Term.VBlocked (id, [ Term.EApp arg ], blocker)
       when blocker = Term.rigid && id >= 0 && id <> head
            && Term.rewrite_rules_for st id = [] -> (
-        (* A case split stuck on a local, or on an operation stuck
-           on locals, cannot expose the postulate. *)
+        (* A split stuck on a local cannot expose the postulate. *)
         let local_arg = function
           | Term.EApp x -> (
               Term.tick st;
@@ -394,6 +393,45 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
               | Term.VRigid (_, []) -> true
               | _ -> false)
           | Term.EProj _ -> false
+        in
+        (* Follow the first split under plain binders. Its slot counts
+           from the start, even if more arguments follow in the spine. *)
+        let rec rigid fuel value =
+          Term.tick st;
+          match value with
+          | Term.VRigid (_, []) -> true
+          | Term.VBlocked (op, args, k)
+            when k = Term.rigid && fuel > 0 && op >= 0
+                 && Term.rewrite_rules_for st op = []
+                 && List.compare_length_with args 16 <= 0
+                 && List.for_all
+                      (function Term.EApp _ -> true | _ -> false)
+                      args -> (
+              let arity = List.length args in
+              let rec split count = function
+                | Term.Bind tree when count < 16 ->
+                    Term.tick st;
+                    split (count + 1) tree
+                | Term.Split { slot; data; _ }
+                  when slot >= 0 && slot < count
+                       && (not (Term.eta_record st data))
+                       && count <= arity -> (
+                    match List.nth args (arity - 1 - slot) with
+                    | Term.EApp cell ->
+                        rigid (fuel - 1) (Operands.force_operand st cell)
+                    | Term.EProj _ -> false)
+                | _ -> false
+              in
+              match st.globals.(op).definition with
+              | Term.Function
+                  {
+                    tree = Some tree;
+                    builtin = None | Some (Term.Nat_times | Term.Nat_plus);
+                    _;
+                  } ->
+                  split 0 tree
+              | _ -> false)
+          | _ -> false
         in
         match (st.globals.(id).definition, Operands.force_operand st arg) with
         | Term.Function { tree = Some _; builtin = None; _ }, Term.VRigid (_, [])
@@ -403,7 +441,8 @@ and compare_function (engine : Operands.engine) st bound head patterns body =
             Term.VBlocked (op, (_ :: _ as args), k) )
           when k = Term.rigid && op >= 0
                && Term.rewrite_rules_for st op = []
-               && List.for_all local_arg args ->
+               && (List.for_all local_arg args
+                  || rigid 4 (Operands.force_operand st arg)) ->
             Unmatched
         | _ -> Undecided)
     | Term.VDef (id, Term.EApp arg :: captured)

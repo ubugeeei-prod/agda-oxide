@@ -2,6 +2,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let rewriting = Rewriting_sources_test.rewriting
 
 let register it =
+  it "should refute a return head behind nested rigid splits" (fun () ->
+      let source result =
+        {|open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+postulate
+  ret : Nat → Nat
+  run : Nat → (Nat → Nat) → Nat
+  beta : (n : Nat) (f : Nat → Nat) → run (ret n) f ≡ f n
+  eta : (n : Nat) → run n ret ≡ n
+{-# REWRITE beta eta #-}
+branch : Nat → Nat
+branch zero = ret zero
+branch (suc n) = n
+fold : (Nat → Nat) → Nat → Nat → Nat
+fold g zero b = b
+fold g (suc n) b = g n
+test : (m n : Nat) → run (ret 1) (λ _ → branch (fold suc m 0 * n)) ≡
+  |}
+        ^ result ^ "\ntest m n = refl\n"
+      in
+      accepts ~bare:true ~options:rewriting (source "branch (fold suc m 0 * n)");
+      rejects ~bare:true ~options:rewriting (source "ret 1") "!=<");
   it "should recover a field parameter through the matched receiver" (fun () ->
       let options = "{-# OPTIONS --rewriting --guardedness #-}\n" in
       let source rule result =
