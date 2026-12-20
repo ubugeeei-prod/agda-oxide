@@ -227,6 +227,18 @@ struct
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
+  (* A withheld function is neutral while its public telescope is in
+     scope. A pending definition or a blocked argument does not qualify. *)
+  let withheld st id blocker =
+    id >= 0
+    && blocker = Term.undefined id
+    &&
+    match Term.global st id with
+    | { Term.sealed = true; definition = Term.Function { tree = None; _ }; _ }
+      ->
+        true
+    | _ -> false
+
   (* Compare already checked arguments at their common type. Constructor
    parameters come from that type, and arguments determine the types of
    later fields. As upstream's [compareElims], two applications of the
@@ -409,11 +421,20 @@ struct
            && right = Term.rigid
            && eta_unit_type st level type_ ->
         ()
+    | Term.VBlocked (head, _, a), Term.VBlocked (other, _, b)
+      when withheld st head a && withheld st other b
+           && eta_unit_type st level type_ ->
+        ()
     | Term.VRigid (head, left), Term.VRigid (other, right)
       when head = other && head >= 0 && head < level ->
         ignore
           (equate_spine ~rigid:head st ~variable_type level (variable_type head)
              left right)
+    | Term.VBlocked (head, left, a), Term.VBlocked (other, right, b)
+      when head = other && a = b && withheld st head a ->
+        ignore
+          (equate_spine ~sealed:head st ~variable_type level
+             (Term.global st head).Term.type_value left right)
     | Term.VDef (head, left), Term.VDef (other, right)
     | Term.VBlocked (head, left, _), Term.VBlocked (other, right, _)
       when head = other
@@ -492,22 +513,24 @@ struct
   (* Compare two spines of one head of type [type_], innermost argument
    first, and return the type of the applications. An irrelevant argument
    needs no comparison. *)
-  and equate_spine ?(rigid = -1) ?(defer_faces = false) st
+  and equate_spine ?(rigid = -1) ?(sealed = -1) ?(defer_faces = false) st
       ~(variable_type @ local) level type_ left right =
     match (left, right) with
     | [], [] -> type_
     | Term.EProj (field, projection) :: left, Term.EProj (other, id) :: right
-      when rigid >= 0 && field = other && projection = id ->
+      when (rigid >= 0 || sealed >= 0) && field = other && projection = id ->
         Term.tick st;
         Term.enter st;
         let domain =
-          equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
-            right
+          equate_spine ~rigid ~sealed ~defer_faces st ~variable_type level type_
+            left right
+        in
+        let receiver =
+          if rigid >= 0 then Term.VRigid (rigid, left)
+          else Term.VBlocked (sealed, left, Term.undefined sealed)
         in
         let result =
-          projected_family st level
-            (Term.VRigid (rigid, left))
-            domain field projection
+          projected_family st level receiver domain field projection
         in
         st.Term.depth <- st.depth - 1;
         result
@@ -517,8 +540,8 @@ struct
         Term.tick st;
         Term.enter st;
         let type_ =
-          equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
-            right
+          equate_spine ~rigid ~sealed ~defer_faces st ~variable_type level type_
+            left right
         in
         match Eval.force st type_ with
         | Term.VPi (binder, domain, codomain) ->
@@ -538,12 +561,12 @@ struct
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
-  let at_telescope ?(rigid = -1) st ~(variable_type @ local) level ~defer_faces
-      type_ left right =
+  let at_telescope ?(rigid = -1) ?(sealed = -1) st ~(variable_type @ local)
+      level ~defer_faces type_ left right =
     match
       Eval.force st
-        (equate_spine ~rigid ~defer_faces st ~variable_type level type_ left
-           right)
+        (equate_spine ~rigid ~sealed ~defer_faces st ~variable_type level type_
+           left right)
     with
     | Term.VSort _ -> ()
     | _ -> raise Term.Mismatch
@@ -574,6 +597,10 @@ struct
       when head = other && head >= 0 && head < level ->
         at_telescope ~rigid:head st ~variable_type level ~defer_faces:false
           (variable_type head) left right
+    | Term.VBlocked (id, left, a), Term.VBlocked (other, right, b)
+      when id = other && a = b && withheld st id a ->
+        at_telescope ~sealed:id st ~variable_type level ~defer_faces:false
+          (Term.global st id).Term.type_value left right
     | Term.VBlocked (id, left, a), Term.VBlocked (other, right, b)
       when id = other && id >= 0 && a = Term.rigid && b = Term.rigid -> (
         (* A type family stuck on a variable still supplies the domains

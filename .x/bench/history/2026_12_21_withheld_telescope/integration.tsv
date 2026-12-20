@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/unit-fractions-rational-numbers.lagda.md	29	79.82	72.50	2746286080	575685064925
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/unit-fractions-rational-numbers.lagda.md	29	80.44	75.27	2748694528	575614542212
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/unit-fractions-rational-numbers.lagda.md	29	79.94	75.39	2746433536	575591325121
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/unit-fractions-rational-numbers.lagda.md	29	80.02	77.16	2765275136	591270453427

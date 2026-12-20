@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare projected opaque families at their public types](history/2026_12_21_withheld_telescope/README.md) checks projected opaque families in Agda Unimath.
+
 [Retain declared instances in a partially applied module](history/2026_12_21_nested_instance_copy/README.md) checks nested module instances in TypeTopology.
 
 [Check ordinal closure and limit points](history/2026_12_21_ordinal_closure/README.md) checks two more ordinal modules in TypeTopology.

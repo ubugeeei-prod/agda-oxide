@@ -13,6 +13,65 @@ let _ @ portable = Unify.equate_types
 let _ @ portable = Unify.retry
 
 let register it =
+  it "should compare projections using only a sealed function's public type"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:8192 () in
+        let unit, _ = Unify_fixture_test.unit_record st in
+        let ctor, fst, snd = Unify_fixture_test.pair st ~irrelevant:false in
+        let pair = (Term.constructor_info st ctor).datatype in
+        let opaque name domain result =
+          let type_ = Term.Pi (Term.explicit "x", domain, Term.Def result) in
+          let id =
+            Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+              (Term.Function { tree = None; constant = None; builtin = None })
+          in
+          (Term.global st id).sealed <- true;
+          id
+        in
+        let hidden = opaque "proof" set unit in
+        let family = opaque "family" (Term.Def unit) pair in
+        let app ?(blocked = -1) id x =
+          let blocker = if blocked = -1 then Term.undefined id else blocked in
+          Term.VBlocked (id, Term.spine_of [ x ], blocker)
+        in
+        let field ?(index = 0) ?(projection = fst) ?blocked i =
+          Eval.project st
+            (app family (app ?blocked hidden (variable i)))
+            index projection
+        in
+        let compare x y =
+          Unify.equate_types st
+            ~variable_type:Unify_fixture_test.no_variable_type 2 x y
+        in
+        let left = field 0 and right = field 1 in
+        mismatch (fun () -> Unify.equate st 2 left right);
+        compare left right;
+        mismatch (fun () -> compare left (field ~index:1 ~projection:snd 1));
+        mismatch (fun () -> compare left (field ~projection:snd 1));
+        let open_ = Term.fresh_meta st in
+        mismatch (fun () ->
+            Unify.equate_argument st
+              ~variable_type:Unify_fixture_test.no_variable_type 2
+              (Term.VDef (unit, []))
+              (app hidden (variable 0))
+              (app ~blocked:open_ hidden (variable 1)));
+        (Term.global st family).sealed <- false;
+        mismatch (fun () -> compare left right);
+        (Term.global st family).sealed <- true;
+        (Term.global st hidden).sealed <- false;
+        mismatch (fun () -> compare left right);
+        (Term.global st hidden).sealed <- true;
+        (Term.datatype_info st unit).eta <- false;
+        mismatch (fun () -> compare left right);
+        assert_eq ~expected:[] st.postponed;
+        (Term.datatype_info st unit).eta <- true;
+        compare left (field ~blocked:open_ 1);
+        equal_int ~expected:1 (List.length st.postponed);
+        assert_eq ~expected:false (Term.meta_solved st open_)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should compare rigid calls at their instantiated singleton result"
     (fun () ->
       let st = Term.create ~max_steps:4096 () in

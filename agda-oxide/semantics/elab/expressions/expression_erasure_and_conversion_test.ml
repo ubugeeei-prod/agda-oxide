@@ -316,6 +316,29 @@ test ys n x y p = p
       accepts ~bare:true (source "" "n");
       rejects ~bare:true (source "  no-eta-equality\n" "n") "!=<";
       rejects ~bare:true (source "" "(suc n)") "!=<");
+  it "should use the public telescope of a projected opaque family" (fun () ->
+      let source eta =
+        {|data E : Set where
+record U : Set where
+|} ^ eta
+        ^ {|  constructor tt
+record R : Set₁ where field carrier : Set
+a : E → E
+a ()
+b : E → E
+b ()
+abstract
+  hidden : (E → E) → U
+  hidden _ = tt
+opaque
+  family : U → R
+  family _ = record { carrier = U }
+cast : R.carrier (family (hidden a)) → R.carrier (family (hidden b))
+cast x = x
+|}
+      in
+      accepts ~bare:true (source "");
+      rejects ~bare:true (source "  no-eta-equality\n") "!=<");
   it "should compare arguments after projecting a local relation" (fun () ->
       let source eta receiver =
         "record U : Set where\n" ^ eta
