@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda	1965	140.60	131.82	2859925504	1045026164641
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda	1965	151.98	148.04	2862317568	1044990944815
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda	1965	146.88	144.07	2857320448	1044977647539
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda	1965	156.28	149.53	2828681216	1062630476821
