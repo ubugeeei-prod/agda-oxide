@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-endomaps-real-numbers.lagda.md	6	65.21	62.66	2489401344	576676970487
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-endomaps-real-numbers.lagda.md	6	64.34	61.80	2492874752	576758555551
+native	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-endomaps-real-numbers.lagda.md	6	70.68	64.93	2491072512	576850578646
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-endomaps-real-numbers.lagda.md	6	72.45	67.13	2772107264	593415356778
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/difference-real-numbers.lagda.md	16	65.57	63.12	2778480640	588154002707
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/difference-real-numbers.lagda.md	16	66.53	63.86	2776973312	588393908031
+native	.x/fixtures/git/agda_unimath/src/real-numbers/difference-real-numbers.lagda.md	16	75.77	67.93	2777890816	588571336722
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/difference-real-numbers.lagda.md	16	73.82	68.73	2789146624	604737948261
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-real-numbers.lagda.md	4	66.03	63.43	2783625216	590300909887
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-real-numbers.lagda.md	4	76.09	68.46	2787213312	590730582115
+native	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-real-numbers.lagda.md	4	72.02	67.41	2783789056	590696597952
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-real-numbers.lagda.md	4	82.97	70.76	2806202368	607982623927
