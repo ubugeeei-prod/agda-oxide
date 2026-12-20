@@ -301,10 +301,10 @@ let fork st ~fuel =
     let meta = metas.(id) in
     metas.(id) <- { meta with solution = meta.solution }
   done;
-  (* The evaluation scope is scratch for one conversion, except for the
-     deepest stack a cached read has needed so far. That bound decides which
-     cached reads later conversions may reuse, so the copy keeps it. *)
+  (* Keep both completed boundaries and the stack bound for readback. *)
   let scope = evaluation_scope () in
+  scope.completed_globals <- st.scope.completed_globals;
+  scope.completed_metas <- st.scope.completed_metas;
   scope.depth_bound <- st.scope.depth_bound;
   {
     evaluation = fresh_evaluation_cache st.evaluation;

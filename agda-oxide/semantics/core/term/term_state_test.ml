@@ -40,6 +40,24 @@ let register ~axiom it =
       let fields = [ Term.VLit (Term.Nat 3) ] in
       assert_eq ~expected:(Term.VLit (Term.Nat 3)) (Term.field_at fields 0);
       reject "missing constructor field" (fun () -> Term.field_at fields 1));
+  it "should fork the completed prefix independently of later declarations"
+    (fun () ->
+      let st = Term.create () in
+      ignore (axiom st "A");
+      ignore (Term.fresh_meta st);
+      st.scope.completed_globals <- Term.global_count st;
+      st.scope.completed_metas <- Term.meta_count st;
+      let prefix = (Term.global_count st, Term.meta_count st) in
+      ignore (axiom st "B");
+      ignore (Term.fresh_meta st);
+      let child = Term.fork st ~fuel:100 in
+      let completed st =
+        (st.Term.scope.completed_globals, st.scope.completed_metas)
+      in
+      assert_eq ~expected:prefix (completed child);
+      child.scope.completed_globals <- Term.global_count child;
+      child.scope.completed_metas <- Term.meta_count child;
+      assert_eq ~expected:prefix (completed st));
   it "should keep the evaluation mode but isolate a fork's family cache"
     (fun () ->
       let cache st =
