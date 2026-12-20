@@ -33,3 +33,17 @@ module LiteralIndex where
 
   descends : value 1_000_000_000 high ≡ 0
   descends = refl
+
+module InlineContinuation where
+  pass : ℕ → (ℕ → ℕ) → ℕ
+  pass x k = k x
+  {-# INLINE pass #-}
+
+  -- The first branch uses earlier definitions under nested lambdas.
+  -- The other branch's continuation captures a recursive local value.
+  lower : ℕ → ℕ
+  lower zero = pass zero λ x → pass x λ y → y
+  lower (suc n) using p ← lower n = pass n λ x → pass p λ y → y
+
+  example : lower 2 ≡ zero
+  example = refl

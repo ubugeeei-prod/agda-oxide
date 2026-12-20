@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check for group references before inlining continuations](history/2026_12_21_earlier_continuations/README.md) checks 800 definitions in graded heap weakening.
+
 [Validity of levels and variables in Graded Type Theory](history/2026_12_21_graded_type_theory_level_variables/README.md) brings the additional projects to 5,833 of 9,424.
 
 [Preserve datatype heads under their section arguments](history/2026_12_21_section_datatypes/README.md) checks DecEqFast and its reflected section arguments.

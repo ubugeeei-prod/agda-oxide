@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Weakening.agda (800 definitions)

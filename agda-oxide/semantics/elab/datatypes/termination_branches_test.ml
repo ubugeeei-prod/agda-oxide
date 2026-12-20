@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination branches" @@ fun it ->
+  it
+    "should still inspect calls passed through a continuation or a local \
+     definition" (fun () ->
+      let source clause =
+        {|
+pass : ℕ → (ℕ → ℕ) → ℕ
+pass x k = k x
+{-# INLINE pass #-}
+
+f : ℕ → ℕ
+f zero = pass zero λ x → pass x λ y → y
+f (suc n) |}
+        ^ clause ^ "\n"
+      in
+      accepts (source "= pass n λ x → f x");
+      accepts (source "using p ← f n = pass n λ x → pass p λ y → y");
+      List.iter
+        (fun clause -> rejects (source clause) "termination checking failed")
+        [
+          "= pass (f (suc n)) λ x → x";
+          "= pass (suc n) λ x → f x";
+          "using p ← f (suc n) = pass n λ x → pass p λ y → y";
+        ]);
   it "should compare a where helper over the variables of its enclosing pattern"
     (fun () ->
       let source pattern argument =

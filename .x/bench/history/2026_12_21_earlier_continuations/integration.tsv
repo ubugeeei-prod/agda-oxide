@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Weakening.agda	800	6.41	5.30	645939200	47872796412
+cached	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Weakening.agda	800	5.71	5.54	645726208	47874169797
+native	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Weakening.agda	800	5.60	5.40	646316032	47836774980
+projection	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Weakening.agda	800	5.99	5.78	644644864	48871274901

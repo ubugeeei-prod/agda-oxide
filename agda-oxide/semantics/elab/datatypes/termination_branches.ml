@@ -265,6 +265,26 @@ let create (e : Session.state) captures (group : Termination_group.t)
             | _ -> (term, types, env, size, parameters)))
     | _ -> (term, types, env, size, parameters)
   in
+  (* An earlier INLINE function can duplicate an inferred argument under
+     each nested lambda. Before expanding a continuation, check whether
+     the body and its branch environment can reach this group. An
+     incomplete probe, a possible local call or any original instance term
+     still needs the ordinary walk. *)
+  let boundary =
+    min core.scope.completed_globals (Termination_terms.first_member functions)
+  in
+  let earlier env lets term =
+    match Unify.application_head term with
+    | Term.Def id
+      when id >= 0 && id < boundary && Session.Ids.mem e.session.inline id ->
+        core.faces.path < 0
+        && core.operand_capture = None
+        && (not (Eval.rewriting_active core))
+        && (not (Termination_terms.may_reach_member core boundary env term))
+        && (not (reduction.has_found term))
+        && List.for_all (fun (bound, _) -> not (may_call functions bound)) lets
+    | _ -> false
+  in
   let rec walk ~remaining ~types caller tree env size parameters lets =
     match tree with
     | Term.Bind rest ->
@@ -277,6 +297,8 @@ let create (e : Session.state) captures (group : Termination_group.t)
           ({ Term.operand_raw = shape env term } :: env)
           (size + 1) parameters ((term, size) :: lets)
     | Term.Unreachable | Term.Copattern _ -> ()
+    | Term.Body (Term.App (_, Term.Lam _) as term) when earlier env lets term ->
+        ()
     | Term.Body term -> (
         match inlined env size term with
         | Term.Lam (_, body) ->

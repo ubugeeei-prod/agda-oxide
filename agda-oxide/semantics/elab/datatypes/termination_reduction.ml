@@ -4,6 +4,7 @@ module Terms = Termination_terms
 type t = {
   guarding : int -> int -> bool;
   view : Term.term -> Term.term * Group.elimination list;
+  has_found : Term.term -> bool;
   found_instances : Term.term -> Term.term;
   bind_count : int -> int;
   path_call :
@@ -572,6 +573,7 @@ let create (e : Session.state) (group : Group.t)
   {
     guarding;
     view;
+    has_found;
     found_instances;
     bind_count;
     path_call;
