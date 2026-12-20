@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-monoids.lagda.md (34 definitions)

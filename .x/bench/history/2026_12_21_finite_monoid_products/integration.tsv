@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-monoids.lagda.md	34	54.66	53.15	2551496704	621942240504
+cached	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-monoids.lagda.md	34	281.01	56.95	2555494400	622458301622
+native	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-monoids.lagda.md	34	110.48	52.89	2556379136	622203814012
+projection	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-monoids.lagda.md	34	884.24	46.87	2545811456	635689921796
