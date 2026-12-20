@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check positive addition, real signs and the set theory index](history/2026_12_21_positive_addition_and_set_theory/README.md) checks positive addition, real signs and the set theory index.
+
 [Infer levels of nested sections from their applications](history/2026_12_21_nested_section_levels/README.md) checks nested levels in indexed coalgebras.
 
 [Infer both endpoints of a split pair of indexed witnesses](history/2026_12_21_paired_endpoint_witnesses/README.md) checks inference for two indexed endpoint witnesses.
