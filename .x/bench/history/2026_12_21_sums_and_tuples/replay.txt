@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/group-theory/sums-of-finite-sequences-of-elements-abelian-groups.lagda.md (20 definitions)
+real 70.92
+user 68.60
+sys 0.58
+          3139895296  maximum resident set size

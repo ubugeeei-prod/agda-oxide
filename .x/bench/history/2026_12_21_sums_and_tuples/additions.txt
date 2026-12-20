@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-sequences-of-elements-commutative-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/sums-of-finite-sequences-of-elements-abelian-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/permutation-tuples.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/sorted-tuples.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/partial-sums-sequences-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/sums-of-finite-sequences-of-elements-rings.lagda.md

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify finite sums and tuple permutations](history/2026_12_21_sums_and_tuples/README.md) adds six agda-unimath roots in all four modes.
+
 [Keep completed calls in inferred local signatures](history/2026_12_21_inferred_where_types/README.md) adds TypeTopology's rational multiplication proofs.
 
 [Stage a direct signature until catchTC commits](history/2026_12_21_trial_declarations/README.md) records the direct signature and rollback probes.
