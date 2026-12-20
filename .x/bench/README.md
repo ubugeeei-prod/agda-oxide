@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Discard local argument holes only on speculative rollback](history/2026_12_21_discarded_arguments/README.md) checks Tactic.ReduceDec after rollback.
+
 [Reconstruct checked constructor parameters for tactics](history/2026_12_21_reconstructed_constructors/README.md) checks Tactic.Constrs and rechecks Tactic.Extra.
 
 [Check the underlying trees of W-type elements](history/2026_12_21_underlying_trees/README.md) records a completed Agda Unimath root after bounding expansion.

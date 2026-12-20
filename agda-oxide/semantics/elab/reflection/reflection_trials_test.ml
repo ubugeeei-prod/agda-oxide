@@ -130,6 +130,46 @@ goal = inspect
       in
       accepts ~bare:true ~options (source "true");
       rejects ~bare:true ~options (source "false") "true != false");
+  it "should roll back a fresh argument only after its domain was solved"
+    (fun () ->
+      let source argument commit result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+id : Nat → Nat
+id n = n
+call : Term → Term
+call x = def (quote id) (arg (arg-info visible (modality relevant quantity-ω)) x ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h =
+    bindTC (runSpeculative
+      (bindTC (checkType unknown unknown) λ x →
+       bindTC (checkType (call x) (quoteTerm Nat)) λ _ →
+       bindTC (withReconstructed true
+         (checkType (con (quote true) []) (quoteTerm Bool))) λ where
+       (con (quote true) []) → returnTC (%s , %s)
+       _ → typeError []))
+      (λ n → unify h (lit (nat %s)))
+test : Nat
+test = probe
+law : test ≡ 7
+law = refl
+|}
+          argument commit result
+      in
+      accepts ~bare:true (source "7" "false" "n");
+      rejects ~bare:true (source "7" "true" "n")
+        "runSpeculative with pending obligations";
+      rejects ~bare:true (source "x" "false" "7")
+        "a metavariable escaping runSpeculative");
   it "should discard unused local domains only when the trial rolls back"
     (fun () ->
       let source action =

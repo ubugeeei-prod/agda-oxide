@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda	35	5.82	4.83	354435072	40826476682
+cached	.x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda	35	4.78	4.66	353959936	40830821545
+native	.x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda	35	4.72	4.63	353697792	40768641359
+projection	.x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda	35	5.09	4.97	352681984	43259199844

@@ -78,7 +78,15 @@ let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
   let view arg = Values.view r (Eval.force_operand core arg) in
   let supplied =
     match Values.view r term with
-    | Term.VCon (tag, [ _; args ]) when tag = kit.con ->
+    | Term.VCon (tag, [ name; args ]) when tag = kit.con ->
+        (* A speculative constructor check may not introduce field holes. *)
+        (if r.speculating then
+           match
+             (Term.global core (Values.name r (Eval.force_operand core name)))
+               .definition
+           with
+           | Term.Constructor info when info.fields = 0 -> ()
+           | _ -> refuse ());
         Values.items r (Eval.force_operand core args)
     | _ -> refuse ()
   in
@@ -88,12 +96,28 @@ let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
         match view t with Term.VCon (id, []) -> id = kit.unknown | _ -> false)
     | _ -> false
   in
-  if not (List.for_all unknown supplied && Queries.can_reflect r ty) then
-    refuse ();
+  if not (List.for_all unknown supplied) then refuse ();
+  (* An inferred hole can still rule out a nullary constructor inside
+     catchTC. Never expose the withheld type or reconstruct from it. *)
+  let visible = Queries.can_reflect r ty in
+  (if not visible then
+     match Values.view r ty with
+     | Term.VDef (id, [ Term.EApp key ])
+       when id = Term.erased && r.speculating && r.handled -> (
+         match Eval.force_operand core key with
+         | Term.VLit (Term.Metavariable k) -> (
+             match Hashtbl.find_opt r.stand_ins k with
+             | Some (_, _, level, Values.Inferred_hole) when level = ctx.level
+               ->
+                 ()
+             | _ -> refuse ())
+         | _ -> refuse ())
+     | _ -> refuse ());
   let source = fst (Reflected_terms.type_of r ctx ty) in
   let expected = Session.eval e ctx source in
   let first = Term.meta_count core in
   let checked = Reflected_terms.unreflect r ctx term expected in
+  if not visible then refuse ();
   let substitute = Quotation.substitute ~lambda_annotations:true core in
   let instantiated t = Unify.instantiate_solved core ctx.level t in
   (* Ordinary quotation drops constructor and projection parameters.
@@ -226,7 +250,7 @@ let reconstruct (r : Values.run) ctx flag computation =
   if
     (not (Queries.boolean r flag))
     || r.excluded <> Values.No_exclusions
-    || r.speculating || !(r.normalising) || r.inserted <> [] || r.clause <> None
+    || !(r.normalising) || r.inserted <> [] || r.clause <> None
     || r.kit.order <> None
     || ctx.Context.env != r.origin.env
   then refuse ();

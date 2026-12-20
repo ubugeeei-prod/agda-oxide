@@ -153,16 +153,51 @@ let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
   | _ ->
       Session.unsupported e r.token "the local context of an inferred type hole"
 
-(* Only a rollback can discard the queried instance or both halves
-   of an unused binder. Leave all other work to the ordinary checks. *)
+(* A trial may start by asking for [checkType unknown unknown] and then
+   check the term as an argument. The exact fresh domain must have been
+   solved to a datatype before its unused term can be discarded. *)
+let trial_argument (r : Values.run) first =
+  let core = r.e.core in
+  match Session.Generated.find_opt (first + 1) !(r.holes) with
+  | Some (_, (Term.VFlex (id, _) as ty), scope, None)
+    when id = first && scope.env == r.origin.env && Term.meta_solved core id
+         && not (Term.meta_solved core (id + 1)) -> (
+      match Eval.force core ty with
+      | Term.VDef (data, _) as value
+        when data >= 0
+             && Option.is_some (Session.datatype_of r.e data)
+             && not
+                  (Instances.exists_meta
+                     (fun _ -> true)
+                     (Eval.quote core scope.level value)) ->
+          Some ty
+      | _ -> None)
+  | _ -> None
+
+(* Only a rollback can discard a queried instance, an unused domain
+   pair or a checked argument. Leave all other work to the ordinary checks. *)
 let discarded_holes (r : Values.run) first operation result earlier =
   let e = r.e in
   let query = fst !(r.queried) in
   let fresh i = i >= first && not (Term.meta_solved e.core i) in
   let none _ = false in
+  let argument =
+    if operation = "runSpeculative" then trial_argument r first else None
+  in
+  let local i (head : Session.obligation) =
+    i <> first + 1
+    || Option.fold ~none:true
+         ~some:(fun domain ->
+           head.obligation_type == domain
+           && head.obligation_token = r.token
+           && head.obligation_ctx.env == r.origin.env)
+         argument
+  in
   if
     operation <> "runSpeculative"
-    || (query < first && Session.Generated.is_empty !(r.local_domains))
+    || query < first
+       && Session.Generated.is_empty !(r.local_domains)
+       && Option.is_none argument
   then none
   else
     match Values.view r (Declarations.returned_value result) with
@@ -175,6 +210,7 @@ let discarded_holes (r : Values.run) first operation result earlier =
           in
           fresh i
           && (i = query
+             || (i = first + 1 && Option.is_some argument)
              ||
              match Session.Generated.find_opt id !(r.local_domains) with
              | Some level -> fresh id && fresh level
@@ -185,7 +221,8 @@ let discarded_holes (r : Values.run) first operation result earlier =
           | head :: rest -> (
               Term.tick e.core;
               match head.Session.obligation_meta with
-              | Term.VFlex (i, _) when discard i -> remove acc rest
+              | Term.VFlex (i, _) when discard i && local i head ->
+                  remove acc rest
               | _ -> remove (head :: acc) rest)
           | [] ->
               Session.unsupported e r.token
