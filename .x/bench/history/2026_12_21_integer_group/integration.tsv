@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Integer.agda	897	10.73	10.27	485818368	89830039050
+cached	.x/fixtures/git/equality/src/Integer.agda	897	11.16	10.47	486490112	89906947145
+native	.x/fixtures/git/equality/src/Integer.agda	897	10.54	10.18	487571456	89890196369
+projection	.x/fixtures/git/equality/src/Integer.agda	897	10.05	9.88	486916096	95150714205
