@@ -65,6 +65,89 @@ let eta_index_variable (e : Session.state) ctx value =
       open_lambdas ctx.level value
   | _ -> value
 
+(* A partially refined eta record can still contain its own unchanged
+   projections. Compare the fields only if every such occurrence is the
+   original projection at that position. A call or mismatched projection
+   stays with the ordinary occurs check. *)
+let partial_eta (e : Session.state) (ctx : Session.ctx) slot value =
+  let core = e.core in
+  match value with
+  | Term.VCon (id, fields) when not (Options.without_k e.options) ->
+      let data = (Session.constructor_of e id).datatype in
+      let live s =
+        s >= 0 && s < ctx.level
+        &&
+        let b = Context.slot_binder ctx s in
+        not (b.Term.irrelevant || b.erased)
+      in
+      (* Module members can share the same parameters. Both receivers
+         must use the same earlier rigid slot at every position. *)
+      let rec same before xs ys =
+        match (xs, ys) with
+        | [], [] -> true
+        | Term.EApp x :: xs, Term.EApp y :: ys -> (
+            Term.tick core;
+            match (Eval.force_operand core x, Eval.force_operand core y) with
+            | Term.VRigid (i, []), Term.VRigid (j, [])
+              when i = j && i < before && live i ->
+                same before xs ys
+            | _ -> false)
+        | _ -> false
+      in
+      let record s =
+        live s
+        &&
+        match Eval.force core (Context.slot_type ctx s) with
+        | Term.VDef (owner, []) -> owner = data
+        | Term.VDef (owner, args)
+          when owner = data && Term.rewrite_rules_for core owner = [] -> (
+            match Eval.force core (Context.slot_type ctx slot) with
+            | Term.VDef (other, original)
+              when other = owner
+                   && List.compare_length_with args
+                        (Term.datatype_info core data).parameters
+                      = 0 ->
+                same (min slot s) original args
+            | _ -> false)
+        | _ -> false
+      in
+      if
+        (not (record slot && Term.eta_record core data))
+        || Term.rewrite_rules_for core id <> []
+      then None
+      else
+        let info = Term.datatype_info core data in
+        let rec project i copied changed acc = function
+          | [] ->
+              if i < 0 && copied && changed then
+                Some (Term.VCon (id, List.rev acc))
+              else None
+          | input :: rest when i >= 0 -> (
+              Term.tick core;
+              let p = info.projections.(i) in
+              let next same =
+                let field = Term.VRigid (slot, [ Term.EProj (i, p) ]) in
+                project (i - 1) (copied || same) (changed || not same)
+                  ({ Term.operand_raw = field } :: acc)
+                  rest
+              in
+              if
+                Term.irrelevant_field info i
+                || Session.Ids.mem e.session.erased p
+                || Term.rewrite_rules_for core p <> []
+              then None
+              else
+                match Eval.force core (Eval.force_operand core input) with
+                | Term.VRigid (s, [ Term.EProj (j, q) ])
+                  when j = i && q = p && record s ->
+                    next (slot = s)
+                | Term.VRigid (s, []) when s <> slot && live s -> next false
+                | _ -> None)
+          | _ -> None
+        in
+        project (Array.length info.projections - 1) false false [] fields
+  | _ -> None
+
 (* Whether [slot] occurs strongly rigidly in a constructor-headed [value]:
    reached from the root through fully applied constructors of inductive
    datatypes alone. Only such an occurrence makes [x = c …] a cycle, since a

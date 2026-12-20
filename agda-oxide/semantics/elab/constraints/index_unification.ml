@@ -86,13 +86,17 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
         in
         let term = Eval.quote e.core ctx.Context.level value in
         if Term.free_in (ctx.level - 1 - slot) term then
-          if occurs_strongly_rigid e slot value then Session.Impossible
-          else
-            blocked
-            @@ Session.Stuck
-                 (Printf.sprintf "%s occurs in %s"
-                    (Session.show e ctx (Term.VRigid (slot, [])))
-                    (Session.show e ctx value))
+          match partial_eta e ctx slot value with
+          | Some expanded ->
+              unify_indices ~strict e ctx ~flexible ((expanded, value) :: rest)
+          | None ->
+              if occurs_strongly_rigid e slot value then Session.Impossible
+              else
+                blocked
+                @@ Session.Stuck
+                     (Printf.sprintf "%s occurs in %s"
+                        (Session.show e ctx (Term.VRigid (slot, [])))
+                        (Session.show e ctx value))
         else if depends_through_types e ctx slot term then
           blocked
           @@ Session.Stuck
