@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda (2813 definitions)

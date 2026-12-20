@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check substitution for weak Sigma types](history/2026_12_21_weak_sigma_substitution/README.md) checks weak Sigma substitution in Graded Type Theory.
+
 [Check decreasing real sequences and transposition on Dedekind cuts](history/2026_12_21_decreasing_sequences_and_cuts/README.md) checks decreasing real sequences and transposition on cuts.
 
 [Recover eta record dependencies before generalization](history/2026_12_21_generalized_record_fields/README.md) checks hidden record dependencies in Equality's indexed containers.

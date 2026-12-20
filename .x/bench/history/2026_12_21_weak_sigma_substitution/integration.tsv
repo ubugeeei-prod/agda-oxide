@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda	2813	145.64	133.86	2808004608	1046181721382
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda	2813	154.60	133.92	2800123904	1046665097785
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda	2813	138.41	132.98	2801221632	1046290382075
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda	2813	151.54	133.62	2804678656	1063835740884
