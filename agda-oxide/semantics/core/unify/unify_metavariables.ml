@@ -442,15 +442,11 @@ and prune st level meta spine value =
         narrow st meta arity arguments (stack_ fun head ->
             contains st head mentioned)
         [@nontail]
-    | Rigidly_blocked_argument | Unsupported_argument -> (
-        (* Neither projection nor a constructor without rewriting can
-           pass the first neutral test. Leave the equation for retry
-           without reading back the entire proposed solution. *)
-        match spine with
-        | (Term.EProj _ | Term.EApp { Term.operand_raw = Term.VCon _ }) :: _
-          when st.operand_capture = None && not (Eval.rewriting_active st) ->
-            ()
-        | _ -> prune_neutral_arguments st level meta spine value)
+    | Rigidly_blocked_argument | Unsupported_argument ->
+        if
+          st.operand_capture <> None || Eval.rewriting_active st
+          || not (Variance.blocks_pruning st spine)
+        then prune_neutral_arguments st level meta spine value
     | Variables _ -> ()
 
 (* Postulates and datatypes are neutral at every arity. *)

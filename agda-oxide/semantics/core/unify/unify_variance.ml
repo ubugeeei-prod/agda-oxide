@@ -1,3 +1,13 @@
+(* A projection in the hole's own spine stops neutral pruning. With
+   rewriting disabled, a constructor argument cannot become neutral
+   either. Test raw operands before reading back the proposed solution. *)
+let rec blocks_pruning st = function
+  | [] -> false
+  | (Term.EProj _ | Term.EApp { Term.operand_raw = Term.VCon _ }) :: _ -> true
+  | _ :: rest ->
+      Term.tick st;
+      blocks_pruning st rest
+
 let max_polarity_arguments = Sys.int_size - 1
 
 (* Recover the neutral prefix of [λ x y → F i x y] for pruning. The

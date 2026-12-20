@@ -418,6 +418,38 @@ let register it =
       check ~protected:true false;
       check ~ordinary:true ~protected:true false;
       check ~ordinary:true ~protected:true true);
+  it
+    "should skip solution readback for a projection or constructor after \
+     applications" (fun () ->
+      let st = Term.create ~max_depth:32 () in
+      let _, zero, _ = Unify_fixture_test.naturals st in
+      let b = Term.explicit "x" in
+      let record, _ =
+        Unify_fixture_test.record_fixture st ~name:"Box" ~parameters:0 set
+          (fun id -> Term.Pi (b, set, Term.Def id))
+          [ ("value", false, fun id -> Term.Pi (b, Term.Def id, set)) ]
+      in
+      let field = (Term.datatype_info st record).Term.projections.(0) in
+      let rec body n =
+        if n = 0 then Term.Var 0 else Term.Lam (b, body (n - 1))
+      in
+      let value = eval st [] (body 64) in
+      let app operand_raw = Term.EApp { Term.operand_raw } in
+      let check elimination =
+        let meta = Term.fresh_meta st in
+        let spine =
+          [ app (variable 2); app (variable 1); elimination; app (variable 0) ]
+        in
+        Unify.Metavariables.prune st 3 meta spine value;
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        assert_eq ~expected:0 (Term.depth st)
+      in
+      check (Term.EProj (0, field));
+      check (app (Term.VCon (zero, [])));
+      Test.raises ~expected:"readback depth"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+        (fun () -> ignore (Eval.quote st 3 value)));
   it "should prune an applied field only when a rigid input is absent"
     (fun () ->
       let st = Term.create () in
