@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check rational intervals enclosing real numbers](history/2026_12_21_enclosing_intervals/README.md) checks enclosing rational intervals in Agda Unimath.
+
 [Check a projected function at its complete hidden type](history/2026_12_21_hidden_projection_field/README.md) checks hidden functions projected from refined pairs.
 
 [Check series of rational numbers](history/2026_12_21_rational_series/README.md) checks series of rational numbers in Agda Unimath.

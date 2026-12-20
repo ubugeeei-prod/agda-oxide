@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/enclosing-closed-rational-intervals-real-numbers.lagda.md (14 definitions)
