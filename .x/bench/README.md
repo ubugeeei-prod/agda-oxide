@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check addition and order on nonnegative real numbers](history/2026_12_21_nonnegative_addition_and_order/README.md) checks addition and order on nonnegative real numbers.
+
 [Recheck discarded captures of reduced record fields](history/2026_12_21_reduced_field_quotations/README.md) checks the quotation of a reduced field with a discarded capture.
 
 [Check positive real similarity and the species index](history/2026_12_21_positive_similarity_and_species/README.md) checks similarity on positive reals and the species index.

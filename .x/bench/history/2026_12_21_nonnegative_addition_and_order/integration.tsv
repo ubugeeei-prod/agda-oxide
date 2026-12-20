@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonnegative-real-numbers.lagda.md	13	71.01	63.94	2810232832	595211197085
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonnegative-real-numbers.lagda.md	13	66.95	64.61	2807316480	595218949933
+native	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonnegative-real-numbers.lagda.md	13	67.36	64.36	2806513664	595149182069
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonnegative-real-numbers.lagda.md	13	72.53	68.32	2807463936	611514809288
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-nonnegative-real-numbers.lagda.md	31	73.50	66.78	2790457344	591146615707
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-nonnegative-real-numbers.lagda.md	31	74.22	68.17	2790686720	591508024570
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-nonnegative-real-numbers.lagda.md	31	76.86	68.59	2790391808	591621119855
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-nonnegative-real-numbers.lagda.md	31	71.55	67.36	2784198656	607539891312
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-nonnegative-real-numbers.lagda.md	9	81.64	67.94	2815508480	591292860837
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-nonnegative-real-numbers.lagda.md	9	78.49	67.62	2818162688	591291635990
+native	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-nonnegative-real-numbers.lagda.md	9	73.89	65.86	2819178496	591112244767
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequality-nonnegative-real-numbers.lagda.md	9	61.69	60.34	2812624896	608493866483
