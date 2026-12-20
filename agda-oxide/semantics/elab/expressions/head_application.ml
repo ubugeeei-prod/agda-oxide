@@ -231,8 +231,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
             domain,
             ({ Term.body = Term.Pi (next, input, _); _ } as closure) ),
         family :: proof :: rest )
-      when Options.cubical e.options <> `None
-           && binder.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && next.visibility = Term.Explicit
            && (not
                  (binder.erased || binder.irrelevant || next.erased
@@ -242,13 +241,16 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && family.arg_name = None && proof.arg_name = None
            && Order.operand proof
            && (not (Order.has_lambda proof))
-           && Order.path_map e ctx family
-           && Operands.unknown_domain e ctx.level domain
-           (* A macro can require the images of the map to infer its goal. *)
-           && (not
-                 (Operands.macro_operand e ctx proof
-                 && Option.is_some (Session.path_type e expected)))
-           && Order.independent_path e ctx binder domain closure input ->
+           && (Options.cubical e.options <> `None
+               && Order.path_map e ctx family
+               && Operands.unknown_domain e ctx.level domain
+               && (not
+                     (Operands.macro_operand e ctx proof
+                     && Option.is_some (Session.path_type e expected)))
+               && Order.independent_path e ctx binder domain closure input
+              || Options.cubical e.options = `None
+                 && Head_records.family_map e ctx family binder domain closure
+                      input) ->
         (* In [subst (λ p → ...) q], the path [q] can determine whether
            [p i] is interval application. Its domain is independent of
            the family. Check it first, but apply in source order. *)

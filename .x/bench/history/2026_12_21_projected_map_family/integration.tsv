@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/category-theory/structure-equivalences-set-magmoids.lagda.md	15	3.44	2.12	206536704	16761659937
+cached	.x/fixtures/git/agda_unimath/src/category-theory/structure-equivalences-set-magmoids.lagda.md	15	2.37	2.16	206356480	16734359214
+native	.x/fixtures/git/agda_unimath/src/category-theory/structure-equivalences-set-magmoids.lagda.md	15	2.92	2.19	206766080	16730133085
+projection	.x/fixtures/git/agda_unimath/src/category-theory/structure-equivalences-set-magmoids.lagda.md	15	2.85	2.20	206798848	17211403028

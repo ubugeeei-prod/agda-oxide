@@ -3,6 +3,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  it "should infer hidden arguments of a projected map from a later record"
+    (fun () ->
+      let source carrier image =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+open import Agda.Primitive
+
+E : {a b : Level} → Set a → Set b → Set (a ⊔ b)
+E A B = Σ (A → B) (λ _ → Nat)
+
+T = Σ ({x y : Nat} → x ≡ y → x ≡ y) (λ _ → Nat)
+
+law : ({x y : Nat} → x ≡ y → x ≡ y) → Set
+law F = F {zero} {zero} refl ≡ refl
+
+postulate
+  use : {B : Set} (C : B → Set) (e : E Nat B) → Σ B C
+  pack : E Nat %s
+
+test : Σ T (λ t → law (λ f → fst t f))
+test = use (λ t → law (λ f → %s)) pack
+|}
+          carrier image
+      in
+      accepts ~bare:true (source "T" "fst t f");
+      rejects ~bare:true (source "T" "f") "!=<";
+      rejects ~bare:true (source "Nat" "fst t f") "!=<");
   it "should infer the forward map before checking the two inverse laws"
     (fun () ->
       let source left right =

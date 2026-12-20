@@ -179,6 +179,44 @@ let indexed_path_record (e : Session.state) expected (closure : Term.closure)
       | _ -> false)
   | _ -> false
 
+(* In [lift (λ b → law (λ x → fst b x)) e], the target of the map
+   packaged by [e] can supply hidden binders of [fst b]. Check the record
+   first only if it does not depend on the family. *)
+let family_map (e : Session.state) (ctx : Context.t) family binder domain
+    (closure : Term.closure) input =
+  let module Order = Head_order in
+  Order.has_lambda family
+  && Head_operands.unknown_domain e ctx.level domain
+  && Order.returns_type e ctx.level domain
+  &&
+  match Eval.force e.core domain with
+  | Term.VPi ({ visibility = Term.Explicit; _ }, carrier, _) -> (
+      let variable = Term.VRigid (ctx.level, []) in
+      let record =
+        Eval.eval e.core ({ Term.operand_raw = variable } :: closure.env) input
+      in
+      match Eval.force e.core record with
+      | Term.VDef (id, _ :: Term.EApp field :: _)
+        when id >= 0 && Term.eta_record e.core id
+             && Array.length (Term.datatype_info e.core id).projections = 2 -> (
+          match Eval.force e.core (Eval.force_operand e.core field) with
+          | Term.VPi ({ visibility = Term.Explicit; _ }, _, result) -> (
+              match
+                ( Eval.force e.core carrier,
+                  Eval.force e.core (Eval.instantiate e.core result variable) )
+              with
+              | Term.VFlex (a, _), Term.VFlex (b, _) ->
+                  a = b
+                  && not
+                       (Term.free_in 0 input
+                       && Session.mentions e
+                            (Session.bind e ctx "" binder domain)
+                            ctx.level record)
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 type record_value =
   | Written_field of Parse.expr
   | Module_field of int * Session.entity
