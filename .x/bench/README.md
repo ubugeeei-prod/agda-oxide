@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complete ordinary opaque record retries within the unfolding scope](history/2026_12_21_opaque_retries/README.md) restores a previously checked category theory root.
+
 [Collect dependencies of completed calls under lossy inference](history/2026_12_21_rational_extensions/README.md) checks both remaining TypeTopology rational roots.
 
 [Check nil ideals, prime cycles and Dirichlet series](history/2026_12_21_nil_ideals/README.md) adds six original Agda Unimath files.

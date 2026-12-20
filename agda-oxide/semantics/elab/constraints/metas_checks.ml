@@ -398,16 +398,11 @@ let field_path path index =
   if path = 0 || path > max_int lsr 6 || index >= 63 then 0
   else (path lsl 6) lor (index + 1)
 
-(* Record fields are adopted even if the entire solution is closed.
-   The extra search here can only keep the parent for another pass.
-   On a large record, conservatively keep it instead of unfolding a
-   proof just to exclude a retry. Never claim the solution is closed
-   at the local limit. *)
-let retry_solution e level solution =
-  let core = e.Session.core in
-  (* A call at a variable or inferred parameter can expose a whole
-     structure, including the proofs of all of its laws. Inspect the
-     retained application without forcing the parameter. *)
+(* A bounded probe keeps the parent for another pass at the limit.
+   In an ordinary opaque block, finish the scan while the definitions
+   named by its unfolding clause are still visible. *)
+let retry_readback (core : Term.t) ~block pending level solution =
+  (* Inspect retained calls without forcing their inferred arguments. *)
   let rec local_field left = function
     | _ when left = 0 -> false
     | [] -> false
@@ -438,10 +433,7 @@ let retry_solution e level solution =
   match solution with
   | Term.VCon (_, fields)
     when core.call_inference = Term.Lossy
-         && core.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && (core.faces.path < 0 || local_field 16 fields) ->
-      let pending id = not (Session.Ids.mem e.session.kept_types id) in
+         && if core.faces.path < 0 then block < 0 else local_field 16 fields ->
       let query = Eval.Readback.Pending pending in
       let remaining = ref 1024 in
       let rec visit level value =
@@ -452,7 +444,16 @@ let retry_solution e level solution =
           Eval.readback_occurs core query visit level value)
       in
       visit level solution
-  | _ -> solution_has_meta e level solution
+  | _ -> Eval.readback_has_meta core level pending solution
+
+let retry_solution e level solution =
+  let core = e.Session.core in
+  if core.operand_capture <> None || Eval.rewriting_active core then
+    solution_has_meta e level solution
+  else
+    retry_readback core ~block:e.unfolding.block
+      (fun id -> not (Session.Ids.mem e.session.kept_types id))
+      level solution
 
 (* A large solution can cost more to read back than the whole store.
    Once settlement has spent that much work, check the store instead.

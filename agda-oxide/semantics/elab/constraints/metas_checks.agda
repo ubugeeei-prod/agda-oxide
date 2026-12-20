@@ -159,3 +159,32 @@ module ConstructorRetries where
   same-visits (retry other false _ ∷ ts) = same-visits ts
   same-visits (retry other true i ∷ ts) = prepend i (same-visits ts)
   same-visits (erase i ∷ ts) = prepend i (same-visits ts)
+
+-- Record-field readback can conservatively retain the parent on
+-- exhaustion. A complete readback keeps precisely the pending parents.
+module PendingFields where
+  open import Agda.Builtin.Bool using (Bool; true; false)
+  open import Agda.Builtin.List using (List; []; _∷_)
+
+  data Probe : Set where
+    full : Probe
+    bounded : ℕ → Probe
+
+  retry : Probe → List Bool → Bool
+  retry _ [] = false
+  retry _ (true ∷ _) = true
+  retry full (false ∷ xs) = retry full xs
+  retry (bounded zero) (false ∷ _) = true
+  retry (bounded (suc n)) (false ∷ xs) = retry (bounded n) xs
+
+  retain-pending : ∀ n xs → retry full xs ≡ true → retry (bounded n) xs ≡ true
+  retain-pending n [] ()
+  retain-pending n (true ∷ xs) p = refl
+  retain-pending zero (false ∷ xs) p = refl
+  retain-pending (suc n) (false ∷ xs) p = retain-pending n xs p
+
+  closed : retry full (false ∷ false ∷ []) ≡ false
+  closed = refl
+
+  incomplete : retry (bounded 1) (false ∷ false ∷ []) ≡ true
+  incomplete = refl

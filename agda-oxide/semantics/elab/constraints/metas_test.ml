@@ -1,5 +1,32 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should finish the pending scan inside an opaque block" (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Lossy;
+        let hole = Term.fresh_meta core in
+        let outer = Term.VRigid (0, []) in
+        let open_ = Term.VFlex (hole, []) in
+        let scan block count tail =
+          let fields =
+            List.init count (fun i ->
+                { Term.operand_raw = (if i + 1 = count then tail else outer) })
+          in
+          Metas.retry_readback core ~block (( = ) hole) 1
+            (Term.VCon (0, fields))
+        in
+        (* The constructor itself takes one visit. Outside an opaque block
+           the local limit conservatively retains the parent. *)
+        Test.assert_eq ~expected:false (scan (-1) 1023 outer);
+        Test.assert_eq ~expected:true (scan (-1) 1024 outer);
+        Test.assert_eq ~expected:false (scan 0 1024 outer);
+        Test.assert_eq ~expected:true (scan 0 1024 open_);
+        core.metas.(hole).Term.solution <- Some outer;
+        Test.assert_eq ~expected:false (scan 0 1024 open_);
+        Test.assert_eq ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should reuse only finished comparisons at the same field in a settlement"
     (fun () ->
       let st = Term.create ~max_steps:500_000 () in

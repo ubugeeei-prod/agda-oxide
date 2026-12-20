@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Properties.agda	1169	8.49	8.23	1283031040	76653705785
+cached	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Properties.agda	1169	8.19	7.96	1283031040	76699214313
+native	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Properties.agda	1169	8.36	8.12	1284849664	76659800707
+projection	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Properties.agda	1169	8.61	8.38	1296859136	77662899412
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions.lagda.md	92	12.13	11.82	1057161216	105922415438
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions.lagda.md	92	12.54	12.10	1056669696	105996633031
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions.lagda.md	92	11.05	10.81	1056112640	105955570883
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions.lagda.md	92	11.40	11.21	1060667392	108253040441
