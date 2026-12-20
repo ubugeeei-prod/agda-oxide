@@ -448,10 +448,17 @@ let project_tag e (p : Session.problem) ctx children items =
   | _ -> unchanged
 
 let with_arguments e ctx prefix children =
-  match children with
-  | [ { Session.body = Some expr; where_ = None; _ } ] when prefix > 0 ->
-      enclosing_arguments e ctx prefix expr []
-  | _ -> []
+  (* Each branch can use a different enclosing proof at the refined
+     type. Abstraction keeps only slots whose types mention the scrutinee. *)
+  if prefix = 0 then []
+  else
+    List.fold_left
+      (fun found (child : Session.node) ->
+        Term.tick e.Session.core;
+        match (child.body, child.where_) with
+        | Some expr, None -> enclosing_arguments e ctx prefix expr found
+        | _ -> found)
+      [] children
 
 let with_ e p ctx (rhs : Session.rhs) =
   let node = rhs.Session.node in

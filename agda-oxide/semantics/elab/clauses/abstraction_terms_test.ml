@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine enclosing arguments used by separate with branches"
+    (fun () ->
+      let source left right =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; zero)
+postulate
+  choose : Nat → Bool
+  P : Bool → Set
+  consume : (b : Bool) → P b → Nat
+  keep : (b : Bool) → P b → P b
+
+f : (n : Nat) → P (choose n) → P (choose n) → Nat
+f n p q = local zero
+  where
+  local : Nat → Nat
+  local _ with choose n
+  ... | true = consume %s p
+  ... | false = consume false (keep %s q)
+|}
+          left right
+      in
+      accepts ~bare:true (source "true" "false");
+      rejects ~bare:true (source "false" "false") "!=<";
+      rejects ~bare:true (source "true" "true") "!=<");
   it "should distinguish a record call from its fields in a projected index"
     (fun () ->
       let source argument =
