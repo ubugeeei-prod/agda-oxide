@@ -10,13 +10,19 @@ let check_operand, macro_head = Head_operands.(check_operand, macro_head)
    replay quotes the written arguments in their original scope. *)
 let pending_macro (e : Session.state) ctx tree expected =
   let open_goal () =
-    match Eval.force e.core expected with
-    | Term.VDef (id, [ Term.EApp y; Term.EApp _; Term.EApp _; Term.EApp _ ])
-      when Session.builtin e "PATHP" = Some id -> (
-        match Eval.force e.core (Eval.force_operand e.core y) with
-        | Term.VFlex _ -> true
+    (* A relation supplied by instance search can reduce to a path while
+       both endpoints still depend on the proof itself. Let the ordinary
+       operand checker run that macro in its original context. *)
+    match expected with
+    | Term.VFlex _ -> false
+    | _ -> (
+        match Eval.force e.core expected with
+        | Term.VDef (id, [ Term.EApp y; Term.EApp _; Term.EApp _; Term.EApp _ ])
+          when Session.builtin e "PATHP" = Some id -> (
+            match Eval.force e.core (Eval.force_operand e.core y) with
+            | Term.VFlex _ -> true
+            | _ -> false)
         | _ -> false)
-    | _ -> false
   in
   match tree with
   | Mixfix.Apply (Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom), _ :: _)
