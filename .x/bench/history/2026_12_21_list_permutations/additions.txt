@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-sequences-of-elements-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-lists-of-natural-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/permutation-lists.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/sorted-lists.lagda.md
+.x/fixtures/git/agda_unimath/src/lists/sorting-algorithms-tuples.lagda.md

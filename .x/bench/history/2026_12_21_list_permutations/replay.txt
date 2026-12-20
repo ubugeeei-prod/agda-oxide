@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-sequences-of-elements-commutative-rings.lagda.md (15 definitions)
+real 60.30
+user 59.63
+sys 0.38
+          2878799872  maximum resident set size

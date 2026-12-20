@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check sorted lists and tuple sorting](history/2026_12_21_list_permutations/README.md) adds five agda-unimath checks downstream of permutation proofs.
+
 [Verify finite sums and tuple permutations](history/2026_12_21_sums_and_tuples/README.md) adds six agda-unimath roots in all four modes.
 
 [Keep completed calls in inferred local signatures](history/2026_12_21_inferred_where_types/README.md) adds TypeTopology's rational multiplication proofs.
