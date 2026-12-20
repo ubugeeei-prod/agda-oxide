@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Embedding.agda	839	13.93	13.72	2307784704	196990463820
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Neutral.agda	2126	15.49	15.24	2330116096	203357624183
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Embedding.agda	839	13.95	13.74	2305015808	196980332496
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Neutral.agda	2126	15.02	14.77	2331344896	203391320228
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Embedding.agda	839	14.18	13.96	2305556480	197016380765
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Neutral.agda	2126	14.50	14.29	2328461312	203418189445
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Embedding.agda	839	15.13	14.86	2303311872	200011357201
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Neutral.agda	2126	15.59	15.32	2373419008	207185720716

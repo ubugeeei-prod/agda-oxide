@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Embedding.agda (839 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Neutral.agda (2126 definitions)
