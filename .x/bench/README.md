@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the additive group, nonpositive reals and strict inequalities](history/2026_12_21_real_order_operations/README.md) checks the additive group of reals and order properties.
+
 [Check real addition and strict inequality](history/2026_12_21_real_addition_and_order/README.md) checks real addition and strict inequality in Agda Unimath.
 
 [Check maxima of lower Dedekind real numbers](history/2026_12_21_maximum_lower_dedekind/README.md) checks the maximum of lower Dedekind reals in Agda Unimath.

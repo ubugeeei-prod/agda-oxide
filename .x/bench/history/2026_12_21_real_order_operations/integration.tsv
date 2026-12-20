@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/large-additive-group-of-real-numbers.lagda.md	8	62.71	60.90	2792407040	588063795383
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/large-additive-group-of-real-numbers.lagda.md	8	63.79	62.02	2780938240	589612500519
+native	.x/fixtures/git/agda_unimath/src/real-numbers/large-additive-group-of-real-numbers.lagda.md	8	62.29	60.88	2782068736	589677727248
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/large-additive-group-of-real-numbers.lagda.md	8	68.98	65.64	2788327424	605726306605
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/nonpositive-real-numbers.lagda.md	5	59.71	58.42	2613805056	576945058905
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/nonpositive-real-numbers.lagda.md	5	63.20	61.09	2611281920	577209614440
+native	.x/fixtures/git/agda_unimath/src/real-numbers/nonpositive-real-numbers.lagda.md	5	61.68	60.03	2613149696	577158815759
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/nonpositive-real-numbers.lagda.md	5	63.31	61.66	2568044544	593755939993
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequalities-addition-and-subtraction-real-numbers.lagda.md	36	65.31	62.96	2784559104	590144942981
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequalities-addition-and-subtraction-real-numbers.lagda.md	36	62.67	61.06	2783887360	590296703235
+native	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequalities-addition-and-subtraction-real-numbers.lagda.md	36	64.40	62.24	2785656832	590326272267
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/strict-inequalities-addition-and-subtraction-real-numbers.lagda.md	36	68.44	65.79	2779447296	606496237086
