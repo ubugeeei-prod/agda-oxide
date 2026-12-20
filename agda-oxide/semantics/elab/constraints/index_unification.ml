@@ -345,6 +345,11 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->
           solve_nested slot later parent field inner value
+      | ( Term.VRigid (x, [ Term.EProj (0, a); Term.EProj (1, b) ]),
+          Term.VRigid (y, [ Term.EProj (0, c); Term.EProj (1, d) ]) )
+        when x <> y && a = c && b = d && max x y >= flexible ->
+          if x > y then solve_nested x 1 b 0 a right
+          else solve_nested y 1 d 0 c left
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           Term.VRigid (y, [ Term.EProj (other_field, other_projection) ]) )
         when x <> y && max x y >= flexible ->

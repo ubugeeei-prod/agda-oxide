@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine the next component of two captured pairs" (fun () ->
+      let source tail equation =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+
+T : Set
+T = Σ Nat λ _ → Σ Nat λ _ → %s
+
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+
+law : (x y : T) → fst x ≡ fst y → %s → x ≡ y
+law x y p q = case p of λ { refl → case q of λ { refl → refl } }
+|}
+          tail equation
+      in
+      let forward = "fst (snd x) ≡ fst (snd y)" in
+      accepts ~bare:true (source "⊤" forward);
+      accepts ~bare:true (source "⊤" "fst (snd y) ≡ fst (snd x)");
+      rejects ~bare:true (source "Nat" forward) "!=<";
+      rejects ~bare:true (source "⊤" "fst (snd x) ≡ fst (snd x)") "without K");
   it "should refine a nested relation along a map and retain the tag" (fun () ->
       let source ?(options = "") ?(quantity = "") ?(input = "")
           ?(evidence = "_") ?(inner = "") ?(outer = "") ?(target = "Y")

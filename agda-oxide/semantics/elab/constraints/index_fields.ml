@@ -370,6 +370,20 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
              && Option.is_some (eta_record_field e parent earlier projection)
              && Option.fold ~none:false ~some:agrees
                   (Session.spine_type e parent value [ sibling ])
+         (* Two captured pairs can already agree on their first fields.
+            Solve only the next component, preserving the dependent tails. *)
+         | Term.VRigid (other, [ Term.EProj (0, a); Term.EProj (1, b) ])
+           when other < slot && later = 1 && field = 0 && a = inner_projection
+                && b = later_projection ->
+             let binder = Context.slot_binder ctx other in
+             (not (binder.Term.erased || binder.irrelevant))
+             && Unify.convertible e.core ctx.level parent
+                  (Context.slot_type ctx other)
+             && Option.fold ~none:false ~some:agrees
+                  (Session.type_of e ctx replacement)
+             && not
+                  (depends_through_types e ctx slot
+                     (Eval.quote e.core ctx.level replacement))
          | Term.VLam _ when field = 0 && later = 1 ->
              reindexed_relation e ctx slot later expected replacement
          | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
