@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check well-order simulations on upstream Cubical](history/2026_12_20_cubical_simulation/README.md) checks 288 definitions in four modes and brings the upstream ledger to 1,054 files.
+
 [Share costly calls when comparing structure paths](history/2026_12_20_cubical_algebra_univalence/README.md) checks 100 definitions in Cubical Algebra.Univalence in four modes.
 
 [Probe complete applications in large clause scans](history/2026_12_20_cubical_clause_spines/README.md) checks both the head and an argument after 4,096 long spines.

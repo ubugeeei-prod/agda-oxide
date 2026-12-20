@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	14.61	13.98	463470592	137144287796
+cached	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	14.84	14.13	463601664	137229049150
+native	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	15.06	14.30	458375168	137236540737
+projection	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	15.24	14.46	458194944	138341188329
