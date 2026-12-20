@@ -57,6 +57,29 @@ module DependentComposition where
     snd (rebuild (node f)) x ≡ snd (rebuild (f x))
   at-child f x = refl
 
+-- The hidden source of the composition is Index t. Both recursive
+-- calls are on subtrees of node t f.
+module RecursiveSource where
+  open import Agda.Builtin.Bool using (Bool; true)
+  open import Agda.Builtin.Sigma using (Σ; _,_)
+
+  infixl 5 _∘_
+  _∘_ : {X Y : Set} {Z : Y → Set₁}
+      → ((y : Y) → Z y) → (f : X → Y) → (x : X) → Z (f x)
+  g ∘ f = λ x → g (f x)
+  {-# INLINE _∘_ #-}
+
+  data Tree : Set
+  Index : Tree → Set
+  data Tree where
+    leaf : Tree
+    node : (t : Tree) → (Index t → Tree) → Tree
+  Index leaf = Bool
+  Index (node t f) = Σ (Index t) (Index ∘ f)
+
+  child : Index (node leaf (λ _ → leaf))
+  child = true , true
+
 ------------------------------------------------------------------------
 -- Inlining substitutes without capture or escape
 

@@ -585,11 +585,19 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
   in
   let inlined ?visit_unused ?visit_result env size term =
     let inspected depth argument actual =
-      match (visit_result, actual) with
-      | Some visit, Term.Lam (binder, _)
-        when depth = 0 && expansion_size actual = `Small -> (
-          match Termination_inline.composition_input e core term argument with
-          | Some slot -> (
+      match visit_result with
+      | Some visit when depth = 0 -> (
+          match
+            (Termination_inline.composition_input e core term argument, actual)
+          with
+          | Some Termination_inline.Source, _
+            when expansion_size actual = `Small ->
+              (* Check the inferred source directly. It can itself call
+                 the recursive function at a different subtree. *)
+              visit actual;
+              true
+          | Some (Termination_inline.Family slot), Term.Lam (binder, _)
+            when expansion_size actual = `Small -> (
               Term.charge core slot;
               match shape env (Term.Var slot) with
               | Term.VRigid (level, []) when level >= 0 && level < size ->
@@ -600,7 +608,7 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
                   visit (Term.Lam (binder, Term.App (family, image)));
                   true
               | _ -> false)
-          | None -> false)
+          | _ -> false)
       | _ -> false
     in
     unfold_inline ?visit_unused e core

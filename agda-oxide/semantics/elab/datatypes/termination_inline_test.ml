@@ -3,6 +3,43 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination inlining" @@ fun it ->
+  it "should inspect recursive source types inferred for composition" (fun () ->
+      let source flag body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K %s #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool)
+open import Agda.Builtin.Sigma using (Σ)
+infixl 5 _∘_
+_∘_ : {X Y : Set} {Z : Y → Set₁}
+    → ((y : Y) → Z y) → (f : X → Y) → (x : X) → Z (f x)
+g ∘ f = λ x → g (f x)
+data Tree : Set
+Index : Tree → Set
+data Tree where
+ leaf : Tree
+ node : (t : Tree) → (Index t → Tree) → Tree
+Index leaf = Bool
+Index (node t f) = Σ (Index t) (%s)
+|}
+          flag body
+      in
+      let composition = "Index ∘ f" in
+      let good = source "--auto-inline" composition in
+      accepts ~bare:true good;
+      accepts ~bare:true (source "--no-auto-inline" "λ x → Index (f x)");
+      rejects ~bare:true
+        (source "--no-auto-inline" composition)
+        "does not decrease";
+      let reject body =
+        rejects ~bare:true (source "--auto-inline" body) "does not decrease"
+      in
+      reject "Index ∘ (λ _ → node t f)";
+      reject "(λ _ → Index (node t f)) ∘ f";
+      Test.assert_eq ~expected:Check.Resource
+        (Result.get_error
+           (Check.run ~max_steps:100 ~path:"Demo.agda" (Source.of_string good)))
+          .kind);
   it "should visit a dependent composition family at the supplied subtree"
     (fun () ->
       let source ?(map = "test") option_ pragma branch =

@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/Ordinals/InductiveRecursiveCodesInterpretations.lagda
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesIntoInductiveRecursiveCodes.lagda

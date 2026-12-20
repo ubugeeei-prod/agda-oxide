@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	r130base	1	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.60	3.43	0.04	188186624	r130base_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	r130p1	1	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.58	3.41	0.04	189775872	r130p1_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	r130p1	2	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.74	3.58	0.04	190185472	r130p1_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	r130base	2	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.73	3.52	0.04	190136320	r130base_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda	r130base	1	checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda (8 definitions)	0.03	0.02	0.00	26230784	r130base_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda	r130p1	1	checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda (8 definitions)	0.02	0.01	0.00	26230784	r130p1_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda	r130p1	2	checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda (8 definitions)	0.02	0.01	0.00	26230784	r130p1_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda	r130base	2	checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodes.lagda (8 definitions)	0.02	0.02	0.00	26165248	r130base_tt_ctrl1_2_reference

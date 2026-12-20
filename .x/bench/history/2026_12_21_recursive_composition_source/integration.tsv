@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/InductiveRecursiveCodesInterpretations.lagda	448	16.11	15.31	491962368	114939717232
+cached	.x/fixtures/git/type_topology/source/Ordinals/InductiveRecursiveCodesInterpretations.lagda	448	16.01	15.24	492142592	114976637798
+native	.x/fixtures/git/type_topology/source/Ordinals/InductiveRecursiveCodesInterpretations.lagda	448	16.07	15.36	493961216	114935184929
+projection	.x/fixtures/git/type_topology/source/Ordinals/InductiveRecursiveCodesInterpretations.lagda	448	16.47	15.80	499482624	116706773447
+reference	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesIntoInductiveRecursiveCodes.lagda	228	19.12	18.47	630587392	137066754775
+cached	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesIntoInductiveRecursiveCodes.lagda	228	20.12	17.82	630816768	137252373947
+native	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesIntoInductiveRecursiveCodes.lagda	228	19.75	18.32	630734848	137234736299
+projection	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesIntoInductiveRecursiveCodes.lagda	228	19.77	18.28	665829376	140440382641

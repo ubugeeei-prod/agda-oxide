@@ -124,20 +124,25 @@ let rec inline_body count = function
 
 let inlinable tree = Option.is_some (inline_body 0 tree)
 
-(* A partially applied composition can infer a family containing the
-   recursive map. The checked result at [x] uses that family at [f x].
+type composition_input = Source | Family of int
+
+(* A partially applied composition can infer a recursive source type or
+   result family. The checked result at [x] uses that family at [f x].
    Require the exact body and result type, with a variable for [f]. *)
-let composition_input e core term family =
-  let rec result count type_ =
+let composition_input e core term argument =
+  let rec result ~source count type_ =
     Term.tick core;
     match type_ with
-    | Term.Pi (binder, _, body)
-      when count > 0 && (count <> 4 || binder.visibility = Term.Implicit) ->
-        result (count - 1) body
+    | Term.Pi (binder, domain, body)
+      when count > 0
+           && (count <> 4 || binder.visibility = Term.Implicit)
+           && ((not source) || count <> 6 || binder.visibility = Term.Implicit)
+           && ((not source) || count <> 1 || domain = Term.Var 4) ->
+        result ~source (count - 1) body
     | Term.App (Term.Var 3, Term.App (Term.Var 1, Term.Var 0)) -> count = 0
     | _ -> false
   in
-  let recognized id args =
+  let recognized id args f =
     let global = Term.global core id in
     match global.definition with
     | Term.Function { tree = Some tree; _ } -> (
@@ -147,26 +152,28 @@ let composition_input e core term family =
               Term.Lam
                 ( binder,
                   Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0)) ) )
-          ->
-            count >= 3 && count <= 16
-            && List.length args = count
-            && List.nth args (count - 3) == family
-            && binder.visibility = Term.Explicit
-            && (not binder.erased) && (not binder.irrelevant)
-            && result (count + 1) global.type_
-        | _ -> false)
-    | _ -> false
+          when count >= 3 && count <= 16
+               && List.length args = count
+               && binder.visibility = Term.Explicit
+               && (not binder.erased) && not binder.irrelevant ->
+            let check source = result ~source (count + 1) global.type_ in
+            if List.nth args (count - 3) == argument && check false then
+              Some (Family f)
+            else if
+              count >= 5 && List.nth args (count - 5) == argument && check true
+            then Some Source
+            else None
+        | _ -> None)
+    | _ -> None
   in
-  match (term, Term.spine_view [] family) with
+  match (term, Term.spine_view [] argument) with
   | Term.App (_, Term.Var f), (Term.Meta m, parameters)
     when Term.meta_solved core m
          && List.for_all (function Term.Var _ -> true | _ -> false) parameters
     -> (
       match Term.spine_view [] term with
-      | Term.Def id, args
-        when Session.Ids.mem e.Session.session.inline id && recognized id args
-        ->
-          Some f
+      | Term.Def id, args when Session.Ids.mem e.Session.session.inline id ->
+          recognized id args f
       | _ -> None)
   | _ -> None
 
