@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-semirings.lagda.md	8	19.95	19.21	1605222400	167194162472
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-semirings.lagda.md	8	19.67	19.05	1605320704	167309161855
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-semirings.lagda.md	8	19.05	18.50	1605304320	167313298619
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-semirings.lagda.md	8	20.38	19.47	1592541184	170372727582
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-natural-numbers.lagda.md	7	20.55	19.75	1599340544	167196692756
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-natural-numbers.lagda.md	7	19.40	18.82	1598144512	167324529451
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-natural-numbers.lagda.md	7	19.21	18.71	1598717952	167259110892
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-natural-numbers.lagda.md	7	20.28	19.51	1593409536	170231427481
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-rings.lagda.md	28	74.09	69.63	2978365440	628360330061
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-rings.lagda.md	28	70.85	67.90	3007627264	628368706890
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-rings.lagda.md	28	71.01	68.08	3007315968	628178891416
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-rings.lagda.md	28	70.20	68.02	2987294720	643894509214

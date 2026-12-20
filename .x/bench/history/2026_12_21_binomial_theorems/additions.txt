@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-natural-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-rings.lagda.md
