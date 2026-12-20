@@ -184,7 +184,15 @@ let register ~three ~set it =
           if retained then Term.App (head (id + 1), path depth)
           else whole (id + 1)
         in
-        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx)
+        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx);
+        if Option.is_some copied && retained then
+          let inner =
+            Context.bind core ctx "m"
+              { (Term.explicit "m") with visibility = Term.Implicit }
+              set
+          in
+          let expected = Context.meta_term inner (Term.meta_count core) in
+          Test.assert_eq ~expected (Context.fresh_typed_meta core inner)
       in
       check 1 true;
       check 2 true;

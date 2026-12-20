@@ -31,16 +31,28 @@ let parameter_tail core ~level ~env ~bound variable owner constructor depth
      | Term.VRigid (slot, []) -> slot = x
      | _ -> false)
   in
+  (* A split can define later slots, such as both proofs of equality.
+     Keep the whole pair under a new binder, including a hidden
+     argument inserted for a projected function. *)
+  let rec last_bound remaining slots =
+    if remaining = 0 then true
+    else
+      match slots with
+      | false :: rest ->
+          Term.tick core;
+          last_bound (remaining - 1) rest
+      | _ -> false
+  in
   let rec follow depth = function
-    (* Two equality eliminations can copy both leading indices from
-       earlier arguments, leaving exactly the twice-projected tail. *)
     | Term.VCon
         ( nested,
           [
             { Term.operand_raw = Term.VRigid (_, [ _; _ ]) as tail };
             { Term.operand_raw = Term.VRigid (x, []) };
           ] )
-      when depth = 1 && nested = constructor && x <> source && copied x ->
+      when depth = 1 && nested = constructor && x <> source
+           && last_bound (level - 1 - owner) bound
+           && copied x ->
         follow 2 tail
     | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])
       when depth < 4 && nested = constructor ->
