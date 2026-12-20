@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md	40	28.15	27.67	860536832	277890973854
+cached	.x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md	40	28.22	27.88	859979776	278034577880
+native	.x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md	40	27.22	26.77	860536832	278008561841
+projection	.x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md	40	26.02	25.83	860553216	283507253914

@@ -1,0 +1,2 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md	40	26.05	25.79	860405760	277877259512

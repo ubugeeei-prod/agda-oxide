@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check binary functoriality of set quotients independently](history/2026_12_21_binary_quotients/README.md) adds binary functoriality in agda-unimath.
+
 [Check the input of a nested application before splitting its witness](history/2026_12_21_nested_witnesses/README.md) adds Club's combinatory System T module.
 
 [Resolve the projected constructor target before checking its lambda](history/2026_12_21_projected_constructor/README.md) adds Cubical Mini's disjointness proof.

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/foundation/binary-functoriality-set-quotients.lagda.md (40 definitions)
