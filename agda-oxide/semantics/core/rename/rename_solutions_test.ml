@@ -214,6 +214,39 @@ let register it =
         "expected the ordinary read to duplicate its argument";
       assert_eq ~expected:unfolded
         (Rename.rename_full st meta 3 (Eval.eval st [] folded)));
+  it "should bound repeated syntax before retaining an in-scope unique call"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let rec tree n =
+        if n = 0 then variable 1
+        else
+          let child = tree (n - 1) in
+          Term.VRigid (1, spine [ child; child ])
+      in
+      let full = Rename.rename_full st meta 2 in
+      let sparse v = Rename.rename st meta 1 2 [ (1, 0) ] v in
+      let call argument result = Term.VCall (17, spine [ argument ], result) in
+      let small = tree 4 and large = tree 13 in
+      assert_eq ~expected:(full small) (full (call (variable 0) small));
+      let nested = call (variable 1) (call (variable 0) large) in
+      assert_eq ~expected:(Term.App (Term.Def 17, Term.Var 0)) (full nested);
+      assert_eq ~expected:(Term.App (Term.Def 17, Term.Var 0)) (sparse nested);
+      let captured =
+        Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+          (fun () -> full nested)
+      in
+      assert_eq ~expected:(full large) captured;
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> sparse (call (variable 0) large));
+      Term.restore_depth st 0;
+      escapes (fun () -> full (call (Term.VFlex (meta, [])) large));
+      Term.restore_depth st 0;
+      st.fuel <- 0;
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (full nested)));
   it "should keep sparse reads private to their inverse and target" (fun () ->
       let st = Term.create () in
       st.faces <- { st.faces with Term.path = Term.erased };

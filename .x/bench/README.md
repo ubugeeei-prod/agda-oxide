@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound expansion of already evaluated arguments](history/2026_12_21_retained_expansion/README.md) measures the cost of renaming in three Agda Unimath modules.
+
 [Recheck the ordinal infimum and cumulative hierarchy](history/2026_12_21_inferred_ordinal_endpoints/README.md) records two more TypeTopology importers.
 
 [Infer a section universe from its join and two record endpoints](history/2026_12_21_section_universes/README.md) checks two TypeTopology roots after level inference.

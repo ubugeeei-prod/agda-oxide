@@ -178,7 +178,24 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         and saved = st.fuel in
         let limit = min saved unfolded_budget in
         st.fuel <- limit;
-        match rename_with st meta domain codomain inverse result with
+        (* Already evaluated subterms can be duplicated without spending an
+           evaluation step. Bound the expanded syntax of one outer call, too. *)
+        let bounded =
+          st.faces.path < 0 && st.operand_capture = None
+          && not (Eval.rewriting_active st)
+        in
+        let trial =
+          match inverse with
+          | Identity when bounded -> stack_ Bounded (ref family_nodes)
+          | Sparse (map, Direct) when bounded ->
+              stack_ Sparse (map, Limited (ref family_nodes))
+          | _ -> inverse
+        in
+        match rename_with st meta domain codomain trial result with
+        | exception Wait_for_head when trial != inverse ->
+            st.fuel <- saved - (limit - st.fuel);
+            st.depth <- depth;
+            flexible st meta domain codomain inverse (Term.Def id) spine
         | term ->
             st.fuel <- saved - (limit - st.fuel);
             term
