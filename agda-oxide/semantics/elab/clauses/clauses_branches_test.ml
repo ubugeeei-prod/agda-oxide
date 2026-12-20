@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep checked calls when closing a local clause telescope"
+    (fun () ->
+      let source depth index rhs =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+dup : Nat → Nat → Nat
+dup zero x = x
+dup (suc n) x = dup n x + dup n x
+build : Nat → Nat → Nat
+build n = λ z → n + dup %d z
+data Box (v : Nat → Nat) : Set where
+  box : Box v
+consume : (n : Nat) → Box (build n) → Nat
+consume n v = run v
+  where
+    run : Box (build %s) → Nat
+    run _ = %s
+|}
+             depth index rhs)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth index rhs =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (source depth index rhs)
+          in
+          Test.require
+            (Result.is_ok (check 3_500 12 "n" "n"))
+            "expanded the argument index";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 12 "n" "n")).kind;
+          let reject index rhs expected =
+            let error = Result.get_error (check 3_500 3 index rhs) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message expected) error.message
+          in
+          reject "(suc n)" "n" "!=<";
+          reject "n" "_" "unsolved metavariable";
+          reject "n" "missing" "not in scope: missing")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should recheck a missing case after a use determines a local index"
     (fun () ->
       let source index =

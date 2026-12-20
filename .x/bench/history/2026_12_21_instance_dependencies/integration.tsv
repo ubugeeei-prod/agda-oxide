@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DedekindReals/Order.lagda	171	11.72	10.76	261537792	107985225913
+cached	.x/fixtures/git/type_topology/source/DedekindReals/Order.lagda	171	11.71	11.51	261292032	108077102691
+native	.x/fixtures/git/type_topology/source/DedekindReals/Order.lagda	171	11.62	11.30	261259264	108085014600
+projection	.x/fixtures/git/type_topology/source/DedekindReals/Order.lagda	171	11.50	11.31	261619712	111499960476

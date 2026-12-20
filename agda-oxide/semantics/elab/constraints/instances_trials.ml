@@ -127,7 +127,7 @@ let constructor_blockers e =
 
 let blockers e =
   {
-    equations = equation_blockers e.Session.core;
+    equations = equation_blockers ~waking:true e.Session.core;
     constructors = constructor_blockers e;
   }
 

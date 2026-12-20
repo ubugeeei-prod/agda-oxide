@@ -142,8 +142,52 @@ let permits_overlap st level goal remaining = function
       && List.exists (fun c -> overlapping c || overlappable c) remaining
       && not (exists_meta (fun _ -> true) (Eval.quote st level goal))
 
+(* Check the entire older prefix before pruning a call. A completed
+   definition cannot acquire a later meta, and a frozen parameter cannot
+   wake an equation during an instance trial. *)
+let stable_prefix (core : Term.t) =
+  let rec scan i =
+    if i < 0 then true
+    else (
+      if i land 63 = 0 then Term.tick core;
+      (Term.meta_solved core i || Term.meta_frozen core i) && scan (i - 1))
+  in
+  let count = core.scope.completed_metas in
+  count <= Term.meta_count core && count <= 1 lsl 20 && scan (count - 1)
+
+(* Consult only the arguments of a completed call when none of them can
+   reach an open meta or a later definition. Otherwise read the actual
+   result, since an unused argument need not block the equation. *)
+let waking_blockers core stable level note value =
+  let before = core.Term.scope.completed_globals in
+  let remaining = ref 4096 in
+  let pending = Eval.Readback.Calls (fun id -> id >= before) in
+  let rec visit query level value =
+    if !remaining = 0 then true
+    else (
+      decr remaining;
+      if !remaining land 63 = 0 then Term.tick core;
+      match value with
+      | Term.VCall (id, args, _)
+        when id >= 0 && id < before && Lazy.force stable
+             && not
+                  (Eval.readback_occurs core pending (visit pending) level
+                     (Term.VDef (id, args))) ->
+          false
+      | _ -> Eval.readback_occurs core query (visit query) level value)
+  in
+  not (visit (Eval.Readback.Pending note) level value)
+
 (* The postponed equations, each with the metavariables it waits on. *)
-let equation_blockers core =
+let equation_blockers ?(waking = false) core =
+  let compact =
+    waking && core.Term.faces.path < 0
+    && (not core.scope.reading_line)
+    && core.call_inference = Term.Unique
+    && core.solution_trail = None
+    && core.scope.completed_globals > 0
+  in
+  let stable = lazy (stable_prefix core) in
   List.map
     (fun (equation : Term.postponed) ->
       Term.tick core;
@@ -157,7 +201,9 @@ let equation_blockers core =
            original forcing order when observing operands or rewriting. *)
         if core.operand_capture <> None || Eval.rewriting_active core then
           ignore (exists_meta note (Eval.quote core equation.level value))
-        else ignore (Eval.readback_has_meta core equation.level note value)
+        else if
+          not (compact && waking_blockers core stable equation.level note value)
+        then ignore (Eval.readback_has_meta core equation.level note value)
       in
       side equation.left;
       side equation.right;

@@ -1,6 +1,67 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wake only on live instance dependencies across retries" (fun () ->
+      let core = Term.create () in
+      core.retain_calls <- true;
+      let variable = Term.VRigid (0, []) in
+      let global name =
+        Term.add_global core ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:Term.set_zero Term.Axiom
+      in
+      let old = Term.fresh_meta core and fixed = Term.fresh_meta core in
+      Term.freeze_meta core fixed;
+      let earlier = global "earlier" in
+      core.scope.completed_globals <- Term.global_count core;
+      core.scope.completed_metas <- Term.meta_count core;
+      let later = global "later" in
+      let open_arg = Term.fresh_meta core and hidden = Term.fresh_meta core in
+      let flex id = Term.VFlex (id, []) in
+      let call id arg value = Term.VCall (id, Term.spine_of [ arg ], value) in
+      let check ?(waking = true) expected value =
+        core.postponed <- [];
+        Unify.postpone core Unify.Solve 1 value (flex hidden);
+        match Instances.equation_blockers ~waking core with
+        | [ (_, ids) ] ->
+            Test.assert_eq ~expected:(expected @ [ hidden ])
+              (List.sort Int.compare ids);
+            Test.equal_int ~expected:0 (Term.depth core)
+        | _ -> assert false
+      in
+      let older = call earlier variable (flex old) in
+      check [ old ] older;
+      let inspect () =
+        ignore (Unify.install core old 0 (Term.Meta open_arg));
+        check [ open_arg ] older;
+        raise Term.Mismatch
+      in
+      Test.assert_eq ~expected:Unify.Different
+        (Unify.trial ~commit:false core inspect);
+      check [ old ] older;
+      Test.require (not (Term.meta_solved core old)) "stale blocker solution";
+      Term.freeze_meta core old;
+      check [] older;
+      check ~waking:false [ old ] older;
+      core.call_inference <- Term.Lossy;
+      check [ old ] older;
+      core.call_inference <- Term.Unique;
+      check [ open_arg ] (call earlier (flex open_arg) (flex open_arg));
+      check [] (call earlier (flex open_arg) variable);
+      check [ open_arg ] (call later variable (flex open_arg));
+      check [ open_arg ] (call earlier (Term.VDef (later, [])) (flex open_arg));
+      let rec shared = function
+        | 0 -> variable
+        | n ->
+            let v = shared (n - 1) in
+            Term.VRigid (0, Term.spine_of [ v; v ])
+      in
+      check [ open_arg ]
+        (Term.VRigid (0, Term.spine_of [ flex open_arg; shared 13 ]));
+      core.fuel <- 0;
+      match Instances.equation_blockers ~waking:true core with
+      | exception Term.Resource_exhausted Term.Steps -> ()
+      | _ -> Test.fail "lost the blocker step limit");
   it "should avoid quoting an unopposed instance before committing it"
     (fun () ->
       let source options result =
