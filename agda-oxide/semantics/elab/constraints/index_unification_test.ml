@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the surviving tail after matching a nullary head" (fun () ->
+      let source rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+same : ∀ {n : Nat} → n ≡ n
+same = refl
+data Key : Set where
+  start : Key
+T : Set
+T = Σ Key λ _ → Nat
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+data View : Key → Set where
+  seen : View start
+law : (q : T) → View (fst q) → snd q ≡ %s
+law q w = case w of λ where
+  seen → same
+|}
+          rhs
+      in
+      accepts ~bare:true (source "snd q");
+      rejects ~bare:true (source "zero") "!=<");
   it "should infer a wrapped unit after splitting a captured pair" (fun () ->
       let source field =
         Printf.sprintf

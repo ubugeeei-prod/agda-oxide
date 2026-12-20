@@ -329,6 +329,23 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     ] )
                 when owner = ctx.level - 1 - index ->
                   Term.App (fn, Term.Proj (variable, 1, projection))
+              (* A nullary constructor also fixes the head. Keep the
+                 whole argument for generalized and existing metas. *)
+              | Term.VCon
+                  ( constructor,
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (owner, [ Term.EProj (1, projection) ]);
+                      };
+                      { Term.operand_raw = Term.VCon (_, []) };
+                    ] )
+                when split_pairs
+                     && owner = ctx.level - 1 - index
+                     && core.Term.operand_capture = None
+                     && (not (Eval.rewriting_active core))
+                     && eta_pair core constructor projection ->
+                  Term.App (fn, Term.Proj (variable, 1, projection))
               (* A defined call on a rigid index also fixes the first
                  field. Leave calls blocked on a meta for later solving. *)
               | Term.VCon
