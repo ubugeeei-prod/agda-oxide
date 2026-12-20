@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems.lagda.md	0	8.35	7.69	644988928	61513917279
+cached	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems.lagda.md	0	10.00	8.18	643104768	61542092276
+native	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems.lagda.md	0	11.25	8.18	642940928	61537752524
+projection	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems.lagda.md	0	10.33	8.26	650887168	62841054057
+reference	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses-over-type.lagda.md	12	6.56	4.57	338952192	35324662295
+cached	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses-over-type.lagda.md	12	5.62	4.54	338821120	35348526785
+native	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses-over-type.lagda.md	12	4.91	4.50	338591744	35323950078
+projection	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses-over-type.lagda.md	12	5.08	4.60	339935232	36160286916
+reference	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses.lagda.md	59	4.52	4.25	336609280	35290689472
+cached	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses.lagda.md	59	4.74	4.43	336199680	35309206143
+native	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses.lagda.md	59	4.88	4.46	336052224	35320672449
+projection	.x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses.lagda.md	59	5.23	4.58	338821120	36107677323

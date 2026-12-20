@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems.lagda.md (0 definitions)
+checked .x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses-over-type.lagda.md (12 definitions)
+checked .x/fixtures/git/agda_unimath/src/orthogonal-factorization-systems/connected-maps-at-subuniverses.lagda.md (59 definitions)
