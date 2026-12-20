@@ -1,5 +1,67 @@
 let () =
   Test.describe "metas" @@ fun it ->
+  it "should reuse only finished comparisons at the same field in a settlement"
+    (fun () ->
+      let st = Term.create ~max_steps:500_000 () in
+      st.faces <- { Term.no_faces with path = 0 };
+      st.call_inference <- Term.Lossy;
+      let domain = Term.set_zero in
+      let expected =
+        Term.VPi
+          (Term.explicit "x", domain, { Term.env = []; body = Term.Var 0 })
+      in
+      let calls = ref 0 in
+      let checked =
+        Metas.field_checks st (fun _ run _ ->
+            incr calls;
+            Term.charge st 16384;
+            run ())
+      in
+      let parent = ref 0 in
+      let a = Metas.field_path 1 0 and b = Metas.field_path 1 1 in
+      let check path = checked parent path (fun () -> true) expected in
+      check a;
+      check a;
+      Test.assert_eq ~expected:1 !calls;
+      check b;
+      checked (ref 0) a (fun () -> true) expected;
+      Test.assert_eq ~expected:3 !calls;
+      Term.withhold_definitions st;
+      checked parent a (fun () -> false) expected;
+      check a;
+      Test.assert_eq ~expected:5 !calls;
+      let deep = Metas.field_path max_int 0 in
+      Test.assert_eq ~expected:0 (Metas.field_path 1 63);
+      Test.assert_eq ~expected:0 (Metas.field_path deep 2);
+      check deep;
+      check deep;
+      Test.assert_eq ~expected:7 !calls;
+      let nested = Metas.field_path a 0 in
+      checked parent nested
+        (fun () ->
+          st.postponed <-
+            {
+              Term.level = 0;
+              left = domain;
+              right = domain;
+              origin = 0;
+              inversion = 0;
+              arguments = 0;
+              guarded = false;
+            }
+            :: st.postponed;
+          true)
+        expected;
+      check nested;
+      Test.assert_eq ~expected:9 !calls;
+      let later = Metas.field_path b 0 in
+      checked parent later
+        (fun () ->
+          st.solved <- st.solved + 1;
+          true)
+        expected;
+      check later;
+      Test.assert_eq ~expected:11 !calls);
   it "should prune repeated variables before opening a proof lambda" (fun () ->
       let options = "{-# OPTIONS --prop #-}\n" in
       let source arguments =

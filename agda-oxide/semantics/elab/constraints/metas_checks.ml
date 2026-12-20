@@ -322,6 +322,49 @@ let solution_has_meta e level solution =
       solution
   else Session.term_has_meta e (Eval.quote e.core level solution)
 
+(* A parent record can return while a different field is still pending.
+   Reuse an expensive completed comparison only at the very same field
+   of the same obligation in this settlement. Assigning more metas
+   preserves the equation. Retraction invalidates the witness. *)
+let field_checks (st : Term.t) check =
+  let recent = ref [] in
+  let next = ref 0 in
+  fun obligation path value expected ->
+    let eligible =
+      path > 0 && st.faces.path >= 0
+      && st.call_inference = Term.Lossy
+      && st.operand_capture = None
+      && (not (Eval.rewriting_active st))
+      && match expected with Term.VPi _ -> true | _ -> false
+    in
+    let epoch = st.retractions in
+    if
+      eligible
+      && List.exists
+           (fun (who, key, stamp) ->
+             who == obligation && key = path && stamp = epoch)
+           !recent
+    then Term.tick st
+    else
+      let before = st.fuel and solved = st.solved and pending = st.postponed in
+      if
+        check obligation value expected
+        && eligible
+        && before - st.fuel >= 16384
+        && solved = st.solved && pending == st.postponed
+        && epoch = st.retractions
+      then (
+        if !next = 16 then (
+          recent := [];
+          next := 0);
+        incr next;
+        recent := (obligation, path, epoch) :: !recent)
+
+(* Encode a bounded sequence of nonzero indices. Overflow disables reuse. *)
+let field_path path index =
+  if path = 0 || path > max_int lsr 6 || index >= 63 then 0
+  else (path lsl 6) lor (index + 1)
+
 (* Record fields are adopted even if the entire solution is closed.
    The extra search here can only keep the parent for another pass.
    On a large record, conservatively keep it instead of unfolding a

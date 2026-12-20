@@ -262,10 +262,11 @@ let expand_applied_function e token fn =
    as Agda expands the metavariables it creates. Fields that are themselves
    such constructors are followed, and the type of any other field is
    compared with the field's type. [true] when one was added. *)
-let adopt_record_fields (e : Session.state) ~covered obligation solution =
+let adopt_record_fields (e : Session.state) ~checked ~covered obligation
+    solution =
   let added = ref false in
   let known meta = Hashtbl.mem covered meta in
-  let rec adopt mode value expected =
+  let rec adopt path mode value expected =
     Term.tick e.core;
     match (Eval.force e.core value, Eval.force e.core expected) with
     | Term.VFlex (meta, _), _ when not (known meta) ->
@@ -295,8 +296,8 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
                    (Context.take info.Term.parameters
                       (Session.arguments_of_spine e spine)))
             in
-            List.iter
-              (fun field ->
+            List.iteri
+              (fun index field ->
                 match Eval.force e.core !type_ with
                 | Term.VPi (binder, domain, closure) ->
                     (* As for direct eta expansion, erased fields and
@@ -315,7 +316,10 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
                              | _ -> Metas_checks.projected e meta)
                          | Term.VCon _ -> true
                          | _ -> false
-                    then adopt mode field domain;
+                    then
+                      adopt
+                        (Metas_checks.field_path path index)
+                        mode field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))
               (Eval.rev_values e.core fields [])
@@ -343,13 +347,11 @@ let adopt_record_fields (e : Session.state) ~covered obligation solution =
         (* A pattern variable stood for this part, so its type was never
            compared with the field's: that fixes levels such as the [l] of
            [Set l] in [Sets]. *)
-        ignore
-          (conform e obligation.obligation_ctx obligation.obligation_token value
-             expected)
+        checked obligation path value expected
   in
   (match Eval.force e.core solution with
   | Term.VCon _ ->
-      adopt obligation.obligation_mode solution obligation.obligation_type
+      adopt 1 obligation.obligation_mode solution obligation.obligation_type
   | _ -> ());
   !added
 
@@ -412,6 +414,11 @@ let inherit_local_levels (e : Session.state) mark =
   then inspect 64 e.obligations
 
 let settle_obligations (e : Session.state) =
+  let checked =
+    Metas_checks.field_checks e.core (fun obligation value expected ->
+        conform e obligation.Session.obligation_ctx obligation.obligation_token
+          value expected)
+  in
   let closed =
     Metas_checks.closed_store e.core (Session.Ids.mem e.session.kept_types)
   in
@@ -510,8 +517,8 @@ let settle_obligations (e : Session.state) =
                    | _ -> false)
                 || waiting_for_erasure
               then e.obligations <- obligation :: e.obligations;
-              if adopt_record_fields e ~covered obligation solution then
-                adopted := true)
+              if adopt_record_fields e ~checked ~covered obligation solution
+              then adopted := true)
       pending;
     progress :=
       (Term.solved_count e.core <> solved || !adopted) && e.obligations <> []
