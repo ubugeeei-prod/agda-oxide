@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check homomorphisms and opposite ring extensions of the rationals](history/2026_12_21_rational_ring_extensions/README.md) checks rational ring extensions in Agda Unimath.
+
 [Check Cauchy sequences in complete spaces and equality of reals](history/2026_12_21_complete_sequences/README.md) checks complete spaces and equality of reals in Agda Unimath.
 
 [Check universe levels at both endpoints of a section](history/2026_12_21_level_endpoints/README.md) checks endpoint levels for transport in TypeTopology.

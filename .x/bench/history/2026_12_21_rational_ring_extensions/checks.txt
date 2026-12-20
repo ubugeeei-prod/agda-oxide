@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-ring-extensions-rational-numbers.lagda.md (2 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/opposite-ring-extensions-rational-numbers.lagda.md (5 definitions)

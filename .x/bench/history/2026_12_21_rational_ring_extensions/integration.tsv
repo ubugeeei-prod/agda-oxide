@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-ring-extensions-rational-numbers.lagda.md	2	62.20	60.19	2616541184	592650471967
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-ring-extensions-rational-numbers.lagda.md	2	71.08	67.01	2616426496	592808164838
+native	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-ring-extensions-rational-numbers.lagda.md	2	61.30	60.29	2617573376	592481989036
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-ring-extensions-rational-numbers.lagda.md	2	65.75	64.54	2826059776	610090705363
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/opposite-ring-extensions-rational-numbers.lagda.md	5	58.15	57.36	2649636864	597243638317
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/opposite-ring-extensions-rational-numbers.lagda.md	5	67.80	64.33	2649489408	597835905993
+native	.x/fixtures/git/agda_unimath/src/ring-theory/opposite-ring-extensions-rational-numbers.lagda.md	5	73.20	66.72	2651930624	597955801658
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/opposite-ring-extensions-rational-numbers.lagda.md	5	67.35	64.90	2679832576	614668813928
