@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recheck the seventeen complete projects](history/2026_12_21_seventeen_project_recheck/README.md) rechecks 2,483 paths with unchanged output.
+
 [Check the Logrel-MLTT README imports](history/2026_12_21_logrel_readme/README.md) checks the Logrel-MLTT README as a separate root.
 
 [Reuse successful call inspections at the same binder level](history/2026_12_21_unique_call_inspections/README.md) checks UCinHAOmega and the UsingFunExt index.
