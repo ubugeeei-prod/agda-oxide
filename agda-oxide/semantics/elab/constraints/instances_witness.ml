@@ -16,6 +16,42 @@ let rec exists_meta p = function
 
 let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 
+(* A bare definition from a completed group cannot mention the younger
+   goal or any of its local variables. Keep that name under the pattern
+   binders instead of normalizing every field of a record. *)
+let install_closed st target term =
+  match (target, term) with
+  | Term.VFlex (meta, spine), Term.Def id
+    when id >= 0
+         && id < st.Term.scope.completed_globals
+         && Term.meta_birth st meta >= st.scope.completed_metas
+         && (not (Term.meta_frozen st meta || Term.meta_solved st meta))
+         && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && (not (Eval.rewriting_active st))
+         && List.compare_length_with spine 32 <= 0 -> (
+      match Unify.argument_heads st [] 0 true spine with
+      | Unify.Variables (arity, _, true) ->
+          Term.tick st;
+          Unify.install st meta arity term
+      | _ -> false)
+  | _ -> false
+
+let equate (e : Session.state) (obligation : Session.instance_obligation) term =
+  let ctx = obligation.instance_ctx in
+  if not (install_closed e.core obligation.instance_meta term) then
+    let found = Session.eval e ctx term in
+    match
+      Unify.equate e.core ctx.Context.level obligation.instance_meta found
+    with
+    | () -> ()
+    | exception Term.Mismatch ->
+        Session.fail e obligation.instance_token
+          (Printf.sprintf "%s != %s of type %s"
+             (Session.show e ctx obligation.instance_meta)
+             (Session.show e ctx found)
+             (Session.show e ctx obligation.instance_goal))
+
 (* Snapshot the goal before candidate assignments. A trial can expose
    dependencies of another application through an earlier equation. *)
 type overlap_goal = { ids : int list; mutable independent : bool }

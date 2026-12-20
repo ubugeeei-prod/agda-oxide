@@ -41,13 +41,42 @@ test = refl
               (Source.of_string (source result))
           in
           Test.require
-            (Result.is_ok (check 3_000 "5"))
-            "expanded the instance twice";
+            (Result.is_ok (check 1_000 "5"))
+            "expanded the completed instance";
           Test.assert_eq ~expected:Check.Typing
-            (Result.get_error (check 3_000 "6")).kind;
+            (Result.get_error (check 1_000 "6")).kind;
           Test.assert_eq ~expected:Check.Resource
             (Result.get_error (check 100 "5")).kind)
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should retain a closed instance only for fresh pattern goals" (fun () ->
+      let st = Term.create () in
+      let global name =
+        Term.add_global st ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:Term.set_zero Term.Axiom
+      in
+      let old = Term.fresh_meta st in
+      let completed = global "earlier" in
+      st.scope.completed_globals <- Term.global_count st;
+      st.scope.completed_metas <- Term.meta_count st;
+      let pending = global "pending" in
+      let hole = Term.fresh_meta st and frozen = Term.fresh_meta st in
+      Term.freeze_meta st frozen;
+      let attempt expected id spine head =
+        let target = Term.VFlex (id, Term.spine_of spine) in
+        Test.assert_eq ~expected
+          (Instances.Witness.install_closed st target (Term.Def head))
+      in
+      let x = Term.VRigid (0, []) in
+      attempt false old [] completed;
+      attempt false frozen [] completed;
+      attempt false hole [] pending;
+      attempt false hole [ x; x ] completed;
+      st.solution_trail <- Some [];
+      attempt true hole [ x ] completed;
+      attempt false hole [ x ] completed;
+      Term.retract st (Option.get st.solution_trail) ~count:(Term.meta_count st);
+      Test.assert_eq ~expected:false (Term.meta_solved st hole));
   it "should rank path reversal while the argument action is still open"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep a completed instance by name](history/2026_12_20_completed_witnesses/README.md) records the step budget and logrel_mltt control.
+
 [Replay all previously complete packages](history/2026_12_20_completed_packages/README.md) checks all 1,937 files of 16 complete packages on one build.
 
 [Skip unused instance comparisons](history/2026_12_20_unopposed_instances/README.md) measures witness readback and a cubical_mini control.

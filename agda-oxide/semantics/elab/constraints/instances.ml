@@ -1,5 +1,6 @@
 include Instances_candidates
 include Instances_trials
+module Witness = Instances_witness
 
 type outcome = Found of Term.term | Waiting of string
 
@@ -95,8 +96,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let blocked = pending_blockers e in
   let retry = e.core.postponed <> [] && List.exists incoherent candidates in
   let independent =
-    Instances_witness.overlap_goal e ctx goal candidates ~retry ~bound
-      ~backtracking
+    Witness.overlap_goal e ctx goal candidates ~retry ~bound ~backtracking
   in
   let multiple = List.compare_length_with candidates 1 > 0 in
   let capture = relevant && multiple in
@@ -146,8 +146,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
   let overlap =
     settled
     || Levels.permits_ranking e incoherent rankable goal remaining
-    || Instances_witness.permits_overlap e.core ctx.level goal remaining
-         independent
+    || Witness.permits_overlap e.core ctx.level goal remaining independent
   in
   let survivors = resolve_overlap e ctx ~settled:overlap remaining in
   (* Agda's [dropSameCandidates]: candidates after the first that give the
@@ -158,8 +157,7 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
         match List.assq first !solutions with
         | Some solution ->
             let agrees =
-              Instances_witness.agrees e ctx ~settled ~flexible:specialize goal
-                solution
+              Witness.agrees e ctx ~settled ~flexible:specialize goal solution
             in
             let rec drop = function
               | other :: rest
@@ -358,17 +356,7 @@ and search_obligation ~record_from e ~final obligation =
       if assigned || not (Session.proposition e ctx obligation.instance_goal)
       then (
         Term.set_origin e.core obligation.instance_token;
-        let found = Session.eval e ctx term in
-        match
-          Unify.equate e.core ctx.Context.level obligation.instance_meta found
-        with
-        | () -> ()
-        | exception Term.Mismatch ->
-            Session.fail e obligation.instance_token
-              (Printf.sprintf "%s != %s of type %s"
-                 (Session.show e ctx obligation.instance_meta)
-                 (Session.show e ctx found)
-                 (Session.show e ctx obligation.instance_goal)));
+        Witness.equate e obligation term);
       (* Only a checkpoint that retracts new evidence may record inside a trial. *)
       (match obligation.instance_meta with
       | Term.VFlex (meta, _)

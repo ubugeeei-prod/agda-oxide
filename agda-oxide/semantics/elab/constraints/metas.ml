@@ -40,8 +40,7 @@ let remember_completed_group (e : Session.state) =
       && parameters (fuel - 1) (i + 1) limit rest)
   in
   if
-    st.faces.path >= 0
-    && e.positivity_start = Term.global_count st
+    e.positivity_start = Term.global_count st
     && e.group = [] && e.pending = [] && e.headers = [] && e.nesting = 0
     && e.positivity_hold = 0 && e.cumulative_mutual = None
     && e.quoted_patterns = None && st.solution_trail = None && st.postponed = []
