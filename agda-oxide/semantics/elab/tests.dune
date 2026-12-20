@@ -155,6 +155,11 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name head_targets_test)
+ (modules head_targets_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name heads_test)
  (modules
   heads_test

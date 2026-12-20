@@ -68,6 +68,7 @@
   (expressions/head_operands.agda as head_operands.agda)
   (expressions/head_order.agda as head_order.agda)
   (expressions/head_records.agda as head_records.agda)
+  (expressions/head_targets.agda as head_targets.agda)
   (expressions/heads.agda as heads.agda)
   (scope/imports.agda as imports.agda)
   (scope/imports_scope.agda as imports_scope.agda)

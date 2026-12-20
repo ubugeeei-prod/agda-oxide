@@ -247,7 +247,8 @@
   head_names
   head_operands
   head_order
-  head_records)
+  head_records
+  head_targets)
  (private_modules
   head_application
   head_elimination
@@ -255,7 +256,8 @@
   head_names
   head_operands
   head_order
-  head_records)
+  head_records
+  head_targets)
  (libraries
   agx-mixfix
   agx-syntax.lex

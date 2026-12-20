@@ -168,7 +168,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   in
   (* Compare a flexible result between the ready and delayed operands. *)
   let result_between term operands type_ =
-    Order.projection_target e ctx operands type_ expected;
+    Head_targets.projection_target e ctx operands type_ expected;
     let prepared = prepare operands in
     let hole = Term.Def Term.erased in
     let applied = Elimination.check_implicit e ctx token hole type_ expected in
@@ -212,6 +212,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
       (arguments : Operators.argument list) operands =
     let forced = Eval.force e.core type_ in
     Order.path_motive e ctx token expected forced arguments;
+    Head_targets.inverse_target e ctx expected forced arguments;
     match (forced, arguments) with
     | Term.VPi (binder, domain, closure), family :: proof :: rest
       when binder.visibility = Term.Explicit
@@ -428,9 +429,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
              && Operands.needs_hidden_domain ~partial:(rest = []) e arg_tree
                   domain
         then (
-          (* A function such as [zip _,_ (λ f g p → …)] can need its result
-             family before checking the lambda. Keep the earlier operands in
-             the dependent types with checked placeholders. *)
+          (* In [zip _,_ (λ f g p → …)] the lambda can need its result
+             family first. Typed placeholders preserve earlier operands. *)
           let origin = Operators.tree_token e arg_tree in
           Term.set_origin e.core origin;
           let meta = Term.meta_count e.core in

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Group.agda (2474 definitions)

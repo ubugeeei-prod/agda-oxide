@@ -16,44 +16,6 @@ let depends_on_input core level closure =
       && expanded ()
   | _ -> expanded ()
 
-(* For [forward e (refl _)] the target can determine both endpoints
-   before reflexivity identifies their images. Require the record to
-   carry the input and result as its last two parameters. *)
-let pending_endpoint = function
-  | Mixfix.Leaf
-      {
-        Parse.form =
-          Parse.Paren
-            { form = Parse.Raw_app [ _; { form = Parse.Underscore; _ } ]; _ };
-        _;
-      }
-  | Mixfix.Apply (_, [ Mixfix.Leaf { form = Parse.Underscore; _ } ]) ->
-      true
-  | _ -> false
-
-let projection_target (e : Session.state) (ctx : Context.t) operands result
-    expected =
-  match operands with
-  | Waiting (proof, input, false, false)
-    :: Waiting (_, record, false, false)
-    :: _
-    when pending_endpoint proof.arg_tree -> (
-      match (Eval.force e.core result, Eval.force e.core record) with
-      | Term.VFlex _, Term.VDef (id, Term.EApp output :: Term.EApp domain :: _)
-        when id <> Term.erased -> (
-          match (Session.datatype_of e id, Eval.force e.core expected) with
-          | ( Some { Term.record = true; _ },
-              ( Term.VRigid (_, Term.EApp _ :: Term.EApp _ :: _)
-              | Term.VDef (_, Term.EApp _ :: Term.EApp _ :: _) ) )
-            when Unify.convertible e.core ctx.level result
-                   (Eval.force_operand e.core output)
-                 && Unify.convertible e.core ctx.level input
-                      (Eval.force_operand e.core domain) ->
-              ignore (Unify.try_equate e.core ctx.level result expected)
-          | _ -> ())
-      | _ -> ())
-  | _ -> ()
-
 (* When a generalized variable is used again, preserve the family from
    its first use. A later map may have introduced holes under an implicit
    lambda. Prefer solving those to moving the family under that binder. *)
