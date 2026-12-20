@@ -1,0 +1,2 @@
+Cubical/Data/Ordinal/Properties.agda
+Cubical/Data/Ordinal.agda

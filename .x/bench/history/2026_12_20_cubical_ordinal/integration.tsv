@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Data/Ordinal/Properties.agda	70	17.70	15.12	450035712	140419229874
+cached	Cubical/Data/Ordinal/Properties.agda	70	17.24	15.11	447430656	140515863486
+native	Cubical/Data/Ordinal/Properties.agda	70	17.01	15.11	451198976	140503070444
+projection	Cubical/Data/Ordinal/Properties.agda	70	17.20	15.29	448200704	141722020220
+reference	Cubical/Data/Ordinal.agda	0	15.62	14.78	451870720	139832935379
+cached	Cubical/Data/Ordinal.agda	0	15.70	14.91	448610304	139900965194
+native	Cubical/Data/Ordinal.agda	0	15.56	14.83	451624960	139896698056
+projection	Cubical/Data/Ordinal.agda	0	15.74	14.98	442646528	140978074792

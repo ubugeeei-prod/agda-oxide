@@ -386,6 +386,11 @@ let split ~(compile : compiler) ?source (e : Session.state)
          "cannot match on a variable that is bound outside this definition");
   if e.instance_obligations <> [] then
     Split.resolve_split_domain e (Context.slot_type p.ctx variable);
+  if
+    e.defer_local_types
+    && Option.is_none e.postponed_definitions
+    && Term.postponed e.core <> []
+  then Split.retry_projected_domain e (Context.slot_type p.ctx variable);
   (* Under an irrelevant field nothing is used relevantly, so an irrelevant
      argument may be matched there as any other. A proof follows the rule
      for Prop below instead. *)

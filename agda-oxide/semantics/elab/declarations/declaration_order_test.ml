@@ -76,6 +76,35 @@ goal = apply helper
       accepts ~bare:true ~options (source "@0 " "true");
       rejects ~bare:true ~options (source "" "true") "[DefinitionIsErased]";
       rejects ~bare:true ~options (source "@0 " "Bool") "Set !=< Bool");
+  it "should retry a hidden carrier equation before a local constructor split"
+    (fun () ->
+      let source last =
+        {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Sigma
+
+Pack : Set₁
+Pack = Σ Set (λ X → X)
+A : Pack
+A = Bool , false
+record Proof {X : Set} (x : X) : Set where
+  constructor proof
+
+make : {P : Pack} → (fst P → Bool) → (fst P → Bool) → Proof (snd P)
+make f g = proof
+result : Proof (snd A)
+result = make (λ (x : Bool) → x) helper
+  where
+  helper : _
+  helper true = false
+|}
+        ^ last
+      in
+      let complete = source "  helper false = true\n" in
+      accepts ~bare:true complete;
+      accepts ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n" complete;
+      rejects ~bare:true (source "") "incomplete pattern matching";
+      rejects ~bare:true (source "  helper false = Bool\n") "Set !=< Bool");
   it "should retry the index equation before splitting a local helper"
     (fun () ->
       let source index =

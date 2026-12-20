@@ -88,6 +88,17 @@ let rec resolve_split_domain e domain =
       resolve_split_domain e domain
   | _ -> ()
 
+(* The enclosing use of a local helper can constrain the carrier of a
+   hidden record by an equation on its projection. Before the final split,
+   expand that typed receiver and retry the equations. The constructor
+   pattern supplies no information about the carrier. *)
+let retry_projected_domain (e : Session.state) domain =
+  match Eval.force e.core domain with
+  | Term.VFlex (meta, Term.EProj (field, projection) :: _)
+    when Metas.expand_projected_type e meta field projection ->
+      Metas.settle_pending ~defer:true e
+  | _ -> ()
+
 (* Agda checks both the motive and the telescope after the scrutinee.
    A pending argument is still part of the motive's function type. *)
 let check_fibrant_split e (p : Session.problem) variable data token =
