@@ -589,11 +589,9 @@ let quote_elims st quotation level head spine =
   Quotation.quote_elims engine st quotation level head spine
 
 let quote st level value = Quotation.quote engine st level value
-let quote_for_split st = Quotation.quote_signature ~records:true engine st
-
-let quote_signature st level value =
-  Quotation.quote_signature engine st level value
-
+let quote_for_split st = Quotation.quote_signature ~unique:Records engine st
+let quote_signature st level v = Quotation.quote_signature engine st level v
+let quote_let st = Quotation.quote_signature ~unique:Completed engine st
 let quote_faces st level value = Quotation.quote_faces engine st level value
 
 let apply_tactic st env source hole =

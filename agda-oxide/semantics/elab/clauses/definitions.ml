@@ -96,7 +96,9 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
       Metas.finish_declaration
         ?defer:(declaration_deferral e ~defer_metas:false)
         e mark;
-      let id = Session.add_function e ctx name (Session.quote e ctx type_) in
+      let id =
+        Session.add_function e ctx name (Binders.local_type e ctx type_)
+      in
       register_definition e ctx token id;
       if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
       if not e.shadowing then remember_captures e id ctx;
@@ -125,7 +127,7 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
   let value =
     Session.add_function e ctx
       (Printf.sprintf "let-%d" e.auxiliaries)
-      (Session.quote e ctx type_)
+      (Binders.local_type e ctx type_)
   in
   let rec bound count tree =
     if count = 0 then tree else bound (count - 1) (Term.Bind tree)

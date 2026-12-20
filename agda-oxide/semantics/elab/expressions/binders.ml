@@ -143,6 +143,17 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   | Session.P_dot expr ->
       Session.fail e expr.first "this is not a pattern for a binder"
 
+(* Keep completed calls in generated let signatures. The local definition
+   and its projections can otherwise each copy every field of a proof. *)
+let local_type e (ctx : Session.ctx) type_ =
+  let core = e.Session.core in
+  if
+    e.shadowing && core.faces.path < 0
+    && core.call_inference = Term.Unique
+    && not core.scope.reading_line
+  then Eval.quote_let core ctx.level type_
+  else Session.quote e ctx type_
+
 let bind_pattern ?(lambda = false) e ctx tree term type_ =
   (* Consecutive let patterns can shadow each other, but each pattern
      must bind each name at most once. *)
@@ -151,7 +162,10 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
     (fun token spelling (binder : Term.binder) term type_ ->
       let define spelling =
         let id =
-          Session.add_function e ctx spelling (Session.quote e ctx type_)
+          let ty =
+            if lambda then Session.quote e ctx type_ else local_type e ctx type_
+          in
+          Session.add_function e ctx spelling ty
         in
         (* A local name has the same relevance as its projection. As with
            record projections, proofs in Prop remain usable as proofs. *)

@@ -4,6 +4,44 @@ let require, equal_int, raises, fail, assert_eq =
 let cells, set, add, booleans = Eval_fixture_test.(cells, set, add, booleans)
 
 let register it =
+  it "should keep only in-scope completed calls in inferred let signatures"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      st.retain_calls <- true;
+      let p = Term.explicit "x" in
+      let identity = Term.Lam (p, Term.Var 0) in
+      let constant name =
+        add st name
+          (Term.Pi (p, set, Term.Pi (p, set, set)))
+          (Term.Function
+             {
+               tree = Some (Term.Bind (Term.Body identity));
+               constant = None;
+               builtin = None;
+             })
+      in
+      let early = constant "early" in
+      st.scope.completed_globals <- Term.global_count st;
+      let late = constant "late" in
+      let call id level =
+        Term.VCall
+          ( id,
+            Term.spine_of [ Term.VRigid (level, []) ],
+            Eval.eval st [] identity )
+      in
+      let read = Eval.quote_let st 1 in
+      assert_eq
+        ~expected:(Term.App (Term.Def early, Term.Var 0))
+        (read (call early 0));
+      assert_eq ~expected:identity (read (call early 1));
+      assert_eq ~expected:identity (read (call late 0));
+      assert_eq ~expected:identity (Eval.quote st 1 (call early 0));
+      assert_eq ~expected:identity (Eval.quote_signature st 1 (call early 0));
+      assert_eq ~expected:identity
+        (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+           (fun () -> read (call early 0)));
+      Test.equal_int ~expected:0 st.depth);
   it "should share a blocked solution without skipping its final argument"
     (fun () ->
       let st = Term.create () in

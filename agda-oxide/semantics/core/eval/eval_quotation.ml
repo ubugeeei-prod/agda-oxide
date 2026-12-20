@@ -144,9 +144,10 @@ module Quoted = struct
 end
 
 type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
+type retention = Unfold | Families | Records | Completed
 
 type quotation = {
-  retain_calls : bool;
+  calls : retention;
   mutable remaining : int;
   mutable table : quote_table;
 }
@@ -186,7 +187,7 @@ let[@inline] cubical_read st =
 let readback_matches (engine : Operands.engine) st level query value =
   let quotation =
     {
-      retain_calls = false;
+      calls = Unfold;
       remaining = Quoted.threshold;
       table =
         (if cubical_read st then Below_threshold Faces
@@ -235,7 +236,7 @@ exception Escaping_argument
 let rec quote_shared (engine : Operands.engine) st quotation level value =
   match value with
   | Term.VRigid (variable, _)
-    when quotation.retain_calls && (variable < 0 || variable >= level) ->
+    when quotation.calls <> Unfold && (variable < 0 || variable >= level) ->
       raise Escaping_argument
   | Term.VRigid (variable, []) -> Term.var (level - variable - 1)
   | Term.VCon (constructor, []) when not st.Term.rewriting.constructor_heads ->
@@ -260,8 +261,11 @@ and read_back (engine : Operands.engine) st quotation level value =
   let term =
     match
       match value with
-      | Term.VCall _
-        when quotation.retain_calls && st.Term.call_inference = Term.Lossy ->
+      | Term.VCall (id, _, _)
+        when quotation.calls = Families
+             || quotation.calls = Completed
+                && id >= 0
+                && id < st.Term.scope.completed_globals ->
           value
       | _ -> Readback.force_for_quote engine st value
     with
@@ -270,7 +274,7 @@ and read_back (engine : Operands.engine) st quotation level value =
         quote_elims engine st quotation level (Term.Def id) spine
     | Term.VPending _ -> assert false
     | Term.VRigid (variable, spine) ->
-        if quotation.retain_calls && (variable < 0 || variable >= level) then
+        if quotation.calls <> Unfold && (variable < 0 || variable >= level) then
           raise Escaping_argument;
         quote_elims engine st quotation level
           (Term.var (level - variable - 1))
@@ -345,8 +349,7 @@ and quote_elims ?(receiver = false) (engine : Operands.engine) st quotation
       let argument =
         match argument with
         | Term.VCall (id, args, Term.VCon _)
-          when receiver && quotation.retain_calls
-               && st.call_inference = Term.Unique ->
+          when receiver && quotation.calls = Records ->
             Term.tick st;
             Term.VDef (id, args)
         | _ -> argument
@@ -363,28 +366,32 @@ let quote (engine : Operands.engine) st level value =
     if cubical_read st then Below_threshold Faces else Below_threshold Primary
   in
   quote_shared engine st
-    { retain_calls = false; remaining = Quoted.threshold; table }
+    { calls = Unfold; remaining = Quoted.threshold; table }
     level value
 
 (* Preserve family calls used by lossy inference. In unique mode,
    split domains can also request record calls so abstraction sees
-   only the supplied arguments. A discarded argument can mention a
+   only the supplied arguments. Inferred let types can refer to checked
+   definitions by name. A discarded argument can mention a
    level outside the telescope. In that case restart ordinary readback
    without sharing entries from the speculative traversal. *)
-let quote_signature ?(records = false) (engine : Operands.engine) st level value
+let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
     =
+  let calls =
+    if st.Term.call_inference = Term.Lossy then Families
+    else if st.call_inference = Term.Unique && Operands.retains_calls st then
+      unique
+    else Unfold
+  in
   if
-    (st.Term.call_inference = Term.Lossy
-    || (records && st.call_inference = Term.Unique && Operands.retains_calls st)
-    )
-    && st.operand_capture = None
+    calls <> Unfold && st.operand_capture = None
     && not (Operands.rewriting_active st)
   then (
     let depth = st.depth in
     try
       quote_shared engine st
         {
-          retain_calls = true;
+          calls;
           remaining = Quoted.threshold;
           table = Below_threshold Siblings;
         }
@@ -397,7 +404,7 @@ let quote_signature ?(records = false) (engine : Operands.engine) st level value
 let quote_faces (engine : Operands.engine) st level value =
   quote_shared engine st
     {
-      retain_calls = false;
+      calls = Unfold;
       remaining = Quoted.threshold;
       table = Below_threshold Faces;
     }

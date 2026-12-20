@@ -1,6 +1,51 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a local pair and its projections over a completed family"
+    (fun () ->
+      let source result =
+        Source.of_string
+          ({|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Nat → Tree
+build n = λ z → grow 14 z
+record Box (v : Nat → Tree) : Set where
+  constructor box
+
+pair : Nat → Σ Nat (λ m → Box (build m))
+pair n = n , box
+tag : Nat → Nat
+tag n = let p = pair n in let m , b = p in m
+check : (n : Nat) → tag n ≡ |}
+         ^ result ^ {|
+check n = refl
+|})
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps result =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda" (source result)
+          in
+          Test.require
+            (Result.is_ok (check 3_000 "n"))
+            "expanded an unused local family";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 3_000 "suc n")).kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 "n")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should check grouped unrestricted pair patterns against the domain"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in
