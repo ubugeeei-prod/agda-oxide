@@ -409,7 +409,10 @@ let check_rule e token written id =
   let lhs, rhs =
     match Term.spine_view [] (codomain 0 global.type_) with
     | Term.Def written_relation, arguments
-      when written_relation = relation && List.length arguments = count -> (
+      when List.length arguments = count
+           && (written_relation = relation
+              || Rewriting_heads.forwards_relation core written_relation
+                   relation count) -> (
         match List.rev arguments with
         | rhs :: lhs :: _ -> (lhs, rhs)
         | _ -> raise (Term.Internal "rewrite relation without two arguments"))

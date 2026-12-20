@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check forwarded rewrite relations and rigid equality endpoints](history/2026_12_21_rewrite_relations/README.md) checks rewrite rules for pushouts.
+
 [Recognize a suspended instance by its checked head](history/2026_12_21_suspended_dictionaries/README.md) measures a suspended instance with nine fields.
 
 [Retain inner map applications in relation domains](history/2026_12_21_relation_domains/README.md) checks identity systems for descent data of pushouts.

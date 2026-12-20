@@ -93,6 +93,74 @@ let register it =
       assert_eq
         ~expected:(Term.VLit (Term.Word { high = 0; low = 42 }))
         (Eval.force st stuck));
+  it "should erase only identical rigid projections and their arguments"
+    (fun () ->
+      let st = Term.create () in
+      let _, refl, _, _ = naturals st in
+      let erase =
+        add st "erase" set (Term.Primitive (Term.Erase_equality refl))
+      in
+      let ignored = Term.VDef (Term.erased, []) in
+      let check left right =
+        List.fold_left (Eval.apply st)
+          (Term.VDef (erase, []))
+          [ ignored; ignored; left; right; ignored ]
+      in
+      let endpoint head field projection arg =
+        Term.VRigid
+          ( head,
+            [
+              Term.EApp { Term.operand_raw = arg };
+              Term.EProj (field, projection);
+            ] )
+      in
+      let x = Term.VRigid (1, []) in
+      let left = endpoint 0 0 2 x in
+      let matched = Term.VCon (refl, []) in
+      assert_eq ~expected:matched (check left left);
+      assert_eq ~expected:matched (check left (endpoint 0 0 2 x));
+      List.iter
+        (fun right ->
+          match check left right with
+          | Term.VBlocked (id, _, blocker) ->
+              equal_int ~expected:erase id;
+              equal_int ~expected:Term.rigid blocker
+          | _ -> fail "erased distinct rigid endpoints")
+        [
+          endpoint 2 0 2 x;
+          endpoint 0 1 2 x;
+          endpoint 0 0 3 x;
+          endpoint 0 0 2 (Term.VRigid (2, []));
+          x;
+        ];
+      let meta = Term.fresh_meta st in
+      let pending = endpoint 0 0 2 (Term.VFlex (meta, [])) in
+      (match check pending pending with
+      | Term.VBlocked (_, _, blocker) -> equal_int ~expected:meta blocker
+      | _ -> fail "sharing bypassed a blocked rigid argument");
+      let stuck = check left pending in
+      (match stuck with
+      | Term.VBlocked (_, _, blocker) -> equal_int ~expected:meta blocker
+      | _ -> fail "erased a blocked rigid argument");
+      st.Term.metas.(meta).solution <- Some x;
+      assert_eq ~expected:matched (Eval.force st stuck));
+  it "should charge equality erasure for every shared projection" (fun () ->
+      let st = Term.create ~max_steps:8 () in
+      let erase =
+        add st "erase" set (Term.Primitive (Term.Erase_equality Term.erased))
+      in
+      let ignored = Term.VDef (Term.erased, []) in
+      let endpoint =
+        Term.VRigid (0, List.init 32 (fun _ -> Term.EProj (0, 2)))
+      in
+      raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () ->
+          ignore
+            (List.fold_left (Eval.apply st)
+               (Term.VDef (erase, []))
+               [ ignored; ignored; endpoint; endpoint; ignored ])));
   it "should resume equality erasure after a nested endpoint meta is solved"
     (fun () ->
       let st = Term.create () in

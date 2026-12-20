@@ -30,6 +30,36 @@ let rule_head e lhs =
       | _ -> (head, args, []))
   | _ -> (head, args, [])
 
+(* The side conditions below use the original endpoints. A transparent
+   definition [x ≈ y = Id x y] preserves them only if its entire telescope
+   is forwarded in order, including all implicit parameters. *)
+let forwards_relation core alias relation arity =
+  let rec applied index = function
+    | Term.App (fn, Term.Var i) when i = index && index < arity ->
+        Term.tick core;
+        applied (index + 1) fn
+    | Term.Def id -> id = relation && index = arity
+    | _ -> false
+  in
+  let rec binds count = function
+    | Term.Bind rest when count < arity ->
+        Term.tick core;
+        binds (count + 1) rest
+    | Term.Body body when count = arity -> applied 0 body
+    | _ -> false
+  in
+  alias >= 0
+  && Term.rewrite_rules_for core alias = []
+  &&
+  match Term.global core alias with
+  | {
+   Term.definition = Term.Function { tree = Some tree; builtin = None; _ };
+   sealed = false;
+   _;
+  } ->
+      binds 0 tree
+  | _ -> false
+
 let same_arguments e ctx terms values =
   List.compare_lengths terms values = 0
   && List.for_all2

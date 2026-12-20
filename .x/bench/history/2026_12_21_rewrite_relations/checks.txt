@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/rewriting-pushouts.lagda.md (4 definitions)

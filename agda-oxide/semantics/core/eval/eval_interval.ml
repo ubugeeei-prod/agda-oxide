@@ -9,9 +9,9 @@ type interval_view =
   | Interval_complement of Term.value
   | Interval_atom
 
-(* The primitive compares untyped normal forms. Restrict comparison to
-   data and bare variables, even under constructors. In particular neither
-   normalizing a lambda body nor typed eta conversion is sound here (0664). *)
+(* The primitive compares untyped normal forms of data and rigid
+   applications. Neither normalizing a lambda body nor typed eta
+   conversion is sound here, even under constructors (0664). *)
 let rec erase_endpoints (engine : Operands.engine) st left right =
   Term.tick st;
   Term.enter st;
@@ -25,6 +25,20 @@ let rec erase_endpoints (engine : Operands.engine) st left right =
         | Rewriting.Matched -> fields xs ys
         | outcome -> outcome)
     | _ -> Rewriting.Unmatched
+  in
+  let rec spines left right =
+    match (left, right) with
+    | [], [] -> Rewriting.Matched
+    | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys when i = j && p = q ->
+        Term.tick st;
+        spines xs ys
+    | Term.EApp x :: xs, Term.EApp y :: ys -> (
+        let x = Operands.force_operand st x in
+        let y = Operands.force_operand st y in
+        match erase_endpoints engine st x y with
+        | Rewriting.Matched -> spines xs ys
+        | outcome -> outcome)
+    | _ -> Rewriting.Undecided
   in
   let result =
     match (engine.force st left, engine.force st right) with
@@ -41,7 +55,7 @@ let rec erase_endpoints (engine : Operands.engine) st left right =
         | _ -> ());
         if Term.equal_literals x y then Rewriting.Matched
         else Rewriting.Unmatched
-    | Term.VRigid (x, []), Term.VRigid (y, []) when x = y -> Rewriting.Matched
+    | Term.VRigid (x, xs), Term.VRigid (y, ys) when x = y -> spines xs ys
     | Term.VCon (x, xs), Term.VCon (y, ys) when x = y -> fields xs ys
     | _ -> Rewriting.Undecided
   in

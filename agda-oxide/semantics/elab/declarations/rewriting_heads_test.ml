@@ -2,6 +2,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let rewriting = Rewriting_sources_test.rewriting
 
 let register it =
+  it "should use both written endpoints of a fully forwarded rewrite relation"
+    (fun () ->
+      let source relation function_ endpoint =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+module _ {ℓ : Level} {A : Set ℓ} where
+  data Id (x : A) : A → Set ℓ where
+    refl : Id x x
+  _≈_ : A → A → Set ℓ
+  x ≈ y = Id %s
+{-# BUILTIN EQUALITY Id #-}
+{-# BUILTIN REWRITE _≈_ #-}
+%s
+postulate
+  step : (x : Nat) → f x ≈ x
+{-# REWRITE step #-}
+test : (x : Nat) → f x ≈ %s
+test x = refl
+|}
+          relation function_ endpoint
+      in
+      let axiom = "postulate f : Nat → Nat" in
+      let reject = rejects ~bare:true ~options:rewriting in
+      accepts ~bare:true ~options:rewriting (source "x y" axiom "x");
+      reject (source "x y" axiom "suc x") "!=<";
+      reject (source "y x" axiom "x") "whose relation is computed";
+      reject (source "x y" "f : Nat → Nat\nf x = suc x" "x") "!=<");
   it "should refute a return head behind nested rigid splits" (fun () ->
       let source result =
         {|open import Agda.Builtin.Equality

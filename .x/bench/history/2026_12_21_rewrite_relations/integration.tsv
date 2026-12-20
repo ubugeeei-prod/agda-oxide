@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/rewriting-pushouts.lagda.md	4	4.98	3.42	281673728	28244415504
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/rewriting-pushouts.lagda.md	4	3.68	3.29	281870336	28221060793
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/rewriting-pushouts.lagda.md	4	4.19	3.45	282361856	28234609583
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/rewriting-pushouts.lagda.md	4	4.05	3.44	281559040	28815691064
