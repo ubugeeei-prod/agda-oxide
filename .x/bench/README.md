@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep predicate arguments in applied module members](history/2026_12_20_cubical_zariski_base/README.md) adds ZariskiLattice.Base and checks both predicate receivers.
+
 [Infer two indices before inspecting a proof goal](history/2026_12_20_cubical_indexed_macro/README.md) checks the reflected proof and an incompatible endpoint.
 
 [Natural numbers with infinity in Graded Type Theory](history/2026_12_20_graded_type_theory_nat_plus_infinity/README.md) brings the additional projects to 5,674 of 9,424.

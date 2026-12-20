@@ -419,6 +419,15 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 match (written_arguments, site) with
                 | None, Some _ -> Lazy.force projected
                 | None, None when hidden_member -> Lazy.force projected
+                | None, None
+                  when e.core.call_inference = Term.Lossy
+                       && Option.is_some contents.telescope
+                       &&
+                       match type_ with
+                       | Term.VPi ({ visibility = Term.Explicit; _ }, _, _) ->
+                           true
+                       | _ -> false ->
+                    Lazy.force projected
                 (* Retaining the whole local builder in ordinary members
                    duplicates work. Reserve it for projections with a
                    constructed index, where quoting expands that index. *)

@@ -4,6 +4,38 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should keep predicate arguments under applied explicit members" (fun () ->
+      let source receiver =
+        {|{-# OPTIONS --cubical --lossy-unification #-}
+module Test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+Pred : Set₁
+Pred = Nat → Σ Set (λ _ → Nat)
+member : Nat → Pred → Set
+member n A = fst (A n)
+Rel : Pred → Pred → Set
+Rel A B = (n : Nat) → member n A → member n B
+cut : (A B C : Pred) → Rel A B → Rel B C → Rel A C
+cut A B C f g n x = g n (f n x)
+Carrier : Set₁
+Carrier = Σ Pred (λ _ → Nat)
+incl : Carrier → Carrier → Set
+incl I J = Rel (fst I) (fst J)
+module Rules (base : Nat) where
+  pass : (A B : Carrier) → incl A A
+  pass A B n x = x
+
+module _ (d : Nat) (A B C : Carrier) where
+  open Rules d
+  result : incl A A
+  result = cut _ _ _ (pass A B) (pass |}
+        ^ receiver ^ {| C)
+|}
+      in
+      Source_cases.accepts ~bare:true (source "A");
+      Source_cases.rejects ~bare:true (source "B") "!=<");
   it "should keep the arguments of a foreign submodule under a public open"
     (fun () ->
       let source member expected =
