@@ -338,6 +338,17 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                           outer inner ->
                   Term.App
                     (fn, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
+              | Term.VCon
+                  ( constructor,
+                    [
+                      { Term.operand_raw = Term.VCon _ as tail };
+                      { Term.operand_raw = Term.VCon (_, (_ :: _ as args)) };
+                    ] )
+                when split_pairs ->
+                  Pairs.indexed_tail core ~level:ctx.level ~bound:ctx.bound fn
+                    variable
+                    (ctx.level - 1 - index)
+                    constructor args tail
               | _ -> Term.App (fn, variable)))
     | _ -> raise (Term.Internal "metavariable context")
   in

@@ -26,6 +26,42 @@ module _ {I : Set} {A : I → Set}
       rejects
         (declaration ^ "  f {x} {y} refl p = g {x = snd y} {y = snd x} p\n")
         "!=<");
+  it "should retain the free fields between two indexed constructor refinements"
+    (fun () ->
+      let source rhs =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+singleton : {A : Set} → (x : A) → Σ A (λ y → x ≡ y)
+singleton x = x , refl
+data W : Nat → Set where
+  z : ∀ {n} → Nat → W n
+  s : ∀ {n} → W (suc n)
+T : Set
+T = Σ Nat λ u → Σ Nat λ v → Nat × Nat × Nat × W u × W v × Nat
+law : T → Nat
+law = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
+  case singleton wu of λ where
+    (z _ , refl) → zero
+    (s , refl) → case singleton wv of λ {
+        (z _ , refl) → zero ;
+        (s , refl) → %s }
+|}
+          rhs
+      in
+      accepts ~bare:true (source "rest");
+      rejects ~bare:true (source "refl") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;

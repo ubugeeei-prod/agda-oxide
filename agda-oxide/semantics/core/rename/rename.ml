@@ -149,7 +149,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                     else if binary inner && binary outer then
                       let rec project path = function
                         | Term.EProj (field, _) :: tail
-                          when path < 16 && binary field ->
+                          when path < 1 lsl binary_depth && binary field ->
                             let next = (2 * path) + field in
                             let key = deep_key variable next in
                             if mapped key map then argument key tail [@nontail]

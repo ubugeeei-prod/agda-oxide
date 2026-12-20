@@ -85,6 +85,60 @@ let register ~three ~set it =
       Test.assert_eq
         ~expected:(projected (id + 3))
         (Context.fresh_meta core ctx);
+      let indexed ?(owner = 2) ?(slot = 2) ?(source = 1) ?(hidden = false)
+          ?(projection = second) depth retain =
+        let fixed x = pack (Term.VRigid (0, [])) (Term.VRigid (x, [])) in
+        let path n p = List.init n (fun _ -> Term.EProj (1, p)) in
+        let rec fields n =
+          if n = depth then
+            pack (fixed source) (Term.VRigid (owner, path (n + 1) projection))
+          else
+            pack
+              (Term.VRigid (slot, Term.EProj (0, first) :: path n second))
+              (fields (n + 1))
+        in
+        let value = pack (fixed 0) (fields 1) in
+        let ctx =
+          {
+            ctx with
+            env = { Term.operand_raw = value } :: List.tl ctx.env;
+            bound = [ true; not hidden; true ];
+          }
+        in
+        let id = Term.meta_count core in
+        let head i =
+          if hidden then Term.App (Term.Meta i, Term.Var 2) else applied i
+        in
+        let whole i = Term.App (head i, Term.Var 0) in
+        let rec projected n fn x =
+          let tail = Term.Proj (x, 1, second) in
+          if n = depth then Term.App (fn, tail)
+          else projected (n + 1) (Term.App (fn, Term.Proj (x, 0, first))) tail
+        in
+        Test.assert_eq ~expected:(whole id) (Context.meta_term ctx id);
+        Test.assert_eq ~expected:(whole id) (Context.fresh_meta core ctx);
+        let expected =
+          if retain then
+            projected 1 (head (id + 1)) (Term.Proj (Term.Var 0, 1, second))
+          else whole (id + 1)
+        in
+        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx)
+      in
+      indexed 2 true;
+      indexed 7 true;
+      indexed 8 false;
+      indexed ~owner:1 2 false;
+      indexed ~slot:1 3 false;
+      indexed ~source:2 2 false;
+      indexed ~hidden:true 3 false;
+      indexed ~projection:first 4 false;
+      let flags = Term.datatype_info core data in
+      flags.eta <- false;
+      indexed 3 false;
+      flags.eta <- true;
+      flags.irrelevant.(0) <- true;
+      indexed 3 false;
+      flags.irrelevant.(0) <- false;
       let check ?(owner = 2) ?(source = 1) ?(projection = second)
           ?(hidden = false) depth retained =
         let fields = List.init depth (fun _ -> Term.EProj (1, projection)) in

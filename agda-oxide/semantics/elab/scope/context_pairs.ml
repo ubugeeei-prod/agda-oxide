@@ -45,6 +45,67 @@ let parameter_tail core ~level ~env ~bound variable owner constructor depth
   in
   follow depth right
 
+(* An indexed split can fix the first head and a later witness
+   with constructors over the other bound variables. Keep the free
+   projections between them and the exact suffix after the witness.
+   Abandon the entire decomposition on an unfamiliar component. *)
+let indexed_tail core ~level ~bound fn variable owner constructor args tail =
+  let ordinary () = Term.App (fn, variable) in
+  let rigid (arg : Term.operand) =
+    Term.tick core;
+    match arg.operand_raw with
+    | Term.VRigid (x, []) when x >= 0 && x < level && x <> owner ->
+        Term.charge core (level - x);
+        List.nth bound (level - 1 - x)
+    | _ -> false
+  in
+  match tail with
+  | Term.VCon
+      ( nested,
+        [
+          _;
+          {
+            Term.operand_raw =
+              Term.VRigid
+                (slot, [ Term.EProj (0, first); Term.EProj (1, second) ]);
+          };
+        ] )
+    when slot = owner && nested = constructor
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair_first core constructor second = Some first
+         && List.for_all rigid args ->
+      let rec path count = function
+        | [] -> count = 0
+        | Term.EProj (1, p) :: rest when p = second && count > 0 ->
+            Term.tick core;
+            path (count - 1) rest
+        | _ -> false
+      in
+      let rec walk depth acc prefix = function
+        | Term.VCon (id, [ right; left ]) when id = constructor && depth < 8
+          -> (
+            Term.tick core;
+            let next = Term.Proj (prefix, 1, second) in
+            match left.Term.operand_raw with
+            | Term.VRigid (slot, Term.EProj (0, p) :: rest)
+              when slot = owner && p = first && path depth rest ->
+                walk (depth + 1)
+                  (Term.App (acc, Term.Proj (prefix, 0, first)))
+                  next right.Term.operand_raw
+            | Term.VCon (_, (_ :: _ as fields)) when List.for_all rigid fields
+              -> (
+                match right.Term.operand_raw with
+                | Term.VRigid (slot, rest)
+                  when slot = owner && path (depth + 1) rest ->
+                    Term.App (acc, next)
+                | _ -> ordinary ())
+            | _ -> ordinary ())
+        | _ -> ordinary ()
+      in
+      walk 1 fn (Term.Proj (variable, 1, second)) tail
+  | _ -> ordinary ()
+
 (* A refinement can leave [p.fst] and either head or tail of [p.snd]
    independent. Pass the surviving heads and any free tail after a copied index.
    Existing metas retain their original argument list. *)

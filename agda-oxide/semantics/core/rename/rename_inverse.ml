@@ -18,20 +18,21 @@ let[@zero_alloc strict] mapped key (map @ local) =
    code [field_limit + f * field_limit + g]. *)
 let field_limit = 4096
 
-(* For three or four binary projections, use a leading one followed by
+(* For three to eight binary projections, use a leading one followed by
    the fields in order from the receiver. Removing a low bit recovers
    the preceding path, including at the two-field boundary. *)
 let binary_paths = field_limit * (field_limit + 1)
-let base = binary_paths + 32
+let binary_depth = 8
+let base = binary_paths + (1 lsl (binary_depth + 1))
 let binary field = field = 0 || field = 1
 let deep_key variable path = -(1 + binary_paths + path + (base * variable))
 let path2 inner outer = 4 + (2 * inner) + outer
 
-let[@zero_alloc strict] prefix parent path =
-  path = parent
-  || path lsr 1 = parent
-  || path lsr 2 = parent
-  || path lsr 3 = parent
+let[@zero_alloc strict] rec prefix parent path =
+  path = parent || (path > parent && prefix parent (path lsr 1))
+
+let[@zero_alloc strict] rec first_two path =
+  if path < 8 then path else first_two (path lsr 1)
 
 let[@zero_alloc strict] rec path_code remaining = function
   | [] -> 1
@@ -348,8 +349,8 @@ let rec invert_spine st target spine = exclave_
               Some (domain + 1, (nested_key variable inner outer, domain) :: map)
           | Term.VRigid (variable, (_ :: _ :: _ :: _ as fields))
             when st.operand_capture = None && not (Eval.rewriting_active st) ->
-              let path = path_code 4 fields in
-              let parent = if path >= 16 then path lsr 2 else path lsr 1 in
+              let path = path_code binary_depth fields in
+              let parent = first_two path in
               if
                 path < 8 || mapped variable map
                 || mapped (projected_key variable ((parent lsr 1) land 1)) map
