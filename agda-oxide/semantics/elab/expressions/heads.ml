@@ -477,7 +477,29 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
               ^ Session.show e ctx expected)
         | candidates -> candidates)
   in
-  match Eval.force e.core expected with
+  (* A projected instance can supply the datatype's parameters. Wait
+     to specialize a lambda's hidden binders until that instance has
+     had the opportunity to reveal the constructor target. *)
+  let target =
+    match Eval.force e.core expected with
+    | Term.VFlex (id, spine) as target
+      when e.instance_obligations <> []
+           && List.exists (function Term.EProj _ -> true | _ -> false) spine
+           && List.exists
+                (function
+                  | {
+                      Operators.arg_tree = Mixfix.Leaf atom;
+                      arg_checker = None;
+                      _;
+                    } ->
+                      Head_operands.written_function atom
+                  | _ -> false)
+                arguments ->
+        if Instances.resolve_blocker e id then Eval.force e.core expected
+        else target
+    | target -> target
+  in
+  match target with
   | Term.VDef (data, spine) when Session.datatype_of e data <> None ->
       let id = choose "ambiguous constructor" (known_candidates data) in
       let info = Session.constructor_of e id in

@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose a projected instance before checking a constructor lambda"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Bool using (Bool; true; false)
+data D (P : Set) : Set where
+  no : (P → Nat) → D P
+
+record R : Set₁ where
+  field reflect : Set → Set
+open R ⦃ ... ⦄ using (reflect)
+instance
+  inst : R
+  inst .R.reflect = D
+
+elim : {C : Bool → Set} → (Nat → C true) → (Nat → C false) → (b : Bool) → C b
+elim t f true = t zero
+elim t f false = f zero
+
+test : (b : Bool) → D ({x : Nat} → x ≡ zero → Nat)
+test b =
+  elim {C = λ _ → reflect ({x : Nat} → x ≡ zero → Nat)}
+    (λ n → no λ d → d %srefl)
+    (λ n → no λ _ → n)
+    b
+|}
+          index
+      in
+      accepts ~bare:true (source "");
+      rejects ~bare:true (source "{suc zero} ") "!=<");
   it "should wait for a projected record before selecting a reexported field"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
