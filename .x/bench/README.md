@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare projected calls of rigid selectors](history/2026_12_21_projected_selectors/README.md) adds twelve PCF modules in TypeTopology.
+
 [Use equality evidence before checking a congruence map](history/2026_12_21_congruence_evidence/README.md) adds Kripke.Kripke in Club.
 
 [Keep binary text primitives stuck on a neutral first argument](history/2026_12_21_text_blockers/README.md) adds Cubical Mini's unsafe string properties.

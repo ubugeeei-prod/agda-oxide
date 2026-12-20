@@ -1,6 +1,23 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a projected selector's discriminant" (fun () ->
+      let source branches =
+        {|
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+Pair = Σ ℕ (λ _ → ℕ)
+pick : Pair → Pair → ℕ → Pair
+|}
+        ^ branches
+        ^ {|
+example : (a b : Pair) (n : ℕ) → fst (pick a b _) ≡ fst (pick a b n)
+example a b n = refl
+|}
+      in
+      accepts (source "pick a b zero = a\npick a b (suc n) = b");
+      rejects
+        (source "pick a b zero = zero , zero\npick a b (suc n) = n , n")
+        "unsolved metavariable");
   it "should infer arguments of stuck calls through the same projected field"
     (fun () ->
       let options =

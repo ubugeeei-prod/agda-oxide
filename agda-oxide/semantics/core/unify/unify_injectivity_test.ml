@@ -10,6 +10,64 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should check both applications before inverting a projected selector"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let nat, _, _ = naturals st in
+        let pair, first, second =
+          Unify_fixture_test.pair st ~irrelevant:false
+        in
+        let data = Term.Def (Term.constructor_info st pair).datatype in
+        let arrow d c = Term.Pi (Term.explicit "_", d, c) in
+        let tree =
+          Term.Split
+            {
+              slot = 2;
+              data = nat;
+              branches =
+                [:
+                  Some (0, Term.Body (Term.Var 2));
+                  Some (1, Term.Body (Term.Var 2));
+                :];
+              index_refinements = None;
+            }
+        in
+        let pick =
+          function_of st "pick"
+            (arrow data (arrow data (arrow (Term.Def nat) data)))
+            (Term.Bind (Term.Bind (Term.Bind tree)))
+        in
+        let hole = Term.fresh_meta st in
+        let args last = Term.spine_of [ variable 0; variable 1; last ] in
+        let field = Term.EProj (0, first) in
+        let input = Term.VFlex (hole, Term.spine_of [ variable 2 ]) in
+        let lhs = field :: args input in
+        let rhs proj =
+          Term.VBlocked (pick, proj :: args (variable 2), Term.rigid)
+        in
+        let try_field proj =
+          Unify.use_injectivity st 3 pick lhs hole (rhs proj)
+        in
+        assert_eq ~expected:false (try_field (Term.EProj (1, second)));
+        assert_eq ~expected:false
+          (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+             (fun () -> try_field field));
+        st.inversion_depth <- st.max_inversion_depth;
+        assert_eq ~expected:false (try_field field);
+        st.inversion_depth <- 0;
+        assert_eq ~expected:false (Term.meta_solved st hole);
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () ->
+               assert_eq ~expected:true (try_field field)));
+        assert_eq ~expected:false (Term.meta_solved st hole);
+        assert_eq ~expected:true (try_field field);
+        assert_eq ~expected:(variable 2) (Eval.force st input);
+        assert_eq ~expected:0 st.inversion_depth;
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it
     "should defer an expensive prefix when a later split still needs a solution"
     (fun () ->

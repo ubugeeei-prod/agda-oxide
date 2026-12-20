@@ -173,7 +173,9 @@ and use_injectivity (engine : Spines.engine) st level id spine blocker other =
           | Term.EProj _ :: _ -> None
         in
         match arguments [] spine with
-        | None -> false
+        | None ->
+            Unify_calls.projected_selector engine st level id spine blocker
+              other clauses
         | Some arguments -> (
             let count = List.length arguments in
             (* Upstream [isSuperRigid]: a head that no further argument can

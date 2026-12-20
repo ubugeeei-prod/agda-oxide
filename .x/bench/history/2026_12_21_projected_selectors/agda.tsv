@@ -1,0 +1,13 @@
+path	status	real_s	user_s	sys_s	max_rss_bytes
+.x/fixtures/git/type_topology/source/DomainTheory/ScottModelOfPCF/PCFCombinators.lagda	0	3.07	2.86	0.17	328253440
+.x/fixtures/git/type_topology/source/PCF/Combinatory/ScottModelOfPCF.lagda	0	5.03	4.83	0.18	353927168
+.x/fixtures/git/type_topology/source/PCF/Lambda/ScottModelOfIfZero.lagda	0	9.35	9.03	0.22	437616640
+.x/fixtures/git/type_topology/source/DomainTheory/ScottModelOfPCF/ScottModelOfPCF.lagda	0	3.28	3.04	0.18	335626240
+.x/fixtures/git/type_topology/source/PCF/Combinatory/index.lagda	0	3.16	2.96	0.17	332398592
+.x/fixtures/git/type_topology/source/PCF/Lambda/ScottModelOfTerms.lagda	0	6.20	5.94	0.21	449626112
+.x/fixtures/git/type_topology/source/PCF/Lambda/SubstitutionDenotational.lagda	0	5.08	4.66	0.21	384876544
+.x/fixtures/git/type_topology/source/PCF/Lambda/Correctness.lagda	0	6.25	6.03	0.18	414728192
+.x/fixtures/git/type_topology/source/PCF/Lambda/Adequacy.lagda	0	12.16	11.41	0.30	611893248
+.x/fixtures/git/type_topology/source/PCF/Lambda/index.lagda	0	4.48	4.13	0.23	370442240
+.x/fixtures/git/type_topology/source/PCF/index.lagda	0	4.55	4.18	0.24	352288768
+.x/fixtures/git/type_topology/source/PCF/Combinatory/PCFCombinators.lagda	0	13.31	12.91	0.23	652263424

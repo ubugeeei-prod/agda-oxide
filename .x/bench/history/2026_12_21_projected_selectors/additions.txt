@@ -1,0 +1,12 @@
+.x/fixtures/git/type_topology/source/DomainTheory/ScottModelOfPCF/PCFCombinators.lagda
+.x/fixtures/git/type_topology/source/DomainTheory/ScottModelOfPCF/ScottModelOfPCF.lagda
+.x/fixtures/git/type_topology/source/PCF/Combinatory/PCFCombinators.lagda
+.x/fixtures/git/type_topology/source/PCF/Combinatory/ScottModelOfPCF.lagda
+.x/fixtures/git/type_topology/source/PCF/Combinatory/index.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/Adequacy.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/Correctness.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/ScottModelOfIfZero.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/ScottModelOfTerms.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/SubstitutionDenotational.lagda
+.x/fixtures/git/type_topology/source/PCF/Lambda/index.lagda
+.x/fixtures/git/type_topology/source/PCF/index.lagda
