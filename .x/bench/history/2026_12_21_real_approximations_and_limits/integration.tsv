@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/rational-approximates-of-real-numbers.lagda.md	16	67.02	62.28	2841624576	566332074386
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/rational-approximates-of-real-numbers.lagda.md	16	60.54	58.95	2841722880	566164614176
+native	.x/fixtures/git/agda_unimath/src/real-numbers/rational-approximates-of-real-numbers.lagda.md	16	70.14	62.73	2841427968	566431123740
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/rational-approximates-of-real-numbers.lagda.md	16	67.67	63.96	2884337664	579004222552
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-endomaps-real-numbers.lagda.md	2	64.87	62.07	2553528320	564157964376
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-endomaps-real-numbers.lagda.md	2	58.72	57.37	2555150336	564248658508
+native	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-endomaps-real-numbers.lagda.md	2	59.47	57.98	2558263296	564240325594
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-endomaps-real-numbers.lagda.md	2	73.39	64.30	2837561344	579820700157
