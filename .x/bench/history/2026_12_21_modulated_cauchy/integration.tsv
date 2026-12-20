@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-metric-spaces.lagda.md	59	77.91	75.13	2630516736	580285099475
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-metric-spaces.lagda.md	59	75.05	73.40	2625650688	580223650543
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-metric-spaces.lagda.md	59	76.02	74.02	2622537728	580307385157
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-metric-spaces.lagda.md	59	80.19	76.94	2612002816	596263091731

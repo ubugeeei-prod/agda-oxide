@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check modulated Cauchy sequences](history/2026_12_21_modulated_cauchy/README.md) checks modulated Cauchy sequences in Agda Unimath.
+
 [Retry dependent constructor choices after a recursive split](history/2026_12_21_recursive_motive/README.md) checks dependent recursive constructors in Graded Type Theory.
 
 [Check discrete and compact interpretations and SupSum](history/2026_12_21_ordinal_sup_sum/README.md) checks two more ordinal modules in TypeTopology.
