@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/HITs/KleinBottle.agda	0	2.53	2.45	320241664	31592876541
+cached	Cubical/HITs/KleinBottle.agda	0	2.61	2.51	319963136	31593719750
+native	Cubical/HITs/KleinBottle.agda	0	2.55	2.48	320585728	31596967128
+projection	Cubical/HITs/KleinBottle.agda	0	2.61	2.54	312360960	32259617078

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Klein bottle public module](history/2026_12_20_cubical_klein_exports/README.md) checks both public imports.
+
 [Compute winding through nested Glue and universe boxes](history/2026_12_20_cubical_klein_winding/README.md) adds KleinBottle.Properties in all four modes.
 
 [Compose a section over a higher inductive box](history/2026_12_20_cubical_dependent_section/README.md) checks the motive along the filler.
