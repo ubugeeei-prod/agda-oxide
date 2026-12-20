@@ -1,13 +1,46 @@
 (* A case result [?T Γ (f xs) = D] may determine an overloaded
    constructor only after f receives its clauses. A split on a variable
    can leave a neutral call, while a constant body may expose a constructor. *)
-let pending_motive (e : Session.state) id =
+let pending_motive ?split (e : Session.state) id =
+  let waits head spine =
+    match split with
+    | None -> head <> id
+    | Some slot -> (
+        head = id
+        &&
+        let n = List.length spine in
+        Term.charge e.core n;
+        slot >= 0 && slot < n
+        &&
+        match List.nth spine (n - 1 - slot) with
+        | Term.EApp argument -> (
+            match Eval.force e.core (Eval.force_operand e.core argument) with
+            | Term.VRigid (_, []) -> true
+            | _ -> false)
+        | _ -> false)
+  in
   let awaits meta (choice : Session.constructor_obligation) =
     Term.tick e.core;
     match choice.constructor_candidates with
     | _ :: _ :: _ -> (
         match Eval.force e.core choice.constructor_type with
-        | Term.VFlex (other, _) -> meta = other
+        | Term.VFlex (other, _) -> Option.is_none split && meta = other
+        | Term.VPi (binder, _, result)
+          when binder.visibility = Term.Explicit
+               && (not (binder.erased || binder.irrelevant))
+               && e.core.operand_capture = None
+               && not (Eval.rewriting_active e.core) -> (
+            (* A partial constructor passed to dependent application has
+               type [(x : A) → ?T Γ x]. Only its own freshly bound argument
+               can expose that same pending family. *)
+            let level = choice.constructor_ctx.level in
+            let point = Term.VRigid (level, []) in
+            match Eval.force e.core (Eval.instantiate e.core result point) with
+            | Term.VFlex (other, Term.EApp arg :: _) when meta = other -> (
+                match Eval.force e.core (Eval.force_operand e.core arg) with
+                | Term.VRigid (slot, []) -> slot = level
+                | _ -> false)
+            | _ -> false)
         | _ -> false)
     | _ -> false
   in
@@ -16,10 +49,10 @@ let pending_motive (e : Session.state) id =
     | Term.VFlex (meta, Term.EApp index :: _), Term.VDef (data, _)
       when data >= 0 && Option.is_some (Session.datatype_of e data) -> (
         match Eval.force e.core (Eval.force_operand e.core index) with
-        | Term.VBlocked (head, Term.EApp _ :: _, blocker) ->
-            head >= 0 && head <> id
+        | Term.VBlocked (head, (Term.EApp _ :: _ as spine), blocker) ->
+            head >= 0
             && blocker = Term.undefined head
-            && Session.is_pending e head
+            && Session.is_pending e head && waits head spine
             && List.exists (awaits meta) e.constructor_obligations
         | _ -> false)
     | _ -> false

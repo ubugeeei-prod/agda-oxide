@@ -408,6 +408,10 @@ and finish_function ~field_modules ~defer_metas e ctx id token nodes mark
     && (Definition_ranges.inferred_mutual_body e id token mark
        || Term.postponed e.core <> []
           && (waits_for_body ()
+             || e.constructor_obligations <> []
+                && Option.fold ~none:false
+                     ~some:(fun split -> Metas.pending_motive ~split e id)
+                     (Definition_ranges.split_argument e ctx.level tree)
              || mutual_block_open e [ id ]
                 && (Metas.pending_motive e id
                    || List.exists

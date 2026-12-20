@@ -81,3 +81,35 @@ let signature_ranges e id =
               (fun rest (_, first, limit) -> (next, first, limit) :: rest)
               others own;
           [])
+
+(* Until a recursive function has a tree, its call blocks a dependent
+   result. Retry only for a variable in the first scrutinized argument.
+   A pattern lambda applies its helper to the enclosing context before
+   receiving the remaining arguments. Follow that one application only. *)
+let split_argument (e : Session.state) parameters tree =
+  let rec first count forward = function
+    | Term.Bind rest ->
+        Term.tick e.core;
+        first (count + 1) forward rest
+    | Term.Split { slot; _ } when slot >= 0 && slot < count -> Some slot
+    | Term.Body body when forward ->
+        let rec helper supplied = function
+          | Term.App (fn, Term.Var i) when i = supplied && i < count ->
+              Term.tick e.core;
+              helper (supplied + 1) fn
+          | Term.Def id
+            when supplied = count && id >= 0
+                 && List.exists
+                      (fun (fn, _) ->
+                        Term.tick e.core;
+                        fn = id)
+                      e.group -> (
+              match (Term.global e.core id).definition with
+              | Term.Function { tree = Some tree; _ } -> first 0 false tree
+              | _ -> None)
+          | _ -> None
+        in
+        helper 0 body
+    | _ -> None
+  in
+  first parameters true tree
