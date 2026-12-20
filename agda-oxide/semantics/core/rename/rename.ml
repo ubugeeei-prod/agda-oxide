@@ -219,28 +219,9 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             | _
               when st.call_inference <> Term.Lossy
                    || st.operand_capture <> None || Eval.rewriting_active st ->
-                false
+                raise Exit
             | Term.VRigid (_, [ Term.EApp _ ]) -> true
-            (* A composition call can keep a pruned carrier in its
-               hidden arguments. Open only the ordinary lambda for
-               [fun x -> f (g x)] and rename both maps under the fresh
-               binder, including any arguments captured by either one. *)
-            | Term.VLam
-                ( {
-                    visibility = Term.Explicit;
-                    erased = false;
-                    irrelevant = false;
-                    tactic = None;
-                    transport_levels =
-                      Term.Unknown_levels | Term.Closed_levels _;
-                    _;
-                  },
-                  {
-                    body =
-                      Term.App (Term.Var f, Term.App (Term.Var g, Term.Var 0));
-                    _;
-                  } )
-              when f > 0 && g > 0 ->
+            | Term.VLam _ when composition result ->
                 Term.tick st;
                 true
             (* A pruned level can still occur in the parameters of calls
@@ -256,15 +237,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
               when head >= 0
                    && (blocker = Term.undefined head || blocker = Term.rigid) ->
                 true
-            | Term.VRigid (_, Term.EApp _ :: rest) ->
-                let rec projected = function
-                  | [ Term.EProj _ ] -> true
-                  | (Term.EApp _ | Term.EProj _) :: args ->
-                      Term.tick st;
-                      projected args
-                  | _ -> false
-                in
-                projected rest
+            | Term.VRigid (_, Term.EApp _ :: rest) -> projected_result st rest
             | Term.VCon (id, [ _; _ ])
               when id >= 0
                    && id < Term.global_count st
@@ -285,8 +258,19 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                 | _ -> false)
             | _ -> false
           in
-          if not retry then raise Exit;
-          rename_with st meta domain codomain inverse result)
+          if retry then rename_with st meta domain codomain inverse result
+          else if st.faces.path >= 0 || not (pruned_family st result) then
+            raise Exit
+          else (
+            Term.tick st;
+            match inverse with
+            | Sparse (map, Direct) -> (
+                let trial = stack_ Sparse (map, Limited (ref family_nodes)) in
+                try rename_with st meta domain codomain trial result [@nontail]
+                with Wait_for_head -> raise Exit)
+            | Sparse (_, Limited _) ->
+                rename_with st meta domain codomain inverse result
+            | _ -> raise Exit))
     | Term.VBlocked (id, (Term.EProj _ :: _ as spine), blocker)
       when blocker = Term.rigid
            && (match inverse with Identity -> true | _ -> false)

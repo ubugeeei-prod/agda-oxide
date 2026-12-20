@@ -460,3 +460,46 @@ and invert_fields st target (initial @ local) domain constructor fields
   else go initial false (count - 1) fields
 
 let invert st spine = exclave_ invert_spine st Null spine
+
+(* Composition still has both maps in scope when its hidden carrier has
+   been pruned. Reopen only the direct application under a plain binder. *)
+let composition = function
+  | Term.VLam
+      ( {
+          visibility = Term.Explicit;
+          erased = false;
+          irrelevant = false;
+          tactic = None;
+          transport_levels = Term.Unknown_levels | Term.Closed_levels _;
+          _;
+        },
+        { body = Term.App (Term.Var f, Term.App (Term.Var g, Term.Var 0)); _ }
+      ) ->
+      f > 0 && g > 0
+  | _ -> false
+
+let rec projected_result st = function
+  | [ Term.EProj _ ] -> true
+  | (Term.EApp _ | Term.EProj _) :: args ->
+      Term.tick st;
+      projected_result st args
+  | _ -> false
+
+(* A section can hide a binary relation or its successor universe
+   inside the type of a dependent pair. Recheck the entire family
+   under the original inverse with a single bounded traversal. *)
+let pruned_family st = function
+  | Term.VLevel (0, [ (Term.VRigid (_, []), 1) ]) -> true
+  | Term.VPi (b, _, _) ->
+      b.visibility = Term.Explicit
+      && (not (b.erased || b.irrelevant))
+      && b.tactic = None
+  | Term.VRigid (_, [ Term.EApp _; Term.EApp _ ]) -> true
+  | Term.VDef (id, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
+    when id >= 0 && id < Term.global_count st -> (
+      match (Term.global st id).definition with
+      | Term.Datatype d ->
+          d.defined && d.indices = 0 && d.parameters = 4 && d.record && d.eta
+          && Array.length d.projections = 2
+      | _ -> false)
+  | _ -> false

@@ -63,6 +63,38 @@ test P = use P _ (λ s x → refl)%s
       accepts ~bare:true ~options (check "x");
       rejects ~bare:true ~options (check "(suc x)") "!=";
       rejects ~bare:true ~options (source "" "") "unsolved metavariable");
+  it "should infer a pair family with pruned section parameters" (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Primitive using (Level; lsuc)
+next : Set → Level → Level
+next P u = lsuc u
+R : Set → (Nat → Nat → Set) → Nat → Nat → Set
+R P Q x y = Q x y
+All : Set → (Nat → Nat → Set) → Nat → Set
+All P Q x = (y : Nat) → R P Q x y
+F : Set → (Nat → Nat → Set) → Nat → Set
+F P Q n = Σ Nat (λ i → All P Q n)
+data Wrap (l : Level) (A : Set) : Set where
+  hold : A → Wrap l A
+box : {A : Set} → A → A
+box x = x
+goal : (P : Set) (u : Level) (Q : Nat → Nat → Set) (f : ∀ x → Wrap (next P u) (F P Q x))
+       (x : Nat) → Σ Nat (λ i → Wrap (next P u) (F P Q i))
+goal P u Q f = aux
+  where
+    aux : Nat → _
+    aux x = box (x , %s)
+|}
+          proof
+      in
+      accepts ~bare:true (source "f x");
+      rejects ~bare:true (source "f (suc x)") "!=";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should reconstruct a lifted unit in a pruned function body" (fun () ->
       let source eta carrier =
         Printf.sprintf

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover dependent families under a sparse inverse](history/2026_12_21_pruned_families/README.md) adds TypeTopology's Dedekind construction.
+
 [Bound scans for pending constructor solutions](history/2026_12_21_retry_obligations/README.md) adds agda-unimath transpositions in all four modes.
 
 [Check binary functoriality of set quotients independently](history/2026_12_21_binary_quotients/README.md) adds binary functoriality in agda-unimath.

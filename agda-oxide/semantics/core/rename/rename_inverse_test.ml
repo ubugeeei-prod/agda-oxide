@@ -37,6 +37,99 @@ let pair st =
   (record, constructor, first, second)
 
 let register it =
+  it "should recheck a complete pair family under a single bounded inverse"
+    (fun () ->
+      let variable, escapes, mismatch =
+        Rename_fixture_test.(variable, escapes, mismatch)
+      in
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let original, _, first, _ = pair st in
+      let info = { original with Term.parameters = 4 } in
+      let data =
+        Term.add_global st ~name:"Family"
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set_value (Term.Datatype info)
+      in
+      let target = Term.fresh_meta st in
+      let call result = Term.VCall (first, spine [ variable 0 ], result) in
+      let relation x y = call (Term.VRigid (1, spine [ x; y ])) in
+      let next x = call (Term.VLevel (0, [ (x, 1) ])) in
+      let p = Term.explicit "x" in
+      let x = variable 1 and y = variable 2 in
+      let family ?(binder = p) domain image =
+        let closure = { Term.env = cells [ image ]; body = Term.Var 1 } in
+        let pi = call (Term.VPi (binder, domain, closure)) in
+        call (Term.VDef (data, spine [ x; next x; x; pi ]))
+      in
+      let read value =
+        Term.restore_depth st 0;
+        Rename.rename st target 2 3 [ (1, 0); (2, 1) ] value
+      in
+      let value = family x (relation x y) in
+      let recover () = read value in
+      let apply f x = Term.App (f, x) in
+      let a = Term.Var 1 and b = Term.Var 2 in
+      let body = apply (apply b b) a in
+      let successor = apply (Term.Def Term.level_suc) a in
+      let expected =
+        apply
+          (apply (apply (apply (Term.Def data) a) successor) a)
+          (Term.Pi (p, a, body))
+      in
+      let before = st.fuel in
+      assert_eq ~expected (recover ());
+      let spent = before - st.fuel in
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> read (next (variable 0)));
+      escapes (fun () -> read (next (Term.VFlex (target, []))));
+      escapes (fun () -> read (family (variable 0) (relation x y)));
+      escapes (fun () -> read (family x (relation x (variable 0))));
+      mismatch (fun () ->
+          read (family x (relation x (Term.VFlex (target, [])))));
+      escapes (fun () ->
+          read (family ~binder:{ p with erased = true } x (relation x y)));
+      info.eta <- false;
+      escapes recover;
+      info.eta <- true;
+      let faces = st.faces in
+      st.faces <- { faces with path = first };
+      escapes recover;
+      st.faces <- faces;
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+        (fun () -> escapes recover);
+      let rule =
+        Term.add_rewrite_rule st
+          {
+            Term.proof = Term.erased;
+            head = first;
+            uninvertible = true;
+            patterns = [ Term.Rewrite_variable 0 ];
+            arity = 1;
+            variables = 1;
+            rhs = Term.Var 0;
+          }
+      in
+      Term.activate_rewrite_rules st [ rule ];
+      escapes recover;
+      Term.activate_rewrite_rules st [];
+      let rec tree depth =
+        if depth = 0 then x
+        else
+          let child = tree (depth - 1) in
+          relation child child
+      in
+      ignore (read (family x (tree 4)));
+      escapes (fun () -> read (family x (tree 14)));
+      st.fuel <- spent - 1;
+      Test.raises ~expected:"family retry step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (recover ()));
+      st.fuel <- spent;
+      assert_eq ~expected (recover ());
+      assert_eq ~expected:0 st.fuel;
+      assert_eq ~expected:false (Term.meta_solved st target));
   it "should recover a projected parameter beside a rebuilt dependent pair"
     (fun () ->
       let st = Term.create () in
