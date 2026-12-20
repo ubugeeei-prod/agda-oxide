@@ -149,12 +149,16 @@ let register ~three ~set it =
       indexed 3 false;
       flags.irrelevant.(0) <- false;
       let check ?(owner = 2) ?(source = 1) ?(projection = second)
-          ?(hidden = false) depth retained =
+          ?(hidden = false) ?copied depth retained =
         let fields = List.init depth (fun _ -> Term.EProj (1, projection)) in
         let rec build count =
           if count = 1 then Term.VRigid (owner, fields)
           else
-            let fixed = pack (Term.VRigid (0, [])) (Term.VRigid (1, [])) in
+            let fixed =
+              match copied with
+              | None -> pack (Term.VRigid (0, [])) (Term.VRigid (1, []))
+              | Some slot -> Term.VRigid (slot, [])
+            in
             pack fixed (build (count - 1))
         in
         let pair = pack (Term.VRigid (source, [])) (build depth) in
@@ -187,6 +191,13 @@ let register ~three ~set it =
       check 3 true;
       check 4 true;
       check 5 false;
+      check ~copied:0 2 true;
+      check ~copied:1 ~source:0 2 true;
+      check ~copied:1 ~source:0 ~hidden:true 2 false;
+      check ~copied:2 2 false;
+      check ~copied:0 ~owner:1 2 false;
+      check ~copied:0 ~projection:first 2 false;
+      check ~copied:0 3 false;
       check ~owner:1 4 false;
       check ~projection:first 4 false;
       check ~hidden:true 1 false;

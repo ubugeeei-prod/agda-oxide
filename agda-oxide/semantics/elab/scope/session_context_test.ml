@@ -207,6 +207,38 @@ law = λ (v , p) → case singleton v of λ where
       accepts ~bare:true (source "b");
       rejects ~bare:true (source "true") "!=<";
       rejects ~bare:true (source "_") "unsolved");
+  it "should infer two reductions after matching both endpoints" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+data R : Nat → Nat → Set where
+  r : ∀ {i j} → R i j
+data P : Nat → Set where
+  p : ∀ {i} → P i
+red : ∀ {x y} → R x y → P x
+red _ = p
+U : Nat → Nat → Set
+U a b = Σ Nat λ u → Σ Nat λ v → R a u × R b v × a ≡ u × b ≡ v
+law : (a b : Nat) → U a b → P a × P b
+law a b = λ (_ , _ , v , w , e , e′) → case e of λ {
+  refl → case e′ of λ {
+    refl → red v , %s }}
+|}
+          result
+      in
+      accepts ~bare:true (source "red w");
+      rejects ~bare:true (source "red v") "!=";
+      rejects ~bare:true (source "red _") "unsolved");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;

@@ -21,26 +21,43 @@ let eta_pair core id second = Option.is_some (pair_first core id second)
    pair heads. Preserve the canonical free tail in the typed spine. *)
 let parameter_tail core ~level ~env ~bound variable owner constructor depth
     source right : Term.term or_null =
+  let copied x =
+    x >= 0 && x < owner
+    &&
+    (Term.charge core (level - x);
+     List.nth bound (level - 1 - x)
+     &&
+     match (List.nth env (level - 1 - x)).Term.operand_raw with
+     | Term.VRigid (slot, []) -> slot = x
+     | _ -> false)
+  in
   let rec follow depth = function
+    (* Two equality eliminations can copy both leading indices from
+       earlier arguments, leaving exactly the twice-projected tail. *)
+    | Term.VCon
+        ( nested,
+          [
+            { Term.operand_raw = Term.VRigid (_, [ _; _ ]) as tail };
+            { Term.operand_raw = Term.VRigid (x, []) };
+          ] )
+      when depth = 1 && nested = constructor && x <> source && copied x ->
+        follow 2 tail
     | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])
       when depth < 4 && nested = constructor ->
         follow (depth + 1) tail.Term.operand_raw
     | Term.VRigid (slot, Term.EProj (1, second) :: rest)
-      when slot = owner && source >= 0 && source < owner
+      when slot = owner
            && core.Term.operand_capture = None
            && (not (Eval.rewriting_active core))
            && eta_pair core constructor second
-           && List.nth bound (level - 1 - source) -> (
+           && copied source ->
         let rec select term count = function
           | [] when count = 0 -> (This term : Term.term or_null)
           | Term.EProj (1, field) :: rest when count > 0 && field = second ->
               select (Term.Proj (term, 1, field)) (count - 1) rest
           | _ -> Null
         in
-        match (List.nth env (level - 1 - source)).Term.operand_raw with
-        | Term.VRigid (slot, []) when slot = source ->
-            select (Term.Proj (variable, 1, second)) (depth - 1) rest
-        | _ -> Null)
+        select (Term.Proj (variable, 1, second)) (depth - 1) rest
     | _ -> Null
   in
   follow depth right
