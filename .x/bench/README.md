@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Logical relation symmetry in Graded Type Theory](history/2026_12_21_graded_type_theory_symmetry/README.md) brings the additional projects to 5,784 of 9,424.
+
 [Check sorted lists and tuple sorting](history/2026_12_21_list_permutations/README.md) adds five agda-unimath checks downstream of permutation proofs.
 
 [Verify finite sums and tuple permutations](history/2026_12_21_sums_and_tuples/README.md) adds six agda-unimath roots in all four modes.

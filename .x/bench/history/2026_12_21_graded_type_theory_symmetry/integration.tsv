@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Symmetry.agda	1999	36.14	31.73	2651176960	407708608900
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Symmetry.agda	1999	61.57	42.35	2641182720	408099467085
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Symmetry.agda	1999	40.72	37.78	2639380480	407837882453
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Symmetry.agda	1999	68.98	41.63	2644279296	414449041015
