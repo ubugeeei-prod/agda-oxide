@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the lift introduction rule](history/2026_12_21_graded_lift/README.md) checks Lift in Graded Type Theory.
+
 [Check empty, unit and universe introductions](history/2026_12_21_graded_introductions/README.md) adds three Graded Type Theory introductions.
 
 [Check series in metric abelian groups](history/2026_12_21_metric_series/README.md) checks series in Agda Unimath.
