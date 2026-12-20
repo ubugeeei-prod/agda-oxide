@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/UF/Truncations.lagda	204	1.92	0.87	115572736	6671400755
+cached	.x/fixtures/git/type_topology/source/UF/Truncations.lagda	204	0.93	0.89	115834880	6636859925
+native	.x/fixtures/git/type_topology/source/UF/Truncations.lagda	204	0.95	0.89	116228096	6630950987
+projection	.x/fixtures/git/type_topology/source/UF/Truncations.lagda	204	0.90	0.87	114327552	6712401564
+reference	.x/fixtures/git/type_topology/source/UF/ConnectedTypes.lagda	241	0.92	0.87	116834304	6837244864
+cached	.x/fixtures/git/type_topology/source/UF/ConnectedTypes.lagda	241	0.91	0.87	116588544	6846620107
+native	.x/fixtures/git/type_topology/source/UF/ConnectedTypes.lagda	241	0.90	0.86	116998144	6831475433
+projection	.x/fixtures/git/type_topology/source/UF/ConnectedTypes.lagda	241	0.95	0.91	112623616	6909726854
+reference	.x/fixtures/git/type_topology/source/UF/Size-TruncatedConnected.lagda	279	1.07	1.02	121585664	7666155065
+cached	.x/fixtures/git/type_topology/source/UF/Size-TruncatedConnected.lagda	279	1.16	1.07	122683392	7671372682
+native	.x/fixtures/git/type_topology/source/UF/Size-TruncatedConnected.lagda	279	1.12	1.06	121864192	7674621798
+projection	.x/fixtures/git/type_topology/source/UF/Size-TruncatedConnected.lagda	279	1.10	1.05	121143296	7769719385

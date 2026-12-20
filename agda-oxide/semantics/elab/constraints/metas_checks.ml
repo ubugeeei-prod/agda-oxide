@@ -219,59 +219,10 @@ let family_level e ctx solution level family signature =
       | _ -> false)
   | _ -> false
 
-(* A further explicit argument asks whether a stuck type family can
-   expose a Pi. Use ordinary clause inversion as a probe. Its fresh
-   domain can absorb an older unknown, so discard all trial solutions
-   and replay only a nullary constructor for the blocking index. *)
-let function_clause (e : Session.state) ctx blocker family =
-  let st = e.core in
-  let rec index = function
-    | Term.EApp arg :: rest -> (
-        Term.tick st;
-        match Eval.force st (Eval.force_operand st arg) with
-        | Term.VFlex (id, _) as arg when id = blocker -> Some arg
-        | _ -> index rest)
-    | _ -> None
-  in
-  let probe arg =
-    let tag = ref None in
-    let result =
-      Unify.trial ~commit:false st (fun () ->
-          let binder = Term.explicit "_" in
-          let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
-          let body =
-            Session.fresh_meta e (Session.bind e ctx "" binder domain)
-          in
-          let pi = Term.VPi (binder, domain, { Term.env = ctx.env; body }) in
-          Unify.equate st ctx.level family pi;
-          match (Eval.force st arg, Eval.force st family) with
-          | (Term.VCon (id, []) as value), Term.VPi _ ->
-              let ctor = Term.constructor_info st id in
-              let info = Term.datatype_info st ctor.datatype in
-              if
-                ctor.fields = 0 && info.defined && info.indices = 0
-                && not info.record
-              then tag := Some value
-          | _ -> raise Term.Mismatch)
-    in
-    match (result, !tag) with
-    | Unify.Fits, Some value ->
-        Unify.trial ~commit:true st (fun () ->
-            Unify.equate st ctx.level arg value;
-            match Eval.force st family with
-            | Term.VPi _ -> ()
-            | _ -> raise Term.Mismatch)
-        = Unify.Fits
-    | _ -> false
-  in
-  Options.cubical e.options = `None
-  && st.operand_capture = None
-  && (not (Eval.rewriting_active st))
-  &&
-  match Eval.force st family with
-  | Term.VBlocked (_, spine, _) -> (
-      match index spine with Some arg -> probe arg | None -> false)
-  | _ -> false
+let function_clause e ctx blocker family =
+  Metas_function_clause.infer
+    ~expect:(fun token meta type_ -> expect_meta_type e ctx token meta type_)
+    e ctx blocker family
 
 (* Pruning replaces a metavariable with one that uses fewer variables.
    Its type can become known later. Limit the candidate record before

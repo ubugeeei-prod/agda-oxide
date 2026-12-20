@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/UF/Truncations.lagda (204 definitions)
+checked .x/fixtures/git/type_topology/source/UF/ConnectedTypes.lagda (241 definitions)
+checked .x/fixtures/git/type_topology/source/UF/Size-TruncatedConnected.lagda (279 definitions)

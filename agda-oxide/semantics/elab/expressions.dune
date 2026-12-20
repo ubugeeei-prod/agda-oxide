@@ -123,7 +123,7 @@
 (library
  (name metas)
  (public_name agx-semantics.metas)
- (modules metas metas_erasure metas_checks metas_solutions metas_universes)
+ (modules metas metas_erasure metas_function_clause metas_checks metas_solutions metas_universes)
  (libraries
   agx-mixfix
   agx-syntax.lex

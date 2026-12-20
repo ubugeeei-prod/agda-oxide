@@ -433,6 +433,7 @@ example = take branch
   Metas_datatype_inference_test.register it;
   Metas_erasure_test.register it;
   Metas_checks_test.register it;
+  Metas_function_clause_test.register it;
   Metas_projection_solutions_test.register it;
   Metas_function_sorts_test.register it;
   Metas_endpoint_types_test.register it

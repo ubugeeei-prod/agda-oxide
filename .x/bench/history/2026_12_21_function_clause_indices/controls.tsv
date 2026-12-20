@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda	ufbase	1	checked .x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda (31 definitions)	1.30	0.49	0.02	87916544
+.x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda	ufbase	2	checked .x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda (31 definitions)	0.51	0.49	0.01	88145920
+.x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda	uf2	1	checked .x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda (31 definitions)	0.50	0.49	0.01	87932928
+.x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda	uf2	2	checked .x/fixtures/git/type_topology/source/UF/TruncatedTypes.lagda (31 definitions)	0.51	0.50	0.01	87703552
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	ufbase	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.52	2.47	0.02	223592448
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	ufbase	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.71	2.62	0.03	224985088
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	uf2	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.50	2.46	0.02	224329728
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	uf2	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.53	2.48	0.03	224329728
