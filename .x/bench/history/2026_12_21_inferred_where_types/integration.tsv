@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Rationals/Multiplication.lagda	72	7.36	6.26	449150976	56521662750
+cached	.x/fixtures/git/type_topology/source/Rationals/Multiplication.lagda	72	6.39	6.21	448741376	56526419640
+native	.x/fixtures/git/type_topology/source/Rationals/Multiplication.lagda	72	7.68	6.76	448856064	56578252794
+projection	.x/fixtures/git/type_topology/source/Rationals/Multiplication.lagda	72	6.72	6.45	457277440	57874340081

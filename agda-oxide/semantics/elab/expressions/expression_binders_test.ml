@@ -46,6 +46,51 @@ check n = refl
           Test.assert_eq ~expected:Check.Resource
             (Result.get_error (check 100 "n")).kind)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should keep a completed family in a lifted where signature" (fun () ->
+      let source depth arg suffix =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Nat → Tree
+build n = λ z → fork (leaf n) (grow %d z)
+data Box (v : Nat → Tree) : Set where
+  box : Box v
+make : (n : Nat) → Box (build n)
+make n = box
+check : (n : Nat) → Box (build n)
+check n = p
+  where
+    p = make %s
+%s|}
+             depth arg suffix)
+      in
+      let escape = "escape : (n : Nat) → Box (build n)\nescape n = p\n" in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth arg suffix =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (source depth arg suffix)
+          in
+          Test.require
+            (Result.is_ok (check 3_500 12 "n" ""))
+            "expanded the inferred where type";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 3_500 3 "(suc n)" "")).kind;
+          let error = Result.get_error (check 3_500 12 "n" escape) in
+          Test.assert_eq ~expected:Check.Typing error.kind;
+          Test.assert_eq ~expected:"not in scope: p" error.message;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 12 "n" "")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should check grouped unrestricted pair patterns against the domain"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

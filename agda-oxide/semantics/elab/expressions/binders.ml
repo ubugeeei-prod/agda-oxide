@@ -143,12 +143,15 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   | Session.P_dot expr ->
       Session.fail e expr.first "this is not a pattern for a binder"
 
-(* Keep completed calls in generated let signatures. The local definition
-   and its projections can otherwise each copy every field of a proof. *)
+(* Keep calls to completed definitions in generated let signatures and
+   inferred where types lifted over clause variables. Unfolding the proof
+   fields here also makes the enclosing clause compare their normal forms
+   to the original call, even when the arguments are identical. *)
 let local_type e (ctx : Session.ctx) type_ =
   let core = e.Session.core in
   if
-    e.shadowing && core.faces.path < 0
+    (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
+    && core.faces.path < 0
     && core.call_inference = Term.Unique
     && not core.scope.reading_line
   then Eval.quote_let core ctx.level type_
