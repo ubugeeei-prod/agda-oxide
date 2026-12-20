@@ -10,7 +10,7 @@ open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Reflection
   using (Term; TC; bindTC; inferType; pi; arg; def; abs; getContext; unify;
-         lit; nat; typeError; strErr; agda-sort; con; var)
+         lit; nat; typeError; strErr; agda-sort; con; var; getDefinition; function; clause)
 
 macro
   inspect : Term → Term → TC ⊤
@@ -68,3 +68,22 @@ module Example (k : Nat) where
   test i = expect (identity (Key i))
   law : test k key ≡ key
   law = refl
+
+record Record : Set where
+  field value : Nat
+  read = value
+
+macro
+  inspectField : Term → TC ⊤
+  inspectField h = bindTC (getDefinition (quote Record.read)) λ where
+    (function (clause ((_ , arg _ (def (quote Record) [])) ∷ [])
+                      (arg _ (var 0) ∷ [])
+                      (def (quote Record.value) (arg _ (var 0 []) ∷ [])) ∷ [])) →
+       unify h (lit (nat 1))
+    _ → typeError (strErr "wrong clause" ∷ [])
+
+observed : Nat
+observed = inspectField
+
+clause-witness : observed ≡ 1
+clause-witness = refl

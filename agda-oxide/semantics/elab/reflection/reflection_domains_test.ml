@@ -98,4 +98,39 @@ module Example (k : Nat) where
           index
       in
       accepts ~bare:true (source 1);
-      rejects ~bare:true (source 0) "wrong tail")
+      rejects ~bare:true (source 0) "wrong tail");
+  it "should expose an unsplit projection clause with its module parameter"
+    (fun () ->
+      let source field =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record Record : Set where
+  field value other : Nat
+  read = value
+
+macro
+  inspectField : Term → TC ⊤
+  inspectField h = bindTC (getDefinition (quote Record.read)) λ where
+    (function (clause ((_ , arg _ (def (quote Record) [])) ∷ [])
+                      (arg _ (var 0) ∷ [])
+                      (def (quote Record.%s) (arg _ (var 0 []) ∷ [])) ∷ [])) →
+       unify h (lit (nat 1))
+    _ → typeError (strErr "wrong clause" ∷ [])
+
+observed : Nat
+observed = inspectField
+
+clause-witness : observed ≡ 1
+clause-witness = refl
+|}
+          field
+      in
+      accepts ~bare:true (source "value");
+      rejects ~bare:true (source "other") "wrong clause")
