@@ -358,7 +358,23 @@ let () =
         (Context.fresh_meta core ctx);
       Test.assert_eq
         ~expected:(Term.App (applied (id + 1), Term.Var 0))
-        (Context.meta_term ctx (id + 1)));
+        (Context.meta_term ctx (id + 1));
+      let next =
+        Term.VRigid (2, [ Term.EProj (0, first); Term.EProj (1, second) ])
+      in
+      let indices =
+        pack (Term.VRigid (2, [ Term.EProj (0, first) ])) (pack next value)
+      in
+      let ctx =
+        { ctx with env = { Term.operand_raw = indices } :: List.tl ctx.env }
+      in
+      let key = Term.Proj (Term.Proj (Term.Var 0, 1, second), 0, first) in
+      Test.assert_eq
+        ~expected:(Term.App (projected (id + 2), key))
+        (Context.fresh_typed_meta core ctx);
+      Test.assert_eq
+        ~expected:(projected (id + 3))
+        (Context.fresh_meta core ctx));
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

@@ -181,9 +181,9 @@ let eta_pair core id second =
       last = second
   | _ -> false
 
-(* A refinement may leave [p.fst] and [p.snd.snd] independent while
-   fixing [p.snd.fst] to a function. Supply both surviving projections to
-   fresh metas. Existing metas retain their original argument list. *)
+(* A refinement can leave [p.fst] and either head or tail of [p.snd]
+   independent. Supply both surviving projections to fresh typed metas.
+   Existing metas retain their original argument list. *)
 let apply_pair core fn variable owner constructor first fields =
   let head = Term.App (fn, Term.Proj (variable, 0, first)) in
   let pair id right =
@@ -225,6 +225,27 @@ let apply_pair core fn variable owner constructor first fields =
          && pair constructor second = Some first
          && Option.is_some (pair nested tail) ->
       Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         ( nested,
+           [
+             { Term.operand_raw = Term.VCon _ };
+             {
+               Term.operand_raw =
+                 Term.VRigid
+                   (slot, [ Term.EProj (0, next); Term.EProj (1, second) ]);
+             };
+           ] );
+   };
+   _;
+  ]
+    when slot = owner && nested = constructor && next = first
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair constructor second = Some first ->
+      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 0, first))
   | _ -> head
 
 (* After matching both indices, the two copied projections are already

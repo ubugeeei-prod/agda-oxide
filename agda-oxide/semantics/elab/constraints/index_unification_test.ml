@@ -39,7 +39,7 @@ law p v = case v of λ where
       accepts ~bare:true (source "⊤");
       rejects ~bare:true (source "Nat") "unsolved metavariable");
   it "should match an indexed witness deep in a dependent pair" (fun () ->
-      let source result =
+      let source ?(goal = "snd (snd (snd (snd p)))") ?(proof = "refl") result =
         Printf.sprintf
           {|{-# OPTIONS --safe --without-K #-}
 module test where
@@ -58,15 +58,19 @@ case x of f = f x
 data View : ∀ n → Witness n → Set where
   seen : View start base
   tagged : ∀ n (p : n ≡ n) → View n (mark n p)
+same : ∀ {k : Key} → k ≡ k
+same = refl
 law : (p : T) → View (fst (snd p)) (fst (snd (snd (snd p)))) →
-      snd (snd (snd (snd p))) ≡ %s
+      %s ≡ %s
 law p v = case v of λ where
   seen → refl
-  (tagged n q) → refl
+  (tagged n q) → %s
 |}
-          result
+          goal result proof
       in
       accepts ~bare:true (source "snd (snd (snd (snd p)))");
+      accepts ~bare:true
+        (source ~goal:"fst (snd p)" ~proof:"same" "fst (snd p)");
       rejects ~bare:true (source "fst p") "!=<");
   it "should infer congruence endpoints from the surviving pair tails"
     (fun () ->
