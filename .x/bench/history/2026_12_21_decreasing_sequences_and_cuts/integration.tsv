@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/decreasing-sequences-real-numbers.lagda.md	4	89.75	70.55	2822832128	593154893290
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/decreasing-sequences-real-numbers.lagda.md	4	72.20	67.57	2824880128	592920917468
+native	.x/fixtures/git/agda_unimath/src/real-numbers/decreasing-sequences-real-numbers.lagda.md	4	69.49	66.56	2822946816	592937213004
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/decreasing-sequences-real-numbers.lagda.md	4	70.91	68.19	2813607936	609264969505
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/transposition-addition-subtraction-cuts-dedekind-real-numbers.lagda.md	8	75.45	68.25	2802909184	594329491577
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/transposition-addition-subtraction-cuts-dedekind-real-numbers.lagda.md	8	74.09	68.85	2781790208	595619340251
+native	.x/fixtures/git/agda_unimath/src/real-numbers/transposition-addition-subtraction-cuts-dedekind-real-numbers.lagda.md	8	82.91	70.56	2781839360	595905098758
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/transposition-addition-subtraction-cuts-dedekind-real-numbers.lagda.md	8	92.77	72.80	2792554496	612107624032

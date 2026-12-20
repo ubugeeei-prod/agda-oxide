@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check decreasing real sequences and transposition on Dedekind cuts](history/2026_12_21_decreasing_sequences_and_cuts/README.md) checks decreasing real sequences and transposition on cuts.
+
 [Recover eta record dependencies before generalization](history/2026_12_21_generalized_record_fields/README.md) checks hidden record dependencies in Equality's indexed containers.
 
 [Check increasing real sequences and inequalities under addition](history/2026_12_21_real_sequences_and_inequalities/README.md) checks increasing real sequences and inequalities under addition.
