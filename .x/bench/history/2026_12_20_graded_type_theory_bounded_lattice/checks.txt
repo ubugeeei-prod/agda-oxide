@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Nat-plus-infinity.agda (772 definitions)

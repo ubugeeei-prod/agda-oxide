@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Nat-plus-infinity.agda	772	79.16	8.38	1502822400	84185863972
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Nat-plus-infinity.agda	772	8.25	8.06	1490354176	84238220188
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Nat-plus-infinity.agda	772	8.56	8.34	1490501632	84244777336
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Bounded-distributive-lattice/Nat-plus-infinity.agda	772	8.26	7.74	1490583552	85731666715
