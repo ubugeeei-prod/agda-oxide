@@ -33,12 +33,12 @@ type comparison =
       mutable spine_shift : int;
       mutable after : int;
       mutable lambdas : lambda_read or_null array;
+      mutable calls : Term.transport_read list;
       mutable weakened : Unify_weakening.read or_null;
     }
 
-(* Direct Glue reductions shorten repeated inspections. Admit a completed
-   body after 192 steps, keeping the initial delay, table size and probe
-   backoff independent of the admission cost. *)
+(* Each inspection owns its replay flag and completed reads. The initial
+   delay and probe backoff are independent of the admission cost. *)
 let[@inline] inspect st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
     exclave_
@@ -49,6 +49,7 @@ let[@inline] inspect st @ local =
         spine_shift = 0;
         after = st.fuel - 4096;
         lambdas = [||];
+        calls = [];
         weakened = Null;
       }
   else Read

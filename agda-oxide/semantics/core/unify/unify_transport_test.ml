@@ -98,6 +98,97 @@ let register it =
       reject (equation ~left:1 0);
       reject (equation ~right:1 0);
       reject (equation ~face:2 0));
+  it "should share closed pairs only inside one lossy inspection" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:200_000 () in
+        st.call_inference <- Term.Lossy;
+        let m = Term.fresh_meta st in
+        let id =
+          Term.add_global st ~name:"ignore" ~type_:set ~type_value:set_value
+            (Term.Function
+               {
+                 tree =
+                   Some
+                     (Term.Bind (Term.Bind (Term.Body (Term.Lit (Term.Nat 0)))));
+                 constant = None;
+                 builtin = None;
+               })
+        in
+        let rec build n x =
+          if n = 0 then Term.VLit (Term.Nat x)
+          else
+            let p = build (n - 1) x in
+            Term.VCall (id, Term.spine_of [ p; p ], Term.VLit (Term.Nat 0))
+        in
+        let left = build 18 1 and right = build 18 2 in
+        Eval.with_record_lines st (fun () ->
+            Unify.set_solution st m set_value;
+            let mode = Unify.inspect st in
+            let compare (mode @ local) l r =
+              let start = st.fuel in
+              Unify.unify st mode 0 l r;
+              start - st.fuel
+            in
+            require (compare mode left right > 1024) "skipped the first read";
+            equal_int ~expected:1 (compare mode left right);
+            require (compare mode right left > 1) "reversed the call pair";
+            require
+              (compare (Unify.inspect st) left right > 1024)
+              "shared two inspectors";
+            Term.withhold_definitions st;
+            require (compare mode left right > 1024) "ignored a retraction")
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should never publish an incomplete or effectful call inspection"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let m = Term.fresh_meta st in
+      let call x =
+        Term.VCall (1, Term.spine_of [ Term.VLit (Term.Nat x) ], set_value)
+      in
+      let left = call 1 and right = call 2 in
+      Eval.with_record_lines st (fun () ->
+          let mode = Unify.inspect st in
+          let visits = ref 0 in
+          let check ?(level = 0) (action @ local) =
+            Transport.compare_calls st mode level left right (fun () ->
+                incr visits;
+                Term.charge st 4096;
+                action ())
+            [@nontail]
+          in
+          let plain () = () in
+          check plain;
+          Unify.set_solution st m set_value;
+          (match check (fun () -> raise Term.Mismatch) with
+          | () -> Test.fail "lost a mismatch"
+          | exception Term.Mismatch -> ());
+          check (fun () -> ignore (Unify.observed_arguments st));
+          check (fun () -> ignore (Term.fresh_meta st));
+          check (fun () -> ignore (Unify.can_solve mode));
+          check plain;
+          equal_int ~expected:5 !visits;
+          check ~level:1 plain;
+          st.scope.reading_line <- true;
+          check plain;
+          st.scope.reading_line <- false;
+          st.origin <- st.origin + 1;
+          check plain;
+          equal_int ~expected:8 !visits;
+          st.depth <- st.max_depth - 256;
+          check plain;
+          st.depth <- 0;
+          equal_int ~expected:9 !visits;
+          st.fuel <- 0;
+          (match check plain with
+          | () -> Test.fail "lost the step limit"
+          | exception Term.Resource_exhausted Term.Steps -> ());
+          equal_int ~expected:9 !visits;
+          match mode with
+          | Unify.Inspect p -> require p.replay "lost a replay request"
+          | _ -> Test.fail "missing inspector"));
   let lossy_fixture () =
     let st = Term.create () in
     let equation = retry_fixture st in

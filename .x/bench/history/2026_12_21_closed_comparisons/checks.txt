@@ -1,0 +1,6 @@
+checked .x/fixtures/git/type_topology/source/Rationals/Abs.lagda (124 definitions)
+checked .x/fixtures/git/type_topology/source/Rationals/Limits.lagda (140 definitions)
+checked .x/fixtures/git/type_topology/source/Rationals/MinMax.lagda (65 definitions)
+checked .x/fixtures/git/type_topology/source/Rationals/Negation.lagda (76 definitions)
+checked .x/fixtures/git/type_topology/source/Rationals/Order.lagda (361 definitions)
+checked .x/fixtures/git/type_topology/source/Rationals/Positive.lagda (16 definitions)

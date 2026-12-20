@@ -126,11 +126,57 @@ let completed st level left right limit =
 
 let call_capacity = 8
 
+let can_inspect st =
+  let scope = st.Term.scope in
+  st.call_inference = Term.Lossy
+  && st.faces.path < 0 && scope.opening_at >= 0
+  && scope.opening_at < st.solved
+  && (not scope.reading_line)
+  && (not scope.reading_endpoint)
+  && scope.flexible_scrutinee = Null
+  && st.operand_capture = None
+  && not (Eval.rewriting_active st)
+
+(* Only one inspector owns these pairs, so its replay request also
+   covers any previous visit. Never transfer a hit to another read. *)
+let rec read_call st left right = function
+  | [] -> false
+  | entry :: rest ->
+      if
+        entry.Term.base_left == left
+        && entry.base_right == right && same_context st entry
+        && entry.base_bound <= st.max_depth - st.depth - 256
+      then (
+        Term.tick st;
+        st.scope.depth_bound <-
+          max st.scope.depth_bound (st.depth + entry.base_bound);
+        true)
+      else read_call st left right rest
+
 (* The same inferred group can expose a costly comparison in several
    fields of one equation. Check both spines and both images. A change
    to a solution, a trial rollback or a delay must not be replayed. *)
 let compare_calls st (mode @ local) level left right (perform @ local) =
   match (mode, st.Term.scope.call_checks, left, right) with
+  | Spines.Inspect p, _, Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
+    when i = j && level = 0 && left != right && can_inspect st ->
+      if not (read_call st left right p.calls) then (
+        let before = st.fuel
+        and reads = st.scope.argument_reads
+        and epoch = st.retractions
+        and count = st.meta_count
+        and solved = st.solved
+        and pending = st.postponed in
+        perform ();
+        if
+          before - st.fuel >= 1024
+          && reads = st.scope.argument_reads
+          && epoch = st.retractions && count = st.meta_count
+          && solved = st.solved && pending == st.postponed && can_inspect st
+        then
+          p.calls <-
+            completed st level left right call_capacity
+            :: retain st call_capacity p.calls)
   | ( Spines.Solve,
       This entries,
       Term.VCall (i, _ :: _, _),

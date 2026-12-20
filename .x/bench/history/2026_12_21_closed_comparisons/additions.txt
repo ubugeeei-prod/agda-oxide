@@ -1,0 +1,6 @@
+.x/fixtures/git/type_topology/source/Rationals/Abs.lagda
+.x/fixtures/git/type_topology/source/Rationals/Limits.lagda
+.x/fixtures/git/type_topology/source/Rationals/MinMax.lagda
+.x/fixtures/git/type_topology/source/Rationals/Negation.lagda
+.x/fixtures/git/type_topology/source/Rationals/Order.lagda
+.x/fixtures/git/type_topology/source/Rationals/Positive.lagda

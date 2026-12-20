@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse completed calls during one closed comparison](history/2026_12_21_closed_comparisons/README.md) checks the scope and cost of reusing calls in TypeTopology.
+
 [Reduction and logical relation properties in Graded Type Theory](history/2026_12_21_graded_type_theory_reduction_properties/README.md) brings the additional projects to 5,795 of 9,424.
 
 [Logical relation transitivity in Graded Type Theory](history/2026_12_21_graded_type_theory_transitivity/README.md) brings the additional projects to 5,793 of 9,424.
