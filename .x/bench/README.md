@@ -1,5 +1,8 @@
 # Work, allocation and timing measurements
 
+[Preserve small instance solutions in HIR](history/2026_12_20_small_witnesses/README.md) checks original snapshots and the readback budget.
+[Follow rigid splits in Calf continuations](history/2026_12_20_nested_rigid_splits/README.md) measures two new agda_calf roots and a prior control.
+
 [Keep a completed instance by name](history/2026_12_20_completed_witnesses/README.md) records the step budget and logrel_mltt control.
 
 [Replay all previously complete packages](history/2026_12_20_completed_packages/README.md) checks all 1,937 files of 16 complete packages on one build.

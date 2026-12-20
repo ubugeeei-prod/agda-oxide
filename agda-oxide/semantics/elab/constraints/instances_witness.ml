@@ -39,8 +39,29 @@ let install_closed st target term =
 
 let equate (e : Session.state) (obligation : Session.instance_obligation) term =
   let ctx = obligation.instance_ctx in
-  if not (install_closed e.core obligation.instance_meta term) then
-    let found = Session.eval e ctx term in
+  let found = Session.eval e ctx term in
+  (* Keep ordinary small records in the same normal form for HIR.
+     A wide dictionary or a function under a data constructor can
+     expand to a large tree during readback. *)
+  let wide_or_branching = function
+    | Term.VCon (_, fields) ->
+        List.compare_length_with fields 8 > 0
+        || List.exists
+             (function
+               | {
+                   Term.operand_raw =
+                     Term.VCon (_, [ { operand_raw = Term.VLam _ } ]);
+                 } ->
+                   true
+               | _ -> false)
+             fields
+    | _ -> false
+  in
+  if
+    not
+      (wide_or_branching found
+      && install_closed e.core obligation.instance_meta term)
+  then
     match
       Unify.equate e.core ctx.Context.level obligation.instance_meta found
     with
