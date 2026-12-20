@@ -37,6 +37,69 @@ let pair st =
   (record, constructor, first, second)
 
 let register it =
+  it "should recheck a projected opaque pair operation in the surviving scope"
+    (fun () ->
+      let variable, escapes = Rename_fixture_test.(variable, escapes) in
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let pair, con, first, second = pair st in
+      let data = (Term.constructor_info st con).datatype in
+      let binder = Term.explicit "x" in
+      let public = Term.Def data in
+      let declare binder result =
+        let type_ = Term.Pi (binder, public, result) in
+        let type_value = Eval.eval st [] type_ in
+        let fn =
+          Term.Function { tree = None; constant = None; builtin = None }
+        in
+        let head = Term.add_global st ~name:"closed" ~type_ ~type_value fn in
+        (Term.global st head).sealed <- true;
+        head
+      in
+      let head = declare binder public in
+      let run id blocker fields =
+        Term.restore_depth st 0;
+        let image = Term.VBlocked (id, fields, blocker) in
+        let call = Term.VCall (head, spine [ variable 0 ], image) in
+        Rename.rename st meta 1 2 [ (1, 0) ] call
+      in
+      let project id field projection argument =
+        run id (Term.undefined id)
+          (Term.EProj (field, projection) :: spine [ argument ])
+      in
+      let arg = variable 1 in
+      let expected i projection =
+        Term.Proj (Term.App (Term.Def head, Term.Var 0), i, projection)
+      in
+      assert_eq ~expected:(expected 0 first) (project head 0 first arg);
+      assert_eq ~expected:(expected 1 second) (project head 1 second arg);
+      escapes (fun () -> project head 0 first (variable 0));
+      escapes (fun () -> project head 0 first (Term.VFlex (meta, [])));
+      escapes (fun () -> project head 0 second arg);
+      escapes (fun () -> project head 2 first arg);
+      escapes (fun () -> run head meta (Term.EProj (0, first) :: spine [ arg ]));
+      escapes (fun () ->
+          run head (Term.undefined head) [ Term.EProj (0, first) ]);
+      escapes (fun () ->
+          run head (Term.undefined head)
+            (Term.EProj (0, first) :: spine [ arg; arg ]));
+      let reject binder result =
+        escapes (fun () -> project (declare binder result) 0 first arg)
+      in
+      reject { binder with erased = true } public;
+      reject { binder with irrelevant = true } public;
+      reject { binder with visibility = Term.Implicit } public;
+      reject binder (Term.Def first);
+      pair.eta <- false;
+      escapes (fun () -> project head 0 first arg);
+      pair.eta <- true;
+      pair.irrelevant.(0) <- true;
+      escapes (fun () -> project head 0 first arg);
+      pair.irrelevant.(0) <- false;
+      (Term.global st head).sealed <- false;
+      escapes (fun () -> project head 0 first arg);
+      assert_eq ~expected:false (Term.meta_solved st meta));
   it "should separate disjoint binary paths to depth eight" (fun () ->
       let st = Term.create () in
       let meta = Term.fresh_meta st in

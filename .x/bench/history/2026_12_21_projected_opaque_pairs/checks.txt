@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/addition-lower-dedekind-real-numbers.lagda.md (36 definitions)

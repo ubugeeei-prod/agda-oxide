@@ -219,6 +219,53 @@ open import Agda.Builtin.Nat using (Nat; zero)
       rejects ~bare:true ~options
         (source "f : (i : _) → Nat\nf i = zero")
         "unsolved metavariable");
+  it "should infer an existential pair through a projected opaque operation"
+    (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|{-# OPTIONS --lossy-unification #-}
+module test where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Unit
+
+infixr 4 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+
+postulate X : Set
+Q = X × X
+Box = Q × ⊤
+abstract opaque
+  half : Box → Box
+  half x = x
+postulate
+  R : Q → Set
+  add : Q → Q → Q
+  h : Q → X
+sub : Q → Q → Q
+sub x y = fst x , h y
+postulate
+  right : (x y : Q) → x ≡ add y (sub x y)
+  ok : (q : Q) → R q
+  Tr : Set → Set
+  intro : {A : Set} {B : A → Set} (a : A) → B a → Tr (Σ A B)
+
+module _ (v : Q) where
+  sum : Q → Set
+  sum q = Tr (Σ (Q × Q) (λ (p , r) → R p × R r × (q ≡ add p r)))
+  test : (q x y : Q) → sum q
+  test q x z =
+    let w@(y , _) = half (z , tt)
+    in intro (sub x y , sub q (sub x y))
+      (ok (sub x y) , ok (sub q (sub x y)) , %s)
+|}
+          proof
+      in
+      accepts ~bare:true (source "right q (sub x y)");
+      rejects ~bare:true (source "right v (sub x y)") "!=<";
+      rejects ~bare:true (source "right q (sub x v)") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should expose a projected local result before checking a second binder"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in

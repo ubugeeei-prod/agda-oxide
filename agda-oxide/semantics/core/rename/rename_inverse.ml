@@ -553,6 +553,39 @@ let pruned_family st = function
       && (not (b.erased || b.irrelevant))
       && b.tactic = None
   | Term.VRigid (_, [ Term.EApp _; Term.EApp _ ]) -> true
+  (* A projected let can retain its entire section although the
+     sealed operation on the pair needs only its sole argument.
+     Inspect its public type, never the withheld definition. *)
+  | Term.VBlocked
+      (head, [ Term.EProj (field, projection); Term.EApp _ ], blocker)
+    when binary field && head >= 0
+         && head < Term.global_count st
+         && blocker = Term.undefined head -> (
+      match Term.global st head with
+      | {
+       sealed = true;
+       definition = Term.Function { tree = None; _ };
+       type_ = Term.Pi (binder, Term.Def input, Term.Def output);
+       type_value = Term.VPi (_, domain, _);
+       _;
+      }
+        when input = output
+             && binder.visibility = Term.Explicit
+             && (not (binder.erased || binder.irrelevant))
+             && binder.tactic = None -> (
+          Term.tick st;
+          match Eval.force st domain with
+          | Term.VDef (data, _)
+            when data >= 0
+                 && data < Term.global_count st
+                 && Term.eta_record st data ->
+              let info = Term.datatype_info st data in
+              info.defined
+              && Array.length info.projections = 2
+              && info.projections.(field) = projection
+              && not (Term.irrelevant_field info field)
+          | _ -> false)
+      | _ -> false)
   | Term.VDef (id, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
     when id >= 0 && id < Term.global_count st -> (
       match (Term.global st id).definition with
