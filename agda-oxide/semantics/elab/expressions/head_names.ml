@@ -138,22 +138,26 @@ let irrelevant_projection e token =
    the first map's pattern binder names. Inspect only the syntax and
    the first component of a two-field eta record. *)
 let pair_pattern (e : Session.state) (arg : Operators.argument) domain =
-  let rec pattern (atom : Parse.expr) =
+  (* Recognize the ordinary grouped form in one match. Only nested
+     groups need a walk, charged once per recursive step. *)
+  let rec ungroup (atom : Parse.expr) =
     match atom.form with
-    | Parse.Paren x ->
+    | Parse.Paren ({ form = Parse.Paren _; _ } as inner) ->
         Term.tick e.core;
-        pattern x
+        ungroup inner
+    | Parse.Paren inner -> inner.form
+    | form -> form
+  in
+  let pattern atom =
+    match ungroup atom with
     | Parse.Lambda
         ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
       ->
         true
     | _ -> false
   in
-  let rec written (atom : Parse.expr) =
-    match atom.form with
-    | Parse.Paren x ->
-        Term.tick e.core;
-        written x
+  let written atom =
+    match ungroup atom with
     | Parse.Raw_app [ first; _; _ ] -> pattern first
     | _ -> false
   in
