@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	21.39	16.20	461160448	136969300708
+cached	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	21.06	16.30	460849152	136915632350
+native	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	20.56	16.26	461635584	137031861883
+projection	Cubical/Relation/Binary/Order/Woset/Simulation.agda	288	20.86	16.45	465879040	138139882163
+reference	Cubical/Data/Fin/LehmerCode.agda	68	5.91	5.69	362053632	52636077624
+cached	Cubical/Data/Fin/LehmerCode.agda	68	6.02	5.77	361267200	52651483968
+native	Cubical/Data/Fin/LehmerCode.agda	68	6.05	5.80	361398272	52663408946
+projection	Cubical/Data/Fin/LehmerCode.agda	68	6.12	5.87	359104512	53435298544
+reference	Cubical/Algebra/Algebra/Univalence.agda	100	29.98	28.66	2009776128	286828756247
+cached	Cubical/Algebra/Algebra/Univalence.agda	100	30.05	28.72	2012954624	287086191147
+native	Cubical/Algebra/Algebra/Univalence.agda	100	30.04	28.71	2013429760	287108830488
+projection	Cubical/Algebra/Algebra/Univalence.agda	100	30.29	28.99	2063794176	290804366338
+reference	Cubical/Data/Ordinal.agda	0	14.71	14.22	441188352	139508674828
+cached	Cubical/Data/Ordinal.agda	0	14.76	14.25	443056128	139609737502
+native	Cubical/Data/Ordinal.agda	0	14.72	14.26	444432384	139601918148
+projection	Cubical/Data/Ordinal.agda	0	14.84	14.37	483065856	140678915099

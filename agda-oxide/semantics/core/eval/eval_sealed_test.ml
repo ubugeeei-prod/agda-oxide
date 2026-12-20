@@ -367,13 +367,24 @@ let register it =
           fn "constant" (Term.Lam (Term.explicit "y", Term.Var 1))
         in
         let make = fn "make" (Term.App (Term.Def constant, body)) in
-        let closure = Eval.apply_global st make [ x ] in
+        let numeral = Term.VLit (Term.Nat 4) in
+        let closure = Eval.apply_global st make [ numeral ] in
         (match closure with
         | Term.VLam _ -> ()
         | _ -> fail "wrapped an already computed lambda");
         require
-          (Eval.apply_global st make [ x ] == closure)
-          "recomputed a shared lambda"
+          (Eval.apply_global st make [ numeral ] == closure)
+          "recomputed a shared lambda";
+        let check_open arg =
+          match Eval.apply_global st make [ arg ] with
+          | Term.VCall (id, [ Term.EApp cell ], Term.VLam _) ->
+              equal_int ~expected:make id;
+              require (cell.operand_raw == arg) "changed the family input"
+          | _ -> fail "lost the open family application"
+        in
+        check_open x;
+        Term.release_instances st;
+        Eval.with_record_lines st (fun () -> check_open numeral)
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

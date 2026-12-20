@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve open families during structure comparisons](history/2026_12_20_cubical_open_families/README.md) restores the Ordinal check while preserving the concrete permutation check.
+
 [Keep computed transports visible during call sharing](history/2026_12_20_cubical_computed_transport/README.md) restores the permutation example and keeps the algebra structure path check in all four modes.
 
 [Recover a projected carrier before a local split](history/2026_12_20_cubical_ordinal/README.md) checks both ordinal sources in four modes after recovering the constructor domain.

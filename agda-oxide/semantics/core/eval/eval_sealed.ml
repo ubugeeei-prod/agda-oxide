@@ -337,12 +337,22 @@ and reduce_call (engine : Operands.engine) st id definition arguments =
           let value = apply_definition engine st id definition arguments in
           if before - st.fuel < 1024 then value
           else
-            (* Keep lambdas, constructors and primitive transport
-               directly available to the next reduction.
+            (* Keep a computed transport visible. A lambda or constructor
+               can also stand for a structure over a variable. Preserve its
+               application on a rigid first argument or during a line
+               comparison, keeping ordinary closed computations direct.
                A short spine bounds the free variables of the image even
                when that image contains an entire structure equivalence. *)
             let value =
               match value with
+              | (Term.VLam _ | Term.VCon (_, _ :: _))
+                when List.compare_length_with arguments 24 <= 0
+                     && (st.scope.opening_at >= 0
+                        ||
+                        match arguments with
+                        | Term.VRigid _ :: _ -> true
+                        | _ -> false) ->
+                  Term.VCall (id, Term.spine_of arguments, value)
               | Term.VDef (head, _ :: _)
                 when head <> st.faces.transport
                      && List.compare_length_with arguments 24 <= 0 ->
