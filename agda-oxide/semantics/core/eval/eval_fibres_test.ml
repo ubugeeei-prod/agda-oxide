@@ -15,6 +15,14 @@ let register it =
       assert_eq ~expected:true (head i (inner (neg i) point));
       assert_eq ~expected:true (head (neg i) (inner i point));
       assert_eq ~expected:false (head i (inner j point));
+      let zero = Term.VDef (names.endpoints.zero, []) in
+      let glue r x =
+        Eval.Fibres.adjacent ~empty_inner:true st tr i (inner r x) false
+      in
+      assert_eq ~expected:false (head i (inner zero point));
+      assert_eq ~expected:true (glue zero point);
+      assert_eq ~expected:false (glue zero j);
+      assert_eq ~expected:false (glue j point);
       assert_eq ~expected:false (head i (inner i j));
       assert_eq ~expected:false (head i point);
       assert_eq ~expected:true (Eval.Fibres.adjacent st tr i point true);

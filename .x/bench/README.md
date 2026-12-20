@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compute adjacent Glue transports with empty inner extent](history/2026_12_20_cubical_empty_inner/README.md) checks the empty correction and the two adjacent extents.
+
 [Extend a Glue fibre from a box over parameterized data](history/2026_12_20_cubical_parameterized_fibre/README.md) checks the fibre centre with an arbitrary equivalence.
 
 [Compare function sections before application](history/2026_12_20_cubical_unapplied_section/README.md) checks the unapplied recursor and a constant replacement.

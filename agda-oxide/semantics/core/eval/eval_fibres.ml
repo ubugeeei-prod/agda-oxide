@@ -7,10 +7,11 @@ let ( <@> ) = Operands.( <@> )
 
 type system = Universe | Glue of Term.glue_names * Term.value * Term.value
 
-(* Adjacent transports use the two faces of the same coordinate.
+(* Adjacent transports share a coordinate. The inner Glue transport
+   may also start at empty extent.
    Inspect only the immediate source, leaving arbitrary nested Glue
    computations neutral until their constructor is available. *)
-let adjacent st id extent base eliminate =
+let adjacent ?(empty_inner = false) st id extent base eliminate =
   let slot = function
     | Term.VRigid (k, []) -> k
     | v -> (
@@ -26,7 +27,10 @@ let adjacent st id extent base eliminate =
   else
     match base with
     | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ]) when h = id ->
-        slot (Operands.force_operand st r) = k
+        let inner = Operands.force_operand st r in
+        (slot inner = k
+        || empty_inner
+           && Interval.interval_endpoint st inner = Some Term.Interval_zero)
         && point (Operands.force_operand st v)
     | _ -> false
 
@@ -103,12 +107,12 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
           None
       | Glue (g, lt, equiv) ->
           require
-            (adjacent st id extent base eliminate
+            (adjacent ~empty_inner:true st id extent base eliminate
             || stationary
             || Interval.interval_endpoint st extent = Some Term.Interval_zero
                &&
                match engine.force st base with
-               | Term.VCon _ | Term.VLit _ -> eliminate && constant_data a
+               | Term.VCon _ | Term.VLit _ -> eliminate
                | Term.VDef (h, [ _; _; _; _; _ ]) -> h = st.faces.hcomp
                | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ])
                  when h = id && constant_data a ->
