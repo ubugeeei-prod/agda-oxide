@@ -84,6 +84,98 @@ let projected_carrier (e : Session.state) (ctx : Session.ctx)
     Metas.retry_equations e;
     Metas.settle e)
 
+(* Comparing two families can expose just the projections of their
+   hidden record parameters. If every field agrees on fresh variables,
+   eta gives an equation between the parameters themselves. Recover it
+   before generalizing their levels independently. *)
+let projected_records (e : Session.state) (g : Session.generalization) =
+  let st = e.core in
+  let ctx = g.outer in
+  let full args = Rename.full_context ctx.level (Eval.observed_spine st args) in
+  let rec field level left right =
+    Term.tick st;
+    match (left, right) with
+    | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys
+      when i = j && p = q && full xs && full ys ->
+        Some (i, p)
+    | Term.EApp a :: xs, Term.EApp b :: ys when level > ctx.level -> (
+        match
+          ( Eval.force st (Eval.force_operand st a),
+            Eval.force st (Eval.force_operand st b) )
+        with
+        | Term.VRigid (x, []), Term.VRigid (y, [])
+          when x >= ctx.level && x < level && x = y ->
+            field x xs ys
+        | _ -> None)
+    | _ -> None
+  in
+  let equation (q : Term.postponed) =
+    Term.tick st;
+    if q.guarded then None
+    else
+      match (Eval.force st q.left, Eval.force st q.right) with
+      | Term.VFlex (m, xs), Term.VFlex (n, ys)
+        when m <> n && m >= g.mark && n >= g.mark -> (
+          match field q.level xs ys with
+          | Some (i, p) -> Some (min m n, max m n, i, p)
+          | None -> None)
+      | _ -> None
+  in
+  let dependency m =
+    List.find_map
+      (fun (h, name, ty) ->
+        Term.tick st;
+        if h = m && String.contains name '.' then
+          match Eval.force st ty with
+          | Term.VDef (id, _) as t when id >= 0 -> Some (id, t)
+          | _ -> None
+        else None)
+      g.created
+  in
+  let try_pair m n fields =
+    let rec complete projections i =
+      if i = Array.length projections then true
+      else (
+        Term.tick st;
+        List.exists
+          (fun (a, b, j, q) ->
+            Term.tick st;
+            a = m && b = n && i = j && projections.(i) = q)
+          fields
+        && complete projections (i + 1))
+    in
+    match (dependency m, dependency n) with
+    | Some (id, t), Some (other, u) when id = other -> (
+        let id = Option.value ~default:id (Session.record_origin e id) in
+        match Session.datatype_of e id with
+        | Some
+            {
+              Term.record = true;
+              eta = true;
+              defined = true;
+              projections;
+              irrelevant;
+              _;
+            }
+          when Array.length projections > 0
+               && (not (Array.exists Fun.id irrelevant))
+               && complete projections 0 ->
+            Unify.trial ~commit:true st (fun () ->
+                Unify.equate st ctx.level t u;
+                let value m = Session.eval e ctx (Context.meta_term ctx m) in
+                Unify.equate st ctx.level (value m) (value n))
+            = Unify.Fits
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    st.postponed <> [] && st.operand_capture = None
+    && not (Options.cumulativity e.options || Eval.rewriting_active st)
+  then
+    let fields = List.filter_map equation st.postponed in
+    if List.exists (fun (m, n, i, _) -> i = 0 && try_pair m n fields) fields
+    then Metas.retry_equations e
+
 (* In [Σ (carrier A) B] the inferred domain of [B] may already be
    assigned to [carrier A]. Its own implicit level must agree with the
    sort of that projection before the telescope becomes rigid. Read the

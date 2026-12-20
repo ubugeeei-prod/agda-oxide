@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover eta record dependencies before generalization](history/2026_12_21_generalized_record_fields/README.md) checks hidden record dependencies in Equality's indexed containers.
+
 [Check increasing real sequences and inequalities under addition](history/2026_12_21_real_sequences_and_inequalities/README.md) checks increasing real sequences and inequalities under addition.
 
 [Preserve dependent pair arguments after matching indexed witnesses](history/2026_12_21_projected_witnesses/README.md) checks instance inference through dependent pair refinements.

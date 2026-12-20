@@ -76,6 +76,7 @@ let capture_signature e ctx g body =
    after the variables its type mentions. *)
 let generalize_variables (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) term =
+  Generalized_constraints.projected_records e g;
   Generalized_constraints.projected_levels e ctx g;
   let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
