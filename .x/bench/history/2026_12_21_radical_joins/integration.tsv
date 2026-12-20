@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/joins-radical-ideals-commutative-rings.lagda.md	29	70.92	68.56	3032711168	635729428029
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/joins-radical-ideals-commutative-rings.lagda.md	29	76.60	71.74	3031695360	636074585132
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/joins-radical-ideals-commutative-rings.lagda.md	29	81.12	72.64	3032088576	636195710995
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/joins-radical-ideals-commutative-rings.lagda.md	29	68.79	66.61	3016261632	652067690359

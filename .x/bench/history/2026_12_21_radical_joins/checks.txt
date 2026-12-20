@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/joins-radical-ideals-commutative-rings.lagda.md (29 definitions)
