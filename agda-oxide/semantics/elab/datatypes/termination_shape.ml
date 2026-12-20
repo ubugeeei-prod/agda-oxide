@@ -222,7 +222,20 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
                 | Some (record, rest) ->
                     projected env record field id ~canonical:true rest
                 | None -> opaque)
-            | None -> applied_open env id arguments)
+            | None -> (
+                (* A section can reexport a projection with a new receiver
+                   position. Require every copy to leave that receiver open
+                   and use the original inductive field for the projection. *)
+                match Session.Ids.find_opt e.session.field_origins id with
+                | Some (origin, position)
+                  when position >= 0 && forwards_field origin id -> (
+                    match
+                      (canonical_projection origin, receiver position arguments)
+                    with
+                    | Some (_, field), Some (record, rest) ->
+                        projected env record field origin ~canonical:true rest
+                    | _ -> opaque)
+                | _ -> applied_open env id arguments))
         | _ -> opaque)
     | Term.Proj (record, field, projection) ->
         projected env record field projection ~canonical:false []

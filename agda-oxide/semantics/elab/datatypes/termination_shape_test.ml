@@ -98,12 +98,15 @@ mutual
         ^ call ^ "\n    where open Branch " ^ receiver ^ "\n"
       in
       accepts ~bare:true ~options (source "(next n)");
+      accepts ~bare:true ~options (source "(Branch.next b n)");
       let reject ?receiver call =
         rejects ~bare:true ~options (source ?receiver call)
           "termination checking failed"
       in
       reject "(node b)";
       reject "(node (branch (λ _ → next n)))";
+      reject "(node (branch (λ _ → Branch.next b n)))";
+      reject "(Branch.next (branch (λ _ → node b)) n)";
       reject ~receiver:"(branch (λ _ → node b))" "(next n)");
   it "should compare the fields of a line at its original coordinate" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
