@@ -79,6 +79,8 @@ type exclusions =
 type hole = Term.term * Term.value * Session.ctx * Term.term option
 (** Checked term, type, scope and original local type syntax. *)
 
+type local_hole = Domain of int | Index of int * int * Session.obligation
+
 type run = {
   excluded : exclusions;
   strict : bool;
@@ -88,7 +90,7 @@ type run = {
   kit : Quotation.kit;
   holes : hole Session.Generated.t ref;
   queried : (int * int option) ref;
-  local_domains : int Session.Generated.t ref;
+  local_domains : local_hole Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;

@@ -470,6 +470,7 @@ and proceed_result (r : Values.run) ctx result continuations =
    record type supplied by the hole on the right. *)
 and unify (r : Values.run) ctx left right =
   let e = r.e in
+  let first = Term.meta_count e.core in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   let left, right =
     match Eval.force e.Session.core left with
@@ -495,6 +496,7 @@ and unify (r : Values.run) ctx left right =
           (Session.show e ctx (Session.eval e ctx left)
           ^ " != "
           ^ Session.show e ctx (Session.eval e ctx right))));
+  if r.speculating then Trials.index_alias r ctx first left right;
   remember r ctx left right;
   remember r ctx right left
 

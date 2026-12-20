@@ -5,10 +5,10 @@ module reflection_trials where
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
--- Rollback can leave a pair of local domain slots or an argument
--- whose domain was solved. All other obligations must settle.
+-- Only rollback can leave an unused domain pair, an argument with a
+-- solved type or the shared variable in a successful index comparison.
 data Pending : Set where
-  none local-pair argument other : Pending
+  none local-pair argument shared-index other : Pending
 
 allowed : Bool → Pending → Bool
 allowed _     none       = true
@@ -16,6 +16,8 @@ allowed false local-pair = true
 allowed true  local-pair = false
 allowed false argument   = true
 allowed true  argument   = false
+allowed false shared-index = true
+allowed true  shared-index = false
 allowed _     other      = false
 
 local-requires-rollback : (commit : Bool)
@@ -29,6 +31,12 @@ argument-requires-rollback : (commit : Bool)
                            → commit ≡ false
 argument-requires-rollback false _ = refl
 argument-requires-rollback true ()
+
+index-requires-rollback : (commit : Bool)
+                        → allowed commit shared-index ≡ true
+                        → commit ≡ false
+index-requires-rollback false _ = refl
+index-requires-rollback true ()
 
 other-stays-pending : (commit : Bool) → allowed commit other ≡ false
 other-stays-pending _ = refl
@@ -87,4 +95,35 @@ module Argument where
   test : Nat
   test = probe
   law : test ≡ 7
+  law = refl
+
+module Compatibility where
+  open import Agda.Builtin.Reflection
+    using (Term; TC; Arg; bindTC; catchTC; runSpeculative; unknown; arg;
+           def; con; unify; returnTC; arg-info; visible; modality; relevant;
+           quantity-ω)
+  open import Agda.Builtin.Nat using (Nat; suc)
+  open import Agda.Builtin.List using ([]; _∷_)
+  open import Agda.Builtin.Sigma using (_,_)
+  open import Agda.Builtin.Unit using (⊤)
+
+  data F : Nat → Set where
+    here : ∀ {n} → F (suc n)
+  vis : Term → Arg Term
+  vis = arg (arg-info visible (modality relevant quantity-ω))
+  index : Term → Term
+  index t = def (quote F) (vis t ∷ [])
+  left right : Term
+  left = index (con (quote suc) (vis unknown ∷ []))
+  right = left
+  macro
+    inspect : Term → TC ⊤
+    inspect h = bindTC (runSpeculative
+      (catchTC (bindTC (unify left right) λ _ → returnTC (true , false))
+               (returnTC (false , false)))) λ where
+      true → unify h (con (quote true) [])
+      false → unify h (con (quote false) [])
+  answer : Bool
+  answer = inspect
+  law : answer ≡ true
   law = refl

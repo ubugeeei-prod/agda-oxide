@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Track shared constructor indices in speculative unification](history/2026_12_21_speculative_indices/README.md) fix(reflection): scope shared index evidence to speculative rollback
+
 [Restricted logical relations and substitution in Graded Type Theory](history/2026_12_21_graded_type_theory_substitution/README.md) brings the additional projects to 5,830 of 9,424.
 
 [Recover nested tails after copying a parameter](history/2026_12_21_copied_pair_tails/README.md) checks the normalization proof for graded heaps.

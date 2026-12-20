@@ -52,6 +52,7 @@ type exclusions =
   | Functions of int list
 
 type hole = Term.term * Term.value * Session.ctx * Term.term option
+type local_hole = Domain of int | Index of int * int * Session.obligation
 
 type run = {
   excluded : exclusions;
@@ -62,7 +63,7 @@ type run = {
   kit : Quotation.kit;
   holes : hole Session.Generated.t ref;
   queried : (int * int option) ref;
-  local_domains : int Session.Generated.t ref;
+  local_domains : local_hole Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
@@ -72,11 +73,9 @@ type run = {
     (int, Term.term * Term.term Lazy.t * int * quotation_origin) Hashtbl.t;
   (* [withNormalisation]'s setting for operations that process their result. *)
   normalising : bool ref;
-  (* The context the computation started in: [inContext] extends it. *)
+  (* [inContext] extends the original context. *)
   origin : Session.ctx;
-  (* The slots of the hidden lambdas that unquoting a lambda inserted.
-     Agda resolves a reflected variable before it inserts them, so they
-     have no number. *)
+  (* Hidden lambdas inserted after variable resolution have no number. *)
   inserted : int list;
   (* Most tactics never declare a name. *)
   generation : generation Lazy.t;

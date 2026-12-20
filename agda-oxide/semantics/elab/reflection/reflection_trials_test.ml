@@ -19,6 +19,91 @@ instance
 |}
 
 let register it =
+  it "should roll back a shared index only after successful unification"
+    (fun () ->
+      let source ?(after = "") right operands commit result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+data F : Nat → Set where
+  here : ∀ {n} → F (suc n)
+vis : Term → Arg Term
+vis = arg (arg-info visible (modality relevant quantity-ω))
+index : Term → Term
+index t = def (quote F) (vis t ∷ [])
+left right : Term
+left = index (con (quote suc) (vis unknown ∷ []))
+right = %s
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (runSpeculative
+    (catchTC (bindTC (unify %s) λ _ → %sreturnTC (true , %s))
+             (returnTC (false , false)))) λ where
+    true → unify h (con (quote true) [])
+    false → unify h (con (quote false) [])
+answer : Bool
+answer = inspect
+law : answer ≡ %s
+law = refl
+|}
+          right operands after commit result
+      in
+      let same = source "left" "left right" in
+      let pending = "runSpeculative with pending obligations" in
+      accepts ~bare:true (same "false" "true");
+      accepts ~bare:true
+        (source "index (lit (nat 0))" "left right" "false" "false");
+      accepts ~bare:true
+        (source "index unknown" "(index unknown) right" "false" "true");
+      rejects ~bare:true (same "false" "false") "true ≡ true !=< true ≡ false";
+      rejects ~bare:true (same "true" "true") pending;
+      rejects ~bare:true
+        (source "left" "unknown unknown" "false" "true")
+        pending;
+      rejects ~bare:true
+        (source ~after:"bindTC (checkType unknown (quoteTerm Nat)) λ _ → "
+           "left" "left right" "false" "true")
+        pending);
+  it "should compare constructor indices against fresh variables under a binder"
+    (fun () ->
+      accepts ~bare:true
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+data Wrap : Set where
+  mk : Nat → Wrap
+data F : Wrap → Bool → Set where
+  here : ∀ {n} → F (mk n) true
+vis : Term → Arg Term
+vis = arg (arg-info visible (modality relevant quantity-ω))
+index : Term → Term → Term
+index t b = def (quote F) (vis t ∷ vis b ∷ [])
+left right : Term
+left = index (con (quote mk) (vis unknown ∷ [])) unknown
+right = index unknown unknown
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC (inContext (("n" , vis (quoteTerm Nat)) ∷ []) (runSpeculative
+    (catchTC (bindTC (unify left right) λ _ → returnTC (true , false))
+             (returnTC (false , false))))) λ where
+    true → unify h (con (quote true) [])
+    false → unify h (con (quote false) [])
+answer : Bool
+answer = inspect
+law : answer ≡ true
+law = refl
+|});
   it "should publish a direct declaration only in the successful alternative"
     (fun () ->
       let source first fallback declaration expected =
