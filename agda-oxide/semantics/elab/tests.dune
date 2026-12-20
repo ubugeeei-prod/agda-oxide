@@ -99,6 +99,7 @@
  (name metaprograms_test)
  (modules
   metaprograms_test
+  reflection_checks_test
   reflection_domains_test
   reflection_holes_test
   reflection_queries_test

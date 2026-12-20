@@ -86,6 +86,7 @@
   (reflection/reflected_terms.agda as reflected_terms.agda)
   (reflection/reflected_clauses.agda as reflected_clauses.agda)
   (reflection/reflection_declarations.agda as reflection_declarations.agda)
+  (reflection/reflection_checks.agda as reflection_checks.agda)
   (reflection/reflection_datatypes.agda as reflection_datatypes.agda)
   (reflection/reflection_domains.agda as reflection_domains.agda)
   (reflection/reflection_holes.agda as reflection_holes.agda)

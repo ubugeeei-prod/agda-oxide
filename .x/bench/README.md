@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain a checked global name in reflection](history/2026_12_21_checked_reflection_names/README.md) checks named and normalised reflection of the same bundle.
+
 [Check real complex numbers and the large additive group](history/2026_12_21_real_complex_and_large_addition/README.md) checks two further roots of the complex number library.
 
 [Recheck the seventeen complete projects](history/2026_12_21_seventeen_project_recheck/README.md) rechecks 2,483 paths with unchanged output.

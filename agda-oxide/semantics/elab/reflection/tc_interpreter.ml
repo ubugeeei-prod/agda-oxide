@@ -131,13 +131,8 @@ and evaluate publish (r : Values.run) ctx computation continuations =
       | Some "AGDATCMGETINSTANCES", [ meta ] ->
           proceed r ctx (Declarations.get_instances r ctx meta) continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
-          if Values.restricts_functions r then Declarations.restricted r;
-          let normalising = !(r.normalising) && Queries.can_reflect r term in
-          let type_ = Session.eval e ctx (fst (Terms.type_of r ctx type_)) in
-          let term = Terms.unreflect r ctx term type_ in
           proceed r ctx
-            (Queries.quote_value r ctx ~normalising (Session.eval e ctx term)
-               (lazy type_))
+            (Reflection_checks.check_type r ctx term type_)
             continuations
       | Some (("AGDATCMNORMALISE" | "AGDATCMREDUCE") as operation), [ term ]
         -> (
