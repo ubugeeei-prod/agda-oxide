@@ -1,0 +1,149 @@
+let register ~three ~set it =
+  it "should split surviving fields only for a new typed argument" (fun () ->
+      let core = Term.create () in
+      let ctx : Context.t = three core in
+      let add name definition =
+        Term.add_global core ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:set definition
+      in
+      let first = add "first" Term.Axiom in
+      let second = add "second" Term.Axiom in
+      let data =
+        add "Pair"
+          (Term.Datatype
+             {
+               Term.parameters = 0;
+               indices = 0;
+               constructors = [||];
+               record = true;
+               eta = true;
+               projections = [| first; second |];
+               transport_parameters = [||];
+               irrelevant = [| false; false |];
+               positive = [||];
+               defined = true;
+             })
+      in
+      let pair =
+        add "pair"
+          (Term.Constructor
+             {
+               Term.datatype = data;
+               ordinal = 0;
+               parameters = 0;
+               fields = 2;
+               index_fields = None;
+             })
+      in
+      (Term.datatype_info core data).constructors <- [| pair |];
+      let pack x y =
+        Term.VCon (pair, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
+      in
+      let fn =
+        Term.VLam (Term.explicit "x", { Term.env = []; body = Term.Var 0 })
+      in
+      let value =
+        pack
+          (Term.VRigid (2, [ Term.EProj (0, first) ]))
+          (pack fn
+             (Term.VRigid (2, [ Term.EProj (1, second); Term.EProj (1, second) ])))
+      in
+      let ctx =
+        { ctx with env = { Term.operand_raw = value } :: List.tl ctx.env }
+      in
+      let applied id =
+        Term.App (Term.App (Term.Meta id, Term.Var 2), Term.Var 1)
+      in
+      let projected id =
+        Term.App (applied id, Term.Proj (Term.Var 0, 0, first))
+      in
+      let id = Term.meta_count core in
+      let suffix = Term.Proj (Term.Proj (Term.Var 0, 1, second), 1, second) in
+      Test.assert_eq
+        ~expected:(Term.App (projected id, suffix))
+        (Context.fresh_typed_meta core ctx);
+      Test.assert_eq
+        ~expected:(projected (id + 1))
+        (Context.fresh_meta core ctx);
+      Test.assert_eq
+        ~expected:(Term.App (applied (id + 1), Term.Var 0))
+        (Context.meta_term ctx (id + 1));
+      let next =
+        Term.VRigid (2, [ Term.EProj (0, first); Term.EProj (1, second) ])
+      in
+      let indices =
+        pack (Term.VRigid (2, [ Term.EProj (0, first) ])) (pack next value)
+      in
+      let ctx =
+        { ctx with env = { Term.operand_raw = indices } :: List.tl ctx.env }
+      in
+      let key = Term.Proj (Term.Proj (Term.Var 0, 1, second), 0, first) in
+      Test.assert_eq
+        ~expected:(Term.App (projected (id + 2), key))
+        (Context.fresh_typed_meta core ctx);
+      Test.assert_eq
+        ~expected:(projected (id + 3))
+        (Context.fresh_meta core ctx);
+      let check ?(owner = 2) ?(source = 1) ?(projection = second)
+          ?(hidden = false) depth retained =
+        let fields = List.init depth (fun _ -> Term.EProj (1, projection)) in
+        let rec build count =
+          if count = 1 then Term.VRigid (owner, fields)
+          else
+            let fixed = pack (Term.VRigid (0, [])) (Term.VRigid (1, [])) in
+            pack fixed (build (count - 1))
+        in
+        let pair = pack (Term.VRigid (source, [])) (build depth) in
+        let ctx =
+          {
+            ctx with
+            env = { Term.operand_raw = pair } :: List.tl ctx.env;
+            bound = [ true; not hidden; true ];
+          }
+        in
+        let head id =
+          if hidden then Term.App (Term.Meta id, Term.Var 2) else applied id
+        in
+        let whole id = Term.App (head id, Term.Var 0) in
+        let id = Term.meta_count core in
+        Test.assert_eq ~expected:(whole id) (Context.fresh_meta core ctx);
+        Test.assert_eq ~expected:(whole id) (Context.meta_term ctx id);
+        let rec path = function
+          | 0 -> Term.Var 0
+          | n -> Term.Proj (path (n - 1), 1, second)
+        in
+        let expected =
+          if retained then Term.App (head (id + 1), path depth)
+          else whole (id + 1)
+        in
+        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx)
+      in
+      check 1 true;
+      check 2 true;
+      check 3 true;
+      check 4 true;
+      check 5 false;
+      check ~owner:1 4 false;
+      check ~projection:first 4 false;
+      check ~hidden:true 1 false;
+      check ~owner:1 1 false;
+      check ~source:2 1 false;
+      check ~projection:first 3 false;
+      let info = Term.datatype_info core data in
+      info.eta <- false;
+      check 1 false;
+      info.eta <- true;
+      info.irrelevant.(1) <- true;
+      check 2 false;
+      info.irrelevant.(1) <- false;
+      core.operand_capture <-
+        Some
+          {
+            Term.quotation = Term.erased;
+            omega_quotation = None;
+            return = None;
+            operands = [||];
+            next_operand = 0;
+          };
+      check 3 false)
