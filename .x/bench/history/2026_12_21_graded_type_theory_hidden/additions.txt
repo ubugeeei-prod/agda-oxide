@@ -1,0 +1,1 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden.agda

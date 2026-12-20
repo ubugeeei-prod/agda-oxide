@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Hidden logical relation arguments in Graded Type Theory](history/2026_12_21_graded_type_theory_hidden/README.md) brings the additional projects to 5,823 of 9,424.
+
 [Compare unchanged projections in partially refined indices](history/2026_12_21_partial_record_indices/README.md) tests both closed and parameterized eta records.
 
 [Compare the first name word of sibling constructors](history/2026_12_21_constructor_name_words/README.md) keeps unrelated reflected name words opaque.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden.agda	2151	138.86	107.51	2818113536	1038746969992
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden.agda	2151	173.20	114.41	2826403840	1039288687495
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden.agda	2151	117.78	113.82	2813558784	1039114058451
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden.agda	2151	118.75	115.16	2809511936	1056797398534
