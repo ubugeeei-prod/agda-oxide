@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound speculative numeral wall specialization](history/2026_12_20_cubical_literal_work/README.md) compares the finite permutation example across eight runs.
+
 [Restrict numeral walls before reading their values](history/2026_12_20_cubical_literal_capture/README.md) checks the recovered finite permutation computation.
 
 [Compute adjacent Glue transports with empty inner extent](history/2026_12_20_cubical_empty_inner/README.md) checks the empty correction and the two adjacent extents.

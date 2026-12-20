@@ -38,6 +38,10 @@ let register it =
               env = Eval_fixture_test.cells [ branches ];
             } )
       in
+      assert_eq ~expected:None
+        (Compositions.specialize ~limit:1 Eval.engine st 0
+           (Term.VDef (names.endpoints.one, []))
+           walls);
       let check fuel face value =
         let st = Term.fork st ~fuel in
         Compositions.literal_walls Eval.engine st 1 face walls

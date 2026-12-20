@@ -79,9 +79,10 @@ let motive_level (engine : Operands.engine) st data x = function
    capture previous fillers which unfold into large terms when read
    back under fresh binders. Preserve its code and specialize calls
    only if one of their arguments actually changes. *)
-let specialize (engine : Operands.engine) st size point system =
+let specialize ?(limit = 32768) (engine : Operands.engine) st size point system
+    =
   let exception Unsupported in
-  let fuel = ref 32768 in
+  let fuel = ref limit in
   let cache = lazy (Array.make 2048 None) in
   let rec visit depth value =
     if depth > 128 || !fuel = 0 then raise Unsupported;
@@ -95,7 +96,7 @@ let specialize (engine : Operands.engine) st size point system =
     | Term.VCon (_, [])
     | Term.VDef (_, []) ->
         value
-    | _ when !fuel > 32704 -> node (depth + 1) value
+    | _ when !fuel > limit - 64 -> node (depth + 1) value
     | _ -> (
         let table = Lazy.force cache in
         let slot = Hashtbl.hash value land 2047 in
@@ -182,7 +183,11 @@ let literal_walls (engine : Operands.engine) st size face sides literal =
       let check slot endpoint =
         if slot < 0 || slot >= size || endpoint < 0 then false
         else
-          match specialize engine st slot (Term.VDef (endpoint, [])) sides with
+          match
+            specialize ~limit:256 engine st slot
+              (Term.VDef (endpoint, []))
+              sides
+          with
           | None -> false
           | Some value -> (
               let partial = engine.apply st value (Term.VRigid (size, [])) in
