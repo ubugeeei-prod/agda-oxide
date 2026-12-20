@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Bounded.agda	17	10.71	9.77	452018176	92980701307
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Bounded.agda	17	9.98	9.83	453771264	93064115644
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Bounded.agda	17	10.05	9.89	452837376	93063135525
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Bounded.agda	17	11.06	10.69	450920448	94123857518

@@ -3,6 +3,33 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should determine an omitted index before resolving a projection"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Empty : Set where
+absurd : {A : Set} → Empty → A
+absurd ()
+record R : Set where
+  field lower : Empty
+record S : Set where
+  field lower : Nat
+open R using (lower)
+open S using (lower)
+
+Fam : Nat → Set
+Fam zero = R
+Fam (suc _) = S
+
+test : (P : Nat → Set) → ((n : Nat) → ((y : Nat) → Fam n → P y) → P n) → P %s
+test P ih = ih _ λ y lt → absurd (lower lt)
+|}
+          index
+      in
+      accepts ~bare:true (source "zero");
+      rejects ~bare:true (source "(suc zero)") "Nat !=< Empty");
   it "should check the producer before splitting a composed relation" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source branch =

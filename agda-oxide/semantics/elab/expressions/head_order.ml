@@ -1,4 +1,5 @@
-include Head_operands.Plan
+module Operands = Head_operands
+include Operands.Plan
 
 (* A closed global can use a fresh variable only through an argument.
    Rule out a dependency on a retained call before expanding its image.
@@ -94,8 +95,8 @@ let supplies_indices (e : Session.state) ctx family target = function
     :: earlier
     when named_operand value.arg_tree
          && List.for_all (function Ready _ -> true | _ -> false) earlier
-         && (not (Head_operands.macro_operand e ctx proof))
-         && not (Head_operands.macro_operand e ctx value) -> (
+         && (not (Operands.macro_operand e ctx proof))
+         && not (Operands.macro_operand e ctx value) -> (
       match Eval.force e.core domain with
       | Term.VBlocked (id, _, source) when family = id && source >= 0 -> (
           let index operand expected =
@@ -115,7 +116,6 @@ let is_overloaded = function
   | _ -> false
 
 let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym tree =
-  let module Operands = Head_operands in
   match tree with
   | Mixfix.Section_operand _ -> false
   | Mixfix.Apply (head, _) -> overloaded e ctx ~bare:true ~synonym:false head
@@ -145,7 +145,6 @@ let rec overloaded (e : Session.state) (ctx : Context.t) ~bare ~synonym tree =
       | _ -> false)
 
 let has_lambda (argument : Operators.argument) =
-  let module Operands = Head_operands in
   match argument.arg_tree with
   | Mixfix.Leaf atom ->
       Operands.written_function atom || Operands.clause_lambda atom
@@ -169,7 +168,6 @@ let path_map (e : Session.state) ctx (argument : Operators.argument) =
      && section argument.arg_tree
 
 let has_clauses (argument : Operators.argument) =
-  let module Operands = Head_operands in
   match argument with
   | { arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
       Operands.clause_lambda atom
@@ -193,7 +191,7 @@ let clause_suffix (e : Session.state) ~indexed arguments =
    ({ arg_visibility = Term.Explicit; arg_tree = Mixfix.Leaf atom; _ } as motive);
    ({ arg_visibility = Term.Explicit; _ } as last);
   ]
-    when has_clauses last && Head_operands.written_function atom ->
+    when has_clauses last && Operands.written_function atom ->
       (* In [case x return (λ _ → T) of λ where …], the expected result
          can determine a constructor in T before the clauses split x. *)
       Some ([ index; motive ], last)
@@ -209,7 +207,6 @@ let clause_suffix (e : Session.state) ~indexed arguments =
    in the step. Keep every operand in its written slot. *)
 let supply_result (e : Session.state) (ctx : Context.t) result operands
     arguments (checked @ local) =
-  let module Operands = Head_operands in
   let rec supply result operands (args : Operators.argument list) =
     match (Eval.force e.core result, args) with
     | ( Term.VPi
@@ -381,12 +378,10 @@ let index_before_family (e : Session.state) function_result
       | _ -> false)
   | _ -> false
 
-(* For [step n (λ x → …)] with a dependent index [n], the target
-   can determine the hidden carrier of [x]. Let the ordinary planner
-   compare that target before guessing how to apply [x]. *)
+(* In [step _ (λ y h → …) : P n], the result can fix the index
+   needed by a projection on [h]. Compare it before the lambda. *)
 let indexed_lambda (e : Session.state) (closure : Term.closure)
-    (rest : Operators.argument list) =
-  let module Operands = Head_operands in
+    (argument : Operators.argument) (rest : Operators.argument list) =
   match (rest, closure.body) with
   | ( [
         {
@@ -399,17 +394,26 @@ let indexed_lambda (e : Session.state) (closure : Term.closure)
       ],
       Term.Pi
         ( { visibility = Term.Explicit; erased = false; irrelevant = false; _ },
-          Term.Pi ({ visibility = Term.Explicit; _ }, Term.Var index, _),
-          result ) ) ->
-      index > 0
-      && e.core.call_inference = Term.Lossy
-      && e.core.faces.path >= 0
-      && Operands.written_function atom
-      && not (Term.free_in 0 result)
+          Term.Pi ({ visibility = Term.Explicit; _ }, domain, _),
+          result ) ) -> (
+      Operands.written_function atom
+      &&
+      match (argument.arg_tree, result) with
+      | ( Mixfix.Leaf { form = Parse.Underscore; _ },
+          Term.App (Term.Var family, Term.Var 1) )
+        when family > 1 ->
+          true
+      | _ -> (
+          match domain with
+          | Term.Var index ->
+              index > 0
+              && e.core.call_inference = Term.Lossy
+              && e.core.faces.path >= 0
+              && not (Term.free_in 0 result)
+          | _ -> false))
   | _ -> false
 
 let absurd_later arguments =
-  let module Operands = Head_operands in
   List.exists
     (function
       | { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ } ->
@@ -479,7 +483,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
          && (match argument.Operators.arg_tree with
             | Mixfix.Section_operand _ -> true
             | _ -> false)
-         && Head_operands.macro_consumer e ctx arg_tree ->
+         && Operands.macro_consumer e ctx arg_tree ->
       (* In [rec proof $_], the missing argument has a known type.
          It can fix the domain of rec before the macro examines its goal. *)
       true
@@ -493,9 +497,9 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
       (match arg_tree with
       | Mixfix.Leaf { form = Parse.Paren _; _ } -> true
       | _ ->
-          Head_operands.macro_consumer e ctx arg_tree
+          Operands.macro_consumer e ctx arg_tree
           || Options.cubical e.options <> `None
-             && Head_operands.clausal_operand arg_tree)
+             && Operands.clausal_operand arg_tree)
       && shared hidden input
   | ( Waiting
         ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
@@ -504,7 +508,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
           false )
       :: _,
       input )
-    when Head_operands.partial_mapper e arg_tree ->
+    when Operands.partial_mapper e arg_tree ->
       shared hidden input
   | _ -> false
 
@@ -552,8 +556,7 @@ let defer_maps e ctx overloaded kind rest =
      || List.exists
           (fun argument ->
             has_lambda argument
-            || Head_operands.operand_kind e ctx argument.Operators.arg_tree
-               <> `Other)
+            || Operands.operand_kind e ctx argument.Operators.arg_tree <> `Other)
           rest)
 
 (* In [cancel a _ _ proof] and [reduce a _ proof] the result equality
@@ -598,7 +601,6 @@ let independent_path (e : Session.state) (ctx : Context.t) binder domain
    parameters of f before its first written argument is checked. *)
 let equality_motive (e : Session.state) (ctx : Context.t) domain closure family
     proof =
-  let module Operands = Head_operands in
   let fresh slot operand =
     match Eval.force e.core (Eval.force_operand e.core operand) with
     | Term.VRigid (level, []) -> level = slot

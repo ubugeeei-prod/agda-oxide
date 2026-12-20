@@ -370,7 +370,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            || Operands.maps_macro e ctx domain expected rest
            || Head_records.inverse_map e expected domain closure rest
            || Head_records.indexed_path_record e expected closure rest
-           || Order.indexed_lambda e closure rest)
+           || Order.indexed_lambda e closure argument rest)
            && binder.visibility = Term.Explicit
            && (not (binder.erased || binder.irrelevant))
            && argument.arg_visibility = Term.Explicit
