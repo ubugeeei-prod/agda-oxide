@@ -3,6 +3,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it
+    "should obtain the instance domain for a map before applying its first \
+     argument" (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+map : ∀ {A B : Set} {P : A → Set} {Q : B → Set} →
+      (f : A → B) → (∀ {x} → P x → Q (f x)) →
+      Σ A P → Σ B Q
+map f g (x , y) = f x , g y
+_∘_ : ∀ {A : Set} {B : A → Set} {C : {x : A} → B x → Set} →
+      (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) →
+      ((x : A) → C (g x))
+f ∘ g = λ x → f (g x)
+id : ∀ {A : Set} → A → A
+id x = x
+data I : Set where
+  included : I
+prev : Nat → (⦃ inc : I ⦄ → Nat) × Nat
+prev n = (λ ⦃ inc ⦄ → n) , n
+test : Nat → Nat × Nat
+test = map (λ ok → ok ⦃ %s ⦄) id ∘ prev
+|}
+          argument
+      in
+      accepts ~bare:true (source "inc = included");
+      rejects ~bare:true (source "inc = zero") "!=<";
+      rejects ~bare:true (source "other = included") "is not a function type");
   it "should determine a pair pattern from the later equivalence" (fun () ->
       let check eval_mode middle field =
         let source =

@@ -40,10 +40,7 @@ end
 
 include Plan
 
-(* A function written out whose argument type is not known yet has
-   nothing to check its body against: [λ v → v refl] cannot tell whether
-   [v] takes a hidden argument first. The other arguments may settle
-   that, so such a function waits for them. *)
+(* In [λ v → v refl], later arguments can reveal a hidden binder of [v]. *)
 let rec unknown_domain (e : Session.state) level type_ =
   match Eval.force e.Session.core type_ with
   | Term.VFlex _ -> true
@@ -161,17 +158,14 @@ let rec needs_operand_type (e : Session.state) (ctx : Context.t)
       let entity = operand_entity e ctx atom in
       overloaded_field e entity || overloaded_synonym entity
 
-(* In [ap (λ h → h {x}) p], the type of [p] supplies the hidden
-   telescope of [h]. Keep the lambda as a constrained operand until
-   the later arguments have been checked, without guessing a Pi. *)
+(* In [ap (λ h → h {x}) p], the type of [p] supplies the telescope of [h]. *)
 let rec hidden_application ~partial (e : Session.state) (atom : Parse.expr) =
   match atom.form with
   | Parse.Paren inner ->
       Term.tick e.core;
       hidden_application ~partial e inner
-  (* In [ap (λ f xs x → f (extend xs x)) p], the operand of [f]
-     can itself have a hidden binder. Checking it before [p] supplies
-     the domain of [f] would specialize that binder too soon. *)
+  (* In [ap (λ f xs x → f (extend xs x)) p], even the operand of [f]
+     can itself have a hidden binder. *)
   | Parse.Lambda
       ( {
           visibility = Explicit;
@@ -227,13 +221,19 @@ let needs_hidden_domain ~partial (e : Session.state) tree domain =
       | _ -> false)
   | _ -> false
 
-(* In [cong (λ f → f _ _) $ p], the proof [p] supplies the domain of
-   the partially applied map. Even a written explicit argument can
-   require an implicit argument to be inserted before it. *)
-let partial_mapper (e : Session.state) = function
+(* A later argument can supply the hidden domain in [cong (λ f → f _ _)]
+   or [map (λ f → f ⦃ i ⦄) id] before either function is applied. *)
+let partial_mapper e = function
   | Mixfix.Apply
       (Mixfix.Leaf { Parse.form = Parse.Ident; _ }, [ Mixfix.Leaf atom ]) ->
       hidden_application ~partial:true e atom
+  | Mixfix.Apply
+      ( Mixfix.Leaf { Parse.form = Parse.Ident; _ },
+        [
+          Mixfix.Leaf { form = Parse.Paren atom; _ };
+          Mixfix.Leaf { form = Parse.Ident; _ };
+        ] ) ->
+      hidden_application ~partial:false e atom
   | _ -> false
 
 (* In a map such as [λ x → λ where .fst → x .field; …], the

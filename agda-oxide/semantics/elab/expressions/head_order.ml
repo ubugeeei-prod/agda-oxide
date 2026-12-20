@@ -459,10 +459,8 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
       family >= 0 && relation Term.Explicit ctx.level producer = family
   | _ -> false
 
-(* In [whisker (proof p x) f], the proof is checked under an inserted
-   [{z : Z}]. Instance search must wait while [Z] could be a record
-   with instance fields. The independent map [f : (z : Z) → ...] and
-   the result can give that binder its type before we open the proof. *)
+(* In [whisker (proof p x) f], let [f] fix the inserted binder
+   before instance search. A composed map can need that input too. *)
 let supplies_input (e : Session.state) (ctx : Context.t) operands producer
     argument =
   let shared hidden input =
@@ -498,6 +496,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
       | Mixfix.Leaf { form = Parse.Paren _; _ } -> true
       | _ ->
           Operands.macro_consumer e ctx arg_tree
+          || Operands.partial_mapper e arg_tree
           || Options.cubical e.options <> `None
              && Operands.clausal_operand arg_tree)
       && shared hidden input
