@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the construction and exports of the Rezk completion](history/2026_12_20_cubical_rezk_construction/README.md) records two more upstream Cubical files in all four modes.
+
 [Compare nested boxes before specializing their walls](history/2026_12_20_cubical_natural_compositions/README.md) measures eight nested compositions and a path boundary.
 
 [Check the universal property of the Zariski lattice](history/2026_12_20_cubical_zariski_universal_property/README.md) adds 734 checked definitions in all four modes.

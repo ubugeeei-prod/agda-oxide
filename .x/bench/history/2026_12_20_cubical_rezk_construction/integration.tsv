@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Categories/RezkCompletion/Construction.agda	103	9.60	9.08	900972544	83646976483
+cached	Cubical/Categories/RezkCompletion/Construction.agda	103	9.66	9.12	880803840	83742942680
+native	Cubical/Categories/RezkCompletion/Construction.agda	103	9.80	8.79	877723648	83751499245
+projection	Cubical/Categories/RezkCompletion/Construction.agda	103	9.50	8.93	880869376	84710118990
+reference	Cubical/Categories/RezkCompletion.agda	0	8.70	8.53	886210560	83982849697
+cached	Cubical/Categories/RezkCompletion.agda	0	8.69	8.54	886308864	83907744524
+native	Cubical/Categories/RezkCompletion.agda	0	9.07	8.74	886538240	83921765636
+projection	Cubical/Categories/RezkCompletion.agda	0	9.12	8.81	879624192	84635624787
