@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda (2668 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda (2092 definitions)

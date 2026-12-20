@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda

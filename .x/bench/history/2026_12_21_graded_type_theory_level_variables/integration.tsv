@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda	2668	122.09	118.04	2796142592	1044014813250
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda	2092	118.90	115.20	2848817152	1045234451484
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda	2668	108.35	106.04	2818162688	1043675659506
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda	2092	101.15	99.45	2850455552	1044512591686
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda	2668	102.20	100.71	2799517696	1042934550255
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda	2092	111.47	106.81	2851586048	1044880791777
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Level.agda	2668	105.64	100.14	2805088256	1060540064169
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Var.agda	2092	93.87	87.77	2859024384	1061451355594
