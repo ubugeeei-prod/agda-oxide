@@ -20,7 +20,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 A module counts when `ag2o check` accepts it with its imports, each within
 its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 ≥ marks a lower bound. [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
-The [pinned inventory](.x/bench/history/2026_12_21_graded_type_theory_symmetry/README.md#pinned-inventory) has **7,741 / 12,343** recorded successes (62.72%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
+The [pinned inventory](.x/bench/history/2026_12_21_graded_type_theory_symmetry/README.md#pinned-inventory) has **7,742 / 12,343** recorded successes (62.72%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |

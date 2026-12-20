@@ -23,7 +23,7 @@ separate export of the pinned revisions.
 
 ## Pinned inventory
 
-The [52 pinned projects](projects.tsv) have **7,741 / 12,343** cumulative
+The [52 pinned projects](projects.tsv) have **7,742 / 12,343** cumulative
 successes (62.72%). The [previous counts](../2026_12_21_list_permutations/README.md#pinned-inventory)
 are unchanged outside Graded Type Theory. This count spans multiple revisions.
 
