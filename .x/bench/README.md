@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ring of rational numbers](history/2026_12_21_rational_ring/README.md) checks the ring of rational numbers in Agda Unimath.
+
 [Preserve free projections between indexed pair fields](history/2026_12_21_indexed_pair_tails/README.md) measures fresh arguments under indexed pair refinements.
 
 [Check Brouwer code interpretations and topped addition](history/2026_12_21_ordinal_interpretations/README.md) checks two more ordinal constructions in TypeTopology.

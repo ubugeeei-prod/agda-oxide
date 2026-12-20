@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-of-rational-numbers.lagda.md	18	75.73	73.68	2723725312	575519436471
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-of-rational-numbers.lagda.md	18	75.87	72.93	2724364288	575886171860
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-of-rational-numbers.lagda.md	18	74.93	72.45	2723282944	575821454203
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-of-rational-numbers.lagda.md	18	77.19	74.75	2572582912	593390889706
