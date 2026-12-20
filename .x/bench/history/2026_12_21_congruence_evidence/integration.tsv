@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Kripke/Kripke.agda	48	1.26	0.21	56197120	1471698412
+cached	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Kripke/Kripke.agda	48	0.27	0.18	56213504	1461805553
+native	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Kripke/Kripke.agda	48	0.24	0.20	56164352	1467702812
+projection	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Kripke/Kripke.agda	48	0.25	0.20	55934976	1486197216

@@ -597,10 +597,10 @@ let independent_path (e : Session.state) (ctx : Context.t) binder domain
                 ctx.level path)
   | None -> false
 
-(* The proof in [subst (λ f → f _ _ r) eq p] can reveal hidden
-   parameters of f before its first written argument is checked. *)
-let equality_motive (e : Session.state) (ctx : Context.t) domain closure family
-    proof =
+(* The proof in [subst (λ f → f _ _ r) eq p] or [cong (λ f → f x) eq]
+   can reveal hidden parameters before the first written argument. *)
+let equality_motive (e : Session.state) (ctx : Context.t) expected domain
+    closure family proof =
   let fresh slot operand =
     match Eval.force e.core (Eval.force_operand e.core operand) with
     | Term.VRigid (level, []) -> level = slot
@@ -639,7 +639,7 @@ let equality_motive (e : Session.state) (ctx : Context.t) domain closure family
   && (not (has_lambda proof))
   && operand proof
   && (not (Operands.macro_operand e ctx proof))
-  && returns_type e ctx.level domain
+  && (returns_type e ctx.level domain || congruence e expected closure [ proof ])
   && endpoints (ctx.level + 1)
        (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
 

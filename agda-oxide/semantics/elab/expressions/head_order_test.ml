@@ -229,6 +229,28 @@ test i j a r p = subst (λ f → f _ _ r) (law i j) |}
       in
       accepts ~bare:true (source "p");
       rejects ~bare:true (source "r") "!=<");
+  it "should use the proof's hidden domain before checking a congruence map"
+    (fun () ->
+      let source endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Unit using (⊤; tt)
+
+postulate
+  W : Set
+  C : W → Set
+  f g : {w : W} → ⊤ → C w
+  law : ⊤ → (λ {w} → f {w}) ≡ g
+  cong : ∀ {A B : Set} (h : A → B) {x y} → x ≡ y → h x ≡ h y
+
+test : (w : W) → f {w} tt ≡ %s {w} tt
+test w = cong (λ h → h tt) (law tt)
+|}
+          endpoint
+      in
+      accepts ~bare:true (source "g");
+      rejects ~bare:true (source "f") "!=<");
   it "should infer an applied fold's accumulator from its lambda seed"
     (fun () ->
       let source body =

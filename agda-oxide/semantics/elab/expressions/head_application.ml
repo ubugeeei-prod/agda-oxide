@@ -1,7 +1,6 @@
 include Head_operands.Plan
 
-(* Independent arguments can wait for the target, as in [of λ ()]
-   against [Reflects ⊥ false]. Dependent operands need typed placeholders. *)
+(* Only dependent operands need typed placeholders to wait for the target. *)
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
   let module Order = Head_order in
@@ -220,7 +219,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && family.arg_visibility = Term.Explicit
            && proof.arg_visibility = Term.Explicit
            && family.arg_name = None && proof.arg_name = None
-           && Order.equality_motive e ctx domain closure family proof ->
+           && Order.equality_motive e ctx expected domain closure family proof
+      ->
         let motive, x, y, q, result =
           Order.transport e ctx token domain closure family proof checked
         in

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/club/lectures/henkin-kripke-STLC/Kripke/Kripke.agda (48 definitions)

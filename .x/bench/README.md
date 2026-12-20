@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Use equality evidence before checking a congruence map](history/2026_12_21_congruence_evidence/README.md) adds Kripke.Kripke in Club.
+
 [Keep binary text primitives stuck on a neutral first argument](history/2026_12_21_text_blockers/README.md) adds Cubical Mini's unsafe string properties.
 
 [Compare partial applications under shared binders](history/2026_12_21_partial_argument_binders/README.md) adds three Kripke modules in Club.
