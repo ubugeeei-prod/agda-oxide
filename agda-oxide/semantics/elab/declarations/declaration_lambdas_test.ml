@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it
+    "should keep the argument of a recursive instance field in a pattern lambda"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+data T : Set where
+  stop : T
+  next : T → T
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+{-# INLINE case_of_ #-}
+record Size (A : Set) : Set where
+  field size : A → Nat
+open Size {{...}}
+instance
+  measure : Size T
+  measure .size t = suc (case t of λ where
+    stop → zero
+    (next u) → size %s)
+|}
+          argument
+      in
+      accepts ~bare:true (source "u");
+      rejects ~bare:true (source "(next u)") "does not decrease");
   it "should infer a pattern lambda proof after a later field fixes its inputs"
     (fun () ->
       let source proof =

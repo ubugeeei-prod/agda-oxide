@@ -77,7 +77,27 @@ let lambda_reference e (ctx : Session.ctx) id =
       match term with
       | Term.Var offset -> capture ~outer ~inner offset
       | Term.Meta _ -> raise Keep
-      | Term.Def found when found = id -> raise Keep
+      (* Zonk can replace an inferred receiver with its eta constructor.
+         Under a recursive copattern that exposes an unapplied auxiliary
+         instead of the field call on its argument. Keep the original
+         helper so termination can recover the instance search witness. *)
+      | Term.Def found
+        when found = id
+             || List.exists
+                  (fun owner ->
+                    visit ();
+                    match
+                      Session.Ids.find_opt e.session.copattern_fields owner
+                    with
+                    | Some (_, fields) ->
+                        Array.exists
+                          (fun field ->
+                            visit ();
+                            field = found)
+                          fields
+                    | None -> false)
+                  e.active_copatterns ->
+          raise Keep
       | Term.Def _ | Term.Con _ | Term.Lit _
       | Term.Sort
           ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
