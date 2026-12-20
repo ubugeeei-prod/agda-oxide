@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/demystifying-nbe/combinatory-system-t.agda	45	1.31	0.39	103645184	3218655511
+cached	.x/fixtures/git/club/lectures/demystifying-nbe/combinatory-system-t.agda	45	0.46	0.41	103890944	3192174131
+native	.x/fixtures/git/club/lectures/demystifying-nbe/combinatory-system-t.agda	45	0.45	0.39	103972864	3192229725
+projection	.x/fixtures/git/club/lectures/demystifying-nbe/combinatory-system-t.agda	45	0.42	0.38	103120896	3220977336

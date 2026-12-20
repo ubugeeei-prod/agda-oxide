@@ -124,6 +124,32 @@ let map_before_proof (e : Session.state) expected arguments =
       last rest
   | _ -> false
 
+(* In [apply (apply q refl) p], check [p] before the result comparison
+   splits the earlier witness into independent record projections. *)
+let prioritize_input (e : Session.state) ctx operands domain argument =
+  let module Order = Head_order in
+  Order.supplies_input e ctx operands domain argument
+  ||
+  match operands with
+  | Order.Waiting (first, witness, false, false) :: earlier
+    when first.arg_binders = [] && first.arg_checker = None
+         && (match first.arg_tree with
+            | Mixfix.Leaf { form = Parse.Paren _; _ } ->
+                Order.named_operand first.arg_tree
+            | _ -> false)
+         && Order.named_operand argument.arg_tree
+         && List.for_all (function Order.Ready _ -> true | _ -> false) earlier
+         && (not (Head_operands.macro_operand e ctx first))
+         && not (Head_operands.macro_operand e ctx argument) -> (
+      match Eval.force e.core domain with
+      | Term.VBlocked (_, Term.EApp _ :: Term.EApp _ :: _, meta) when meta >= 0
+        -> (
+          match Eval.force e.core witness with
+          | Term.VDef (id, _) when id >= 0 -> Term.eta_record e.core id
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A pattern-defined relation may have to wait for a later source
    witness before either of its arguments can be split. *)
 let relation_clauses (e : Session.state) (ctx : Context.t) domain first rest =

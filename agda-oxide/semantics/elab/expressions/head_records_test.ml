@@ -3,6 +3,52 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  it "should check the input witness before projecting a nested application"
+    (fun () ->
+      let source index value =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Code : Set where
+  n : Code
+  _⇒_ : Code → Code → Code
+
+postulate
+  T : Code → Set
+  app : ∀ {a b} → T (a ⇒ b) → T a → T b
+  z : T n
+  s : T (n ⇒ n)
+
+V : Code → Set
+V n = Nat
+V (a ⇒ b) = Σ (T (a ⇒ b)) (λ _ → V a → V b)
+
+lit : ∀ {a} → V a → T a
+lit {n} zero = z
+lit {n} (suc m) = app s (lit m)
+lit {a ⇒ b} p = fst p
+
+R : ∀ {a} → T a → V a → Set
+R {n} t m = t ≡ lit m
+R {a ⇒ b} t f = Σ (t ≡ lit {a ⇒ b} f) (λ _ → ∀ {u x} → R {a} u x → R {b} (app t u) (snd f x))
+
+use : ∀ {a b} {t : T (a ⇒ b)} {f : V (a ⇒ b)} {u : T a} {x : V a}
+    → R t f → R u x → R (app t u) (snd f x)
+use (_ , k) p = k p
+
+test : ∀ {a} {t : T (n ⇒ (a ⇒ a))} {f : V (n ⇒ (a ⇒ a))}
+       {u : T a} {x : V a} (m : Nat)
+     → R t f → R u x → R (app (app t (lit %s)) u) (snd (snd f %s) x)
+test m q p = use (use q refl) p
+|}
+          index value
+      in
+      accepts ~bare:true (source "m" "m");
+      rejects ~bare:true (source "(suc m)" "m") "!=<";
+      rejects ~bare:true (source "m" "(suc m)") "!=<");
   it "should infer hidden arguments of a projected map from a later record"
     (fun () ->
       let source carrier image =

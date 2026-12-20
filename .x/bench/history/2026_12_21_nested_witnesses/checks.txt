@@ -1,0 +1,1 @@
+checked .x/fixtures/git/club/lectures/demystifying-nbe/combinatory-system-t.agda (45 definitions)
