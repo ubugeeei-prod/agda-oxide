@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check either section of an opened binary method under congruence"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source left right =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Cubical.Path using (_≡_; PathP)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+record Ops (A : Set) : Set where
+  field
+    _∨_ : A → A → A
+    _∧_ : A → A → A
+cong : ∀ {A : Set} {B : A → Set} {x y : A} (f : (a : A) → B a)
+     → (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+cong f p i = f (p i)
+test : (L : Σ Set Ops) (x y z w : fst L) → z ≡ w →
+  Ops._∨_ (snd L) (Ops._∧_ (snd L) x y) z ≡ Ops._∨_ (snd L) (Ops._∧_ (snd L) x y) w
+test L x y z w p = answer where
+  open Ops (snd L)
+  answer : ((x ∧ y) ∨ z) ≡ ((x ∧ y) ∨ w)
+  answer = cong ((%s) ∨_) p
+  also : (z ∨ (x ∧ y)) ≡ (w ∨ (x ∧ y))
+  also = cong (_∨ (%s)) p
+|}
+          left right
+      in
+      accepts ~bare:true ~options (source "x ∧ y" "x ∧ y");
+      rejects ~bare:true ~options (source "y ∧ x" "x ∧ y") "!=<";
+      rejects ~bare:true ~options (source "x ∧ y" "y ∧ x") "!=<");
   it "should check a delayed motive before applying its result to an interval"
     (fun () ->
       let options = "{-# OPTIONS --cubical --safe #-}\n" in

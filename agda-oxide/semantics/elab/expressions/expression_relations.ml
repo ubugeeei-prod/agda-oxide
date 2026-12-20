@@ -1,3 +1,30 @@
+(* For [subst (_ <_) p q] a binary relation supplies its own domain.
+   Expose aliases before deciding to wait for the type of [p]. *)
+let binary_relation (e : Session.state) (ctx : Context.t) ty =
+  let rec inspect level ty =
+    match Eval.force e.core ty with
+    | Term.VPi ({ visibility = Term.Explicit; _ }, _, body)
+      when level < ctx.level + 2 ->
+        inspect (level + 1)
+          (Eval.instantiate e.core body (Term.VRigid (level, [])))
+    | Term.VSort _ -> level = ctx.level + 2
+    | _ -> false
+  in
+  inspect ctx.level ty
+
+(* An opened binary method already fixes both domains. Delaying
+   its section lets path endpoints prune the captured receiver. *)
+let rec binary_method core n = function
+  | Term.Pi (_, _, body) when n > 0 && n <= 32 ->
+      Term.tick core;
+      binary_method core (n - 1) body
+  | Term.Pi
+      ( { visibility = Term.Explicit; _ },
+        _,
+        Term.Pi ({ visibility = Term.Explicit; _ }, _, _) ) ->
+      n = 0
+  | _ -> false
+
 let explicit_operand, global_application =
   Expression_waiting.(explicit_operand, global_application)
 

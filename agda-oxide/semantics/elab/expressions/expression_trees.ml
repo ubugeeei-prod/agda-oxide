@@ -5,20 +5,7 @@ let relation_on_hidden_variables, specialize_relation =
   Expression_context.(relation_on_hidden_variables, specialize_relation)
 
 let grouped_application = Expression_waiting.grouped_application
-
-(* For [subst (_ <_) p q] a binary relation supplies its own domain.
-   Expose aliases before deciding to wait for the type of [p]. *)
-let binary_relation (e : Session.state) (ctx : Context.t) ty =
-  let rec inspect level ty =
-    match Eval.force e.core ty with
-    | Term.VPi ({ visibility = Term.Explicit; _ }, _, body)
-      when level < ctx.level + 2 ->
-        inspect (level + 1)
-          (Eval.instantiate e.core body (Term.VRigid (level, [])))
-    | Term.VSort _ -> level = ctx.level + 2
-    | _ -> false
-  in
-  inspect ctx.level ty
+let binary_relation = Expression_relations.binary_relation
 
 (* [xs !_] can fix an element type before instance search.
    Keep waiting for actions that need an instance themselves. *)
@@ -27,7 +14,7 @@ let waits_for_section ~leading e ctx name origin args expected =
   &&
   match Operators.operator_entry e ctx name origin with
   | Some { entity = Session.Constructors [ _ ]; _ } when not leading -> false
-  | Some { entity = Session.Global { id; _ }; _ } ->
+  | Some { entity = Session.Global { id; prefix; _ }; _ } ->
       let op = Term.global e.core id in
       let rec explicit ty =
         Term.tick e.core;
@@ -63,7 +50,12 @@ let waits_for_section ~leading e ctx name origin args expected =
         | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
         | _ -> false
       in
-      if leading then
+      if
+        prefix > 0
+        && e.core.call_inference = Term.Lossy
+        && Expression_relations.binary_method e.core prefix op.type_
+      then false
+      else if leading then
         (not hole) || needs_instance
         ||
         match Eval.force e.core expected with Term.VPi _ -> false | _ -> true
