@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/Rationals/Limits.lagda	dr6base	1	checked .x/fixtures/git/type_topology/source/Rationals/Limits.lagda (140 definitions)	7.91	6.99	0.05	289423360
+.x/fixtures/git/type_topology/source/Rationals/Limits.lagda	dr6base	2	checked .x/fixtures/git/type_topology/source/Rationals/Limits.lagda (140 definitions)	6.50	6.44	0.03	292274176
+.x/fixtures/git/type_topology/source/Rationals/Limits.lagda	dr6	1	checked .x/fixtures/git/type_topology/source/Rationals/Limits.lagda (140 definitions)	6.71	6.66	0.03	292405248
+.x/fixtures/git/type_topology/source/Rationals/Limits.lagda	dr6	2	checked .x/fixtures/git/type_topology/source/Rationals/Limits.lagda (140 definitions)	6.62	6.55	0.04	294256640
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	dr6base	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.45	2.41	0.03	225116160
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	dr6base	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.44	2.41	0.02	226164736
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	dr6	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.42	2.39	0.03	224198656
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	dr6	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.41	2.38	0.02	225017856

@@ -160,7 +160,9 @@ let stable_prefix (core : Term.t) =
    result, since an unused argument need not block the equation. *)
 let waking_blockers core stable level note value =
   let before = core.Term.scope.completed_globals in
-  let remaining = ref 4096 in
+  let remaining =
+    ref (if core.call_inference = Term.Lossy then 32_768 else 4096)
+  in
   let pending = Eval.Readback.Calls (fun id -> id >= before) in
   let rec visit query level value =
     if !remaining = 0 then true
@@ -183,7 +185,7 @@ let equation_blockers ?(waking = false) core =
   let compact =
     waking && core.Term.faces.path < 0
     && (not core.scope.reading_line)
-    && core.call_inference = Term.Unique
+    && (core.call_inference = Term.Unique || core.call_inference = Term.Lossy)
     && core.solution_trail = None
     && core.scope.completed_globals > 0
   in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Collect dependencies of completed calls under lossy inference](history/2026_12_21_rational_extensions/README.md) checks both remaining TypeTopology rational roots.
+
 [Check nil ideals, prime cycles and Dirichlet series](history/2026_12_21_nil_ideals/README.md) adds six original Agda Unimath files.
 
 [Avoid expanding closed proof terms during instance retries](history/2026_12_21_instance_dependencies/README.md) checks a Dedekind order proof and the effect on instance dependencies.

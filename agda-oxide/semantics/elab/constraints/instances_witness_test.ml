@@ -44,6 +44,11 @@ let register it =
       check [] older;
       check ~waking:false [ old ] older;
       core.call_inference <- Term.Lossy;
+      check [] older;
+      check [ open_arg ] (call earlier (flex open_arg) (flex open_arg));
+      check [] (call earlier (flex open_arg) variable);
+      check [ open_arg ] (call later variable (flex open_arg));
+      core.call_inference <- Term.Marked Term.Inference_ids.empty;
       check [ old ] older;
       core.call_inference <- Term.Unique;
       check [ open_arg ] (call earlier (flex open_arg) (flex open_arg));
@@ -58,6 +63,13 @@ let register it =
       in
       check [ open_arg ]
         (Term.VRigid (0, Term.spine_of [ flex open_arg; shared 13 ]));
+      core.call_inference <- Term.Lossy;
+      check [] (call earlier (shared 13) (flex old));
+      let delayed n =
+        Term.VRigid (0, Term.spine_of [ flex open_arg; shared n ])
+      in
+      check [ open_arg ] (call earlier (delayed 13) (flex open_arg));
+      check [ open_arg ] (call earlier (delayed 16) (flex open_arg));
       core.fuel <- 0;
       match Instances.equation_blockers ~waking:true core with
       | exception Term.Resource_exhausted Term.Steps -> ()

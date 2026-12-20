@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Rationals/Extension.lagda	227	16.23	15.09	1069400064	137102496010
+cached	.x/fixtures/git/type_topology/source/Rationals/Extension.lagda	227	13.18	13.02	1068974080	137231094259
+native	.x/fixtures/git/type_topology/source/Rationals/Extension.lagda	227	13.39	13.24	1069170688	137215783082
+projection	.x/fixtures/git/type_topology/source/Rationals/Extension.lagda	227	13.50	13.35	1066795008	139963059095
+reference	.x/fixtures/git/type_topology/source/Rationals/index.lagda	0	17.69	17.53	965935104	181831032729
+cached	.x/fixtures/git/type_topology/source/Rationals/index.lagda	0	18.61	18.31	1489502208	183062930119
+native	.x/fixtures/git/type_topology/source/Rationals/index.lagda	0	18.10	17.86	1489534976	183101499205
+projection	.x/fixtures/git/type_topology/source/Rationals/index.lagda	0	17.84	17.68	1093369856	185847008662
