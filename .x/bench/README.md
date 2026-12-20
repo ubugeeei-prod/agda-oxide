@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check convergent series and uniform homeomorphisms](history/2026_12_21_convergent_series/README.md) checks convergent series and uniform homeomorphisms in Agda Unimath.
+
 [Check set quotients of index two](history/2026_12_21_index_two_quotients/README.md) checks set quotients of index two in Agda Unimath.
 
 [Check images under short maps and negative real numbers](history/2026_12_21_short_images/README.md) checks short maps and negative reals in Agda Unimath.

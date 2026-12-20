@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-complete-metric-abelian-groups.lagda.md	7	83.60	76.46	3103784960	659158258726
+cached	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-complete-metric-abelian-groups.lagda.md	7	71.52	70.11	3103391744	659237721247
+native	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-complete-metric-abelian-groups.lagda.md	7	78.06	74.14	3103916032	659457531610
+projection	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-complete-metric-abelian-groups.lagda.md	7	75.58	73.43	3122806784	676931913372
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-homeomorphisms-metric-spaces.lagda.md	21	74.35	67.60	2706489344	585930151691
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-homeomorphisms-metric-spaces.lagda.md	21	63.54	62.20	2706587648	585826496309
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-homeomorphisms-metric-spaces.lagda.md	21	68.65	65.14	2706882560	585917618785
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/uniform-homeomorphisms-metric-spaces.lagda.md	21	67.32	65.31	2689138688	601969630892

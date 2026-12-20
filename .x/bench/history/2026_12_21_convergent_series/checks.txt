@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/analysis/convergent-series-complete-metric-abelian-groups.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/uniform-homeomorphisms-metric-spaces.lagda.md (21 definitions)
