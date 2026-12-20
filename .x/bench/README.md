@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain inner map applications in relation domains](history/2026_12_21_relation_domains/README.md) checks identity systems for descent data of pushouts.
+
 [Restrict the ordinary instance scan to unique inference](history/2026_12_21_lossy_instance_terms/README.md) restores the previously checked pushout dependency.
 
 [Preserve the arguments of local reflection holes](history/2026_12_21_extended_holes/README.md) records the checked variable arguments used by Tactic.Intro.

@@ -132,6 +132,67 @@ let rec bind_generalized e (ctx : Context.t) aliases bound index =
         in
         bind_variable ctx (Session.eval e ctx term)
 
+(* A relation defined over precisely the module parameters can be
+   opened once without substitution. Keep its field calls, but compare
+   the fields rather than inferring discarded indices from the name. *)
+let relation_body core term =
+  let rec expose count = function
+    | Term.Bind rest when count > 0 -> expose (count - 1) rest
+    | Term.Body body when count = 0 -> Some body
+    | _ -> None
+  in
+  let rec application count = function
+    | Term.App (f, Term.Var i) when i = count ->
+        Term.tick core;
+        application (count + 1) f
+    | Term.Def id when id >= 0 && count >= 2 -> (
+        match Term.global core id with
+        | {
+         Term.definition = Term.Function { tree = Some tree; builtin = None; _ };
+         sealed = false;
+         _;
+        } ->
+            expose count tree
+        | _ -> None)
+    | _ -> None
+  in
+  application 0 term
+
+(* Keep checked syntax only under an unchanged telescope. An importer
+   can compare by arguments even when this module uses unique inference. *)
+let relation_domain e (ctx : Session.ctx) body type_ =
+  let core = e.Session.core in
+  let rec variables level = function
+    | [] -> level = 0
+    | { Term.operand_raw = Term.VRigid (i, []) } :: rest when i = level - 1 ->
+        Term.tick core;
+        variables i rest
+    | _ -> false
+  in
+  let stable () =
+    ctx.level <= 64
+    && variables ctx.level ctx.env
+    && core.operand_capture = None
+    && not (Eval.rewriting_active core)
+  in
+  match body with
+  | Term.App
+      ( Term.App (_, Term.Var 2),
+        Term.App
+          (Term.App (_, (Term.Var 1 | Term.Lam (_, Term.Var 2))), Term.Var 0) )
+    when stable () -> (
+      (* For [f ~ g ∘ h], reading the pointwise relation back can
+         erase the application of [h] before the client sees it. *)
+      match Eval.force core type_ with Term.VPi _ -> Some body | _ -> None)
+  | Term.App (Term.App (_, Term.Var 1), Term.Var 0) when stable () -> (
+      match Eval.force core type_ with
+      | Term.VDef (id, _)
+        when id >= 0 && Term.eta_record core id
+             && Array.length (Term.datatype_info core id).projections = 2 ->
+          relation_body core body
+      | _ -> None)
+  | _ -> None
+
 (* Bind the parameters of a module or a datatype. With [generalize], the
    generalizable variables that the parameters' types mention become hidden
    parameters before all of them, as they would become hidden arguments of a
@@ -182,8 +243,8 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
           (Metas.hidden_tactic e
              (Operators.visibility_of binding.visibility)
              binding.tactic);
-        let bind_one ctx spelling type_ =
-          Session.bind e ctx
+        let bind_one ?written ctx spelling type_ =
+          Context.bind ?written e.core ctx
             (if spelling = "_" then "" else spelling)
             {
               Term.name =
@@ -278,19 +339,33 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             match (binding.type_, binding.names) with
             | Some annotation, [ name ]
               when Option.is_some local && Option.is_none shared
-                   && Option.is_some (Session.builtin e "AGDATCMINFERTYPE") ->
+                   && (Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
+                      || Option.is_none e.generalizing
+                         && binding.visibility = Parse.Explicit
+                         && e.core.call_inference = Term.Unique
+                         &&
+                         match annotation.form with
+                         | Parse.Ident | Parse.Raw_app _ -> true
+                         | _ -> false) ->
                 Term.set_origin e.core name;
                 let body, type_ =
                   Session.erased_position e true (fun () ->
                       let body, _ = Expression.check_type e ctx annotation in
                       (body, Session.eval e ctx body))
                 in
-                let inner =
-                  bind_one ctx (Operators.binder_spelling e name) type_
+                let reflect =
+                  Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
                 in
-                e.parameter_domains <-
-                  (inner.env, { Term.env = ctx.env; body })
-                  :: e.parameter_domains;
+                let written =
+                  if reflect then None else relation_domain e ctx body type_
+                in
+                let inner =
+                  bind_one ?written ctx (Operators.binder_spelling e name) type_
+                in
+                if reflect then
+                  e.parameter_domains <-
+                    (inner.env, { Term.env = ctx.env; body })
+                    :: e.parameter_domains;
                 continue_with_type inner type_
             | Some _, first :: _ ->
                 let type_ = annotation first in

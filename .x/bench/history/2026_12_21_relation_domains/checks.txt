@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/identity-systems-descent-data-pushouts.lagda.md (14 definitions)

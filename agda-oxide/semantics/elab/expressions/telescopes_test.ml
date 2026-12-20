@@ -3,6 +3,96 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "telescopes" @@ fun it ->
+  it "should retain a composite map in an imported module parameter" (fun () ->
+      let options = "{-# OPTIONS --lossy-unification #-}\n" in
+      let maps =
+        {|
+module Maps where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+
+infixr 10 _∘_
+infix 5 _~_
+_∘_ : {A B C : Set} → (B → C) → (A → B) → A → C
+(g ∘ f) x = g (f x)
+_~_ : {A B : Set} → (A → B) → (A → B) → Set
+f ~ g = ∀ x → f x ≡ g x
+id : {A : Set} → A → A
+id x = x
+section : {A B : Set} → (A → B) → Set
+section {A} {B} f = Σ (B → A) (λ g → f ∘ g ~ id)
+square : {A B C D : Set} → (A → B) → (A → C) → (B → D) → (C → D) → Set
+square top left right bottom = bottom ∘ left ~ right ∘ top
+
+module _ {A B X : Set} (f : A → X) (g : B → X) (h : A → B)
+         (H : f ~ g ∘ h) (s : section f) where
+  postulate tri : section g
+|}
+      in
+      let modules = [ ("Maps", maps) ] in
+      let source map =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+open import Maps
+T = Σ (Nat → Nat) (λ _ → Nat)
+g : T → Nat
+g x = fst x zero
+h : Nat → T
+h x = (λ _ → x) , zero
+postulate
+  sq : square h id g id
+  s : section %s
+
+test : section g
+test = tri _ _ _ sq s
+|}
+          map
+      in
+      accepts ~bare:true ~modules ~options (source "(id {Nat})");
+      rejects ~bare:true ~modules ~options (source "suc") "!=<");
+  it "should infer relation indices only from calls inside the fields"
+    (fun () ->
+      let options = "{-# OPTIONS --lossy-unification #-}\n" in
+      let modules observed =
+        let relations =
+          Printf.sprintf
+            {|
+module Relations where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+T = Nat → Nat
+value : T → Nat
+value x = x zero
+module _ (x y : T) where
+  Rel : Set
+  Rel = Σ (%s) (λ _ → Nat)
+  module _ (r : Rel) where
+    postulate project : Nat
+|}
+            observed
+        in
+        [ ("Relations", relations) ]
+      in
+      let source args =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat
+open import Relations
+test : (x y : T) → Rel x y → Nat
+test x y r = project %s r
+|}
+          args
+      in
+      let named = modules "value x ≡ value y" in
+      accepts ~bare:true ~modules:named ~options (source "_ _");
+      rejects ~bare:true ~modules:named ~options (source "x x") "!=<";
+      rejects ~bare:true
+        ~modules:(modules "x zero ≡ y zero")
+        ~options (source "_ _") "unsolved metavariable");
   it "should retain a named pair predicate below a generalized parameter"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in

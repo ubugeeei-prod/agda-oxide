@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/identity-systems-descent-data-pushouts.lagda.md	14	15.09	13.94	623394816	137139028099
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/identity-systems-descent-data-pushouts.lagda.md	14	18.56	14.82	623755264	137209413640
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/identity-systems-descent-data-pushouts.lagda.md	14	26.21	15.66	623443968	137317342114
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/identity-systems-descent-data-pushouts.lagda.md	14	20.90	16.23	625737728	138919502573
