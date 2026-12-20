@@ -354,6 +354,71 @@ let recursive_index e data forced body =
   in
   skip 1 body
 
+(* Pattern binders are local functions whose body projects the
+   last bound variable. Recognize the tree without unfolding it. *)
+let pattern_field (e : Session.state) (ctx : Context.t) (atom : Parse.expr) =
+  let rec projection = function
+    | Term.Proj (term, _, _) ->
+        Term.tick e.core;
+        projection term
+    | Term.Var 0 -> true
+    | _ -> false
+  in
+  let rec body count = function
+    | Term.Bind tree when count > 0 ->
+        Term.tick e.core;
+        body (count - 1) tree
+    | Term.Body (Term.Proj _ as term) when count = 0 -> projection term
+    | _ -> false
+  in
+  Context.lookup ctx (Session.text e atom.first) < 0
+  &&
+  match Session.find_entity e atom with
+  | Some (Session.Global { id; prefix; _ })
+    when prefix > 0 && prefix <= ctx.level -> (
+      let def = Term.global e.core id in
+      (not def.sealed)
+      &&
+      match def.definition with
+      | Term.Function { tree = Some tree; _ } -> body prefix tree
+      | _ -> false)
+  | _ -> false
+
+(* A record constructor resolved by its target can have a final
+   field with a hidden telescope. Check a local of that exact type
+   whole before inserting implicits under a refined pair. *)
+let checked_field check (e : Session.state) ctx id ids arguments =
+  match (ids, arguments) with
+  | ( _ :: _ :: _,
+      [
+        ({ Operators.arg_visibility = Term.Explicit; arg_name = None; _ } as
+         first);
+        ({
+           Operators.arg_visibility = Term.Explicit;
+           arg_name = None;
+           arg_tree =
+             Mixfix.Leaf ({ form = Parse.Ident; first = token; last } as atom);
+           arg_binders = [];
+           arg_checker = None;
+         } as field);
+      ] )
+    when token = last
+         && Term.eta_record e.core (Session.constructor_of e id).datatype
+         && pattern_field e ctx atom ->
+      let check_field (ctx : Context.t) expected =
+        let ordinary () = check e ctx field expected in
+        match Eval.force e.core expected with
+        | Term.VPi ({ visibility = Term.Implicit; _ }, _, _) -> (
+            match head_of_atom e ctx atom with
+            | Some (Head_term (term, actual))
+              when Unify.convertible e.core ctx.level actual expected ->
+                term
+            | _ -> ordinary ())
+        | _ -> ordinary ()
+      in
+      [ first; { field with arg_checker = Some check_field } ]
+  | _ -> arguments
+
 (* Check the unique candidate as an ordinary constructor. Only a datatype
    value expected directly in this context supplies its parameters. *)
 let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
@@ -399,6 +464,7 @@ let check_constructor ~apply ~check e ctx token ~use ids arguments expected =
       constructor_fields ~check ~fixed:(List.length fixed) e ctx id parameters
         arguments
     in
+    let arguments = checked_field check e ctx id ids arguments in
     let indexed =
       match (type_, arguments, expected) with
       | ( Term.VPi ({ visibility = Term.Implicit; _ }, _, closure),

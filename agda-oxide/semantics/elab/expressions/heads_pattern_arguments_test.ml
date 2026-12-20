@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain hidden arguments after resolving a pair constructor"
+    (fun () ->
+      let source declaration endpoint =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+data P : Set where
+  pack : Nat → Nat → P
+R : Nat → Nat → Set
+R a b = ∀ {m n : Nat} → n ≡ m → a ≡ b
+T : Nat → Nat → Set
+T a b = Σ Nat λ x → Σ Nat λ y → pack a b ≡ pack x y × R x y
+%s
+law : ∀ a b → T a b → a ≡ a × R a %s
+law a b = λ (_ , _ , eq , rest) →
+  case eq of λ { refl → refl , rest }
+|}
+          declaration endpoint
+      in
+      let overload = "data Alt : Set where\n  _,_ : Nat → Nat → Alt" in
+      accepts ~bare:true (source overload "b");
+      rejects ~bare:true (source overload "a") "!=<";
+      rejects ~bare:true (source "" "b") "unsolved metavariable");
   it "should infer the case motive before checking overloaded constructors"
     (fun () ->
       let source ?(declaration = "postulate ") scrutinee =

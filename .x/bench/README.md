@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check a projected function at its complete hidden type](history/2026_12_21_hidden_projection_field/README.md) checks hidden functions projected from refined pairs.
+
 [Check series of rational numbers](history/2026_12_21_rational_series/README.md) checks series of rational numbers in Agda Unimath.
 
 [Infer a hidden pair in a projected family](history/2026_12_21_projected_pair_scope/README.md) checks a relative monadic game in TypeTopology.
