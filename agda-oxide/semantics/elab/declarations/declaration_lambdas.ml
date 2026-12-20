@@ -475,7 +475,10 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
            equality can determine levels in its branches. The helper
            has to be available before conversion can open them. *)
         | Term.VSort (Term.VUniverse _) -> true
-        | _ -> false
+        (* A record law can be replayed before the operation it mentions.
+           The enclosing definition retries the equations after installing
+           the operation and still checks every remaining hole. *)
+        | result -> (not signature) && Metas.solution_has_meta e level result
       in
       let defer_metas =
         (* With a known domain the family is checked in the signature

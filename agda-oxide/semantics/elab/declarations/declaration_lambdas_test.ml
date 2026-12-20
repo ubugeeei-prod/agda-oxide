@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should infer a pattern lambda proof after a later field fixes its inputs"
+    (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+prove : Nat → (n : Nat) → suc n ≡ suc n
+prove _ n = refl
+
+T : Set₁
+T = Σ Set λ A → A
+pair : T
+pair = Nat , zero
+
+record Section : Set₁ where
+  field
+    A : Set
+    f : A → Nat
+    a : A
+    law : Nat → f a ≡ f a
+    fixed : (A , a) ≡ pair
+
+test : Section
+test = record
+  { A = _
+  ; f = λ { zero → 1 ; (suc n) → 2 }
+  ; a = _
+  ; law = λ { _ → %s }
+  ; fixed = refl
+  }
+|}
+          proof
+      in
+      accepts ~bare:true (source "prove zero _");
+      rejects ~bare:true (source "prove zero 3") "!=<";
+      rejects ~bare:true (source "prove _ _") "unsolved metavariable");
   it "should leave fields of an earlier implicit pair to the signature"
     (fun () ->
       let source body result =
