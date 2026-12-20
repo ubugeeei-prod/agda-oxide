@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-nonnegative-real-numbers.lagda.md	1	66.10	63.98	2814689280	594834306076
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-nonnegative-real-numbers.lagda.md	1	64.66	62.97	2812674048	595035220727
+native	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-nonnegative-real-numbers.lagda.md	1	64.63	62.52	2813181952	595045184965
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-nonnegative-real-numbers.lagda.md	1	74.50	68.01	2809610240	611477829686
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/conjugation-complex-numbers.lagda.md	5	60.52	59.75	2822258688	595225715118
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/conjugation-complex-numbers.lagda.md	5	58.17	57.64	2799599616	595434128651
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/conjugation-complex-numbers.lagda.md	5	57.13	56.63	2799222784	595424154923
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/conjugation-complex-numbers.lagda.md	5	61.12	60.21	2816212992	608818164956
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-complex-numbers.lagda.md	16	65.66	63.64	2814754816	593373965521
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-complex-numbers.lagda.md	16	64.58	62.89	2815000576	593626400621
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-complex-numbers.lagda.md	16	63.32	61.81	2815197184	593643338161
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-complex-numbers.lagda.md	16	74.51	67.91	2804383744	609322909406

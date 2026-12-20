@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the nonnegative metric, conjugation and complex addition](history/2026_12_21_nonnegative_metric_and_complex_addition/README.md) checks the nonnegative metric and two operations on complex numbers.
+
 [Finite products in commutative monoids](history/2026_12_21_finite_monoid_products/README.md) brings the additional projects to 5,987 of 9,424.
 
 [Finite joins and meets in semilattices](history/2026_12_21_finite_semilattice_operations/README.md) brings the additional projects to 5,986 of 9,424.
