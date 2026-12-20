@@ -5,6 +5,45 @@ let selection, datatype_family, pair =
   Unify_fixture_test.(selection, datatype_family, pair)
 
 let register it =
+  it "should exclude the receiver of a nested projection in an eta pair"
+    (fun () ->
+      let check ?(registered = true) ?(irrelevant = false) ?(frozen = false)
+          result expected =
+        let st = Term.create ~max_steps:4096 () in
+        let constructor, first, second = pair st ~irrelevant in
+        let data = (Term.constructor_info st constructor).Term.datatype in
+        let projection id =
+          if id = first then Some (data, 0)
+          else if registered && id = second then Some (data, 1)
+          else None
+        in
+        let fst = Term.EProj (0, first) and snd = Term.EProj (1, second) in
+        let record =
+          Term.VCon
+            ( constructor,
+              [
+                { Term.operand_raw = Term.VRigid (0, [ fst; snd ]) };
+                { Term.operand_raw = Term.VRigid (0, [ fst ]) };
+              ] )
+        in
+        let meta = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st meta;
+        let family =
+          Term.VFlex (meta, Term.spine_of [ variable 0; variable 1; record ])
+        in
+        Unify.equate st 2 family result;
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        assert_eq ~expected (Unify.try_stuck_family ~projection st);
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st 2 family result))
+      in
+      check (variable 1) true;
+      check (variable 0) false;
+      check ~registered:false (variable 1) false;
+      check ~irrelevant:true (variable 1) false;
+      check ~frozen:true (variable 1) false);
   it "should keep the common positions of two linear variable spines" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let meta = Term.fresh_meta st in

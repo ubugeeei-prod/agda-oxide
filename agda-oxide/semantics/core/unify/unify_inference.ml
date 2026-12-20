@@ -153,7 +153,16 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         let field = Eval.force_operand st field in
         Term.tick st;
         match (Eval.force st field, field_variables rest) with
-        | Term.VRigid (variable, []), Some variables ->
+        (* A projection in an eta record also uses its receiver. Exclude
+           that receiver from the inverse just like a bare field variable. *)
+        | Term.VRigid (variable, spine), Some variables
+          when List.for_all
+                 (function
+                   | Term.EProj (field, id) ->
+                       Term.tick st;
+                       relevant field id
+                   | Term.EApp _ -> false)
+                 spine ->
             Some (variable :: variables)
         | _ -> None)
   in
@@ -561,6 +570,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           | Term.VCon (constructor, fields), result
             when match result with
                  | Term.VRigid (_, []) -> true
+                 | Term.VDef (data, []) when data = Term.level_zero -> true
                  | Term.VDef (data, _) when data <> Term.erased -> (
                      match (Term.global st data).Term.definition with
                      | Term.Datatype _ -> true

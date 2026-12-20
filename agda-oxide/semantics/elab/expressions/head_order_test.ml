@@ -3,6 +3,43 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer the result of a pair section after a dependent map"
+    (fun () ->
+      let source first =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Primitive using (_⊔_)
+
+infixr 4 _×_
+_×_ : ∀ {a b} → Set a → Set b → Set (a ⊔ b)
+A × B = Σ A λ _ → B
+
+_∘_ : ∀ {a b c} {A : Set a} {B : A → Set b} {C : {x : A} → B x → Set c} →
+      (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) →
+      ((x : A) → C (g x))
+f ∘ g = λ x → f (g x)
+
+proj₁ : ∀ {a b} {A : Set a} {B : A → Set b} → Σ A B → A
+proj₁ = Σ.fst
+
+map : ∀ {a b p q} {A : Set a} {B : Set b} {P : A → Set p} {Q : B → Set q} →
+      (f : A → B) → (∀ {x} → P x → Q (f x)) →
+      Σ A P → Σ B Q
+map f g (x , y) = (f x , g y)
+
+id : ∀ {a} {A : Set a} → A → A
+id x = x
+
+example : Nat × Nat × Nat → %s × Nat × Nat
+example = (_ ,_) ∘ map id proj₁
+|}
+          first
+      in
+      accepts ~bare:true (source "⊤");
+      rejects ~bare:true (source "Nat") "unsolved metavariable");
   it "should infer the source endpoints before checking uncurried clauses"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
