@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Replay the complete packages after the retained-call changes](history/2026_12_21_complete_replay/README.md) rechecks all 1,937 files of the 16 complete projects.
+
 [Discard local argument holes only on speculative rollback](history/2026_12_21_discarded_arguments/README.md) checks Tactic.ReduceDec after rollback.
 
 [Reconstruct checked constructor parameters for tactics](history/2026_12_21_reconstructed_constructors/README.md) checks Tactic.Constrs and rechecks Tactic.Extra.
