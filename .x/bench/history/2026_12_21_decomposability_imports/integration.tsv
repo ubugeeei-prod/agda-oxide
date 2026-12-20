@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda	380	10.02	9.86	322535424	92550860810
+cached	.x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda	380	11.17	10.74	322600960	92592142286
+native	.x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda	380	10.31	10.12	321896448	92600490528
+projection	.x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda	380	10.66	10.40	315015168	93363882304
+reference	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda	490	9.84	9.69	321011712	92535270415
+cached	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda	490	10.20	10.04	320356352	92574979546
+native	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda	490	11.25	10.65	321585152	92613354406
+projection	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda	490	10.00	9.80	324681728	93461570285
+reference	.x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda	0	10.33	10.13	309624832	92181889245
+cached	.x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda	0	10.29	10.01	309510144	92266205547
+native	.x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda	0	10.57	10.33	310788096	92228303450
+projection	.x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda	0	10.50	10.26	317292544	93138114883

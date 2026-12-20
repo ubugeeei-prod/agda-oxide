@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda (380 definitions)
+checked .x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda (490 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda (0 definitions)

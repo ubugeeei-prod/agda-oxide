@@ -1,0 +1,3 @@
+.x/fixtures/git/type_topology/source/InjectiveTypes/InhabitedTypesTaboo.lagda
+.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructures.lagda
+.x/fixtures/git/type_topology/source/Ordinals/Indecomposable.lagda
