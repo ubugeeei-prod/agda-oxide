@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-lower-dedekind-real-numbers.lagda.md	25	79.68	66.59	2490351616	576271200758
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-lower-dedekind-real-numbers.lagda.md	25	93.81	67.36	2493169664	576423512398
+native	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-lower-dedekind-real-numbers.lagda.md	25	73.39	65.79	2491564032	576280000397
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-lower-dedekind-real-numbers.lagda.md	25	70.16	66.17	2515959808	592239611743
