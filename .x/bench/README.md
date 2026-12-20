@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Natural numbers with infinity in Graded Type Theory](history/2026_12_20_graded_type_theory_nat_plus_infinity/README.md) brings the additional projects to 5,674 of 9,424.
+
 [Compute the winding number in the PinSn section](history/2026_12_20_cubical_winding_section/README.md) checks the winding proof through line 271.
 
 [Bound speculative numeral wall specialization](history/2026_12_20_cubical_literal_work/README.md) compares the finite permutation example across eight runs.

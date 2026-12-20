@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Nat-plus-infinity.agda	2759	33.57	10.81	1483767808	82186738387
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Nat-plus-infinity.agda	2759	11.89	8.96	1558839296	82088242762
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Nat-plus-infinity.agda	2759	7.76	7.62	1460682752	81972936840
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Nat-plus-infinity.agda	2759	8.03	7.88	1460518912	83182995096
