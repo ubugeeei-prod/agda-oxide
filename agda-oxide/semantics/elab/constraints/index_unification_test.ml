@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a wrapped unit after splitting a captured pair" (fun () ->
+      let source field =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+record Box (A : Set) : Set where
+  constructor box
+  field item : A
+data Key : Set where
+  start : Key
+data Witness : Key → Set where
+  base : Witness start
+  mark : (n : Key) → n ≡ n → Witness n
+T : Set
+T = Σ Key λ n → Σ Nat λ _ → Σ Nat λ _ → Σ (Witness n) λ _ → Nat
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+data View : ∀ n → Witness n → Set where
+  seen : View start base
+  tagged : ∀ n (p : n ≡ n) → View n (mark n p)
+out : ∀ {n} → Witness n → Set
+out base = Box %s
+out (mark _ _) = Nat
+law : (p : T) → View (fst p) (fst (snd (snd (snd p)))) →
+      out (fst (snd (snd (snd p))))
+law p v = case v of λ where
+  seen → _
+  (tagged n q) → zero
+|}
+          field
+      in
+      accepts ~bare:true (source "⊤");
+      rejects ~bare:true (source "Nat") "unsolved metavariable");
   it "should match an indexed witness deep in a dependent pair" (fun () ->
       let source result =
         Printf.sprintf

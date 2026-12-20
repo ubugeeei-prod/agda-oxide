@@ -219,6 +219,7 @@ let expand_eta ?(applied = false) e meta obligation =
     match Eval.force e.core obligation.obligation_type with
     | Term.VDef _ as type_ -> (
         match eta_record type_ with
+        | Some (r, _) when Metas_checks.solve_unit e meta r obligation -> ()
         | Some (info, spine) -> equate (record_value ctx info spine)
         | None -> ())
     | Term.VPi _ as type_ -> (
