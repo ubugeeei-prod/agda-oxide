@@ -345,6 +345,20 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->
           solve_nested slot later parent field inner value
+      | ( Term.VRigid
+            ( slot,
+              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
+               as spine) ),
+          Term.VCon (id, fields) )
+      | ( Term.VCon (id, fields),
+          Term.VRigid
+            ( slot,
+              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
+               as spine) ) )
+        when slot >= flexible -> (
+          match tail_constructor e ctx ~domain slot spine id fields with
+          | Some refined -> refine_record slot refined
+          | None -> undecided ())
       | ( Term.VRigid (x, [ Term.EProj (0, a); Term.EProj (1, b) ]),
           Term.VRigid (y, [ Term.EProj (0, c); Term.EProj (1, d) ]) )
         when x <> y && a = c && b = d && max x y >= flexible ->

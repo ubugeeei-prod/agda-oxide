@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should match an indexed witness deep in a dependent pair" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+open import Agda.Builtin.Nat using (Nat)
+data Key : Set where
+  start : Key
+data Witness : Key → Set where
+  base : Witness start
+  mark : (n : Key) → n ≡ n → Witness n
+T : Set
+T = Σ Nat λ _ → Σ Key λ n → Σ Nat λ _ → Σ (Witness n) λ _ → Nat
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+data View : ∀ n → Witness n → Set where
+  seen : View start base
+  tagged : ∀ n (p : n ≡ n) → View n (mark n p)
+law : (p : T) → View (fst (snd p)) (fst (snd (snd (snd p)))) →
+      snd (snd (snd (snd p))) ≡ %s
+law p v = case v of λ where
+  seen → refl
+  (tagged n q) → refl
+|}
+          result
+      in
+      accepts ~bare:true (source "snd (snd (snd (snd p)))");
+      rejects ~bare:true (source "fst p") "!=<");
   it "should infer congruence endpoints from the surviving pair tails"
     (fun () ->
       accepts ~bare:true

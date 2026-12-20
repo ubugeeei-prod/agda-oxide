@@ -7,6 +7,24 @@ let () =
 
   let binder name = Term.explicit name in
 
+  it "should exclude only earlier heads from a pair field dependency check"
+    (fun () ->
+      let first t = Term.Proj (t, 0, 8) and second t = Term.Proj (t, 1, 9) in
+      let levels term =
+        let found = ref [] in
+        Context.iter_free_levels ~record_slot:0 ~before_tail:2 2
+          (fun slot -> found := slot :: !found)
+          term;
+        !found
+      in
+      let pair = Term.Var 1 in
+      Test.assert_eq ~expected:[] (levels (first pair));
+      Test.assert_eq ~expected:[] (levels (first (second pair)));
+      Test.assert_eq ~expected:[ 0 ] (levels (first (second (second pair))));
+      Test.assert_eq ~expected:[ 0 ] (levels (second (second pair)));
+      Test.assert_eq ~expected:[ 1 ] (levels (first (second (Term.Var 0))));
+      Test.assert_eq ~expected:[]
+        (levels (Term.Lam (binder "x", first (second (Term.Var 2))))));
   it "should retain only in-scope family calls when closing a lossy telescope"
     (fun () ->
       let core = Term.create () in

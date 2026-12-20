@@ -142,7 +142,8 @@ let product_field e ctx slot field projection =
    order. For example, solving [A := F x] is circular when [x : A].
    Follow the current types, since earlier refinements may already
    have changed dependencies. Queue each level at most once. *)
-let depends_through_types ?(before_field = 0) e (ctx : Session.ctx) slot term =
+let depends_through_types ?(before_field = 0) ?(before_tail = 0) e
+    (ctx : Session.ctx) slot term =
   match term with
   | Term.Con _ | Term.Def _ | Term.Lit _ | Term.Meta _ -> false
   | _ ->
@@ -154,8 +155,8 @@ let depends_through_types ?(before_field = 0) e (ctx : Session.ctx) slot term =
           Stack.push level pending)
       in
       let visit term =
-        Context.iter_free_levels ~record_slot:slot ~before_field ctx.level
-          enqueue term
+        Context.iter_free_levels ~record_slot:slot ~before_field ~before_tail
+          ctx.level enqueue term
       in
       visit term;
       let types = Array.of_list ctx.types in
@@ -264,6 +265,77 @@ let constructor_fits_field (e : Session.state) ctx expected id fields =
               (Term.global e.core id).Term.type_value
               (arguments @ Eval.rev_values e.core fields []))
   | _ -> false
+
+(* Match a constructor at the head of a dependent pair inside a
+   chain of tails. Recompute the domain from the refined prefix at each
+   step and rebuild the pairs from the inside out. *)
+let tail_constructor (e : Session.state) ctx ~domain slot spine id fields =
+  let ( let* ) = Option.bind in
+  let binder = Context.slot_binder ctx slot in
+  let live p =
+    not
+      (Session.Ids.mem e.session.erased p
+      || Session.Ids.mem e.session.irrelevant p)
+  in
+  let rec path acc = function
+    | [] -> Some acc
+    | Term.EProj (1, p) :: rest when live p ->
+        Term.tick e.core;
+        path (p :: acc) rest
+    | _ -> None
+  in
+  let pair type_ field projection =
+    let* record =
+      eta_record_field e (Eval.force e.core type_) field projection
+    in
+    if Array.length record.projections = 2 then Some record else None
+  in
+  let rec descend first type_ value parents = function
+    | p :: rest ->
+        Term.tick e.core;
+        let* record = pair type_ 1 p in
+        let* tail = Session.spine_type e type_ value [ Term.EProj (1, p) ] in
+        descend first tail
+          (Eval.project e.core value 1 p)
+          ((record, value) :: parents)
+          rest
+    | [] ->
+        let* record = pair type_ 0 first in
+        let* expected =
+          Session.spine_type e type_ value [ Term.EProj (0, first) ]
+        in
+        let replacement = Term.VCon (id, fields) in
+        if
+          Option.fold ~none:true
+            ~some:(Unify.convertible e.core ctx.Context.level expected)
+            domain
+          && constructor_fits_field e ctx expected id fields
+          && (fields = []
+             ||
+             let term = Eval.quote e.core ctx.level replacement in
+             not
+               (Session.term_has_meta e term
+               || depends_through_types ~before_tail:(List.length parents) e ctx
+                    slot term))
+          && Metas.usable_index_solution ~expected e ctx slot replacement
+        then
+          Some
+            (List.fold_left
+               (fun tail (record, parent) ->
+                 replace_eta_field e record parent 1 tail)
+               (replace_eta_field e record value 0 replacement)
+               parents)
+        else None
+  in
+  match spine with
+  | Term.EProj (0, first) :: tails
+    when (not (binder.erased || binder.irrelevant)) && live first ->
+      let* projections = path [] tails in
+      descend first
+        (Context.slot_type ctx slot)
+        (Context.slot_value e.core ctx slot)
+        [] projections
+  | _ -> None
 
 (* Reindex a binary relation along one map. Both the relation and
    the map are checked rigid heads. Each application must match its

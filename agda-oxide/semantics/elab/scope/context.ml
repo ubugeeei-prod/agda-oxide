@@ -473,8 +473,16 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
 let mentions core ctx slot value =
   Term.free_in (ctx.level - 1 - slot) (Eval.quote core ctx.level value)
 
-let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0) size
-    (visit @ local) term =
+let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0)
+    ?(before_tail = 0) size (visit @ local) term =
+  (* In a chain of dependent pairs only heads strictly before the
+     target are independent of it. The final tail can still depend on it. *)
+  let rec earlier depth remaining = function
+    | Term.Var i -> i >= depth && size - 1 - (i - depth) = record_slot
+    | Term.Proj (parent, 1, _) when remaining > 1 ->
+        earlier depth (remaining - 1) parent
+    | _ -> false
+  in
   let rec go depth = function
     | Term.Var index -> if index >= depth then visit (size - 1 - (index - depth))
     | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
@@ -489,6 +497,9 @@ let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0) size
     | Term.App (fn, argument) ->
         go depth fn;
         go depth argument
+    | Term.Proj (parent, 0, _)
+      when before_tail > 0 && earlier depth before_tail parent ->
+        ()
     | Term.Proj (Term.Var index, field, _)
       when field < before_field && index >= depth
            && size - 1 - (index - depth) = record_slot ->
