@@ -9,6 +9,7 @@ type t = {
   forced_shape : Term.operand list -> Term.term -> Term.value;
   inlined :
     ?visit_unused:(int -> Term.term -> unit) ->
+    ?visit_result:(Term.term -> unit) ->
     Term.operand list ->
     int ->
     Term.term ->
@@ -582,7 +583,26 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
     | Term.Sort (Term.Strict level') ->
         Term.Sort (Term.Strict (solved level env level'))
   in
-  let inlined ?visit_unused env size term =
+  let inlined ?visit_unused ?visit_result env size term =
+    let inspected depth argument actual =
+      match (visit_result, actual) with
+      | Some visit, Term.Lam (binder, _)
+        when depth = 0 && expansion_size actual = `Small -> (
+          match Termination_inline.composition_input e core term argument with
+          | Some slot -> (
+              Term.charge core slot;
+              match shape env (Term.Var slot) with
+              | Term.VRigid (level, []) when level >= 0 && level < size ->
+                  (* Keep every call in the solved family. Supply the very
+                     same subtree variable under the fresh argument. *)
+                  let image = Term.App (Term.Var (size - level), Term.Var 0) in
+                  let family = Termination_inline.shift 0 1 actual in
+                  visit (Term.Lam (binder, Term.App (family, image)));
+                  true
+              | _ -> false)
+          | None -> false)
+      | _ -> false
+    in
     unfold_inline ?visit_unused e core
       ~kept:(fun depth argument ->
         may_call functions argument
@@ -593,7 +613,8 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
             rigid (count + 1)
               ({ Term.operand_raw = Term.VRigid (size + count, []) } :: env)
         in
-        may_call functions (solved (size + depth) (rigid 0 env) argument))
+        let actual = solved (size + depth) (rigid 0 env) argument in
+        may_call functions actual && not (inspected depth argument actual))
       16 term
   in
   {

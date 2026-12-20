@@ -33,6 +33,30 @@ module InlinedComposition where
   _ : size (to (node λ _ → node λ _ → leaf)) ≡ 2
   _ = refl
 
+-- The inferred family for the second projection contains the same
+-- recursive call as the first projection. Both use the child [f x].
+module DependentComposition where
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+  open InlinedComposition using (Tree; leaf; node)
+
+  infixl 5 _∘_
+  _∘_ : {X Y : Set} {Z : Y → Set}
+      → ((y : Y) → Z y) → (f : X → Y) → (x : X) → Z (f x)
+  g ∘ f = λ x → g (f x)
+  {-# INLINE _∘_ #-}
+
+  Family : Tree → Set
+  Family leaf = ℕ
+  Family (node f) = (x : ℕ) → Family (f x)
+
+  rebuild : Tree → Σ Tree Family
+  rebuild leaf = leaf , zero
+  rebuild (node f) = node (fst ∘ rebuild ∘ f) , snd ∘ rebuild ∘ f
+
+  at-child : (f : ℕ → Tree) (x : ℕ) →
+    snd (rebuild (node f)) x ≡ snd (rebuild (f x))
+  at-child f x = refl
+
 ------------------------------------------------------------------------
 -- Inlining substitutes without capture or escape
 

@@ -3,6 +3,65 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination inlining" @@ fun it ->
+  it "should visit a dependent composition family at the supplied subtree"
+    (fun () ->
+      let source ?(map = "test") option_ pragma branch =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K %s #-}
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+data T : Set₁ where
+  leaf : T
+  node : (A : Set) → (A → T) → T
+data U : Set₁ where
+  branch : (A : Set) → (A → U) → U
+data Empty : Set where
+Total : T → Set
+Total leaf = Empty
+Total (node A f) = (x : A) → Total (f x)
+Tree : Set₁
+Tree = Σ T Total
+_∘_ : ∀ {a b c} {X : Set a} {Y : Set b} {Z : Y → Set c}
+    → ((y : Y) → Z y) → (f : X → Y) → (x : X) → Z (f x)
+g ∘ f = λ x → g (f x)
+infixl 5 _∘_
+%s
+outer : U → Tree
+outer = test
+ where
+  test : U → Tree
+  test (branch A f) = node A (fst ∘ %s ∘ %s) , snd ∘ %s ∘ %s
+|}
+          option_ pragma map branch map branch
+      in
+      let ordinary = source "--auto-inline" "" "f" in
+      let loop = source "--auto-inline" "" "(λ _ → branch A f)" in
+      let check eval_mode =
+        let run max_steps body =
+          Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+            (Source.of_string body)
+        in
+        (match run 50_000 ordinary with
+        | Ok result -> Test.assert_eq ~expected:11 (Check.declarations result)
+        | Error d -> Test.failf "%s" d.message);
+        let failure = Result.get_error (run 50_000 loop) in
+        Test.assert_eq ~expected:Check.Typing failure.kind;
+        Test.require
+          (Test.contains failure.message "does not decrease")
+          failure.message;
+        Test.assert_eq ~expected:Check.Resource
+          (Result.get_error (run 100 ordinary)).kind
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      accepts ~bare:true (source "--auto-inline" "{-# INLINE _∘_ #-}" "f");
+      rejects ~bare:true
+        (source ~map:"(λ _ → test (branch A f))" "--auto-inline" "" "f")
+        "does not decrease";
+      rejects ~bare:true
+        (source "--auto-inline" "{-# NOINLINE _∘_ #-}" "f")
+        "does not decrease";
+      rejects ~bare:true (source "--no-auto-inline" "" "f") "does not decrease");
   it "should compare an implicit function passed on as itself" (fun () ->
       (* [wf] is elaborated as [λ {y} → wf {_y}] against the implicit
          function type of the field. Upstream instantiates and eta-contracts

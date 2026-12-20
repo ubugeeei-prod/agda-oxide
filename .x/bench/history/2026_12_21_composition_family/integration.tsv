@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Games/Discussion.lagda	280	6.03	3.23	188858368	24159433807
+cached	.x/fixtures/git/type_topology/source/Games/Discussion.lagda	280	4.85	3.25	188596224	24144595118
+native	.x/fixtures/git/type_topology/source/Games/Discussion.lagda	280	4.63	3.26	189202432	24148860053
+projection	.x/fixtures/git/type_topology/source/Games/Discussion.lagda	280	4.48	3.34	190529536	24723887132

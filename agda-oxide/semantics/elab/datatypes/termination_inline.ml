@@ -124,6 +124,52 @@ let rec inline_body count = function
 
 let inlinable tree = Option.is_some (inline_body 0 tree)
 
+(* A partially applied composition can infer a family containing the
+   recursive map. The checked result at [x] uses that family at [f x].
+   Require the exact body and result type, with a variable for [f]. *)
+let composition_input e core term family =
+  let rec result count type_ =
+    Term.tick core;
+    match type_ with
+    | Term.Pi (binder, _, body)
+      when count > 0 && (count <> 4 || binder.visibility = Term.Implicit) ->
+        result (count - 1) body
+    | Term.App (Term.Var 3, Term.App (Term.Var 1, Term.Var 0)) -> count = 0
+    | _ -> false
+  in
+  let recognized id args =
+    let global = Term.global core id in
+    match global.definition with
+    | Term.Function { tree = Some tree; _ } -> (
+        match inline_body 0 tree with
+        | Some
+            ( count,
+              Term.Lam
+                ( binder,
+                  Term.App (Term.Var 2, Term.App (Term.Var 1, Term.Var 0)) ) )
+          ->
+            count >= 3 && count <= 16
+            && List.length args = count
+            && List.nth args (count - 3) == family
+            && binder.visibility = Term.Explicit
+            && (not binder.erased) && (not binder.irrelevant)
+            && result (count + 1) global.type_
+        | _ -> false)
+    | _ -> false
+  in
+  match (term, Term.spine_view [] family) with
+  | Term.App (_, Term.Var f), (Term.Meta m, parameters)
+    when Term.meta_solved core m
+         && List.for_all (function Term.Var _ -> true | _ -> false) parameters
+    -> (
+      match Term.spine_view [] term with
+      | Term.Def id, args
+        when Session.Ids.mem e.Session.session.inline id && recognized id args
+        ->
+          Some f
+      | _ -> None)
+  | _ -> None
+
 (* [kept] identifies arguments whose calls must stay visible. If
    substitution would discard one, visit it separately or keep the call
    intact when the caller cannot inspect unused arguments. *)

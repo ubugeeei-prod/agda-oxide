@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect inferred families at the input to a composition](history/2026_12_21_composition_family/README.md) checks Games.Discussion in TypeTopology.
+
 [Refine an index in the first tail of a dependent pair](history/2026_12_21_short_pair_endpoint/README.md) checks the first tail in Graded Type Theory's lift rule.
 
 [Infer the domain of a map with a pair pattern](history/2026_12_21_pair_pattern_domain/README.md) records a deferred pattern binder in Graded Type Theory.

@@ -181,7 +181,12 @@ let create ?(captures = []) (e : Session.state) (group : Group.t)
        contains recursive calls. Inspect those calls under any missing
        binders before substituting the actual path into the body. *)
     let expand term =
-      if core.faces.path < 0 || guarded_group then inlined env size term
+      if guarded_group then inlined env size term
+      else if core.faces.path < 0 then
+        let visit_result family =
+          calls ~guarded:false caller parameters (identity size) size family
+        in
+        inlined ~visit_result env size term
       else
         let visit_unused depth argument =
           let rec extend n env =
