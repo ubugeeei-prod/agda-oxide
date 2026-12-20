@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare the arguments of completed record builders](history/2026_12_21_completed_record_builders/README.md) checks SolutionSet in agda-categories.
+
 [Check addition across signs of real numbers](history/2026_12_21_signed_addition/README.md) checks negative and mixed addition on real numbers.
 
 [Check located distances and three complex number modules](history/2026_12_21_located_distances_and_complex_numbers/README.md) checks located distances, complex numbers, similarity and universe lifting.

@@ -17,7 +17,109 @@ let call id arguments result =
         arguments,
       result )
 
+let pair_of st field =
+  let arrow a b = Term.Pi (Term.explicit "x", a, b) in
+  let slot name = (name, false, fun _ -> field) in
+  let data, constructor =
+    Unify_fixture_test.record_fixture st ~name:"Pair" ~parameters:0
+      Unify_fixture_test.set
+      (fun data -> arrow field (arrow field (Term.Def data)))
+      [ slot "fst"; slot "snd" ]
+  in
+  (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
+
 let register it =
+  it "should inspect eta-equal arguments of completed calls before duplication"
+    (fun () ->
+      let check eval_mode =
+        let eval, variable = Unify_fixture_test.(eval, variable) in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let set = Unify_fixture_test.set in
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let rec duplicate = function
+          | 0 -> Term.App (Term.Var 1, Term.Var 0)
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Var 2, arg), arg)
+        in
+        let fn = arrow set set in
+        let pair, both = pair_of st fn in
+        let make name =
+          Unify_fixture_test.function_of st name
+            (arrow (arrow set fn) (arrow fn pair))
+            (Term.Bind
+               (Term.Bind (Term.Body (both (Term.Lam (x, duplicate 8))))))
+        in
+        let early = make "early" in
+        st.scope.completed_globals <- Term.global_count st;
+        let late = make "late" in
+        let eta i =
+          eval st
+            [ variable i ]
+            (Term.Lam (x, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let call id arg = Eval.apply_global st id [ variable 0; arg ] in
+        let compare expected a b =
+          let l = Term.spine_of [ a ] and r = Term.spine_of [ b ] in
+          let start = st.fuel in
+          assert_eq ~expected (Unify.check_spine st Unify.Solve 3 l r);
+          start - st.fuel
+        in
+        let l = call early (variable 1) and r = call early (eta 1) in
+        assert_eq ~expected:true (compare true l r < 64);
+        assert_eq ~expected:true (compare true r l < 64);
+        assert_eq ~expected:true
+          (compare true (call late (variable 1)) (call late (eta 1)) > 64);
+        ignore (compare false l (call early (eta 2)));
+        let constant =
+          Unify_fixture_test.function_of st "ignored" (arrow set pair)
+            (Term.Bind (Term.Body (both (Term.Lam (x, Term.Var 0)))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let m = Term.fresh_meta st in
+        let call arg = Eval.apply_global st constant [ arg ] in
+        let hole = call (Term.VFlex (m, [])) and other = call (variable 1) in
+        ignore (compare true hole other);
+        ignore (compare true other hole);
+        assert_eq ~expected:false (Term.meta_solved st m);
+        assert_eq ~expected:[] st.postponed;
+        assert_eq ~expected:0 st.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should replay an erased evidence request on the call images" (fun () ->
+      let check swap =
+        let st = Term.create () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let set = Unify_fixture_test.set in
+        let pair, both = pair_of st set in
+        let duplicate =
+          Unify_fixture_test.function_of st "duplicate"
+            (Term.Pi (Term.explicit "x", set, pair))
+            (Term.Bind (Term.Body (both (Term.Var 0))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let call value =
+          Eval.apply_global st duplicate
+            [ Term.VDef (Term.erased, Term.spine_of [ value ]) ]
+        in
+        let m = Term.fresh_meta st in
+        Term.mark_irrelevant_goal st m;
+        let hole = Term.VFlex (m, [])
+        and proof = Unify_fixture_test.set_value in
+        let left = call hole and right = call proof in
+        assert_eq ~expected:true (Unify.convertible st 0 left right);
+        assert_eq ~expected:false (Term.meta_solved st m);
+        if swap then Unify.equate st 0 right left
+        else Unify.equate st 0 left right;
+        assert_eq ~expected:proof (Eval.force st hole);
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter check [ false; true ]);
   it "should contract only a complete eta expansion of the same meta" (fun () ->
       let module Fixture = Unify_fixture_test in
       let check eval_mode =

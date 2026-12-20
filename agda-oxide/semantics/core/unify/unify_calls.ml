@@ -82,6 +82,54 @@ let same_call st left right =
       same_arguments st s t
   | _ -> false
 
+(* Limit the extra inspection to functions that construct several fields.
+   Stop on any split, unknown head, or long telescope. *)
+let record_builder st id =
+  let rec constructor room supplied = function
+    | Term.App (f, _) when room > 0 -> constructor (room - 1) (supplied + 1) f
+    | Term.Con c when c >= 0 && c < st.Term.scope.completed_globals -> (
+        match (Term.global st c).definition with
+        | Term.Constructor info ->
+            info.fields >= 2 && supplied >= info.fields
+            && Term.eta_record st info.datatype
+        | _ -> false)
+    | _ -> false
+  in
+  let rec body room = function
+    | (Term.Bind t | Term.Bound (_, t)) when room > 0 -> body (room - 1) t
+    | Term.Body t -> constructor room 0 t
+    | _ -> false
+  in
+  match (Term.global st id).definition with
+  | Term.Function { tree = Some t; _ } -> body 64 t
+  | _ -> false
+
+(* A record builder may duplicate its parameters in every field. Inspect
+   the arguments of a completed call once before forcing either image.
+   A mismatch says nothing about a non-injective function. A request to
+   replay solving also falls back to the images, never to argument solving. *)
+let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
+    right =
+  match (mode, left, right) with
+  | ( Unify_spines.Solve,
+      Term.VCall (i, xs, (Term.VPending _ | Term.VCon _)),
+      Term.VCall (j, ys, (Term.VPending _ | Term.VCon _)) )
+    when i = j && i >= 0
+         && i < st.Term.scope.completed_globals
+         && st.faces.path < 0 && st.retain_calls
+         && Unify_bodies.can_project st
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && record_builder st i -> (
+      Term.tick st;
+      Term.enter st;
+      let read = Unify_spines.inspect st in
+      let equal = engine.compare_partial_spine st read level xs ys in
+      st.depth <- st.depth - 1;
+      equal
+      && match read with Inspect { replay = false; _ } -> true | _ -> false)
+  | _ -> false
+
 (* Prefix projections may keep the defining call around their value. *)
 let field_value st cell =
   match Eval.force_operand st cell with

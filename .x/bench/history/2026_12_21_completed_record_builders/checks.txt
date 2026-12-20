@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties/SolutionSet.agda (335 definitions)
