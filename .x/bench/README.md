@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check images under short maps and negative real numbers](history/2026_12_21_short_images/README.md) checks short maps and negative reals in Agda Unimath.
+
 [Check homomorphisms and opposite ring extensions of the rationals](history/2026_12_21_rational_ring_extensions/README.md) checks rational ring extensions in Agda Unimath.
 
 [Check Cauchy sequences in complete spaces and equality of reals](history/2026_12_21_complete_sequences/README.md) checks complete spaces and equality of reals in Agda Unimath.

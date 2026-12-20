@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/action-on-cauchy-sequences-short-maps-metric-spaces.lagda.md	1	69.08	64.75	2583855104	576899505625
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/action-on-cauchy-sequences-short-maps-metric-spaces.lagda.md	1	71.80	65.97	2583527424	577080650193
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/action-on-cauchy-sequences-short-maps-metric-spaces.lagda.md	1	65.40	62.98	2582069248	576889973396
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/action-on-cauchy-sequences-short-maps-metric-spaces.lagda.md	1	73.49	67.49	2692775936	592051930321
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/negative-real-numbers.lagda.md	15	67.20	63.78	2778906624	577796765346
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/negative-real-numbers.lagda.md	15	73.09	66.29	2778251264	578022852766
+native	.x/fixtures/git/agda_unimath/src/real-numbers/negative-real-numbers.lagda.md	15	65.51	63.11	2779447296	577811175865
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/negative-real-numbers.lagda.md	15	73.34	67.58	2790604800	594109844307
