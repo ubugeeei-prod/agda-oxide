@@ -98,6 +98,82 @@ let register it =
       reject (equation ~left:1 0);
       reject (equation ~right:1 0);
       reject (equation ~face:2 0));
+  let lossy_fixture () =
+    let st = Term.create () in
+    let equation = retry_fixture st in
+    st.call_inference <- Term.Lossy;
+    let call argument image =
+      Term.VCall
+        (st.faces.transport, Term.spine_of [ variable argument ], variable image)
+    in
+    (st, equation, call)
+  in
+  it "should recheck ordered call inputs and images in each solving scope"
+    (fun () ->
+      let st, _, call = lossy_fixture () in
+      let visits = ref 0 in
+      let check ?(level = 3) ?(mode = Unify.Solve) l r =
+        Transport.compare_calls st mode level l r (fun () ->
+            incr visits;
+            Term.charge st Transport.admission)
+      in
+      let same () = check (call 0 2) (call 1 2) in
+      Eval.with_record_lines st (fun () ->
+          Transport.with_call_checks st (fun () ->
+              same ();
+              same ();
+              equal_int ~expected:1 !visits;
+              check (call 0 2) (call 0 2);
+              check (call 0 1) (call 1 2);
+              check (call 1 2) (call 0 2);
+              check ~level:4 (call 0 2) (call 1 2);
+              check ~mode:Unify.Read (call 0 2) (call 1 2);
+              equal_int ~expected:6 !visits;
+              mismatch (fun () ->
+                  Transport.with_call_checks st (fun () ->
+                      same ();
+                      raise Term.Mismatch));
+              same ();
+              equal_int ~expected:7 !visits;
+              st.origin <- st.origin + 1;
+              same ();
+              equal_int ~expected:8 !visits;
+              for level = 5 to 20 do
+                check ~level (call 0 2) (call 1 2)
+              done;
+              match st.scope.call_checks with
+              | Null -> Test.fail "lost the call scope"
+              | This entries ->
+                  equal_int ~expected:Transport.call_capacity
+                    (List.length entries)));
+      require (st.scope.call_checks = Null) "retained a solving scope");
+  it "should rerun calls after a failed or effectful comparison" (fun () ->
+      let test change =
+        let st, equation, call = lossy_fixture () in
+        let meta = Term.fresh_meta st in
+        let ran = ref false in
+        let run action =
+          Transport.compare_calls st Unify.Solve 3 (call 0 2) (call 1 2)
+            (fun () ->
+              Term.charge st Transport.admission;
+              action ())
+        in
+        Eval.with_record_lines st (fun () ->
+            Transport.with_call_checks st (fun () ->
+                (try run (fun () -> change st meta (equation 0))
+                 with Term.Mismatch -> ());
+                run (fun () -> ran := true)));
+        require !ran "reused an incomplete comparison"
+      in
+      test (fun _ _ _ -> raise Term.Mismatch);
+      test (fun st _ _ -> ignore (Unify.observed_arguments st));
+      test (fun st _ _ -> ignore (Term.fresh_meta st));
+      test (fun st _ q -> st.postponed <- [ q ]);
+      test (fun st m _ -> Unify.set_solution st m set_value);
+      test (fun st m _ ->
+          assert_eq ~expected:Unify.Fits
+            (Unify.trial ~commit:false st (fun () ->
+                 Unify.set_solution st m set_value))));
   let entries st =
     match st.Term.scope.transport_reads with
     | Null -> Test.fail "no retry pass"

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse retained call comparisons inside one equation](history/2026_12_20_cubical_homology_calls/README.md) checks the Homology identity law in all four modes.
+
 [Reuse completed function field comparisons during settlement](history/2026_12_20_cubical_homology_fields/README.md) measures the Homology composition law and repeated record checks.
 
 [Reuse polarity for completed field groups](history/2026_12_20_cubical_completed_fields/README.md) measures reuse on the sheaf extension and comparison lemma.

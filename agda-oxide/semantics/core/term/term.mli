@@ -260,6 +260,7 @@ type evaluation_scope = {
   field_groups : (int * tree * int * int) option array;
   mutable depth_bound : int;
   mutable transport_reads : transport_read list or_null;
+  mutable call_checks : transport_read list or_null;
 }
 
 type projection_source = Argument of int | Constructor_field of int

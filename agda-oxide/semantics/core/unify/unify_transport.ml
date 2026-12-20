@@ -93,6 +93,78 @@ let retain st limit = function
       List.take (limit - 1) entries
   | _ -> []
 
+(* The two tables never share entries. A solving walk can only reuse a
+   completed comparison of two retained calls within this one equation.
+   A retry still keeps its own transport inspections across equations. *)
+let with_call_checks st (check @ local) =
+  if st.Term.call_inference <> Term.Lossy || st.faces.path < 0 then check ()
+  else
+    let scope = st.scope in
+    let saved = scope.call_checks in
+    scope.call_checks <- This [];
+    match check () with
+    | () -> scope.call_checks <- saved
+    | exception error ->
+        scope.call_checks <- saved;
+        raise error
+
+let completed st level left right limit =
+  {
+    Term.base_left = left;
+    base_right = right;
+    base_level = level;
+    base_origin = st.Term.origin;
+    base_inversion = st.inversion_depth;
+    base_solved = st.solved;
+    base_epoch = st.retractions;
+    base_metas = st.meta_count;
+    base_pending = st.postponed;
+    base_bound = max 255 (st.scope.depth_bound - st.depth);
+    base_window = limit;
+    base_budget = probe_budget;
+  }
+
+let call_capacity = 8
+
+(* The same inferred group can expose a costly comparison in several
+   fields of one equation. Check both spines and both images. A change
+   to a solution, a trial rollback or a delay must not be replayed. *)
+let compare_calls st (mode @ local) level left right (perform @ local) =
+  match (mode, st.Term.scope.call_checks, left, right) with
+  | ( Spines.Solve,
+      This entries,
+      Term.VCall (i, _ :: _, _),
+      Term.VCall (j, _ :: _, _) )
+    when i = j
+         && st.call_inference = Term.Lossy
+         && Eval.can_reuse_opening st
+         && (not st.scope.reading_endpoint)
+         && st.scope.flexible_scrutinee = Null ->
+      if not (seen st level left right entries) then (
+        let before = st.fuel
+        and reads = st.scope.argument_reads
+        and epoch = st.retractions
+        and count = st.meta_count
+        and solved = st.solved
+        and pending = st.postponed in
+        perform ();
+        if
+          before - st.fuel >= admission
+          && reads = st.scope.argument_reads
+          && epoch = st.retractions && count = st.meta_count
+          && solved = st.solved && pending == st.postponed
+          && Eval.can_reuse_opening st
+          && st.scope.flexible_scrutinee = Null
+        then
+          match st.scope.call_checks with
+          | Null -> ()
+          | This current ->
+              st.scope.call_checks <-
+                This
+                  (completed st level left right call_capacity
+                  :: retain st call_capacity current))
+  | _ -> perform ()
+
 (* Only a completed read independent of both solving and argument depth
    can discharge another inspection. Never transfer an earlier inspector's
    replay flag. Enclosing and nested reads keep their own requests. *)
@@ -123,22 +195,7 @@ let compare_base (engine : Spines.engine) st (mode @ local) level projections
         then
           let limit = window a b x y in
           if limit > 0 then
-            let entry =
-              {
-                Term.base_left = left;
-                base_right = right;
-                base_level = level;
-                base_origin = st.origin;
-                base_inversion = st.inversion_depth;
-                base_solved = st.solved;
-                base_epoch = epoch;
-                base_metas = count;
-                base_pending = pending;
-                base_bound = max 255 (st.scope.depth_bound - st.depth);
-                base_window = limit;
-                base_budget = probe_budget;
-              }
-            in
+            let entry = completed st level left right limit in
             match st.scope.transport_reads with
             | This current ->
                 st.scope.transport_reads <-

@@ -283,7 +283,7 @@ type capture_pair =
   | Stable_capture of value * value
   | Solved_capture of value * value * int * int
 
-(* A quiet inspection in a single pass over postponed equations. *)
+(* An ordered comparison with no pending or solution effects. *)
 type transport_read = {
   base_left : value;
   base_right : value;
@@ -337,6 +337,7 @@ type evaluation_scope = {
   field_groups : (int * tree * int * int) option array;
   mutable depth_bound : int;
   mutable transport_reads : transport_read list or_null;
+  mutable call_checks : transport_read list or_null;
 }
 
 type projection_source = Argument of int | Constructor_field of int
@@ -404,6 +405,7 @@ let evaluation_scope () =
     field_groups = Array.make 8 None;
     depth_bound = 255;
     transport_reads = Null;
+    call_checks = Null;
   }
 
 let fresh_evaluation_cache = function

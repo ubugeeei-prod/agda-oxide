@@ -72,7 +72,9 @@ and same_field_transport st level left right =
   Spines.same_field_transport engine st level left right
 
 and unify st (mode @ local) level left right =
-  Conversion.unify engine st mode level left right
+  Transport.compare_calls st mode level left right (fun () ->
+      Conversion.unify engine st mode level left right)
+  [@nontail]
 
 and lossy_compare st level left right =
   Injectivity.lossy_compare engine st level left right
@@ -300,7 +302,10 @@ let convertible st level left right = same st level left right
 
 let equate st level left right =
   let depth = st.Term.depth in
-  try Eval.with_record_lines st (fun () -> unify st Solve level left right)
+  try
+    Eval.with_record_lines st (fun () ->
+        Transport.with_call_checks st (fun () ->
+            unify st Solve level left right))
   with Term.Mismatch ->
     st.depth <- depth;
     raise Term.Mismatch
