@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a dotted fresh name in its generating section" (fun () ->
+      let source type_ spine result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+vis : ∀ {A : Set} → A → Arg A
+vis = arg (arg-info visible (modality relevant quantity-ω))
+module Outer (n : Nat) where
+  unquoteDecl out =
+    bindTC (freshName "Outer.aux") λ helper →
+    bindTC (declareDef (vis helper) (quoteTerm Nat)) λ _ →
+    bindTC (%s) λ ty →
+    bindTC (declareDef (vis out) ty) λ _ →
+    bindTC (defineFun out (clause [] [] (def helper %s) ∷ [])) λ _ →
+    defineFun helper (clause [] [] (var 0 []) ∷ [])
+law : Outer.out 2 ≡ %s
+law = refl
+|}
+          type_ spine result
+      in
+      let direct = source "returnTC (quoteTerm Nat)" in
+      accepts ~bare:true (direct "[]" "2");
+      accepts ~bare:true (source "getType helper" "[]" "2");
+      rejects ~bare:true (direct "[]" "3") "!=<";
+      rejects ~bare:true
+        (direct "(vis (lit (nat 0)) ∷ [])" "0")
+        "Nat is not a function type");
   it "should specialize member types only inside their enclosing module"
     (fun () ->
       accepts ~bare:true

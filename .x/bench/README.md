@@ -1,6 +1,8 @@
 # Work, allocation and timing measurements
 
-[Track shared constructor indices in speculative unification](history/2026_12_21_speculative_indices/README.md) fix(reflection): scope shared index evidence to speculative rollback
+[Preserve the section of freshly declared names](history/2026_12_21_scoped_fresh_names/README.md) checks that section arguments are supplied exactly once.
+
+[Track shared constructor indices in speculative unification](history/2026_12_21_speculative_indices/README.md) checks the handling of fresh indices in rolled back trials.
 
 [Restricted logical relations and substitution in Graded Type Theory](history/2026_12_21_graded_type_theory_substitution/README.md) brings the additional projects to 5,830 of 9,424.
 

@@ -3,12 +3,15 @@ module Values = Reflection_values
 let telescope_names = Reflected_clauses.telescope_names
 let direct_slots = Reflected_clauses.direct_slots
 
-let copied_field (r : Values.run) id args =
-  let e = r.e in
-  match Session.Ids.find_opt e.session.bound_copies id with
-  | Some n when List.compare_length_with args n >= 0 ->
-      Some (Quotation.let_body e r.token id args)
-  | _ -> None
+(* A dot in a freshName hint does not change its enclosing module. *)
+let free_parameters (r : Values.run) (ctx : Session.ctx) id =
+  let n = r.origin.level in
+  if
+    n > 0 && ctx.level >= n && Lazy.is_val r.generation
+    && Hashtbl.mem (Lazy.force r.generation).definable id
+    && Session.Ids.find_opt r.e.session.module_parameters id = Some n
+  then n
+  else Quotation.free_parameters r.e { r.kit with outer = ctx.level } id
 
 let restricted_path (r : Values.run) ctx term type_ =
   let e = r.e in
@@ -19,8 +22,7 @@ let restricted_path (r : Values.run) ctx term type_ =
         (Quotation.reflect_tc_term ~operand:true e ctx r.kit term type_)
   | _ -> None
 
-(* Retain argument syntax only for the excluded head in its original
-   context. Failed trials also roll back the argument keys. *)
+(* Keep syntax for the excluded head in its original context. *)
 let partial_type (r : Values.run) ctx written type_ sort =
   let e = r.e in
   let keep sort (id, term) =
@@ -99,9 +101,8 @@ let restricted_syntax (r : Values.run) ctx checked type_ ids =
         reflect
   | _ -> None
 
-(* A tactic can leave instance projections in a type that must compute
-   before a trial or a reflected absurd split. Resolve them outside the
-   trial so termination checking retains the instance evidence. *)
+(* Resolve instance projections before a trial or an absurd split
+   so termination checking retains the instance evidence. *)
 let settle_tactic_instances (r : Values.run) =
   let e = r.e in
   match e.instance_obligations with
@@ -254,8 +255,7 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
           | _ -> false
         in
         let term, type_ =
-          Session.global_reference e ctx id
-            (Quotation.free_parameters e { kit with outer = ctx.level } id)
+          Session.global_reference e ctx id (free_parameters r ctx id)
         in
         let checked = apply ~infer r ctx term type_ spine expected in
         if transport then Expression.check_kan_application e ctx r.token checked;

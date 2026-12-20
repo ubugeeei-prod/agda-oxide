@@ -1,0 +1,5 @@
+phase	user_s	rss_bytes	instructions	output
+A	5.89	351617024	40725676044	checked .x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda (35 definitions)
+B	5.83	351584256	40726465842	checked .x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda (35 definitions)
+B	5.85	350650368	40737403688	checked .x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda (35 definitions)
+A	5.90	351174656	40757581875	checked .x/fixtures/git/standard_library_meta/Tactic/ReduceDec.agda (35 definitions)

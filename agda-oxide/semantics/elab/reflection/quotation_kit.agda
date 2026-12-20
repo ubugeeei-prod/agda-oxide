@@ -26,3 +26,22 @@ module Constructor (Field : Set) where
 
   in-order : ∀ xs → fields (build head xs) [] ≡ xs
   in-order xs = recover head xs
+
+-- A fresh hint can contain dots without introducing another module.
+module Generated where
+  open import Agda.Builtin.Reflection
+    using (Arg; arg; arg-info; visible; modality; relevant; quantity-ω;
+           bindTC; freshName; declareDef; getType; defineFun; clause; def; var)
+  open import Agda.Builtin.Nat using (Nat)
+  vis : ∀ {A : Set} → A → Arg A
+  vis = arg (arg-info visible (modality relevant quantity-ω))
+  module Outer (n : Nat) where
+    unquoteDecl out =
+      bindTC (freshName "Outer.aux") λ helper →
+      bindTC (declareDef (vis helper) (quoteTerm Nat)) λ _ →
+      bindTC (getType helper) λ ty →
+      bindTC (declareDef (vis out) ty) λ _ →
+      bindTC (defineFun out (clause [] [] (def helper []) ∷ [])) λ _ →
+      defineFun helper (clause [] [] (var 0 []) ∷ [])
+  law : Outer.out 2 ≡ 2
+  law = refl

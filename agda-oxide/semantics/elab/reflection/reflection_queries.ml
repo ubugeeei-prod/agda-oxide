@@ -58,7 +58,7 @@ let sort_of (r : Values.run) ctx type_ =
    unfold an alias before the tactic inspects its name. *)
 let get_type (r : Values.run) (ctx : Session.ctx) id =
   let e = r.e in
-  let free = Quotation.free_parameters e { r.kit with outer = ctx.level } id in
+  let free = Terms.free_parameters r ctx id in
   let _, type_ = Session.global_reference e ctx id free in
   let sort = lazy (sort_of r ctx type_) in
   let reflected =
@@ -225,8 +225,11 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
      solved metas would expose its record value. *)
   let expand head args =
     match head with
-    | Term.Def id when r.excluded <> Values.No_exclusions ->
-        Terms.copied_field r id args
+    | Term.Def id when r.excluded <> Values.No_exclusions -> (
+        match Session.Ids.find_opt e.session.bound_copies id with
+        | Some n when List.compare_length_with args n >= 0 ->
+            Some (Quotation.let_body e r.token id args)
+        | _ -> None)
     | Term.Meta m -> (
         match Session.Ids.find_opt e.session.instance_terms m with
         | Some (count, (Term.Def _ as found)) when List.length args = count ->
