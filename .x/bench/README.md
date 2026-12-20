@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check strong dependent pair introduction](history/2026_12_21_strong_sum_introduction/README.md) checks strong dependent pairs in Graded Type Theory.
+
 [Check dependent function introduction](history/2026_12_21_pi_introduction/README.md) checks the Pi introduction rule in Graded Type Theory.
 
 [Check the dependent product and sum introduction rule](history/2026_12_21_pi_sigma_introduction/README.md) checks Pi-Sigma in Graded Type Theory.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda	2727	156.59	148.53	2799534080	1046813577093
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda	2727	157.04	145.32	2810314752	1047014451437
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda	2727	157.92	149.19	2803515392	1047139724119
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda	2727	150.59	147.61	2800484352	1063766902888
