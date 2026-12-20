@@ -1,5 +1,99 @@
 module Values = Reflection_values
 
+let declared_type core = function
+  | Term.Def id when id >= 0 ->
+      Some (Unify.instantiate_solved core 0 (Term.global core id).type_)
+  | Term.App (Term.Def id, (Term.Def arg as value)) when id >= 0 && arg >= 0
+    -> (
+      match Unify.instantiate_solved core 0 (Term.global core id).type_ with
+      | Term.Pi ({ visibility = Term.Explicit; _ }, _, ty) ->
+          Some (Quotation.substitute ~lambda_annotations:true core [ value ] ty)
+      | _ -> None)
+  | Term.Lam _ as term ->
+      let rec eta n = function
+        | Term.Lam ({ visibility = Term.Implicit; _ }, body) ->
+            Term.tick core;
+            eta (n + 1) body
+        | body -> head n 0 body
+      and head n i = function
+        | Term.App (fn, Term.Var slot) when i < n && slot = i ->
+            Term.tick core;
+            head n (i + 1) fn
+        | Term.Def id when id >= 0 && i = n && n > 0 ->
+            Some (Unify.instantiate_solved core 0 (Term.global core id).type_)
+        | _ -> None
+      in
+      eta 0 term
+  | _ -> None
+
+let receiver_type core ~level ~rigid receiver =
+  if level = 0 then declared_type core receiver
+  else
+    match Term.spine_view [] receiver with
+    | Term.Def id, (_ :: _ as args) when id >= 0 && List.for_all rigid args ->
+        let rec apply rest ty =
+          Term.tick core;
+          match (rest, ty) with
+          | [], _ ->
+              Some
+                (Quotation.substitute ~lambda_annotations:true core
+                   (List.rev args) ty)
+          | _ :: xs, Term.Pi (_, _, body) -> apply xs body
+          | _ -> None
+        in
+        apply args (Unify.instantiate_solved core 0 (Term.global core id).type_)
+    | _ -> None
+
+(* A declaration helper can quote both a named argument and the type
+   inferred for it. Recover the syntax of the inferred type only from
+   that argument's checked signature and verify it against the solution. *)
+let declaration (e : Session.state) (ctx : Session.ctx) term =
+  let core = e.core in
+  let ordinary () = Session.eval e ctx term in
+  let rec domain args ty tree rev =
+    Term.tick core;
+    match (args, ty, tree) with
+    | ( [],
+        Term.Pi ({ visibility = Term.Explicit; _ }, Term.Var i, _),
+        Term.Bind (Term.Body _) ) -> (
+        match List.nth_opt rev i with
+        | Some (Term.Implicit, (Term.Meta id as hole))
+          when Term.meta_solved core id ->
+            Some (i, hole)
+        | _ -> None)
+    | x :: xs, Term.Pi (b, _, rest), Term.Bind tree ->
+        domain xs rest tree ((b.visibility, x) :: rev)
+    | _ -> None
+  in
+  match term with
+  | Term.App (fn, last)
+    when core.operand_capture <> None && not (Eval.rewriting_active core) -> (
+      match Term.spine_view [] fn with
+      | Term.Def head, args
+        when head >= 0 && Term.rewrite_rules_for core head = [] -> (
+          let callee = Term.global core head in
+          match callee.definition with
+          | Term.Function { tree = Some tree; builtin = None; _ }
+            when not callee.sealed -> (
+              match domain args callee.type_ tree [] with
+              | Some (index, hole) -> (
+                  let syntax =
+                    match last with
+                    | Term.Lam _ -> Unify.instantiate_solved core ctx.level last
+                    | _ -> last
+                  in
+                  match declared_type core syntax with
+                  | Some ty
+                    when Unify.convertible core ctx.level
+                           (Session.eval e ctx hole) (Session.eval e ctx ty) ->
+                      Eval.apply_tactic ~last:(syntax, index, ty) core ctx.env
+                        fn (Session.eval e ctx last)
+                  | _ -> ordinary ())
+              | None -> ordinary ())
+          | _ -> ordinary ())
+      | _ -> ordinary ())
+  | _ -> ordinary ()
+
 (* [checkType unknown] under an extended telescope reflects the arguments
    of its fresh meta. Keep their original visibility and order. *)
 let syntax (r : Values.run) (scope : Session.ctx) id term =

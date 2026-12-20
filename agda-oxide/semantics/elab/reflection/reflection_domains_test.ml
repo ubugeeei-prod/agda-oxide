@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer and reduce a parameterized projection on a named receiver"
+    (fun () ->
+      let source receiver expected =
+        Metaprograms_sources_test.generating
+        ^ Printf.sprintf
+            {|
+record Pair (A : Set) : Set where
+  constructor pair
+  field first : A
+sample : Pair ℕ
+sample = pair 9
+applyP : Pair ℕ → Pair ℕ
+applyP p = p
+argT : Term
+argT = def (quote sample) []
+readT : Term
+readT = def (quote Pair.first) (vArg %s ∷ [])
+setup : Name → TC ⊤
+setup n = bindTC (inferType readT) λ where
+  (def _ []) → bindTC (reduce readT) λ where
+    (lit (nat 9)) → bindTC (declareDef (vArg n) natT) λ _ →
+      defineFun n (clause [] [] (lit (nat 9)) ∷ [])
+    _ → typeError []
+  _ → typeError []
+unquoteDecl answer = setup answer
+ok : answer ≡ %d
+ok = refl
+|}
+            receiver expected
+      in
+      accepts (source "argT" 9);
+      accepts (source "(def (quote applyP) (vArg argT ∷ []))" 9);
+      rejects (source "argT" 8) "!=<");
   it "should expose checked constructor parameters before their fresh fields"
     (fun () ->
       let source parameter endpoint =

@@ -449,6 +449,43 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
         List.for_all rigid args
     | _ -> rigid arg
   in
+  let receiver_type arg =
+    Reflection_holes.receiver_type core ~level:ctx.level ~rigid arg
+  in
+  let field supplied result =
+    match (head, List.rev inputs) with
+    | Term.Def id, arg :: params
+      when r.origin.level = 0
+           && r.excluded = Values.No_exclusions
+           && r.kit.order = None && r.clause = None -> (
+        match
+          (Session.Ids.find_opt r.e.session.fields id, receiver_type arg)
+        with
+        | Some (record, _), Some ty
+          when supplied = (Term.datatype_info core record).parameters + 1 -> (
+            match Term.spine_view [] ty with
+            | Term.Def data, actual
+              when record = data
+                   && List.length actual = List.length params
+                   && List.for_all2
+                        (fun a b ->
+                          Unify.convertible core ctx.level
+                            (Session.eval r.e ctx a) (Session.eval r.e ctx b))
+                        (List.rev params) actual ->
+                let source =
+                  Quotation.substitute ~lambda_annotations:true core
+                    (arg :: List.rev actual) result
+                in
+                if
+                  Unify.convertible core ctx.level
+                    (Session.eval r.e ctx source)
+                    value
+                then Quotation.reflect_tc_term r.e ctx r.kit source sort
+                else None
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
   let rec apply supplied arguments signature =
     Term.tick core;
     match (arguments, signature) with
@@ -471,6 +508,7 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
         if Unify.convertible core ctx.level (Session.eval r.e ctx result) value
         then Quotation.reflect_tc_term r.e ctx r.kit result sort
         else None
+    | [], _ when supplied > 0 -> field supplied signature
     | _ :: rest, Term.Pi (_, _, body) -> apply (supplied + 1) rest body
     | _ -> None
   in
@@ -568,3 +606,60 @@ let context (r : Values.run) (ctx : Session.ctx) =
       [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
   in
   Quotation.list r.kit (Values.context_entries r ctx entry)
+
+(* A proper projection can reduce to a literal, a bound variable, or a
+   path proof applied to atoms. In those cases weak head reduction also
+   determines the syntax of each argument without normalising a redex. *)
+let reduced_head (r : Values.run) ctx checked value type_ =
+  let e = r.e in
+  let core = e.core in
+  let field term =
+    match Term.spine_view [] term with
+    | Term.Def id, _ | Term.Proj (_, _, id), _ ->
+        Session.Ids.mem e.session.fields id
+    | _ -> false
+  in
+  let atom = function
+    | Term.VLit (Term.Nat _) | Term.VCon (_, []) -> true
+    | Term.VRigid (slot, []) when slot >= 0 && slot < ctx.Context.level ->
+        Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
+    | _ -> false
+  in
+  let rec simple nested = function
+    | Term.EProj _ -> false
+    | Term.EApp arg -> (
+        Term.tick core;
+        match Eval.force_operand core arg with
+        | Term.VLevel (_, []) | Term.VDef (_, []) -> true
+        | Term.VDef (id, args) when id >= 0 && not nested ->
+            List.for_all (simple true) args
+        | Term.VLam (_, family) when not nested -> (
+            match
+              Eval.instantiate core family (Term.VRigid (ctx.level, []))
+            with
+            | Term.VDef (id, []) -> id >= 0
+            | _ -> false)
+        | v -> atom v)
+  in
+  match Declarations.reduced_head r ctx checked value type_ with
+  | Some _ as head -> head
+  | None
+    when r.excluded = Values.No_exclusions
+         && r.kit.order = None
+         && (not (Eval.rewriting_active core))
+         && Option.fold ~none:false ~some:field checked ->
+      let head = Eval.force core value in
+      let ready =
+        match head with
+        | Term.VDef (id, spine) when id >= 0 ->
+            Option.is_some (Session.path_type e (Lazy.force type_))
+            && List.for_all (simple false) spine
+        | v -> atom v
+      in
+      if ready then
+        Option.map (Session.eval e ctx)
+          (Quotation.reflect_tc_term e ctx r.kit
+             (Eval.quote core ctx.level head)
+             type_)
+      else None
+  | None -> None

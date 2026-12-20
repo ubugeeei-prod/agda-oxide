@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Meta/Copattern.agda	68	2.67	2.55	161529856	22219062359
+cached	.x/fixtures/git/cubical_mini/src/Meta/Copattern.agda	68	2.56	2.48	162037760	22186094496
+native	.x/fixtures/git/cubical_mini/src/Meta/Copattern.agda	68	2.86	2.64	162152448	22181661707
+projection	.x/fixtures/git/cubical_mini/src/Meta/Copattern.agda	68	3.01	2.70	161316864	22338091476
+reference	.x/fixtures/git/cubical_mini/src/README.agda	0	31.69	27.67	1151369216	214854453650
+cached	.x/fixtures/git/cubical_mini/src/README.agda	0	29.59	27.00	1147764736	215053618882
+native	.x/fixtures/git/cubical_mini/src/README.agda	0	29.29	27.17	1148157952	215045931182
+projection	.x/fixtures/git/cubical_mini/src/README.agda	0	30.49	27.29	1169063936	217306828775

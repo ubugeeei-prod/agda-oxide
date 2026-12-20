@@ -647,7 +647,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
          capture_operands e (fun () ->
              ignore
                (Tc_interpreter.run r ctx
-                  (Session.eval e inner computation)
+                  (Reflection_holes.declaration e inner computation)
                   continuation))
        with
       | Values.Failed message -> Session.fail e token message

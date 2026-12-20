@@ -414,7 +414,7 @@ let quote_faces (engine : Operands.engine) st level value =
    Its partial application retains values, not the checked arguments.
    Recover their syntax only for an unchanged spine of plain binders.
    The outermost App corresponds to the newest cell before the hole. *)
-let apply_tactic (engine : Operands.engine) st env source hole =
+let apply_tactic ?last (engine : Operands.engine) st env source hole =
   let fn = engine.eval st env source in
   let ordinary () = engine.apply st fn hole in
   match (st.Term.operand_capture, fn) with
@@ -440,12 +440,17 @@ let apply_tactic (engine : Operands.engine) st env source hole =
             Some body
         | _ -> None
       in
-      let rec remember source cells =
+      let rec remember i source cells =
         match (source, cells) with
         | Term.App (head, body), _ :: rest ->
+            let body =
+              match last with
+              | Some (_, index, syntax) when i = index -> syntax
+              | _ -> body
+            in
             Operands.remember_operand st capture (Term.Bound_operand cells)
               { Term.env; Term.body };
-            remember head rest
+            remember (i + 1) head rest
         | _ -> ()
       in
       match st.globals.(id).Term.definition with
@@ -459,13 +464,15 @@ let apply_tactic (engine : Operands.engine) st env source hole =
                   (function Term.EApp x -> x | Term.EProj _ -> assert false)
                   spine
               in
-              remember source cells;
+              remember 0 source cells;
+              let cells = { Term.operand_raw = hole } :: cells in
+              (match last with
+              | Some (body, _, _) ->
+                  Operands.remember_operand st capture
+                    (Term.Bound_operand cells) { Term.env; body }
+              | None -> ());
               Term.enter st;
-              let result =
-                Clauses.case_body engine st body
-                  ({ Term.operand_raw = hole } :: cells)
-                  []
-              in
+              let result = Clauses.case_body engine st body cells [] in
 
               st.depth <- st.depth - 1;
               result)

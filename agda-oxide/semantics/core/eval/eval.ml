@@ -594,8 +594,8 @@ let quote_signature st level v = Quotation.quote_signature engine st level v
 let quote_let st = Quotation.quote_signature ~unique:Completed engine st
 let quote_faces st level value = Quotation.quote_faces engine st level value
 
-let apply_tactic st env source hole =
-  Quotation.apply_tactic engine st env source hole
+let apply_tactic ?last st env source hole =
+  Quotation.apply_tactic ?last engine st env source hole
 
 let force_for_quote st value = Readback.force_for_quote engine st value
 

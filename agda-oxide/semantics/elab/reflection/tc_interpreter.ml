@@ -159,7 +159,8 @@ and evaluate publish (r : Values.run) ctx computation continuations =
                     let checked =
                       if Queries.can_reflect r source then Some term else None
                     in
-                    Declarations.reduced_head r ctx checked value (lazy type_)
+                    Reflection_domains.reduced_head r ctx checked value
+                      (lazy type_)
                   else None
                 with
                 | Some head -> head

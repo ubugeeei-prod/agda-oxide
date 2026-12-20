@@ -1,0 +1,2 @@
+checked .x/fixtures/git/cubical_mini/src/Meta/Copattern.agda (68 definitions)
+checked .x/fixtures/git/cubical_mini/src/README.agda (0 definitions)
