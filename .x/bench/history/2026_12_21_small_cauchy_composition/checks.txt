@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md (12 definitions)
+checked .x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-finite-inhabited-types.lagda.md (17 definitions)

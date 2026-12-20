@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Russell's paradox and small Cauchy composition](history/2026_12_21_small_cauchy_composition/README.md) checks independent set theory and species modules in Agda Unimath.
+
 [Check integers through the group interface](history/2026_12_21_integer_group/README.md) checks the integer module in Equality.
 
 [Check the Agda Unimath analysis entrypoint](history/2026_12_21_analysis_exports/README.md) checks the analysis entrypoint in Agda Unimath.

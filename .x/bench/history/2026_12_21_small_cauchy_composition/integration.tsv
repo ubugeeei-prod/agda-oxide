@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md	12	76.06	60.69	2463236096	543469638359
+cached	.x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md	12	71.85	61.34	2466447360	543676868827
+native	.x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md	12	72.55	61.78	2466545664	543797431721
+projection	.x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md	12	89.80	63.96	2787573760	557403820418
+reference	.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-finite-inhabited-types.lagda.md	17	57.64	56.28	2790522880	544350887285
+cached	.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-finite-inhabited-types.lagda.md	17	56.20	54.90	2789670912	544524719832
+native	.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-finite-inhabited-types.lagda.md	17	67.95	61.20	2789785600	544768220569
+projection	.x/fixtures/git/agda_unimath/src/species/small-cauchy-composition-species-of-finite-inhabited-types.lagda.md	17	73.57	62.71	2677178368	557009129182
