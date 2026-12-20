@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-real-numbers.lagda.md	72	52.71	52.32	2752266240	576861189861
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-real-numbers.lagda.md	72	59.48	58.44	2773516288	580835809774
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-real-numbers.lagda.md	72	66.10	63.45	2772533248	580943358686
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequality-real-numbers.lagda.md	72	68.21	65.27	2783281152	598659078655
