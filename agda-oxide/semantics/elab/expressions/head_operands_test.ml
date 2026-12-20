@@ -3,6 +3,51 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it "should determine a pair pattern from the later equivalence" (fun () ->
+      let check eval_mode middle field =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K --hidden-argument-puns #-}
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+infixr 4 _×_
+infix 3 _⇔_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+_⇔_ : Set → Set → Set
+A ⇔ B = (A → B) × (B → A)
+_∘⇔_ : {A B C : Set} → B ⇔ C → A ⇔ B → A ⇔ C
+(f , g) ∘⇔ (h , k) = (λ a → f (h a)) , (λ c → k (g c))
+data Alt : Set where
+  _,_ : Nat → Nat → Alt
+opaque
+  prev : Nat ⇔ %s
+  prev = (λ a → a , a) , (λ p → zero)
+opaque
+  test : Nat ⇔ (Nat × Nat)
+  test = ((λ (y , z) → y , %s) , (λ (x , y) → x , y)) ∘⇔ prev
+|}
+            middle field
+        in
+        Check.run ~eval_mode ~path:"Demo.agda" (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let run = check mode in
+          let pair = "(Nat × Nat)" in
+          ignore (Result.get_ok (run pair "z"));
+          let wrong = Result.get_error (run pair "(λ a → a)") in
+          Test.assert_eq ~expected:Check.Typing wrong.kind;
+          Test.require
+            (Test.contains wrong.message "a lambda cannot have the type Nat")
+            wrong.message;
+          let other = Result.get_error (run "Alt" "z") in
+          Test.assert_eq ~expected:Check.Typing other.kind;
+          Test.require
+            (Test.contains other.message "pattern binder")
+            other.message)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should decide independence from an indexed call before expanding its tree"
     (fun () ->
       let source index =

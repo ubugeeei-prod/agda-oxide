@@ -494,10 +494,11 @@ let rec implicit_function (atom : Parse.expr) =
       not (Parse.is_erased erasure)
   | _ -> false
 
-(* A section binds the open operand like a lambda. For example the
-   eliminator's result in [[ inj₁ ∘_ , inj₂ ∘_ ]] can tell us that
-   both missing operands start with implicit binders. *)
+(* The result can supply hidden binders to sections and lambdas. *)
 let waits (e : Session.state) (ctx : Context.t) expected = function
+  | Waiting (arg, domain, false, false)
+    when Head_names.pair_pattern e arg domain ->
+      true
   | Waiting
       ( {
           Operators.arg_tree = Mixfix.Leaf atom;

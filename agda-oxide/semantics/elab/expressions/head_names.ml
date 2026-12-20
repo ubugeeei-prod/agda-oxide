@@ -134,6 +134,45 @@ let irrelevant_projection e token =
       ("[DefinitionIsIrrelevant] " ^ Session.text e token
      ^ " is declared irrelevant, so it cannot be used here")
 
+(* In a pair of maps, a later operand can determine which constructor
+   the first map's pattern binder names. Inspect only the syntax and
+   the first component of a two-field eta record. *)
+let pair_pattern (e : Session.state) (arg : Operators.argument) domain =
+  let rec pattern (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Paren x ->
+        Term.tick e.core;
+        pattern x
+    | Parse.Lambda
+        ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
+      ->
+        true
+    | _ -> false
+  in
+  let rec written (atom : Parse.expr) =
+    match atom.form with
+    | Parse.Paren x ->
+        Term.tick e.core;
+        written x
+    | Parse.Raw_app [ first; _; _ ] -> pattern first
+    | _ -> false
+  in
+  arg.arg_checker = None && arg.arg_binders = []
+  && (match arg.arg_tree with
+     | Mixfix.Leaf atom -> written atom
+     | Mixfix.Operator (_, _, [ Mixfix.Leaf first; _ ]) -> pattern first
+     | _ -> false)
+  &&
+  match Eval.force e.core domain with
+  | Term.VDef (id, Term.EApp _ :: Term.EApp head :: _)
+    when id >= 0 && Term.eta_record e.core id
+         && Array.length (Term.datatype_info e.core id).projections = 2 -> (
+      match Eval.force e.core (Eval.force_operand e.core head) with
+      | Term.VPi ({ visibility = Term.Explicit; _ }, input, _) -> (
+          match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* The macro that [atom] names, if it names one that no variable hides. *)
 let macro_entity e ctx (atom : Parse.expr) =
   match atom.form with

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer the domain of a map with a pair pattern](history/2026_12_21_pair_pattern_domain/README.md) records a deferred pattern binder in Graded Type Theory.
+
 [Check the Zariski locale](history/2026_12_21_zariski_locale/README.md) adds the Zariski locale in Agda Unimath.
 
 [Check joins of radical ideals](history/2026_12_21_radical_joins/README.md) checks joins in Agda Unimath.
