@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsInfima.lagda	473	11.71	11.25	871694336	108491009194
+cached	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsInfima.lagda	473	12.08	11.52	871530496	108530544287
+native	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsInfima.lagda	473	11.68	11.22	871759872	108524369052
+projection	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsInfima.lagda	473	11.10	10.81	909393920	109792516407
+reference	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy.lagda	469	12.79	12.56	765345792	130988960329
+cached	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy.lagda	469	13.82	13.38	765165568	131028682188
+native	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy.lagda	469	20.85	14.56	765837312	131116629092
+projection	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy.lagda	469	20.02	15.05	674119680	131843602551

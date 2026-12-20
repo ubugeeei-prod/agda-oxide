@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsInfima.lagda (473 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy.lagda (469 definitions)
