@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory/joins-finite-families-join-semilattices.lagda.md	10	15.40	15.15	1664876544	167432748249
+reference	.x/fixtures/git/agda_unimath/src/order-theory/meets-finite-families-meet-semilattices.lagda.md	9	18.00	17.19	1674362880	168784493145
+cached	.x/fixtures/git/agda_unimath/src/order-theory/joins-finite-families-join-semilattices.lagda.md	10	15.57	15.34	1667448832	167695957544
+cached	.x/fixtures/git/agda_unimath/src/order-theory/meets-finite-families-meet-semilattices.lagda.md	9	17.53	17.05	1674117120	168848298459
+native	.x/fixtures/git/agda_unimath/src/order-theory/joins-finite-families-join-semilattices.lagda.md	10	16.29	15.73	1668612096	167675254032
+native	.x/fixtures/git/agda_unimath/src/order-theory/meets-finite-families-meet-semilattices.lagda.md	9	18.70	17.15	1675214848	168850587285
+projection	.x/fixtures/git/agda_unimath/src/order-theory/joins-finite-families-join-semilattices.lagda.md	10	20.56	18.26	1669677056	170967250313
+projection	.x/fixtures/git/agda_unimath/src/order-theory/meets-finite-families-meet-semilattices.lagda.md	9	74.10	17.39	1668857856	172140229185

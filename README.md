@@ -20,23 +20,23 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 A module counts when `ag2o check` accepts it with its imports, each within
 its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 ≥ marks a lower bound. [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
-The [pinned inventory](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#pinned-inventory) has **7,943 / 12,343** recorded successes (64.35%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
+The [pinned inventory](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#pinned-inventory) has **7,945 / 12,343** recorded successes (64.37%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100.00% |
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_20_cubical_ordinal/README.md) | ≥1,056 / 1,257 | 84.01% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
-| [agda-categories](.x/bench/history/2026_12_21_finite_semigroup_products/README.md) | ≥487 / 502 | 97.01% |
+| [agda-categories](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md) | ≥487 / 502 | 97.01% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_21_finite_semigroup_products/README.md) | ≥5,984 / 9,424 | 63.50% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#coverage-by-project) | 25 / 25 | 100.00% |
+| [47 additional projects](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md) | ≥5,986 / 9,424 | 63.52% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#coverage-by-project) | ≥89 / 94 | 94.68% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#coverage-by-project) | ≥2,781 / 3,071 | 90.56% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#coverage-by-project) | ≥872 / 1,035 | 84.25% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#coverage-by-project) | ≥2,783 / 3,071 | 90.62% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#coverage-by-project) | ≥872 / 1,035 | 84.25% |
 
-[15 of the 47 additional projects](.x/bench/history/2026_12_21_finite_semigroup_products/README.md#coverage-by-project) reach 100%, including mech_type_theories (227/227), [Agda Prelude](.x/bench/history/2026_12_19_prelude_complete/replay.tsv) (139/139), Miller (35/35), stdlib-classes (98/98) and PLFA (26/26).
+[15 of the 47 additional projects](.x/bench/history/2026_12_21_finite_semilattice_operations/README.md#coverage-by-project) reach 100%, including mech_type_theories (227/227), [Agda Prelude](.x/bench/history/2026_12_19_prelude_complete/replay.tsv) (139/139), Miller (35/35), stdlib-classes (98/98) and PLFA (26/26).
 The total includes 129 HoTT-Agda, IAL, Cedille and x86-agda files checked with explicit source roots.
 Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/order-theory/joins-finite-families-join-semilattices.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/order-theory/meets-finite-families-meet-semilattices.lagda.md (9 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite joins and meets in semilattices](history/2026_12_21_finite_semilattice_operations/README.md) brings the additional projects to 5,986 of 9,424.
+
 [Finite products in commutative semigroups](history/2026_12_21_finite_semigroup_products/README.md) brings the additional projects to 5,984 of 9,424.
 
 [Compare the arguments of completed record builders](history/2026_12_21_completed_record_builders/README.md) checks SolutionSet in agda-categories.
