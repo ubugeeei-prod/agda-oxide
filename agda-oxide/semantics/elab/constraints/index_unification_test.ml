@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a hidden argument from the free tail after a copied index"
+    (fun () ->
+      let source rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+T : Nat → Set
+T n = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ m → Σ (n ≡ m) λ _ → Nat
+same : ∀ {x : Nat} → x ≡ x
+same = refl
+law : ∀ n → (q : T n) → snd (snd (snd (snd q))) ≡ %s
+law n = λ (_ , _ , m , eq , p) → case eq of λ { refl → same }
+|}
+          rhs
+      in
+      accepts ~bare:true (source "snd (snd (snd (snd q)))");
+      rejects ~bare:true (source "zero") "!=<");
   it "should refine a nested index when the pair depends on the other endpoint"
     (fun () ->
       let source equation rhs =

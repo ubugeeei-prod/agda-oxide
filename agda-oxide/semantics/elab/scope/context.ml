@@ -171,7 +171,7 @@ let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
 (* Whether [id] constructs a pair with eta and relevant fields whose
    second projection is [second]. *)
-let eta_pair core id second =
+let pair_first core id second =
   let data = (Term.constructor_info core id).Term.datatype in
   match (Term.global core data).Term.definition with
   | Term.Datatype
@@ -179,101 +179,19 @@ let eta_pair core id second =
         record = true;
         eta = true;
         defined = true;
-        projections = [| _; last |];
+        projections = [| first; last |];
         irrelevant = [| false; false |];
         _;
-      } ->
-      last = second
-  | _ -> false
+      }
+    when last = second ->
+      Some first
+  | _ -> None
 
-(* A refinement can leave [p.fst] and either head or tail of [p.snd]
-   independent. Supply both surviving projections to fresh typed metas.
-   Existing metas retain their original argument list. *)
-let apply_pair core fn variable owner constructor first fields =
-  let head = Term.App (fn, Term.Proj (variable, 0, first)) in
-  let pair id right =
-    let data = (Term.constructor_info core id).Term.datatype in
-    match (Term.global core data).Term.definition with
-    | Term.Datatype
-        {
-          record = true;
-          eta = true;
-          defined = true;
-          projections = [| left; last |];
-          irrelevant = [| false; false |];
-          _;
-        }
-      when last = right ->
-        Some left
-    | _ -> None
-  in
-  match fields with
-  | [
-   {
-     Term.operand_raw =
-       Term.VCon
-         ( nested,
-           [
-             {
-               Term.operand_raw =
-                 Term.VRigid
-                   (slot, [ Term.EProj (1, tail); Term.EProj (1, second) ]);
-             };
-             { Term.operand_raw = Term.VLam _ };
-           ] );
-   };
-   _;
-  ]
-    when slot = owner
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair constructor second = Some first
-         && Option.is_some (pair nested tail) ->
-      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
-  | [
-   {
-     Term.operand_raw =
-       Term.VCon
-         ( nested,
-           [
-             { Term.operand_raw = Term.VCon _ };
-             {
-               Term.operand_raw =
-                 Term.VRigid
-                   (slot, [ Term.EProj (0, next); Term.EProj (1, second) ]);
-             };
-           ] );
-   };
-   _;
-  ]
-    when slot = owner && nested = constructor && next = first
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair constructor second = Some first ->
-      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 0, first))
-  | _ -> head
-
-(* After matching both indices, the two copied projections are already
-   available through the earlier argument. Only the remaining evidence
-   needs an argument of its own. Both pairs have been checked for eta. *)
-let fixed_indices core ctx owner constructor second nested outer inner =
-  match (outer, inner) with
-  | (Term.VCon _ | Term.VLit _), (Term.VCon _ | Term.VLit _) -> true
-  | ( Term.VRigid (x, [ Term.EProj (0, first) ]),
-      Term.VRigid (y, [ Term.EProj (0, next); Term.EProj (1, parent) ]) ) ->
-      let head id =
-        let data = (Term.constructor_info core id).Term.datatype in
-        (Term.datatype_info core data).Term.projections.(0)
-      in
-      x = y && x >= 0 && x < owner && parent = second
-      && first = head constructor
-      && next = head nested
-      && slot_bound ctx x
-  | _ -> false
+let eta_pair core id second = Option.is_some (pair_first core id second)
 
 (* A copied parameter and further constructor splits fix consecutive
    pair heads. Preserve the canonical free tail in the typed spine. *)
-let parameter_tail core ctx variable owner constructor source right =
+let parameter_tail core ctx variable owner constructor depth source right =
   let rec follow depth = function
     | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])
       when depth < 4 && nested = constructor ->
@@ -296,7 +214,87 @@ let parameter_tail core ctx variable owner constructor source right =
         | _ -> variable)
     | _ -> variable
   in
-  follow 1 right
+  follow depth right
+
+(* A refinement can leave [p.fst] and either head or tail of [p.snd]
+   independent. Pass the surviving heads and any free tail after a copied index.
+   Existing metas retain their original argument list. *)
+let apply_pair core ctx fn variable owner constructor first fields =
+  let head = Term.App (fn, Term.Proj (variable, 0, first)) in
+  match fields with
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         ( nested,
+           [
+             {
+               Term.operand_raw =
+                 Term.VRigid
+                   (slot, [ Term.EProj (1, tail); Term.EProj (1, second) ]);
+             };
+             { Term.operand_raw = Term.VLam _ };
+           ] );
+   };
+   _;
+  ]
+    when slot = owner
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair_first core constructor second = Some first
+         && eta_pair core nested tail ->
+      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         ( nested,
+           [
+             { Term.operand_raw = Term.VCon (third, args) };
+             {
+               Term.operand_raw =
+                 Term.VRigid
+                   (slot, [ Term.EProj (0, next); Term.EProj (1, second) ]);
+             };
+           ] );
+   };
+   _;
+  ]
+    when slot = owner && nested = constructor && next = first
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair_first core constructor second = Some first -> (
+      let heads =
+        Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 0, first))
+      in
+      match args with
+      | [ right; { Term.operand_raw = Term.VRigid (source, []) } ]
+        when third = constructor ->
+          let tail =
+            parameter_tail core ctx variable owner constructor 3 source
+              right.Term.operand_raw
+          in
+          if tail == variable then heads else Term.App (heads, tail)
+      | _ -> heads)
+  | _ -> head
+
+(* After matching both indices, the two copied projections are already
+   available through the earlier argument. Only the remaining evidence
+   needs an argument of its own. Both pairs have been checked for eta. *)
+let fixed_indices core ctx owner constructor second nested outer inner =
+  match (outer, inner) with
+  | (Term.VCon _ | Term.VLit _), (Term.VCon _ | Term.VLit _) -> true
+  | ( Term.VRigid (x, [ Term.EProj (0, first) ]),
+      Term.VRigid (y, [ Term.EProj (0, next); Term.EProj (1, parent) ]) ) ->
+      let head id =
+        let data = (Term.constructor_info core id).Term.datatype in
+        (Term.datatype_info core data).Term.projections.(0)
+      in
+      x = y && x >= 0 && x < owner && parent = second
+      && first = head constructor
+      && next = head nested
+      && slot_bound ctx x
+  | _ -> false
 
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. A new metavariable may take a
@@ -339,7 +337,7 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                      && Rename.refined_eta_source core constructor fields = Null
                 ->
                   if split_pairs then
-                    apply_pair core fn variable owner constructor projection
+                    apply_pair core ctx fn variable owner constructor projection
                       fields
                   else Term.App (fn, Term.Proj (variable, 0, projection))
               (* A constructor with fields or a local application such as
@@ -371,8 +369,8 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                   let owner = ctx.level - 1 - index in
                   Term.App
                     ( fn,
-                      parameter_tail core ctx variable owner constructor source
-                        right )
+                      parameter_tail core ctx variable owner constructor 1
+                        source right )
               (* A rigid blocked call or a newly split nullary head
                  fixes the first field. Keep flexible calls intact. *)
               | Term.VCon
