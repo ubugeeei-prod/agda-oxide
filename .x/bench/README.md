@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain the free fields after two consecutive index splits](history/2026_12_21_adjacent_indices/README.md) checks adjacent indexed splits in a dependent pair.
+
 [Check modulated Cauchy sequences](history/2026_12_21_modulated_cauchy/README.md) checks modulated Cauchy sequences in Agda Unimath.
 
 [Retry dependent constructor choices after a recursive split](history/2026_12_21_recursive_motive/README.md) checks dependent recursive constructors in Graded Type Theory.

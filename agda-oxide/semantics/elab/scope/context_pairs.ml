@@ -59,52 +59,63 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
         List.nth bound (level - 1 - x)
     | _ -> false
   in
-  match tail with
-  | Term.VCon
-      ( nested,
-        [
-          _;
-          {
-            Term.operand_raw =
-              Term.VRigid
-                (slot, [ Term.EProj (0, first); Term.EProj (1, second) ]);
-          };
-        ] )
-    when slot = owner && nested = constructor
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair_first core constructor second = Some first
-         && List.for_all rigid args ->
-      let rec path count = function
-        | [] -> count = 0
-        | Term.EProj (1, p) :: rest when p = second && count > 0 ->
-            Term.tick core;
-            path (count - 1) rest
-        | _ -> false
-      in
-      let rec walk depth acc prefix = function
-        | Term.VCon (id, [ right; left ]) when id = constructor && depth < 8
-          -> (
-            Term.tick core;
-            let next = Term.Proj (prefix, 1, second) in
-            match left.Term.operand_raw with
-            | Term.VRigid (slot, Term.EProj (0, p) :: rest)
-              when slot = owner && p = first && path depth rest ->
-                walk (depth + 1)
-                  (Term.App (acc, Term.Proj (prefix, 0, first)))
-                  next right.Term.operand_raw
-            | Term.VCon (_, (_ :: _ as fields)) when List.for_all rigid fields
-              -> (
-                match right.Term.operand_raw with
-                | Term.VRigid (slot, rest)
-                  when slot = owner && path (depth + 1) rest ->
-                    Term.App (acc, next)
-                | _ -> ordinary ())
-            | _ -> ordinary ())
-        | _ -> ordinary ()
-      in
-      walk 1 fn (Term.Proj (variable, 1, second)) tail
-  | _ -> ordinary ()
+  (* Count the leading indices up to the first free field. Each
+     index must have a corresponding constructor after the free run. *)
+  let rec indices depth = function
+    | Term.VCon (id, [ right; left ]) when depth < 8 && id = constructor -> (
+        Term.tick core;
+        match left.Term.operand_raw with
+        | Term.VRigid
+            (slot, Term.EProj (0, first) :: Term.EProj (1, second) :: _)
+          when slot = owner && pair_first core constructor second = Some first
+          ->
+            Some (depth, first, second)
+        | Term.VCon _ -> indices (depth + 1) right.Term.operand_raw
+        | _ -> None)
+    | _ -> None
+  in
+  if core.Term.operand_capture <> None || Eval.rewriting_active core then
+    ordinary ()
+  else
+    match indices 1 tail with
+    | Some (count, first, second) when List.for_all rigid args ->
+        let rec path count = function
+          | [] -> count = 0
+          | Term.EProj (1, p) :: rest when p = second && count > 0 ->
+              Term.tick core;
+              path (count - 1) rest
+          | _ -> false
+        in
+        let rec walk depth remaining acc prefix = function
+          | Term.VCon (id, [ right; left ]) when id = constructor && depth < 8
+            -> (
+              Term.tick core;
+              let next = Term.Proj (prefix, 1, second) in
+              match left.Term.operand_raw with
+              | Term.VRigid (slot, Term.EProj (0, p) :: rest)
+                when remaining = count && slot = owner && p = first
+                     && path depth rest ->
+                  walk (depth + 1) remaining
+                    (Term.App (acc, Term.Proj (prefix, 0, first)))
+                    next right.Term.operand_raw
+              | Term.VCon (_, (_ :: _ as fields)) when List.for_all rigid fields
+                -> (
+                  let remaining =
+                    if depth < count then remaining else remaining - 1
+                  in
+                  if remaining > 0 then
+                    walk (depth + 1) remaining acc next right.Term.operand_raw
+                  else
+                    match right.Term.operand_raw with
+                    | Term.VRigid (slot, rest)
+                      when slot = owner && path (depth + 1) rest ->
+                        Term.App (acc, next)
+                    | _ -> ordinary ())
+              | _ -> ordinary ())
+          | _ -> ordinary ()
+        in
+        walk 1 count fn (Term.Proj (variable, 1, second)) tail
+    | _ -> ordinary ()
 
 (* A refinement can leave [p.fst] and either head or tail of [p.snd]
    independent. Pass the surviving heads and any free tail after a copied index.

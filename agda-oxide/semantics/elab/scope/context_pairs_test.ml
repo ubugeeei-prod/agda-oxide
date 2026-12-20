@@ -86,12 +86,13 @@ let register ~three ~set it =
         ~expected:(projected (id + 3))
         (Context.fresh_meta core ctx);
       let indexed ?(owner = 2) ?(slot = 2) ?(source = 1) ?(hidden = false)
-          ?(projection = second) depth retain =
+          ?(projection = second) ?(heads = 1) ?(witnesses = 1) depth retain =
         let fixed x = pack (Term.VRigid (0, [])) (Term.VRigid (x, [])) in
         let path n p = List.init n (fun _ -> Term.EProj (1, p)) in
         let rec fields n =
-          if n = depth then
-            pack (fixed source) (Term.VRigid (owner, path (n + 1) projection))
+          if n = depth + witnesses then Term.VRigid (owner, path n projection)
+          else if n >= depth then pack (fixed source) (fields (n + 1))
+          else if n < heads then pack (fixed 0) (fields (n + 1))
           else
             pack
               (Term.VRigid (slot, Term.EProj (0, first) :: path n second))
@@ -112,7 +113,8 @@ let register ~three ~set it =
         let whole i = Term.App (head i, Term.Var 0) in
         let rec projected n fn x =
           let tail = Term.Proj (x, 1, second) in
-          if n = depth then Term.App (fn, tail)
+          if n = depth + witnesses then Term.App (fn, x)
+          else if n < heads || n >= depth then projected (n + 1) fn tail
           else projected (n + 1) (Term.App (fn, Term.Proj (x, 0, first))) tail
         in
         Test.assert_eq ~expected:(whole id) (Context.meta_term ctx id);
@@ -126,6 +128,13 @@ let register ~three ~set it =
       in
       indexed 2 true;
       indexed 7 true;
+      indexed ~heads:2 ~witnesses:2 5 true;
+      indexed ~heads:2 ~witnesses:2 6 true;
+      indexed ~heads:2 ~witnesses:2 7 false;
+      indexed ~heads:2 ~witnesses:1 5 false;
+      indexed ~heads:1 ~witnesses:2 5 false;
+      indexed ~heads:2 ~witnesses:2 ~owner:1 5 false;
+      indexed ~heads:2 ~witnesses:2 ~source:2 5 false;
       indexed 8 false;
       indexed ~owner:1 2 false;
       indexed ~slot:1 3 false;
