@@ -78,6 +78,7 @@ type exclusions =
 type run = {
   excluded : exclusions;
   strict : bool;
+  speculating : bool;
   e : Session.state;
   token : int;
   kit : Quotation.kit;

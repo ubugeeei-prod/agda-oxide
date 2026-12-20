@@ -5,6 +5,8 @@ module Queries = Reflection_queries
 module ReflectedData = Reflection_datatypes
 module Trials = Reflection_trials
 
+let context = Reflection_domains.context
+
 let rec run (r : Values.run) ctx computation continuations =
   let e = r.e in
   Term.tick e.Session.core;
@@ -55,6 +57,16 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed_result r ctx (catch r ctx first handler) continuations
       | Some "AGDATCMGETCONTEXT", [] ->
           proceed r ctx (Session.eval e ctx (context r ctx)) continuations
+      | Some "AGDATCMINFERTYPE", [ term ]
+        when r.speculating && (not !(r.normalising))
+             && r.excluded = Values.No_exclusions
+             && r.kit.order = None && r.inserted = [] && r.clause = None
+             && ctx.env == r.origin.env
+             &&
+             match Values.view r term with
+             | Term.VCon (tag, []) -> tag = r.kit.unknown
+             | _ -> false ->
+          proceed r ctx (Trials.inferred_unknown r ctx term) continuations
       | Some "AGDATCMINFERTYPE", [ term ] ->
           let checked, type_ = Queries.inferred r ctx term in
           Declarations.check_hole r checked;
@@ -65,7 +77,7 @@ let rec run (r : Values.run) ctx computation continuations =
           let result =
             match Values.view r term with
             | Term.VCon (id, _) when id = r.kit.def && not normalising -> (
-                match Queries.inferred_signature r ctx checked sort with
+                match Reflection_domains.signature r ctx checked sort with
                 | Some source -> Session.eval e ctx source
                 | None -> Values.withhold r ctx type_ sort)
             | Term.VCon (id, _) when id = r.kit.meta && not normalising -> (
@@ -97,12 +109,13 @@ let rec run (r : Values.run) ctx computation continuations =
                 let reflected =
                   match domain with
                   | Some operand -> reflect operand
-                  | None -> Queries.clause_type r ctx checked type_ sort
+                  | None -> Reflection_domains.inferred r ctx checked type_ sort
                 in
                 match reflected with
                 | Some term -> Session.eval e ctx term
                 | None -> Values.withhold r ctx type_ sort)
-            | _ -> Queries.quote_value r ctx ~normalising type_ sort
+            | _ ->
+                Reflection_domains.closed r ctx checked type_ sort ~normalising
           in
           proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
@@ -353,7 +366,9 @@ and speculative (r : Values.run) ctx computation =
         within @@ fun () ->
         let result =
           Declarations.returned_value
-            (settled "runSpeculative" r ctx computation)
+            (settled "runSpeculative"
+               { r with speculating = true }
+               ctx computation)
         in
         match Values.view r result with
         | Term.VCon (id, [ item; flag ]) when id = Declarations.sigma_pair r ->
@@ -434,56 +449,6 @@ and proceed_result (r : Values.run) ctx result continuations =
   | Declarations.With_operand _, (Declarations.Done | Declarations.Final_local _)
     ->
       result
-
-(* Reordered entries need the full environment but only their own
-   prefix of the reflected telescope. Withhold escaping domains when
-   that order is unavailable. *)
-and context (r : Values.run) ctx =
-  let e = r.e in
-  let pair = Declarations.sigma_pair r in
-  let entry slot (binder : Term.binder) type_ =
-    Term.tick e.core;
-    let name = if binder.name = "" then "_" else binder.name in
-    let type_ = Lazy.force type_ in
-    let inner = Context.truncate ctx slot in
-    let value = Session.eval e inner type_ in
-    let normalising =
-      r.excluded = Values.No_exclusions
-      && !(r.normalising)
-      && Queries.can_reflect r value
-    in
-    let domain =
-      match r.kit.order with
-      | Some order -> (
-          let kit =
-            {
-              r.kit with
-              order = Some { order with prefix = order.ranks.(slot) };
-            }
-          in
-          match
-            if normalising then
-              Quotation.reflect_normal_form e ctx kit value
-                (lazy (Queries.sort_of r ctx value))
-            else None
-          with
-          | Some term -> term
-          | None -> Eval.quote e.core ctx.level (Values.withheld_value r))
-      | None ->
-          let escapes = ref false in
-          Context.iter_free_levels ctx.level
-            (fun i -> if i >= slot then escapes := true)
-            (Eval.quote e.core ctx.level value);
-          if !escapes then Eval.quote e.core ctx.level (Values.withheld_value r)
-          else
-            let sort = lazy (Queries.reflected_sort r inner type_) in
-            Eval.quote e.core ctx.level
-              (Queries.quote_value r inner ~normalising value sort)
-    in
-    Quotation.construct pair
-      [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
-  in
-  Quotation.list r.kit (Values.context_entries r ctx entry)
 
 (* Check both sides at a common type. A projected lambda needs the
    record type supplied by the hole on the right. *)

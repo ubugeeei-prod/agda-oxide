@@ -46,26 +46,6 @@ let inferred (r : Values.run) ctx term =
   let checked = Terms.unreflect ~infer:true r ctx term type_ in
   (checked, type_)
 
-(* Preserve a checked telescope tail only if independent of the supplied
-   operands. A dependent tail would require their unreduced syntax. *)
-let inferred_signature (r : Values.run) ctx checked sort =
-  let core = r.e.core in
-  let rec apply supplied arguments signature =
-    Term.tick core;
-    match (arguments, signature) with
-    | [], Term.Pi _ when not (Term.free_in_prefix supplied signature) ->
-        Quotation.reflect_tc_term r.e ctx r.kit signature sort
-    | _ :: rest, Term.Pi (_, _, body) -> apply (supplied + 1) rest body
-    | _ -> None
-  in
-  match Term.spine_view [] checked with
-  | Term.Def id, arguments when id <> Term.erased ->
-      let signature =
-        Unify.instantiate_solved core 0 (Term.global core id).Term.type_
-      in
-      apply 0 arguments signature
-  | _ -> None
-
 let reflected_sort (r : Values.run) ctx term =
   try Term.VSort (Kernel.core_sort r.e ctx term)
   with Kernel.Ill_typed reason ->

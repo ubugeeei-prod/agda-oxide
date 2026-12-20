@@ -121,6 +121,38 @@ let context_entry (r : Values.run) ctx text argument =
   | _ -> ());
   (binder, domain)
 
+(* [inferType unknown] asks for the type of a fresh, unused expression.
+   Its type is itself a hole with the original context as its spine.
+   Keep the same pair of typed obligations as for an unknown domain. *)
+let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
+  let e = r.e in
+  let first = Term.meta_count e.core in
+  let domain, sort = Reflected_terms.type_of r ctx term in
+  let rec direct i = function
+    | [] -> i = -1
+    | Term.Var j :: rest when i = j ->
+        Term.tick e.core;
+        direct (i - 1) rest
+    | _ -> false
+  in
+  match Term.spine_view [] domain with
+  | Term.Meta id, args
+    when id = first + 1
+         && Term.meta_count e.core = first + 2
+         && direct (ctx.level - 1) args
+         && List.for_all
+              (fun (b : Term.binder) ->
+                b.visibility = Term.Explicit && not b.erased)
+              ctx.binders
+         && (ctx.level = 0
+            || Values.variable r ctx (ctx.level - 1) = Some (ctx.level - 1)) ->
+      r.local_domains := Session.Generated.add id first !(r.local_domains);
+      r.holes :=
+        Session.Generated.add id (domain, Term.VSort sort, ctx.env) !(r.holes);
+      Session.eval e ctx (Reflected_terms.trial_hole r ctx domain)
+  | _ ->
+      Session.unsupported e r.token "the local context of an inferred type hole"
+
 (* Only a rollback can discard the queried instance or both halves
    of an unused binder. Leave all other work to the ordinary checks. *)
 let discarded_holes (r : Values.run) first operation result earlier =

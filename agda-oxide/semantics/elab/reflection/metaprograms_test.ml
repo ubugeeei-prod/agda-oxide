@@ -68,6 +68,7 @@ use x = app
       accepts ~bare:true (source "tag" "x");
       rejects ~bare:true (source "bool" "x") "wrong instance";
       rejects ~bare:true (source "tag" "zero") "withheld reflection");
+  Reflection_domains_test.register it;
   Reflection_queries_test.register it;
   Reflection_values_test.register it;
   Reflection_trials_test.register it;

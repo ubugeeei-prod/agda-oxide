@@ -200,6 +200,7 @@
   reflection_declarations
   reflection_datatypes
   reflection_queries
+  reflection_domains
   tc_interpreter)
  (private_modules
   reflection_values
@@ -209,6 +210,7 @@
   reflection_declarations
   reflection_datatypes
   reflection_queries
+  reflection_domains
   tc_interpreter)
  (libraries
   agx-mixfix

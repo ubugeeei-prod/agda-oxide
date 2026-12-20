@@ -86,6 +86,7 @@
   (reflection/reflected_clauses.agda as reflected_clauses.agda)
   (reflection/reflection_declarations.agda as reflection_declarations.agda)
   (reflection/reflection_datatypes.agda as reflection_datatypes.agda)
+  (reflection/reflection_domains.agda as reflection_domains.agda)
   (reflection/reflection_queries.agda as reflection_queries.agda)
   (reflection/tc_interpreter.agda as tc_interpreter.agda)
   (notations/operators.agda as operators.agda)

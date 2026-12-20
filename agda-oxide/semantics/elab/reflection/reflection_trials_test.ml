@@ -154,6 +154,45 @@ answer = unquote λ h → bindTC (runSpeculative
       rejects ~bare:true
         (source "bindTC (checkType unknown unknown) λ _ → returnTC (4 , false)")
         "runSpeculative with pending obligations");
+  it "should keep the local spine of an inferred type in a reversible trial"
+    (fun () ->
+      let source trial result solve =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.List
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality
+macro
+  fetch : Term → TC ⊤
+  fetch h =
+    bindTC (runSpeculative
+      (bindTC (inferType unknown) λ where
+        t@(meta m (arg _ (var 0 []) ∷ [])) →
+          bindTC (runSpeculative (bindTC (unify %s (def (quote Bool) [])) λ _ →
+            returnTC (7 , false))) λ n → returnTC (%s)
+        _ → typeError (strErr "wrong type spine" ∷ [])))
+      (λ n → unify h (lit (nat %s)))
+test : Bool → Nat
+test b = fetch
+law : test true ≡ 7
+law = refl
+|}
+          trial result solve
+      in
+      accepts ~bare:true (source "t" "n , false" "n");
+      rejects ~bare:true
+        (source "t" "n , true" "n")
+        "runSpeculative with pending obligations";
+      rejects ~bare:true
+        (source "t" "t , false" "7")
+        "a metavariable escaping runSpeculative";
+      rejects ~bare:true
+        (source "(meta m [])" "n , false" "n")
+        "unquoting a metavariable other than the hole of the tactic");
   it "should preserve a product when reducing a reflected clause goal"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

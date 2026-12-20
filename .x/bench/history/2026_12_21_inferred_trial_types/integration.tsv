@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/Try.agda	76	5.86	4.97	389251072	44117620673
+cached	.x/fixtures/git/standard_library_meta/Tactic/Try.agda	76	5.15	5.02	390037504	44181357706
+native	.x/fixtures/git/standard_library_meta/Tactic/Try.agda	76	5.25	5.05	390512640	44181269796
+projection	.x/fixtures/git/standard_library_meta/Tactic/Try.agda	76	5.96	5.44	389840896	46894589204

@@ -53,6 +53,7 @@ type exclusions =
 type run = {
   excluded : exclusions;
   strict : bool;
+  speculating : bool;
   e : Session.state;
   token : int;
   kit : Quotation.kit;
@@ -64,8 +65,7 @@ type run = {
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
-  (* Whether the computation was given a value that agx withholds, such as
-     a type from [getContext]. *)
+  (* Whether the computation received a withheld reflection. *)
   withheld : bool ref;
   (* The withheld terms, by key: term, type, context size and origin. *)
   stand_ins :

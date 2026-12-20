@@ -98,6 +98,7 @@
  (name metaprograms_test)
  (modules
   metaprograms_test
+  reflection_domains_test
   reflection_queries_test
   reflection_values_test
   reflection_trials_test

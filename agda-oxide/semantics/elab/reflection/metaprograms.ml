@@ -36,6 +36,7 @@ let start e ctx token =
     normalising = ref false;
     excluded = No_exclusions;
     strict = false;
+    speculating = false;
     origin = ctx;
     inserted = [];
     generation = lazy (Reflection_declarations.new_generation ~tactic:true);

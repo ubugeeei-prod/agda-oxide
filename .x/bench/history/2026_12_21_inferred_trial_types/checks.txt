@@ -1,0 +1,1 @@
+checked .x/fixtures/git/standard_library_meta/Tactic/Try.agda (76 definitions)
