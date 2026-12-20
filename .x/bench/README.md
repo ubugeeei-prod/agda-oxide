@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Replay all seventeen complete projects](history/2026_12_21_seventeen_projects/README.md) rechecks all 2,483 paths in the seventeen complete projects.
+
 [Infer the instance domain of a composed map](history/2026_12_21_map_instance_domain/README.md) checks hidden instances in a partial map.
 
 [Check series in complete metric abelian groups](history/2026_12_21_complete_series/README.md) checks series in complete metric abelian groups.
