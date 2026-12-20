@@ -197,7 +197,7 @@ let primitives e (ctx : Session.ctx) token inner =
                       | Term.Face_forall | Term.Glue_type _ | Term.Glue _
                       | Term.Unglue _ ),
                       _ )) ->
-                  Session.happened e (Interface.Bound (name, id))
+                  Pragmas.bind_kan e token name id
               (* A property module finds the conversion it states
                  the injectivity of by its name. *)
               | Term.Primitive Term.Name_to_words ->

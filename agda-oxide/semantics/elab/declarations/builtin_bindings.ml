@@ -1,3 +1,28 @@
+(* Only the embedded equivalence proof supplies the extension used
+   to compute a transport with a partial Glue endpoint. *)
+let bind_kan (e : Session.state) token name id =
+  Session.happened e (Interface.Bound (name, id));
+  match e.core.universe_kit with
+  | Some kit
+    when name = "prim^unglue" && e.qualifier = "Agda.Builtin.Cubical.Glue" -> (
+      let known = Builtin_signatures.cubical_id e token in
+      let sigma = known "SIGMA" in
+      match (Term.datatype_info e.core sigma).constructors with
+      | [| pair |] ->
+          let extension =
+            Some
+              {
+                Term.unglue = id;
+                sub_out = known "primSubOut";
+                equiv_proof = known "EQUIVPROOF";
+                sigma;
+                pair;
+              }
+          in
+          e.core.universe_kit <- Some { kit with extension }
+      | _ -> Session.fail e token "prim^unglue needs the standard SIGMA shape")
+  | _ -> ()
+
 let bind_builtin e token builtin name =
   let module BuiltinData = Builtin_datatypes in
   let module Signatures = Builtin_signatures in
@@ -422,6 +447,7 @@ let bind_builtin e token builtin name =
                     sub_in = known "SUBIN";
                     fibre_point;
                     fibre_path;
+                    extension = None;
                   }
           | _ ->
               Session.fail e token "transpProof needs the standard SIGMA shape")

@@ -403,13 +403,14 @@ and can_transport st names ~transport ~composition =
   && (not (Term.global st composition).sealed)
   && not (Term.global st transport).sealed
 
-and try_uniform_glue ?(eliminate = false) (engine : Operands.engine) st id names
-    size line ~face ~base =
+and try_uniform_glue ?(eliminate = false) ?(unglue = false)
+    (engine : Operands.engine) st id names size line ~face ~base =
   match line with
   | Term.VDef
       (head, [ Term.EApp a; Term.EApp sides; Term.EApp phi; Term.EApp ty; _ ])
-    when head >= 0 && head = st.Term.faces.hcomp && st.transp_proof && size > 0
-         && size < 4096 && st.operand_capture = None
+    when (not unglue) && head >= 0 && head = st.Term.faces.hcomp
+         && st.transp_proof && size > 0 && size < 4096
+         && st.operand_capture = None
          && (not (Operands.rewriting_active st))
          && Interval.path_transport_ready st names -> (
       match engine.force st (Operands.force_operand st ty) with
@@ -430,8 +431,8 @@ and try_uniform_glue ?(eliminate = false) (engine : Operands.engine) st id names
             match result with
             | Some _ -> result
             | None ->
-                Glue.partial_universe engine st id names size la phi sides a
-                  face base ~eliminate
+                Eval_fibres.transport ~system:Universe engine st id names size
+                  la phi sides a face base ~eliminate
           in
           st.depth <- st.depth - 1;
           result
@@ -460,8 +461,19 @@ and try_uniform_glue ?(eliminate = false) (engine : Operands.engine) st id names
              && Interval.path_transport_ready st names ->
           Term.enter st;
           let result =
-            Glue.transport_uniform_glue engine st names size kit la lt a phi
-              side equiv face base
+            if unglue then None
+            else
+              Glue.transport_uniform_glue engine st names size kit la lt a phi
+                side equiv face base
+          in
+          let result =
+            match result with
+            | Some _ -> result
+            | None ->
+                Eval_fibres.transport engine st id names size la phi side a face
+                  base
+                  ~system:(Glue (kit, lt, equiv))
+                  ~eliminate:unglue
           in
           st.depth <- st.depth - 1;
           result

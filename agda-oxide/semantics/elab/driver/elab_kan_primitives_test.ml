@@ -2,6 +2,31 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should transport through two partial Glue systems" (fun () ->
+      let source input output =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Cubical.Glue
+open import Agda.Builtin.Nat
+
+U : I → Set
+U j = primGlue Nat {φ = j} (λ _ → Nat) (λ _ → pathToEquiv (λ _ → Nat))
+mid : (j : I) → U (primIMax j (primINeg j))
+mid j = primTransp (λ i → U (primIMax (primIMax j (primINeg j)) (primINeg i))) j %d
+both : I → Nat
+both j = primTransp (λ i → U (primIMax (primIMax i j)
+                         (primIMin (primINeg i) (primINeg j)))) j (mid j)
+test : (j : I) → both j ≡ %d
+test j i = %d
+|}
+          input output output
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source 0 0);
+      Source_cases.accepts ~options:cubical ~bare:true (source 1 1);
+      Source_cases.rejects ~options:cubical ~bare:true (source 0 1)
+        "at the endpoint i0");
   it "should observe a composed path at a higher inductive split" (fun () ->
       let source image =
         Printf.sprintf

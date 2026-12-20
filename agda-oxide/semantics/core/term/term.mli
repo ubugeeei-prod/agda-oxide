@@ -293,12 +293,21 @@ val infer_arguments : call_inference -> Inference_ids.elt -> bool
 
 (** The embedded transport proof and the operations on its fibre. *)
 
+type glue_extension = {
+  unglue : int;
+  sub_out : int;
+  equiv_proof : int;
+  sigma : int;
+  pair : int;
+}
+
 type universe_kit = {
   witness : int;
   unglue_u : int;
   sub_in : int;
   fibre_point : int;
   fibre_path : int;
+  extension : glue_extension option;
 }
 
 (** A single checking session owns these mutable tables and resource limits. *)

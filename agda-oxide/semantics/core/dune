@@ -22,6 +22,7 @@
   eval_clauses
   eval_deferred
   eval_faces
+  eval_fibres
   eval_fields
   eval_function
   eval_glue
@@ -232,6 +233,7 @@
   eval/eval_clauses.agda
   eval/eval_deferred.agda
   eval/eval_faces.agda
+  eval/eval_fibres.agda
   eval/eval_fields.agda
   eval/eval_compositions.agda
   eval/eval_function.agda

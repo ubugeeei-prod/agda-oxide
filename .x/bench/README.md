@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Extend adjacent Glue transports on a common coordinate](history/2026_12_20_cubical_glue_fibres/README.md) checks the point and boundary of the extended fibre.
+
 [Transport between partial and total universe faces](history/2026_12_20_cubical_partial_universe/README.md) checks nested transports and records the cost on the circle.
 
 [Functor and Adjunction in Equality](history/2026_12_20_equality_functor_and_adjunction/README.md) brings the additional projects to 5,673 of 9,424.

@@ -419,12 +419,21 @@ let infer_arguments mode id =
   | Marked ids -> Inference_ids.mem id ids
   | Lossy -> true
 
+type glue_extension = {
+  unglue : int;
+  sub_out : int;
+  equiv_proof : int;
+  sigma : int;
+  pair : int;
+}
+
 type universe_kit = {
   witness : int;
   unglue_u : int;
   sub_in : int;
   fibre_point : int;
   fibre_path : int;
+  extension : glue_extension option;
 }
 
 type t = {

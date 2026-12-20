@@ -1,0 +1,230 @@
+module Function = Eval_function
+module Interval = Eval_interval
+module Operands = Eval_operands
+module Build = Operands.Build
+
+let ( <@> ) = Operands.( <@> )
+
+type system = Universe | Glue of Term.glue_names * Term.value * Term.value
+
+(* Adjacent transports use the two faces of the same coordinate.
+   Inspect only the immediate source, leaving arbitrary nested Glue
+   computations neutral until their constructor is available. *)
+let adjacent st id extent base eliminate =
+  let slot = function
+    | Term.VRigid (k, []) -> k
+    | v -> (
+        match Interval.interval_view st v with
+        | Interval_complement (Term.VRigid (k, [])) -> k
+        | _ -> -1)
+  in
+  let point = function Term.VCon _ | Term.VLit _ -> true | _ -> false in
+  let k = slot extent in
+  k >= 0
+  &&
+  if eliminate then point base
+  else
+    match base with
+    | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ]) when h = id ->
+        slot (Operands.force_operand st r) = k
+        && point (Operands.force_operand st v)
+    | _ -> false
+
+(* Agda's two transport rules have the same generalized composition
+   over the base and the same final correction along the fibre path.
+   The map back to the base and the extension proof depend on the
+   system. Keep all three coordinate binders distinct. *)
+let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
+    face sides a extent base ~system ~eliminate =
+  let exception Unsupported in
+  let require b = if not b then raise Unsupported in
+  try
+    let kit =
+      match st.Term.universe_kit with None -> raise Unsupported | Some k -> k
+    in
+    require (st.faces.path_elim >= 0 && st.faces.union >= 0);
+    let extension =
+      match system with
+      | Universe ->
+          require
+            (eliminate || Interval.adjacent_transport engine st id extent base);
+          None
+      | Glue (g, lt, equiv) ->
+          require (adjacent st id extent base eliminate);
+          (* Keep dependent base families neutral. Reopening their
+             fillers here can expand a hierarchy of transported proofs. *)
+          require
+            (match engine.force st a with
+            | Term.VDef (head, args)
+              when head >= 0 && not st.globals.(head).sealed -> (
+                match st.globals.(head).definition with
+                | Term.Datatype data ->
+                    data.defined && (not data.record) && data.indices = 0
+                    && data.parameters <= 8
+                    && List.compare_length_with args data.parameters = 0
+                    && Eval_limits.rigid_bound engine st a <= size
+                | _ -> false)
+            | _ -> false);
+          let ext =
+            match kit.extension with None -> raise Unsupported | Some v -> v
+          in
+          require
+            (size > 0 && size < 4096 && g.uniform_paths = Some kit.fibre_path);
+          Some (g, ext, lt, equiv)
+    in
+    let uniform =
+      match Interval.uniform_face engine st names size face with
+      | Some u -> u
+      | None -> raise Unsupported
+    in
+    let zero = Term.VDef (names.endpoints.zero, []) in
+    let one = Term.VDef (names.endpoints.one, []) in
+    let line =
+      let quote =
+        match system with
+        | Universe -> Eval_readback.quote
+        | Glue _ -> Eval_quotation.quote_faces
+      in
+      Function.close_transport_line engine st size
+        (Function.abstract_line ~quote engine st size)
+    in
+    let phi = line face in
+    let total i =
+      Interval.interval_endpoint st (engine.force st (engine.apply st phi i))
+      = Some Term.Interval_one
+    in
+    require (total one <> eliminate && total zero = eliminate);
+    let b = Build.create () in
+    let cap = Build.capture b in
+    let eval term =
+      let body = term 0 in
+      engine.eval st (Build.environment b) body
+    in
+    let l = cap (line la) and ty = cap (line a) and t = cap (line sides) in
+    let u = cap uniform and p = cap phi and psi = cap extent and x = cap base in
+    let z = cap zero
+    and e = cap one
+    and o = cap (Term.VDef (Term.erased, [])) in
+    let global, lam, call = Build.(global, lambda, applied) in
+    let neg i = global names.negation <@> i in
+    let join i j = global names.endpoints.max <@> i <@> j in
+    let meet i j = global names.endpoints.min <@> i <@> j in
+    let partial v = lam ~irrelevant:true "o" (fun _ -> v) in
+    let union level carrier left right v w =
+      call (global st.faces.union)
+        [ level; left; right; partial carrier; partial v; partial w ]
+    in
+    let move level family r v =
+      call (global id) [ lam "j" level; lam "j" family; r; v ]
+    in
+    let sub level carrier r v =
+      call (global kit.sub_in) [ level; carrier; r; v ]
+    in
+    let extra =
+      Option.map
+        (fun (g, ext, lt, eq) -> (g, ext, cap (line lt), cap (line eq)))
+        extension
+    in
+    let unglue i =
+      match extra with
+      | Some (_, ext, k, eq) ->
+          call (global ext.unglue)
+            [ l <@> i; k <@> i; ty <@> i; p <@> i; t <@> i; eq <@> i; x ]
+      | None ->
+          let level = l <@> i in
+          let universe d = Term.Sort (Term.Universe (level d)) in
+          let src =
+            sub (global Term.level_suc <@> level) universe (p <@> i) (ty <@> i)
+          in
+          call (global kit.unglue_u) [ level; p <@> i; t <@> i; src; x ]
+    in
+    let at i j = t <@> i <@> j <@> o in
+    let at_side i =
+      match extra with
+      | Some (_, _, k, _) -> (k <@> i, t <@> i <@> o)
+      | None -> (l <@> i, at i e)
+    in
+    let fill i =
+      move
+        (fun j -> fst (at_side (meet i j)))
+        (fun j -> snd (at_side (meet i j)))
+        (join psi (neg i))
+        x
+    in
+    let back i y =
+      match extra with
+      | Some (g, _, k, eq) ->
+          call (global g.equiv_fun)
+            [ k <@> i; l <@> i; t <@> i <@> o; ty <@> i; eq <@> i <@> o; y ]
+      | None -> move (fun _ -> l <@> i) (fun j -> at i (neg j)) z y
+    in
+    let forward i y =
+      move (fun j -> l <@> join j i) (fun j -> ty <@> join j i) i y
+    in
+    let r = join psi u in
+    let last = l <@> e and carrier = ty <@> e in
+    let bottom = cap (eval (forward z (unglue z))) in
+    let walls i =
+      let wall =
+        union (l <@> i) (ty <@> i) psi u (unglue i) (back i (fill i))
+      in
+      union last carrier r (neg r) (forward i (wall <@> o)) bottom
+    in
+    let target =
+      cap
+        (eval
+           (call (global st.faces.hcomp)
+              [ last; carrier; join r (neg r); lam "i" walls; bottom ]))
+    in
+    let fibre =
+      match extra with
+      | Some (_, ext, k, eq) ->
+          let level = k <@> e and dest = t <@> e <@> o in
+          let max_level = global Term.level_max <@> level <@> last in
+          let family y =
+            call (global st.faces.path)
+              [ last; lam "i" (fun _ -> carrier); back e y; target ]
+          in
+          let fibre_type =
+            call (global ext.sigma) [ level; last; dest; lam "y" family ]
+          in
+          let pair y =
+            call (fun _ -> Term.Con ext.pair) [ y; lam "i" (fun _ -> target) ]
+          in
+          let partial =
+            union max_level fibre_type psi u (pair x) (pair (fill e))
+          in
+          let witness =
+            call (global ext.equiv_proof)
+              [ level; last; dest; carrier; eq <@> e <@> o; target; r; partial ]
+          in
+          call (global ext.sub_out)
+            [ max_level; fibre_type; r; partial; witness ]
+      | None ->
+          let pt = union last (at e e) psi u x (fill e) in
+          call (global kit.witness)
+            [
+              last;
+              lam "i" (fun i -> at e (neg i));
+              r;
+              pt;
+              sub last carrier r target;
+            ]
+    in
+    let point d = Term.Proj (fibre d, 0, kit.fibre_point) in
+    let path d = Term.Proj (fibre d, 1, kit.fibre_path) in
+    if not eliminate then Some (eval point)
+    else
+      let side j =
+        let alpha =
+          call
+            (global st.faces.path_elim)
+            [ last; lam "i" (fun _ -> carrier); back e point; target; path; j ]
+        in
+        union last carrier (p <@> e) psi alpha target
+      in
+      Some
+        (eval
+           (call (global st.faces.hcomp)
+              [ last; carrier; join (p <@> e) psi; lam "j" side; target ]))
+  with Unsupported -> None

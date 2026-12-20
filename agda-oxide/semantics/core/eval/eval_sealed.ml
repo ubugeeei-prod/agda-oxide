@@ -422,7 +422,7 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                 (engine.apply st side (Term.VDef (Term.erased, [])))
                 rest
           | _ -> Interval.interval_stuck id arguments [ face ])
-      | ( Term.Kan (Term.Unglue { equiv_fun; glue }, _),
+      | ( Term.Kan (Term.Unglue { equiv_fun; glue }, names),
           la :: lt :: base :: face :: family :: equiv :: element :: rest ) -> (
           let face = engine.force st face in
           match Interval.interval_endpoint st face with
@@ -437,6 +437,27 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                 when head = glue ->
                   let base = Operands.force_operand st base in
                   engine.apply_all st base rest
+              | Term.VDef
+                  (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
+                as element
+                when head = st.faces.transport && st.operand_capture = None
+                     && (match st.universe_kit with
+                        | Some { extension = Some ext; _ } -> id = ext.unglue
+                        | _ -> false)
+                     && not (Operands.rewriting_active st) -> (
+                  let family =
+                    engine.force st (Operands.force_operand st family)
+                  in
+                  let #(size, line) = engine.open_record_line st family in
+                  match
+                    Transport.try_uniform_glue ~unglue:true engine st head names
+                      size line
+                      ~face:(Operands.force_operand st psi)
+                      ~base:(Operands.force_operand st base)
+                  with
+                  | Some v -> engine.apply_all st v rest
+                  | None ->
+                      Interval.interval_stuck id arguments [ face; element ])
               | element ->
                   Interval.interval_stuck id arguments [ face; element ]))
       | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
