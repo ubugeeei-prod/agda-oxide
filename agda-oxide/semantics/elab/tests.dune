@@ -169,6 +169,7 @@
  (modules
   expression_test
   expression_context_test
+  expression_subject_test
   expression_waiting_test
   expression_systems_test
   expression_relations_test

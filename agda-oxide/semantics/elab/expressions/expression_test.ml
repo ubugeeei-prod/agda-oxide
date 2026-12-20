@@ -1,6 +1,7 @@
 let () =
   Test.describe "expression" @@ fun it ->
   Expression_context_test.register it;
+  Expression_subject_test.register it;
   Expression_waiting_test.register it;
   Expression_systems_test.register it;
   Expression_relations_test.register it;
