@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Functor.agda
+.x/fixtures/git/equality/src/Adjunction.agda

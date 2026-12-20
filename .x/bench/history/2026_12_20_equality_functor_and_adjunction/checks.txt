@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Functor.agda (955 definitions)
+checked .x/fixtures/git/equality/src/Adjunction.agda (445 definitions)

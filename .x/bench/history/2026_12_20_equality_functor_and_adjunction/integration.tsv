@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Functor.agda	955	8.70	8.64	705921024	134687342941
+reference	.x/fixtures/git/equality/src/Adjunction.agda	445	8.84	8.77	700989440	136461531692
+cached	.x/fixtures/git/equality/src/Functor.agda	955	816.55	8.64	705527808	134784035030
+cached	.x/fixtures/git/equality/src/Adjunction.agda	445	816.68	8.76	700940288	136572937736
+native	.x/fixtures/git/equality/src/Functor.agda	955	8.60	8.54	705511424	134785015215
+native	.x/fixtures/git/equality/src/Adjunction.agda	445	8.73	8.67	700907520	136572422462
+projection	.x/fixtures/git/equality/src/Functor.agda	955	8.94	8.88	705429504	141536167372
+projection	.x/fixtures/git/equality/src/Adjunction.agda	445	9.11	9.05	702316544	143410044364
