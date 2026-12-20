@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Agda Unimath analysis entrypoint](history/2026_12_21_analysis_exports/README.md) checks the analysis entrypoint in Agda Unimath.
+
 [Use the record target before checking inverse maps](history/2026_12_21_inverse_map_targets/README.md) checks inferred inverse maps in Equality.Group.
 
 [Check the rational field and dependent products of extensions](history/2026_12_21_rational_field/README.md) checks rational fields and dependent products in Agda Unimath.
