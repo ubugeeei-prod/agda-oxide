@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/permutations-standard-finite-types.lagda.md (31 definitions)
+checked .x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-semigroups.lagda.md (10 definitions)

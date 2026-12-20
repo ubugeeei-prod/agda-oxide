@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations-standard-finite-types.lagda.md	31	21.60	19.14	1619787776	156833806536
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations-standard-finite-types.lagda.md	31	20.44	19.01	1619492864	156921536332
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations-standard-finite-types.lagda.md	31	20.60	19.40	1619279872	156922619035
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations-standard-finite-types.lagda.md	31	21.21	19.69	1622212608	159817339626
+reference	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-semigroups.lagda.md	10	22.04	20.26	1644871680	165438233520
+cached	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-semigroups.lagda.md	10	21.21	20.18	1655668736	165921314934
+native	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-semigroups.lagda.md	10	21.97	20.58	1655996416	165893746701
+projection	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-semigroups.lagda.md	10	22.43	20.55	1655898112	168932419201

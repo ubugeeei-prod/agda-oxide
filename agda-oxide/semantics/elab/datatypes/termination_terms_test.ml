@@ -68,6 +68,36 @@ let run () =
         (members identity (call identity (Term.Def member)));
       Test.assert_eq ~expected:[ member ]
         (members constant (call later (Term.Var 0))));
+  it "should retain complete solved calls when a shared probe runs out"
+    (fun () ->
+      let core = Term.create () in
+      core.call_inference <- Term.Lossy;
+      let member =
+        Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let rec tree depth =
+        if depth = 0 then Term.Var 0
+        else
+          let half = tree (depth - 1) in
+          Term.App (half, half)
+      in
+      let prefix = tree 15 in
+      let m = Term.fresh_meta core in
+      let call = Term.App (Term.Meta m, Term.Def member) in
+      let members body =
+        core.metas.(m).solution <-
+          Some (Term.VLam (Term.explicit "arg", { env = []; body }));
+        Termination.clause_members ~bounded:true core member
+          [ (member, (), (), ()) ]
+          1 []
+          (Term.App (prefix, call))
+      in
+      let fresh = Term.meta_count core in
+      Test.assert_eq ~expected:[] (members (Term.Def Term.erased));
+      Test.assert_eq ~expected:[ member ] (members (Term.Var 0));
+      Test.assert_eq ~expected:[ member ] (members (Term.Def member));
+      Test.assert_eq ~expected:fresh (Term.meta_count core));
   it "should scan every argument without probing each application prefix"
     (fun () ->
       let rec spine n head =

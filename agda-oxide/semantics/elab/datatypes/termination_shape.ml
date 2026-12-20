@@ -48,19 +48,27 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
        || (group_member id functions && List.exists pending (group.leaves id)))
   in
   let expand_meta size env term =
-    if
-      core.Term.faces.path >= 0
+    let cubical = core.Term.faces.path >= 0 in
+    let probe () =
+      (cubical || core.call_inference = Term.Lossy)
       && core.operand_capture = None
-      && (not (Eval.rewriting_active core))
-      && not (Terms.may_reach_member core first_member env term)
+      && not (Eval.rewriting_active core)
+    in
+    (* Keep both probes within one limit on an ordinary retained call.
+       Any possible hit or incomplete scan still gets full quotation. *)
+    let mode =
+      if (not cubical) && probe () then Terms.retained_scan () else Terms.Shape
+    in
+    if probe () && not (Terms.may_reach_member ~mode core first_member env term)
     then Null
     else
       let value = Eval.eval core env term in
+      let mode = if cubical then Terms.Clause else mode in
       if
-        core.Term.faces.path >= 0
-        && core.operand_capture = None
-        && (not (Eval.rewriting_active core))
-        && not (Terms.readback_calls core first_member possible_call size value)
+        probe ()
+        && not
+             (Terms.readback_calls ~mode core first_member possible_call size
+                value)
       then Null
       else This (Eval.quote core size value)
   in

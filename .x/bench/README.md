@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound termination scans of retained arguments](history/2026_12_21_retained_termination/README.md) adds permutations and products in commutative semigroups.
+
 [Recover dependent families under a sparse inverse](history/2026_12_21_pruned_families/README.md) adds TypeTopology's Dedekind construction.
 
 [Bound scans for pending constructor solutions](history/2026_12_21_retry_obligations/README.md) adds agda-unimath transpositions in all four modes.

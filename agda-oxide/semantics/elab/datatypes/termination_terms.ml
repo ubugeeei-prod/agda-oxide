@@ -68,6 +68,11 @@ type reachability = Earlier | Inspect of int list
 
 let needs_inspection = function Earlier -> false | Inspect _ -> true
 
+type scan = Shape | Clause | Retained of int ref
+
+let scan_limit = 1 lsl 16
+let retained_scan () = Retained (ref scan_limit)
+
 (* Whether the value can reach a definition at or after the first member,
    or an unsolved metavariable, without expanding the clause. A definition
    completed before the group's first id only mentions earlier ids, so it
@@ -77,9 +82,11 @@ let needs_inspection = function Earlier -> false | Inspect _ -> true
    reads each solved metavariable once. Shape probes stop at the small
    limit. During component discovery, charge the rest of a large clause
    to the checker rather than immediately reading back every solution. *)
-let raw_references ~clause (core : Term.t) first_member (scan @ local) =
-  let scan_limit = 1 lsl 16 in
-  let remaining = ref scan_limit and read = ref [] and left = ref 256 in
+let raw_references mode (core : Term.t) first_member (scan @ local) =
+  let remaining =
+    match mode with Retained left -> left | Shape | Clause -> ref scan_limit
+  in
+  let read = ref [] and left = ref 256 in
   let seen = ref Null in
   let applications () =
     match !seen with
@@ -93,22 +100,29 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
   let step () =
     decr remaining;
     if !remaining < 0 then (
-      if not clause then raise Possible;
+      if mode <> Clause then raise Possible;
       (* After the initial blocks of 128 raw nodes, charge a step for
          every eight visits instead of switching to full readback.
          The application probes pay separately for each lookup. *)
       let mask = if !remaining < -(1 lsl 23) then 7 else 127 in
       if !remaining land mask = mask then Term.tick core)
   in
+  let leaf () = match mode with Retained _ -> step () | _ -> () in
   let rec value = function
-    | Term.VRigid (_, spine) -> elims spine
-    | Term.VFlex _ -> raise Possible
+    | Term.VRigid (_, spine) ->
+        leaf ();
+        elims spine
+    | Term.VFlex _ ->
+        leaf ();
+        raise Possible
     | Term.VDef (id, spine)
     | Term.VField_transport (id, spine)
     | Term.VBlocked (id, spine, _)
     | Term.VCall (id, spine, _)
     | Term.VPending { Term.callee = id; arguments = spine; _ } ->
-        if id >= first_member then raise Possible;
+        if id >= first_member then (
+          leaf ();
+          raise Possible);
         step ();
         elims spine
     | Term.VCon (_, fields) ->
@@ -124,21 +138,24 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
         value domain;
         closure_terms closure
     | Term.VSort (Term.VUniverse v | Term.VProposition v | Term.VStrict v) ->
+        leaf ();
         value v
-    | Term.VLevel (_, atoms) -> List.iter (fun (atom, _) -> value atom) atoms
+    | Term.VLevel (_, atoms) ->
+        leaf ();
+        List.iter (fun (atom, _) -> value atom) atoms
     | Term.VSort
         ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
         | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
           )
     | Term.VLit _ ->
-        ()
+        leaf ()
   and elims spine =
     List.iter
       (function
         | Term.EApp v ->
             let v = Eval.force_operand core v in
             value v
-        | Term.EProj _ -> ())
+        | Term.EProj _ -> leaf ())
       spine
   and closure_terms { Term.env; body } =
     List.iter (fun cell -> value (Eval.force_operand core cell)) env;
@@ -205,9 +222,9 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
   | () -> Earlier
   | exception Possible -> Inspect !read
 
-let may_reach_member ?(clause = false) core first_member env term =
+let may_reach_member ?(mode = Shape) core first_member env term =
   needs_inspection
-    (raw_references ~clause core first_member (fun value syntax ->
+    (raw_references mode core first_member (fun value syntax ->
          List.iter (fun cell -> value (Eval.force_operand core cell)) env;
          syntax term))
 
@@ -215,12 +232,16 @@ let may_reach_member ?(clause = false) core first_member env term =
    to a single call of interest. Check each subvalue before opening it.
    A negative raw scan prunes only that subvalue. Keep flexible heads
    conservative and let the caller fall back to quotation. *)
-let readback_calls core first_member possible size value =
+let readback_calls ?(mode = Clause) core first_member possible size value =
   let query = Eval.Readback.Calls possible in
+  let spent () =
+    match mode with Retained left -> !left <= 0 | Shape | Clause -> false
+  in
   let rec visit level value =
-    needs_inspection
-      (raw_references ~clause:true core first_member (fun scan _ -> scan value))
-    && Eval.readback_occurs core query visit level value
+    spent ()
+    || needs_inspection
+         (raw_references mode core first_member (fun scan _ -> scan value))
+       && (spent () || Eval.readback_occurs core query visit level value)
   in
   visit size value
 
@@ -255,7 +276,7 @@ let mentioned_members core (functions @ local) found term =
    Like [Unify.instantiate_solved], evaluate a solved application as a
    whole: a solution may discard an argument. Never inspect intermediate
    prefixes as independent calls. *)
-let inspect_clause core first_member functions count found earlier term =
+let inspect_clause mode core first_member functions count found earlier term =
   let seen = ref found in
   let collect id =
     if group_member id functions && not (List.mem id !seen) then
@@ -272,14 +293,14 @@ let inspect_clause core first_member functions count found earlier term =
   in
   let solution size id term =
     if earlier <> [] && variables term && List.mem id earlier then ()
-    else if may_reach_member ~clause:true core first_member [] term then
+    else if may_reach_member ~mode core first_member [] term then
       let env =
         List.init size (fun i ->
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
       in
       let value = Eval.eval core env term in
       if
-        readback_calls core first_member
+        readback_calls ~mode core first_member
           (fun id ->
             collect id;
             false)
@@ -310,13 +331,16 @@ let inspect_clause core first_member functions count found earlier term =
   visit count term;
   !seen
 
-let clause_members core first_member functions count found term =
-  match
-    raw_references ~clause:true core first_member (fun _ syntax -> syntax term)
-  with
+(* Retained calls can capture large environments. Share the bounded probe
+   across this clause, its solutions and all subvalues. Flexible heads
+   and spent probes require ordinary quotation of the argument. *)
+let clause_members ?(bounded = false) core first_member functions count found
+    term =
+  let mode = if bounded then retained_scan () else Clause in
+  match raw_references mode core first_member (fun _ syntax -> syntax term) with
   | Earlier -> found
   | Inspect earlier ->
-      inspect_clause core first_member functions count found earlier term
+      inspect_clause mode core first_member functions count found earlier term
 
 (* Only a group reference or a metavariable can expose a recursive call.
    Scan applications from the last argument to the head, so a long chain of
