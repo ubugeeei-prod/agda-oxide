@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Transitivity.agda	2055	75.48	72.02	2744041472	962997479086
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Transitivity.agda	2055	109.59	90.99	2753380352	964062620287
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Transitivity.agda	2055	122.68	85.89	2760540160	964157033811
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Transitivity.agda	2055	88.01	87.14	2753134592	979574195987
