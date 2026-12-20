@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check series of rational numbers](history/2026_12_21_rational_series/README.md) checks series of rational numbers in Agda Unimath.
+
 [Infer a hidden pair in a projected family](history/2026_12_21_projected_pair_scope/README.md) checks a relative monadic game in TypeTopology.
 
 [Check alternating sequences and convergent series](history/2026_12_21_series_sequences/README.md) checks two analysis files in Agda Unimath.

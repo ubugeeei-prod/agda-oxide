@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/series-rational-numbers.lagda.md	10	85.83	84.41	3118219264	661296536673
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/series-rational-numbers.lagda.md	10	85.19	83.61	3115319296	661694789037
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/series-rational-numbers.lagda.md	10	80.97	79.70	3115679744	661734743759
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/series-rational-numbers.lagda.md	10	76.96	76.23	3136405504	678728470280
